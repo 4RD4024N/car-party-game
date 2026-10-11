@@ -38,7 +38,8 @@ namespace CarParty.EditorTools
 
         struct Materials
         {
-            public Material carBody, carCabin, carWheel, platform, platformRing;
+            public Material platform, platformRing;
+            public CarModelLibrary cars;
             public Material fxGlow, fxSmoke, fxSkid;
         }
 
@@ -73,9 +74,7 @@ namespace CarParty.EditorTools
 
         static Materials CreateMaterials() => new()
         {
-            carBody = CreateMaterial("CarBody", Color.white, 0.65f),
-            carCabin = CreateMaterial("CarCabin", new Color(0.12f, 0.15f, 0.2f), 0.85f),
-            carWheel = CreateMaterial("CarWheel", new Color(0.08f, 0.08f, 0.08f), 0.2f),
+            cars = BuildCarModelLibrary(),
             platform = CreateMaterial("Platform", new Color(0.86f, 0.83f, 0.76f), 0.3f),
             platformRing = CreateMaterial("PlatformRing", new Color(1f, 0.55f, 0.2f), 0.3f),
             fxGlow = CreateFxMaterial("FxGlow", additive: true, SoftParticleTexture()),
@@ -172,7 +171,7 @@ namespace CarParty.EditorTools
 
         static GameObject BuildCarPrefab(Materials m)
         {
-            var root = CreateCarObject("Car", m, m.carBody);
+            var root = CreateCarObject("Car", m, model: 0, Color.white);
 
             var input = root.AddComponent<CarInput>();
             AssignInputActions(input);
@@ -207,8 +206,16 @@ namespace CarParty.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Physics body, visuals and CarController; no input or networking.</summary>
-        static GameObject CreateCarObject(string name, Materials m, Material bodyMaterial)
+        static readonly (string name, Vector3 position, bool front)[] WheelSetup =
+        {
+            ("Wheel_FL", new Vector3(-0.85f, 0.45f, 1.25f), true),
+            ("Wheel_FR", new Vector3(0.85f, 0.45f, 1.25f), true),
+            ("Wheel_RL", new Vector3(-0.85f, 0.45f, -1.2f), false),
+            ("Wheel_RR", new Vector3(0.85f, 0.45f, -1.2f), false),
+        };
+
+        /// <summary>Physics body, CarController, a Kenney body (<see cref="CarVisuals"/>) and effects; no input or networking.</summary>
+        static GameObject CreateCarObject(string name, Materials m, int model, Color color)
         {
             var root = new GameObject(name);
 
@@ -224,58 +231,39 @@ namespace CarParty.EditorTools
             collider.size = new Vector3(1.8f, 0.7f, 3.6f);
             collider.sharedMaterial = GetCarPhysicsMaterial();
 
-            var body = CreateVisual(PrimitiveType.Cube, "Body", root.transform,
-                new Vector3(0f, 0.65f, 0f), Quaternion.identity, new Vector3(1.8f, 0.6f, 3.6f), bodyMaterial);
-            CreateVisual(PrimitiveType.Cube, "Cabin", root.transform,
-                new Vector3(0f, 1.15f, -0.25f), Quaternion.identity, new Vector3(1.5f, 0.5f, 1.8f), m.carCabin);
-
-            var wheelSetup = new (string name, Vector3 position, bool front)[]
+            var anchors = new Transform[WheelSetup.Length];
+            for (int i = 0; i < WheelSetup.Length; i++)
             {
-                ("Wheel_FL", new Vector3(-0.85f, 0.45f, 1.25f), true),
-                ("Wheel_FR", new Vector3(0.85f, 0.45f, 1.25f), true),
-                ("Wheel_RL", new Vector3(-0.85f, 0.45f, -1.2f), false),
-                ("Wheel_RR", new Vector3(0.85f, 0.45f, -1.2f), false),
-            };
-
-            var anchors = new Transform[wheelSetup.Length];
-            var visuals = new Transform[wheelSetup.Length];
-            for (int i = 0; i < wheelSetup.Length; i++)
-            {
-                var anchor = new GameObject(wheelSetup[i].name).transform;
-                anchor.SetParent(root.transform, false);
-                anchor.localPosition = wheelSetup[i].position;
-
-                var visual = new GameObject("Visual").transform;
-                visual.SetParent(anchor, false);
-                visual.localPosition = Vector3.down * SuspensionRest;
-
-                CreateVisual(PrimitiveType.Cylinder, "Mesh", visual, Vector3.zero, Quaternion.Euler(0f, 0f, 90f),
-                    new Vector3(WheelRadius * 2f, 0.15f, WheelRadius * 2f), m.carWheel);
-
-                anchors[i] = anchor;
-                visuals[i] = visual;
+                anchors[i] = new GameObject(WheelSetup[i].name).transform;
+                anchors[i].SetParent(root.transform, false);
+                anchors[i].localPosition = WheelSetup[i].position;
             }
 
             var car = root.AddComponent<CarController>();
             var so = new SerializedObject(car);
             var wheels = so.FindProperty("wheels");
-            wheels.arraySize = wheelSetup.Length;
-            for (int i = 0; i < wheelSetup.Length; i++)
+            wheels.arraySize = WheelSetup.Length;
+            for (int i = 0; i < WheelSetup.Length; i++)
             {
                 var element = wheels.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("anchor").objectReferenceValue = anchors[i];
-                element.FindPropertyRelative("visual").objectReferenceValue = visuals[i];
-                element.FindPropertyRelative("steers").boolValue = wheelSetup[i].front;
+                element.FindPropertyRelative("steers").boolValue = WheelSetup[i].front;
                 element.FindPropertyRelative("driven").boolValue = true;
             }
             so.FindProperty("wheelRadius").floatValue = WheelRadius;
             so.FindProperty("restLength").floatValue = SuspensionRest;
             // Wheels never stand on prop proxies a client drives through (NetworkProp.PropLayer).
             so.FindProperty("groundMask").intValue = ~(1 << NetworkProp.PropLayer);
-            var tint = so.FindProperty("tintRenderers");
-            tint.arraySize = 1;
-            tint.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            // Bake the body now so prefabs and scenes show it; CarVisuals swaps and paints it at runtime.
+            var visuals = root.AddComponent<CarVisuals>();
+            var visualsSo = new SerializedObject(visuals);
+            visualsSo.FindProperty("library").objectReferenceValue = m.cars;
+            visualsSo.FindProperty("model").intValue = model;
+            visualsSo.FindProperty("color").colorValue = color;
+            visualsSo.ApplyModifiedPropertiesWithoutUndo();
+            visuals.Build();
 
             var fx = new SerializedObject(root.AddComponent<CarFx>());
             fx.FindProperty("glowMaterial").objectReferenceValue = m.fxGlow;
@@ -421,15 +409,39 @@ namespace CarParty.EditorTools
                 property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
         }
 
+        const string UiPath = Root + "/UI";
+
         static void CreateUI(bool openMenuWithEscape)
         {
             var ui = new GameObject("UI");
-            var menu = ui.AddComponent<MenuUI>();
-            ui.AddComponent<GameHud>();
+            var document = ui.AddComponent<UnityEngine.UIElements.UIDocument>();
+            document.panelSettings = GetPanelSettings();
+            var gameUI = ui.AddComponent<GameUI>();
             ui.AddComponent<MatchAudio>();
-            var so = new SerializedObject(menu);
+            var so = new SerializedObject(gameUI);
             so.FindProperty("openMenuWithEscape").boolValue = openMenuWithEscape;
+            so.FindProperty("styleSheet").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.StyleSheet>(UiPath + "/CarParty.uss");
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>1920x1080 reference, scaled with the screen height, default runtime theme.</summary>
+        static UnityEngine.UIElements.PanelSettings GetPanelSettings()
+        {
+            const string path = UiPath + "/CarPartyPanel.asset";
+            var settings = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>(path);
+            if (!settings)
+            {
+                settings = ScriptableObject.CreateInstance<UnityEngine.UIElements.PanelSettings>();
+                AssetDatabase.CreateAsset(settings, path);
+            }
+            settings.themeStyleSheet = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>(UiPath + "/CarPartyTheme.tss");
+            settings.scaleMode = UnityEngine.UIElements.PanelScaleMode.ScaleWithScreenSize;
+            settings.referenceResolution = new Vector2Int(1920, 1080);
+            settings.screenMatchMode = UnityEngine.UIElements.PanelScreenMatchMode.MatchWidthOrHeight;
+            settings.match = 1f;
+            EditorUtility.SetDirty(settings);
+            return settings;
         }
 
         /// <summary>

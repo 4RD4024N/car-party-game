@@ -41,7 +41,11 @@ namespace CarParty.Modes
         {
             base.BeginRound(players);
             scoringTeam = null;
-            foreach (var p in players) p.SetBadge(TeamOf(p));
+            foreach (var p in players)
+            {
+                p.SetBadge(TeamOf(p));
+                p.SetTeamColor(TeamOf(p) == RedTeam ? NetworkPlayer.SlotColors[0] : NetworkPlayer.SlotColors[1]);
+            }
             ResetBall();
         }
 
@@ -83,7 +87,11 @@ namespace CarParty.Modes
             var winners = scoringTeam == null
                 ? new List<NetworkPlayer>()
                 : Players.Where(p => p && TeamOf(p) == scoringTeam).ToList();
-            foreach (var p in Players.Where(p => p)) p.SetBadge(string.Empty);
+            foreach (var p in Players.Where(p => p))
+            {
+                p.SetBadge(string.Empty);
+                p.SetTeamColor();
+            }
             return winners;
         }
 

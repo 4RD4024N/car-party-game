@@ -1,0 +1,105 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09d6406cc723e2d4dbbb7a6d02283ead, type: 3}
+  m_Name: CarModelLibrary
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarModelLibrary
+  models:
+  - displayName: Sedan
+    model: {fileID: 919132149155446097, guid: 6e3b1eb8c8d409e429ac3156528657ca, type: 3}
+    localPosition: {x: 0, y: -0.35, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.3333334
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 2d000000
+  - displayName: Spor Sedan
+    model: {fileID: 919132149155446097, guid: 5be1e0d228e9d3b4c9681691ccab7bda, type: 3}
+    localPosition: {x: 0, y: -0.35, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.4901961
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 2d000000
+  - displayName: Hatchback
+    model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
+    localPosition: {x: 0, y: -0.35, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.3333334
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 27000000
+  - displayName: Formula
+    model: {fileID: 919132149155446097, guid: c9cdc91e3af849c4fadc918a43a5b7b5, type: 3}
+    localPosition: {x: 0, y: -0.35, z: 0.17830971}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.484507
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 2d000000
+  - displayName: "F\xFCt\xFCristik"
+    model: {fileID: 919132149155446097, guid: ee67bd72c8d1c7343b6c92ea00c433a3, type: 3}
+    localPosition: {x: 0, y: -0.35, z: 0.24304043}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.4286937
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 2f000000
+  - displayName: SUV
+    model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
+    localPosition: {x: 0, y: -0.35, z: -0.13333333}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.3333334
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 27000000
+  - displayName: Kamyonet
+    model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
+    localPosition: {x: 0, y: -0.35, z: -0.06440677}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.2881358
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 27000000
+  - displayName: Van
+    model: {fileID: 919132149155446097, guid: a3969f25636bc2a458db23ff022a5a6e, type: 3}
+    localPosition: {x: 0, y: -0.35, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 1.3333334
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 2f000000
+  material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
+  colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

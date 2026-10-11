@@ -263,6 +263,8 @@ namespace CarParty.Networking
                 protocolVersion = ProtocolVersion,
                 playerName = LocalPlayerName,
                 steamId = SteamBootstrap.LocalSteamId.m_SteamID,
+                carModel = Players.PlayerProfile.CarModel,
+                colorIndex = Players.PlayerProfile.ColorIndex,
             }.ToBytes();
             return true;
         }

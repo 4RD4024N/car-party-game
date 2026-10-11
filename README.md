@@ -1,6 +1,6 @@
 # Car Party Game
 
-Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu).
+Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu, 5 mini oyun).
 
 ## Teknik
 - **Motor:** Unity 6000.3.10f1 (Unity 6.3 LTS)
@@ -8,6 +8,8 @@ Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fa
 - **Ağ:** Netcode for GameObjects 2.13 + Steamworks.NET (Steam lobileri + Steam Networking Sockets P2P)
 - **Steam App ID:** `480` (Spacewar, Valve'ın herkese açık test uygulaması) — kendi App ID alınınca `steam_appid.txt` ve `SteamBootstrap.AppId` güncellenmeli.
 - **Girdi:** Input System 1.18
+- **Arayüz:** UI Toolkit (kodla kurulur, `Assets/_Game/UI/CarParty.uss` ile stillenir)
+- **Arabalar:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0) — `Assets/_Game/Art/CarKit`
 
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
@@ -16,13 +18,25 @@ Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fa
 4. **Steam açık ve giriş yapılmış olmalı** (Steam odaları için).
 5. `Assets/_Game/Scenes/Playground.unity` sahnesini aç ve Play'e bas.
 
-**Playground** ana sahnedir: açılınca direkt sürersin (rampalar, devrilen kasalar, slalom dubaları, park halindeki arabalar;
-**Backspace** ile başa dön). **Esc** ile online menü açılır: oda kur, odalar listesi, kodla katıl, yerel test.
-Odaya girince arkadaşlarınla aynı haritada serbest sürersiniz; kasalar/dubalar/park halindeki arabalar host'ta simüle
-edilip herkese senkronlanır. Maç başlayınca herkes kuzey duvarının ötesinde havada duran Sumo platformuna ışınlanır,
-maç bitince başlangıç çizgisine geri dönülür.
+**Playground** ana sahnedir: açılınca direkt sürersin (rampalar, devrilen kasalar, slalom dubaları, park halindeki arabalar).
+**Esc** ile menü açılır: oda kur, odalar listesi, kodla katıl, **Garaj** (araba modeli ve renk), yerel test.
+Odaya girince arkadaşlarınla aynı haritada serbest sürersiniz; host bir mini oyun seçip maçı başlatır.
 
-`Assets/_Game/Scenes/Arenas/SumoArena.unity` sadece Sumo platformundan oluşan, menüsü hep açık olan sade arenadır.
+`Assets/_Game/Scenes/Arenas/SumoArena.unity` sadece Sumo platformundan oluşan, menüsü hep açık olan sade arenadır
+(Sumo ve Taç Kapma).
+
+**Build:** Car Party → **Build Windows** (`Builds/Windows/CarParty.exe`, `steam_appid.txt` yanına kopyalanır).
+
+## Mini oyunlar
+Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üst üste gelmez). İlk **3 puana** ulaşan şampiyon olur.
+
+| Mod | Nerede | Kural |
+|---|---|---|
+| **Sumo** | Kuzey duvarının ötesindeki havada duran platform | Rakiplerini platformdan it, ayakta kalan son araba turu alır. |
+| **Taç Kapma** | Aynı platform | Ortadaki halkada **tek başına** kal; 15 saniyeyi ilk dolduran (ya da süre bitince en çok kalan) kazanır. Düşen 1,5 sn sonra geri gelir. |
+| **Futbol** | Güney duvarının ötesindeki duvarlı saha | Çift slotlar KIRMIZI, tek slotlar MAVİ (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
+| **Yarış** | Playground içinde 7 numaralı kapı, 2 tur | Kapılardan sırayla geç (sıradaki kapı ekranında sarı yanar). Takılırsan **Backspace** → son kapı. |
+| **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
 
 ## Oda sistemi
 | Özellik | Nasıl |
@@ -31,66 +45,77 @@ maç bitince başlangıç çizgisine geri dönülür.
 | Oda kurma | Menü → **Oda Kur** → ad + herkese açık/gizli seç. Host aynı zamanda oyuncudur. |
 | Oda listesi | Menü → **Odalar** → herkese açık, dolu olmayan ve maçta olmayan odalar listelenir. |
 | Kodla katılma | Her odanın 6 haneli kodu var (oda panelinde, **Kopyala** ile). Gizli odalara sadece kodla/davetle girilir. |
-| Steam daveti | Odada **Arkadaş Davet Et** → Steam overlay. |
+| Steam daveti | Odada **Davet Et** → Steam overlay. |
 | Arkadaş listesinden katılma | Oyun açıkken Steam'de **Spacewar** oynuyor görünürsün. Odadayken arkadaşın Steam arkadaş listesinde sana sağ tıklayıp **Oyuna Katıl** diyebilir (maç sürerken kapalıdır). Arkadaşının da Car Party'yi açmış olması gerekir; kapalıysa Steam gerçek Spacewar'ı başlatır (App 480 kısıtı). |
-| Hazır / Başlat | Herkes **R** (veya gamepad Y) ile hazır olur, host **F1** / **Başlat** ile maçı açar. |
+| Araba / renk | Menü → **Garaj** veya oda panelinde **Arabanı Seç**: 8 model, 8 renk (+ Otomatik = slot rengi). Seçim kaydedilir. Bütün modeller aynı sürülür. |
+| Hazır / Başlat | Herkes **R** (veya gamepad Y) ile hazır olur, host **F1** / **Maçı Başlat** ile açar. |
 | Oyuncu atma | Host oda panelinde **At** butonu. |
-| Ayrılma | Oda panelinde **Odadan Ayrıl** veya maç sırasında **Esc**. Host ayrılırsa oda kapanır. |
+| Ayrılma | Oda panelinde **Odadan Ayrıl** veya maçta **Esc → Odadan Ayrıl**. Host ayrılırsa oda kapanır. |
 
 Odaya katılma kuralları (host doğrular): oda dolu değil (4), oyun sürümü aynı, maç devam etmiyor.
 Maç sırasında oda Steam'de "katılınamaz" olarak işaretlenir ve listeden düşer.
 
 > App 480 tüm Steamworks geliştiricileriyle paylaşılır; bizim odalarımız `cp_game=carparty` ve sürüm etiketiyle filtrelenir.
 
-## Test etme
-- **Steam ile:** İki farklı bilgisayar ve **iki farklı Steam hesabı** gerekir (aynı hesap kendi odasına katılamaz).
-- **Steam olmadan (tek bilgisayar):** Window → Multiplayer → **Multiplayer Play Mode** ile sanal oyuncu aç.
-  Ana editörde menü → **Yerel Test → Yerel Oda Aç**, sanal oyuncuda **Yerel Odaya Katıl** (127.0.0.1, port 7790).
-
 ## Oynanış
 | | Klavye | Gamepad |
 |---|---|---|
 | Gaz / Fren-Geri | W / S veya ↑ / ↓ | RT / LT |
 | Direksiyon | A / D veya ← / → | Sol çubuk |
-| El freni | Space / Sağ Ctrl | B veya RB |
+| El freni (drift) | Space / Sağ Ctrl | B veya RB |
 | Boost | Shift | A |
+| Başa / son kapıya dön | Backspace | Select |
 | Hazır | R | Y |
 
-İlk **3 puana** ulaşan şampiyon olur. **Sumo:** Rakiplerini platformdan it, ayakta kalan son araba turu kazanır.
+## Test etme
+- **Steam ile:** İki farklı bilgisayar ve **iki farklı Steam hesabı** gerekir (aynı hesap kendi odasına katılamaz).
+- **Steam olmadan (tek bilgisayar):** Window → Multiplayer → **Multiplayer Play Mode** ile sanal oyuncu aç.
+  Ana editörde menü → **Yerel → Yerel Oda Aç**, sanal oyuncuda **Yerel Odaya Katıl** (127.0.0.1, port 7790).
+- **PlayMode testleri:** Window → General → Test Runner → PlayMode → Run All (araba fiziği, oda akışı, Playground, her mini oyun).
+- **İki süreçli duman testi:** Windows build'ini iki kez başlat:
+  `CarParty.exe -batchmode -nographics -nosteam -smoketest host` ve aynısı `client` ile (`-smokemode football` ile futbol).
+  Sürüş tepkisi, ışınlama, çarpışma, top vuruşu ve araba seçimi iki tarafta kontrol edilir; sonuç `[Smoke] PASS/FAIL` log satırları.
 
 ## Mimari
 ```
 Assets/_Game/
   Scripts/Runtime/
     Networking/
-      SteamBootstrap            Steam API başlatma (App 480) ve callback döngüsü
+      SteamBootstrap            Steam API başlatma (App 480) ve callback döngüsü (-nosteam ile kapatılır)
       SteamNetworkingTransport  NGO transport'u: Steam Networking Sockets P2P (relay, port açmaya gerek yok)
-      SteamLobbyService         Steam lobileri: kur, listele, kodla bul, katıl, ayrıl, davet
+      SteamLobbyService         Steam lobileri: kur, listele, kodla bul, katıl, ayrıl, davet, rich presence
       SessionManager            Oda yaşam döngüsü: kur/katıl/ayrıl, bağlantı onayı, atma, yerel test modu
       NetworkBootstrapper       Kalıcı NetworkRoot prefab'ını bir kez oluşturur
-    Players/NetworkPlayer       Ağ oyuncusu (araba üstünde): isim, slot/renk, hazır, skor, girdi
-    Core/GameManager            Host otoriteli maç döngüsü: Oda → Geri sayım → Tur → Tur sonu → Şampiyon
-    Cars/CarController          Raycast süspansiyonlu arcade fizik (sadece host'ta simüle edilir)
-    Cars/CarInput               Yerel kontroller → CarInputState (sahibi host'a gönderir)
-    Modes/GameMode, SumoMode    Mini oyun altyapısı (host'ta çalışır)
-    Networking/NetworkProp      Ağ üzerinden paylaşılan fizik objesi (host simüle eder, istemcide kinematic)
-    Networking/OfflineOnly      Online oturum başlayınca offline arabayı kaldırır
-    Cameras/SharedCamera        Tüm arabaları kadraja alan kamera (SumoArena)
-    Cameras/ChaseCamera         Arkadan takip kamerası; online'da kendi ağ arabana geçer (Playground)
-    UI/MenuUI, GameHud          Geçici IMGUI ekranları (menü, oda paneli, maç arayüzü)
+      NetworkProp               Paylaşılan fizik objesi (kasa, duba, park halindeki araba, top): host simüle eder
+      OfflineOnly               Online oturum başlayınca offline arabayı kaldırır
+    Players/
+      NetworkPlayer             Ağ oyuncusu: isim, slot, renk/model, hazır, skor, rozet, ışınlama ve efekt RPC'leri
+      NameTag, PlayerProfile    Araba üstü isim etiketi; kayıtlı araba/renk seçimi
+    Core/GameManager            Host otoriteli maç döngüsü ve mod seçimi: Oda → Geri sayım → Tur → Tur sonu → Şampiyon
+    Modes/                      GameMode + Sumo, KingOfTheHill, Football, Race, Bomb (kurallar host'ta)
+    Cars/
+      CarController             Raycast süspansiyonlu arcade fizik (sahibinin makinesinde simüle edilir)
+      CarInput, LocalCarDriver  Yerel kontroller; offline sürüş
+      CarVisuals, CarModelLibrary  Kenney gövdeleri, gövde şeridini oyuncu rengine boyama
+    Audio/                      Kodla sentezlenen sesler (SoundBank), motor/drift/boost (CarAudio), maç sesleri
+    Fx/CarFx                    Boost alevi, drift izi ve dumanı, çarpışma kıvılcımı, patlama
+    Cameras/                    ChaseCamera (Playground), SharedCamera (SumoArena), CameraShake
+    UI/GameUI                   UI Toolkit: menü, garaj, oda paneli, duraklatma, HUD, skor tablosu
+    Dev/SmokeTest               İki süreçli çok oyunculu duman testi
   Prefabs/Network/NetworkRoot   NetworkManager + transport'lar + Steam + SessionManager
-  Scripts/Editor/PrototypeBuilder   Prefab'ları ve sahneyi üretir (Car Party → Build Prototype)
-  Tests/PlayMode/                   Araba fiziği testleri
+  Scripts/Editor/PrototypeBuilder   Prefab'ları, arabaları ve sahneleri üretir (Car Party → Build Prototype)
+  Tests/PlayMode/                   Fizik, oda akışı, Playground ve mod testleri
 ```
 
-**Ağ modeli:** Host otoriteli. Tüm fizik host'ta çalışır (çarpışmalar herkes için tutarlı); istemciler sadece
-girdi gönderir ve arabaların konumunu NetworkTransform ile alır. İstemcilerde host'a olan ping kadar girdi gecikmesi olur;
-ileride istemci tarafı tahmin (prediction) eklenebilir.
+**Ağ modeli:** Her oyuncu **kendi arabasını kendi makinesinde simüle eder** (girdi gecikmesi yok); NetworkTransform
+sahip otoritesiyle konumu yayınlar, diğer makinelerde araba Rigidbody üzerinden hareket eden kinematik bir vekildir
+(çarpışmalarda hız aktarır). Kurallar host'ta: girdi kilidi, elenme, skor, rozetler NetworkVariable; ışınlamalar sahibine
+RPC ile gider. Çarpışmayı darbe alan oyuncunun makinesi hisseder ve efekti herkese RPC ile oynatır.
+Kasa/duba/top gibi objeleri host simüle eder; istemcinin arabası bunların vekillerinin içinden geçer, host'ta gerçek
+obje itilir.
 
 ### Yeni mini oyun eklemek
-1. `GameMode`'dan türeyen bir sınıf yaz (`DisplayName`, `IsRoundOver`, `EndRound` zorunlu). Host'ta çalışır;
-   oyunculara etki için `NetworkPlayer.SetInWorld / Teleport / SetScore` kullan.
-2. `GameSystems` objesine ekle ve `GameManager.gameMode` alanına bağla.
-
-### Testler
-**Window → General → Test Runner → PlayMode → Run All**
+1. `GameMode`'dan türeyen bir sınıf yaz (`DisplayName`, `IsRoundOver`, `EndRound` zorunlu; `Status`,
+   `DescribeForPlayer`, `OnRespawnRequested` isteğe bağlı). Kurallar host'ta çalışır; oyunculara etki için
+   `NetworkPlayer.SetInWorld / Teleport / SetScore / SetBadge / SetModeValue / SetTeamColor` kullan.
+2. `PrototypeBuilder.Playground` içinde `AddMode<YeniMod>(systems, spawnlar, ayarlar...)` ile ekle ve Build Prototype çalıştır.

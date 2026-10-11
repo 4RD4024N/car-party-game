@@ -71,6 +71,13 @@ namespace CarParty.Dev
                 $"remote car seen moving ({Vector3.Distance(other.transform.position, otherStart):0.0} m)");
             Check(other.Car.Velocity.magnitude < 30f, "proxy velocity estimate is sane");
 
+            // The client picks another car and paint in the room; everyone must see it.
+            if (role == "client") me.ChangeLook(3, 5);
+            var lookOf = role == "client" ? me : other;
+            yield return Wait(() => lookOf.CarModel == 3 && lookOf.ColorChoice == 5, 5f, "look change");
+            var body = lookOf.GetComponent<CarParty.Cars.CarVisuals>();
+            Check(body.Model == 3 && body.Color == NetworkPlayer.SlotColors[5], "client's new car and paint shown");
+
             // Ready up; the host starts and both cars must be teleported to the arena by their owners.
             me.ToggleReady();
             var gm = GameManager.Instance;

@@ -1,0 +1,162 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CarParty.Cars
+{
+    /// <summary>
+    /// The car's body: one model from the <see cref="CarModelLibrary"/>, painted in the player's colour.
+    /// Only the colormap strips that form the body are recoloured (keeping their shading), so windows, lights
+    /// and tyres stay as designed. Physics never changes with the body, so every model drives the same.
+    /// Works in edit mode too, which is how the builder bakes the default body into prefabs and scenes.
+    /// </summary>
+    [RequireComponent(typeof(CarController))]
+    public class CarVisuals : MonoBehaviour
+    {
+        const string BodyName = "Body";
+
+        [SerializeField] CarModelLibrary library;
+        [SerializeField] int model;
+        [SerializeField] Color color = Color.white;
+
+        static readonly Dictionary<(int model, Color32 color), Texture2D> PaintedTextures = new();
+        static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+
+        Transform body;
+        Material material;
+
+        public int Model => model;
+        public Color Color => color;
+        public CarModelLibrary Library => library;
+
+        void Awake()
+        {
+            body = transform.Find(BodyName);
+            if (!body) Build();
+            else BindWheels();
+            Paint();
+        }
+
+        void OnDestroy()
+        {
+            if (material) Destroy(material);
+        }
+
+        public void SetModel(int index)
+        {
+            if (!library || library.Count == 0) return;
+            index = Mathf.Clamp(index, 0, library.Count - 1);
+            if (index == model && body) return;
+            model = index;
+            Build();
+            Paint();
+        }
+
+        public void SetColor(Color value)
+        {
+            if (value == color && material) return;
+            color = value;
+            Paint();
+        }
+
+        /// <summary>Replaces the body with a fresh instance of the current model and hooks up its wheels.</summary>
+        public void Build()
+        {
+            if (body)
+            {
+                if (Application.isPlaying) Destroy(body.gameObject);
+                else DestroyImmediate(body.gameObject);
+            }
+            if (!library || library.Count == 0) return;
+
+            var entry = library[model];
+            var instance = Instantiate(entry.model, transform);
+            instance.name = BodyName;
+            body = instance.transform;
+            body.localPosition = entry.localPosition;
+            body.localRotation = entry.localRotation;
+            body.localScale = Vector3.one * entry.scale;
+            foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
+            foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
+            BindWheels();
+        }
+
+        void BindWheels()
+        {
+            if (!library || library.Count == 0 || !body) return;
+            var entry = library[model];
+            var visuals = new List<Transform>();
+            foreach (string node in entry.wheelNodes) visuals.Add(FindDeep(body, node));
+            if (visuals.TrueForAll(v => v)) GetComponent<CarController>().BindWheelVisuals(visuals);
+        }
+
+        /// <summary>Runtime only: a per-car material with the painted colormap (edit mode shows the stock colours).</summary>
+        void Paint()
+        {
+            if (!Application.isPlaying || !library || !body) return;
+            if (!material) material = new Material(library.Material) { name = "CarBody (instance)" };
+            material.SetTexture(BaseMapId, PaintedTexture(model, color));
+            foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+        }
+
+        Texture2D PaintedTexture(int modelIndex, Color paint)
+        {
+            var key = (modelIndex, (Color32)paint);
+            if (PaintedTextures.TryGetValue(key, out var cached) && cached) return cached;
+
+            var source = library.Colormap;
+            var pixels = source.GetPixels32();
+            int stripWidth = source.width / CarModelLibrary.StripColumns;
+            int stripHeight = source.height / CarModelLibrary.StripRows;
+            Color.RGBToHSV(paint, out float hue, out float saturation, out float value);
+
+            foreach (int strip in library[modelIndex].bodyStrips)
+            {
+                int x0 = strip % CarModelLibrary.StripColumns * stripWidth;
+                int y0 = strip / CarModelLibrary.StripColumns * stripHeight;
+                float brightest = 0.01f;
+                for (int y = y0; y < y0 + stripHeight; y++)
+                for (int x = x0; x < x0 + stripWidth; x++)
+                {
+                    Color.RGBToHSV(pixels[y * source.width + x], out _, out _, out float v);
+                    brightest = Mathf.Max(brightest, v);
+                }
+                // Keep the strip's light-to-dark gradient, swap its hue and saturation for the paint.
+                for (int y = y0; y < y0 + stripHeight; y++)
+                for (int x = x0; x < x0 + stripWidth; x++)
+                {
+                    int i = y * source.width + x;
+                    Color.RGBToHSV(pixels[i], out _, out _, out float v);
+                    pixels[i] = Color.HSVToRGB(hue, saturation, Mathf.Clamp01(value * v / brightest));
+                }
+            }
+
+            var texture = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false)
+            {
+                name = $"CarPaint_{modelIndex}_{ColorUtility.ToHtmlStringRGB(paint)}",
+                filterMode = source.filterMode,
+                wrapMode = TextureWrapMode.Clamp,
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            PaintedTextures[key] = texture;
+            return texture;
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                var found = FindDeep(child, name);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        static void DestroySafe(Object o)
+        {
+            if (Application.isPlaying) Destroy(o);
+            else DestroyImmediate(o);
+        }
+    }
+}

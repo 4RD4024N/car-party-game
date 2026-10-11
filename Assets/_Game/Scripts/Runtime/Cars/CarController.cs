@@ -25,6 +25,8 @@ namespace CarParty.Cars
             [NonSerialized] public bool grounded;
             [NonSerialized] public float suspensionLength;
             [NonSerialized] public float spin;
+            [NonSerialized] public Vector3 visualRestPosition;    // in car space, suspension fully extended
+            [NonSerialized] public Quaternion visualRestRotation; // relative to the car
         }
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -79,7 +81,6 @@ namespace CarParty.Cars
 
         Rigidbody rb;
         Collider[] colliders;
-        Renderer[] renderers;
         MaterialPropertyBlock propertyBlock;
 
         float throttleInput;
@@ -148,7 +149,6 @@ namespace CarParty.Cars
             rb = GetComponent<Rigidbody>();
             rb.centerOfMass = centerOfMass;
             colliders = GetComponentsInChildren<Collider>();
-            renderers = GetComponentsInChildren<Renderer>();
             propertyBlock = new MaterialPropertyBlock();
             boostAmount = boostCapacity;
 
@@ -156,7 +156,28 @@ namespace CarParty.Cars
             {
                 if (wheel.driven) drivenWheelCount++;
                 wheel.suspensionLength = restLength;
+                CaptureVisualRest(wheel);
             }
+        }
+
+        /// <summary>
+        /// Points the wheels at new visual meshes (e.g. after a body swap). Each visual's current pose is taken as
+        /// its pose with the suspension fully extended; suspension, steering and spin are applied on top of it.
+        /// </summary>
+        public void BindWheelVisuals(IReadOnlyList<Transform> visuals)
+        {
+            for (int i = 0; i < wheels.Length && i < visuals.Count; i++)
+            {
+                wheels[i].visual = visuals[i];
+                CaptureVisualRest(wheels[i]);
+            }
+        }
+
+        void CaptureVisualRest(Wheel wheel)
+        {
+            if (!wheel.visual) return;
+            wheel.visualRestPosition = transform.InverseTransformPoint(wheel.visual.position);
+            wheel.visualRestRotation = Quaternion.Inverse(transform.rotation) * wheel.visual.rotation;
         }
 
         void OnEnable() => All.Add(this);
@@ -212,7 +233,8 @@ namespace CarParty.Cars
             }
             if (simulate) rb.isKinematic = !inWorld;
             foreach (var c in colliders) c.enabled = inWorld;
-            foreach (var r in renderers) r.enabled = inWorld;
+            // Looked up each time: the body can be swapped at runtime (CarVisuals).
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = inWorld;
         }
 
         void FixedUpdate()
@@ -376,9 +398,10 @@ namespace CarParty.Cars
             {
                 if (!wheel.visual) continue;
                 wheel.spin = Mathf.Repeat(wheel.spin + speed / wheelRadius * Mathf.Rad2Deg * dt, 360f);
-                wheel.visual.localPosition = Vector3.down * wheel.suspensionLength;
-                wheel.visual.localRotation = Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
-                                             * Quaternion.Euler(wheel.spin, 0f, 0f);
+                wheel.visual.position = transform.TransformPoint(
+                    wheel.visualRestPosition + Vector3.up * (restLength - wheel.suspensionLength));
+                wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
+                                        * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }
         }
 

@@ -193,6 +193,14 @@ namespace CarParty.EditorTools
             var pillar = CreateMaterial("GatePillar", new Color(0.2f, 0.2f, 0.24f), 0.3f);
             var banner = CreateMaterial("GateBanner", Color.white, 0.4f);
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var textMaterial = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/GateText.mat");
+            if (!textMaterial)
+            {
+                textMaterial = new Material(Shader.Find("CarParty/Text3D"));
+                AssetDatabase.CreateAsset(textMaterial, Root + "/Materials/GateText.mat");
+            }
+            textMaterial.mainTexture = font.material.mainTexture;
+            EditorUtility.SetDirty(textMaterial);
 
             var root = new GameObject("RaceGates").transform;
             var gates = new Transform[positions.Count];
@@ -229,7 +237,7 @@ namespace CarParty.EditorTools
                     text.alignment = TextAlignment.Center;
                     text.fontStyle = FontStyle.Bold;
                     text.color = new Color(0.1f, 0.1f, 0.12f);
-                    text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+                    text.GetComponent<MeshRenderer>().sharedMaterial = textMaterial;
                 }
             }
             return (gates, banners);

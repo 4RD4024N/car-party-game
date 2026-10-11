@@ -25,6 +25,8 @@ namespace CarParty.Networking
         public int protocolVersion;
         public string playerName;
         public ulong steamId;
+        public int carModel;
+        public int colorIndex = -1;
 
         public byte[] ToBytes() => System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(this));
 

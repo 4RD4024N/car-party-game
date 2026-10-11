@@ -55,9 +55,6 @@ namespace CarParty.EditorTools
             var cone = CreateMaterial("Cone", new Color(1f, 0.4f, 0.1f), 0.4f);
             var trunk = CreateMaterial("TreeTrunk", new Color(0.4f, 0.27f, 0.17f), 0.1f);
             var leaves = CreateMaterial("TreeLeaves", new Color(0.2f, 0.5f, 0.22f), 0.1f);
-            var playerBody = CreateMaterial("CarBody_Player", new Color(0.95f, 0.26f, 0.21f), 0.65f);
-            var blueBody = CreateMaterial("CarBody_Blue", new Color(0.13f, 0.59f, 0.95f), 0.65f);
-            var yellowBody = CreateMaterial("CarBody_Yellow", new Color(1f, 0.8f, 0.1f), 0.65f);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             CreateBootstrap(networkRoot);
@@ -151,15 +148,15 @@ namespace CarParty.EditorTools
             }
 
             // ---------- Cars ----------
-            var parkedBlue = CreateCarObject("ParkedCar_Blue", m, blueBody);
+            var parkedBlue = CreateCarObject("ParkedCar_Blue", m, model: 7, new Color(0.13f, 0.59f, 0.95f));
             parkedBlue.transform.SetPositionAndRotation(new Vector3(12f, 0.6f, -6f), Quaternion.Euler(0f, 30f, 0f));
-            var parkedYellow = CreateCarObject("ParkedCar_Yellow", m, yellowBody);
+            var parkedYellow = CreateCarObject("ParkedCar_Yellow", m, model: 6, new Color(1f, 0.8f, 0.1f));
             parkedYellow.transform.SetPositionAndRotation(new Vector3(16f, 0.6f, -11f), Quaternion.Euler(0f, 65f, 0f));
             MakeNetworked(parkedBlue);
             MakeNetworked(parkedYellow);
 
             // Offline car; replaced by the networked player car once a room is opened or joined.
-            var player = CreateCarObject("Player", m, playerBody);
+            var player = CreateCarObject("Player", m, model: 0, new Color(0.95f, 0.26f, 0.21f));
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.6f, -20f), Quaternion.identity);
             AssignInputActions(player.AddComponent<CarInput>());
             player.AddComponent<LocalCarDriver>();

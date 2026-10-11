@@ -54,12 +54,17 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> inputEnabled = new(true);
         readonly NetworkVariable<FixedString32Bytes> badge = new();
         readonly NetworkVariable<int> modeValue = new();
+        readonly NetworkVariable<byte> carModel = new();
+        readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
+        /// <summary>Mode override (football team colour); alpha 0 means none.</summary>
+        readonly NetworkVariable<Color32> teamColor = new();
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
             new(writePerm: NetworkVariableWritePermission.Owner);
 
         CarController car;
+        CarVisuals visuals;
         CarFx fx;
         CarInput localInput;
         NetworkTransform networkTransform;
@@ -69,7 +74,13 @@ namespace CarParty.Players
         public string DisplayName => displayName.Value.ToString();
         public ulong SteamId => steamId.Value;
         public int Slot => slot.Value;
-        public Color Color => slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
+        public Color Color =>
+            teamColor.Value.a > 0 ? teamColor.Value
+            : colorIndex.Value >= 0 ? SlotColors[colorIndex.Value % SlotColors.Length]
+            : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
+        public int CarModel => carModel.Value;
+        /// <summary>The paint the player picked, or <see cref="PlayerProfile.AutoColor"/> for the slot colour.</summary>
+        public int ColorChoice => colorIndex.Value;
         public bool IsReady => ready.Value;
         public int Score => score.Value;
         public bool IsInWorld => inWorld.Value;
@@ -88,6 +99,7 @@ namespace CarParty.Players
         void Awake()
         {
             car = GetComponent<CarController>();
+            visuals = GetComponent<CarVisuals>();
             fx = GetComponent<CarFx>();
             localInput = GetComponent<CarInput>();
             networkTransform = GetComponent<NetworkTransform>();
@@ -101,6 +113,9 @@ namespace CarParty.Players
             slot.OnValueChanged += OnSlotChanged;
             inWorld.OnValueChanged += OnInWorldChanged;
             inputEnabled.OnValueChanged += OnInputEnabledChanged;
+            carModel.OnValueChanged += OnLookChanged;
+            colorIndex.OnValueChanged += OnLookChanged;
+            teamColor.OnValueChanged += OnLookChanged;
 
             if (IsServer)
             {
@@ -108,9 +123,10 @@ namespace CarParty.Players
                 slot.Value = approved?.Slot ?? all.Count;
                 displayName.Value = Truncate(approved?.Payload.playerName ?? $"Oyuncu {slot.Value + 1}");
                 steamId.Value = approved?.Payload.steamId ?? 0;
+                if (approved != null) ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex);
             }
 
-            ApplySlot();
+            ApplyLook();
             car.SetInWorld(inWorld.Value);
             car.InputEnabled = inputEnabled.Value;
             if (IsOwner) Local = this;
@@ -133,6 +149,9 @@ namespace CarParty.Players
             slot.OnValueChanged -= OnSlotChanged;
             inWorld.OnValueChanged -= OnInWorldChanged;
             inputEnabled.OnValueChanged -= OnInputEnabledChanged;
+            carModel.OnValueChanged -= OnLookChanged;
+            colorIndex.OnValueChanged -= OnLookChanged;
+            teamColor.OnValueChanged -= OnLookChanged;
             car.Bumped -= OnBumped;
             all.Remove(this);
             if (Local == this) Local = null;
@@ -195,7 +214,7 @@ namespace CarParty.Players
 
         void OnSlotChanged(int previous, int current)
         {
-            ApplySlot();
+            ApplyLook();
             all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
         }
 
@@ -203,7 +222,15 @@ namespace CarParty.Players
 
         void OnInputEnabledChanged(bool previous, bool current) => car.InputEnabled = current;
 
-        void ApplySlot() => car.SetColor(Color);
+        void OnLookChanged<T>(T previous, T current) => ApplyLook();
+
+        void ApplyLook()
+        {
+            car.SetColor(Color);
+            if (!visuals) return;
+            visuals.SetModel(carModel.Value);
+            visuals.SetColor(Color);
+        }
 
         static FixedString64Bytes Truncate(string name)
         {
@@ -225,6 +252,28 @@ namespace CarParty.Players
         {
             if (GameManager.Instance && GameManager.Instance.State == GameState.Lobby)
                 ready.Value = !ready.Value;
+        }
+
+        /// <summary>Owner, in the room: change car model and paint (remembered for next time).</summary>
+        public void ChangeLook(int model, int color)
+        {
+            if (!IsOwner) return;
+            PlayerProfile.CarModel = model;
+            PlayerProfile.ColorIndex = color;
+            ChangeLookRpc(model, color);
+        }
+
+        [Rpc(SendTo.Server)]
+        void ChangeLookRpc(int model, int color)
+        {
+            if (GameManager.Instance && GameManager.Instance.State == GameState.Lobby) ApplyLookChoice(model, color);
+        }
+
+        void ApplyLookChoice(int model, int color)
+        {
+            int models = visuals && visuals.Library ? visuals.Library.Count : 1;
+            carModel.Value = (byte)Mathf.Clamp(model, 0, models - 1);
+            colorIndex.Value = (sbyte)(color >= 0 && color < SlotColors.Length ? color : PlayerProfile.AutoColor);
         }
 
         [Rpc(SendTo.Server)]
@@ -255,6 +304,12 @@ namespace CarParty.Players
         public void SetBadge(string value)
         {
             if (IsServer) badge.Value = new FixedString32Bytes(value ?? string.Empty);
+        }
+
+        /// <summary>Server: paint the car in a team colour for this round (default = back to the player's own).</summary>
+        public void SetTeamColor(Color32 color = default)
+        {
+            if (IsServer) teamColor.Value = color;
         }
 
         public void SetModeValue(int value)

@@ -239,6 +239,7 @@ namespace CarParty.Core
                 p.SetInWorld(true);
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
+                p.SetTeamColor();
                 PlaceAtSpawn(p, arena: true);
                 p.SetInputEnabled(false);
             }
@@ -296,6 +297,7 @@ namespace CarParty.Core
                 p.SetInWorld(true);
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
+                p.SetTeamColor();
                 PlaceAtSpawn(p, arena: false);
             }
             SetInputEnabled(true);

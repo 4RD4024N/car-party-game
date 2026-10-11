@@ -1,0 +1,479 @@
+/* Car Party UI (UI Toolkit). Reference resolution 1920x1080, scaled with the screen height. */
+
+.cp-root {
+    flex-grow: 1;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+.cp-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---------- Panels ---------- */
+
+.panel {
+    background-color: rgba(14, 16, 24, 0.9);
+    border-radius: 18px;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.08);
+    padding: 24px 28px;
+}
+
+.main-panel {
+    position: absolute;
+    left: 56px;
+    top: 56px;
+    bottom: 56px;
+    width: 760px;
+}
+
+.room-panel {
+    position: absolute;
+    right: 40px;
+    top: 40px;
+    bottom: 40px;
+    width: 680px;
+}
+
+.center-panel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 640px;
+}
+
+.results-panel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 900px;
+    align-items: stretch;
+}
+
+/* ---------- Text ---------- */
+
+.title {
+    font-size: 64px;
+    -unity-text-align: middle-center;
+    color: rgb(255, 210, 77);
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+}
+
+.header {
+    font-size: 36px;
+    margin-bottom: 6px;
+}
+
+.label {
+    font-size: 24px;
+    white-space: normal;
+    margin: 2px 0;
+}
+
+.muted {
+    color: rgb(190, 196, 214);
+    -unity-font-style: normal;
+}
+
+.accent {
+    color: rgb(255, 210, 77);
+}
+
+.error {
+    color: rgb(255, 115, 102);
+}
+
+.section {
+    font-size: 22px;
+    color: rgb(255, 210, 77);
+    margin-top: 16px;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+}
+
+/* ---------- Layout ---------- */
+
+.row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.grow {
+    flex-grow: 1;
+}
+
+.spacer {
+    flex-grow: 1;
+}
+
+.gap {
+    height: 14px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    background-color: rgb(52, 58, 80);
+    border-width: 0;
+    border-radius: 12px;
+    height: 56px;
+    margin: 5px 4px;
+    padding: 0 18px;
+    transition-property: background-color, scale;
+    transition-duration: 0.08s;
+}
+
+.btn:hover {
+    background-color: rgb(72, 80, 108);
+    scale: 1.02 1.02;
+}
+
+.btn:active {
+    background-color: rgb(40, 44, 62);
+}
+
+.btn:disabled {
+    opacity: 0.4;
+}
+
+.btn-primary {
+    background-color: rgb(255, 196, 46);
+    color: rgb(30, 24, 8);
+}
+
+.btn-primary:hover {
+    background-color: rgb(255, 214, 102);
+}
+
+.btn-good {
+    background-color: rgb(58, 170, 92);
+}
+
+.btn-good:hover {
+    background-color: rgb(78, 196, 112);
+}
+
+.btn-danger {
+    background-color: rgb(170, 58, 58);
+}
+
+.btn-danger:hover {
+    background-color: rgb(200, 76, 76);
+}
+
+.btn-small {
+    height: 42px;
+    font-size: 20px;
+    padding: 0 12px;
+}
+
+.tab {
+    flex-grow: 1;
+    font-size: 21px;
+    height: 50px;
+    margin: 0 3px;
+    background-color: rgb(38, 42, 58);
+}
+
+.tab--active {
+    background-color: rgb(255, 196, 46);
+    color: rgb(30, 24, 8);
+}
+
+.chip {
+    font-size: 20px;
+    height: 44px;
+    margin: 4px 3px;
+    padding: 0 14px;
+    background-color: rgb(38, 42, 58);
+}
+
+.chip--active {
+    background-color: rgb(255, 196, 46);
+    color: rgb(30, 24, 8);
+}
+
+.chips {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* ---------- Inputs ---------- */
+
+.field {
+    font-size: 26px;
+    height: 56px;
+    margin: 4px 0;
+}
+
+.field > .unity-base-text-field__input {
+    background-color: rgb(30, 34, 48);
+    border-color: rgb(80, 88, 116);
+    border-radius: 10px;
+    color: rgb(255, 255, 255);
+    padding-left: 12px;
+}
+
+.toggle {
+    font-size: 22px;
+    margin: 8px 0;
+}
+
+.toggle Label {
+    color: rgb(255, 255, 255);
+}
+
+/* ---------- Lists ---------- */
+
+.list-row {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin: 4px 0;
+    min-height: 58px;
+}
+
+.dot {
+    width: 18px;
+    height: 18px;
+    min-width: 18px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    margin-right: 12px;
+}
+
+.ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.tag {
+    font-size: 18px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    margin-left: 8px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.tag-ready {
+    background-color: rgb(58, 170, 92);
+}
+
+/* ---------- Garage ---------- */
+
+.picker-name {
+    font-size: 30px;
+    -unity-text-align: middle-center;
+    flex-grow: 1;
+}
+
+.swatch {
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    margin: 5px;
+    border-width: 4px;
+    border-color: rgba(0, 0, 0, 0);
+    padding: 0;
+}
+
+.swatch--active {
+    border-color: rgb(255, 255, 255);
+}
+
+.swatch-auto {
+    font-size: 16px;
+    width: 120px;
+    background-color: rgb(52, 58, 80);
+}
+
+/* ---------- HUD ---------- */
+
+.hud-text {
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.7);
+    -unity-text-align: middle-center;
+}
+
+.hud-top {
+    position: absolute;
+    top: 24px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.hud-title {
+    font-size: 52px;
+}
+
+.hud-status {
+    font-size: 26px;
+    background-color: rgba(10, 12, 18, 0.55);
+    border-radius: 10px;
+    padding: 6px 18px;
+    margin-top: 6px;
+}
+
+.hud-center {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 32%;
+    align-items: center;
+}
+
+.countdown {
+    font-size: 180px;
+    color: rgb(255, 210, 77);
+}
+
+.announce {
+    font-size: 64px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.sub-announce {
+    font-size: 30px;
+    margin-top: 10px;
+}
+
+.hud-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 26px;
+    align-items: center;
+}
+
+.hud-personal {
+    font-size: 28px;
+    background-color: rgba(10, 12, 18, 0.55);
+    border-radius: 10px;
+    padding: 6px 18px;
+}
+
+.hud-hint {
+    font-size: 20px;
+    margin-top: 8px;
+    color: rgb(225, 230, 240);
+}
+
+.scoreboard {
+    position: absolute;
+    left: 28px;
+    top: 24px;
+    width: 470px;
+}
+
+.score-row {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(10, 12, 18, 0.55);
+    border-radius: 10px;
+    padding: 6px 12px;
+    margin-bottom: 6px;
+}
+
+.score-name {
+    font-size: 24px;
+    flex-grow: 1;
+}
+
+.score-value {
+    font-size: 26px;
+    margin-left: 8px;
+    flex-shrink: 0;
+}
+
+.score-out {
+    opacity: 0.45;
+}
+
+.speedo {
+    position: absolute;
+    right: 32px;
+    bottom: 28px;
+    width: 260px;
+    align-items: flex-end;
+}
+
+.speed {
+    font-size: 56px;
+}
+
+.speed-unit {
+    font-size: 22px;
+    color: rgb(200, 205, 220);
+}
+
+.bar {
+    height: 14px;
+    width: 260px;
+    background-color: rgba(0, 0, 0, 0.55);
+    border-radius: 7px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    background-color: rgb(255, 160, 40);
+    border-radius: 7px;
+}
+
+.bar-small {
+    height: 6px;
+    width: 90px;
+    min-width: 90px;
+    margin-top: 0;
+    margin-left: 10px;
+    flex-shrink: 0;
+}
+
+.room-hint {
+    position: absolute;
+    right: 28px;
+    top: 24px;
+    align-items: flex-end;
+}
+
+.result-row {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 10px 18px;
+    margin: 5px 0;
+}
+
+.result-rank {
+    font-size: 34px;
+    width: 70px;
+    color: rgb(255, 210, 77);
+}
+
+.result-name {
+    font-size: 30px;
+    flex-grow: 1;
+}
+
+.result-score {
+    font-size: 34px;
+}
