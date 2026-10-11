@@ -24,6 +24,8 @@ namespace CarParty.Core
 
         [SerializeField] GameMode gameMode;
         [SerializeField] Transform[] spawnPoints = Array.Empty<Transform>();
+        [Tooltip("Optional: where cars wait and free-roam between matches. Empty = the arena spawns.")]
+        [SerializeField] Transform[] lobbySpawnPoints = Array.Empty<Transform>();
 
         [Header("Rules")]
         [SerializeField, Min(1)] int pointsToWin = 3;
@@ -150,10 +152,16 @@ namespace CarParty.Core
             StartRound();
         }
 
-        public Pose GetSpawnPose(int slot)
+        /// <summary>Where a player waits in the room (lobby spawns, falling back to the arena).</summary>
+        public Pose GetSpawnPose(int slot) => PoseAt(lobbySpawnPoints.Length > 0 ? lobbySpawnPoints : spawnPoints, slot);
+
+        /// <summary>Where a player starts each round.</summary>
+        public Pose GetArenaSpawnPose(int slot) => PoseAt(spawnPoints, slot);
+
+        static Pose PoseAt(Transform[] points, int slot)
         {
-            if (spawnPoints.Length == 0) return new Pose(Vector3.up * 2f, Quaternion.identity);
-            var spawn = spawnPoints[Mathf.Abs(slot) % spawnPoints.Length];
+            if (points.Length == 0) return new Pose(Vector3.up * 2f, Quaternion.identity);
+            var spawn = points[Mathf.Abs(slot) % points.Length];
             return new Pose(spawn.position, spawn.rotation);
         }
 
@@ -162,7 +170,7 @@ namespace CarParty.Core
         {
             player.SetInWorld(true);
             player.SetReady(false);
-            PlaceAtSpawn(player);
+            PlaceAtSpawn(player, arena: State != GameState.Lobby);
             player.Car.InputEnabled = State == GameState.Lobby;
         }
 
@@ -173,7 +181,7 @@ namespace CarParty.Core
             foreach (var p in Players)
             {
                 p.SetInWorld(true);
-                PlaceAtSpawn(p);
+                PlaceAtSpawn(p, arena: true);
                 p.Car.InputEnabled = false;
             }
             gameMode.BeginRound(Players.ToList());
@@ -216,7 +224,7 @@ namespace CarParty.Core
                 p.SetScore(0);
                 p.SetReady(false);
                 p.SetInWorld(true);
-                PlaceAtSpawn(p);
+                PlaceAtSpawn(p, arena: false);
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);
@@ -234,12 +242,12 @@ namespace CarParty.Core
         {
             foreach (var p in Players)
                 if (p.transform.position.y < lobbyRespawnHeight)
-                    PlaceAtSpawn(p);
+                    PlaceAtSpawn(p, arena: false);
         }
 
-        void PlaceAtSpawn(NetworkPlayer player)
+        void PlaceAtSpawn(NetworkPlayer player, bool arena)
         {
-            var pose = GetSpawnPose(player.Slot);
+            var pose = arena ? GetArenaSpawnPose(player.Slot) : GetSpawnPose(player.Slot);
             player.Teleport(pose.position, pose.rotation);
         }
 

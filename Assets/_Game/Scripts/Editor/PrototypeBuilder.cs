@@ -17,7 +17,7 @@ using UnityEngine.InputSystem;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Generates the networked car prefab, the persistent NetworkRoot prefab and the Sumo arena scene.
+    /// Generates the networked car prefab, the persistent NetworkRoot prefab, the Sumo arena and the Playground.
     /// Re-running overwrites them, so tweak values here rather than by hand while prototyping.
     /// </summary>
     public static partial class PrototypeBuilder
@@ -47,11 +47,11 @@ namespace CarParty.EditorTools
             var prefabList = BuildNetworkPrefabList(carPrefab);
             var networkRoot = BuildNetworkRoot(carPrefab, prefabList);
             BuildSumoScene(materials, networkRoot);
-            BuildPlaygroundScene(materials);
+            BuildPlaygroundScene(materials, networkRoot);
             EditorBuildSettings.scenes = new[]
             {
+                new EditorBuildSettingsScene(PlaygroundScenePath, true), // first = the scene a build opens
                 new EditorBuildSettingsScene(ScenePath, true),
-                new EditorBuildSettingsScene(PlaygroundScenePath, true),
             };
             AssetDatabase.SaveAssets();
             Debug.Log("[CarParty] Prototype built: " + CarPrefabPath + ", " + NetworkRootPath + ", " + ScenePath);
@@ -271,10 +271,7 @@ namespace CarParty.EditorTools
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
-            var bootstrap = new GameObject("NetworkBootstrap").AddComponent<NetworkBootstrapper>();
-            var bootstrapSo = new SerializedObject(bootstrap);
-            bootstrapSo.FindProperty("networkRootPrefab").objectReferenceValue = networkRoot;
-            bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
+            CreateBootstrap(networkRoot);
 
             var camera = Object.FindFirstObjectByType<Camera>();
             camera.fieldOfView = 45f;
@@ -287,51 +284,100 @@ namespace CarParty.EditorTools
             light.shadows = LightShadows.Soft;
 
             // Arena: a round platform floating in the sky. Its top surface sits at y = 0.
+            CreateSumoPlatform(m, Vector3.zero);
+            var spawns = CreateSpawnRing("SpawnPoints", Vector3.zero, 10f);
+            CreateGameSystems(spawns, System.Array.Empty<Transform>(), eliminationHeight: -3f);
+            CreateUI(openMenuWithEscape: false);
+
+            SaveWithNetworkIds(scene, ScenePath);
+        }
+
+        // ================= Shared scene pieces =================
+
+        static void CreateBootstrap(GameObject networkRoot)
+        {
+            var bootstrap = new GameObject("NetworkBootstrap").AddComponent<NetworkBootstrapper>();
+            var so = new SerializedObject(bootstrap);
+            so.FindProperty("networkRootPrefab").objectReferenceValue = networkRoot;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Round sumo platform whose top surface is at <paramref name="top"/>.</summary>
+        static Transform CreateSumoPlatform(Materials m, Vector3 top)
+        {
             var arena = new GameObject("Arena").transform;
+            arena.position = top;
             var platform = CreateVisual(PrimitiveType.Cylinder, "Platform", arena,
                 new Vector3(0f, -0.5f, 0f), Quaternion.identity, new Vector3(36f, 0.5f, 36f), m.platform);
             platform.AddComponent<MeshCollider>().sharedMesh = platform.GetComponent<MeshFilter>().sharedMesh;
             CreateVisual(PrimitiveType.Cylinder, "CenterRing", arena,
                 new Vector3(0f, 0.01f, 0f), Quaternion.identity, new Vector3(8f, 0.01f, 8f), m.platformRing);
+            return arena;
+        }
 
-            var spawnRoot = new GameObject("SpawnPoints").transform;
+        /// <summary>Four spawns on a circle around <paramref name="center"/>, facing inwards.</summary>
+        static Transform[] CreateSpawnRing(string name, Vector3 center, float radius)
+        {
+            var root = new GameObject(name).transform;
             var spawns = new Transform[4];
             for (int i = 0; i < spawns.Length; i++)
             {
                 float angle = (45f + 90f * i) * Mathf.Deg2Rad;
-                var position = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * 10f;
+                var offset = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
                 var spawn = new GameObject($"Spawn_{i + 1}").transform;
-                spawn.SetParent(spawnRoot, false);
-                spawn.SetPositionAndRotation(position + Vector3.up * 0.6f,
-                    Quaternion.LookRotation(-position.normalized, Vector3.up));
+                spawn.SetParent(root, false);
+                spawn.SetPositionAndRotation(center + offset + Vector3.up * 0.6f,
+                    Quaternion.LookRotation(-offset.normalized, Vector3.up));
                 spawns[i] = spawn;
             }
+            return spawns;
+        }
 
+        static void CreateGameSystems(Transform[] arenaSpawns, Transform[] lobbySpawns, float eliminationHeight)
+        {
             var systems = new GameObject("GameSystems");
             systems.AddComponent<NetworkObject>();
             var mode = systems.AddComponent<SumoMode>();
             var gameManager = systems.AddComponent<GameManager>();
 
+            var modeSo = new SerializedObject(mode);
+            modeSo.FindProperty("eliminationHeight").floatValue = eliminationHeight;
+            modeSo.ApplyModifiedPropertiesWithoutUndo();
+
             var gmSo = new SerializedObject(gameManager);
             gmSo.FindProperty("gameMode").objectReferenceValue = mode;
-            var spawnProp = gmSo.FindProperty("spawnPoints");
-            spawnProp.arraySize = spawns.Length;
-            for (int i = 0; i < spawns.Length; i++)
-                spawnProp.GetArrayElementAtIndex(i).objectReferenceValue = spawns[i];
+            AssignArray(gmSo.FindProperty("spawnPoints"), arenaSpawns);
+            AssignArray(gmSo.FindProperty("lobbySpawnPoints"), lobbySpawns);
             gmSo.ApplyModifiedPropertiesWithoutUndo();
+        }
 
+        static void AssignArray(SerializedProperty property, Object[] values)
+        {
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        }
+
+        static void CreateUI(bool openMenuWithEscape)
+        {
             var ui = new GameObject("UI");
-            ui.AddComponent<MenuUI>();
+            var menu = ui.AddComponent<MenuUI>();
             ui.AddComponent<GameHud>();
+            var so = new SerializedObject(menu);
+            so.FindProperty("openMenuWithEscape").boolValue = openMenuWithEscape;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
-
-            // In-scene NetworkObjects get their GlobalObjectIdHash in OnValidate, which needs the saved
-            // scene asset; reopening runs it, then save again to persist the hashes.
-            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        /// <summary>
+        /// In-scene NetworkObjects get their GlobalObjectIdHash in OnValidate, which needs the saved
+        /// scene asset; reopening runs it, then save again to persist the hashes.
+        /// </summary>
+        static void SaveWithNetworkIds(UnityEngine.SceneManagement.Scene scene, string path)
+        {
+            EditorSceneManager.SaveScene(scene, path);
+            scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-
         }
 
         static GameObject CreateVisual(PrimitiveType type, string name, Transform parent,

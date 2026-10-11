@@ -48,7 +48,10 @@ namespace CarParty.Cars
         InputAction boost;
         InputAction ready;
 
-        public bool ReadyPressedThisFrame => ready != null && ready.WasPressedThisFrame();
+        /// <summary>Set while a menu has the keyboard (typing a room name must not drive the car).</summary>
+        public static bool Blocked { get; set; }
+
+        public bool ReadyPressedThisFrame => !Blocked && ready != null && ready.WasPressedThisFrame();
 
         void Awake()
         {
@@ -64,7 +67,7 @@ namespace CarParty.Cars
         void OnDisable() => instance.Disable();
         void OnDestroy() => Destroy(instance);
 
-        public CarInputState ReadState() => new(
+        public CarInputState ReadState() => Blocked ? default : new(
             throttle.ReadValue<float>(),
             steer.ReadValue<float>(),
             handbrake.IsPressed(),

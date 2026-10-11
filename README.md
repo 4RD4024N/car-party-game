@@ -14,14 +14,20 @@ Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fa
 2. Repoyu klonla: `git clone https://github.com/4RD4024N/car-party-game.git`
 3. Unity Hub → **Add project from disk** → klonlanan klasörü seç (Unity 6000.3.10f1).
 4. **Steam açık ve giriş yapılmış olmalı** (Steam odaları için).
-5. `Assets/_Game/Scenes/Arenas/SumoArena.unity` sahnesini aç ve Play'e bas (online oda sistemi).
+5. `Assets/_Game/Scenes/Playground.unity` sahnesini aç ve Play'e bas.
 
-**Hızlı sürüş testi:** `Assets/_Game/Scenes/Playground.unity` — ağ yok, direkt Play'e bas ve sür. Rampalar, devrilen kasalar,
-slalom dubaları ve çarpılacak park halindeki arabalar var. **Backspace** ile başa dön.
+**Playground** ana sahnedir: açılınca direkt sürersin (rampalar, devrilen kasalar, slalom dubaları, park halindeki arabalar;
+**Backspace** ile başa dön). **Esc** ile online menü açılır: oda kur, odalar listesi, kodla katıl, yerel test.
+Odaya girince arkadaşlarınla aynı haritada serbest sürersiniz; kasalar/dubalar/park halindeki arabalar host'ta simüle
+edilip herkese senkronlanır. Maç başlayınca herkes kuzey duvarının ötesinde havada duran Sumo platformuna ışınlanır,
+maç bitince başlangıç çizgisine geri dönülür.
+
+`Assets/_Game/Scenes/Arenas/SumoArena.unity` sadece Sumo platformundan oluşan, menüsü hep açık olan sade arenadır.
 
 ## Oda sistemi
 | Özellik | Nasıl |
 |---|---|
+| Menü | Playground'da **Esc** ile açılır/kapanır. Odadayken Esc oda panelini gizler/gösterir, maçta duraklatma menüsünü açar. |
 | Oda kurma | Menü → **Oda Kur** → ad + herkese açık/gizli seç. Host aynı zamanda oyuncudur. |
 | Oda listesi | Menü → **Odalar** → herkese açık, dolu olmayan ve maçta olmayan odalar listelenir. |
 | Kodla katılma | Her odanın 6 haneli kodu var (oda panelinde, **Kopyala** ile). Gizli odalara sadece kodla/davetle girilir. |
@@ -66,7 +72,10 @@ Assets/_Game/
     Cars/CarController          Raycast süspansiyonlu arcade fizik (sadece host'ta simüle edilir)
     Cars/CarInput               Yerel kontroller → CarInputState (sahibi host'a gönderir)
     Modes/GameMode, SumoMode    Mini oyun altyapısı (host'ta çalışır)
-    Cameras/SharedCamera        Tüm arabaları kadraja alan kamera
+    Networking/NetworkProp      Ağ üzerinden paylaşılan fizik objesi (host simüle eder, istemcide kinematic)
+    Networking/OfflineOnly      Online oturum başlayınca offline arabayı kaldırır
+    Cameras/SharedCamera        Tüm arabaları kadraja alan kamera (SumoArena)
+    Cameras/ChaseCamera         Arkadan takip kamerası; online'da kendi ağ arabana geçer (Playground)
     UI/MenuUI, GameHud          Geçici IMGUI ekranları (menü, oda paneli, maç arayüzü)
   Prefabs/Network/NetworkRoot   NetworkManager + transport'lar + Steam + SessionManager
   Scripts/Editor/PrototypeBuilder   Prefab'ları ve sahneyi üretir (Car Party → Build Prototype)

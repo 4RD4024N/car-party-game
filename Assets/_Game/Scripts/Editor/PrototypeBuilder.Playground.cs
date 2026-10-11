@@ -1,6 +1,9 @@
 using System.IO;
 using CarParty.Cameras;
 using CarParty.Cars;
+using CarParty.Networking;
+using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -8,23 +11,31 @@ using UnityEngine;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Offline "Playground" test scene: a drivable player car with a chase camera, ramps,
-    /// knock-over crates and cones, parked cars to ram, trees and boundary walls. No networking.
+    /// "Playground" scene: drive offline right away (chase camera, ramps, knock-over crates and cones,
+    /// parked cars to ram, trees, walls), or press Esc to open a room and free-roam with friends.
+    /// Matches are played on a sumo platform floating beyond the north wall.
     /// </summary>
     public static partial class PrototypeBuilder
     {
         const string PlaygroundScenePath = Root + "/Scenes/Playground.unity";
         const float GroundSize = 160f;
         const float WallDistance = 75f;
+        static readonly Vector3 PlaygroundArenaTop = new(0f, 8f, 115f);
 
         [MenuItem("Car Party/Build Playground Scene")]
         public static void BuildPlaygroundOnly()
         {
-            BuildPlaygroundScene(CreateMaterials());
+            var networkRoot = AssetDatabase.LoadAssetAtPath<GameObject>(NetworkRootPath);
+            if (!networkRoot)
+            {
+                Debug.LogError("[CarParty] NetworkRoot prefab is missing; run Car Party > Build Prototype first.");
+                return;
+            }
+            BuildPlaygroundScene(CreateMaterials(), networkRoot);
             AssetDatabase.SaveAssets();
         }
 
-        static void BuildPlaygroundScene(Materials m)
+        static void BuildPlaygroundScene(Materials m, GameObject networkRoot)
         {
             var grass = CreateMaterial("Grass", new Color(0.42f, 0.66f, 0.33f), 0.1f);
             var asphalt = CreateMaterial("Asphalt", new Color(0.24f, 0.25f, 0.28f), 0.25f);
@@ -40,6 +51,7 @@ namespace CarParty.EditorTools
             var yellowBody = CreateMaterial("CarBody_Yellow", new Color(1f, 0.8f, 0.1f), 0.65f);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            CreateBootstrap(networkRoot);
 
             var light = Object.FindFirstObjectByType<Light>();
             light.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
@@ -93,6 +105,7 @@ namespace CarParty.EditorTools
                     var box = Solid(PrimitiveType.Cube, "Crate", crates,
                         new Vector3(x, crateSize * 0.5f + row * crateSize, 18f), Vector3.zero, Vector3.one * crateSize, crate);
                     AddBody(box, 25f);
+                    MakeNetworked(box);
                 }
             }
 
@@ -104,6 +117,7 @@ namespace CarParty.EditorTools
                     new Vector3(-20f + (i % 2 == 0 ? -1.5f : 1.5f), 0.4f, -40f + i * 6f), Vector3.zero,
                     new Vector3(0.5f, 0.4f, 0.5f), cone);
                 AddBody(c, 3f);
+                MakeNetworked(c);
             }
 
             // ---------- Trees ----------
@@ -131,11 +145,29 @@ namespace CarParty.EditorTools
             parkedBlue.transform.SetPositionAndRotation(new Vector3(12f, 0.6f, -6f), Quaternion.Euler(0f, 30f, 0f));
             var parkedYellow = CreateCarObject("ParkedCar_Yellow", m, yellowBody);
             parkedYellow.transform.SetPositionAndRotation(new Vector3(16f, 0.6f, -11f), Quaternion.Euler(0f, 65f, 0f));
+            MakeNetworked(parkedBlue);
+            MakeNetworked(parkedYellow);
 
+            // Offline car; replaced by the networked player car once a room is opened or joined.
             var player = CreateCarObject("Player", m, playerBody);
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.6f, -20f), Quaternion.identity);
             AssignInputActions(player.AddComponent<CarInput>());
             player.AddComponent<LocalCarDriver>();
+            player.AddComponent<OfflineOnly>();
+
+            // ---------- Online: room free-roam at the start line, matches on the sky platform ----------
+            var lobbyRoot = new GameObject("LobbySpawnPoints").transform;
+            var lobbySpawns = new Transform[4];
+            for (int i = 0; i < lobbySpawns.Length; i++)
+            {
+                lobbySpawns[i] = new GameObject($"LobbySpawn_{i + 1}").transform;
+                lobbySpawns[i].SetParent(lobbyRoot, false);
+                lobbySpawns[i].SetPositionAndRotation(new Vector3(-6f + i * 4f, 0.6f, -20f), Quaternion.identity);
+            }
+            CreateSumoPlatform(m, PlaygroundArenaTop).name = "SumoArena";
+            var arenaSpawns = CreateSpawnRing("ArenaSpawnPoints", PlaygroundArenaTop, 10f);
+            CreateGameSystems(arenaSpawns, lobbySpawns, eliminationHeight: PlaygroundArenaTop.y - 3f);
+            CreateUI(openMenuWithEscape: true);
 
             // ---------- Camera ----------
             var camera = Object.FindFirstObjectByType<Camera>();
@@ -146,7 +178,7 @@ namespace CarParty.EditorTools
             var chase = camera.gameObject.AddComponent<ChaseCamera>();
             chase.Target = player.transform;
 
-            EditorSceneManager.SaveScene(scene, PlaygroundScenePath);
+            SaveWithNetworkIds(scene, PlaygroundScenePath);
         }
 
         static GameObject Solid(PrimitiveType type, string name, Transform parent,
@@ -160,6 +192,16 @@ namespace CarParty.EditorTools
             go.transform.localScale = scale;
             go.GetComponent<Renderer>().sharedMaterial = material;
             return go;
+        }
+
+        /// <summary>Host-simulated prop that clients see through NetworkTransform.</summary>
+        static void MakeNetworked(GameObject go)
+        {
+            go.AddComponent<NetworkObject>();
+            var networkTransform = go.AddComponent<NetworkTransform>();
+            networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
+            networkTransform.Interpolate = true;
+            go.AddComponent<NetworkProp>();
         }
 
         static void AddBody(GameObject go, float mass)

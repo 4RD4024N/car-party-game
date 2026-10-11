@@ -1,3 +1,4 @@
+using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Networking;
 using CarParty.Players;
@@ -9,13 +10,19 @@ namespace CarParty.UI
     /// <summary>
     /// Temporary IMGUI front-end for the room system: main menu (create / browse / code / local test),
     /// connecting overlay, the room panel (players, ready, kick, start, invite, leave) and the pause menu.
+    /// Esc toggles whichever of them belongs to the current screen.
     /// All logic lives in <see cref="SessionManager"/> and <see cref="GameManager"/>.
     /// </summary>
     public class MenuUI : MonoBehaviour
     {
         enum Tab { Create, Browse, Code, Local }
 
+        enum View { Main, Connecting, Syncing, Room, Match }
+
         static readonly string[] TabNames = { "Oda Kur", "Odalar", "Kodla Katıl", "Yerel Test" };
+
+        [Tooltip("Free-roam scenes: the main menu stays closed until Esc, so you can drive offline first.")]
+        [SerializeField] bool openMenuWithEscape;
 
         Tab tab;
         string roomName;
@@ -23,18 +30,50 @@ namespace CarParty.UI
         string joinCode = string.Empty;
         string localAddress = "127.0.0.1";
         Vector2 roomListScroll;
-        bool paused;
+        View view = View.Main;
+        bool menuOpen;
 
         static readonly Color Muted = new(0.75f, 0.78f, 0.85f);
         static readonly Color Accent = new(1f, 0.82f, 0.3f);
         static readonly Color ErrorColor = new(1f, 0.45f, 0.4f);
 
+        void Awake() => menuOpen = OpensByDefault(view);
+
+        void OnDisable() => CarInput.Blocked = false;
+
         void Update()
         {
+            var current = CurrentView();
+            if (current != view)
+            {
+                view = current;
+                menuOpen = OpensByDefault(view);
+            }
+
+            bool toggleable = view is View.Room or View.Match || (view == View.Main && openMenuWithEscape);
+            if (toggleable && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                menuOpen = !menuOpen;
+
+            // The main menu has text fields and the pause menu means "hands off"; the room panel lets you drive.
+            CarInput.Blocked = menuOpen && (view is View.Main or View.Match);
+        }
+
+        /// <summary>Main menu: as configured (always when there is an error to show); room panel: on entering; pause: closed.</summary>
+        bool OpensByDefault(View v) => v switch
+        {
+            View.Main => !openMenuWithEscape || !string.IsNullOrEmpty(SessionManager.LastError),
+            View.Room => true,
+            _ => false,
+        };
+
+        static View CurrentView()
+        {
             var session = SessionManager.Instance;
-            if (session && session.Status == SessionStatus.InRoom && Keyboard.current != null &&
-                Keyboard.current.escapeKey.wasPressedThisFrame)
-                paused = !paused;
+            if (!session || session.Status == SessionStatus.Offline) return View.Main;
+            if (session.Status == SessionStatus.Connecting) return View.Connecting;
+            var gm = GameManager.Instance;
+            if (!gm || !gm.IsSpawned) return View.Syncing;
+            return gm.State == GameState.Lobby ? View.Room : View.Match;
         }
 
         void OnGUI()
@@ -43,23 +82,24 @@ namespace CarParty.UI
             if (!session) return;
             float width = UiStyles.Begin();
 
-            switch (session.Status)
+            switch (view)
             {
-                case SessionStatus.Offline:
-                    paused = false;
-                    DrawMainMenu(session, width);
+                case View.Main:
+                    if (menuOpen) DrawMainMenu(session, width);
+                    else UiStyles.Centered(width, 20, "Esc: Online oyna (oda kur / katıl)", UiStyles.Body, Color.white);
                     break;
-                case SessionStatus.Connecting:
+                case View.Connecting:
                     DrawConnecting(session, width);
                     break;
-                case SessionStatus.InRoom:
-                    var gm = GameManager.Instance;
-                    if (!gm || !gm.IsSpawned)
-                        UiStyles.Centered(width, 60, "Oda senkronize ediliyor...", UiStyles.Body, Color.white);
-                    else if (gm.State == GameState.Lobby)
-                        DrawRoom(session, gm, width);
-                    else if (paused)
-                        DrawPause(session, width);
+                case View.Syncing:
+                    UiStyles.Centered(width, 60, "Oda senkronize ediliyor...", UiStyles.Body, Color.white);
+                    break;
+                case View.Room:
+                    if (menuOpen) DrawRoom(session, GameManager.Instance, width);
+                    else DrawRoomHint(session, width);
+                    break;
+                case View.Match:
+                    if (menuOpen) DrawPause(session, width);
                     break;
             }
         }
@@ -105,6 +145,11 @@ namespace CarParty.UI
                 case Tab.Local: DrawLocalTab(session); break;
             }
 
+            if (openMenuWithEscape)
+            {
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("Kapat ve Sür (Esc)", UiStyles.Button, GUILayout.Height(56f))) menuOpen = false;
+            }
             GUILayout.EndArea();
         }
 
@@ -196,7 +241,7 @@ namespace CarParty.UI
 
         // ================= Room =================
 
-        static void DrawRoom(SessionManager session, GameManager gm, float width)
+        void DrawRoom(SessionManager session, GameManager gm, float width)
         {
             var panel = new Rect(width - 700f, 40f, 660f, 1000f);
             UiStyles.Panel(panel);
@@ -250,10 +295,24 @@ namespace CarParty.UI
             if (GUILayout.Button(session.IsHost ? "Odayı Kapat" : "Odadan Ayrıl", UiStyles.Button, GUILayout.Height(54f)))
                 session.LeaveRoom();
             GUILayout.EndHorizontal();
+            if (GUILayout.Button("Paneli Gizle (Esc)", UiStyles.Button, GUILayout.Height(48f))) menuOpen = false;
             GUILayout.EndArea();
 
             UiStyles.Centered(width - 700f, UiStyles.ReferenceHeight - 50f,
                 "Sür: WASD / Ok tuşları / Gamepad   ·   El freni: Space   ·   Boost: Shift / A", UiStyles.Small, Color.white);
+        }
+
+        static void DrawRoomHint(SessionManager session, float width)
+        {
+            var gm = GameManager.Instance;
+            if (!gm) return;
+            int ready = 0;
+            foreach (var p in gm.Players) if (p.IsReady) ready++;
+            UiStyles.Shadowed(new Rect(width - 640f, 20f, 620f, 40f),
+                $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>   ·   {gm.Players.Count}/{session.MaxPlayers} oyuncu, {ready} hazır",
+                UiStyles.BodyLeft, Color.white);
+            UiStyles.Shadowed(new Rect(width - 640f, 58f, 620f, 34f), "Esc: Oda menüsü   ·   R: Hazır",
+                UiStyles.BodyLeft, Muted);
         }
 
         static void DrawPlayerRow(SessionManager session, NetworkPlayer player)
@@ -280,7 +339,7 @@ namespace CarParty.UI
             GUILayout.BeginArea(new Rect(panel.x + 30f, panel.y + 30f, panel.width - 60f, panel.height - 60f));
             GUILayout.Label("Duraklatıldı (maç devam ediyor)", UiStyles.Body);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Devam", UiStyles.Button, GUILayout.Height(60f))) paused = false;
+            if (GUILayout.Button("Devam (Esc)", UiStyles.Button, GUILayout.Height(60f))) menuOpen = false;
             if (GUILayout.Button(session.IsHost ? "Odayı Kapat" : "Odadan Ayrıl", UiStyles.Button, GUILayout.Height(60f)))
                 session.LeaveRoom();
             GUILayout.EndArea();

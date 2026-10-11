@@ -1,8 +1,12 @@
+using CarParty.Players;
 using UnityEngine;
 
 namespace CarParty.Cameras
 {
-    /// <summary>Third-person camera that follows a car from behind and swings with its heading.</summary>
+    /// <summary>
+    /// Third-person camera that follows a car from behind and swings with its heading.
+    /// Online it switches to this machine's networked car.
+    /// </summary>
     public class ChaseCamera : MonoBehaviour
     {
         [SerializeField] Transform target;
@@ -11,6 +15,7 @@ namespace CarParty.Cameras
         [SerializeField] float lookHeight = 1f;
         [SerializeField] float positionSmoothTime = 0.15f;
         [SerializeField] float headingSharpness = 4f;
+        [SerializeField] bool followLocalPlayer = true;
 
         Vector3 velocity;
         Vector3 heading;
@@ -23,14 +28,16 @@ namespace CarParty.Cameras
 
         void Start()
         {
-            if (!target) return;
-            heading = FlatForward();
-            transform.position = DesiredPosition();
-            transform.LookAt(target.position + Vector3.up * lookHeight);
+            if (target) Snap();
         }
 
         void LateUpdate()
         {
+            if (followLocalPlayer && NetworkPlayer.Local && target != NetworkPlayer.Local.transform)
+            {
+                target = NetworkPlayer.Local.transform;
+                Snap();
+            }
             if (!target) return;
 
             // Follow the car's flat heading, but ignore it while upside down or airborne-flipping.
@@ -39,6 +46,14 @@ namespace CarParty.Cameras
                 heading = Vector3.Slerp(heading, forward, 1f - Mathf.Exp(-headingSharpness * Time.deltaTime));
 
             transform.position = Vector3.SmoothDamp(transform.position, DesiredPosition(), ref velocity, positionSmoothTime);
+            transform.LookAt(target.position + Vector3.up * lookHeight);
+        }
+
+        void Snap()
+        {
+            heading = FlatForward();
+            velocity = Vector3.zero;
+            transform.position = DesiredPosition();
             transform.LookAt(target.position + Vector3.up * lookHeight);
         }
 
