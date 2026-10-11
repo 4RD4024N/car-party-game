@@ -12,8 +12,10 @@ namespace CarParty.Players
 {
     /// <summary>
     /// The networked player (one per connected client), living on its car.
-    /// The host simulates the car; the owner only sends input. Name, slot, ready and score are
-    /// server-written and replicated to everyone.
+    /// Each machine simulates its own car (instant response, no input lag) and NetworkTransform
+    /// replicates it with owner authority; everyone else sees a kinematic proxy. The host still runs
+    /// the rules: name, slot, ready, score, input lock and in-world state are server-written, and
+    /// teleports are requested from the owner by RPC.
     /// </summary>
     [RequireComponent(typeof(CarController), typeof(NetworkTransform))]
     public class NetworkPlayer : NetworkBehaviour
@@ -31,6 +33,7 @@ namespace CarParty.Players
         };
 
         const byte BoostSteps = 20;
+        const float TeleportRetryDelay = 1f;
         static readonly List<NetworkPlayer> all = new();
 
         /// <summary>All spawned players, ordered by slot.</summary>
@@ -46,13 +49,16 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> ready = new();
         readonly NetworkVariable<int> score = new();
         readonly NetworkVariable<bool> inWorld = new(true);
-        readonly NetworkVariable<byte> boostLevel = new(BoostSteps);
+        readonly NetworkVariable<bool> inputEnabled = new(true);
+        readonly NetworkVariable<byte> boostLevel =
+            new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
             new(writePerm: NetworkVariableWritePermission.Owner);
 
         CarController car;
         CarInput localInput;
         NetworkTransform networkTransform;
+        float lastTeleportRequest = float.NegativeInfinity;
 
         public CarController Car => car;
         public string DisplayName => displayName.Value.ToString();
@@ -62,9 +68,13 @@ namespace CarParty.Players
         public bool IsReady => ready.Value;
         public int Score => score.Value;
         public bool IsInWorld => inWorld.Value;
+        public bool InputEnabled => inputEnabled.Value;
         public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
         public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
         public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId;
+
+        /// <summary>Server: true right after a teleport was requested, while the owner has not applied it yet.</summary>
+        public bool TeleportPending => Time.time - lastTeleportRequest < TeleportRetryDelay;
 
         void Awake()
         {
@@ -75,11 +85,12 @@ namespace CarParty.Players
 
         public override void OnNetworkSpawn()
         {
-            car.Simulate = IsServer;
+            car.Simulate = IsOwner;
             if (localInput) localInput.enabled = IsOwner;
 
             slot.OnValueChanged += OnSlotChanged;
             inWorld.OnValueChanged += OnInWorldChanged;
+            inputEnabled.OnValueChanged += OnInputEnabledChanged;
 
             if (IsServer)
             {
@@ -91,7 +102,10 @@ namespace CarParty.Players
 
             ApplySlot();
             car.SetInWorld(inWorld.Value);
+            car.InputEnabled = inputEnabled.Value;
             if (IsOwner) Local = this;
+            // Clients: pass through host-simulated prop proxies (see NetworkProp).
+            if (IsOwner && !IsServer) gameObject.layer = NetworkProp.LocalCarLayer;
 
             all.Add(this);
             all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
@@ -105,6 +119,7 @@ namespace CarParty.Players
         {
             slot.OnValueChanged -= OnSlotChanged;
             inWorld.OnValueChanged -= OnInWorldChanged;
+            inputEnabled.OnValueChanged -= OnInputEnabledChanged;
             all.Remove(this);
             if (Local == this) Local = null;
             Despawned?.Invoke(this);
@@ -114,23 +129,22 @@ namespace CarParty.Players
         {
             if (!IsSpawned) return;
 
-            if (IsOwner && localInput && localInput.enabled)
+            if (IsOwner)
             {
-                var state = localInput.ReadState();
-                if (!state.Equals(input.Value)) input.Value = state;
+                if (localInput && localInput.enabled)
+                {
+                    var state = localInput.ReadState();
+                    if (!state.Equals(input.Value)) input.Value = state;
+                    if (localInput.ReadyPressedThisFrame) ToggleReady();
+                }
 
-                if (localInput.ReadyPressedThisFrame) ToggleReady();
-            }
-
-            // Host drives physics with it; clients use it only to animate the steering wheels.
-            var current = input.Value;
-            car.SetInput(current.Throttle, current.Steer, current.Handbrake, current.Boost);
-
-            if (IsServer)
-            {
                 var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
                 if (level != boostLevel.Value) boostLevel.Value = level;
             }
+
+            // The owner drives its physics with it; proxies use it only to animate the steering wheels.
+            var current = input.Value;
+            car.SetInput(current.Throttle, current.Steer, current.Handbrake, current.Boost);
         }
 
         void OnSlotChanged(int previous, int current)
@@ -140,6 +154,8 @@ namespace CarParty.Players
         }
 
         void OnInWorldChanged(bool previous, bool current) => car.SetInWorld(current);
+
+        void OnInputEnabledChanged(bool previous, bool current) => car.InputEnabled = current;
 
         void ApplySlot() => car.SetColor(Color);
 
@@ -179,12 +195,32 @@ namespace CarParty.Players
 
         public void SetInWorld(bool value)
         {
-            if (IsServer) inWorld.Value = value;
+            if (!IsServer) return;
+            inWorld.Value = value;
+            car.SetInWorld(value); // Apply now so server-side checks this frame see it.
         }
 
+        public void SetInputEnabled(bool value)
+        {
+            if (!IsServer) return;
+            inputEnabled.Value = value;
+            car.InputEnabled = value;
+        }
+
+        /// <summary>Server: moves the car. The owner simulates it, so the owner applies the teleport.</summary>
         public void Teleport(Vector3 position, Quaternion rotation)
         {
             if (!IsServer) return;
+            lastTeleportRequest = Time.time;
+            if (IsOwner) ApplyTeleport(position, rotation);
+            else TeleportRpc(position, rotation);
+        }
+
+        [Rpc(SendTo.Owner)]
+        void TeleportRpc(Vector3 position, Quaternion rotation) => ApplyTeleport(position, rotation);
+
+        void ApplyTeleport(Vector3 position, Quaternion rotation)
+        {
             car.Teleport(position, rotation);
             networkTransform.Teleport(position, rotation, transform.localScale);
         }

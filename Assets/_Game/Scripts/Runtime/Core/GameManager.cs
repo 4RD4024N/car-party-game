@@ -171,7 +171,7 @@ namespace CarParty.Core
             player.SetInWorld(true);
             player.SetReady(false);
             PlaceAtSpawn(player, arena: State != GameState.Lobby);
-            player.Car.InputEnabled = State == GameState.Lobby;
+            player.SetInputEnabled(State == GameState.Lobby);
         }
 
         // ================= Match flow (server) =================
@@ -182,7 +182,7 @@ namespace CarParty.Core
             {
                 p.SetInWorld(true);
                 PlaceAtSpawn(p, arena: true);
-                p.Car.InputEnabled = false;
+                p.SetInputEnabled(false);
             }
             gameMode.BeginRound(Players.ToList());
             SetState(GameState.Countdown, countdownDuration);
@@ -241,7 +241,7 @@ namespace CarParty.Core
         void RespawnFallenCars()
         {
             foreach (var p in Players)
-                if (p.transform.position.y < lobbyRespawnHeight)
+                if (p.transform.position.y < lobbyRespawnHeight && !p.TeleportPending)
                     PlaceAtSpawn(p, arena: false);
         }
 
@@ -253,7 +253,7 @@ namespace CarParty.Core
 
         void SetInputEnabled(bool enabled)
         {
-            foreach (var p in Players) p.Car.InputEnabled = enabled;
+            foreach (var p in Players) p.SetInputEnabled(enabled);
         }
 
         void SetState(GameState newState, float duration)

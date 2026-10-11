@@ -117,11 +117,18 @@ namespace CarParty.EditorTools
             AssignInputActions(input);
             input.enabled = false; // NetworkPlayer enables it for the owner only.
 
-            // Networking: the host simulates, NetworkTransform replicates (server authority).
+            // Networking: the owner simulates its car, NetworkTransform replicates it (owner authority).
+            // NetworkRigidbody moves proxies through the Rigidbody so their pushes carry velocity;
+            // CarController decides kinematic state itself.
             root.AddComponent<NetworkObject>();
             var networkTransform = root.AddComponent<NetworkTransform>();
             networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
             networkTransform.Interpolate = true;
+            networkTransform.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
+            var networkBody = root.AddComponent<NetworkRigidbody>();
+            networkBody.UseRigidBodyForMotion = true;
+            networkBody.AutoUpdateKinematicState = false;
+            networkBody.AutoSetKinematicOnDespawn = false;
             root.AddComponent<NetworkPlayer>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
@@ -200,6 +207,8 @@ namespace CarParty.EditorTools
             }
             so.FindProperty("wheelRadius").floatValue = WheelRadius;
             so.FindProperty("restLength").floatValue = SuspensionRest;
+            // Wheels never stand on prop proxies a client drives through (NetworkProp.PropLayer).
+            so.FindProperty("groundMask").intValue = ~(1 << NetworkProp.PropLayer);
             var tint = so.FindProperty("tintRenderers");
             tint.arraySize = 1;
             tint.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();

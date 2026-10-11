@@ -7,8 +7,9 @@ namespace CarParty.Cars
     /// <summary>
     /// Arcade car built on a single Rigidbody with raycast suspension.
     /// Each wheel applies spring, lateral grip and drive forces at its anchor.
-    /// In multiplayer only the host simulates (<see cref="Simulate"/>); clients get a kinematic
-    /// body moved by NetworkTransform and only animate the wheels.
+    /// In multiplayer each car is simulated by its owner (<see cref="Simulate"/>); other machines get a
+    /// kinematic proxy moved by NetworkTransform (through the Rigidbody, so pushes still carry speed)
+    /// that only animates the wheels.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class CarController : MonoBehaviour
@@ -93,11 +94,13 @@ namespace CarParty.Cars
         Vector3 lastVelocity;
         Vector3 lastVisualPosition;
         float visualSpeed;
+        Vector3 proxyVelocity;
+        Vector3 lastProxyPosition;
         bool simulate = true;
 
         public Rigidbody Body => rb;
 
-        /// <summary>True where this car's physics runs (the host). False makes the body a kinematic proxy.</summary>
+        /// <summary>True where this car's physics runs (its owner). False makes the body a kinematic proxy.</summary>
         public bool Simulate
         {
             get => simulate;
@@ -105,15 +108,19 @@ namespace CarParty.Cars
             {
                 simulate = value;
                 rb.isKinematic = !value || !IsInWorld;
-                rb.interpolation = value ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
+                lastProxyPosition = rb.position;
+                proxyVelocity = Vector3.zero;
             }
         }
+
+        /// <summary>World velocity; estimated from movement on proxies, whose kinematic body reports none.</summary>
+        public Vector3 Velocity => simulate ? rb.linearVelocity : proxyVelocity;
 
         public bool InputEnabled { get; set; } = true;
         public bool IsInWorld { get; private set; } = true;
         public bool IsBoosting { get; private set; }
         public int GroundedWheelCount { get; private set; }
-        public float ForwardSpeed => Vector3.Dot(transform.forward, rb.linearVelocity);
+        public float ForwardSpeed => Vector3.Dot(transform.forward, Velocity);
         public float BoostNormalized => boostCapacity > 0f ? boostAmount / boostCapacity : 0f;
         public Color Color { get; private set; } = Color.white;
 
@@ -172,6 +179,8 @@ namespace CarParty.Cars
             rb.rotation = rotation;
             transform.SetPositionAndRotation(position, rotation);
             lastVelocity = Vector3.zero;
+            lastProxyPosition = position;
+            proxyVelocity = Vector3.zero;
             flipTimer = 0f;
             boostAmount = boostCapacity;
             LastHitBy = null;
@@ -195,7 +204,13 @@ namespace CarParty.Cars
 
         void FixedUpdate()
         {
-            lastVelocity = rb.linearVelocity;
+            if (!simulate)
+            {
+                Vector3 position = rb.position;
+                proxyVelocity = Vector3.Lerp(proxyVelocity, (position - lastProxyPosition) / Time.fixedDeltaTime, 0.5f);
+                lastProxyPosition = position;
+            }
+            lastVelocity = Velocity;
             if (!simulate || !IsInWorld) return;
 
             float dt = Time.fixedDeltaTime;
@@ -333,13 +348,15 @@ namespace CarParty.Cars
                 lastVisualPosition = position;
                 speed = visualSpeed;
                 steerAngle = Mathf.Lerp(steerAngle, steerInput * maxSteerAngle, 10f * dt);
+                int grounded = 0;
                 foreach (var wheel in wheels)
                 {
-                    wheel.suspensionLength = Physics.Raycast(wheel.anchor.position, -transform.up, out RaycastHit hit,
-                        restLength + wheelRadius, groundMask, QueryTriggerInteraction.Ignore)
-                        ? hit.distance - wheelRadius
-                        : restLength;
+                    wheel.grounded = Physics.Raycast(wheel.anchor.position, -transform.up, out RaycastHit hit,
+                        restLength + wheelRadius, groundMask, QueryTriggerInteraction.Ignore);
+                    wheel.suspensionLength = wheel.grounded ? hit.distance - wheelRadius : restLength;
+                    if (wheel.grounded) grounded++;
                 }
+                GroundedWheelCount = grounded;
             }
 
             foreach (var wheel in wheels)
@@ -354,6 +371,8 @@ namespace CarParty.Cars
 
         void OnCollisionEnter(Collision collision)
         {
+            // Only the machine simulating this car reacts; proxies just mirror the result.
+            if (!simulate) return;
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other)) return;
 
             // Push this car away based on how fast the *other* car was driving into it,

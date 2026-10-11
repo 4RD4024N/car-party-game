@@ -28,6 +28,11 @@ namespace CarParty.Networking
         void Awake()
         {
             if (IsReady) return;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nosteam") >= 0)
+            {
+                InitError = "-nosteam ile kapatıldı";
+                return;
+            }
 
 #if !UNITY_EDITOR
             // Relaunch through Steam when started from the exe directly (no-op while steam_appid.txt exists).
