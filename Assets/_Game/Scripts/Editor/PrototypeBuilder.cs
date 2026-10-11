@@ -20,7 +20,7 @@ namespace CarParty.EditorTools
     /// Generates the networked car prefab, the persistent NetworkRoot prefab and the Sumo arena scene.
     /// Re-running overwrites them, so tweak values here rather than by hand while prototyping.
     /// </summary>
-    public static class PrototypeBuilder
+    public static partial class PrototypeBuilder
     {
         const string Root = "Assets/_Game";
         const string InputPath = Root + "/Input/CarControls.inputactions";
@@ -47,6 +47,12 @@ namespace CarParty.EditorTools
             var prefabList = BuildNetworkPrefabList(carPrefab);
             var networkRoot = BuildNetworkRoot(carPrefab, prefabList);
             BuildSumoScene(materials, networkRoot);
+            BuildPlaygroundScene(materials);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true),
+                new EditorBuildSettingsScene(PlaygroundScenePath, true),
+            };
             AssetDatabase.SaveAssets();
             Debug.Log("[CarParty] Prototype built: " + CarPrefabPath + ", " + NetworkRootPath + ", " + ScenePath);
         }
@@ -105,7 +111,36 @@ namespace CarParty.EditorTools
 
         static GameObject BuildCarPrefab(Materials m)
         {
-            var root = new GameObject("Car");
+            var root = CreateCarObject("Car", m, m.carBody);
+
+            var input = root.AddComponent<CarInput>();
+            AssignInputActions(input);
+            input.enabled = false; // NetworkPlayer enables it for the owner only.
+
+            // Networking: the host simulates, NetworkTransform replicates (server authority).
+            root.AddComponent<NetworkObject>();
+            var networkTransform = root.AddComponent<NetworkTransform>();
+            networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
+            networkTransform.Interpolate = true;
+            root.AddComponent<NetworkPlayer>();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
+            Object.DestroyImmediate(root);
+            RefreshNetworkObjectHash(prefab.GetComponent<NetworkObject>());
+            return prefab;
+        }
+
+        static void AssignInputActions(CarInput input)
+        {
+            var so = new SerializedObject(input);
+            so.FindProperty("actions").objectReferenceValue = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Physics body, visuals and CarController; no input or networking.</summary>
+        static GameObject CreateCarObject(string name, Materials m, Material bodyMaterial)
+        {
+            var root = new GameObject(name);
 
             var rb = root.AddComponent<Rigidbody>();
             rb.mass = 800f;
@@ -120,7 +155,7 @@ namespace CarParty.EditorTools
             collider.sharedMaterial = GetCarPhysicsMaterial();
 
             var body = CreateVisual(PrimitiveType.Cube, "Body", root.transform,
-                new Vector3(0f, 0.65f, 0f), Quaternion.identity, new Vector3(1.8f, 0.6f, 3.6f), m.carBody);
+                new Vector3(0f, 0.65f, 0f), Quaternion.identity, new Vector3(1.8f, 0.6f, 3.6f), bodyMaterial);
             CreateVisual(PrimitiveType.Cube, "Cabin", root.transform,
                 new Vector3(0f, 1.15f, -0.25f), Quaternion.identity, new Vector3(1.5f, 0.5f, 1.8f), m.carCabin);
 
@@ -169,24 +204,7 @@ namespace CarParty.EditorTools
             tint.arraySize = 1;
             tint.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
             so.ApplyModifiedPropertiesWithoutUndo();
-
-            var input = root.AddComponent<CarInput>();
-            var inputSo = new SerializedObject(input);
-            inputSo.FindProperty("actions").objectReferenceValue = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
-            inputSo.ApplyModifiedPropertiesWithoutUndo();
-            input.enabled = false; // NetworkPlayer enables it for the owner only.
-
-            // Networking: the host simulates, NetworkTransform replicates (server authority).
-            root.AddComponent<NetworkObject>();
-            var networkTransform = root.AddComponent<NetworkTransform>();
-            networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
-            networkTransform.Interpolate = true;
-            root.AddComponent<NetworkPlayer>();
-
-            var prefab = PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
-            Object.DestroyImmediate(root);
-            RefreshNetworkObjectHash(prefab.GetComponent<NetworkObject>());
-            return prefab;
+            return root;
         }
 
         /// <summary>
@@ -314,7 +332,6 @@ namespace CarParty.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
         static GameObject CreateVisual(PrimitiveType type, string name, Transform parent,

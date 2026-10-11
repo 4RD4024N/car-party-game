@@ -29,7 +29,7 @@ namespace CarParty.Networking
         [SerializeField] SteamNetworkingTransport steamTransport;
         [SerializeField] UnityTransport localTransport;
         [SerializeField] SteamLobbyService lobbies;
-        [SerializeField] ushort localPort = 7777;
+        [SerializeField] ushort localPort = 7790;
 
         public static SessionManager Instance { get; private set; }
 

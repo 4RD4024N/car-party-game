@@ -1,0 +1,53 @@
+using UnityEngine;
+
+namespace CarParty.Cameras
+{
+    /// <summary>Third-person camera that follows a car from behind and swings with its heading.</summary>
+    public class ChaseCamera : MonoBehaviour
+    {
+        [SerializeField] Transform target;
+        [SerializeField] float distance = 9f;
+        [SerializeField] float height = 4f;
+        [SerializeField] float lookHeight = 1f;
+        [SerializeField] float positionSmoothTime = 0.15f;
+        [SerializeField] float headingSharpness = 4f;
+
+        Vector3 velocity;
+        Vector3 heading;
+
+        public Transform Target
+        {
+            get => target;
+            set => target = value;
+        }
+
+        void Start()
+        {
+            if (!target) return;
+            heading = FlatForward();
+            transform.position = DesiredPosition();
+            transform.LookAt(target.position + Vector3.up * lookHeight);
+        }
+
+        void LateUpdate()
+        {
+            if (!target) return;
+
+            // Follow the car's flat heading, but ignore it while upside down or airborne-flipping.
+            Vector3 forward = FlatForward();
+            if (forward.sqrMagnitude > 0.01f)
+                heading = Vector3.Slerp(heading, forward, 1f - Mathf.Exp(-headingSharpness * Time.deltaTime));
+
+            transform.position = Vector3.SmoothDamp(transform.position, DesiredPosition(), ref velocity, positionSmoothTime);
+            transform.LookAt(target.position + Vector3.up * lookHeight);
+        }
+
+        Vector3 FlatForward()
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(target.forward, Vector3.up);
+            return forward.sqrMagnitude > 0.01f ? forward.normalized : (heading.sqrMagnitude > 0f ? heading : Vector3.forward);
+        }
+
+        Vector3 DesiredPosition() => target.position - heading * distance + Vector3.up * height;
+    }
+}

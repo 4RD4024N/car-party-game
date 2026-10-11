@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Arenas/SumoArena.unity
     guid: 37806cbe5bd3de8428051244d8e3b9b8
+  - enabled: 1
+    path: Assets/_Game/Scenes/Playground.unity
+    guid: bae2b057cddf31640ba76ad0fd2826dc
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -14,7 +14,10 @@ Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fa
 2. Repoyu klonla: `git clone https://github.com/4RD4024N/car-party-game.git`
 3. Unity Hub → **Add project from disk** → klonlanan klasörü seç (Unity 6000.3.10f1).
 4. **Steam açık ve giriş yapılmış olmalı** (Steam odaları için).
-5. `Assets/_Game/Scenes/Arenas/SumoArena.unity` sahnesini aç ve Play'e bas.
+5. `Assets/_Game/Scenes/Arenas/SumoArena.unity` sahnesini aç ve Play'e bas (online oda sistemi).
+
+**Hızlı sürüş testi:** `Assets/_Game/Scenes/Playground.unity` — ağ yok, direkt Play'e bas ve sür. Rampalar, devrilen kasalar,
+slalom dubaları ve çarpılacak park halindeki arabalar var. **Backspace** ile başa dön.
 
 ## Oda sistemi
 | Özellik | Nasıl |
@@ -35,7 +38,7 @@ Maç sırasında oda Steam'de "katılınamaz" olarak işaretlenir ve listeden d�
 ## Test etme
 - **Steam ile:** İki farklı bilgisayar ve **iki farklı Steam hesabı** gerekir (aynı hesap kendi odasına katılamaz).
 - **Steam olmadan (tek bilgisayar):** Window → Multiplayer → **Multiplayer Play Mode** ile sanal oyuncu aç.
-  Ana editörde menü → **Yerel Test → Yerel Oda Aç**, sanal oyuncuda **Yerel Odaya Katıl** (127.0.0.1).
+  Ana editörde menü → **Yerel Test → Yerel Oda Aç**, sanal oyuncuda **Yerel Odaya Katıl** (127.0.0.1, port 7790).
 
 ## Oynanış
 | | Klavye | Gamepad |
