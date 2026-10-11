@@ -1,0 +1,49 @@
+{
+    "version": 1,
+    "name": "CarControls",
+    "maps": [
+        {
+            "name": "Car",
+            "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e01",
+            "actions": [
+                { "name": "Throttle", "type": "Value", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e02", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "Steer", "type": "Value", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e03", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "Handbrake", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e04", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Boost", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e05", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+            ],
+            "bindings": [
+                { "name": "WS", "id": "7a000000-0000-4000-8000-000000000001", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Throttle", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "7a000000-0000-4000-8000-000000000002", "path": "<Keyboard>/s", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Throttle", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "7a000000-0000-4000-8000-000000000003", "path": "<Keyboard>/w", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Throttle", "isComposite": false, "isPartOfComposite": true },
+                { "name": "UpDown", "id": "7a000000-0000-4000-8000-000000000004", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Throttle", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "7a000000-0000-4000-8000-000000000005", "path": "<Keyboard>/downArrow", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Throttle", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "7a000000-0000-4000-8000-000000000006", "path": "<Keyboard>/upArrow", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Throttle", "isComposite": false, "isPartOfComposite": true },
+                { "name": "Triggers", "id": "7a000000-0000-4000-8000-000000000007", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Throttle", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "7a000000-0000-4000-8000-000000000008", "path": "<Gamepad>/leftTrigger", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Throttle", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "7a000000-0000-4000-8000-000000000009", "path": "<Gamepad>/rightTrigger", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Throttle", "isComposite": false, "isPartOfComposite": true },
+
+                { "name": "AD", "id": "7a000000-0000-4000-8000-000000000010", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Steer", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "7a000000-0000-4000-8000-000000000011", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Steer", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "7a000000-0000-4000-8000-000000000012", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Steer", "isComposite": false, "isPartOfComposite": true },
+                { "name": "LeftRight", "id": "7a000000-0000-4000-8000-000000000013", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Steer", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "7a000000-0000-4000-8000-000000000014", "path": "<Keyboard>/leftArrow", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Steer", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "7a000000-0000-4000-8000-000000000015", "path": "<Keyboard>/rightArrow", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Steer", "isComposite": false, "isPartOfComposite": true },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000016", "path": "<Gamepad>/leftStick/x", "interactions": "", "processors": "AxisDeadzone", "groups": "Gamepad", "action": "Steer", "isComposite": false, "isPartOfComposite": false },
+
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000020", "path": "<Keyboard>/space", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Handbrake", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000021", "path": "<Keyboard>/rightCtrl", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Handbrake", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000022", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Handbrake", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000023", "path": "<Gamepad>/rightShoulder", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Handbrake", "isComposite": false, "isPartOfComposite": false },
+
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000030", "path": "<Keyboard>/leftShift", "interactions": "", "processors": "", "groups": "KeyboardLeft", "action": "Boost", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000031", "path": "<Keyboard>/rightShift", "interactions": "", "processors": "", "groups": "KeyboardRight", "action": "Boost", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000032", "path": "<Gamepad>/buttonSouth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Boost", "isComposite": false, "isPartOfComposite": false }
+            ]
+        }
+    ],
+    "controlSchemes": [
+        { "name": "KeyboardLeft", "bindingGroup": "KeyboardLeft", "devices": [ { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false } ] },
+        { "name": "KeyboardRight", "bindingGroup": "KeyboardRight", "devices": [ { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false } ] },
+        { "name": "Gamepad", "bindingGroup": "Gamepad", "devices": [ { "devicePath": "<Gamepad>", "isOptional": false, "isOR": false } ] }
+    ]
+}
