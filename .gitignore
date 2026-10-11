@@ -67,3 +67,4 @@ crashlytics-build.properties
 Thumbs.db
 desktop.ini
 /[Bb]uilds/
+/[Aa]ssets/InitTestScene*.unity*
