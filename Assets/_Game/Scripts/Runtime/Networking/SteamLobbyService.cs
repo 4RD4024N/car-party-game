@@ -7,6 +7,8 @@ namespace CarParty.Networking
 {
     /// <summary>
     /// Thin wrapper over Steam matchmaking lobbies: create, browse, find by code, join, leave, invite.
+    /// While in a joinable room it publishes the "connect" rich presence, so friends get "Join Game"
+    /// in their Steam friends list.
     /// App 480 is shared with every Steamworks developer, so all our lobbies are tagged and filtered
     /// by <see cref="GameTag"/> and protocol version.
     /// </summary>
@@ -26,6 +28,7 @@ namespace CarParty.Networking
         const string VisibilityPrivate = "private";
         const string StatePlaying = "playing";
         const string StateLobby = "lobby";
+        public const string ConnectLobbyArg = "+connect_lobby";
         const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         public const int CodeLength = 6;
 
@@ -33,6 +36,7 @@ namespace CarParty.Networking
         CallResult<LobbyEnter_t> lobbyEntered;
         CallResult<LobbyMatchList_t> lobbyList;
         Callback<GameLobbyJoinRequested_t> joinRequested;
+        Callback<GameRichPresenceJoinRequested_t> presenceJoinRequested;
 
         Action<CSteamID, string> pendingCreate;
         Action<CSteamID, string> pendingJoin;
@@ -43,7 +47,7 @@ namespace CarParty.Networking
         public bool InLobby => CurrentLobby != CSteamID.Nil;
         public bool IsBusy => pendingCreate != null || pendingJoin != null;
 
-        /// <summary>Raised when the player accepts an invite / "Join game" from the Steam overlay.</summary>
+        /// <summary>Raised when the player accepts an invite / "Join Game" from the Steam overlay or friends list.</summary>
         public event Action<CSteamID> JoinRequested;
 
         void Start()
@@ -53,12 +57,30 @@ namespace CarParty.Networking
             lobbyEntered = CallResult<LobbyEnter_t>.Create(OnLobbyEntered);
             lobbyList = CallResult<LobbyMatchList_t>.Create(OnLobbyList);
             joinRequested = Callback<GameLobbyJoinRequested_t>.Create(r => JoinRequested?.Invoke(r.m_steamIDLobby));
+            presenceJoinRequested = Callback<GameRichPresenceJoinRequested_t>.Create(OnPresenceJoinRequested);
         }
 
         void OnDestroy()
         {
             LeaveLobby();
             joinRequested?.Dispose();
+            presenceJoinRequested?.Dispose();
+        }
+
+        void OnPresenceJoinRequested(GameRichPresenceJoinRequested_t request)
+        {
+            var lobby = ParseConnectString(request.m_rgchConnect);
+            if (lobby != CSteamID.Nil) JoinRequested?.Invoke(lobby);
+        }
+
+        /// <summary>Lobby id from a "+connect_lobby &lt;id&gt;" string (rich presence or command line).</summary>
+        public static CSteamID ParseConnectString(string connect)
+        {
+            var parts = (connect ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int index = Array.IndexOf(parts, ConnectLobbyArg);
+            return index >= 0 && index + 1 < parts.Length && ulong.TryParse(parts[index + 1], out ulong id)
+                ? new CSteamID(id)
+                : CSteamID.Nil;
         }
 
         // ---------- Create ----------
@@ -93,6 +115,7 @@ namespace CarParty.Networking
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyVisibility,
                 createSettings.isPublic ? VisibilityPublic : VisibilityPrivate);
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, StateLobby);
+            UpdatePresence(joinable: true);
             callback?.Invoke(CurrentLobby, null);
         }
 
@@ -200,6 +223,7 @@ namespace CarParty.Networking
             }
 
             CurrentLobby = lobby;
+            UpdatePresence(joinable: SteamMatchmaking.GetLobbyData(lobby, KeyState) != StatePlaying);
             callback?.Invoke(SteamMatchmaking.GetLobbyOwner(lobby), null);
         }
 
@@ -216,7 +240,11 @@ namespace CarParty.Networking
         public void LeaveLobby()
         {
             if (!InLobby) return;
-            if (SteamBootstrap.IsReady) SteamMatchmaking.LeaveLobby(CurrentLobby);
+            if (SteamBootstrap.IsReady)
+            {
+                SteamMatchmaking.LeaveLobby(CurrentLobby);
+                SteamFriends.ClearRichPresence();
+            }
             CurrentLobby = CSteamID.Nil;
         }
 
@@ -228,6 +256,15 @@ namespace CarParty.Networking
             if (!InLobby || SteamMatchmaking.GetLobbyOwner(CurrentLobby) != SteamBootstrap.LocalSteamId) return;
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, inGame ? StatePlaying : StateLobby);
             SteamMatchmaking.SetLobbyJoinable(CurrentLobby, !inGame);
+            UpdatePresence(joinable: !inGame);
+        }
+
+        /// <summary>"Join Game" for friends while the room accepts players; status text for the friends list.</summary>
+        void UpdatePresence(bool joinable)
+        {
+            if (!InLobby) return;
+            SteamFriends.SetRichPresence("connect", joinable ? $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}" : "");
+            SteamFriends.SetRichPresence("status", joinable ? "Car Party: odada" : "Car Party: maçta");
         }
 
         public RoomInfo CurrentRoom => InLobby ? ReadRoom(CurrentLobby) : null;

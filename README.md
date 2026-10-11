@@ -31,7 +31,8 @@ maç bitince başlangıç çizgisine geri dönülür.
 | Oda kurma | Menü → **Oda Kur** → ad + herkese açık/gizli seç. Host aynı zamanda oyuncudur. |
 | Oda listesi | Menü → **Odalar** → herkese açık, dolu olmayan ve maçta olmayan odalar listelenir. |
 | Kodla katılma | Her odanın 6 haneli kodu var (oda panelinde, **Kopyala** ile). Gizli odalara sadece kodla/davetle girilir. |
-| Steam daveti | Odada **Arkadaş Davet Et** → Steam overlay. Arkadaş listesinden "Oyuna Katıl" da çalışır. |
+| Steam daveti | Odada **Arkadaş Davet Et** → Steam overlay. |
+| Arkadaş listesinden katılma | Oyun açıkken Steam'de **Spacewar** oynuyor görünürsün. Odadayken arkadaşın Steam arkadaş listesinde sana sağ tıklayıp **Oyuna Katıl** diyebilir (maç sürerken kapalıdır). Arkadaşının da Car Party'yi açmış olması gerekir; kapalıysa Steam gerçek Spacewar'ı başlatır (App 480 kısıtı). |
 | Hazır / Başlat | Herkes **R** (veya gamepad Y) ile hazır olur, host **F1** / **Başlat** ile maçı açar. |
 | Oyuncu atma | Host oda panelinde **At** butonu. |
 | Ayrılma | Oda panelinde **Odadan Ayrıl** veya maç sırasında **Esc**. Host ayrılırsa oda kapanır. |

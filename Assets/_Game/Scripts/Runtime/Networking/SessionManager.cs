@@ -89,10 +89,8 @@ namespace CarParty.Networking
             // Launched from a Steam invite while the game was closed: "+connect_lobby <id>".
             if (commandLineHandled) return;
             commandLineHandled = true;
-            var args = Environment.GetCommandLineArgs();
-            int index = Array.IndexOf(args, "+connect_lobby");
-            if (index >= 0 && index + 1 < args.Length && ulong.TryParse(args[index + 1], out ulong lobby))
-                JoinRoom(lobby);
+            var lobby = SteamLobbyService.ParseConnectString(string.Join(" ", Environment.GetCommandLineArgs()));
+            if (lobby != CSteamID.Nil) JoinRoom(lobby.m_SteamID);
         }
 
         void OnDestroy()
