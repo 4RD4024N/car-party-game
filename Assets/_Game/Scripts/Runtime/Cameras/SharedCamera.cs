@@ -38,7 +38,7 @@ namespace CarParty.Cameras
             focus = Vector3.SmoothDamp(focus, targetFocus, ref focusVelocity, smoothTime);
             distance = Mathf.SmoothDamp(distance, targetDistance, ref distanceVelocity, smoothTime);
 
-            transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
+            transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance + CameraShake.Offset, rotation);
         }
 
         void GetTarget(out Vector3 targetFocus, out float targetDistance)

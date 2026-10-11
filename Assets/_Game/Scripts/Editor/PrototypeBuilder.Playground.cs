@@ -154,6 +154,10 @@ namespace CarParty.EditorTools
             AssignInputActions(player.AddComponent<CarInput>());
             player.AddComponent<LocalCarDriver>();
             player.AddComponent<OfflineOnly>();
+            player.AddComponent<CarParty.Audio.CarAudio>();
+            var playerFx = new SerializedObject(player.GetComponent<CarParty.Fx.CarFx>());
+            playerFx.FindProperty("shakeCameraOnHit").boolValue = true;
+            playerFx.ApplyModifiedPropertiesWithoutUndo();
 
             // ---------- Online: room free-roam at the start line, matches on the sky platform ----------
             var lobbyRoot = new GameObject("LobbySpawnPoints").transform;

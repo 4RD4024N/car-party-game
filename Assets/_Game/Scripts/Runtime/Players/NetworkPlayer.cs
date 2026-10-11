@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Fx;
 using CarParty.Networking;
 using Unity.Collections;
 using Unity.Netcode;
@@ -50,12 +52,14 @@ namespace CarParty.Players
         readonly NetworkVariable<int> score = new();
         readonly NetworkVariable<bool> inWorld = new(true);
         readonly NetworkVariable<bool> inputEnabled = new(true);
+        readonly NetworkVariable<FixedString32Bytes> badge = new();
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
             new(writePerm: NetworkVariableWritePermission.Owner);
 
         CarController car;
+        CarFx fx;
         CarInput localInput;
         NetworkTransform networkTransform;
         float lastTeleportRequest = float.NegativeInfinity;
@@ -69,6 +73,8 @@ namespace CarParty.Players
         public int Score => score.Value;
         public bool IsInWorld => inWorld.Value;
         public bool InputEnabled => inputEnabled.Value;
+        /// <summary>Short mode-specific label shown over the car, e.g. "BOMBA" or "KRAL".</summary>
+        public string Badge => badge.Value.ToString();
         public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
         public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
         public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId;
@@ -79,6 +85,7 @@ namespace CarParty.Players
         void Awake()
         {
             car = GetComponent<CarController>();
+            fx = GetComponent<CarFx>();
             localInput = GetComponent<CarInput>();
             networkTransform = GetComponent<NetworkTransform>();
         }
@@ -106,6 +113,9 @@ namespace CarParty.Players
             if (IsOwner) Local = this;
             // Clients: pass through host-simulated prop proxies (see NetworkProp).
             if (IsOwner && !IsServer) gameObject.layer = NetworkProp.LocalCarLayer;
+            // Hits are felt by the owner and replayed on every machine (see OnBumped).
+            if (fx) fx.HandlesOwnBumps = false;
+            if (IsOwner) car.Bumped += OnBumped;
 
             all.Add(this);
             all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
@@ -120,6 +130,7 @@ namespace CarParty.Players
             slot.OnValueChanged -= OnSlotChanged;
             inWorld.OnValueChanged -= OnInWorldChanged;
             inputEnabled.OnValueChanged -= OnInputEnabledChanged;
+            car.Bumped -= OnBumped;
             all.Remove(this);
             if (Local == this) Local = null;
             Despawned?.Invoke(this);
@@ -145,6 +156,37 @@ namespace CarParty.Players
             // The owner drives its physics with it; proxies use it only to animate the steering wheels.
             var current = input.Value;
             car.SetInput(current.Throttle, current.Steer, current.Handbrake, current.Boost);
+            car.SetProxyBoosting(IsBoosting && InputEnabled);
+        }
+
+        // ================= Effects (replayed everywhere) =================
+
+        void OnBumped(CarController other, float impact)
+        {
+            var by = other ? other.GetComponent<NetworkPlayer>() : null;
+            HitFxRpc(car.LastHitPoint, impact, by ? by.OwnerClientId : ulong.MaxValue);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void HitFxRpc(Vector3 point, float impact, ulong byClientId)
+        {
+            if (fx) fx.PlayHit(point, impact);
+            bool involvesMe = IsOwner || (Local && Local.OwnerClientId == byClientId);
+            if (involvesMe) CameraShake.Add(Mathf.Clamp01(impact / 25f));
+        }
+
+        /// <summary>Server: blow this car up on every machine (bomb mode).</summary>
+        public void PlayExplosion()
+        {
+            if (IsServer) ExplosionFxRpc();
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ExplosionFxRpc()
+        {
+            if (fx) fx.PlayExplosion();
+            if (Local && Vector3.Distance(Local.transform.position, transform.position) < 25f)
+                CameraShake.Add(IsOwner ? 0.9f : 0.5f);
         }
 
         void OnSlotChanged(int previous, int current)
@@ -198,6 +240,11 @@ namespace CarParty.Players
             if (!IsServer) return;
             inWorld.Value = value;
             car.SetInWorld(value); // Apply now so server-side checks this frame see it.
+        }
+
+        public void SetBadge(string value)
+        {
+            if (IsServer) badge.Value = new FixedString32Bytes(value ?? string.Empty);
         }
 
         public void SetInputEnabled(bool value)

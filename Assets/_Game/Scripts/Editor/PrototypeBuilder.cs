@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using System.IO;
+using CarParty.Audio;
 using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Fx;
 using CarParty.Modes;
 using CarParty.Networking;
 using CarParty.Players;
@@ -36,6 +39,7 @@ namespace CarParty.EditorTools
         struct Materials
         {
             public Material carBody, carCabin, carWheel, platform, platformRing;
+            public Material fxGlow, fxSmoke, fxSkid;
         }
 
         [MenuItem("Car Party/Build Prototype (Car + Network + Sumo Arena)")]
@@ -74,7 +78,64 @@ namespace CarParty.EditorTools
             carWheel = CreateMaterial("CarWheel", new Color(0.08f, 0.08f, 0.08f), 0.2f),
             platform = CreateMaterial("Platform", new Color(0.86f, 0.83f, 0.76f), 0.3f),
             platformRing = CreateMaterial("PlatformRing", new Color(1f, 0.55f, 0.2f), 0.3f),
+            fxGlow = CreateFxMaterial("FxGlow", additive: true, SoftParticleTexture()),
+            fxSmoke = CreateFxMaterial("FxSmoke", additive: false, SoftParticleTexture()),
+            fxSkid = CreateFxMaterial("FxSkid", additive: false, null),
         };
+
+        const string SoftTexturePath = Root + "/Materials/FxSoft.png";
+
+        /// <summary>Round soft-edged sprite for particles, written once as a PNG asset.</summary>
+        static Texture2D SoftParticleTexture()
+        {
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftTexturePath);
+            if (texture) return texture;
+
+            const int size = 64;
+            var image = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Vector2.one * (size * 0.5f)) / (size * 0.5f);
+                float a = Mathf.Clamp01(1f - d);
+                image.SetPixel(x, y, new Color(1f, 1f, 1f, a * a * (3f - 2f * a)));
+            }
+            File.WriteAllBytes(SoftTexturePath, image.EncodeToPNG());
+            Object.DestroyImmediate(image);
+            AssetDatabase.ImportAsset(SoftTexturePath);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(SoftTexturePath);
+            importer.alphaIsTransparency = true;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(SoftTexturePath);
+        }
+
+        /// <summary>Transparent URP particle material; vertex colours tint it.</summary>
+        static Material CreateFxMaterial(string name, bool additive, Texture texture)
+        {
+            string path = $"{Root}/Materials/{name}.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (!material)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.SetTexture("_BaseMap", texture ? texture : Texture2D.whiteTexture);
+            material.SetColor("_BaseColor", Color.white);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", additive ? 2f : 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            material.SetFloat("_ZWrite", 0f);
+            material.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Off); // flat skid trails face either way
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
 
         static Material CreateMaterial(string name, Color color, float smoothness)
         {
@@ -130,6 +191,8 @@ namespace CarParty.EditorTools
             networkBody.AutoUpdateKinematicState = false;
             networkBody.AutoSetKinematicOnDespawn = false;
             root.AddComponent<NetworkPlayer>();
+            root.AddComponent<NameTag>();
+            root.AddComponent<CarAudio>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
             Object.DestroyImmediate(root);
@@ -213,6 +276,12 @@ namespace CarParty.EditorTools
             tint.arraySize = 1;
             tint.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            var fx = new SerializedObject(root.AddComponent<CarFx>());
+            fx.FindProperty("glowMaterial").objectReferenceValue = m.fxGlow;
+            fx.FindProperty("smokeMaterial").objectReferenceValue = m.fxSmoke;
+            fx.FindProperty("skidMaterial").objectReferenceValue = m.fxSkid;
+            fx.ApplyModifiedPropertiesWithoutUndo();
             return root;
         }
 
@@ -372,6 +441,7 @@ namespace CarParty.EditorTools
             var ui = new GameObject("UI");
             var menu = ui.AddComponent<MenuUI>();
             ui.AddComponent<GameHud>();
+            ui.AddComponent<MatchAudio>();
             var so = new SerializedObject(menu);
             so.FindProperty("openMenuWithEscape").boolValue = openMenuWithEscape;
             so.ApplyModifiedPropertiesWithoutUndo();

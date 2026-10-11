@@ -99,6 +99,11 @@ namespace CarParty.Cars
         bool simulate = true;
 
         public Rigidbody Body => rb;
+        public IReadOnlyList<Wheel> Wheels => wheels;
+        public float WheelRadius => wheelRadius;
+        public float TopSpeed => topSpeed;
+        public float Throttle => InputEnabled ? throttleInput : 0f;
+        public bool Handbrake => InputEnabled && handbrakeInput;
 
         /// <summary>True where this car's physics runs (its owner). False makes the body a kinematic proxy.</summary>
         public bool Simulate
@@ -127,8 +132,16 @@ namespace CarParty.Cars
         /// <summary>Last car that bumped into this one; useful for knock-out credit.</summary>
         public CarController LastHitBy { get; private set; }
         public float LastHitTime { get; private set; } = float.NegativeInfinity;
+        public Vector3 LastHitPoint { get; private set; }
 
+        /// <summary>Raised where this car is simulated when another car rams it (see <see cref="LastHitPoint"/>).</summary>
         public event Action<CarController, float> Bumped;
+
+        /// <summary>Proxies cannot see the boost tank; the network player tells them when to show boosting.</summary>
+        public void SetProxyBoosting(bool boosting)
+        {
+            if (!simulate) IsBoosting = boosting;
+        }
 
         void Awake()
         {
@@ -388,6 +401,7 @@ namespace CarParty.Cars
             rb.AddForce((direction + Vector3.up * bumpLift) * (impact * bumpMultiplier), ForceMode.VelocityChange);
             LastHitBy = other;
             LastHitTime = Time.time;
+            LastHitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
             Bumped?.Invoke(other, impact);
         }
 

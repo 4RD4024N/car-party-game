@@ -19,6 +19,7 @@ namespace CarParty.Cameras
 
         Vector3 velocity;
         Vector3 heading;
+        Vector3 smoothedPosition;
 
         public Transform Target
         {
@@ -45,15 +46,17 @@ namespace CarParty.Cameras
             if (forward.sqrMagnitude > 0.01f)
                 heading = Vector3.Slerp(heading, forward, 1f - Mathf.Exp(-headingSharpness * Time.deltaTime));
 
-            transform.position = Vector3.SmoothDamp(transform.position, DesiredPosition(), ref velocity, positionSmoothTime);
+            smoothedPosition = Vector3.SmoothDamp(smoothedPosition, DesiredPosition(), ref velocity, positionSmoothTime);
+            transform.position = smoothedPosition;
             transform.LookAt(target.position + Vector3.up * lookHeight);
+            transform.position += CameraShake.Offset;
         }
 
         void Snap()
         {
             heading = FlatForward();
             velocity = Vector3.zero;
-            transform.position = DesiredPosition();
+            transform.position = smoothedPosition = DesiredPosition();
             transform.LookAt(target.position + Vector3.up * lookHeight);
         }
 
