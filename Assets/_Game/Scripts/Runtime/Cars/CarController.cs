@@ -7,6 +7,8 @@ namespace CarParty.Cars
     /// <summary>
     /// Arcade car built on a single Rigidbody with raycast suspension.
     /// Each wheel applies spring, lateral grip and drive forces at its anchor.
+    /// In multiplayer only the host simulates (<see cref="Simulate"/>); clients get a kinematic
+    /// body moved by NetworkTransform and only animate the wheels.
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class CarController : MonoBehaviour
@@ -89,8 +91,24 @@ namespace CarParty.Cars
         float flipTimer;
         int drivenWheelCount;
         Vector3 lastVelocity;
+        Vector3 lastVisualPosition;
+        float visualSpeed;
+        bool simulate = true;
 
         public Rigidbody Body => rb;
+
+        /// <summary>True where this car's physics runs (the host). False makes the body a kinematic proxy.</summary>
+        public bool Simulate
+        {
+            get => simulate;
+            set
+            {
+                simulate = value;
+                rb.isKinematic = !value || !IsInWorld;
+                rb.interpolation = value ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
+            }
+        }
+
         public bool InputEnabled { get; set; } = true;
         public bool IsInWorld { get; private set; } = true;
         public bool IsBoosting { get; private set; }
@@ -170,7 +188,7 @@ namespace CarParty.Cars
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
             }
-            rb.isKinematic = !inWorld;
+            if (simulate) rb.isKinematic = !inWorld;
             foreach (var c in colliders) c.enabled = inWorld;
             foreach (var r in renderers) r.enabled = inWorld;
         }
@@ -178,7 +196,7 @@ namespace CarParty.Cars
         void FixedUpdate()
         {
             lastVelocity = rb.linearVelocity;
-            if (!IsInWorld) return;
+            if (!simulate || !IsInWorld) return;
 
             float dt = Time.fixedDeltaTime;
             float throttle = InputEnabled ? throttleInput : 0f;
@@ -299,7 +317,31 @@ namespace CarParty.Cars
         void Update()
         {
             float dt = Time.deltaTime;
-            float speed = ForwardSpeed;
+            if (dt <= 0f) return;
+
+            float speed;
+            if (simulate)
+            {
+                speed = ForwardSpeed;
+            }
+            else
+            {
+                // Proxy: derive speed from movement and probe the ground for wheel height.
+                Vector3 position = transform.position;
+                float rawSpeed = Vector3.Dot(transform.forward, position - lastVisualPosition) / dt;
+                visualSpeed = Mathf.Lerp(visualSpeed, rawSpeed, 10f * dt);
+                lastVisualPosition = position;
+                speed = visualSpeed;
+                steerAngle = Mathf.Lerp(steerAngle, steerInput * maxSteerAngle, 10f * dt);
+                foreach (var wheel in wheels)
+                {
+                    wheel.suspensionLength = Physics.Raycast(wheel.anchor.position, -transform.up, out RaycastHit hit,
+                        restLength + wheelRadius, groundMask, QueryTriggerInteraction.Ignore)
+                        ? hit.distance - wheelRadius
+                        : restLength;
+                }
+            }
+
             foreach (var wheel in wheels)
             {
                 if (!wheel.visual) continue;

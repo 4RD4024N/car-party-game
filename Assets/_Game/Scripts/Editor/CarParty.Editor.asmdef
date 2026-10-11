@@ -3,7 +3,8 @@
     "rootNamespace": "CarParty.EditorTools",
     "references": [
         "CarParty.Runtime",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Netcode.Runtime"
     ],
     "includePlatforms": [
         "Editor"

@@ -9,20 +9,22 @@ namespace CarParty.Modes
     {
         [SerializeField] float eliminationHeight = -3f;
 
-        readonly List<PlayerSlot> alive = new();
+        readonly List<NetworkPlayer> alive = new();
+        int startingPlayers;
 
         public override string DisplayName => "SUMO";
         public override string Instructions => "Rakiplerini platformdan it! Ayakta kalan son araba kazanır.";
-        public IReadOnlyList<PlayerSlot> Alive => alive;
+        public IReadOnlyList<NetworkPlayer> Alive => alive;
 
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || (Players.Count > 1 ? alive.Count <= 1 : alive.Count == 0);
+            TimeRemaining <= 0f || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
 
-        public override void BeginRound(IReadOnlyList<PlayerSlot> players)
+        public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
             alive.Clear();
             alive.AddRange(players);
+            startingPlayers = players.Count;
         }
 
         public override void Tick(float deltaTime)
@@ -30,13 +32,20 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             for (int i = alive.Count - 1; i >= 0; i--)
             {
-                var car = alive[i].Car;
-                if (car.transform.position.y >= eliminationHeight) continue;
-                car.SetInWorld(false);
+                var player = alive[i];
+                if (!player)
+                {
+                    alive.RemoveAt(i);
+                    continue;
+                }
+                if (player.transform.position.y >= eliminationHeight) continue;
+                player.SetInWorld(false);
                 alive.RemoveAt(i);
             }
         }
 
-        public override List<PlayerSlot> EndRound() => new(alive);
+        public override void OnPlayerLeft(NetworkPlayer player) => alive.Remove(player);
+
+        public override List<NetworkPlayer> EndRound() => new(alive);
     }
 }

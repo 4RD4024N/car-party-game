@@ -4,6 +4,7 @@
     "references": [
         "CarParty.Runtime",
         "Unity.InputSystem",
+        "Unity.Netcode.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

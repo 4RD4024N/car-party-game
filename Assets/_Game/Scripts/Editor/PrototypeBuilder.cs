@@ -1,9 +1,14 @@
+using System.Collections.Generic;
 using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Modes;
+using CarParty.Networking;
 using CarParty.Players;
 using CarParty.UI;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using Unity.Netcode.Transports.UTP;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -12,7 +17,7 @@ using UnityEngine.InputSystem;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Generates the prototype car prefab and the Sumo arena scene.
+    /// Generates the networked car prefab, the persistent NetworkRoot prefab and the Sumo arena scene.
     /// Re-running overwrites them, so tweak values here rather than by hand while prototyping.
     /// </summary>
     public static class PrototypeBuilder
@@ -20,6 +25,8 @@ namespace CarParty.EditorTools
         const string Root = "Assets/_Game";
         const string InputPath = Root + "/Input/CarControls.inputactions";
         const string CarPrefabPath = Root + "/Prefabs/Cars/Car.prefab";
+        const string NetworkRootPath = Root + "/Prefabs/Network/NetworkRoot.prefab";
+        const string NetworkPrefabsPath = Root + "/Prefabs/Network/NetworkPrefabs.asset";
         const string ScenePath = Root + "/Scenes/Arenas/SumoArena.unity";
         const string PhysicsMaterialPath = Root + "/Materials/CarBody.physicMaterial";
 
@@ -31,15 +38,28 @@ namespace CarParty.EditorTools
             public Material carBody, carCabin, carWheel, platform, platformRing;
         }
 
-        [MenuItem("Car Party/Build Prototype (Car + Sumo Arena)")]
+        [MenuItem("Car Party/Build Prototype (Car + Network + Sumo Arena)")]
         public static void BuildAll()
         {
+            EnsureFolder(Root + "/Prefabs/Network");
             var materials = CreateMaterials();
             var carPrefab = BuildCarPrefab(materials);
-            BuildSumoScene(materials, carPrefab);
+            var prefabList = BuildNetworkPrefabList(carPrefab);
+            var networkRoot = BuildNetworkRoot(carPrefab, prefabList);
+            BuildSumoScene(materials, networkRoot);
             AssetDatabase.SaveAssets();
-            Debug.Log("[CarParty] Prototype built: " + CarPrefabPath + ", " + ScenePath);
+            Debug.Log("[CarParty] Prototype built: " + CarPrefabPath + ", " + NetworkRootPath + ", " + ScenePath);
         }
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            int slash = path.LastIndexOf('/');
+            EnsureFolder(path.Substring(0, slash));
+            AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
+        }
+
+        // ================= Materials =================
 
         static Materials CreateMaterials() => new()
         {
@@ -80,6 +100,8 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(material);
             return material;
         }
+
+        // ================= Car =================
 
         static GameObject BuildCarPrefab(Materials m)
         {
@@ -148,22 +170,93 @@ namespace CarParty.EditorTools
             tint.GetArrayElementAtIndex(0).objectReferenceValue = body.GetComponent<Renderer>();
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            var playerInput = root.AddComponent<PlayerInput>();
-            playerInput.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
-            playerInput.defaultActionMap = "Car";
-            playerInput.neverAutoSwitchControlSchemes = true;
-            playerInput.notificationBehavior = PlayerNotifications.InvokeCSharpEvents;
+            var input = root.AddComponent<CarInput>();
+            var inputSo = new SerializedObject(input);
+            inputSo.FindProperty("actions").objectReferenceValue = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputPath);
+            inputSo.ApplyModifiedPropertiesWithoutUndo();
+            input.enabled = false; // NetworkPlayer enables it for the owner only.
 
-            root.AddComponent<CarInput>();
+            // Networking: the host simulates, NetworkTransform replicates (server authority).
+            root.AddComponent<NetworkObject>();
+            var networkTransform = root.AddComponent<NetworkTransform>();
+            networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
+            networkTransform.Interpolate = true;
+            root.AddComponent<NetworkPlayer>();
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, CarPrefabPath);
+            Object.DestroyImmediate(root);
+            RefreshNetworkObjectHash(prefab.GetComponent<NetworkObject>());
+            return prefab;
+        }
+
+        /// <summary>
+        /// NetworkObject computes its GlobalObjectIdHash in OnValidate, which only produces a valid id once
+        /// the asset exists on disk. Run it again on the saved prefab so clients can spawn it.
+        /// </summary>
+        static void RefreshNetworkObjectHash(NetworkObject networkObject)
+        {
+            typeof(NetworkObject)
+                .GetMethod("OnValidate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                ?.Invoke(networkObject, null);
+            EditorUtility.SetDirty(networkObject);
+            AssetDatabase.SaveAssetIfDirty(networkObject.gameObject);
+            if (networkObject.PrefabIdHash == 0)
+                Debug.LogError($"[CarParty] {networkObject.name} has no GlobalObjectIdHash; it cannot be network-spawned.");
+        }
+
+        // ================= Network =================
+
+        static NetworkPrefabsList BuildNetworkPrefabList(GameObject carPrefab)
+        {
+            var list = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>(NetworkPrefabsPath);
+            if (!list)
+            {
+                list = ScriptableObject.CreateInstance<NetworkPrefabsList>();
+                AssetDatabase.CreateAsset(list, NetworkPrefabsPath);
+            }
+            if (!list.Contains(carPrefab)) list.Add(new NetworkPrefab { Prefab = carPrefab });
+            EditorUtility.SetDirty(list);
+            return list;
+        }
+
+        static GameObject BuildNetworkRoot(GameObject carPrefab, NetworkPrefabsList prefabList)
+        {
+            var root = new GameObject("NetworkRoot");
+            root.AddComponent<SteamBootstrap>();
+            var lobbies = root.AddComponent<SteamLobbyService>();
+            var steamTransport = root.AddComponent<SteamNetworkingTransport>();
+            var localTransport = root.AddComponent<UnityTransport>();
+
+            var network = root.AddComponent<NetworkManager>();
+            network.NetworkConfig ??= new NetworkConfig();
+            network.NetworkConfig.NetworkTransport = steamTransport;
+            network.NetworkConfig.PlayerPrefab = carPrefab;
+            network.NetworkConfig.ConnectionApproval = true;
+            network.NetworkConfig.TickRate = 50;
+            network.NetworkConfig.Prefabs.NetworkPrefabsLists = new List<NetworkPrefabsList> { prefabList };
+
+            var session = root.AddComponent<SessionManager>();
+            var so = new SerializedObject(session);
+            so.FindProperty("steamTransport").objectReferenceValue = steamTransport;
+            so.FindProperty("localTransport").objectReferenceValue = localTransport;
+            so.FindProperty("lobbies").objectReferenceValue = lobbies;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, NetworkRootPath);
             Object.DestroyImmediate(root);
             return prefab;
         }
 
-        static void BuildSumoScene(Materials m, GameObject carPrefab)
+        // ================= Scene =================
+
+        static void BuildSumoScene(Materials m, GameObject networkRoot)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+
+            var bootstrap = new GameObject("NetworkBootstrap").AddComponent<NetworkBootstrapper>();
+            var bootstrapSo = new SerializedObject(bootstrap);
+            bootstrapSo.FindProperty("networkRootPrefab").objectReferenceValue = networkRoot;
+            bootstrapSo.ApplyModifiedPropertiesWithoutUndo();
 
             var camera = Object.FindFirstObjectByType<Camera>();
             camera.fieldOfView = 45f;
@@ -197,17 +290,11 @@ namespace CarParty.EditorTools
             }
 
             var systems = new GameObject("GameSystems");
-            var joinManager = systems.AddComponent<PlayerJoinManager>();
+            systems.AddComponent<NetworkObject>();
             var mode = systems.AddComponent<SumoMode>();
             var gameManager = systems.AddComponent<GameManager>();
-            systems.AddComponent<DebugHud>();
-
-            var joinSo = new SerializedObject(joinManager);
-            joinSo.FindProperty("carPrefab").objectReferenceValue = carPrefab;
-            joinSo.ApplyModifiedPropertiesWithoutUndo();
 
             var gmSo = new SerializedObject(gameManager);
-            gmSo.FindProperty("joinManager").objectReferenceValue = joinManager;
             gmSo.FindProperty("gameMode").objectReferenceValue = mode;
             var spawnProp = gmSo.FindProperty("spawnPoints");
             spawnProp.arraySize = spawns.Length;
@@ -215,7 +302,18 @@ namespace CarParty.EditorTools
                 spawnProp.GetArrayElementAtIndex(i).objectReferenceValue = spawns[i];
             gmSo.ApplyModifiedPropertiesWithoutUndo();
 
+            var ui = new GameObject("UI");
+            ui.AddComponent<MenuUI>();
+            ui.AddComponent<GameHud>();
+
             EditorSceneManager.SaveScene(scene, ScenePath);
+
+            // In-scene NetworkObjects get their GlobalObjectIdHash in OnValidate, which needs the saved
+            // scene asset; reopening runs it, then save again to persist the hashes.
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 

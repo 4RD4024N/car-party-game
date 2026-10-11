@@ -5,8 +5,9 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Base class for a party mini-game. The GameManager calls BeginRound when the countdown
-    /// starts, Tick every frame while playing, and EndRound once IsRoundOver is true.
+    /// Base class for a party mini-game. Runs on the host only: the GameManager calls BeginRound when
+    /// the countdown starts, Tick every frame while playing, and EndRound once IsRoundOver is true.
+    /// Change what clients see through NetworkPlayer's server API (SetInWorld, Teleport, ...).
     /// </summary>
     public abstract class GameMode : MonoBehaviour
     {
@@ -17,9 +18,9 @@ namespace CarParty.Modes
         public float TimeRemaining { get; protected set; }
         public abstract bool IsRoundOver { get; }
 
-        protected IReadOnlyList<PlayerSlot> Players { get; private set; }
+        protected IReadOnlyList<NetworkPlayer> Players { get; private set; }
 
-        public virtual void BeginRound(IReadOnlyList<PlayerSlot> players)
+        public virtual void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             Players = players;
             TimeRemaining = roundTimeLimit;
@@ -30,7 +31,10 @@ namespace CarParty.Modes
             TimeRemaining = Mathf.Max(0f, TimeRemaining - deltaTime);
         }
 
+        /// <summary>A player disconnected mid-round.</summary>
+        public virtual void OnPlayerLeft(NetworkPlayer player) { }
+
         /// <summary>Returns the players who earn a point this round (may be empty for a draw).</summary>
-        public abstract List<PlayerSlot> EndRound();
+        public abstract List<NetworkPlayer> EndRound();
     }
 }

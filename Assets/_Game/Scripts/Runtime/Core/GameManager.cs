@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Modes;
+using CarParty.Networking;
 using CarParty.Players;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -11,18 +13,21 @@ namespace CarParty.Core
     public enum GameState { Lobby, Countdown, Playing, RoundEnd, MatchEnd }
 
     /// <summary>
-    /// Match loop: Lobby -> (Countdown -> Playing -> RoundEnd)* -> MatchEnd -> Lobby.
+    /// Server-authoritative match loop, replicated to clients:
+    /// Lobby (room, free roam, ready up) -> (Countdown -> Playing -> RoundEnd)* -> MatchEnd -> Lobby.
     /// </summary>
-    public class GameManager : MonoBehaviour
+    public class GameManager : NetworkBehaviour
     {
+        public const ulong NoPlayer = ulong.MaxValue;
+
         public static GameManager Instance { get; private set; }
 
-        [SerializeField] PlayerJoinManager joinManager;
         [SerializeField] GameMode gameMode;
         [SerializeField] Transform[] spawnPoints = Array.Empty<Transform>();
 
         [Header("Rules")]
         [SerializeField, Min(1)] int pointsToWin = 3;
+        [Tooltip("Set to 2+ for real matches; 1 lets a host test alone.")]
         [SerializeField, Min(1)] int minPlayersToStart = 1;
         [SerializeField] float lobbyRespawnHeight = -10f;
 
@@ -31,69 +36,102 @@ namespace CarParty.Core
         [SerializeField] float roundEndDuration = 3.5f;
         [SerializeField] float matchEndDuration = 6f;
 
-        readonly List<PlayerSlot> roundWinners = new();
+        readonly NetworkVariable<GameState> state = new(GameState.Lobby);
+        readonly NetworkVariable<double> stateEndsAt = new();
+        readonly NetworkVariable<double> roundEndsAt = new();
+        readonly NetworkVariable<ulong> matchWinnerId = new(NoPlayer);
+        NetworkList<ulong> roundWinnerIds;
 
-        public GameState State { get; private set; } = GameState.Lobby;
-        public float StateTimeRemaining { get; private set; }
+        public GameState State => state.Value;
         public GameMode Mode => gameMode;
-        public IReadOnlyList<PlayerSlot> Players => joinManager.Players;
-        public IReadOnlyList<PlayerSlot> RoundWinners => roundWinners;
-        public PlayerSlot MatchWinner { get; private set; }
         public int PointsToWin => pointsToWin;
-        public bool CanStartMatch => Players.Count >= minPlayersToStart;
+        public int MinPlayersToStart => minPlayersToStart;
+        public IReadOnlyList<NetworkPlayer> Players => NetworkPlayer.All;
+
+        public float StateTimeRemaining => RemainingUntil(stateEndsAt.Value);
+        public float RoundTimeRemaining => RemainingUntil(roundEndsAt.Value);
+
+        public bool AllPlayersReady => Players.Count > 0 && Players.All(p => p.IsReady);
+        public bool CanStartMatch => State == GameState.Lobby && Players.Count >= minPlayersToStart && AllPlayersReady;
+
+        public NetworkPlayer MatchWinner => FindPlayer(matchWinnerId.Value);
+        public IEnumerable<NetworkPlayer> RoundWinners
+        {
+            get
+            {
+                foreach (ulong id in roundWinnerIds)
+                {
+                    var player = FindPlayer(id);
+                    if (player) yield return player;
+                }
+            }
+        }
 
         public event Action<GameState> StateChanged;
 
         void Awake()
         {
-            if (Instance && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
             Instance = this;
-            joinManager.CanJoin = () => State == GameState.Lobby;
-            joinManager.PlayerJoined += OnPlayerJoined;
+            roundWinnerIds = new NetworkList<ulong>();
         }
 
-        void OnDestroy()
+        public override void OnDestroy()
         {
             if (Instance == this) Instance = null;
-            if (joinManager) joinManager.PlayerJoined -= OnPlayerJoined;
+            base.OnDestroy();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            state.OnValueChanged += OnStateChanged;
+            if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            state.OnValueChanged -= OnStateChanged;
+            NetworkPlayer.Despawned -= OnPlayerDespawned;
+        }
+
+        void OnStateChanged(GameState previous, GameState current)
+        {
+            if (IsServer && SessionManager.Instance) SessionManager.Instance.NotifyGameState(current);
+            StateChanged?.Invoke(current);
         }
 
         void Update()
         {
-            float dt = Time.deltaTime;
+            if (!IsSpawned || !IsServer) return;
+
             switch (State)
             {
                 case GameState.Lobby:
                     RespawnFallenCars();
-                    if (CanStartMatch && StartPressed()) StartMatch();
+                    if (IsHost && StartKeyPressed()) RequestStartMatch();
                     break;
 
                 case GameState.Countdown:
-                    if (TickTimer(dt)) BeginPlaying();
+                    if (StateTimeRemaining <= 0f) BeginPlaying();
                     break;
 
                 case GameState.Playing:
-                    gameMode.Tick(dt);
+                    gameMode.Tick(Time.deltaTime);
                     if (gameMode.IsRoundOver) EndRound();
                     break;
 
                 case GameState.RoundEnd:
-                    if (!TickTimer(dt)) break;
-                    if (MatchWinner != null) SetState(GameState.MatchEnd, matchEndDuration);
+                    if (StateTimeRemaining > 0f) break;
+                    if (MatchWinner) SetState(GameState.MatchEnd, matchEndDuration);
                     else StartRound();
                     break;
 
                 case GameState.MatchEnd:
-                    if (TickTimer(dt)) ReturnToLobby();
+                    if (StateTimeRemaining <= 0f) ReturnToLobby();
                     break;
             }
         }
 
-        static bool StartPressed()
+        static bool StartKeyPressed()
         {
             if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) return true;
             foreach (var gamepad in Gamepad.all)
@@ -101,81 +139,108 @@ namespace CarParty.Core
             return false;
         }
 
-        void OnPlayerJoined(PlayerSlot player)
-        {
-            PlaceAtSpawn(player);
-            player.Car.InputEnabled = true;
-        }
+        // ================= Public =================
 
-        void StartMatch()
+        /// <summary>Host only: starts the match when everyone is ready.</summary>
+        public void RequestStartMatch()
         {
-            foreach (var p in Players) p.Score = 0;
-            MatchWinner = null;
+            if (!IsServer || !CanStartMatch) return;
+            foreach (var p in Players) p.SetScore(0);
+            matchWinnerId.Value = NoPlayer;
             StartRound();
         }
+
+        public Pose GetSpawnPose(int slot)
+        {
+            if (spawnPoints.Length == 0) return new Pose(Vector3.up * 2f, Quaternion.identity);
+            var spawn = spawnPoints[Mathf.Abs(slot) % spawnPoints.Length];
+            return new Pose(spawn.position, spawn.rotation);
+        }
+
+        /// <summary>Server: called by a NetworkPlayer when it spawns (joins the room).</summary>
+        public void OnPlayerSpawned(NetworkPlayer player)
+        {
+            player.SetInWorld(true);
+            player.SetReady(false);
+            PlaceAtSpawn(player);
+            player.Car.InputEnabled = State == GameState.Lobby;
+        }
+
+        // ================= Match flow (server) =================
 
         void StartRound()
         {
             foreach (var p in Players)
             {
-                p.Car.SetInWorld(true);
+                p.SetInWorld(true);
                 PlaceAtSpawn(p);
                 p.Car.InputEnabled = false;
             }
-            gameMode.BeginRound(Players);
+            gameMode.BeginRound(Players.ToList());
             SetState(GameState.Countdown, countdownDuration);
         }
 
         void BeginPlaying()
         {
             SetInputEnabled(true);
+            roundEndsAt.Value = ServerNow + gameMode.TimeRemaining;
             SetState(GameState.Playing, 0f);
         }
 
         void EndRound()
         {
-            roundWinners.Clear();
-            roundWinners.AddRange(gameMode.EndRound());
-            foreach (var winner in roundWinners) winner.Score++;
+            var winners = gameMode.EndRound();
+            roundWinnerIds.Clear();
+            foreach (var winner in winners)
+            {
+                winner.SetScore(winner.Score + 1);
+                roundWinnerIds.Add(winner.OwnerClientId);
+            }
             SetInputEnabled(false);
 
-            int best = Players.Max(p => p.Score);
-            var leaders = Players.Where(p => p.Score == best).ToList();
-            MatchWinner = best >= pointsToWin && leaders.Count == 1 ? leaders[0] : null;
+            // Score NetworkVariables were just written; compare with the new values.
+            var standings = Players.Select(p => (player: p, score: p.Score)).ToList();
+            int best = standings.Count > 0 ? standings.Max(s => s.score) : 0;
+            var leaders = standings.Where(s => s.score == best).ToList();
+            matchWinnerId.Value = best >= pointsToWin && leaders.Count == 1 ? leaders[0].player.OwnerClientId : NoPlayer;
 
             SetState(GameState.RoundEnd, roundEndDuration);
         }
 
         void ReturnToLobby()
         {
-            MatchWinner = null;
-            roundWinners.Clear();
+            matchWinnerId.Value = NoPlayer;
+            roundWinnerIds.Clear();
             foreach (var p in Players)
             {
-                p.Score = 0;
-                p.Car.SetInWorld(true);
+                p.SetScore(0);
+                p.SetReady(false);
+                p.SetInWorld(true);
                 PlaceAtSpawn(p);
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);
         }
 
+        void OnPlayerDespawned(NetworkPlayer player)
+        {
+            if (!IsServer || State == GameState.Lobby) return;
+            gameMode.OnPlayerLeft(player);
+            // Fewer players than needed mid-match: abandon back to the room.
+            if (Players.Count(p => p != player) < minPlayersToStart) ReturnToLobby();
+        }
+
         void RespawnFallenCars()
         {
             foreach (var p in Players)
-                if (p.Car.transform.position.y < lobbyRespawnHeight)
+                if (p.transform.position.y < lobbyRespawnHeight)
                     PlaceAtSpawn(p);
         }
 
-        void PlaceAtSpawn(PlayerSlot player)
+        void PlaceAtSpawn(NetworkPlayer player)
         {
-            if (spawnPoints.Length == 0)
-            {
-                player.Car.Teleport(Vector3.up * 2f, Quaternion.identity);
-                return;
-            }
-            var spawn = spawnPoints[player.Index % spawnPoints.Length];
-            player.Car.Teleport(spawn.position, spawn.rotation);
+            var pose = GetSpawnPose(player.Slot);
+            player.Teleport(pose.position, pose.rotation);
         }
 
         void SetInputEnabled(bool enabled)
@@ -183,17 +248,23 @@ namespace CarParty.Core
             foreach (var p in Players) p.Car.InputEnabled = enabled;
         }
 
-        bool TickTimer(float dt)
+        void SetState(GameState newState, float duration)
         {
-            StateTimeRemaining -= dt;
-            return StateTimeRemaining <= 0f;
+            stateEndsAt.Value = ServerNow + duration;
+            state.Value = newState;
         }
 
-        void SetState(GameState state, float duration)
+        double ServerNow => NetworkManager.ServerTime.Time;
+
+        float RemainingUntil(double time) =>
+            IsSpawned ? Mathf.Max(0f, (float)(time - NetworkManager.ServerTime.Time)) : 0f;
+
+        static NetworkPlayer FindPlayer(ulong clientId)
         {
-            State = state;
-            StateTimeRemaining = duration;
-            StateChanged?.Invoke(state);
+            if (clientId == NoPlayer) return null;
+            foreach (var p in NetworkPlayer.All)
+                if (p.OwnerClientId == clientId) return p;
+            return null;
         }
     }
 }
