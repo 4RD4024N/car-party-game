@@ -31,6 +31,10 @@ namespace CarParty.UI
                 case GameState.Playing:
                     int t = Mathf.CeilToInt(gm.RoundTimeRemaining);
                     UiStyles.Centered(width, 40, $"{gm.Mode.DisplayName}   {t / 60}:{t % 60:00}", UiStyles.Title, Color.white);
+                    UiStyles.Centered(width, 110, gm.ModeStatus, UiStyles.Body, Color.white);
+                    if (Players.NetworkPlayer.Local)
+                        UiStyles.Centered(width, UiStyles.ReferenceHeight - 90, gm.Mode.DescribeForPlayer(Players.NetworkPlayer.Local),
+                            UiStyles.Body, Color.white);
                     break;
 
                 case GameState.RoundEnd:

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes;
 using CarParty.Networking;
 using CarParty.Players;
 using UnityEngine;
@@ -12,13 +13,16 @@ namespace CarParty.Dev
     /// Two-process multiplayer smoke test over the local transport, for builds launched with
     /// <c>-smoketest host</c> or <c>-smoketest client</c> (add <c>-nosteam</c>). Both sides drive, ready up and
     /// start a match; checks are logged as "[Smoke] PASS/FAIL ..." and the process quits with exit code 0/1.
+    /// With <c>-smokemode football</c> the match is football and the client kicks the ball instead of the sumo crash.
     /// Does nothing without the flag.
     /// </summary>
     [DefaultExecutionOrder(100)] // after NetworkPlayer, so the scripted input wins
     public class SmokeTest : MonoBehaviour
     {
         string role;
+        bool football;
         float throttle;
+        Transform aimAt;
         int failures;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -29,7 +33,9 @@ namespace CarParty.Dev
             if (index < 0 || index + 1 >= args.Length) return;
             var go = new GameObject("SmokeTest");
             DontDestroyOnLoad(go);
-            go.AddComponent<SmokeTest>().role = args[index + 1];
+            var test = go.AddComponent<SmokeTest>();
+            test.role = args[index + 1];
+            test.football = Array.IndexOf(args, "football") >= 0;
         }
 
         IEnumerator Start()
@@ -68,6 +74,7 @@ namespace CarParty.Dev
             // Ready up; the host starts and both cars must be teleported to the arena by their owners.
             me.ToggleReady();
             var gm = GameManager.Instance;
+            if (role == "host" && football) gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is FootballMode));
             yield return Wait(() => gm.AllPlayersReady, 10f, "everyone ready");
             if (role == "host") gm.RequestStartMatch();
             yield return Wait(() => gm.State == GameState.Countdown, 10f, "countdown");
@@ -80,6 +87,22 @@ namespace CarParty.Dev
             yield return new WaitForSeconds(1f);
             Check(me.IsInWorld && other.IsInWorld, "nobody eliminated by stale positions");
 
+            if (football)
+            {
+                // Only the client drives at the ball: its proxy on the host must kick the host-simulated ball.
+                var ball = GameObject.Find("Ball").transform;
+                Vector3 ballStart = ball.position;
+                aimAt = ball;
+                throttle = role == "client" ? 1f : 0f;
+                yield return new WaitForSeconds(3f);
+                throttle = 0f;
+                yield return new WaitForSeconds(0.5f);
+                Check(Vector3.Distance(ball.position, ballStart) > 2f,
+                    $"client's car kicked the ball ({Vector3.Distance(ball.position, ballStart):0.0} m)");
+                Finish();
+                yield break;
+            }
+
             // Both cars face the arena centre: drive in and collide. Each owner must feel the hit.
             float strongestHit = 0f;
             me.Car.Bumped += (by, impact) => strongestHit = Mathf.Max(strongestHit, impact);
@@ -88,7 +111,17 @@ namespace CarParty.Dev
             throttle = 0f;
             Check(strongestHit > 0f, $"own car got bumped by the other (impact {strongestHit:0.0})");
 
+            Finish();
+        }
+
+        void Finish()
+        {
             Log(failures == 0 ? "ALL PASSED" : $"{failures} FAILED");
+            StartCoroutine(QuitSoon());
+        }
+
+        IEnumerator QuitSoon()
+        {
             yield return new WaitForSeconds(role == "host" ? 3f : 1f); // host leaves last
             Application.Quit(failures == 0 ? 0 : 1);
         }
@@ -96,7 +129,14 @@ namespace CarParty.Dev
         void Update()
         {
             var me = NetworkPlayer.Local;
-            if (me) me.Car.SetInput(throttle, 0f, false, false);
+            if (!me) return;
+            float steer = 0f;
+            if (aimAt)
+            {
+                Vector3 to = Vector3.ProjectOnPlane(aimAt.position - me.transform.position, Vector3.up);
+                steer = Mathf.Clamp(Vector3.SignedAngle(me.transform.forward, to, Vector3.up) / 25f, -1f, 1f);
+            }
+            me.Car.SetInput(throttle, steer, false, false);
         }
 
         IEnumerator Wait(Func<bool> condition, float timeout, string what)

@@ -53,6 +53,7 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> inWorld = new(true);
         readonly NetworkVariable<bool> inputEnabled = new(true);
         readonly NetworkVariable<FixedString32Bytes> badge = new();
+        readonly NetworkVariable<int> modeValue = new();
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
@@ -75,6 +76,8 @@ namespace CarParty.Players
         public bool InputEnabled => inputEnabled.Value;
         /// <summary>Short mode-specific label shown over the car, e.g. "BOMBA" or "KRAL".</summary>
         public string Badge => badge.Value.ToString();
+        /// <summary>Per-player number the current mode replicates (race progress, hill time...).</summary>
+        public int ModeValue => modeValue.Value;
         public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
         public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
         public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId;
@@ -147,6 +150,7 @@ namespace CarParty.Players
                     var state = localInput.ReadState();
                     if (!state.Equals(input.Value)) input.Value = state;
                     if (localInput.ReadyPressedThisFrame) ToggleReady();
+                    if (CarInput.ResetPressedThisFrame) RespawnRpc();
                 }
 
                 var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
@@ -223,6 +227,12 @@ namespace CarParty.Players
                 ready.Value = !ready.Value;
         }
 
+        [Rpc(SendTo.Server)]
+        void RespawnRpc()
+        {
+            if (GameManager.Instance) GameManager.Instance.OnRespawnRequested(this);
+        }
+
         // ================= Server API =================
 
         public void SetReady(bool value)
@@ -245,6 +255,11 @@ namespace CarParty.Players
         public void SetBadge(string value)
         {
             if (IsServer) badge.Value = new FixedString32Bytes(value ?? string.Empty);
+        }
+
+        public void SetModeValue(int value)
+        {
+            if (IsServer && modeValue.Value != value) modeValue.Value = value;
         }
 
         public void SetInputEnabled(bool value)

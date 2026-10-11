@@ -1,6 +1,7 @@
 using System.IO;
 using CarParty.Cameras;
 using CarParty.Cars;
+using CarParty.Modes;
 using CarParty.Networking;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -21,6 +22,14 @@ namespace CarParty.EditorTools
         const float GroundSize = 160f;
         const float WallDistance = 75f;
         static readonly Vector3 PlaygroundArenaTop = new(0f, 8f, 115f);
+        static readonly Vector3 FootballFieldCenter = new(0f, 8f, -125f);
+
+        /// <summary>Race gates in driving order: start, over the small ramp, round the east side, through the cone slalom.</summary>
+        static readonly Vector3[] RaceGatePositions =
+        {
+            new(0f, 0f, -12f), new(0f, 0f, 44f), new(44f, 0f, 40f), new(52f, 0f, -15f),
+            new(22f, 0f, -55f), new(-20f, 0f, -52f), new(-20f, 0f, 2f),
+        };
 
         [MenuItem("Car Party/Build Playground Scene")]
         public static void BuildPlaygroundOnly()
@@ -129,6 +138,7 @@ namespace CarParty.EditorTools
                 float radius = 50f + (float)random.NextDouble() * 18f;
                 var position = new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
                 if (Mathf.Abs(position.x) > WallDistance - 3f || Mathf.Abs(position.z) > WallDistance - 3f) continue;
+                if (System.Array.Exists(RaceGatePositions, g => Vector3.Distance(g, position) < 12f)) continue;
 
                 float scale = 0.8f + (float)random.NextDouble() * 0.6f;
                 var tree = new GameObject("Tree").transform;
@@ -159,7 +169,7 @@ namespace CarParty.EditorTools
             playerFx.FindProperty("shakeCameraOnHit").boolValue = true;
             playerFx.ApplyModifiedPropertiesWithoutUndo();
 
-            // ---------- Online: room free-roam at the start line, matches on the sky platform ----------
+            // ---------- Online: room free-roam at the start line; mini-games ----------
             var lobbyRoot = new GameObject("LobbySpawnPoints").transform;
             var lobbySpawns = new Transform[4];
             for (int i = 0; i < lobbySpawns.Length; i++)
@@ -168,9 +178,29 @@ namespace CarParty.EditorTools
                 lobbySpawns[i].SetParent(lobbyRoot, false);
                 lobbySpawns[i].SetPositionAndRotation(new Vector3(-6f + i * 4f, 0.6f, -20f), Quaternion.identity);
             }
-            CreateSumoPlatform(m, PlaygroundArenaTop).name = "SumoArena";
+            // Sumo and King of the Hill on the platform floating beyond the north wall.
+            var sumoArena = CreateSumoPlatform(m, PlaygroundArenaTop);
+            sumoArena.name = "SumoArena";
             var arenaSpawns = CreateSpawnRing("ArenaSpawnPoints", PlaygroundArenaTop, 10f);
-            CreateGameSystems(arenaSpawns, lobbySpawns, eliminationHeight: PlaygroundArenaTop.y - 3f);
+            // Football on a walled pitch floating beyond the south wall.
+            var football = BuildFootballField(FootballFieldCenter);
+            // Race through gates around the playground; bomb tag in the middle of it.
+            var race = BuildRaceGates(RaceGatePositions);
+            var raceSpawnRoot = new GameObject("RaceSpawnPoints").transform;
+            var raceSpawns = new Transform[4];
+            for (int i = 0; i < raceSpawns.Length; i++)
+                raceSpawns[i] = Marker($"Spawn_{i + 1}", raceSpawnRoot,
+                    new Vector3(i % 2 == 0 ? -3f : 3f, 0.6f, i < 2 ? -22f : -28f), Quaternion.identity);
+            var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
+
+            var systems = NewGameSystems();
+            FinishGameSystems(systems, lobbySpawns,
+                AddMode<SumoMode>(systems, arenaSpawns, ("eliminationHeight", PlaygroundArenaTop.y - 3f)),
+                AddMode<KingOfTheHillMode>(systems, arenaSpawns, ("hill", sumoArena), ("fallHeight", PlaygroundArenaTop.y - 3f)),
+                AddMode<FootballMode>(systems, football.spawns, ("field", football.field), ("ball", football.ball),
+                    ("goalLine", FieldHalfLength), ("goalHalfWidth", GoalHalfWidth), ("goalHeight", GoalHeight)),
+                AddMode<RaceMode>(systems, raceSpawns, ("checkpoints", race.gates), ("gateHighlights", race.banners)),
+                AddMode<BombMode>(systems, bombSpawns));
             CreateUI(openMenuWithEscape: true);
 
             // ---------- Camera ----------
@@ -231,6 +261,12 @@ namespace CarParty.EditorTools
 
             camera.transform.SetPositionAndRotation(new Vector3(0f, 95f, -70f), Quaternion.Euler(55f, 0f, 0f));
             Render(camera, Path.Combine(folder, "playground_overview.png"));
+
+            camera.transform.SetPositionAndRotation(new Vector3(0f, 230f, -5f), Quaternion.Euler(90f, 0f, 0f));
+            Render(camera, Path.Combine(folder, "playground_topdown.png"));
+
+            camera.transform.SetPositionAndRotation(FootballFieldCenter + new Vector3(0f, 30f, -38f), Quaternion.Euler(38f, 0f, 0f));
+            Render(camera, Path.Combine(folder, "playground_football.png"));
         }
 
         static void Render(Camera camera, string path)

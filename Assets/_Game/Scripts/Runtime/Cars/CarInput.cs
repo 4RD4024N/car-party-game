@@ -53,6 +53,11 @@ namespace CarParty.Cars
 
         public bool ReadyPressedThisFrame => !Blocked && ready != null && ready.WasPressedThisFrame();
 
+        /// <summary>Back to start / last checkpoint: Backspace or the gamepad's select button.</summary>
+        public static bool ResetPressedThisFrame =>
+            !Blocked && ((Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame) ||
+                         (Gamepad.current != null && Gamepad.current.selectButton.wasPressedThisFrame));
+
         void Awake()
         {
             instance = Instantiate(actions);

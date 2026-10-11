@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace CarParty.Cars
 {
@@ -35,10 +34,7 @@ namespace CarParty.Cars
             var state = input.ReadState();
             car.SetInput(state.Throttle, state.Steer, state.Handbrake, state.Boost);
 
-            bool resetPressed = !CarInput.Blocked &&
-                                ((Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame) ||
-                                 (Gamepad.current != null && Gamepad.current.selectButton.wasPressedThisFrame));
-            if (resetPressed || transform.position.y < respawnHeight)
+            if (CarInput.ResetPressedThisFrame || transform.position.y < respawnHeight)
                 car.Teleport(startPosition, startRotation);
         }
 

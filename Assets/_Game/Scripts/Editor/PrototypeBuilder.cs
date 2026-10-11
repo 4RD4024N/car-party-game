@@ -362,9 +362,12 @@ namespace CarParty.EditorTools
             light.shadows = LightShadows.Soft;
 
             // Arena: a round platform floating in the sky. Its top surface sits at y = 0.
-            CreateSumoPlatform(m, Vector3.zero);
+            var arena = CreateSumoPlatform(m, Vector3.zero);
             var spawns = CreateSpawnRing("SpawnPoints", Vector3.zero, 10f);
-            CreateGameSystems(spawns, System.Array.Empty<Transform>(), eliminationHeight: -3f);
+            var systems = NewGameSystems();
+            FinishGameSystems(systems, System.Array.Empty<Transform>(),
+                AddMode<SumoMode>(systems, spawns, ("eliminationHeight", -3f)),
+                AddMode<KingOfTheHillMode>(systems, spawns, ("hill", arena), ("fallHeight", -3f)));
             CreateUI(openMenuWithEscape: false);
 
             SaveWithNetworkIds(scene, ScenePath);
@@ -409,24 +412,6 @@ namespace CarParty.EditorTools
                 spawns[i] = spawn;
             }
             return spawns;
-        }
-
-        static void CreateGameSystems(Transform[] arenaSpawns, Transform[] lobbySpawns, float eliminationHeight)
-        {
-            var systems = new GameObject("GameSystems");
-            systems.AddComponent<NetworkObject>();
-            var mode = systems.AddComponent<SumoMode>();
-            var gameManager = systems.AddComponent<GameManager>();
-
-            var modeSo = new SerializedObject(mode);
-            modeSo.FindProperty("eliminationHeight").floatValue = eliminationHeight;
-            modeSo.ApplyModifiedPropertiesWithoutUndo();
-
-            var gmSo = new SerializedObject(gameManager);
-            gmSo.FindProperty("gameMode").objectReferenceValue = mode;
-            AssignArray(gmSo.FindProperty("spawnPoints"), arenaSpawns);
-            AssignArray(gmSo.FindProperty("lobbySpawnPoints"), lobbySpawns);
-            gmSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void AssignArray(SerializedProperty property, Object[] values)

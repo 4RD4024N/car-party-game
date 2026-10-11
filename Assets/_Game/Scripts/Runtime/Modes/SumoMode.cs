@@ -15,6 +15,7 @@ namespace CarParty.Modes
         public override string DisplayName => "SUMO";
         public override string Instructions => "Rakiplerini platformdan it! Ayakta kalan son araba kazanır.";
         public IReadOnlyList<NetworkPlayer> Alive => alive;
+        public override string Status => $"Ayakta kalan: {alive.Count}   ·   {Seconds(TimeRemaining)} sn";
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);

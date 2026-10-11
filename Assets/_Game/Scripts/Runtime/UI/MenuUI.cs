@@ -262,6 +262,8 @@ namespace CarParty.UI
             foreach (var player in gm.Players) DrawPlayerRow(session, player);
             for (int i = gm.Players.Count; i < session.MaxPlayers; i++) Line("  — boş —", new Color(1f, 1f, 1f, 0.3f));
 
+            GUILayout.Space(12f);
+            DrawModePicker(session, gm);
             GUILayout.FlexibleSpace();
 
             var local = NetworkPlayer.Local;
@@ -300,6 +302,18 @@ namespace CarParty.UI
 
             UiStyles.Centered(width - 700f, UiStyles.ReferenceHeight - 50f,
                 "Sür: WASD / Ok tuşları / Gamepad   ·   El freni: Space   ·   Boost: Shift / A", UiStyles.Small, Color.white);
+        }
+
+        static void DrawModePicker(SessionManager session, GameManager gm)
+        {
+            string current = gm.ModeChoice == GameManager.RandomMode ? "Karışık" : gm.Modes[gm.ModeChoice].DisplayName;
+            Line($"Mod: <color=#FFD24D>{current}</color>", Color.white);
+            if (!session.IsHost) return;
+            GUILayout.BeginHorizontal();
+            for (int i = 0; i < gm.Modes.Count; i++)
+                if (GUILayout.Button(gm.Modes[i].DisplayName, UiStyles.Button, GUILayout.Height(44f))) gm.SelectMode(i);
+            if (GUILayout.Button("Karışık", UiStyles.Button, GUILayout.Height(44f))) gm.SelectMode(GameManager.RandomMode);
+            GUILayout.EndHorizontal();
         }
 
         static void DrawRoomHint(SessionManager session, float width)
