@@ -70,6 +70,10 @@ namespace CarParty.UI
         CarController offlineCar;
         Cameras.ChaseCamera chaseCamera;
         float orbitAngle;
+        IntroSequence intro;
+
+        /// <summary>The launch intro still has the screen: the title and its camera wait.</summary>
+        bool IntroPlaying => intro && intro.IsPlaying;
 
         // ================= Lifecycle =================
 
@@ -98,6 +102,7 @@ namespace CarParty.UI
             BuildPause();
             BuildResults();
             ApplyOfflineLook();
+            intro = IntroSequence.TryPlay(gameObject, root);
         }
 
         void OnDisable() => CarInput.Blocked = false;
@@ -113,7 +118,7 @@ namespace CarParty.UI
                 if (view == View.Main) ShowPage(Page.Title); // back from a room: the title screen
             }
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnEscape();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying) OnEscape();
 
             // Text fields and the pause menu take the keyboard; the room panel lets you keep driving.
             CarInput.Blocked = menuOpen && (view is View.Main or View.Match);
@@ -281,6 +286,7 @@ namespace CarParty.UI
         // when the menu closes.
         void UpdateMenuCamera()
         {
+            if (IntroPlaying) return;
             bool showcase = view == View.Main && menuOpen;
             if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
             if (!chaseCamera) return;
@@ -949,7 +955,7 @@ namespace CarParty.UI
             var session = SessionManager.Instance;
             var gm = GameManager.Instance;
 
-            bool title = view == View.Main && menuOpen;
+            bool title = view == View.Main && menuOpen && !IntroPlaying;
             Show(titleScreen, title && page == Page.Title);
             Show(mainMenu, title && page != Page.Title && (session || page != Page.Online));
             Show(connecting, view is View.Connecting or View.Syncing);

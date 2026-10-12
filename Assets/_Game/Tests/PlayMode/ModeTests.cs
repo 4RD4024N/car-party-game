@@ -110,8 +110,10 @@ namespace CarParty.Tests
         public IEnumerator Race_PassingAllGatesWins()
         {
             yield return StartMode<RaceMode>();
-            var gates = GameObject.Find("RaceGates").transform.Cast<Transform>().ToList();
-            int total = 2 * gates.Count + 1;
+            var race = (RaceMode)gm.Mode;
+            Assert.IsNotNull(race.Track, "the round is on one of the modelled tracks");
+            var gates = race.Gates;
+            int total = race.TotalGates;
             for (int i = 0; i < total; i++)
             {
                 var gate = gates[i % gates.Count];

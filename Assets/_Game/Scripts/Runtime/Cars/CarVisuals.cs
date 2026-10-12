@@ -116,11 +116,35 @@ namespace CarParty.Cars
         {
             if (!Application.isPlaying || !library || !body) return;
             if (!material) material = new Material(library.Material) { name = "CarBody (instance)" };
-            material.SetTexture(BaseMapId, PaintedTexture(model, color));
+            material.SetTexture(BaseMapId, PaintedTexture(library, model, color));
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
         }
 
-        Texture2D PaintedTexture(int modelIndex, Color paint)
+        /// <summary>
+        /// A bare body of <paramref name="modelIndex"/> in <paramref name="paint"/> under <paramref name="parent"/>, placed
+        /// as on a car but with no physics or colliders, for show (the intro). Returns its wheels (front-left,
+        /// front-right, back-left, back-right) and its material, which the caller destroys with it.
+        /// </summary>
+        public static Transform SpawnShowBody(CarModelLibrary library, int modelIndex, Color paint, Transform parent,
+            out Transform[] wheels, out Material material)
+        {
+            var entry = library[modelIndex];
+            var instance = Instantiate(entry.model, parent);
+            instance.name = BodyName;
+            var body = instance.transform;
+            body.localPosition = entry.localPosition;
+            body.localRotation = entry.localRotation;
+            body.localScale = Vector3.one * entry.scale;
+            foreach (var c in instance.GetComponentsInChildren<Collider>()) Destroy(c);
+            material = new Material(library.Material) { name = "ShowCar (instance)" };
+            material.SetTexture(BaseMapId, PaintedTexture(library, Mathf.Clamp(modelIndex, 0, library.Count - 1), paint));
+            foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+            wheels = new Transform[entry.wheelNodes.Length];
+            for (int i = 0; i < wheels.Length; i++) wheels[i] = FindDeep(body, entry.wheelNodes[i]);
+            return body;
+        }
+
+        static Texture2D PaintedTexture(CarModelLibrary library, int modelIndex, Color paint)
         {
             var key = (modelIndex, (Color32)paint);
             if (PaintedTextures.TryGetValue(key, out var cached) && cached) return cached;

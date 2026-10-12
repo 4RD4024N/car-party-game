@@ -10,7 +10,8 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>The modelled arenas in the Playground: every sumo start stands on floor, the sweeper turns, the pitch is walled.</summary>
+    /// <summary>The modelled arenas in the Playground: every sumo and race start stands on floor, the race gates sit on
+    /// the road, the sweeper turns, the pitch is walled.</summary>
     public class ArenaTests
     {
         [UnitySetUp]
@@ -39,6 +40,34 @@ namespace CarParty.Tests
                     yield return new WaitForSeconds(1f);
                     Assert.AreEqual(4, car.GroundedWheelCount, $"{arena.name} start {i + 1}: on four wheels");
                     Assert.Greater(car.transform.position.y, arena.FloorY - 1f, $"{arena.name} start {i + 1}: didn't fall");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine()
+        {
+            var set = Object.FindFirstObjectByType<RaceTrackSet>();
+            Assert.IsNotNull(set, "the race tracks are in the Playground");
+            Assert.AreEqual(3, set.Count);
+            var car = OfflineCar();
+            foreach (var track in set.Tracks)
+            {
+                Assert.GreaterOrEqual(track.gates.Length, 12, $"{track.name}: enough gates");
+                Assert.Greater(track.path.Length, 100, $"{track.name}: the bots' centre line");
+                for (int g = 0; g < track.gates.Length; g++)
+                {
+                    float off = track.path.Min(p => Vector3.Distance(p, track.gates[g].position));
+                    Assert.Less(off, 6f, $"{track.name} gate {g}: on the centre line");
+                    Assert.IsTrue(Physics.Raycast(track.gates[g].position + Vector3.up * 2f, Vector3.down, 4f), $"{track.name} gate {g}: road under it");
+                }
+                for (int i = 0; i < track.spawns.Length; i++)
+                {
+                    var pose = track.SpawnPose(i, 0.3f);
+                    car.Teleport(pose.position, pose.rotation);
+                    yield return new WaitForSeconds(1f);
+                    Assert.AreEqual(4, car.GroundedWheelCount, $"{track.name} start {i + 1}: on four wheels");
+                    Assert.Greater(car.transform.position.y, track.fallY, $"{track.name} start {i + 1}: didn't fall");
                 }
             }
         }

@@ -79,8 +79,26 @@ namespace CarParty.EditorTools
 
         // ================= Race =================
 
-        /// <summary>Gate arches in driving order (the first is start / finish); returns their centres and banners.</summary>
+        /// <summary>Gate arches in driving order (the first is start / finish), each facing along the way between its
+        /// neighbours; returns their centres and banners.</summary>
         static (Transform[] gates, Renderer[] banners) BuildRaceGates(IReadOnlyList<Vector3> positions)
+        {
+            var poses = new Pose[positions.Count];
+            for (int i = 0; i < positions.Count; i++)
+            {
+                Vector3 next = positions[(i + 1) % positions.Count];
+                Vector3 previous = positions[(i + positions.Count - 1) % positions.Count];
+                Vector3 direction = Vector3.ProjectOnPlane((next - positions[i]).normalized + (positions[i] - previous).normalized, Vector3.up);
+                poses[i] = new Pose(positions[i], Quaternion.LookRotation(direction.normalized));
+            }
+            var halfWidths = new float[positions.Count];
+            System.Array.Fill(halfWidths, 7f);
+            return BuildRaceGates("RaceGates", poses, halfWidths);
+        }
+
+        /// <summary>Gate arches at <paramref name="poses"/> in driving order (the first is start / finish), the pillars
+        /// <paramref name="halfWidths"/> from the centre, under a new root; returns their centres and banners.</summary>
+        static (Transform[] gates, Renderer[] banners) BuildRaceGates(string rootName, IReadOnlyList<Pose> poses, IReadOnlyList<float> halfWidths)
         {
             var pillar = CreateMaterial("GatePillar", new Color(0.2f, 0.2f, 0.24f), 0.3f);
             var banner = CreateMaterial("GateBanner", Color.white, 0.4f);
@@ -94,17 +112,14 @@ namespace CarParty.EditorTools
             textMaterial.mainTexture = font.material.mainTexture;
             EditorUtility.SetDirty(textMaterial);
 
-            var root = new GameObject("RaceGates").transform;
-            var gates = new Transform[positions.Count];
-            var banners = new Renderer[positions.Count];
-            const float halfWidth = 7f;
+            var root = new GameObject(rootName).transform;
+            var gates = new Transform[poses.Count];
+            var banners = new Renderer[poses.Count];
             const float height = 5f;
-            for (int i = 0; i < positions.Count; i++)
+            for (int i = 0; i < poses.Count; i++)
             {
-                Vector3 next = positions[(i + 1) % positions.Count];
-                Vector3 previous = positions[(i + positions.Count - 1) % positions.Count];
-                Vector3 direction = Vector3.ProjectOnPlane((next - positions[i]).normalized + (positions[i] - previous).normalized, Vector3.up);
-                var gate = Marker(i == 0 ? "Gate_Start" : $"Gate_{i}", root, positions[i], Quaternion.LookRotation(direction.normalized));
+                float halfWidth = halfWidths[i];
+                var gate = Marker(i == 0 ? "Gate_Start" : $"Gate_{i}", root, poses[i].position, poses[i].rotation);
                 gates[i] = gate;
 
                 for (int side = -1; side <= 1; side += 2)

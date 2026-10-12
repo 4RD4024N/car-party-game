@@ -24,7 +24,7 @@ namespace CarParty.EditorTools
         static readonly Vector3 PlaygroundArenaTop = new(0f, 8f, 115f);
         static readonly Vector3 FootballFieldCenter = new(0f, 8f, -125f);
 
-        /// <summary>Race gates in driving order: start, over the small ramp, round the east side, through the cone slalom.</summary>
+        /// <summary>Where the playground's own race gates stood (the race now runs on the modelled tracks); kept clear of trees.</summary>
         static readonly Vector3[] RaceGatePositions =
         {
             new(0f, 0f, -12f), new(0f, 0f, 44f), new(44f, 0f, 40f), new(52f, 0f, -15f),
@@ -180,13 +180,8 @@ namespace CarParty.EditorTools
             // Football in the modelled stadium floating beyond the south wall.
             var ball = CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
             var football = BuildFootballStadium(FootballFieldCenter, ball);
-            // Race through gates around the playground; bomb tag in the middle of it.
-            var race = BuildRaceGates(RaceGatePositions);
-            var raceSpawnRoot = new GameObject("RaceSpawnPoints").transform;
-            var raceSpawns = new Transform[4];
-            for (int i = 0; i < raceSpawns.Length; i++)
-                raceSpawns[i] = Marker($"Spawn_{i + 1}", raceSpawnRoot,
-                    new Vector3(i % 2 == 0 ? -3f : 3f, 0.6f, i < 2 ? -22f : -28f), Quaternion.identity);
+            // Race on the modelled tracks around the playground; bomb tag in the middle of it.
+            var raceTracks = BuildRaceTracks();
             var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
 
             var systems = NewGameSystems();
@@ -196,7 +191,8 @@ namespace CarParty.EditorTools
                 AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
                 AddMode<FootballMode>(systems, football.spawns, ("field", football.frame), ("ball", ball),
                     ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight)),
-                AddMode<RaceMode>(systems, raceSpawns, ("checkpoints", race.gates), ("gateHighlights", race.banners)),
+                AddMode<RaceMode>(systems, System.Array.Empty<Transform>(), ("tracks", raceTracks), ("laps", TrackLaps),
+                    ("roundTimeLimit", TrackRoundTime)),
                 AddMode<BombMode>(systems, bombSpawns),
                 copsAndRobbers);
             CreateUI(openMenuWithEscape: true);
@@ -204,7 +200,7 @@ namespace CarParty.EditorTools
             // ---------- Camera ----------
             var camera = Object.FindFirstObjectByType<Camera>();
             camera.fieldOfView = 60f;
-            camera.farClipPlane = 400f;
+            camera.farClipPlane = TrackCameraRange;
             camera.transform.position = player.transform.position + new Vector3(0f, 4f, -9f);
             camera.transform.LookAt(player.transform.position + Vector3.up);
             var chase = camera.gameObject.AddComponent<ChaseCamera>();

@@ -18,6 +18,9 @@ Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fa
 4. **Steam açık ve giriş yapılmış olmalı** (Steam odaları için).
 5. `Assets/_Game/Scenes/Playground.unity` sahnesini aç ve Play'e bas.
 
+Oyun açılırken ~3,5 sn'lik bir intro oynar (`UI/IntroSequence`): arabalar Grand Prix'nin start düzlüğünde kameranın
+önünden geçer, logo belirir; herhangi bir tuş geçer. Testlerde ve `-batchmode`'da oynamaz.
+
 **Playground** ana sahnedir: açılınca direkt sürersin (rampalar, devrilen kasalar, slalom dubaları, park halindeki arabalar).
 **Esc** ile menü açılır: oda kur, odalar listesi, kodla katıl, **Garaj** (araba modeli ve renk), yerel test.
 Odaya girince arkadaşlarınla aynı haritada serbest sürersiniz; host bir mini oyun seçip maçı başlatır.
@@ -35,7 +38,7 @@ Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üs
 | **Sumo** | Kuzey duvarının ötesindeki havada duran platform | Rakiplerini platformdan it, ayakta kalan son araba turu alır. |
 | **Taç Kapma** | Aynı platform | Ortadaki halkada **tek başına** kal; 15 saniyeyi ilk dolduran (ya da süre bitince en çok kalan) kazanır. Düşen 1,5 sn sonra geri gelir. |
 | **Futbol** | Güney duvarının ötesindeki duvarlı saha | Çift slotlar KIRMIZI, tek slotlar MAVİ (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
-| **Yarış** | Playground içinde 7 numaralı kapı, 2 tur | Kapılardan sırayla geç (sıradaki kapı ekranında sarı yanar). Takılırsan **Backspace** → son kapı. |
+| **Yarış** | Her tur 3 pistten biri (aynısı üst üste gelmez), 1 tur, 4 dk: **Kartal Geçidi** (dağ, ~3,4 km, x ≈ −1500), **Anadolu Grand Prix** (~3,2 km, z ≈ 1400), **Ege Sahil Yolu** (~2,8 km, z ≈ −1500) | Kapılardan sırayla geç (sıradaki kapı sarı yanar; iki direğin arasından geçmek yeter). Takılırsan **Backspace** → son kapı. Botlar pistin orta çizgisini izler, 8 sn ilerleyemezse son kapıya döner. |
 | **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
 | **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Hırsızlar hemen çıkar, polisler 8 sn merkezde bekler. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza çarparsa tutuklar: çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Polisler her 10 sn'de bir, 3 sn boyunca arabalarının üstünde her hırsızı gösteren kırmızı bir ok ve mesafesini görür (NFS Underground 2 gibi). Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
 
@@ -143,6 +146,9 @@ Assets/_Game/
     Dev/SmokeTest               İki süreçli çok oyunculu duman testi
   Prefabs/Network/NetworkRoot   NetworkManager + transport'lar + Steam + SessionManager
   Scripts/Editor/PrototypeBuilder   Prefab'ları, arabaları ve sahneleri üretir (Car Party → Build Prototype)
+  Art/Tracks/                       Yarış pistleri (Blender'da, ArtSource/Tracks); Car Party → Add Race Tracks To Playground
+                                    ile sahneye kurulur. Pist değişince ArtSource/Tracks/_build/export_path.py ile
+                                    <Pist>.path.json (botların orta çizgisi) yeniden üretilmeli.
   Tests/PlayMode/                   Fizik, oda akışı, Playground ve mod testleri
 ```
 
