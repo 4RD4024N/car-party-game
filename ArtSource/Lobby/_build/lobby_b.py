@@ -86,8 +86,20 @@ def build_rest(rnd):
     obox(mb, x, y, ang, 0.7, c0 + 2.3, z + 6.6, z + 7.8, "f2f2ed", top="d91f1f")
     add_(mb, "SOLID_kart_portal")
     # ---------------------------------------------------------------- gates
-    apex = auto_apex(tr, 1 / 48.0, sep=45.0)
+    apex = auto_apex(tr, 1 / 48.0, sep=70.0)
     gates = auto_gates(apex, Lk, avoid=[(sa - 20, sa + 20)], lo=60.0, hi=110.0)
+    k_ = 1
+    while k_ < len(gates):
+        if gates[k_] - gates[k_ - 1] < 60.0 and k_ > 1:
+            mid = 0.5 * (gates[k_] + gates[k_ - 1]); gates[k_ - 1:k_ + 1] = [mid]
+            if mid - gates[k_ - 2] < 60.0: gates.pop(k_ - 1)
+        elif gates[k_] - gates[k_ - 1] < 60.0: gates.pop(k_)
+        else: k_ += 1
+    if Lk - gates[-1] < 60.0: gates.pop()
+    gg_ = [g for g in gates] + [Lk]
+    for k_ in range(len(gg_) - 1, 0, -1):
+        if gg_[k_] - gg_[k_ - 1] > 110.0: gates.insert(k_, 0.5 * (gg_[k_] + gg_[k_ - 1]))
+    gates.sort()
     for k, s in enumerate(gates):
         i = tr.idx(s); x, y, z = b.P(i, 0.0, 0.3)
         mk("MK_KART_GATE_%02d" % k, (x, y, z), face_dir_deg(tr.tx[i], tr.ty[i]))

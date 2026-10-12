@@ -166,15 +166,8 @@ namespace CarParty.EditorTools
             playerFx.FindProperty("shakeCameraOnHit").boolValue = true;
             playerFx.ApplyModifiedPropertiesWithoutUndo();
 
-            // ---------- Online: room free-roam at the start line; mini-games ----------
-            var lobbyRoot = new GameObject("LobbySpawnPoints").transform;
-            var lobbySpawns = new Transform[4];
-            for (int i = 0; i < lobbySpawns.Length; i++)
-            {
-                lobbySpawns[i] = new GameObject($"LobbySpawn_{i + 1}").transform;
-                lobbySpawns[i].SetParent(lobbyRoot, false);
-                lobbySpawns[i].SetPositionAndRotation(new Vector3(-6f + i * 4f, 0.6f, -20f), Quaternion.identity);
-            }
+            // ---------- Online: room free-roam in the lobby park; mini-games ----------
+            var lobby = BuildLobby();
             // Sumo and King of the Hill on the modelled arena set floating beyond the north wall (the classic ring first).
             var sumoArenas = BuildSumoArenas(PlaygroundArenaTop);
             // Football in the modelled stadium floating beyond the south wall.
@@ -186,7 +179,7 @@ namespace CarParty.EditorTools
 
             var systems = NewGameSystems();
             var copsAndRobbers = AddCopsAndRobbers(systems);
-            FinishGameSystems(systems, lobbySpawns,
+            FinishGameSystems(systems, lobby.spawns,
                 AddMode<SumoMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
                 AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
                 AddMode<FootballMode>(systems, football.spawns, ("field", football.frame), ("ball", ball),
@@ -195,6 +188,7 @@ namespace CarParty.EditorTools
                     ("roundTimeLimit", TrackRoundTime)),
                 AddMode<BombMode>(systems, bombSpawns),
                 copsAndRobbers);
+            ConfigureLobby(systems.GetComponent<CarParty.Core.GameManager>(), lobby.spawns, lobby.fallY);
             CreateUI(openMenuWithEscape: true);
 
             // ---------- Camera ----------

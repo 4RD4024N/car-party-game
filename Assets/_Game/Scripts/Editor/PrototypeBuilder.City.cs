@@ -212,6 +212,8 @@ namespace CarParty.EditorTools
                 else if (name.StartsWith("BLD_") || name.StartsWith("DECO_") || name.StartsWith("WATER_"))
                 {
                     MakeStatic(go);
+                    // Clouds hang over the whole place: their shadows would blot the ground.
+                    if (renderer && name.Contains("cloud")) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
                 else if (name.StartsWith("BRK_") && go.GetComponent<MeshFilter>())
                 {

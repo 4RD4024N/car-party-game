@@ -23,7 +23,9 @@ Oyun açılırken ~3,5 sn'lik bir intro oynar (`UI/IntroSequence`): arabalar Gra
 
 **Playground** ana sahnedir: açılınca direkt sürersin (rampalar, devrilen kasalar, slalom dubaları, park halindeki arabalar).
 **Esc** ile menü açılır: oda kur, odalar listesi, kodla katıl, **Garaj** (araba modeli ve renk), yerel test.
-Odaya girince arkadaşlarınla aynı haritada serbest sürersiniz; host bir mini oyun seçip maçı başlatır.
+Odaya girince (kuran da katılan da) herkes **Parti Meydanı** lobisine gelir (Playground'un güneyi, z ≈ −600):
+meydan ve CAR PARTY tabelası, havuz (atlama rampalı), köprülü 8 şeklinde mini pist, rampa parkı (kase, quarter-pipe),
+toplu mini saha ve mini sumo halkası. Maç bitince de buraya dönülür; host bir mini oyun seçip maçı başlatır.
 
 `Assets/_Game/Scenes/Arenas/SumoArena.unity` sadece Sumo platformundan oluşan, menüsü hep açık olan sade arenadır
 (Sumo ve Taç Kapma).
@@ -146,6 +148,7 @@ Assets/_Game/
     Dev/SmokeTest               İki süreçli çok oyunculu duman testi
   Prefabs/Network/NetworkRoot   NetworkManager + transport'lar + Steam + SessionManager
   Scripts/Editor/PrototypeBuilder   Prefab'ları, arabaları ve sahneleri üretir (Car Party → Build Prototype)
+  Art/Lobby/                        Oda lobisi (Blender'da, ArtSource/Lobby); Car Party → Add Lobby To Playground
   Art/Tracks/                       Yarış pistleri (Blender'da, ArtSource/Tracks); Car Party → Add Race Tracks To Playground
                                     ile sahneye kurulur. Pist değişince ArtSource/Tracks/_build/export_path.py ile
                                     <Pist>.path.json (botların orta çizgisi) yeniden üretilmeli.

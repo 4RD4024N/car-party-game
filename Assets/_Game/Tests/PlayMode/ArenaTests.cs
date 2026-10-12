@@ -73,6 +73,25 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator EveryLobbySpawn_StandsInTheLobbyPark()
+        {
+            var gm = Object.FindFirstObjectByType<CarParty.Core.GameManager>();
+            var lobby = GameObject.Find("Lobby");
+            Assert.IsNotNull(lobby, "the lobby park is in the Playground");
+            Assert.IsNotNull(GameObject.Find("LobbyBall"), "the lobby's kick-about ball");
+            var car = OfflineCar();
+            for (int slot = 0; slot < 8; slot++)
+            {
+                var pose = gm.GetSpawnPose(slot);
+                Assert.Less(Vector3.Distance(pose.position, lobby.transform.position), 60f, $"slot {slot}: on the lobby's plaza");
+                car.Teleport(pose.position, pose.rotation);
+                yield return new WaitForSeconds(1f);
+                Assert.AreEqual(4, car.GroundedWheelCount, $"slot {slot}: on four wheels");
+                Assert.Less(Vector3.Distance(car.transform.position, pose.position), 2f, $"slot {slot}: stays put");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Sweeper_Turns()
         {
             var rotator = Object.FindFirstObjectByType<Rotator>();
