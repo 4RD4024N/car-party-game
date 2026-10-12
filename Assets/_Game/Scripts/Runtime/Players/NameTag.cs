@@ -49,7 +49,7 @@ namespace CarParty.Players
             {
                 text.text = shown = label;
             }
-            text.color = player.Color;
+            text.color = player.TextColor;
 
             var t = text.transform;
             t.position = transform.position + Vector3.up * height;

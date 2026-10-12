@@ -143,13 +143,10 @@ namespace CarParty.Cars
             if (pedal || boostDrive > 0f) held = false; // boosting from a standstill lets the hold go too
             else if (Mathf.Abs(forwardSpeed) < 0.5f) held = true;
             if (held) brake = Mathf.Max(brake, brakeForce * profile.holdBrakeShare);
-            // A soft limiter over the last 2 m/s: never cut in one step.
-            if (accelerator != 0f)
-            {
-                float limit = accelerator > 0f ? topSpeed : topReverseSpeed;
-                float speedAlong = accelerator > 0f ? forwardSpeed : -forwardSpeed;
-                accelerator *= Mathf.Clamp01((limit - speedAlong) / 2f);
-            }
+            // No forward speed limit for now: power against aero drag sets the top speed. Reverse keeps a soft
+            // limiter over the last 2 m/s: never cut in one step.
+            if (accelerator < 0f)
+                accelerator *= Mathf.Clamp01((topReverseSpeed + forwardSpeed) / 2f);
 
             // --- Motor: one ratio, power limited, eased in and out (snapping torque on or off bobs the body). ---
             easedThrottle = Mathf.MoveTowards(easedThrottle, accelerator, dt / Mathf.Max(0.01f, profile.throttleRampTime));

@@ -40,6 +40,23 @@
     width: 680px;
 }
 
+.room-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin: 6px 0;
+}
+
+/* Rows, buttons and sections keep their size; a crowded panel scrolls instead of squashing them together. */
+.room-panel .list-row,
+.room-panel .row,
+.room-panel .btn,
+.room-panel .section,
+.room-panel .chips,
+.room-panel .mode-info,
+.room-panel .label {
+    flex-shrink: 0;
+}
+
 .center-panel {
     position: absolute;
     left: 50%;
@@ -323,6 +340,8 @@
 }
 
 .hud-status {
+    max-width: 860px;
+    white-space: normal;
     font-size: 26px;
     background-color: rgba(10, 12, 18, 0.55);
     border-radius: 10px;
@@ -535,9 +554,6 @@
 }
 
 .title-footer {
-    position: absolute;
-    left: 110px;
-    bottom: 36px;
     font-size: 20px;
 }
 
@@ -571,4 +587,9 @@
     padding: 8px 12px;
     margin-top: 6px;
     font-size: 20px;
+}
+
+/* Long player names still shorten with "..." in the room list. */
+.room-panel .ellipsis {
+    flex-shrink: 1;
 }

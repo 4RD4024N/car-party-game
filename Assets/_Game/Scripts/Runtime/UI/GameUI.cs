@@ -54,7 +54,8 @@ namespace CarParty.UI
         VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, connecting, roomPanel, roomHint, pausePanel, resultsPanel;
         Label pageTitle, titleSteam, titleError, connectingText, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
         Label roomHintCode, roomModeLabel, roomModeInfo;
-        VisualElement errorBox, roomPlayers, roomModes, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots;
+        VisualElement errorBox, roomPlayers, roomModes, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
+        Button roomGarageButton;
         Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
         Label resultsTitle, resultsFooter;
         ScrollView roomList;
@@ -195,8 +196,10 @@ namespace CarParty.UI
 
         static Label Text(string text, params string[] classes) => With(new Label(text), classes.Prepend("label").ToArray());
 
+        // Buttons never take the keyboard focus: the room panel stays open while you drive, and a focused button would
+        // be pressed again by Space (the handbrake) and moved between by the arrow keys.
         static Button Btn(string text, Action onClick, params string[] classes) =>
-            With(new Button(onClick) { text = text }, classes.Prepend("btn").ToArray());
+            With(new Button(onClick) { text = text, focusable = false }, classes.Prepend("btn").ToArray());
 
         static VisualElement Row(params VisualElement[] children)
         {
@@ -220,7 +223,7 @@ namespace CarParty.UI
         {
             titleScreen = With(new VisualElement(), "title-screen");
             titleScreen.Add(Text("CAR PARTY", "logo"));
-            titleScreen.Add(Text("Arabalarla parti oyunu · 4 oyuncu · 6 mini oyun", "tagline"));
+            titleScreen.Add(Text("4 kişilik araba partisi · 6 mini oyun", "tagline"));
 
             titleError = Text("", "error");
             titleError.style.marginBottom = 12;
@@ -235,6 +238,7 @@ namespace CarParty.UI
             titleScreen.Add(Btn("ÇIKIŞ", Quit, "menu-btn"));
 
             titleSteam = Text("", "muted", "title-footer");
+            titleSteam.style.marginTop = 22;
             titleScreen.Add(titleSteam);
             root.Add(titleScreen);
         }
@@ -570,27 +574,33 @@ namespace CarParty.UI
             roomVisibility = Text("", "muted");
             roomPanel.Add(roomVisibility);
 
+            // The middle scrolls (four players, the modes and their rules, or the garage don't always fit).
+            var body = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
+            body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            roomPanel.Add(body);
+
+            roomLobby = new VisualElement();
+            body.Add(roomLobby);
             roomPlayersHeader = Text("", "section");
-            roomPanel.Add(roomPlayersHeader);
+            roomLobby.Add(roomPlayersHeader);
             roomPlayers = new VisualElement();
-            roomPanel.Add(roomPlayers);
+            roomLobby.Add(roomPlayers);
             addBotButton = Btn("+ Bot Ekle", () => SessionManager.Instance.AddBot(), "btn-small");
             removeBotButton = Btn("− Bot Çıkar", () => SessionManager.Instance.RemoveBot(), "btn-small");
             roomBots = Row(addBotButton, removeBotButton);
-            roomPanel.Add(roomBots);
+            roomLobby.Add(roomBots);
 
-            roomPanel.Add(Text("MİNİ OYUN", "section"));
+            roomLobby.Add(Text("MİNİ OYUN", "section"));
             roomModeLabel = Text("", "muted");
-            roomPanel.Add(roomModeLabel);
+            roomLobby.Add(roomModeLabel);
             roomModes = With(new VisualElement(), "chips");
-            roomPanel.Add(roomModes);
+            roomLobby.Add(roomModes);
             roomModeInfo = Text("", "muted", "mode-info");
-            roomPanel.Add(roomModeInfo);
+            roomLobby.Add(roomModeInfo);
 
             roomGarage = new VisualElement();
-            roomPanel.Add(roomGarage);
+            body.Add(roomGarage);
 
-            roomPanel.Add(Spacer());
             roomInfo = Text("", "muted");
             roomInfo.style.unityTextAlign = TextAnchor.MiddleCenter;
             roomPanel.Add(roomInfo);
@@ -605,7 +615,8 @@ namespace CarParty.UI
             startButton.style.flexGrow = 1;
             roomPanel.Add(roomHostButtons);
 
-            var garageButton = Btn("Arabanı Seç", ToggleRoomGarage);
+            roomGarageButton = Btn("Arabanı Seç", ToggleRoomGarage);
+            var garageButton = roomGarageButton;
             garageButton.style.flexGrow = 1;
             inviteButton = Btn("Davet Et", () => SessionManager.Instance.InviteFriends());
             inviteButton.style.flexGrow = 1;
@@ -625,6 +636,7 @@ namespace CarParty.UI
             root.Add(roomHint);
         }
 
+        // The garage takes the place of the players and modes (and back), so the panel never has to hold both.
         void ToggleRoomGarage()
         {
             roomGarageOpen = !roomGarageOpen;
@@ -632,8 +644,16 @@ namespace CarParty.UI
             if (roomGarageOpen) roomGarage.Add(BuildGarage());
         }
 
+        void ShowRoomPage()
+        {
+            Show(roomLobby, !roomGarageOpen);
+            Show(roomGarage, roomGarageOpen);
+            roomGarageButton.text = roomGarageOpen ? "Odaya Dön" : "Arabanı Seç";
+        }
+
         void RefreshRoom(SessionManager session, GameManager gm)
         {
+            ShowRoomPage();
             SetText(roomTitle, session.RoomName ?? "Oda");
             SetText(roomCode, $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>");
             bool solo = session.Mode == SessionMode.Solo;
@@ -706,7 +726,7 @@ namespace CarParty.UI
             var dot = With(new VisualElement(), "dot");
             dot.style.backgroundColor = player.Color;
             var name = Text(player.DisplayName, "grow", "ellipsis");
-            name.style.color = player.Color;
+            name.style.color = player.TextColor;
             var row = With(Row(dot, name), "list-row");
             if (player.IsHostPlayer && session.Mode != SessionMode.Solo) row.Add(Text("HOST", "tag"));
             if (player == NetworkPlayer.Local) row.Add(Text("SEN", "tag"));
@@ -775,7 +795,7 @@ namespace CarParty.UI
                 var dot = With(new VisualElement(), "dot");
                 dot.style.backgroundColor = p.Color;
                 var name = With(new Label(p.DisplayName), "result-name");
-                name.style.color = p.Color;
+                name.style.color = p.TextColor;
                 resultsRows.Add(With(Row(With(new Label($"{i + 1}."), "result-rank"), dot, name,
                     With(new Label($"{p.Score} puan"), "result-score")), "result-row"));
             }
@@ -841,7 +861,7 @@ namespace CarParty.UI
             }
             CarController myCar = NetworkPlayer.Local ? NetworkPlayer.Local.Car
                 : offlineCar && offlineCar.isActiveAndEnabled ? offlineCar : null;
-            Show(speedo, myCar && view != View.Connecting && !(view == View.Room && menuOpen));
+            Show(speedo, myCar && view != View.Connecting && !(view is View.Room or View.Main && menuOpen));
             if (myCar)
             {
                 SetText(speed, $"{Mathf.Abs(myCar.ForwardSpeed) * 3.6f:0}");
@@ -905,7 +925,7 @@ namespace CarParty.UI
                     var dot = With(new VisualElement(), "dot");
                     dot.style.backgroundColor = p.Color;
                     var name = With(new Label(p.DisplayName), "score-name", "hud-text", "ellipsis");
-                    name.style.color = p.Color;
+                    name.style.color = p.TextColor;
                     name.style.unityTextAlign = TextAnchor.MiddleLeft;
                     var bar = With(new VisualElement(), "bar", "bar-small");
                     var fill = With(new VisualElement(), "bar-fill");

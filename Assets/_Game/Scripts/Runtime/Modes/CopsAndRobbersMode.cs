@@ -57,6 +57,28 @@ namespace CarParty.Modes
         [SerializeField] float protectTime = 3f;
         [SerializeField] float respawnCooldown = 4f;
 
+        [Header("Cops' tracker")]
+        [Tooltip("Every this many seconds the cops see an arrow over their car pointing at each robber.")]
+        [SerializeField] float trackerInterval = 10f;
+        [Tooltip("How long the arrows stay up each time.")]
+        [SerializeField] float trackerDuration = 3f;
+
+        /// <summary>Any machine: the cops' tracker is showing now (on the server's clock, the same for every cop).</summary>
+        public bool TrackerShowing => TrackerPhase < trackerDuration;
+
+        /// <summary>Seconds until the tracker shows again (0 while it's showing).</summary>
+        public float TrackerIn => TrackerShowing ? 0f : trackerInterval - TrackerPhase;
+
+        float TrackerPhase
+        {
+            get
+            {
+                var network = Unity.Netcode.NetworkManager.Singleton;
+                double time = network && network.IsListening ? network.ServerTime.Time : Time.timeAsDouble;
+                return (float)(time % trackerInterval);
+            }
+        }
+
         class Robber
         {
             public NetworkPlayer player;
@@ -341,7 +363,9 @@ namespace CarParty.Modes
         public override string DescribeForPlayer(NetworkPlayer player)
         {
             if (player.Badge == CopBadge)
-                return player.InputEnabled ? "Hırsızlara çarp ve tutukla!" : "Merkezde bekle, hırsızlara biraz avans veriliyor...";
+                return !player.InputEnabled ? "Merkezde bekle, hırsızlara biraz avans veriliyor..."
+                    : TrackerShowing ? "Oklar hırsızları gösteriyor!"
+                    : $"Hırsızlara çarp ve tutukla!   ·   Hırsız konumu {Mathf.CeilToInt(TrackerIn)} sn sonra";
             if (!player.Badge.StartsWith(RobberBadge)) return string.Empty;
             return player.ModeValue > 0
                 ? $"{player.ModeValue} çanta sende: sığınağa ya da yeşil kaçış noktasına götür!"

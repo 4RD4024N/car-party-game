@@ -94,6 +94,17 @@ namespace CarParty.Players
             : colorIndex.Value >= 0 ? SlotColors[colorIndex.Value % SlotColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
+
+        /// <summary>The player's colour lifted toward white where it's too dark to read on the dark UI (the police blue).</summary>
+        public Color TextColor
+        {
+            get
+            {
+                var c = Color;
+                float luminance = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                return luminance < 0.35f ? Color.Lerp(c, Color.white, Mathf.InverseLerp(0.35f, 0f, luminance) * 0.55f + 0.2f) : c;
+            }
+        }
         /// <summary>The model actually driven: the mode's override (e.g. the police car) or the player's own.</summary>
         public int DrivenModel => modelOverride.Value >= 0 ? modelOverride.Value : carModel.Value;
         /// <summary>The paint the player picked, or <see cref="PlayerProfile.AutoColor"/> for the slot colour.</summary>
@@ -127,6 +138,7 @@ namespace CarParty.Players
             lights = GetComponent<CarLights>();
             networkTransform = GetComponent<NetworkTransform>();
             if (!GetComponent<PoliceLights>()) gameObject.AddComponent<PoliceLights>();
+            if (!GetComponent<CopTracker>()) gameObject.AddComponent<CopTracker>();
         }
 
         public override void OnNetworkSpawn()

@@ -165,6 +165,57 @@ namespace CarParty.Tests
             UnityEngine.Object.Destroy(target);
             UnityEngine.Object.Destroy(cameraObject);
         }
+
+        [UnityTest]
+        public IEnumerator Cop_TrackerArrowPointsAtTheRobber()
+        {
+            SessionManager.Instance.AddBot();
+            yield return WaitUntil(() => NetworkPlayer.All.Count == 2, 2f, "second player");
+            var other = NetworkPlayer.All.First(p => p.IsBot);
+            yield return StartCopsAndRobbers(host, other);
+            Assert.AreEqual(CopsAndRobbersMode.CopBadge, host.Badge, "the host is the cop this round");
+            var mode = (CopsAndRobbersMode)gm.Mode;
+            var tracker = host.GetComponent<CopTracker>();
+
+            yield return WaitUntil(() => host.InputEnabled, 10f, "the cops released");
+            if (!mode.TrackerShowing) Assert.AreEqual(0, tracker.ShownArrows, "no arrow between pulses");
+            yield return WaitUntil(() => mode.TrackerShowing && tracker.ShownArrows == 1, 11f, "the tracker shows");
+
+            yield return null;
+            var arrow = host.transform.Find("CopTrackerArrow/Pivot");
+            Vector3 toRobber = other.transform.position - host.transform.position;
+            toRobber.y = 0f;
+            Assert.Greater(Vector3.Dot(arrow.forward, toRobber.normalized), 0.97f, "the arrow points at the robber");
+
+            // A picture to look at once the arrow has popped up: Library/CarPreviews/cop_tracker.png.
+            yield return new WaitForSeconds(0.5f);
+            string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
+            System.IO.Directory.CreateDirectory(folder);
+            var camera = Camera.main;
+            var cameraObject = camera.gameObject;
+            var chase = cameraObject.GetComponent<CarParty.Cameras.ChaseCamera>();
+            if (chase) chase.enabled = false;
+            var target = new RenderTexture(1280, 720, 24);
+            camera.targetTexture = target;
+            var car = host.transform;
+            cameraObject.transform.position = car.position + car.rotation * new Vector3(0f, 4f, -9f);
+            cameraObject.transform.LookAt(car.position + Vector3.up * 2f);
+            yield return null; // the arrow turns to face the camera where it is now
+            camera.Render();
+            RenderTexture.active = target;
+            var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+            RenderTexture.active = null;
+            System.IO.File.WriteAllBytes($"{folder}/cop_tracker.png", image.EncodeToPNG());
+            UnityEngine.Object.Destroy(image);
+            camera.targetTexture = null;
+            UnityEngine.Object.Destroy(target);
+            if (chase) chase.enabled = true;
+
+            yield return WaitUntil(() => !mode.TrackerShowing, 4f, "the pulse ends");
+            yield return null;
+            Assert.AreEqual(0, tracker.ShownArrows, "arrows gone after the pulse");
+        }
     }
 }
 #endif

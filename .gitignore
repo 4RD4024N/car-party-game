@@ -72,3 +72,6 @@ desktop.ini
 # Blender renders and previews (city / car photos), and Blender's own backups
 /ArtSource/Renders/
 *.blend1
+
+# graphify
+graphify-out/
