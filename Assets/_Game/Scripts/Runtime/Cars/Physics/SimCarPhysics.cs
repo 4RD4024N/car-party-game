@@ -171,7 +171,8 @@ namespace CarParty.Cars
                 wheel.PeakSlipAngleDeg = profile.peakSlipAngleDeg;
                 wheel.LoadSensitivity = profile.loadSensitivity;
                 wheel.RelaxationLength = profile.relaxationLength;
-                float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip : profile.tireFriction;
+                float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip
+                    : profile.tireFriction * RearGripRatio(forwardSpeed, handbrake);
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
                 AddedForce(wheel.SuspensionForce, wheel.SuspensionAnchor);
                 if (wheel.IsGrounded) grounded++;
@@ -196,6 +197,63 @@ namespace CarParty.Cars
                     driven && profile.tractionControl, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer);
             }
             TractionControlActive = SolveTires(dt);
+            ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded);
+        }
+
+        float RearGripRatio(float forwardSpeed, bool handbrake)
+        {
+            if (handbrake) return 1f; // The rear tyres must remain free to slide when locked.
+            float speed = Mathf.Abs(forwardSpeed);
+            float roadHold = profile.highSpeedRearGrip * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
+            float launchSlide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 4f, speed))
+                * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 15f, speed)));
+            float powerSlide = profile.throttleOversteer * Mathf.Max(0f, easedThrottle)
+                * Mathf.Abs(steerSmoothed) * launchSlide;
+            return Mathf.Max(0.5f, 1f + roadHold - powerSlide);
+        }
+
+        void ApplyArcadeHandling(Vector3 up, Vector3 forward, float forwardSpeed, bool handbrake, int grounded)
+        {
+            if (handbrake || grounded < 2 || Vector3.Dot(up, Vector3.up) < 0.6f) return;
+            bool frontGrounded = false, rearGrounded = false;
+            foreach (var wheel in wheels)
+            {
+                if (wheel.IsSteerable) frontGrounded |= wheel.IsGrounded;
+                else rearGrounded |= wheel.IsGrounded;
+            }
+            if (!frontGrounded || !rearGrounded) return;
+
+            float speed = Mathf.Abs(forwardSpeed);
+            if (speed < 2f) return;
+            Vector3 right = Vector3.Cross(up, forward).normalized;
+            float sideSpeed = Vector3.Dot(body.linearVelocity, right);
+            float slip = Mathf.Atan2(Mathf.Abs(sideSpeed), speed) * Mathf.Rad2Deg;
+            float roadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
+            float rate = Mathf.Lerp(profile.yawRateLowSpeed, profile.yawRateHighSpeed,
+                Mathf.Clamp01((speed - 11f) / 14f));
+            float requestedYaw = steerSmoothed * Mathf.Sign(forwardSpeed) * rate * Mathf.Clamp01(speed / 4f);
+            float boundedYaw = Mathf.Clamp(requestedYaw, -profile.steerLateralAccel / speed,
+                profile.steerLateralAccel / speed);
+            float desiredYaw = Mathf.Lerp(requestedYaw, boundedYaw, roadBlend);
+
+            if (profile.yawAssist > 0f)
+            {
+                float slideFade = 1f - Mathf.Clamp01(slip / 18f) * 0.85f * (1f - roadBlend);
+                float yawError = desiredYaw - Vector3.Dot(body.angularVelocity, up);
+                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * slideFade,
+                    -profile.yawAssistLimit, profile.yawAssistLimit);
+                body.AddTorque(up * yawAcceleration, ForceMode.Acceleration);
+            }
+
+            if (profile.corneringAssist <= 0f || speed < 7f) return;
+            Vector3 travel = Vector3.ProjectOnPlane(body.linearVelocity, up);
+            if (travel.sqrMagnitude < 1f) return;
+            float slideBlend = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(10f, 30f, slip));
+            float acceleration = Mathf.Min(rate * speed, profile.steerLateralAccel)
+                * profile.corneringAssist * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 20f, speed))
+                * slideBlend;
+            Vector3 inward = Vector3.Cross(up, travel.normalized) * (steerSmoothed * Mathf.Sign(forwardSpeed));
+            body.AddForce(inward * acceleration, ForceMode.Acceleration);
         }
 
         // --- Steering: the input eased, the lock cut with speed, but never below what the tyres need to bite. ---

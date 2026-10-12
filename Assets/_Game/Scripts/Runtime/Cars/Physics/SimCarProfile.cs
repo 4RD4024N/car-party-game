@@ -77,17 +77,32 @@ namespace CarParty.Cars
 
         [Header("Steering")]
         [Tooltip("Lock left at the car's top speed, as a share of the full lock.")]
-        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.3f;
+        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.38f;
         [Tooltip("At speed a held key turns the wheels as far as a bend at this lateral acceleration takes (m/s²).")]
-        public float steerLateralAccel = 13f;
+        public float steerLateralAccel = 17f;
         [Tooltip("Turning in / back out, in full locks per second.")]
-        public float steerInRate = 3f;
-        public float steerOutRate = 4f;
+        public float steerInRate = 4.5f;
+        public float steerOutRate = 5f;
         [Tooltip("How quickly the turning rate builds up (per s²).")]
-        public float steerRateRise = 12f;
+        public float steerRateRise = 18f;
         [Tooltip("Road wheels' angular speed limit (°/s) and smoothing time (s).")]
         public float steerSpeed = 160f;
-        public float steerLag = 0.06f;
+        public float steerLag = 0.05f;
+
+        [Header("Arcade handling 2.0")]
+        [Tooltip("Target body turn at low and high road speeds (radians per second).")]
+        public float yawRateLowSpeed = 1.4f;
+        public float yawRateHighSpeed = 0.85f;
+        [Tooltip("How quickly the body follows the requested turn; 0 disables the helper.")]
+        public float yawAssist = 4f;
+        [Tooltip("Maximum angular acceleration from turn assistance (radians per second squared).")]
+        public float yawAssistLimit = 4f;
+        [Tooltip("Share of lateral cornering acceleration added to help the car follow its line.")]
+        [Range(0f, 1f)] public float corneringAssist = 0.3f;
+        [Tooltip("Extra rear grip at road speed; handbrake turns this off.")]
+        [Range(0f, 1f)] public float highSpeedRearGrip = 0.18f;
+        [Tooltip("Rear grip reduction while accelerating out of a slow turn.")]
+        [Range(0f, 0.65f)] public float throttleOversteer = 0.16f;
 
         [Header("Stability control (ESP)")]
         public bool stabilityControl;

@@ -46,9 +46,8 @@ namespace CarParty.Cars
         [Tooltip("Simulation tyres and suspension (SimCarPhysics). Off: the original arcade forces below.")]
         [SerializeField] bool useSimPhysics = true;
         [SerializeField] SimCarProfile simProfile = new();
-        // Raised whenever SimCarProfile's defaults are retuned: a copy saved in a prefab or scene with an older
-        // version is replaced by the new defaults (in the editor as it loads, and at runtime).
-        const int SimProfileVersion = 3;
+        // Migrate saved profiles when handling defaults change, retaining their motor and tyre tuning.
+        const int SimProfileVersion = 4;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -231,7 +230,32 @@ namespace CarParty.Cars
         void MigrateSimProfile()
         {
             if (simProfileVersion >= SimProfileVersion) return;
-            simProfile = new SimCarProfile();
+            if (simProfileVersion < 3 || simProfile == null)
+                simProfile = new SimCarProfile();
+            else
+            {
+                // Preserve existing tyre, motor and suspension tuning in v3 prefabs.
+                var arcade = new SimCarProfile();
+                if (Mathf.Approximately(simProfile.highSpeedSteerShare, 0.3f))
+                    simProfile.highSpeedSteerShare = arcade.highSpeedSteerShare;
+                if (Mathf.Approximately(simProfile.steerLateralAccel, 13f))
+                    simProfile.steerLateralAccel = arcade.steerLateralAccel;
+                if (Mathf.Approximately(simProfile.steerInRate, 3f))
+                    simProfile.steerInRate = arcade.steerInRate;
+                if (Mathf.Approximately(simProfile.steerOutRate, 4f))
+                    simProfile.steerOutRate = arcade.steerOutRate;
+                if (Mathf.Approximately(simProfile.steerRateRise, 12f))
+                    simProfile.steerRateRise = arcade.steerRateRise;
+                if (Mathf.Approximately(simProfile.steerLag, 0.06f))
+                    simProfile.steerLag = arcade.steerLag;
+                simProfile.yawRateLowSpeed = arcade.yawRateLowSpeed;
+                simProfile.yawRateHighSpeed = arcade.yawRateHighSpeed;
+                simProfile.yawAssist = arcade.yawAssist;
+                simProfile.yawAssistLimit = arcade.yawAssistLimit;
+                simProfile.corneringAssist = arcade.corneringAssist;
+                simProfile.highSpeedRearGrip = arcade.highSpeedRearGrip;
+                simProfile.throttleOversteer = arcade.throttleOversteer;
+            }
             simProfileVersion = SimProfileVersion;
         }
 
