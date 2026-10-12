@@ -240,6 +240,7 @@ namespace CarParty.Core
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
                 p.SetTeamColor();
+                p.SetModelOverride();
                 PlaceAtSpawn(p, arena: true);
                 p.SetInputEnabled(false);
             }
@@ -262,6 +263,7 @@ namespace CarParty.Core
             SetInputEnabled(true);
             roundEndsAt.Value = ServerNow + Mode.TimeRemaining;
             SetState(GameState.Playing, 0f);
+            Mode.OnPlayingStarted();
         }
 
         void EndRound()
@@ -298,6 +300,7 @@ namespace CarParty.Core
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
                 p.SetTeamColor();
+                p.SetModelOverride();
                 PlaceAtSpawn(p, arena: false);
             }
             SetInputEnabled(true);

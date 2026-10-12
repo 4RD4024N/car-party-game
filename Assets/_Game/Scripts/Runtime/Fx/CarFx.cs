@@ -25,6 +25,9 @@ namespace CarParty.Fx
 
         CarController car;
         ParticleSystem flame, smoke, sparks;
+
+        /// <summary>The additive glow (boost flame, sparks): also lights the police light bar.</summary>
+        public Material GlowMaterial => glowMaterial;
         readonly Dictionary<CarController.Wheel, TrailRenderer> skidMarks = new();
         float smokeAccumulator;
 

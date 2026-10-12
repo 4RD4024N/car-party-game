@@ -41,6 +41,9 @@ namespace CarParty.Modes
             TimeRemaining = roundTimeLimit;
         }
 
+        /// <summary>Host: the countdown is over and everyone's input was just enabled (hold some back here).</summary>
+        public virtual void OnPlayingStarted() { }
+
         public virtual void Tick(float deltaTime)
         {
             TimeRemaining = Mathf.Max(0f, TimeRemaining - deltaTime);

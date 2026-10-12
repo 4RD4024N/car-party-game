@@ -58,6 +58,8 @@ namespace CarParty.Players
         readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
         /// <summary>Mode override (football team colour); alpha 0 means none.</summary>
         readonly NetworkVariable<Color32> teamColor = new();
+        /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
+        readonly NetworkVariable<sbyte> modelOverride = new(-1);
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
@@ -79,6 +81,8 @@ namespace CarParty.Players
             : colorIndex.Value >= 0 ? SlotColors[colorIndex.Value % SlotColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
+        /// <summary>The model actually driven: the mode's override (e.g. the police car) or the player's own.</summary>
+        public int DrivenModel => modelOverride.Value >= 0 ? modelOverride.Value : carModel.Value;
         /// <summary>The paint the player picked, or <see cref="PlayerProfile.AutoColor"/> for the slot colour.</summary>
         public int ColorChoice => colorIndex.Value;
         public bool IsReady => ready.Value;
@@ -103,6 +107,7 @@ namespace CarParty.Players
             fx = GetComponent<CarFx>();
             localInput = GetComponent<CarInput>();
             networkTransform = GetComponent<NetworkTransform>();
+            if (!GetComponent<PoliceLights>()) gameObject.AddComponent<PoliceLights>();
         }
 
         public override void OnNetworkSpawn()
@@ -116,6 +121,7 @@ namespace CarParty.Players
             carModel.OnValueChanged += OnLookChanged;
             colorIndex.OnValueChanged += OnLookChanged;
             teamColor.OnValueChanged += OnLookChanged;
+            modelOverride.OnValueChanged += OnLookChanged;
 
             if (IsServer)
             {
@@ -152,6 +158,7 @@ namespace CarParty.Players
             carModel.OnValueChanged -= OnLookChanged;
             colorIndex.OnValueChanged -= OnLookChanged;
             teamColor.OnValueChanged -= OnLookChanged;
+            modelOverride.OnValueChanged -= OnLookChanged;
             car.Bumped -= OnBumped;
             all.Remove(this);
             if (Local == this) Local = null;
@@ -228,7 +235,7 @@ namespace CarParty.Players
         {
             car.SetColor(Color);
             if (!visuals) return;
-            visuals.SetModel(carModel.Value);
+            visuals.SetModel(DrivenModel);
             visuals.SetColor(Color);
         }
 
@@ -310,6 +317,12 @@ namespace CarParty.Players
         public void SetTeamColor(Color32 color = default)
         {
             if (IsServer) teamColor.Value = color;
+        }
+
+        /// <summary>Server: drive another model for this round (default = back to the player's own).</summary>
+        public void SetModelOverride(int model = -1)
+        {
+            if (IsServer) modelOverride.Value = (sbyte)Mathf.Clamp(model, -1, sbyte.MaxValue);
         }
 
         public void SetModeValue(int value)

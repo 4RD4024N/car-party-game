@@ -1,6 +1,6 @@
 # Car Party Game
 
-Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu, 5 mini oyun).
+Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu, 6 mini oyun).
 
 ## Teknik
 - **Motor:** Unity 6000.3.10f1 (Unity 6.3 LTS)
@@ -37,6 +37,7 @@ Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üs
 | **Futbol** | Güney duvarının ötesindeki duvarlı saha | Çift slotlar KIRMIZI, tek slotlar MAVİ (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
 | **Yarış** | Playground içinde 7 numaralı kapı, 2 tur | Kapılardan sırayla geç (sıradaki kapı ekranında sarı yanar). Takılırsan **Backspace** → son kapı. |
 | **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
+| **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Hırsızlar hemen çıkar, polisler 8 sn merkezde bekler. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza çarparsa tutuklar: çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
 
 ## Oda sistemi
 | Özellik | Nasıl |

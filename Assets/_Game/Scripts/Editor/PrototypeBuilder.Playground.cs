@@ -191,13 +191,15 @@ namespace CarParty.EditorTools
             var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
 
             var systems = NewGameSystems();
+            var copsAndRobbers = AddCopsAndRobbers(systems);
             FinishGameSystems(systems, lobbySpawns,
                 AddMode<SumoMode>(systems, arenaSpawns, ("eliminationHeight", PlaygroundArenaTop.y - 3f)),
                 AddMode<KingOfTheHillMode>(systems, arenaSpawns, ("hill", sumoArena), ("fallHeight", PlaygroundArenaTop.y - 3f)),
                 AddMode<FootballMode>(systems, football.spawns, ("field", football.field), ("ball", football.ball),
                     ("goalLine", FieldHalfLength), ("goalHalfWidth", GoalHalfWidth), ("goalHeight", GoalHeight)),
                 AddMode<RaceMode>(systems, raceSpawns, ("checkpoints", race.gates), ("gateHighlights", race.banners)),
-                AddMode<BombMode>(systems, bombSpawns));
+                AddMode<BombMode>(systems, bombSpawns),
+                copsAndRobbers);
             CreateUI(openMenuWithEscape: true);
 
             // ---------- Camera ----------

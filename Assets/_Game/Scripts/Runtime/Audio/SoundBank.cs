@@ -13,7 +13,7 @@ namespace CarParty.Audio
     {
         const int Rate = 44100;
 
-        static AudioClip engine, skid, boost, bump, explosion, beep, go, horn, ding, whistle;
+        static AudioClip siren, engine, skid, boost, bump, explosion, beep, go, horn, ding, whistle;
 
         public static AudioClip Engine => engine ??= Build("Engine", 1f, EngineSample);
 
@@ -43,6 +43,7 @@ namespace CarParty.Audio
         public static AudioClip Beep => beep ??= Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
         public static AudioClip Go => go ??= Build("Go", 0.5f, t => Tone(t, 990f, 0.5f));
         public static AudioClip Horn => horn ??= Build("Horn", 1.1f, HornSample);
+        public static AudioClip Siren => siren ??= Build("Siren", 1f, SirenSample);
         public static AudioClip Ding => ding ??= Build("Ding", 0.5f, DingSample);
         public static AudioClip Whistle => whistle ??= Build("Whistle", 0.6f, WhistleSample);
 
@@ -221,6 +222,18 @@ namespace CarParty.Audio
             foreach (float f in new[] { 233f, 294f, 349f })
                 v += (Mathf.Repeat(f * t, 1f) * 2f - 1f) * 0.18f;
             return v * Attack(t, 0.03f) * Release(t, 1.1f, 0.25f);
+        }
+
+        /// <summary>Two-tone police siren (hi-lo, half a second each); whole cycles per half, so it loops cleanly.</summary>
+        static float SirenSample(float t)
+        {
+            bool high = t % 1f < 0.5f;
+            float f = high ? 960f : 720f;
+            float w = 2f * Mathf.PI * f * t;
+            // Square-ish (odd harmonics), the edges between tones softened over 15 ms.
+            float tone = Mathf.Sin(w) + 0.3f * Mathf.Sin(3f * w) + 0.15f * Mathf.Sin(5f * w);
+            float edge = Mathf.Min(Mathf.Repeat(t, 0.5f), 0.5f - Mathf.Repeat(t, 0.5f));
+            return tone * 0.35f * Mathf.Clamp01(edge / 0.015f);
         }
 
         static float DingSample(float t) =>
