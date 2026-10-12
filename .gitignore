@@ -68,3 +68,7 @@ Thumbs.db
 desktop.ini
 /[Bb]uilds/
 /[Aa]ssets/InitTestScene*.unity*
+
+# Blender renders and previews (city / car photos), and Blender's own backups
+/ArtSource/Renders/
+*.blend1
