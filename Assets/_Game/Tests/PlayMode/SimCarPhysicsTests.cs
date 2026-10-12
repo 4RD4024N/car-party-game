@@ -281,17 +281,19 @@ namespace CarParty.Tests
             float Shove(CarController victim, Vector3 start) => victim.Body.position.x - start.x;
             int formulaIndex = ModelIndex("Formula"), vanIndex = ModelIndex("Van");
             var lightVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 60f), 0f);
-            var heavyRammer = SpawnModel(vanIndex, Origin + new Vector3(-80f, 0.6f, 60f), 90f);
+            var heavyRammer = SpawnModel(vanIndex, Origin + new Vector3(-110f, 0.6f, 60f), 90f);
             var otherVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 100f), 0f);
-            var lightRammer = SpawnModel(formulaIndex, Origin + new Vector3(-80f, 0.6f, 100f), 90f);
+            var lightRammer = SpawnModel(formulaIndex, Origin + new Vector3(-110f, 0.6f, 100f), 90f);
             yield return Drive(lightVictim, 0f, 0f, 0.5f);
             Vector3 startA = lightVictim.Body.position, startB = otherVictim.Body.position;
 
-            for (float t = 0f; t < 3f; t += Time.fixedDeltaTime)
+            // Both rammers brought up to the same speed (the van needs the long run), off the throttle just before contact.
+            float RamThrottle(CarController rammer, CarController victim) =>
+                rammer.ForwardSpeed < 12f && victim.Body.position.x - rammer.Body.position.x > 6f ? 1f : 0f;
+            for (float t = 0f; t < 9f; t += Time.fixedDeltaTime)
             {
-                // Both rammers capped at the same speed.
-                heavyRammer.SetInput(heavyRammer.ForwardSpeed < 12f && t < 2f ? 1f : 0f, 0f, false, false);
-                lightRammer.SetInput(lightRammer.ForwardSpeed < 12f && t < 2f ? 1f : 0f, 0f, false, false);
+                heavyRammer.SetInput(RamThrottle(heavyRammer, lightVictim), 0f, false, false);
+                lightRammer.SetInput(RamThrottle(lightRammer, otherVictim), 0f, false, false);
                 yield return new WaitForFixedUpdate();
             }
             float byVan = Shove(lightVictim, startA), byFormula = Shove(otherVictim, startB);
@@ -325,8 +327,7 @@ namespace CarParty.Tests
             float formulaShifting = 0f, vanShifting = 0f;
             int formulaShifts = 0, vanShifts = 0;
             bool formulaWas = false, vanWas = false;
-            float previousRpm = formula.Gearbox.Rpm;
-            bool rpmDropped = false;
+            float shiftStartRpm = 0f, biggestDrop = 0f;
             for (float t = 0f; t < 6f; t += Time.fixedDeltaTime)
             {
                 formula.SetInput(1f, 0f, false, false);
@@ -336,12 +337,16 @@ namespace CarParty.Tests
                 vanTop = Mathf.Max(vanTop, van.Gearbox.Gear);
                 if (formula.Gearbox.Shifting) formulaShifting += Time.fixedDeltaTime;
                 if (van.Gearbox.Shifting) vanShifting += Time.fixedDeltaTime;
-                if (formula.Gearbox.Shifting && !formulaWas) formulaShifts++;
+                if (formula.Gearbox.Shifting && !formulaWas)
+                {
+                    formulaShifts++;
+                    shiftStartRpm = formula.Gearbox.Rpm;
+                }
+                if (formula.Gearbox.Shifting && formula.Gearbox.Gear > 1)
+                    biggestDrop = Mathf.Max(biggestDrop, shiftStartRpm - formula.Gearbox.Rpm);
                 if (van.Gearbox.Shifting && !vanWas) vanShifts++;
                 formulaWas = formula.Gearbox.Shifting;
                 vanWas = van.Gearbox.Shifting;
-                if (formula.Gearbox.Rpm < previousRpm - 0.1f) rpmDropped = true;
-                previousRpm = formula.Gearbox.Rpm;
             }
             float formulaPerShift = formulaShifting / Mathf.Max(1, formulaShifts);
             float vanPerShift = vanShifting / Mathf.Max(1, vanShifts);
@@ -349,7 +354,7 @@ namespace CarParty.Tests
                       $"Van top gear {vanTop} ({vanShifts} shifts, {vanPerShift:F2} s each)");
             Assert.GreaterOrEqual(formulaTop, 4, "the Formula works up through its gears");
             Assert.GreaterOrEqual(vanTop, 3, "the van works up through its gears");
-            Assert.IsTrue(rpmDropped, "the revs drop at an upshift");
+            Assert.Greater(biggestDrop, 0.15f, "the revs drop through an upshift");
             Assert.Less(formulaPerShift, vanPerShift, "the Formula shifts quicker than the van");
 
             // Off the throttle and braking, it comes back down.
@@ -469,6 +474,54 @@ namespace CarParty.Tests
             }
             Debug.Log($"[SimCarPhysicsTests] chirps on a hard launch: {tires.ChirpCount - before}");
             Assert.AreEqual(1, tires.ChirpCount - before, "one chirp, not a burst");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryModel_WheelsSitOnThePhysicsWheels()
+        {
+            int count = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath).GetComponent<CarVisuals>().Library.Count;
+            var cars = Enumerable.Range(0, count)
+                .Select(i => SpawnModel(i, Origin + new Vector3(-120f + i * 30f, 0.6f, 100f), 30f)).ToArray();
+            yield return new WaitForSeconds(2f);
+
+            foreach (var car in cars)
+            {
+                string name = car.GetComponent<CarVisuals>().Library[car.GetComponent<CarVisuals>().Model].displayName;
+                foreach (var wheel in car.Wheels)
+                {
+                    Vector3 anchor = car.transform.InverseTransformPoint(wheel.anchor.position);
+                    Vector3 visual = car.transform.InverseTransformPoint(wheel.visual.position);
+                    Assert.AreEqual(anchor.x, visual.x, 0.05f, $"{name} {wheel.visual.name}: across the car");
+                    Assert.AreEqual(anchor.z, visual.z, 0.05f, $"{name} {wheel.visual.name}: along the car");
+                    float bottom = wheel.visual.GetComponentInChildren<Renderer>().bounds.min.y;
+                    Assert.AreEqual(0f, bottom, 0.06f, $"{name} {wheel.visual.name}: tyre on the ground");
+                }
+            }
+
+            // Pictures to look at (Library/CarPreviews/ingame_<model>.png).
+            string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
+            System.IO.Directory.CreateDirectory(folder);
+            var cameraObject = new GameObject("TestCamera");
+            var camera = cameraObject.AddComponent<Camera>();
+            var target = new RenderTexture(640, 400, 24);
+            camera.targetTexture = target;
+            camera.fieldOfView = 30f;
+            foreach (var car in cars)
+            {
+                Vector3 center = car.transform.position + Vector3.up * 0.7f;
+                cameraObject.transform.position = center + car.transform.rotation * new Vector3(-6f, 3.5f, 7f);
+                cameraObject.transform.LookAt(center);
+                camera.Render();
+                RenderTexture.active = target;
+                var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                RenderTexture.active = null;
+                System.IO.File.WriteAllBytes($"{folder}/ingame_{car.GetComponent<CarVisuals>().Model}.png", image.EncodeToPNG());
+                Object.Destroy(image);
+            }
+            camera.targetTexture = null;
+            Object.Destroy(target);
+            Object.Destroy(cameraObject);
         }
     }
 }

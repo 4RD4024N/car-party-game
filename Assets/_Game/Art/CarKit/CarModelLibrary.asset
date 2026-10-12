@@ -17,7 +17,7 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 6e3b1eb8c8d409e429ac3156528657ca, type: 3}
     localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.3333334
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -51,7 +51,7 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 5be1e0d228e9d3b4c9681691ccab7bda, type: 3}
     localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.4901961
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -85,13 +85,13 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
     localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.3333334
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 27000000
+    bodyStrips: 2d000000
     tuning:
       summary: "Hafif ve \xE7evik, \xF6nden \xE7eki\u015Fli; keskin d\xF6ner."
       massScale: 0.85
@@ -117,9 +117,9 @@ MonoBehaviour:
       engineVolume: 0.95
   - displayName: Formula
     model: {fileID: 919132149155446097, guid: c9cdc91e3af849c4fadc918a43a5b7b5, type: 3}
-    localPosition: {x: 0, y: -0.35, z: 0.17830971}
+    localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.484507
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -152,15 +152,15 @@ MonoBehaviour:
       engineVolume: 1.05
   - displayName: "F\xFCt\xFCristik"
     model: {fileID: 919132149155446097, guid: ee67bd72c8d1c7343b6c92ea00c433a3, type: 3}
-    localPosition: {x: 0, y: -0.35, z: 0.24304043}
+    localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.4286937
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2f000000
+    bodyStrips: 2d000000
     tuning:
       summary: "Elektrikli: an\u0131nda tork ve en g\xFC\xE7l\xFC boost."
       massScale: 0.9
@@ -186,15 +186,15 @@ MonoBehaviour:
       engineVolume: 0.9
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
-    localPosition: {x: 0, y: -0.35, z: -0.13333333}
+    localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.3333334
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 27000000
+    bodyStrips: 2d000000
     tuning:
       summary: "A\u011F\u0131r ve g\xFC\xE7l\xFC V8; iter, zor itilir. Yumu\u015Fak,
         yatar."
@@ -221,15 +221,15 @@ MonoBehaviour:
       engineVolume: 1.15
   - displayName: Kamyonet
     model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
-    localPosition: {x: 0, y: -0.35, z: -0.06440677}
+    localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.2881358
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 27000000
+    bodyStrips: 2d000000
     tuning:
       summary: "Arkadan iti\u015Fli dizel kamyonet; a\u011F\u0131r, drift sever."
       massScale: 1.5
@@ -257,13 +257,13 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: a3969f25636bc2a458db23ff022a5a6e, type: 3}
     localPosition: {x: 0, y: -0.35, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1.3333334
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2f000000
+    bodyStrips: 2d000000
     tuning:
       summary: "En a\u011F\u0131r\u0131: sumo tank\u0131. Yava\u015F d\xF6ner, yerinden
         oynamaz."

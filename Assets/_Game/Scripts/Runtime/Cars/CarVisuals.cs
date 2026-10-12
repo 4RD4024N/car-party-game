@@ -32,7 +32,9 @@ namespace CarParty.Cars
         void Awake()
         {
             body = transform.Find(BodyName);
-            if (!body) Build();
+            // In play the body is always made fresh from the library: a copy baked into a prefab or scene keeps the
+            // transforms of whatever model was there when it was baked, and a replaced model's parts land wrong in it.
+            if (Application.isPlaying || !body) Build();
             else BindWheels();
             Paint();
         }
@@ -62,11 +64,16 @@ namespace CarParty.Cars
         /// <summary>Replaces the body with a fresh instance of the current model and hooks up its wheels.</summary>
         public void Build()
         {
-            if (body)
+            // Every old body, not just the one this knows of: called in the editor (no Awake), it may not know any.
+            var old = new List<GameObject>();
+            foreach (Transform child in transform)
+                if (child.name == BodyName) old.Add(child.gameObject);
+            foreach (var o in old)
             {
-                if (Application.isPlaying) Destroy(body.gameObject);
-                else DestroyImmediate(body.gameObject);
+                o.name = BodyName + " (old)"; // Destroy waits for the frame's end; don't let Find pick it up meanwhile
+                DestroySafe(o);
             }
+            body = null;
             if (!library || library.Count == 0) return;
 
             var entry = library[model];

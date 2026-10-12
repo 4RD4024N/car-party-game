@@ -162,6 +162,133 @@ namespace CarParty.EditorTools
             return library;
         }
 
+        /// <summary>
+        /// Re-bakes the car bodies saved in the car prefab and the scenes from the current library (after the models or
+        /// their fit changed), so the editor shows them right. At runtime CarVisuals builds them fresh anyway.
+        /// </summary>
+        [MenuItem("Car Party/Rebake Car Bodies")]
+        public static void RebakeCarBodies()
+        {
+            var prefab = PrefabUtility.LoadPrefabContents(CarPrefabPath);
+            try
+            {
+                foreach (var visuals in prefab.GetComponentsInChildren<CarVisuals>(true)) visuals.Build();
+                PrefabUtility.SaveAsPrefabAsset(prefab, CarPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefab);
+            }
+
+            foreach (string scenePath in new[] { PlaygroundScenePath, ScenePath })
+            {
+                var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(scenePath);
+                int count = 0;
+                foreach (var root in scene.GetRootGameObjects())
+                foreach (var visuals in root.GetComponentsInChildren<CarVisuals>(true))
+                {
+                    if (PrefabUtility.IsPartOfPrefabInstance(visuals)) continue; // follows the prefab
+                    visuals.Build();
+                    count++;
+                }
+                if (count > 0)
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(scene);
+                    UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+                }
+                Debug.Log($"[CarParty] Rebaked {count} car bodies in {scenePath}");
+            }
+        }
+
+        /// <summary>Logs each car model's hierarchy, pivots and bounds (in the model's own space, unscaled).</summary>
+        [MenuItem("Car Party/Report Car Models")]
+        public static void ReportCarModels()
+        {
+            foreach (var (file, _) in CarModels)
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Models/{file}.fbx");
+                if (!asset) continue;
+                var temp = (GameObject)Object.Instantiate(asset);
+                try
+                {
+                    temp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    temp.transform.localScale = Vector3.one;
+                    var lines = new List<string> { $"[CarReport] {file}: root rot {asset.transform.localEulerAngles} scale {asset.transform.localScale}" };
+                    foreach (var t in temp.GetComponentsInChildren<Transform>())
+                    {
+                        if (t == temp.transform) continue;
+                        var r = t.GetComponent<Renderer>();
+                        string bounds = r ? $" bounds c{r.bounds.center:F3} s{r.bounds.size:F3}" : "";
+                        lines.Add($"  {t.name}: pos {t.position:F3} lrot {t.localEulerAngles:F1} lscale {t.localScale:F3}{bounds}");
+                    }
+                    Debug.Log(string.Join("\n", lines));
+                }
+                finally
+                {
+                    Object.DestroyImmediate(temp);
+                }
+            }
+        }
+
+        /// <summary>Renders each car model (side, front three-quarter, front) to PNGs in Library/CarPreviews.</summary>
+        [MenuItem("Car Party/Render Car Model Previews")]
+        public static void RenderCarModelPreviews()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
+            System.IO.Directory.CreateDirectory(folder);
+            var lightGo = new GameObject("PreviewLight");
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.2f;
+            lightGo.transform.rotation = Quaternion.Euler(40f, -30f, 0f);
+            var camGo = new GameObject("PreviewCamera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.75f, 0.8f, 0.85f);
+            cam.fieldOfView = 30f;
+            var target = new RenderTexture(640, 400, 24);
+            cam.targetTexture = target;
+            var views = new (string name, Vector3 direction)[]
+            {
+                ("side", new Vector3(-1f, 0.15f, 0f)), ("front34", new Vector3(-0.8f, 0.45f, 1f)), ("front", new Vector3(0f, 0.1f, 1f)),
+            };
+            try
+            {
+                foreach (var (file, _) in CarModels)
+                {
+                    var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Models/{file}.fbx");
+                    if (!asset) continue;
+                    var temp = (GameObject)Object.Instantiate(asset);
+                    temp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                    if (library) foreach (var r in temp.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
+                    foreach (var (name, direction) in views)
+                    {
+                        Vector3 center = new(0f, 0.7f, 0f);
+                        camGo.transform.position = center + direction.normalized * 9f;
+                        camGo.transform.LookAt(center);
+                        cam.Render();
+                        RenderTexture.active = target;
+                        var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+                        image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                        image.Apply();
+                        System.IO.File.WriteAllBytes($"{folder}/{file}_{name}.png", image.EncodeToPNG());
+                        Object.DestroyImmediate(image);
+                    }
+                    Object.DestroyImmediate(temp);
+                }
+            }
+            finally
+            {
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(lightGo);
+            }
+            Debug.Log($"[CarParty] Car previews in {folder}");
+        }
+
         static Texture2D ImportColormap()
         {
             string path = CarKitPath + "/colormap.png";
