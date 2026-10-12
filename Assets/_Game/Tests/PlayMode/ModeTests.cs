@@ -96,10 +96,10 @@ namespace CarParty.Tests
             yield return StartMode<FootballMode>();
             Assert.AreEqual(FootballMode.RedTeam, player.Badge, "slot 0 plays for Kırmızı");
 
-            // Put the ball into Mavi's goal (+X).
+            // Put the ball into Mavi's goal (+X of the pitch frame).
+            var mode = (FootballMode)gm.Mode;
             var ball = GameObject.Find("Ball").GetComponent<Rigidbody>();
-            var field = GameObject.Find("FootballField").transform;
-            ball.position = field.position + new Vector3(24f, 1.6f, 0f);
+            ball.position = mode.Field.TransformPoint(new Vector3(mode.GoalLine + 2f, 1.6f, 0f));
             ball.linearVelocity = Vector3.zero;
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "goal");
             Assert.AreEqual(1, player.Score);
@@ -126,7 +126,7 @@ namespace CarParty.Tests
         public IEnumerator KingOfTheHill_HoldingTheRingCounts()
         {
             yield return StartMode<KingOfTheHillMode>();
-            var hill = GameObject.Find("SumoArena").transform;
+            var hill = ((KingOfTheHillMode)gm.Mode).Hill;
             player.Teleport(hill.position + Vector3.up * 0.6f, Quaternion.identity);
             yield return new WaitForSeconds(2.2f);
             Assert.AreEqual("KRAL", player.Badge);

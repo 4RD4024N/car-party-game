@@ -175,12 +175,11 @@ namespace CarParty.EditorTools
                 lobbySpawns[i].SetParent(lobbyRoot, false);
                 lobbySpawns[i].SetPositionAndRotation(new Vector3(-6f + i * 4f, 0.6f, -20f), Quaternion.identity);
             }
-            // Sumo and King of the Hill on the platform floating beyond the north wall.
-            var sumoArena = CreateSumoPlatform(m, PlaygroundArenaTop);
-            sumoArena.name = "SumoArena";
-            var arenaSpawns = CreateSpawnRing("ArenaSpawnPoints", PlaygroundArenaTop, 10f);
-            // Football on a walled pitch floating beyond the south wall.
-            var football = BuildFootballField(FootballFieldCenter);
+            // Sumo and King of the Hill on the modelled arena set floating beyond the north wall (the classic ring first).
+            var sumoArenas = BuildSumoArenas(PlaygroundArenaTop);
+            // Football in the modelled stadium floating beyond the south wall.
+            var ball = CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
+            var football = BuildFootballStadium(FootballFieldCenter, ball);
             // Race through gates around the playground; bomb tag in the middle of it.
             var race = BuildRaceGates(RaceGatePositions);
             var raceSpawnRoot = new GameObject("RaceSpawnPoints").transform;
@@ -193,10 +192,10 @@ namespace CarParty.EditorTools
             var systems = NewGameSystems();
             var copsAndRobbers = AddCopsAndRobbers(systems);
             FinishGameSystems(systems, lobbySpawns,
-                AddMode<SumoMode>(systems, arenaSpawns, ("eliminationHeight", PlaygroundArenaTop.y - 3f)),
-                AddMode<KingOfTheHillMode>(systems, arenaSpawns, ("hill", sumoArena), ("fallHeight", PlaygroundArenaTop.y - 3f)),
-                AddMode<FootballMode>(systems, football.spawns, ("field", football.field), ("ball", football.ball),
-                    ("goalLine", FieldHalfLength), ("goalHalfWidth", GoalHalfWidth), ("goalHeight", GoalHeight)),
+                AddMode<SumoMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
+                AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
+                AddMode<FootballMode>(systems, football.spawns, ("field", football.frame), ("ball", ball),
+                    ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight)),
                 AddMode<RaceMode>(systems, raceSpawns, ("checkpoints", race.gates), ("gateHighlights", race.banners)),
                 AddMode<BombMode>(systems, bombSpawns),
                 copsAndRobbers);
@@ -266,6 +265,12 @@ namespace CarParty.EditorTools
 
             camera.transform.SetPositionAndRotation(FootballFieldCenter + new Vector3(0f, 30f, -38f), Quaternion.Euler(38f, 0f, 0f));
             Render(camera, Path.Combine(folder, "playground_football.png"));
+
+            camera.farClipPlane = 1200f;
+            camera.transform.SetPositionAndRotation(PlaygroundArenaTop + new Vector3(-20f, 30f, -45f), Quaternion.Euler(32f, 25f, 0f));
+            Render(camera, Path.Combine(folder, "playground_sumo.png"));
+            camera.transform.SetPositionAndRotation(PlaygroundArenaTop + new Vector3(-300f, 35f, -55f), Quaternion.Euler(30f, 0f, 0f));
+            Render(camera, Path.Combine(folder, "playground_sumo_cross.png"));
         }
 
         static void Render(Camera camera, string path)

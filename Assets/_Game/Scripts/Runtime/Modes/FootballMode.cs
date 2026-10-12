@@ -27,6 +27,10 @@ namespace CarParty.Modes
 
         string scoringTeam;
 
+        /// <summary>The pitch's frame: centre at the kick-off spot, +X toward Mavi's goal.</summary>
+        public Transform Field => field;
+        public float GoalLine => goalLine;
+
         public override string DisplayName => "FUTBOL";
         public override string Instructions => "Topu rakip takımın rengindeki kaleye sok! İlk gol turu kazandırır.";
         public override bool IsRoundOver => scoringTeam != null || TimeRemaining <= 0f;

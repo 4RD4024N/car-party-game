@@ -236,6 +236,7 @@ namespace CarParty.Core
         void StartRound()
         {
             currentMode.Value = PickMode();
+            Mode.PrepareRound();
             foreach (var p in Players)
             {
                 p.SetInWorld(true);

@@ -1,0 +1,78 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Linq;
+using CarParty.Cars;
+using CarParty.Modes;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace CarParty.Tests
+{
+    /// <summary>The modelled arenas in the Playground: every sumo start stands on floor, the sweeper turns, the pitch is walled.</summary>
+    public class ArenaTests
+    {
+        [UnitySetUp]
+        public IEnumerator LoadPlayground()
+        {
+            yield return SceneManager.LoadSceneAsync("Playground");
+            yield return null;
+        }
+
+        static CarController OfflineCar() => Object.FindFirstObjectByType<LocalCarDriver>().GetComponent<CarController>();
+
+        [UnityTest]
+        public IEnumerator EverySumoStart_StandsOnTheFloor()
+        {
+            var set = Object.FindFirstObjectByType<SumoArenaSet>();
+            Assert.IsNotNull(set, "the sumo arena set is in the Playground");
+            Assert.AreEqual(6, set.Count);
+            var car = OfflineCar();
+            foreach (var arena in set.Arenas)
+            {
+                Assert.AreEqual(4, arena.spawns.Length, $"{arena.name}: four starts");
+                for (int i = 0; i < arena.spawns.Length; i++)
+                {
+                    var pose = arena.SpawnPose(i, 0.3f);
+                    car.Teleport(pose.position, pose.rotation);
+                    yield return new WaitForSeconds(1f);
+                    Assert.AreEqual(4, car.GroundedWheelCount, $"{arena.name} start {i + 1}: on four wheels");
+                    Assert.Greater(car.transform.position.y, arena.FloorY - 1f, $"{arena.name} start {i + 1}: didn't fall");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Sweeper_Turns()
+        {
+            var rotator = Object.FindFirstObjectByType<Rotator>();
+            Assert.IsNotNull(rotator, "the cross arena has its sweeper");
+            var body = rotator.GetComponent<Rigidbody>();
+            yield return new WaitForFixedUpdate();
+            float before = body.rotation.eulerAngles.y;
+            // One second of physics steps (independent of how fast the frames come).
+            int steps = Mathf.RoundToInt(1f / Time.fixedDeltaTime);
+            for (int i = 0; i < steps; i++) yield return new WaitForFixedUpdate();
+            float turned = Mathf.Abs(Mathf.DeltaAngle(before, body.rotation.eulerAngles.y));
+            Assert.That(turned, Is.InRange(30f, 40f), "35° in a second of physics");
+        }
+
+        [UnityTest]
+        public IEnumerator FootballStadium_KeepsTheBallIn()
+        {
+            var football = Object.FindFirstObjectByType<FootballMode>();
+            Assert.IsNotNull(football.Field);
+            Assert.AreEqual(26f, football.GoalLine, 0.5f, "goal lines at ±26 m");
+            // A hard shot at a side wall comes back onto the pitch.
+            var ball = GameObject.Find("Ball").GetComponent<Rigidbody>();
+            ball.position = football.Field.TransformPoint(new Vector3(0f, 2f, 0f));
+            ball.linearVelocity = football.Field.TransformDirection(new Vector3(0f, 6f, 30f));
+            yield return new WaitForSeconds(3f);
+            Vector3 local = football.Field.InverseTransformPoint(ball.position);
+            Assert.Less(Mathf.Abs(local.z), 18.5f, "inside the side walls");
+            Assert.Greater(local.y, -1f, "still on the pitch");
+        }
+    }
+}
+#endif

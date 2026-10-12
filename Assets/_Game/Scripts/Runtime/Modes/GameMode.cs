@@ -28,12 +28,15 @@ namespace CarParty.Modes
 
         protected IReadOnlyList<NetworkPlayer> Players { get; private set; }
 
-        public Pose GetSpawnPose(int slot)
+        public virtual Pose GetSpawnPose(int slot)
         {
             if (spawnPoints.Length == 0) return new Pose(transform.position + Vector3.up * 2f, Quaternion.identity);
             var spawn = spawnPoints[Mathf.Abs(slot) % spawnPoints.Length];
             return new Pose(spawn.position, spawn.rotation);
         }
+
+        /// <summary>Host: the round is about to start, before anyone is placed (pick this round's arena here).</summary>
+        public virtual void PrepareRound() { }
 
         public virtual void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {

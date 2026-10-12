@@ -17,6 +17,26 @@ namespace CarParty.Modes
         [SerializeField] float targetSeconds = 15f;
         [SerializeField] float fallHeight = -3f;
         [SerializeField] float respawnDelay = 1.5f;
+        [Tooltip("Played on the arenas of this set that have a ring (overrides hill / hillRadius / fallHeight).")]
+        [SerializeField] SumoArenaSet arenas;
+        [SerializeField] float spawnLift = 0.3f;
+
+        SumoArenaSet.Arena arena;
+
+        /// <summary>This round's ring.</summary>
+        public Transform Hill => hill;
+
+        public override void PrepareRound()
+        {
+            if (!arenas) return;
+            arena = arenas.Pick(needHill: true);
+            if (arena == null) return;
+            hill = arena.hill;
+            hillRadius = arena.hillRadius;
+            fallHeight = arena.FloorY - 3f;
+        }
+
+        public override Pose GetSpawnPose(int slot) => arena != null ? arena.SpawnPose(slot, spawnLift) : base.GetSpawnPose(slot);
 
         readonly Dictionary<NetworkPlayer, float> held = new();
         readonly Dictionary<NetworkPlayer, float> respawnAt = new();
