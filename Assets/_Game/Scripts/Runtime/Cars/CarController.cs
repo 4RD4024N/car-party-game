@@ -5,8 +5,10 @@ using UnityEngine;
 namespace CarParty.Cars
 {
     /// <summary>
-    /// Arcade car built on a single Rigidbody with raycast suspension.
-    /// Each wheel applies spring, lateral grip and drive forces at its anchor.
+    /// Car built on a single Rigidbody with raycast suspension. By default it drives on <see cref="SimCarPhysics"/>
+    /// (slip-based tyres solved in substeps, eased single-ratio motor, differentials, ABS/ASR); with
+    /// <c>useSimPhysics</c> off it falls back to the original arcade forces, where each wheel applies spring,
+    /// lateral grip and drive forces at its anchor.
     /// In multiplayer each car is simulated by its owner (<see cref="Simulate"/>); other machines get a
     /// kinematic proxy moved by NetworkTransform (through the Rigidbody, so pushes still carry speed)
     /// that only animates the wheels.
@@ -25,6 +27,8 @@ namespace CarParty.Cars
             [NonSerialized] public bool grounded;
             [NonSerialized] public float suspensionLength;
             [NonSerialized] public float spin;
+            [NonSerialized] public float rollingSpeed;            // tread speed (simulation physics)
+            [NonSerialized] public float slide;                   // 0 gripping .. 1 sliding (simulation physics)
             [NonSerialized] public Vector3 visualRestPosition;    // in car space, suspension fully extended
             [NonSerialized] public Quaternion visualRestRotation; // relative to the car
         }
@@ -33,6 +37,13 @@ namespace CarParty.Cars
 
         /// <summary>Every enabled car in the scene (used by the camera and game modes).</summary>
         public static readonly List<CarController> All = new();
+
+        [Header("Physics model")]
+        [Tooltip("Simulation tyres and suspension (SimCarPhysics). Off: the original arcade forces below.")]
+        [SerializeField] bool useSimPhysics = true;
+        [SerializeField] SimCarProfile simProfile = new();
+        [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
+        [SerializeField] float boostRampTime = 0.15f;
 
         [Header("Wheels")]
         [SerializeField] Wheel[] wheels = Array.Empty<Wheel>();
@@ -80,6 +91,8 @@ namespace CarParty.Cars
         [SerializeField] Renderer[] tintRenderers = Array.Empty<Renderer>();
 
         Rigidbody rb;
+        SimCarPhysics sim;
+        float boostShare;
         Collider[] colliders;
         MaterialPropertyBlock propertyBlock;
 
@@ -100,6 +113,8 @@ namespace CarParty.Cars
         bool simulate = true;
 
         public Rigidbody Body => rb;
+        /// <summary>The simulation model, or null when the car drives on the arcade forces.</summary>
+        public SimCarPhysics Sim => sim;
         public IReadOnlyList<Wheel> Wheels => wheels;
         public float WheelRadius => wheelRadius;
         public float TopSpeed => topSpeed;
@@ -114,6 +129,8 @@ namespace CarParty.Cars
             {
                 simulate = value;
                 rb.isKinematic = !value || !IsInWorld;
+                sim?.Reset();
+                boostShare = 0f;
                 lastProxyPosition = rb.position;
                 proxyVelocity = Vector3.zero;
             }
@@ -147,7 +164,16 @@ namespace CarParty.Cars
         void Awake()
         {
             rb = GetComponent<Rigidbody>();
-            rb.centerOfMass = centerOfMass;
+            if (useSimPhysics)
+            {
+                // Before the colliders are gathered: it adds a bump stop per wheel.
+                sim = new SimCarPhysics(transform, rb, wheels, wheelRadius, groundMask, simProfile) { MaxSteerAngle = maxSteerAngle };
+                sim.Setup();
+            }
+            else
+            {
+                rb.centerOfMass = centerOfMass;
+            }
             colliders = GetComponentsInChildren<Collider>();
             propertyBlock = new MaterialPropertyBlock();
             boostAmount = boostCapacity;
@@ -217,6 +243,8 @@ namespace CarParty.Cars
             proxyVelocity = Vector3.zero;
             flipTimer = 0f;
             boostAmount = boostCapacity;
+            boostShare = 0f;
+            sim?.Reset();
             LastHitBy = null;
         }
 
@@ -252,6 +280,12 @@ namespace CarParty.Cars
             float throttle = InputEnabled ? throttleInput : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             bool handbrake = InputEnabled && handbrakeInput;
+
+            if (sim != null)
+            {
+                SimulateStep(throttle, steer, handbrake, dt);
+                return;
+            }
 
             Vector3 up = transform.up;
             float speed = ForwardSpeed;
@@ -338,6 +372,40 @@ namespace CarParty.Cars
             UpdateAutoFlip(dt);
         }
 
+        void SimulateStep(float throttle, float steer, bool handbrake, float dt)
+        {
+            // Boost pushes the hull straight (arcade feel), eased in and out like the throttle.
+            IsBoosting = InputEnabled && boostInput && boostAmount > 0f;
+            if (IsBoosting) boostAmount = Mathf.Max(0f, boostAmount - dt);
+            else boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
+            boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
+
+            sim.Step(throttle, steer, handbrake, rb.rotation * Vector3.forward * (boostAcceleration * boostShare),
+                topSpeed, topReverseSpeed, dt);
+            steerAngle = sim.SteerAngle;
+
+            int grounded = 0;
+            foreach (var simWheel in sim.Wheels)
+            {
+                var wheel = simWheel.Source;
+                wheel.grounded = simWheel.IsGrounded;
+                // Distance from the anchor down to the wheel centre, as the visuals and effects read it.
+                wheel.suspensionLength = simProfile.wheelCenterBelowAnchor - simWheel.SuspensionTravel + simWheel.SpringLength;
+                wheel.rollingSpeed = simWheel.SurfaceSpeedOr(ForwardSpeed);
+                wheel.slide = simWheel.Slide;
+                if (wheel.grounded) grounded++;
+            }
+            GroundedWheelCount = grounded;
+
+            if (grounded == 0)
+            {
+                // Gently level out in the air so cars tend to land on their wheels.
+                rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * airUprightStrength, ForceMode.Acceleration);
+            }
+
+            UpdateAutoFlip(dt);
+        }
+
         void UpdateBoost(float dt)
         {
             IsBoosting = InputEnabled && boostInput && boostAmount > 0f;
@@ -397,7 +465,8 @@ namespace CarParty.Cars
             foreach (var wheel in wheels)
             {
                 if (!wheel.visual) continue;
-                wheel.spin = Mathf.Repeat(wheel.spin + speed / wheelRadius * Mathf.Rad2Deg * dt, 360f);
+                float rolling = simulate && sim != null ? wheel.rollingSpeed : speed;
+                wheel.spin = Mathf.Repeat(wheel.spin + rolling / wheelRadius * Mathf.Rad2Deg * dt, 360f);
                 wheel.visual.position = transform.TransformPoint(
                     wheel.visualRestPosition + Vector3.up * (restLength - wheel.suspensionLength));
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)

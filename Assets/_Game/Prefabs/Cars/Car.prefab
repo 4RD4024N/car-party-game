@@ -597,6 +597,54 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b657b0793f5bcf4c9b1621b2511ce63, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarController
+  useSimPhysics: 1
+  simProfile:
+    mass: 1200
+    centerOfMassAboveAxles: 0.18
+    wheelCenterBelowAnchor: 0.29
+    inertiaBox: {x: 0, y: 0, z: 0}
+    linearDamping: 0.002
+    angularDamping: 0.4
+    maxDepenetrationVelocity: 1
+    suspensionFrequency: 2
+    suspensionDamping: 0.7
+    antiRollStiffness: 0.65
+    pitchTransfer: 0.3
+    rollTransfer: 0.9
+    tireFriction: 1.4
+    steeredWheelGrip: 1.15
+    peakSlipRatio: 0.1
+    peakSlipAngleDeg: 7
+    loadSensitivity: 0.13
+    relaxationLength: 0.35
+    wheelInertia: 1.2
+    drivelineInertia: 4
+    power: 170000
+    maxDrivePerKg: 10
+    engineBrakePerKg: 2
+    throttleRampTime: 0.25
+    frontDriveShare: 0.4
+    lsdLock: 0.35
+    dragArea: 6
+    rollingResistance: 0.012
+    downforceArea: 0.3
+    brakePerKg: 13
+    handbrakePerKg: 8
+    holdBrakeShare: 0.35
+    antiLock: 1
+    tractionControl: 1
+    highSpeedSteerShare: 0.35
+    steerLateralAccel: 16
+    steerInRate: 4.5
+    steerOutRate: 6
+    steerRateRise: 30
+    steerSpeed: 220
+    steerLag: 0.04
+    stabilityControl: 0
+    espYawGain: 0.8
+    espThrottleShare: 0.5
+    espBrakeShare: 0.08
+  boostRampTime: 0.15
   wheels:
   - anchor: {fileID: 4461699249270392472}
     visual: {fileID: 7965623444953573357}

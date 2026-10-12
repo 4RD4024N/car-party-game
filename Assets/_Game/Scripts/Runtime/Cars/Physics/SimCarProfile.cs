@@ -1,0 +1,99 @@
+using System;
+using UnityEngine;
+
+namespace CarParty.Cars
+{
+    /// <summary>
+    /// Tuning for <see cref="SimCarPhysics"/> (ported from Muavin Sim's car profile, scaled to a party car:
+    /// lighter, slower, sharper steering). Forces are given per kilo where it matters, so changing
+    /// <see cref="mass"/> keeps the handling.
+    /// </summary>
+    [Serializable]
+    public class SimCarProfile
+    {
+        [Header("Body")]
+        public float mass = 1200f;
+        [Tooltip("Centre of mass above the wheel centres (m).")]
+        public float centerOfMassAboveAxles = 0.18f;
+        [Tooltip("Where the wheel centre sits at rest, below its anchor (m). Keeps the arcade car's ride height.")]
+        public float wheelCenterBelowAnchor = 0.29f;
+        [Tooltip("Size of the solid box the inertia is worked out from; zero takes the car's BoxCollider.")]
+        public Vector3 inertiaBox = Vector3.zero;
+        public float linearDamping = 0.002f;
+        public float angularDamping = 0.4f;
+        [Tooltip("How fast physics pushes overlapping bodies apart. Low: a hard crash doesn't launch the car.")]
+        public float maxDepenetrationVelocity = 1f;
+
+        [Header("Suspension")]
+        [Tooltip("Ride frequency (Hz): higher is stiffer.")]
+        public float suspensionFrequency = 2f;
+        [Range(0.05f, 1f)] public float suspensionDamping = 0.7f;
+        [Tooltip("Anti-roll bar stiffness, as a share of the springs'.")]
+        public float antiRollStiffness = 0.65f;
+        [Tooltip("1: drive/brake forces act at the ground (full dive and squat); 0: at the centre of mass.")]
+        [Range(0f, 1f)] public float pitchTransfer = 0.3f;
+        [Tooltip("1: cornering forces act at the ground (full lean); 0: at the centre of mass.")]
+        [Range(0f, 1f)] public float rollTransfer = 0.9f;
+
+        [Header("Tyres")]
+        public float tireFriction = 1.4f;
+        [Tooltip("Extra grip on the steered wheels (less understeer).")]
+        public float steeredWheelGrip = 1.15f;
+        public float peakSlipRatio = 0.1f;
+        public float peakSlipAngleDeg = 7f;
+        public float loadSensitivity = 0.13f;
+        public float relaxationLength = 0.35f;
+        [Tooltip("Turning inertia of one wheel with its tyre and brake (kg·m²).")]
+        public float wheelInertia = 1.2f;
+        [Tooltip("Motor and driveline inertia added to each driven wheel while on the throttle (kg·m²).")]
+        public float drivelineInertia = 4f;
+
+        [Header("Motor (single ratio)")]
+        [Tooltip("Peak power at the wheels (W).")]
+        public float power = 170000f;
+        [Tooltip("Most pull at the wheels, per kilo of car (N/kg) - the launch.")]
+        public float maxDrivePerKg = 10f;
+        [Tooltip("Pull holding the car back off the throttle, per kilo (N/kg).")]
+        public float engineBrakePerKg = 2f;
+        [Tooltip("Seconds for the throttle (and engine braking) to come in or out fully. Never 0: the body bobs.")]
+        public float throttleRampTime = 0.25f;
+        [Tooltip("Share of the drive sent to the front axle when both axles are driven.")]
+        [Range(0f, 1f)] public float frontDriveShare = 0.4f;
+        [Tooltip("Limited-slip differential lock (0 open).")]
+        public float lsdLock = 0.35f;
+        public float dragArea = 6f;
+        public float rollingResistance = 0.012f;
+        public float downforceArea = 0.3f;
+
+        [Header("Brakes")]
+        [Tooltip("Service brake, all wheels together, per kilo (N/kg).")]
+        public float brakePerKg = 13f;
+        [Tooltip("Handbrake on the rear wheels (no ABS: they lock and slide), per kilo (N/kg).")]
+        public float handbrakePerKg = 8f;
+        [Tooltip("Share of the brake holding a stopped car with no pedal. Light, so a parked car can still be shoved.")]
+        [Range(0f, 1f)] public float holdBrakeShare = 0.35f;
+        public bool antiLock = true;
+        public bool tractionControl = true;
+
+        [Header("Steering")]
+        [Tooltip("Lock left at the car's top speed, as a share of the full lock.")]
+        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.35f;
+        [Tooltip("At speed a held key turns the wheels as far as a bend at this lateral acceleration takes (m/s²).")]
+        public float steerLateralAccel = 16f;
+        [Tooltip("Turning in / back out, in full locks per second.")]
+        public float steerInRate = 4.5f;
+        public float steerOutRate = 6f;
+        [Tooltip("How quickly the turning rate builds up (per s²).")]
+        public float steerRateRise = 30f;
+        [Tooltip("Road wheels' angular speed limit (°/s) and smoothing time (s).")]
+        public float steerSpeed = 220f;
+        public float steerLag = 0.04f;
+
+        [Header("Stability control (ESP)")]
+        public bool stabilityControl;
+        [Tooltip("1/s: how hard it pulls a sliding car straight.")]
+        public float espYawGain = 0.8f;
+        [Range(0f, 1f)] public float espThrottleShare = 0.5f;
+        [Range(0f, 1f)] public float espBrakeShare = 0.08f;
+    }
+}
