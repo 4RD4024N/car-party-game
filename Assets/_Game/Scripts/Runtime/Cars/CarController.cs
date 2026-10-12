@@ -32,8 +32,9 @@ namespace CarParty.Cars
             [NonSerialized] public float combinedSlip;            // slip over the tyre's peak, 1 = the peak (simulation physics)
             [NonSerialized] public float slipSpeed;               // m/s the contact patch rubs the road (simulation physics)
             [NonSerialized] public float loadShare;               // load over its share of the weight (simulation physics)
-            [NonSerialized] public Vector3 visualRestPosition;    // in car space, suspension fully extended
+            [NonSerialized] public Vector3 visualRestPosition;    // in car space, the car standing at rest
             [NonSerialized] public Quaternion visualRestRotation; // relative to the car
+            [NonSerialized] public float visualRadius;            // of the mesh, for its spin (0: wheelRadius)
         }
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -276,11 +277,24 @@ namespace CarParty.Cars
             }
         }
 
+        /// <summary>
+        /// The suspension length the models are fitted at (the car standing): the wheels show as modelled there and
+        /// move up and down from it. The arcade forces' wheel hangs at restLength.
+        /// </summary>
+        float VisualRestSuspension => sim != null ? sim.Profile.wheelCenterBelowAnchor : restLength;
+
         void CaptureVisualRest(Wheel wheel)
         {
             if (!wheel.visual) return;
             wheel.visualRestPosition = transform.InverseTransformPoint(wheel.visual.position);
             wheel.visualRestRotation = Quaternion.Inverse(transform.rotation) * wheel.visual.rotation;
+            // The tyre's own size (the axle is along X): a smaller modelled wheel spins faster at the same speed.
+            var filter = wheel.visual.GetComponentInChildren<MeshFilter>();
+            if (filter && filter.sharedMesh)
+            {
+                Vector3 extents = Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale);
+                wheel.visualRadius = Mathf.Max(Mathf.Abs(extents.y), Mathf.Abs(extents.z));
+            }
         }
 
         void OnEnable() => All.Add(this);
@@ -557,9 +571,10 @@ namespace CarParty.Cars
             {
                 if (!wheel.visual) continue;
                 float rolling = simulate && sim != null ? wheel.rollingSpeed : speed;
-                wheel.spin = Mathf.Repeat(wheel.spin + rolling / wheelRadius * Mathf.Rad2Deg * dt, 360f);
+                float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
+                wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt, 360f);
                 wheel.visual.position = transform.TransformPoint(
-                    wheel.visualRestPosition + Vector3.up * (restLength - wheel.suspensionLength));
+                    wheel.visualRestPosition + Vector3.up * (VisualRestSuspension - wheel.suspensionLength));
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }

@@ -48,5 +48,26 @@ namespace CarParty.Modes
         public override void OnPlayerLeft(NetworkPlayer player) => alive.Remove(player);
 
         public override List<NetworkPlayer> EndRound() => new(alive);
+
+        // Bots ram the nearest car, and pull back to the middle when they get near the edge.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            Vector3 center = SpawnCenter;
+            float ring = 0f;
+            foreach (var s in spawnPoints) ring += Flat(s.position - center).magnitude;
+            ring = spawnPoints.Length > 0 ? ring / spawnPoints.Length : 10f;
+            if (Flat(bot.transform.position - center).magnitude > ring + 2f) return BotGoal.DriveTo(center, 12f);
+            var target = NearestOpponent(bot, alive.Contains);
+            if (!target) return BotGoal.DriveTo(center, 0f);
+            float distance = Vector3.Distance(target.transform.position, bot.transform.position);
+            return BotGoal.DriveTo(target.transform.position, 28f, boost: distance < 18f);
+        }
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v;
+        }
+
     }
 }

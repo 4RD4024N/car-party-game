@@ -37,6 +37,30 @@ namespace CarParty.Modes
 
         public static string TeamOf(NetworkPlayer player) => player.Slot % 2 == 0 ? RedTeam : BlueTeam;
 
+        // Bots get round behind the ball (on the side away from the goal they attack), then drive it in.
+        // Kırmızı attacks Mavi's goal at +X, Mavi Kırmızı's at -X.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (!ball) return BotGoal.None;
+            float side = TeamOf(bot) == RedTeam ? 1f : -1f;
+            Vector3 goal = field.TransformPoint(new Vector3(side * (goalLine + 1f), 0f, 0f));
+            Vector3 b = ball.position;
+            Vector3 toGoal = goal - b;
+            toGoal.y = 0f;
+            Vector3 dir = toGoal.normalized;
+            Vector3 fromBall = bot.transform.position - b;
+            fromBall.y = 0f;
+            float behind = -Vector3.Dot(fromBall, dir);
+            Vector3 approachDir = -fromBall.normalized;
+            if (behind > 1.5f && Vector3.Angle(approachDir, dir) < 30f)
+                return BotGoal.DriveTo(b + dir * 3f, 26f, boost: true);
+            Vector3 lateral = Vector3.Cross(Vector3.up, dir);
+            Vector3 spot = b - dir * 6f;
+            // On the wrong side: go round the ball, not through it toward our own goal.
+            if (behind < 1.5f) spot += lateral * (Vector3.Dot(fromBall, lateral) >= 0f ? 5f : -5f);
+            return BotGoal.DriveTo(spot, 14f);
+        }
+
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);

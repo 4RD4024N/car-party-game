@@ -24,6 +24,18 @@ namespace CarParty.Modes
         bool contested;
 
         public override string DisplayName => "TAÇ KAPMA";
+
+        // Bots head for the ring, shove whoever else is in it, and otherwise sit in the middle.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            Vector3 center = hill.position;
+            Vector3 offset = bot.transform.position - center;
+            offset.y = 0f;
+            float distance = offset.magnitude;
+            if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 20f : 8f);
+            var rival = NearestOpponent(bot, InHill);
+            return rival ? BotGoal.DriveTo(rival.transform.position, 18f, boost: true) : BotGoal.DriveTo(center, 0f);
+        }
         public override string Instructions => "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.";
 
         public override bool IsRoundOver =>

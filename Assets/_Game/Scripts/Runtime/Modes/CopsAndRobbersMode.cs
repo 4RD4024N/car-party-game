@@ -77,7 +77,42 @@ namespace CarParty.Modes
         bool copsReleased;
         int banked, arrests;
 
+        BotNavGraph navigation;
+
         public override string DisplayName => "HIRSIZ POLİS";
+
+        /// <summary>The streets for bots: the city's respawn, loot, drop-off and spawn markers, linked where clear.</summary>
+        public override BotNavGraph Navigation => navigation ??= new BotNavGraph(
+            respawnPoints.Concat(lootPoints).Concat(dropZones).Concat(copSpawns).Concat(robberSpawns));
+
+        // Robber bots go for the nearest bag until full (or none is left), then the nearest drop-off;
+        // cop bots chase the nearest robber that can be caught.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            var robber = robbers.FirstOrDefault(r => r.player == bot);
+            Vector3 position = bot.transform.position;
+            if (robber != null)
+            {
+                if (robber.jailedUntil >= 0f) return BotGoal.None;
+                if (robber.carried < maxCarried && lootMask != 0)
+                {
+                    var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1 << i)) != 0)
+                        .OrderBy(i => Horizontal(lootPoints[i].position, position)).First();
+                    return BotGoal.DriveTo(lootPoints[bag].position, 18f, boost: true);
+                }
+                if (robber.carried > 0 && dropZones.Length > 0)
+                {
+                    var zone = dropZones.OrderBy(z => Horizontal(z.position, position)).First();
+                    return BotGoal.DriveTo(zone.position, 14f, boost: true);
+                }
+                return BotGoal.None;
+            }
+            if (!cops.Contains(bot) || !copsReleased) return BotGoal.None;
+            float now = Time.time;
+            var target = robbers.Where(r => r.jailedUntil < 0f && now >= r.protectedUntil && r.player.IsInWorld)
+                .OrderBy(r => Horizontal(r.player.transform.position, position)).FirstOrDefault();
+            return target != null ? BotGoal.DriveTo(target.player.transform.position, 30f, boost: true) : BotGoal.None;
+        }
         public override string Instructions =>
             "Hırsızlar: altın çantaları topla, sığınağa ya da yeşil kaçış noktalarına götür. Polisler: hırsızlara çarpıp tutukla!";
 
@@ -142,6 +177,7 @@ namespace CarParty.Modes
 
             lootMask = 0;
             for (int i = 0; i < Mathf.Min(activeLoot, lootPoints.Length); i++) SpawnLoot();
+            if (players.Any(p => p.IsBot)) _ = Navigation; // built now, not mid-chase
             if (lootState)
             {
                 lootState.SetLoot(lootMask);

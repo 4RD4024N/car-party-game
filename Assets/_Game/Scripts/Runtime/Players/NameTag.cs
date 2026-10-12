@@ -39,7 +39,7 @@ namespace CarParty.Players
         void LateUpdate()
         {
             var cam = Camera.main;
-            bool visible = cam && player.IsSpawned && !player.IsOwner && player.IsInWorld;
+            bool visible = cam && player.IsSpawned && player != NetworkPlayer.Local && player.IsInWorld; // bots too
             textRenderer.enabled = visible;
             if (!visible) return;
 

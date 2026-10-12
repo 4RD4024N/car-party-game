@@ -103,6 +103,24 @@ namespace CarParty.Modes
             if (carrier == player) carrier = null;
         }
 
+        // The bomb carrier chases the nearest car; everyone else keeps away from it, circling the arena.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (!alive.Contains(bot) || !carrier) return BotGoal.None;
+            if (bot == carrier)
+            {
+                var target = NearestOpponent(bot, alive.Contains);
+                return target ? BotGoal.DriveTo(target.transform.position, 30f, boost: true) : BotGoal.None;
+            }
+            Vector3 center = SpawnCenter;
+            Vector3 away = bot.transform.position - carrier.transform.position;
+            Vector3 out_ = bot.transform.position - center;
+            away.y = out_.y = 0f;
+            Vector3 heading = (away.normalized + out_.normalized * 0.6f).normalized;
+            if (heading.sqrMagnitude < 0.01f) heading = Vector3.forward;
+            return BotGoal.DriveTo(center + heading * 22f, 22f, boost: away.magnitude < 10f);
+        }
+
         public override List<NetworkPlayer> EndRound()
         {
             if (carrier) carrier.SetBadge(string.Empty);

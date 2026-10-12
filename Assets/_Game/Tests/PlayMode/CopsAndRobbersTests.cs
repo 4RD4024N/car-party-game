@@ -8,17 +8,15 @@ using CarParty.Networking;
 using CarParty.Players;
 using NUnit.Framework;
 using Unity.Netcode;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>Cops and robbers in the city, hosted locally (a second, host-owned car stands in for another player).</summary>
+    /// <summary>Cops and robbers in the city, hosted locally (a bot as the other player).</summary>
     public class CopsAndRobbersTests
     {
-        const string CarPrefabPath = "Assets/_Game/Prefabs/Cars/Car.prefab";
 
         GameManager gm;
         NetworkPlayer host;
@@ -99,11 +97,10 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Cop_WaitsThenArrestsRobber()
         {
-            // A second car, owned by the host, as the other player.
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath);
-            var other = UnityEngine.Object.Instantiate(prefab).GetComponent<NetworkPlayer>();
-            other.GetComponent<NetworkObject>().Spawn();
+            // A bot as the other player.
+            SessionManager.Instance.AddBot();
             yield return WaitUntil(() => NetworkPlayer.All.Count == 2, 2f, "second player");
+            var other = NetworkPlayer.All.First(p => p.IsBot);
             yield return StartCopsAndRobbers(host, other);
 
             var cop = NetworkPlayer.All.First(p => p.Badge == CopsAndRobbersMode.CopBadge);

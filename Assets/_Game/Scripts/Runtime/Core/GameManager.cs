@@ -65,7 +65,9 @@ namespace CarParty.Core
         public float StateTimeRemaining => RemainingUntil(stateEndsAt.Value);
         public float RoundTimeRemaining => RemainingUntil(roundEndsAt.Value);
 
-        public bool AllPlayersReady => Players.Count > 0 && Players.All(p => p.IsReady);
+        /// <summary>Everyone but the bots has readied up (in single player nobody needs to).</summary>
+        public bool AllPlayersReady => Players.Count > 0 &&
+            (SessionManager.Instance && SessionManager.Instance.Mode == SessionMode.Solo || Players.All(p => p.IsReady || p.IsBot));
         public bool CanStartMatch => State == GameState.Lobby && Players.Count >= minPlayersToStart && AllPlayersReady && modes.Length > 0;
 
         public NetworkPlayer MatchWinner => FindPlayer(matchWinnerId.Value);
@@ -274,7 +276,7 @@ namespace CarParty.Core
             foreach (var winner in winners)
             {
                 winner.SetScore(winner.Score + 1);
-                roundWinnerIds.Add(winner.OwnerClientId);
+                roundWinnerIds.Add(winner.NetworkObjectId);
             }
             SetInputEnabled(false);
 
@@ -282,7 +284,7 @@ namespace CarParty.Core
             var standings = Players.Select(p => (player: p, score: p.Score)).ToList();
             int best = standings.Count > 0 ? standings.Max(s => s.score) : 0;
             var leaders = standings.Where(s => s.score == best).ToList();
-            matchWinnerId.Value = best >= pointsToWin && leaders.Count == 1 ? leaders[0].player.OwnerClientId : NoPlayer;
+            matchWinnerId.Value = best >= pointsToWin && leaders.Count == 1 ? leaders[0].player.NetworkObjectId : NoPlayer;
 
             SetState(GameState.RoundEnd, roundEndDuration);
         }
@@ -344,11 +346,12 @@ namespace CarParty.Core
         float RemainingUntil(double time) =>
             IsSpawned ? Mathf.Max(0f, (float)(time - NetworkManager.ServerTime.Time)) : 0f;
 
-        public static NetworkPlayer FindPlayer(ulong clientId)
+        /// <summary>A player by its NetworkObjectId (bots share the host's client id, so ids are per car).</summary>
+        public static NetworkPlayer FindPlayer(ulong objectId)
         {
-            if (clientId == NoPlayer) return null;
+            if (objectId == NoPlayer) return null;
             foreach (var p in NetworkPlayer.All)
-                if (p.OwnerClientId == clientId) return p;
+                if (p.NetworkObjectId == objectId) return p;
             return null;
         }
     }

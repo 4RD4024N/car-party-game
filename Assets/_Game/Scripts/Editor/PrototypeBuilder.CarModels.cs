@@ -17,8 +17,12 @@ namespace CarParty.EditorTools
         const string CarLibraryPath = CarKitPath + "/CarModelLibrary.asset";
         const float MaxBodyLength = 3.8f;
         const float MaxBodyWidth = 2.0f; // the collider is 1.8 wide
-        /// <summary>Wheel bottom in car space with the suspension fully extended (anchor 0.45 - rest 0.45 - radius 0.35).</summary>
-        const float WheelRestBottom = -0.35f;
+        /// <summary>
+        /// Wheel bottom in car space with the car at rest on the ground: anchor 0.45 - the wheel centre's rest drop
+        /// 0.29 (SimCarProfile.wheelCenterBelowAnchor) - radius 0.35. The model sits as modelled with the car standing;
+        /// the suspension moves the wheels from there.
+        /// </summary>
+        const float WheelRestBottom = -0.19f;
 
         static readonly (string file, string name)[] CarModels =
         {

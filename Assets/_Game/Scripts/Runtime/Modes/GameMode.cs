@@ -58,6 +58,43 @@ namespace CarParty.Modes
         /// <summary>Returns the players who earn a point this round (may be empty for a draw).</summary>
         public abstract List<NetworkPlayer> EndRound();
 
+        /// <summary>Host: where a bot should drive now and how (see <see cref="BotGoal"/>); none = sit still.</summary>
+        public virtual BotGoal GetBotGoal(NetworkPlayer bot) => BotGoal.None;
+
+        /// <summary>Host: road graph for bots in an arena with buildings in the way; null = drive straight at targets.</summary>
+        public virtual BotNavGraph Navigation => null;
+
+        /// <summary>Host, for bots: the closest other player still in play, or null.</summary>
+        protected NetworkPlayer NearestOpponent(NetworkPlayer bot, System.Func<NetworkPlayer, bool> filter = null)
+        {
+            NetworkPlayer best = null;
+            float bestDistance = float.MaxValue;
+            if (Players == null) return null;
+            foreach (var p in Players)
+            {
+                if (!p || p == bot || !p.IsInWorld || (filter != null && !filter(p))) continue;
+                float d = (p.transform.position - bot.transform.position).sqrMagnitude;
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = p;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>The centre of the round's spawn points (the middle of an arena).</summary>
+        protected Vector3 SpawnCenter
+        {
+            get
+            {
+                if (spawnPoints.Length == 0) return transform.position;
+                Vector3 sum = Vector3.zero;
+                foreach (var s in spawnPoints) sum += s.position;
+                return sum / spawnPoints.Length;
+            }
+        }
+
         /// <summary>Any machine: personal progress line for the HUD (e.g. lap and checkpoint), from replicated state.</summary>
         public virtual string DescribeForPlayer(NetworkPlayer player) => string.Empty;
 

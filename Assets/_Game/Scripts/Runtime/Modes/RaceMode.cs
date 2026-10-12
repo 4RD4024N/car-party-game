@@ -48,6 +48,14 @@ namespace CarParty.Modes
             }
         }
 
+        // Bots drive for their next gate.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (checkpoints.Length == 0 || winner) return BotGoal.None;
+            int passed = progress.GetValueOrDefault(bot);
+            return BotGoal.DriveTo(checkpoints[passed % checkpoints.Length].position, 24f, boost: true);
+        }
+
         int LapOf(int passed) => Mathf.Clamp((passed - 1) / Mathf.Max(1, checkpoints.Length) + 1, 1, laps);
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)

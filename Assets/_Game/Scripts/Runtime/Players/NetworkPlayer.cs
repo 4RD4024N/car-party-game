@@ -60,6 +60,7 @@ namespace CarParty.Players
         readonly NetworkVariable<Color32> teamColor = new();
         /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
         readonly NetworkVariable<sbyte> modelOverride = new(-1);
+        readonly NetworkVariable<bool> isBot = new();
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
@@ -71,6 +72,17 @@ namespace CarParty.Players
         CarInput localInput;
         NetworkTransform networkTransform;
         float lastTeleportRequest = float.NegativeInfinity;
+
+        /// <summary>Server: set before spawning a bot (its slot, name and look), read in OnNetworkSpawn.</summary>
+        public class BotSetup
+        {
+            public int Slot;
+            public string Name;
+            public int Model;
+            public int Color;
+        }
+
+        BotSetup pendingBot;
 
         public CarController Car => car;
         public string DisplayName => displayName.Value.ToString();
@@ -95,7 +107,12 @@ namespace CarParty.Players
         public int ModeValue => modeValue.Value;
         public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
         public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
-        public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId;
+        public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId && !IsBot;
+        /// <summary>A computer-driven player (owned and driven by the host, see <see cref="BotDriver"/>).</summary>
+        public bool IsBot => isBot.Value || pendingBot != null;
+
+        /// <summary>Server: makes this (not yet spawned) player a bot.</summary>
+        public void PrepareBot(BotSetup setup) => pendingBot = setup;
 
         /// <summary>Server: true right after a teleport was requested, while the owner has not applied it yet.</summary>
         public bool TeleportPending => Time.time - lastTeleportRequest < TeleportRetryDelay;
@@ -112,8 +129,9 @@ namespace CarParty.Players
 
         public override void OnNetworkSpawn()
         {
+            bool bot = IsBot;
             car.Simulate = IsOwner;
-            if (localInput) localInput.enabled = IsOwner;
+            if (localInput) localInput.enabled = IsOwner && !bot;
 
             slot.OnValueChanged += OnSlotChanged;
             inWorld.OnValueChanged += OnInWorldChanged;
@@ -123,7 +141,15 @@ namespace CarParty.Players
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
 
-            if (IsServer)
+            if (IsServer && pendingBot != null)
+            {
+                isBot.Value = true;
+                slot.Value = pendingBot.Slot;
+                displayName.Value = Truncate(pendingBot.Name);
+                ApplyLookChoice(pendingBot.Model, pendingBot.Color);
+                if (!GetComponent<BotDriver>()) gameObject.AddComponent<BotDriver>();
+            }
+            else if (IsServer)
             {
                 var approved = SessionManager.Instance ? SessionManager.Instance.GetApprovedPlayer(OwnerClientId) : null;
                 slot.Value = approved?.Slot ?? all.Count;
@@ -135,9 +161,9 @@ namespace CarParty.Players
             ApplyLook();
             car.SetInWorld(inWorld.Value);
             car.InputEnabled = inputEnabled.Value;
-            if (IsOwner) Local = this;
+            if (IsOwner && !bot) Local = this;
             // Clients: pass through host-simulated prop proxies (see NetworkProp).
-            if (IsOwner && !IsServer) gameObject.layer = NetworkProp.LocalCarLayer;
+            if (IsOwner && !IsServer && !bot) gameObject.layer = NetworkProp.LocalCarLayer;
             // Hits are felt by the owner and replayed on every machine (see OnBumped).
             if (fx) fx.HandlesOwnBumps = false;
             if (IsOwner) car.Bumped += OnBumped;
@@ -169,7 +195,7 @@ namespace CarParty.Players
         {
             if (!IsSpawned) return;
 
-            if (IsOwner)
+            if (IsOwner && !IsBot)
             {
                 if (localInput && localInput.enabled)
                 {
@@ -178,7 +204,9 @@ namespace CarParty.Players
                     if (localInput.ReadyPressedThisFrame) ToggleReady();
                     if (CarInput.ResetPressedThisFrame) RespawnRpc();
                 }
-
+            }
+            if (IsOwner)
+            {
                 var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
                 if (level != boostLevel.Value) boostLevel.Value = level;
             }
@@ -194,14 +222,14 @@ namespace CarParty.Players
         void OnBumped(CarController other, float impact)
         {
             var by = other ? other.GetComponent<NetworkPlayer>() : null;
-            HitFxRpc(car.LastHitPoint, impact, by ? by.OwnerClientId : ulong.MaxValue);
+            HitFxRpc(car.LastHitPoint, impact, by ? by.NetworkObjectId : ulong.MaxValue);
         }
 
         [Rpc(SendTo.Everyone)]
-        void HitFxRpc(Vector3 point, float impact, ulong byClientId)
+        void HitFxRpc(Vector3 point, float impact, ulong byObjectId)
         {
             if (fx) fx.PlayHit(point, impact);
-            bool involvesMe = IsOwner || (Local && Local.OwnerClientId == byClientId);
+            bool involvesMe = this == Local || (Local && Local.NetworkObjectId == byObjectId);
             if (involvesMe) CameraShake.Add(Mathf.Clamp01(impact / 25f));
         }
 
@@ -287,6 +315,12 @@ namespace CarParty.Players
         void RespawnRpc()
         {
             if (GameManager.Instance) GameManager.Instance.OnRespawnRequested(this);
+        }
+
+        /// <summary>Host: a bot's driving input (its BotDriver), sent like a player's keys.</summary>
+        public void SetBotInput(CarInputState state)
+        {
+            if (IsOwner && IsBot && !state.Equals(input.Value)) input.Value = state;
         }
 
         // ================= Server API =================

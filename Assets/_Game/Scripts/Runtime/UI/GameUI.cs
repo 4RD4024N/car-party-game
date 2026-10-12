@@ -15,9 +15,10 @@ namespace CarParty.UI
 {
     /// <summary>
     /// The whole game UI in UI Toolkit, built in code and styled by CarParty.uss:
-    /// main menu (create / browse / code / garage / local test), connecting overlay, room panel (players, mode,
-    /// garage, ready, start, invite, leave), pause menu, and the HUD (timer, mode status, scoreboard, countdown,
-    /// round and match results, speedometer). Esc toggles whichever menu belongs to the current screen.
+    /// title screen (online, free drive, garage, settings, quit) with the camera circling your car, the online page
+    /// (create / browse / code / local test), connecting overlay, room panel (players, mode, garage, ready, start,
+    /// invite, leave), pause menu, and the HUD (timer, mode status, scoreboard, countdown, round and match results,
+    /// speedometer). Esc goes back a page on the title's pages and toggles the menu of the current screen.
     /// All game logic lives in <see cref="SessionManager"/> and <see cref="GameManager"/>.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -25,15 +26,20 @@ namespace CarParty.UI
     {
         enum View { Main, Connecting, Syncing, Room, Match }
 
-        enum Tab { Create, Browse, Code, Garage, Local }
+        enum Tab { Create, Browse, Code, Local }
 
-        static readonly string[] TabNames = { "Oda Kur", "Odalar", "Kodla", "Garaj", "Yerel" };
+        /// <summary>The title screen and the pages it opens (all in the Main view).</summary>
+        enum Page { Title, Online, Garage, Settings }
 
-        [Tooltip("Free-roam scenes: the main menu stays closed until Esc, so you can drive offline first.")]
+        static readonly string[] TabNames = { "Oda Kur", "Odalar", "Kodla", "Yerel" };
+        const string VolumeKey = "carparty.volume";
+
+        [Tooltip("Free-roam scenes: the title screen can be closed to drive offline (Serbest Sürüş); Esc brings it back.")]
         [SerializeField] bool openMenuWithEscape;
         [SerializeField] StyleSheet styleSheet;
 
         View view = View.Main;
+        Page page = Page.Title;
         bool menuOpen;
         bool roomGarageOpen;
         Tab tab;
@@ -45,11 +51,11 @@ namespace CarParty.UI
         VisualElement root;
 
         // Menus
-        VisualElement mainMenu, tabBar, tabPage, connecting, roomPanel, roomHint, pausePanel, resultsPanel;
-        Label connectingText, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
-        Label roomHintCode, roomModeLabel;
-        VisualElement errorBox, roomPlayers, roomModes, roomGarage, roomHostButtons, resultsRows;
-        Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton;
+        VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, connecting, roomPanel, roomHint, pausePanel, resultsPanel;
+        Label pageTitle, titleSteam, titleError, connectingText, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
+        Label roomHintCode, roomModeLabel, roomModeInfo;
+        VisualElement errorBox, roomPlayers, roomModes, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots;
+        Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
         Label resultsTitle, resultsFooter;
         ScrollView roomList;
         Label roomListHeader;
@@ -61,12 +67,15 @@ namespace CarParty.UI
         string playersSignature, scoreboardSignature, modesSignature, resultsSignature;
 
         CarController offlineCar;
+        Cameras.ChaseCamera chaseCamera;
+        float orbitAngle;
 
         // ================= Lifecycle =================
 
         void Awake()
         {
             menuOpen = OpensByDefault(view);
+            AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
             if (!EventSystem.current)
             {
                 var events = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -81,6 +90,7 @@ namespace CarParty.UI
             root.AddToClassList("cp-root");
             root.pickingMode = PickingMode.Ignore;
             BuildHud();
+            BuildTitle();
             BuildMainMenu();
             BuildConnecting();
             BuildRoom();
@@ -99,11 +109,10 @@ namespace CarParty.UI
                 view = current;
                 menuOpen = OpensByDefault(view);
                 roomGarageOpen = false;
+                if (view == View.Main) ShowPage(Page.Title); // back from a room: the title screen
             }
 
-            bool toggleable = view is View.Room or View.Match || (view == View.Main && openMenuWithEscape);
-            if (toggleable && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                menuOpen = !menuOpen;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) OnEscape();
 
             // Text fields and the pause menu take the keyboard; the room panel lets you keep driving.
             CarInput.Blocked = menuOpen && (view is View.Main or View.Match);
@@ -111,14 +120,28 @@ namespace CarParty.UI
             if (root == null) return;
             RefreshMenus();
             RefreshHud();
+            UpdateMenuCamera();
         }
 
-        bool OpensByDefault(View v) => v switch
+        static bool OpensByDefault(View v) => v is View.Main or View.Room;
+
+        void OnEscape()
         {
-            View.Main => !openMenuWithEscape || !string.IsNullOrEmpty(SessionManager.LastError),
-            View.Room => true,
-            _ => false,
-        };
+            switch (view)
+            {
+                case View.Main when menuOpen && page != Page.Title:
+                    ShowPage(Page.Title);
+                    break;
+                case View.Main:
+                    // The title screen closes only where there's somewhere to drive.
+                    if (menuOpen && openMenuWithEscape) menuOpen = false;
+                    else if (!menuOpen) ShowPage(Page.Title);
+                    break;
+                case View.Room or View.Match:
+                    menuOpen = !menuOpen;
+                    break;
+            }
+        }
 
         static View CurrentView()
         {
@@ -132,6 +155,34 @@ namespace CarParty.UI
 
         /// <summary>Opens the menu of the current screen (same as pressing Esc while it is closed).</summary>
         public void OpenMenu() => menuOpen = true;
+
+        /// <summary>The title screen's page; opening one also opens the menu.</summary>
+        void ShowPage(Page value)
+        {
+            page = value;
+            menuOpen = true;
+            if (pageContent == null) return;
+            switch (page)
+            {
+                case Page.Online:
+                    SetText(pageTitle, "ONLINE");
+                    Show(tabBar, true);
+                    SelectTab(tab);
+                    break;
+                case Page.Garage:
+                    SetText(pageTitle, "GARAJ");
+                    Show(tabBar, false);
+                    tabPage.Clear();
+                    tabPage.Add(BuildGarage());
+                    break;
+                case Page.Settings:
+                    SetText(pageTitle, "AYARLAR");
+                    Show(tabBar, false);
+                    tabPage.Clear();
+                    BuildSettings();
+                    break;
+            }
+        }
         public bool IsMenuOpen => menuOpen;
 
         // ================= Element helpers =================
@@ -163,14 +214,108 @@ namespace CarParty.UI
             if (label.text != text) label.text = text;
         }
 
-        // ================= Main menu =================
+        // ================= Title screen =================
+
+        void BuildTitle()
+        {
+            titleScreen = With(new VisualElement(), "title-screen");
+            titleScreen.Add(Text("CAR PARTY", "logo"));
+            titleScreen.Add(Text("Arabalarla parti oyunu · 4 oyuncu · 6 mini oyun", "tagline"));
+
+            titleError = Text("", "error");
+            titleError.style.marginBottom = 12;
+            titleScreen.Add(titleError);
+
+            titleScreen.Add(Btn("TEK OYUNCU", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary"));
+            titleScreen.Add(Btn("ONLINE OYNA", () => ShowPage(Page.Online), "menu-btn"));
+            freeDriveButton = Btn("SERBEST SÜRÜŞ", () => menuOpen = false, "menu-btn");
+            titleScreen.Add(freeDriveButton);
+            titleScreen.Add(Btn("GARAJ", () => ShowPage(Page.Garage), "menu-btn"));
+            titleScreen.Add(Btn("AYARLAR", () => ShowPage(Page.Settings), "menu-btn"));
+            titleScreen.Add(Btn("ÇIKIŞ", Quit, "menu-btn"));
+
+            titleSteam = Text("", "muted", "title-footer");
+            titleScreen.Add(titleSteam);
+            root.Add(titleScreen);
+        }
+
+        static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        void BuildSettings()
+        {
+            tabPage.Add(Text("SES", "section"));
+            var volume = With(new Slider("Ana ses", 0f, 1f) { value = AudioListener.volume }, "slider");
+            var volumeValue = Text($"{AudioListener.volume * 100f:0}%", "muted");
+            volume.RegisterValueChangedCallback(e =>
+            {
+                AudioListener.volume = e.newValue;
+                PlayerPrefs.SetFloat(VolumeKey, e.newValue);
+                volumeValue.text = $"{e.newValue * 100f:0}%";
+            });
+            var volumeRow = Row(volume, volumeValue);
+            volume.style.flexGrow = 1;
+            tabPage.Add(volumeRow);
+
+            tabPage.Add(Text("GÖRÜNTÜ", "section"));
+            var fullscreen = With(new Toggle("Tam ekran") { value = Screen.fullScreen }, "toggle");
+            fullscreen.RegisterValueChangedCallback(e => Screen.fullScreen = e.newValue);
+            tabPage.Add(fullscreen);
+
+            tabPage.Add(Text("KONTROLLER", "section"));
+            tabPage.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
+            tabPage.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Esc: Menü", "muted"));
+        }
+
+        // The camera circles your car behind the title screen (closer in the garage); the chase camera takes over again
+        // when the menu closes.
+        void UpdateMenuCamera()
+        {
+            bool showcase = view == View.Main && menuOpen;
+            if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
+            if (!chaseCamera) return;
+            if (!showcase)
+            {
+                if (!chaseCamera.enabled) chaseCamera.enabled = true;
+                return;
+            }
+            if (!offlineCar)
+            {
+                var driver = FindAnyObjectByType<LocalCarDriver>();
+                if (driver) offlineCar = driver.GetComponent<CarController>();
+            }
+            if (!offlineCar) return;
+
+            chaseCamera.enabled = false;
+            orbitAngle += Time.unscaledDeltaTime * (page == Page.Garage ? 14f : 7f);
+            bool close = page == Page.Garage;
+            float distance = close ? 7.5f : 13f;
+            Vector3 focus = offlineCar.transform.position + Vector3.up * (close ? 0.7f : 1.2f);
+            // On the title the car sits right of the menu: aim a little left of it.
+            Vector3 offset = Quaternion.Euler(0f, orbitAngle, 0f) * new Vector3(0f, close ? 2.2f : 4.5f, -distance);
+            var cam = chaseCamera.transform;
+            cam.position = focus + offset;
+            cam.LookAt(focus);
+            if (!close) cam.position -= cam.right * 4f;
+        }
+
+        // ================= Online page =================
 
         void BuildMainMenu()
         {
             mainMenu = With(new VisualElement(), "panel", "main-panel");
-            mainMenu.Add(Text("CAR PARTY", "title"));
+            var header = With(new VisualElement(), "page-header");
+            header.Add(Btn("◀  Geri", () => ShowPage(Page.Title), "btn-small"));
+            pageTitle = Text("", "page-title");
+            header.Add(pageTitle);
+            mainMenu.Add(header);
             steamText = Text("", "muted");
-            steamText.style.unityTextAlign = TextAnchor.MiddleCenter;
             mainMenu.Add(steamText);
 
             errorText = Text("", "error", "grow");
@@ -190,8 +335,9 @@ namespace CarParty.UI
             tabPage.style.flexGrow = 1;
             tabPage.style.marginTop = 18;
             mainMenu.Add(tabPage);
+            pageContent = tabPage;
 
-            closeMenuButton = Btn("Kapat ve Sür (Esc)", () => menuOpen = false);
+            closeMenuButton = Btn("Kapat ve Sür", () => menuOpen = false);
             mainMenu.Add(closeMenuButton);
             root.Add(mainMenu);
             SelectTab(Tab.Create);
@@ -214,7 +360,6 @@ namespace CarParty.UI
                     if (session) session.RefreshRoomList();
                     break;
                 case Tab.Code: BuildCodeTab(); break;
-                case Tab.Garage: tabPage.Add(BuildGarage()); break;
                 case Tab.Local: BuildLocalTab(); break;
             }
         }
@@ -420,7 +565,8 @@ namespace CarParty.UI
             roomTitle = Text("", "header");
             roomPanel.Add(roomTitle);
             roomCode = Text("", "grow");
-            roomPanel.Add(Row(roomCode, Btn("Kopyala", () => GUIUtility.systemCopyBuffer = SessionManager.Instance.RoomCode, "btn-small")));
+            roomCodeRow = Row(roomCode, Btn("Kopyala", () => GUIUtility.systemCopyBuffer = SessionManager.Instance.RoomCode, "btn-small"));
+            roomPanel.Add(roomCodeRow);
             roomVisibility = Text("", "muted");
             roomPanel.Add(roomVisibility);
 
@@ -428,12 +574,18 @@ namespace CarParty.UI
             roomPanel.Add(roomPlayersHeader);
             roomPlayers = new VisualElement();
             roomPanel.Add(roomPlayers);
+            addBotButton = Btn("+ Bot Ekle", () => SessionManager.Instance.AddBot(), "btn-small");
+            removeBotButton = Btn("− Bot Çıkar", () => SessionManager.Instance.RemoveBot(), "btn-small");
+            roomBots = Row(addBotButton, removeBotButton);
+            roomPanel.Add(roomBots);
 
             roomPanel.Add(Text("MİNİ OYUN", "section"));
             roomModeLabel = Text("", "muted");
             roomPanel.Add(roomModeLabel);
             roomModes = With(new VisualElement(), "chips");
             roomPanel.Add(roomModes);
+            roomModeInfo = Text("", "muted", "mode-info");
+            roomPanel.Add(roomModeInfo);
 
             roomGarage = new VisualElement();
             roomPanel.Add(roomGarage);
@@ -484,11 +636,17 @@ namespace CarParty.UI
         {
             SetText(roomTitle, session.RoomName ?? "Oda");
             SetText(roomCode, $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>");
-            SetText(roomVisibility, session.Mode == SessionMode.LocalTest ? "Yerel oda (IP ile katılım)"
+            bool solo = session.Mode == SessionMode.Solo;
+            Show(roomCodeRow, !solo);
+            SetText(roomVisibility, solo ? "Botlara karşı oynuyorsun. Modu seç ve başlat!"
+                : session.Mode == SessionMode.LocalTest ? "Yerel oda (IP ile katılım)"
                 : session.RoomIsPublic ? "Herkese açık oda" : "Gizli oda (kodla katılım)");
+            Show(roomBots, session.IsHost);
+            addBotButton.SetEnabled(session.CanAddBot);
+            removeBotButton.SetEnabled(session.BotCount > 0);
             SetText(roomPlayersHeader, $"OYUNCULAR {gm.Players.Count}/{session.MaxPlayers}");
 
-            string signature = string.Join("|", gm.Players.Select(p => $"{p.OwnerClientId}:{p.DisplayName}:{p.IsReady}:{p.Color}"))
+            string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}"))
                                + session.IsHost;
             if (signature != playersSignature)
             {
@@ -504,8 +662,10 @@ namespace CarParty.UI
             {
                 modesSignature = modes;
                 roomModes.Clear();
-                string current = gm.ModeChoice == GameManager.RandomMode ? "Karışık (her tur rastgele)" : gm.Modes[gm.ModeChoice].DisplayName;
-                roomModeLabel.text = session.IsHost ? $"Seçili: {current}" : $"Host'un seçimi: {current}";
+                bool random = gm.ModeChoice == GameManager.RandomMode;
+                string current = random ? "Karışık (her tur rastgele)" : gm.Modes[gm.ModeChoice].DisplayName;
+                roomModeLabel.text = session.IsHost ? $"Seçili: {current}   (değiştirmek için bir moda tıkla)" : $"Host'un seçimi: {current}";
+                roomModeInfo.text = random ? "Her tur farklı bir mini oyun; aynı mod üst üste gelmez." : gm.Modes[gm.ModeChoice].Instructions;
                 if (session.IsHost)
                 {
                     for (int i = 0; i < gm.Modes.Count; i++)
@@ -516,26 +676,29 @@ namespace CarParty.UI
                         chip.tooltip = gm.Modes[i].Instructions;
                         roomModes.Add(chip);
                     }
-                    var random = Btn("KARIŞIK", () => GameManager.Instance.SelectMode(GameManager.RandomMode), "chip");
-                    random.EnableInClassList("chip--active", gm.ModeChoice == GameManager.RandomMode);
-                    roomModes.Add(random);
+                    var randomChip = Btn("KARIŞIK", () => GameManager.Instance.SelectMode(GameManager.RandomMode), "chip");
+                    randomChip.EnableInClassList("chip--active", random);
+                    roomModes.Add(randomChip);
                 }
             }
 
             var local = NetworkPlayer.Local;
+            Show(readyButton, !solo);
             readyButton.SetEnabled(local);
             readyButton.text = local && local.IsReady ? "Hazır değilim (R)" : "Hazırım! (R)";
             Show(startButton, session.IsHost);
             startButton.SetEnabled(gm.CanStartMatch);
-            SetText(roomInfo, session.IsHost
+            SetText(roomInfo, solo ? "Maçı Başlat'a bas (ya da F1)."
+                : session.IsHost
                 ? gm.CanStartMatch ? "Herkes hazır, başlatabilirsin!"
                 : gm.Players.Count < gm.MinPlayersToStart ? $"En az {gm.MinPlayersToStart} oyuncu gerekli." : "Herkes hazır olunca başlatabilirsin."
                 : "Host'un maçı başlatması bekleniyor...");
             Show(inviteButton, session.Mode == SessionMode.Steam);
-            leaveButton.text = session.IsHost ? "Odayı Kapat" : "Odadan Ayrıl";
+            leaveButton.text = solo ? "Ana Menü" : session.IsHost ? "Odayı Kapat" : "Odadan Ayrıl";
 
             int ready = gm.Players.Count(p => p.IsReady);
-            SetText(roomHintCode, $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>   ·   {gm.Players.Count}/{session.MaxPlayers} oyuncu, {ready} hazır");
+            SetText(roomHintCode, solo ? $"Tek oyuncu   ·   {session.BotCount} bot"
+                : $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>   ·   {gm.Players.Count}/{session.MaxPlayers} oyuncu, {ready} hazır");
         }
 
         VisualElement PlayerRow(SessionManager session, NetworkPlayer player)
@@ -545,10 +708,17 @@ namespace CarParty.UI
             var name = Text(player.DisplayName, "grow", "ellipsis");
             name.style.color = player.Color;
             var row = With(Row(dot, name), "list-row");
-            if (player.IsHostPlayer) row.Add(Text("HOST", "tag"));
-            if (player.IsOwner) row.Add(Text("SEN", "tag"));
-            row.Add(Text(player.IsReady ? "HAZIR" : "bekliyor", "tag", player.IsReady ? "tag-ready" : "muted"));
-            if (session.IsHost && !player.IsHostPlayer)
+            if (player.IsHostPlayer && session.Mode != SessionMode.Solo) row.Add(Text("HOST", "tag"));
+            if (player == NetworkPlayer.Local) row.Add(Text("SEN", "tag"));
+            if (player.IsBot) row.Add(Text("BOT", "tag"));
+            else if (session.Mode != SessionMode.Solo)
+                row.Add(Text(player.IsReady ? "HAZIR" : "bekliyor", "tag", player.IsReady ? "tag-ready" : "muted"));
+            if (session.IsHost && player.IsBot)
+            {
+                var bot = player;
+                row.Add(Btn("Çıkar", () => SessionManager.Instance.RemoveBot(bot), "btn-small", "btn-danger"));
+            }
+            else if (session.IsHost && !player.IsHostPlayer)
             {
                 ulong id = player.OwnerClientId;
                 row.Add(Btn("At", () => SessionManager.Instance.Kick(id), "btn-small", "btn-danger"));
@@ -715,7 +885,7 @@ namespace CarParty.UI
 
             string help = view switch
             {
-                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Online oyna",
+                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Ana menü",
                 View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Backspace: Başa dön",
                 _ => string.Empty,
             };
@@ -759,14 +929,25 @@ namespace CarParty.UI
             var session = SessionManager.Instance;
             var gm = GameManager.Instance;
 
-            Show(mainMenu, view == View.Main && menuOpen && session);
+            bool title = view == View.Main && menuOpen;
+            Show(titleScreen, title && page == Page.Title);
+            Show(mainMenu, title && page != Page.Title && (session || page != Page.Online));
             Show(connecting, view is View.Connecting or View.Syncing);
             Show(roomPanel, view == View.Room && menuOpen);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);
 
+            Show(freeDriveButton, openMenuWithEscape);
+            if (title && page == Page.Title)
+            {
+                SetText(titleSteam, session && session.SteamAvailable ? $"Steam: {SteamBootstrap.LocalName}" : session ? "Steam kapalı: online oda kurulamaz (Yerel ile IP üzerinden oynanabilir)" : "");
+                string titleMessage = SessionManager.LastError;
+                Show(titleError, !string.IsNullOrEmpty(titleMessage));
+                SetText(titleError, titleMessage ?? string.Empty);
+            }
+
             if (!session) return;
-            if (view == View.Main && menuOpen)
+            if (view == View.Main && menuOpen && page == Page.Online)
             {
                 SetText(steamText, session.SteamAvailable
                     ? $"Steam: {SteamBootstrap.LocalName}  (App {SteamBootstrap.AppId})"
@@ -775,7 +956,7 @@ namespace CarParty.UI
                 string error = SessionManager.LastError;
                 Show(errorBox, !string.IsNullOrEmpty(error));
                 SetText(errorText, error ?? string.Empty);
-                Show(closeMenuButton, openMenuWithEscape);
+                Show(closeMenuButton, false);
                 if (tab == Tab.Browse) RefreshRoomList(session);
                 var create = tabPage.Q<Button>("create-room");
                 create?.SetEnabled(session.SteamAvailable);

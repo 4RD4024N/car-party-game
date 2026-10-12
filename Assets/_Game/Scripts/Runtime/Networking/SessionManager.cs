@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Players;
 using Steamworks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -12,12 +13,13 @@ namespace CarParty.Networking
 {
     public enum SessionStatus { Offline, Connecting, InRoom }
 
-    public enum SessionMode { Steam, LocalTest }
+    public enum SessionMode { Steam, LocalTest, Solo }
 
     /// <summary>
     /// Owns the room lifecycle on top of Netcode for GameObjects:
     /// create / browse / join (Steam lobby + P2P transport, or direct IP for local testing),
-    /// connection approval (capacity, version, match in progress), kicking and leaving.
+    /// connection approval (capacity, version, match in progress), kicking and leaving; single player (a host nobody
+    /// can join) and bots filling empty slots.
     /// Lives on the persistent NetworkRoot prefab together with NetworkManager.
     /// </summary>
     [RequireComponent(typeof(NetworkManager))]
@@ -30,6 +32,10 @@ namespace CarParty.Networking
         [SerializeField] UnityTransport localTransport;
         [SerializeField] SteamLobbyService lobbies;
         [SerializeField] ushort localPort = 7790;
+        [Tooltip("Single player runs a closed local host on its own port.")]
+        [SerializeField] ushort soloPort = 7795;
+
+        static readonly string[] BotNames = { "Turbo", "Drift Kral", "Paspas", "Korna", "Lastik", "Vites", "Egzoz", "Kaporta" };
 
         public static SessionManager Instance { get; private set; }
 
@@ -39,6 +45,8 @@ namespace CarParty.Networking
         static bool commandLineHandled;
 
         readonly Dictionary<ulong, PendingPlayer> approvedPlayers = new();
+        readonly List<(NetworkPlayer player, int slot)> bots = new();
+        int pendingBots;
         NetworkManager network;
         int attempt; // bumped on cancel so late Steam callbacks are ignored
         bool leavingVoluntarily;
@@ -54,8 +62,24 @@ namespace CarParty.Networking
         public IReadOnlyList<RoomInfo> RoomList { get; private set; } = Array.Empty<RoomInfo>();
         public bool IsRefreshingRooms { get; private set; }
 
-        public string RoomName => Mode == SessionMode.Steam ? lobbies.CurrentRoom?.Name : "Yerel Test Odası";
-        public string RoomCode => Mode == SessionMode.Steam ? lobbies.CurrentRoom?.Code : $"127.0.0.1:{localPort}";
+        public string RoomName => Mode switch
+        {
+            SessionMode.Steam => lobbies.CurrentRoom?.Name,
+            SessionMode.Solo => "Tek Oyuncu",
+            _ => "Yerel Test Odası",
+        };
+        public string RoomCode => Mode switch
+        {
+            SessionMode.Steam => lobbies.CurrentRoom?.Code,
+            SessionMode.Solo => string.Empty,
+            _ => $"127.0.0.1:{localPort}",
+        };
+
+        /// <summary>Host: bots in the room.</summary>
+        public int BotCount => bots.Count;
+        /// <summary>Host, in the room: there's a free slot for another bot.</summary>
+        public bool CanAddBot => network && network.IsServer && GameManager.Instance && GameManager.Instance.State == GameState.Lobby
+                                 && approvedPlayers.Count + bots.Count < maxPlayers;
         public bool RoomIsPublic => Mode == SessionMode.Steam && (lobbies.CurrentRoom?.IsPublic ?? false);
 
         public event Action StatusChanged;
@@ -96,6 +120,16 @@ namespace CarParty.Networking
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+        }
+
+        void Update()
+        {
+            // Single player: the bots come in once the host's own car is there.
+            if (pendingBots > 0 && network.IsServer && GameManager.Instance && GameManager.Instance.IsSpawned && NetworkPlayer.Local)
+            {
+                pendingBots--;
+                AddBot();
+            }
         }
 
         // ================= Public API (used by the menu UI) =================
@@ -193,6 +227,52 @@ namespace CarParty.Networking
             });
         }
 
+        /// <summary>Single player: a host on this machine that nobody can join, with bots in the other slots.</summary>
+        public void StartSolo(int botCount = 3)
+        {
+            if (!CanStartNewSession()) return;
+            Mode = SessionMode.Solo;
+            localTransport.SetConnectionData("127.0.0.1", soloPort, "127.0.0.1");
+            UseTransport(localTransport);
+            pendingBots = Mathf.Clamp(botCount, 0, maxPlayers - 1);
+            SetStatus(SessionStatus.Connecting, "Tek oyunculu oyun hazırlanıyor...");
+            if (!network.StartHost()) Fail($"Oyun başlatılamadı (port {soloPort} kullanımda olabilir).");
+        }
+
+        /// <summary>Host, in the room: a bot takes the first free slot.</summary>
+        public void AddBot()
+        {
+            if (!CanAddBot) return;
+            int slot = FreeSlot();
+            var prefab = network.NetworkConfig.PlayerPrefab;
+            var pose = GameManager.Instance.GetSpawnPose(slot);
+            var go = Instantiate(prefab, pose.position, pose.rotation);
+            var player = go.GetComponent<NetworkPlayer>();
+            string name = BotNames.Where(n => bots.All(b => !b.player || b.player.DisplayName != n))
+                .OrderBy(_ => UnityEngine.Random.value).FirstOrDefault() ?? $"Bot {slot + 1}";
+            player.PrepareBot(new NetworkPlayer.BotSetup
+            {
+                Slot = slot, Name = name, Model = UnityEngine.Random.Range(0, 8), Color = Players.PlayerProfile.AutoColor,
+            });
+            bots.Add((player, slot));
+            go.GetComponent<NetworkObject>().Spawn(destroyWithScene: true);
+        }
+
+        /// <summary>Host, in the room: removes a bot (the given one, or the last added).</summary>
+        public void RemoveBot(NetworkPlayer bot = null)
+        {
+            if (!network.IsServer || bots.Count == 0) return;
+            if (GameManager.Instance && GameManager.Instance.State != GameState.Lobby) return;
+            int index = bot ? bots.FindIndex(b => b.player == bot) : bots.Count - 1;
+            if (index < 0) return;
+            var removed = bots[index].player;
+            bots.RemoveAt(index);
+            if (removed && removed.IsSpawned) removed.NetworkObject.Despawn(destroy: true);
+        }
+
+        int FreeSlot() => Enumerable.Range(0, maxPlayers)
+            .First(s => approvedPlayers.Values.All(p => p.Slot != s) && bots.All(b => b.slot != s));
+
         /// <summary>Direct-IP host without Steam (Multiplayer Play Mode / two builds on one PC).</summary>
         public void HostLocal()
         {
@@ -281,7 +361,9 @@ namespace CarParty.Networking
                 rejection = "Geçersiz bağlantı verisi.";
             else if (payload.protocolVersion != ProtocolVersion)
                 rejection = "Oyun sürümün host ile uyuşmuyor. Oyunu güncelle.";
-            else if (!isHostItself && approvedPlayers.Count >= maxPlayers)
+            else if (!isHostItself && Mode == SessionMode.Solo)
+                rejection = "Bu oyun tek oyunculu.";
+            else if (!isHostItself && approvedPlayers.Count + bots.Count >= maxPlayers && (bots.Count == 0 || GameManager.Instance?.State != GameState.Lobby))
                 rejection = "Oda dolu.";
             else if (!isHostItself && GameManager.Instance && GameManager.Instance.State != GameState.Lobby)
                 rejection = "Maç devam ediyor, tur bitince tekrar dene.";
@@ -293,7 +375,9 @@ namespace CarParty.Networking
                 return;
             }
 
-            int slot = Enumerable.Range(0, maxPlayers).First(s => approvedPlayers.Values.All(p => p.Slot != s));
+            // A full room with bots: a bot makes way for the real player.
+            if (!isHostItself && approvedPlayers.Count + bots.Count >= maxPlayers) RemoveBot();
+            int slot = FreeSlot();
             approvedPlayers[request.ClientNetworkId] = new PendingPlayer { Payload = payload, Slot = slot };
 
             var spawn = GameManager.Instance ? GameManager.Instance.GetSpawnPose(slot) : new Pose(Vector3.up, Quaternion.identity);
@@ -330,6 +414,8 @@ namespace CarParty.Networking
             leavingVoluntarily = false;
             lobbies.LeaveLobby();
             approvedPlayers.Clear();
+            bots.Clear();
+            pendingBots = 0;
             SetStatus(SessionStatus.Offline, null);
             // Reload so in-scene network objects and the arena start fresh.
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);

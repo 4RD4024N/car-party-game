@@ -39,6 +39,14 @@ Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üs
 | **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
 | **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Hırsızlar hemen çıkar, polisler 8 sn merkezde bekler. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza çarparsa tutuklar: çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
 
+## Tek oyuncu ve botlar
+Ana menü → **TEK OYUNCU**: kimsenin katılamadığı yerel bir oda 3 botla açılır; mod seç, **Maçı Başlat** (hazır olmak gerekmez).
+Oda panelinde **+ Bot Ekle / − Bot Çıkar** (online odalarda da boş yerleri botlarla doldurur; dolu odaya gerçek oyuncu
+gelince bir bot yer açar). Botlar host'ta sürülür (`BotDriver`): her mod bota hedef verir (`GameMode.GetBotGoal`) —
+sumo/taç kapmada rakibe çarpar, futbolda topun arkasına geçip kaleye sürer, yarışta kapıları takip eder, bombada
+kaçar/kovalar, hırsız-polis'te çanta → sığınak / hırsız kovalama. Şehirde sokak işaretçilerinden kurulan yol grafiğiyle
+(`BotNavGraph`) binaların etrafından dolaşırlar.
+
 ## Oda sistemi
 | Özellik | Nasıl |
 |---|---|
