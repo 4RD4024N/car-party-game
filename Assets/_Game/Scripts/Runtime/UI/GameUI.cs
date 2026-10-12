@@ -885,8 +885,8 @@ namespace CarParty.UI
 
             string help = view switch
             {
-                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Ana menü",
-                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Backspace: Başa dön",
+                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
+                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Backspace: Başa dön\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
                 _ => string.Empty,
             };
             SetText(hint, help);

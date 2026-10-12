@@ -5,6 +5,8 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Cars
 {
+    public enum CarTurnSignal : byte { Off, Left, Right, Hazards }
+
     /// <summary>Compact driving input sent from the owning client to the host every network tick.</summary>
     public struct CarInputState : INetworkSerializeByMemcpy, IEquatable<CarInputState>
     {
@@ -18,12 +20,20 @@ namespace CarParty.Cars
         public float Steer => steer / Scale;
         public bool Handbrake => (flags & 1) != 0;
         public bool Boost => (flags & 2) != 0;
+        public bool Horn => (flags & 4) != 0;
+        public bool Headlights => (flags & 8) != 0;
+        public CarTurnSignal Signal => (CarTurnSignal)((flags >> 4) & 3);
 
         public CarInputState(float throttle, float steer, bool handbrake, bool boost)
+            : this(throttle, steer, handbrake, boost, false, false, CarTurnSignal.Off) { }
+
+        public CarInputState(float throttle, float steer, bool handbrake, bool boost,
+            bool horn, bool headlights, CarTurnSignal signal)
         {
             this.throttle = (sbyte)Mathf.RoundToInt(Mathf.Clamp(throttle, -1f, 1f) * Scale);
             this.steer = (sbyte)Mathf.RoundToInt(Mathf.Clamp(steer, -1f, 1f) * Scale);
-            flags = (byte)((handbrake ? 1 : 0) | (boost ? 2 : 0));
+            flags = (byte)((handbrake ? 1 : 0) | (boost ? 2 : 0) | (horn ? 4 : 0)
+                | (headlights ? 8 : 0) | ((int)signal << 4));
         }
 
         public bool Equals(CarInputState other) =>
@@ -47,6 +57,13 @@ namespace CarParty.Cars
         InputAction handbrake;
         InputAction boost;
         InputAction ready;
+        InputAction horn;
+        InputAction headlightsAction;
+        InputAction leftSignal;
+        InputAction rightSignal;
+        InputAction hazards;
+        bool headlightsOn;
+        CarTurnSignal signal;
 
         /// <summary>Set while a menu has the keyboard (typing a room name must not drive the car).</summary>
         public static bool Blocked { get; set; }
@@ -66,16 +83,35 @@ namespace CarParty.Cars
             handbrake = instance.FindAction("Handbrake", true);
             boost = instance.FindAction("Boost", true);
             ready = instance.FindAction("Ready", true);
+            horn = instance.FindAction("Horn", true);
+            headlightsAction = instance.FindAction("Headlights", true);
+            leftSignal = instance.FindAction("LeftSignal", true);
+            rightSignal = instance.FindAction("RightSignal", true);
+            hazards = instance.FindAction("Hazards", true);
         }
 
         void OnEnable() => instance.Enable();
         void OnDisable() => instance.Disable();
         void OnDestroy() => Destroy(instance);
 
-        public CarInputState ReadState() => Blocked ? default : new(
-            throttle.ReadValue<float>(),
-            steer.ReadValue<float>(),
-            handbrake.IsPressed(),
-            boost.IsPressed());
+        public CarInputState ReadState()
+        {
+            if (!Blocked)
+            {
+                if (headlightsAction.WasPressedThisFrame()) headlightsOn = !headlightsOn;
+                if (leftSignal.WasPressedThisFrame())
+                    signal = signal == CarTurnSignal.Left ? CarTurnSignal.Off : CarTurnSignal.Left;
+                if (rightSignal.WasPressedThisFrame())
+                    signal = signal == CarTurnSignal.Right ? CarTurnSignal.Off : CarTurnSignal.Right;
+                if (hazards.WasPressedThisFrame())
+                    signal = signal == CarTurnSignal.Hazards ? CarTurnSignal.Off : CarTurnSignal.Hazards;
+            }
+            return new CarInputState(
+                Blocked ? 0f : throttle.ReadValue<float>(),
+                Blocked ? 0f : steer.ReadValue<float>(),
+                !Blocked && handbrake.IsPressed(),
+                !Blocked && boost.IsPressed(),
+                !Blocked && horn.IsPressed(), headlightsOn, signal);
+        }
     }
 }

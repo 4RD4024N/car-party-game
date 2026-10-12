@@ -19,6 +19,8 @@ namespace CarParty.Cars
         {
             public string displayName;
             public GameObject model;
+            [Tooltip("Model-specific lamp surfaces authored from the Kenney mesh in Blender.")]
+            public GameObject lampRig;
             public Vector3 localPosition;
             public Quaternion localRotation = Quaternion.identity;
             public float scale = 1f;

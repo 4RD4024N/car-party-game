@@ -13,6 +13,7 @@ namespace CarParty.Cars
 
         CarController car;
         CarInput input;
+        CarLights lights;
         Vector3 startPosition;
         Quaternion startRotation;
 
@@ -20,6 +21,7 @@ namespace CarParty.Cars
         {
             car = GetComponent<CarController>();
             input = GetComponent<CarInput>();
+            lights = GetComponent<CarLights>();
             startPosition = transform.position;
             startRotation = transform.rotation;
         }
@@ -31,6 +33,8 @@ namespace CarParty.Cars
         {
             var state = input.ReadState();
             car.SetInput(state.Throttle, state.Steer, state.Handbrake, state.Boost);
+            if (!lights) lights = GetComponent<CarLights>();
+            if (lights) lights.ApplyState(state);
 
             if (CarInput.ResetPressedThisFrame || transform.position.y < respawnHeight)
                 car.Teleport(startPosition, startRotation);

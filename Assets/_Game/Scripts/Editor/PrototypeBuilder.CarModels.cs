@@ -352,6 +352,7 @@ namespace CarParty.EditorTools
                 {
                     displayName = displayName,
                     model = asset,
+                    lampRig = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx"),
                     localPosition = position,
                     localRotation = rotation,
                     scale = scale,
@@ -363,6 +364,67 @@ namespace CarParty.EditorTools
             finally
             {
                 Object.DestroyImmediate(temp);
+            }
+        }
+
+        [MenuItem("Car Party/Apply Car Lamp Rigs")]
+        public static void ApplyCarLampRigs()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library) { Debug.LogError("[CarParty] Car model library missing"); return; }
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                string path = $"{CarKitPath}/Lamps/{entry.model.name}-lamps.fbx";
+                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (importer && !Mathf.Approximately(importer.globalScale, 100f))
+                {
+                    // Blender's FBX export carries centimeter units; Unity otherwise shrinks these meshes.
+                    importer.globalScale = 100f;
+                    importer.SaveAndReimport();
+                }
+                entry.lampRig = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (!entry.lampRig) Debug.LogError($"[CarParty] Lamp rig missing: {path}");
+            }
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[CarParty] Assigned model-specific lamp rigs");
+        }
+
+        [MenuItem("Car Party/Validate Car Lamp Rigs")]
+        public static void ValidateCarLampRigs()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library) { Debug.LogError("[CarParty] Car model library missing"); return; }
+            string[] names = { "Headlight_L", "Headlight_R", "Brake_L", "Brake_R",
+                "TurnFront_L", "TurnFront_R", "TurnRear_L", "TurnRear_R" };
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                if (!entry.lampRig) { Debug.LogError($"[CarParty] {entry.displayName}: rig missing"); continue; }
+                var root = (GameObject)Object.Instantiate(entry.lampRig);
+                try
+                {
+                    root.transform.SetPositionAndRotation(entry.localPosition, entry.localRotation);
+                    root.transform.localScale = Vector3.one * entry.scale;
+                    foreach (string name in names)
+                    {
+                        var child = FindChild(root.transform, name);
+                        var mesh = child ? child.GetComponent<MeshFilter>() : null;
+                        if (!mesh || !mesh.sharedMesh)
+                        {
+                            Debug.LogError($"[CarParty] {entry.displayName}: missing {name}");
+                            continue;
+                        }
+                        var center = mesh.transform.TransformPoint(mesh.sharedMesh.bounds.center);
+                        bool front = name.Contains("Front") || name.Contains("Headlight");
+                        if (Mathf.Abs(center.x) > 1.1f || center.y < -0.12f || center.y > 1.7f ||
+                            (front ? center.z < 1.2f : center.z > -1.2f))
+                            Debug.LogError($"[CarParty] {entry.displayName} {name} misplaced: {center}");
+                        else Debug.Log($"[CarParty] {entry.displayName} {name}: {center}");
+                    }
+                }
+                finally { Object.DestroyImmediate(root); }
             }
         }
 

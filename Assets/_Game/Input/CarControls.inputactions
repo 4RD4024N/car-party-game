@@ -10,7 +10,12 @@
                 { "name": "Steer", "type": "Value", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e03", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": true },
                 { "name": "Handbrake", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e04", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Boost", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e05", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "Ready", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e06", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Ready", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e06", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Horn", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e07", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Headlights", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e08", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "LeftSignal", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e09", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "RightSignal", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e0a", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Hazards", "type": "Button", "id": "6f1c2a10-1b2c-4d3e-8f40-0a1b2c3d4e0b", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "WS", "id": "7a000000-0000-4000-8000-000000000001", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Throttle", "isComposite": true, "isPartOfComposite": false },
@@ -41,7 +46,17 @@
                 { "name": "", "id": "7a000000-0000-4000-8000-000000000032", "path": "<Gamepad>/buttonSouth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Boost", "isComposite": false, "isPartOfComposite": false },
 
                 { "name": "", "id": "7a000000-0000-4000-8000-000000000040", "path": "<Keyboard>/r", "interactions": "", "processors": "", "groups": "KeyboardLeft;KeyboardRight", "action": "Ready", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "7a000000-0000-4000-8000-000000000041", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Ready", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000041", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Ready", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000050", "path": "<Keyboard>/f", "interactions": "", "processors": "", "groups": "KeyboardLeft;KeyboardRight", "action": "Horn", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000051", "path": "<Gamepad>/leftShoulder", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Horn", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000052", "path": "<Keyboard>/h", "interactions": "", "processors": "", "groups": "KeyboardLeft;KeyboardRight", "action": "Headlights", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000053", "path": "<Gamepad>/dpad/up", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Headlights", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000054", "path": "<Keyboard>/j", "interactions": "", "processors": "", "groups": "KeyboardLeft;KeyboardRight", "action": "LeftSignal", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000055", "path": "<Gamepad>/dpad/left", "interactions": "", "processors": "", "groups": "Gamepad", "action": "LeftSignal", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000056", "path": "<Keyboard>/l", "interactions": "", "processors": "", "groups": "KeyboardLeft;KeyboardRight", "action": "RightSignal", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000057", "path": "<Gamepad>/dpad/right", "interactions": "", "processors": "", "groups": "Gamepad", "action": "RightSignal", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000058", "path": "<Keyboard>/k", "interactions": "", "processors": "", "groups": "KeyboardLeft;KeyboardRight", "action": "Hazards", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "7a000000-0000-4000-8000-000000000059", "path": "<Gamepad>/dpad/down", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Hazards", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],

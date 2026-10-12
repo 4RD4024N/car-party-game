@@ -15,6 +15,7 @@ MonoBehaviour:
   models:
   - displayName: Sedan
     model: {fileID: 919132149155446097, guid: 6e3b1eb8c8d409e429ac3156528657ca, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: a76389843c3c640f59d5d0cf040de50e, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -49,6 +50,7 @@ MonoBehaviour:
       engineVolume: 1
   - displayName: Spor Sedan
     model: {fileID: 919132149155446097, guid: 5be1e0d228e9d3b4c9681691ccab7bda, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: 3433bddc18f314804b8100c976a1f1f3, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -83,6 +85,7 @@ MonoBehaviour:
       engineVolume: 1.05
   - displayName: Hatchback
     model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: f05b47d82f913497caa41995d39819f8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -117,6 +120,7 @@ MonoBehaviour:
       engineVolume: 0.95
   - displayName: Formula
     model: {fileID: 919132149155446097, guid: c9cdc91e3af849c4fadc918a43a5b7b5, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: fe287fbfffbd349f48b20004f5053fe8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -152,6 +156,7 @@ MonoBehaviour:
       engineVolume: 1.05
   - displayName: "F\xFCt\xFCristik"
     model: {fileID: 919132149155446097, guid: ee67bd72c8d1c7343b6c92ea00c433a3, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: 83d6c9a87549f4e29895cfa12eb990b8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -186,6 +191,7 @@ MonoBehaviour:
       engineVolume: 0.9
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: f4700039d7271477db525f733ab9199c, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -221,6 +227,7 @@ MonoBehaviour:
       engineVolume: 1.15
   - displayName: Kamyonet
     model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: c3286987a328942cb90574505fd074f6, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
@@ -255,6 +262,7 @@ MonoBehaviour:
       engineVolume: 1.2
   - displayName: Van
     model: {fileID: 919132149155446097, guid: a3969f25636bc2a458db23ff022a5a6e, type: 3}
+    lampRig: {fileID: 919132149155446097, guid: 3a9aecb6899f54f34ab8706af282a82f, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1

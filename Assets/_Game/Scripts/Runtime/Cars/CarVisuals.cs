@@ -14,6 +14,7 @@ namespace CarParty.Cars
     public class CarVisuals : MonoBehaviour
     {
         const string BodyName = "Body";
+        const string LampRigName = "LampRig";
 
         [SerializeField] CarModelLibrary library;
         [SerializeField] int model;
@@ -37,6 +38,8 @@ namespace CarParty.Cars
             if (Application.isPlaying || !body) Build();
             else BindWheels();
             Paint();
+            if (Application.isPlaying && !TryGetComponent<CarLights>(out _))
+                gameObject.AddComponent<CarLights>();
         }
 
         void OnDestroy()
@@ -67,7 +70,7 @@ namespace CarParty.Cars
             // Every old body, not just the one this knows of: called in the editor (no Awake), it may not know any.
             var old = new List<GameObject>();
             foreach (Transform child in transform)
-                if (child.name == BodyName) old.Add(child.gameObject);
+                if (child.name == BodyName || child.name == LampRigName) old.Add(child.gameObject);
             foreach (var o in old)
             {
                 o.name = BodyName + " (old)"; // Destroy waits for the frame's end; don't let Find pick it up meanwhile
@@ -83,6 +86,14 @@ namespace CarParty.Cars
             body.localPosition = entry.localPosition;
             body.localRotation = entry.localRotation;
             body.localScale = Vector3.one * entry.scale;
+            if (entry.lampRig)
+            {
+                var lampRig = Instantiate(entry.lampRig, transform);
+                lampRig.name = LampRigName;
+                lampRig.transform.localPosition = entry.localPosition;
+                lampRig.transform.localRotation = entry.localRotation;
+                lampRig.transform.localScale = Vector3.one * entry.scale;
+            }
             foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
             foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
             BindWheels();

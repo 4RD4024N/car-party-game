@@ -70,6 +70,7 @@ namespace CarParty.Players
         CarVisuals visuals;
         CarFx fx;
         CarInput localInput;
+        CarLights lights;
         NetworkTransform networkTransform;
         float lastTeleportRequest = float.NegativeInfinity;
 
@@ -123,6 +124,7 @@ namespace CarParty.Players
             visuals = GetComponent<CarVisuals>();
             fx = GetComponent<CarFx>();
             localInput = GetComponent<CarInput>();
+            lights = GetComponent<CarLights>();
             networkTransform = GetComponent<NetworkTransform>();
             if (!GetComponent<PoliceLights>()) gameObject.AddComponent<PoliceLights>();
         }
@@ -214,6 +216,8 @@ namespace CarParty.Players
             // The owner drives its physics with it; proxies use it only to animate the steering wheels.
             var current = input.Value;
             car.SetInput(current.Throttle, current.Steer, current.Handbrake, current.Boost);
+            if (!lights) lights = GetComponent<CarLights>();
+            if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
         }
 
