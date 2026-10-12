@@ -26,6 +26,101 @@ namespace CarParty.EditorTools
             ("race-future", "Fütüristik"), ("suv", "SUV"), ("truck", "Kamyonet"), ("van", "Van"),
         };
 
+        /// <summary>How each model drives and sounds, relative to the base car (CarController's SimCarProfile).</summary>
+        static CarTuning TuningFor(string file) => file switch
+        {
+            "sedan" => new CarTuning
+            {
+                summary = "Dengeli dört çeker; her işi görür.",
+                gearCount = 5, shiftTime = 0.7f,
+                antiRollScale = 1f, bodyRollPerG = 2.5f, bodyPitchPerG = 1.2f,
+                engineSound = EngineSound.Standard,
+            },
+            "sedan-sports" => new CarTuning
+            {
+                summary = "Güçlü, arkadan itişli; gaza basınca kuyruk kayar.",
+                powerScale = 1.2f, launchScale = 1.05f, gripScale = 1.05f, steerScale = 1.05f, suspensionScale = 1.15f,
+                centerOfMassOffset = -0.03f, frontDriveShare = 0.25f, topSpeedScale = 1.08f, handbrakeScale = 1.1f,
+                downforceScale = 1.5f, gearCount = 6, shiftTime = 0.45f,
+                antiRollScale = 1.3f, bodyRollPerG = 1.5f, bodyPitchPerG = 0.8f,
+                engineSound = EngineSound.Sport, idlePitch = 0.85f, maxPitch = 2.6f, engineVolume = 1.05f,
+            },
+            "hatchback-sports" => new CarTuning
+            {
+                summary = "Hafif ve çevik, önden çekişli; keskin döner.",
+                massScale = 0.85f, powerScale = 0.95f, launchScale = 1.05f, steerScale = 1.15f, suspensionScale = 1.1f,
+                frontDriveShare = 0.7f, topSpeedScale = 0.97f, boostScale = 1.1f, handbrakeScale = 1.2f,
+                gearCount = 5, shiftTime = 0.55f,
+                antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1f,
+                engineSound = EngineSound.Buzzy, idlePitch = 0.95f, maxPitch = 2.7f, engineVolume = 0.95f,
+            },
+            "race" => new CarTuning
+            {
+                summary = "Yere yapışık ve en hızlısı; ama hafif, çarpınca uçar.",
+                massScale = 0.75f, powerScale = 1.15f, launchScale = 1.15f, gripScale = 1.15f, steerScale = 1.1f,
+                suspensionScale = 1.4f, centerOfMassOffset = -0.08f, frontDriveShare = 0.3f, topSpeedScale = 1.15f,
+                handbrakeScale = 0.8f, downforceScale = 4f, gearCount = 6, shiftTime = 0.25f,
+                antiRollScale = 2.5f, bodyRollPerG = 0.3f, bodyPitchPerG = 0.2f,
+                engineSound = EngineSound.Screamer, idlePitch = 0.9f, maxPitch = 3f, engineVolume = 1.05f,
+            },
+            "race-future" => new CarTuning
+            {
+                summary = "Elektrikli: anında tork ve en güçlü boost.",
+                massScale = 0.9f, powerScale = 1.1f, launchScale = 1.25f, gripScale = 1.08f, steerScale = 1.05f,
+                suspensionScale = 1.2f, centerOfMassOffset = -0.05f, frontDriveShare = 0.5f, topSpeedScale = 1.1f,
+                boostScale = 1.3f, downforceScale = 2.5f, gearCount = 1, shiftTime = 0f,
+                antiRollScale = 1.5f, bodyRollPerG = 1f, bodyPitchPerG = 0.6f,
+                engineSound = EngineSound.Electric, idlePitch = 0.6f, maxPitch = 2.4f, engineVolume = 0.9f,
+            },
+            "suv" => new CarTuning
+            {
+                summary = "Ağır ve güçlü V8; iter, zor itilir. Yumuşak, yatar.",
+                massScale = 1.35f, powerScale = 1.3f, launchScale = 0.95f, gripScale = 0.95f, steerScale = 0.92f,
+                suspensionScale = 0.8f, centerOfMassOffset = 0.08f, frontDriveShare = 0.45f, topSpeedScale = 0.95f,
+                boostScale = 0.95f, handbrakeScale = 0.9f, downforceScale = 0.5f, gearCount = 5, shiftTime = 0.9f,
+                antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
+                engineSound = EngineSound.V8, idlePitch = 0.65f, maxPitch = 1.9f, engineVolume = 1.15f,
+            },
+            "truck" => new CarTuning
+            {
+                summary = "Arkadan itişli dizel kamyonet; ağır, drift sever.",
+                massScale = 1.5f, powerScale = 1.35f, launchScale = 0.9f, gripScale = 0.92f, steerScale = 0.9f,
+                suspensionScale = 0.75f, centerOfMassOffset = 0.08f, frontDriveShare = 0.15f, topSpeedScale = 0.92f,
+                boostScale = 0.9f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 4, shiftTime = 1.05f,
+                antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.6f, maxPitch = 1.8f, engineVolume = 1.2f,
+            },
+            "van" => new CarTuning
+            {
+                summary = "En ağırı: sumo tankı. Yavaş döner, yerinden oynamaz.",
+                massScale = 1.6f, powerScale = 1.3f, launchScale = 0.85f, gripScale = 0.9f, steerScale = 0.85f,
+                suspensionScale = 0.8f, centerOfMassOffset = 0.1f, frontDriveShare = 0.4f, topSpeedScale = 0.88f,
+                boostScale = 0.9f, handbrakeScale = 0.9f, downforceScale = 0.3f, gearCount = 4, shiftTime = 1.2f,
+                antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.55f, maxPitch = 1.7f, engineVolume = 1.15f,
+            },
+            _ => new CarTuning(),
+        };
+
+        /// <summary>Re-applies <see cref="TuningFor"/> to the existing library without re-fitting the models.</summary>
+        [MenuItem("Car Party/Apply Car Tunings")]
+        public static void ApplyCarTunings()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library)
+            {
+                Debug.LogError($"[CarParty] No car model library at {CarLibraryPath}");
+                return;
+            }
+            for (int i = 0; i < library.Count; i++)
+            {
+                var entry = library[i];
+                entry.tuning = TuningFor(entry.model ? entry.model.name : "");
+            }
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssets();
+        }
+
         static readonly string[] WheelNodes = { "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right" };
 
         [MenuItem("Car Party/Rebuild Car Model Library")]
@@ -131,6 +226,7 @@ namespace CarParty.EditorTools
                     scale = scale,
                     wheelNodes = WheelNodes,
                     bodyStrips = strips,
+                    tuning = TuningFor(asset.name),
                 };
             }
             finally

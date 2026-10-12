@@ -611,8 +611,8 @@ MonoBehaviour:
     antiRollStiffness: 0.65
     pitchTransfer: 0.3
     rollTransfer: 0.9
-    tireFriction: 1.4
-    steeredWheelGrip: 1.15
+    tireFriction: 1.15
+    steeredWheelGrip: 1.05
     peakSlipRatio: 0.1
     peakSlipAngleDeg: 7
     loadSensitivity: 0.13
@@ -620,7 +620,7 @@ MonoBehaviour:
     wheelInertia: 1.2
     drivelineInertia: 4
     power: 170000
-    maxDrivePerKg: 10
+    maxDrivePerKg: 7
     engineBrakePerKg: 2
     throttleRampTime: 0.25
     frontDriveShare: 0.4
@@ -633,13 +633,13 @@ MonoBehaviour:
     holdBrakeShare: 0.35
     antiLock: 1
     tractionControl: 1
-    highSpeedSteerShare: 0.35
-    steerLateralAccel: 16
-    steerInRate: 4.5
-    steerOutRate: 6
-    steerRateRise: 30
-    steerSpeed: 220
-    steerLag: 0.04
+    highSpeedSteerShare: 0.3
+    steerLateralAccel: 13
+    steerInRate: 3
+    steerOutRate: 4
+    steerRateRise: 12
+    steerSpeed: 160
+    steerLag: 0.06
     stabilityControl: 0
     espYawGain: 0.8
     espThrottleShare: 0.5
@@ -756,7 +756,7 @@ MonoBehaviour:
   SynchronizeTransform: 1
   m_InScenePlaced: 0
   ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
+  SceneMigrationSynchronization: 0
   SpawnWithObservers: 1
   DontDestroyWithOwner: 0
   AutoObjectParentSync: 1

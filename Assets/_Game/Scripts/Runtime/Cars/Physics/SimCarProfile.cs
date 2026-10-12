@@ -29,16 +29,16 @@ namespace CarParty.Cars
         public float suspensionFrequency = 2f;
         [Range(0.05f, 1f)] public float suspensionDamping = 0.7f;
         [Tooltip("Anti-roll bar stiffness, as a share of the springs'.")]
-        public float antiRollStiffness = 0.65f;
+        public float antiRollStiffness = 0.4f;
         [Tooltip("1: drive/brake forces act at the ground (full dive and squat); 0: at the centre of mass.")]
         [Range(0f, 1f)] public float pitchTransfer = 0.3f;
         [Tooltip("1: cornering forces act at the ground (full lean); 0: at the centre of mass.")]
-        [Range(0f, 1f)] public float rollTransfer = 0.9f;
+        [Range(0f, 1f)] public float rollTransfer = 1f;
 
         [Header("Tyres")]
-        public float tireFriction = 1.4f;
+        public float tireFriction = 1.15f;
         [Tooltip("Extra grip on the steered wheels (less understeer).")]
-        public float steeredWheelGrip = 1.15f;
+        public float steeredWheelGrip = 1.05f;
         public float peakSlipRatio = 0.1f;
         public float peakSlipAngleDeg = 7f;
         public float loadSensitivity = 0.13f;
@@ -52,7 +52,7 @@ namespace CarParty.Cars
         [Tooltip("Peak power at the wheels (W).")]
         public float power = 170000f;
         [Tooltip("Most pull at the wheels, per kilo of car (N/kg) - the launch.")]
-        public float maxDrivePerKg = 10f;
+        public float maxDrivePerKg = 7f;
         [Tooltip("Pull holding the car back off the throttle, per kilo (N/kg).")]
         public float engineBrakePerKg = 2f;
         [Tooltip("Seconds for the throttle (and engine braking) to come in or out fully. Never 0: the body bobs.")]
@@ -77,17 +77,17 @@ namespace CarParty.Cars
 
         [Header("Steering")]
         [Tooltip("Lock left at the car's top speed, as a share of the full lock.")]
-        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.35f;
+        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.3f;
         [Tooltip("At speed a held key turns the wheels as far as a bend at this lateral acceleration takes (m/s²).")]
-        public float steerLateralAccel = 16f;
+        public float steerLateralAccel = 13f;
         [Tooltip("Turning in / back out, in full locks per second.")]
-        public float steerInRate = 4.5f;
-        public float steerOutRate = 6f;
+        public float steerInRate = 3f;
+        public float steerOutRate = 4f;
         [Tooltip("How quickly the turning rate builds up (per s²).")]
-        public float steerRateRise = 30f;
+        public float steerRateRise = 12f;
         [Tooltip("Road wheels' angular speed limit (°/s) and smoothing time (s).")]
-        public float steerSpeed = 220f;
-        public float steerLag = 0.04f;
+        public float steerSpeed = 160f;
+        public float steerLag = 0.06f;
 
         [Header("Stability control (ESP)")]
         public bool stabilityControl;
@@ -95,5 +95,7 @@ namespace CarParty.Cars
         public float espYawGain = 0.8f;
         [Range(0f, 1f)] public float espThrottleShare = 0.5f;
         [Range(0f, 1f)] public float espBrakeShare = 0.08f;
+
+        public SimCarProfile Clone() => (SimCarProfile)MemberwiseClone();
     }
 }

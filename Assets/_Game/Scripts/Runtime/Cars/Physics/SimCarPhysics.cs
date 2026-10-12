@@ -21,7 +21,7 @@ namespace CarParty.Cars
 
         readonly Transform transform;
         readonly Rigidbody body;
-        readonly SimCarProfile profile;
+        SimCarProfile profile;
         readonly SimWheel[] wheels;
         readonly List<SimWheel[]> drivenAxles = new();
         readonly List<SimWheel[]> allAxles = new();
@@ -35,6 +35,7 @@ namespace CarParty.Cars
         Vector3 stepForce, stepTorque, stepTurn;
 
         public IReadOnlyList<SimWheel> Wheels => wheels;
+        public SimCarProfile Profile => profile;
         public float SteerAngle { get; private set; }
         public int GroundedCount { get; private set; }
         /// <summary>Signed throttle after easing (-1 reverse .. 1).</summary>
@@ -65,22 +66,34 @@ namespace CarParty.Cars
         /// </summary>
         public void Setup()
         {
-            body.mass = profile.mass;
-            body.linearDamping = profile.linearDamping;
-            body.angularDamping = profile.angularDamping;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             // Pitch and roll free: the springs and bars hold the body level. Locking them makes it judder.
             body.constraints = RigidbodyConstraints.None;
-            // A crash that pushes bodies into each other doesn't launch them apart.
-            body.maxDepenetrationVelocity = profile.maxDepenetrationVelocity;
 
             AddBumpStops();
             MakeCollidersFrictionless();
-            PlaceCenterOfMass();
-            SetSolidHullInertia();
             BuildAxles();
             MeasureWheelbase();
+            ApplyProfile();
+        }
+
+        /// <summary>Switches to another profile (a different car model): mass, balance and springs are set up again.</summary>
+        public void Configure(SimCarProfile newProfile)
+        {
+            profile = newProfile;
+            ApplyProfile();
+        }
+
+        void ApplyProfile()
+        {
+            body.mass = profile.mass;
+            body.linearDamping = profile.linearDamping;
+            body.angularDamping = profile.angularDamping;
+            // A crash that pushes bodies into each other doesn't launch them apart.
+            body.maxDepenetrationVelocity = profile.maxDepenetrationVelocity;
+            PlaceCenterOfMass();
+            SetSolidHullInertia();
 
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
             foreach (var wheel in wheels) wheel.ConfigureSuspension(massShare, profile.suspensionFrequency, profile.suspensionDamping);
@@ -98,10 +111,11 @@ namespace CarParty.Cars
 
         /// <summary>
         /// One physics step. throttle: W/S (-1..1; S brakes while rolling forward, then reverses);
-        /// extraAcceleration: pushes on the hull that don't go through the tyres (boost), already eased.
+        /// driveFactor: share of the motor's drive getting through (the gearbox dips it during a shift);
+        /// boostDrive: extra pull at the driven wheels (N), already eased - through the tyres, so grip and ASR limit it.
         /// </summary>
-        public void Step(float throttle, float steerInput, bool handbrake, Vector3 extraAcceleration,
-            float topSpeed, float topReverseSpeed, float dt)
+        public void Step(float throttle, float steerInput, bool handbrake,
+            float topSpeed, float topReverseSpeed, float dt, float driveFactor = 1f, float boostDrive = 0f)
         {
             stepForce = stepTorque = stepTurn = Vector3.zero;
             Vector3 hullUp = body.rotation * Vector3.up;
@@ -126,7 +140,7 @@ namespace CarParty.Cars
                 else accelerator = throttle;
             }
             bool pedal = Mathf.Abs(throttle) > 0.05f;
-            if (pedal) held = false;
+            if (pedal || boostDrive > 0f) held = false; // boosting from a standstill lets the hold go too
             else if (Mathf.Abs(forwardSpeed) < 0.5f) held = true;
             if (held) brake = Mathf.Max(brake, brakeForce * profile.holdBrakeShare);
             // A soft limiter over the last 2 m/s: never cut in one step.
@@ -141,18 +155,12 @@ namespace CarParty.Cars
             easedThrottle = Mathf.MoveTowards(easedThrottle, accelerator, dt / Mathf.Max(0.01f, profile.throttleRampTime));
             float tread = DrivenTreadSpeed(forwardSpeed);
             float maxDrive = profile.maxDrivePerKg * body.mass;
-            float drive = Mathf.Min(maxDrive, profile.power / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle;
+            float drive = Mathf.Min(maxDrive, profile.power / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor + boostDrive;
             // Off the throttle the motor holds it back, coming in as the throttle goes out.
             drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * body.mass
                      * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle));
 
             ApplyDriveResistance(hullUp);
-            if (extraAcceleration != Vector3.zero)
-            {
-                Vector3 extra = extraAcceleration * body.mass;
-                body.AddForce(extra);
-                AddedForce(extra, body.worldCenterOfMass);
-            }
 
             // --- Suspension: every wheel finds the ground and pushes the hull up. ---
             float massShare = body.mass / Mathf.Max(1, wheels.Length);
@@ -450,23 +458,14 @@ namespace CarParty.Cars
         }
 
         // Exactly between the wheels (the springs hold it level), centerOfMassAboveAxles above them. Worked out in
-        // world space and checked: on a scaled transform centerOfMass doesn't land where local space says.
+        // the body's own frame (the car root is unscaled), so it's right even while the car is moving.
         void PlaceCenterOfMass()
         {
             if (wheels.Length == 0) return;
             Vector3 centroid = Vector3.zero;
-            foreach (var wheel in wheels) centroid += wheel.RestCenter;
+            foreach (var wheel in wheels) centroid += wheel.LocalCenter;
             centroid /= wheels.Length;
-            Vector3 target = centroid + transform.up * profile.centerOfMassAboveAxles;
-
-            body.centerOfMass = Quaternion.Inverse(transform.rotation) * (target - transform.position);
-            if ((target - body.worldCenterOfMass).sqrMagnitude > 0.0001f)
-            {
-                body.centerOfMass = transform.InverseTransformPoint(target);
-                Vector3 miss = target - body.worldCenterOfMass;
-                if (miss.sqrMagnitude > 0.0001f)
-                    Debug.LogWarning($"[SimCarPhysics] {transform.name}: centre of mass landed {miss.magnitude:F2} m off; the car may lean.");
-            }
+            body.centerOfMass = centroid + Vector3.up * profile.centerOfMassAboveAxles;
         }
 
         // A solid box of the hull's size: inertia from the collider shapes (hull plus bump stops) turns and rolls wrong.
@@ -537,7 +536,7 @@ namespace CarParty.Cars
             }
         }
 
-        Vector3 Local(SimWheel wheel) => transform.InverseTransformPoint(wheel.RestCenter);
+        static Vector3 Local(SimWheel wheel) => wheel.LocalCenter;
 
         // Steered axle to the other one, along the car (for how far the steering turns at speed).
         void MeasureWheelbase()
@@ -551,7 +550,7 @@ namespace CarParty.Cars
                 else { rear += z; rearCount++; }
             }
             if (frontCount > 0 && rearCount > 0)
-                wheelbase = Mathf.Max(1f, Mathf.Abs(front / frontCount - rear / rearCount) * Mathf.Abs(transform.lossyScale.z));
+                wheelbase = Mathf.Max(1f, Mathf.Abs(front / frontCount - rear / rearCount));
         }
     }
 }

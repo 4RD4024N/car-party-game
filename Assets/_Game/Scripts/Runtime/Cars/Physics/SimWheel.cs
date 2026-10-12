@@ -38,6 +38,8 @@ namespace CarParty.Cars
             this.groundMask = groundMask;
         }
 
+        /// <summary>Wheel centre at rest, in the body's frame.</summary>
+        public Vector3 LocalCenter => localCenter;
         /// <summary>Wheel centre at rest (static compression), in world space.</summary>
         public Vector3 RestCenter => body.position + body.rotation * localCenter;
         public float SuspensionTravel => suspensionTravel;
@@ -312,10 +314,11 @@ namespace CarParty.Cars
                 CombinedSlip = Mathf.Sqrt(slipX * slipX + slipY * slipY);
                 float rub = SurfaceSpeed - stepGround;
                 SlipSpeed = Mathf.Sqrt(rub * rub + stepSide * stepSide);
+                LoadShare = nominalLoad > 1f ? Load / nominalLoad : 1f;
             }
             else
             {
-                CombinedSlip = SlipSpeed = 0f;
+                CombinedSlip = SlipSpeed = LoadShare = 0f;
             }
             return stepCut;
         }
@@ -324,6 +327,8 @@ namespace CarParty.Cars
         public float CombinedSlip { get; private set; }
         /// <summary>How fast the contact patch rubs over the road (m/s).</summary>
         public float SlipSpeed { get; private set; }
+        /// <summary>How hard it's pressed down against its share of the weight (1: its share).</summary>
+        public float LoadShare { get; private set; }
         /// <summary>0 gripping, 1 sliding flat out (skid sound and marks).</summary>
         public float Slide { get; private set; }
 

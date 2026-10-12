@@ -328,8 +328,11 @@ namespace CarParty.UI
 
             garage.Add(Text("ARABA", "section"));
             var modelName = Text("", "picker-name");
+            var modelSummary = Text("", "muted");
+            var modelStats = Text("", "muted");
             garage.Add(Row(Btn("◀", () => ChangeModel(-1), "btn-small"), modelName, Btn("▶", () => ChangeModel(1), "btn-small")));
-            garage.Add(Text("Bütün arabalar aynı sürülür; seçim tamamen görünüş için.", "muted"));
+            garage.Add(modelSummary);
+            garage.Add(modelStats);
 
             garage.Add(Text("RENK", "section"));
             var swatches = With(new VisualElement(), "chips");
@@ -350,6 +353,12 @@ namespace CarParty.UI
             {
                 int model = CurrentModel();
                 modelName.text = library ? library[model].displayName : "—";
+                var tuning = library ? library[model].tuning : null;
+                modelSummary.text = tuning != null ? tuning.summary : "";
+                modelStats.text = tuning != null
+                    ? $"Hız {Dots(tuning.SpeedRating)}   Hızlanma {Dots(tuning.AccelerationRating)}   " +
+                      $"Yol tutuş {Dots(tuning.HandlingRating)}   Ağırlık {Dots(tuning.WeightRating)}"
+                    : "";
                 int color = CurrentColor();
                 auto.EnableInClassList("swatch--active", color == PlayerProfile.AutoColor);
                 for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("swatch--active", i == color);
@@ -374,6 +383,8 @@ namespace CarParty.UI
             Refresh();
             return garage;
         }
+
+        static string Dots(int rating) => new string('●', rating) + new string('○', 5 - rating);
 
         static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
         static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;

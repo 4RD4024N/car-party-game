@@ -58,7 +58,8 @@ namespace CarParty.Tests
             yield return Drive(car, 0f, 0f, 0.5f);
             yield return Drive(car, 1f, 0f, 1.5f);
 
-            Assert.Greater(car.ForwardSpeed, 10f);
+            // About 0.7 g off the line through the tyres, less the first gear change.
+            Assert.Greater(car.ForwardSpeed, 7f);
             Assert.AreEqual(4, car.GroundedWheelCount);
         }
 

@@ -47,7 +47,7 @@ Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üs
 | Kodla katılma | Her odanın 6 haneli kodu var (oda panelinde, **Kopyala** ile). Gizli odalara sadece kodla/davetle girilir. |
 | Steam daveti | Odada **Davet Et** → Steam overlay. |
 | Arkadaş listesinden katılma | Oyun açıkken Steam'de **Spacewar** oynuyor görünürsün. Odadayken arkadaşın Steam arkadaş listesinde sana sağ tıklayıp **Oyuna Katıl** diyebilir (maç sürerken kapalıdır). Arkadaşının da Car Party'yi açmış olması gerekir; kapalıysa Steam gerçek Spacewar'ı başlatır (App 480 kısıtı). |
-| Araba / renk | Menü → **Garaj** veya oda panelinde **Arabanı Seç**: 8 model, 8 renk (+ Otomatik = slot rengi). Seçim kaydedilir. Bütün modeller aynı sürülür. |
+| Araba / renk | Menü → **Garaj** veya oda panelinde **Arabanı Seç**: 8 model, 8 renk (+ Otomatik = slot rengi). Seçim kaydedilir. Her modelin kendi sürüşü ve motor sesi var (aşağıda). |
 | Hazır / Başlat | Herkes **R** (veya gamepad Y) ile hazır olur, host **F1** / **Maçı Başlat** ile açar. |
 | Oyuncu atma | Host oda panelinde **At** butonu. |
 | Ayrılma | Oda panelinde **Odadan Ayrıl** veya maçta **Esc → Odadan Ayrıl**. Host ayrılırsa oda kapanır. |
@@ -56,6 +56,36 @@ Odaya katılma kuralları (host doğrular): oda dolu değil (4), oyun sürümü 
 Maç sırasında oda Steam'de "katılınamaz" olarak işaretlenir ve listeden düşer.
 
 > App 480 tüm Steamworks geliştiricileriyle paylaşılır; bizim odalarımız `cp_game=carparty` ve sürüm etiketiyle filtrelenir.
+
+## Arabalar
+Fizik Muavin Sim'den gelir (`Cars/Physics`: kayma tabanlı lastikler, alt adımlı lastik çözücü, süspansiyon,
+diferansiyel, ABS/ASR). Her model temel arabaya göre farklı sürülür ve farklı ses çıkarır
+(`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Apply Car Tunings** ile yazılır).
+
+| Model | Karakter | Motor sesi |
+|---|---|---|
+| Sedan | Dengeli dört çeker | Dört silindir |
+| Spor Sedan | Güçlü, arkadan itişli, kuyruk kayar | Sıra altı |
+| Hatchback | Hafif, önden çekişli, keskin döner | Tiz, cızırtılı dört |
+| Formula | En hızlı, yere basar; hafif, çarpınca uçar | Yüksek devirli yarış motoru |
+| Fütüristik | Elektrikli, anında tork, en güçlü boost | Elektrik motoru vınlaması |
+| SUV | Ağır, güçlü, yumuşak süspansiyon | Kalın V8 |
+| Kamyonet | Arkadan itişli, ağır, drift sever | Dizel |
+| Van | En ağırı: sumo tankı, yavaş döner | Dizel |
+
+Ağır araba çarptığında daha sert iter, kendisi daha az savrulur.
+
+Lastik sesi Muavin Sim'den (`Audio/TireSoundMixer`, `TireAudioSynth`): üç dikişsiz döngü (scrub → squeal → skid),
+lastiğin tutuş sınırını ne kadar aştığına göre birbirine geçer; perde sürtünme hızıyla, ses yük ve kayan teker
+sayısıyla değişir, tutuş birden kopunca kısa bir "cık" çalar. Arabayı süren makinede gerçek lastik değerleri,
+diğer makinelerde görünen hareketten tahmin kullanılır. Sesler açılışta arka planda üretilir.
+
+Basit otomatik şanzıman (`Cars/Gearbox.cs`): vites ve devir hızdan çıkar, motor sesi her viteste yükselip vites
+atınca düşer. Geçiş süresi modele göre değişir: Formula 0,25 s · Spor Sedan 0,45 · Hatchback 0,55 · Sedan 0,7 ·
+SUV 0,9 · Kamyonet 1,05 · Van 1,2; Fütüristik tek vitesli elektriklidir.
+
+Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yatar, frende burnunu kırar. Yük araçları
+(SUV, Kamyonet, Van) en çok, Formula neredeyse hiç yatmaz (`bodyRollPerG`, `bodyPitchPerG`, `antiRollScale`).
 
 ## Oynanış
 | | Klavye | Gamepad |

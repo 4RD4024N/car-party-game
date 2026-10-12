@@ -26,6 +26,8 @@ namespace CarParty.Cars
             public string[] wheelNodes = Array.Empty<string>();
             [Tooltip("Colormap strips (row * 16 + column) painted in the player's colour.")]
             public int[] bodyStrips = Array.Empty<int>();
+            [Tooltip("How this model drives and sounds, relative to the base car.")]
+            public CarTuning tuning = new();
         }
 
         [SerializeField] Entry[] models = Array.Empty<Entry>();

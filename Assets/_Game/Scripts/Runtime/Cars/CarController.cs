@@ -29,6 +29,9 @@ namespace CarParty.Cars
             [NonSerialized] public float spin;
             [NonSerialized] public float rollingSpeed;            // tread speed (simulation physics)
             [NonSerialized] public float slide;                   // 0 gripping .. 1 sliding (simulation physics)
+            [NonSerialized] public float combinedSlip;            // slip over the tyre's peak, 1 = the peak (simulation physics)
+            [NonSerialized] public float slipSpeed;               // m/s the contact patch rubs the road (simulation physics)
+            [NonSerialized] public float loadShare;               // load over its share of the weight (simulation physics)
             [NonSerialized] public Vector3 visualRestPosition;    // in car space, suspension fully extended
             [NonSerialized] public Quaternion visualRestRotation; // relative to the car
         }
@@ -42,8 +45,14 @@ namespace CarParty.Cars
         [Tooltip("Simulation tyres and suspension (SimCarPhysics). Off: the original arcade forces below.")]
         [SerializeField] bool useSimPhysics = true;
         [SerializeField] SimCarProfile simProfile = new();
+        // Raised whenever SimCarProfile's defaults are retuned: a copy saved in a prefab or scene with an older
+        // version is replaced by the new defaults (in the editor as it loads, and at runtime).
+        const int SimProfileVersion = 3;
+        [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
+        [Tooltip("Levelling torque in the air (simulation physics): a little help landing on the wheels, no more.")]
+        [SerializeField] float simAirUprightStrength = 1.5f;
 
         [Header("Wheels")]
         [SerializeField] Wheel[] wheels = Array.Empty<Wheel>();
@@ -89,9 +98,19 @@ namespace CarParty.Cars
 
         [Header("Visuals")]
         [SerializeField] Renderer[] tintRenderers = Array.Empty<Renderer>();
+        [Tooltip("Body lean per g when no model tuning is set (degrees: roll out of bends, pitch under brakes).")]
+        [SerializeField] float bodyRollPerG = 2.5f;
+        [SerializeField] float bodyPitchPerG = 1.2f;
+        [SerializeField] float maxBodyLean = 7f;
+        [Tooltip("The point (car space) the body leans about: about the axles, so the wheels stay on the ground.")]
+        [SerializeField] Vector3 bodyLeanPivot = new(0f, 0.15f, 0f);
 
         Rigidbody rb;
         SimCarPhysics sim;
+        CarTuning tuning;
+        readonly Gearbox gearbox = new();
+        bool awake;
+        float baseTopSpeed, baseTopReverseSpeed, baseBoostAcceleration;
         float boostShare;
         Collider[] colliders;
         MaterialPropertyBlock propertyBlock;
@@ -109,12 +128,24 @@ namespace CarParty.Cars
         Vector3 lastVisualPosition;
         float visualSpeed;
         Vector3 proxyVelocity;
+        Transform leanBody;
+        Vector3 leanBodyPosition;
+        Quaternion leanBodyRotation;
+        Vector3 smoothedAcceleration;
+        Vector2 lean;           // x pitch, y roll (degrees)
+        Vector2 leanVelocity;
         Vector3 lastProxyPosition;
         bool simulate = true;
 
         public Rigidbody Body => rb;
         /// <summary>The simulation model, or null when the car drives on the arcade forces.</summary>
         public SimCarPhysics Sim => sim;
+        /// <summary>Automatic gearbox: gear and revs for sound (and the drive's dip while shifting).</summary>
+        public Gearbox Gearbox => gearbox;
+        /// <summary>The chosen model's handling and sound (null: the base car).</summary>
+        public CarTuning Tuning => tuning;
+        /// <summary>Raised when <see cref="ApplyTuning"/> changes the car (e.g. its sound follows).</summary>
+        public event Action TuningChanged;
         public IReadOnlyList<Wheel> Wheels => wheels;
         public float WheelRadius => wheelRadius;
         public float TopSpeed => topSpeed;
@@ -164,6 +195,11 @@ namespace CarParty.Cars
         void Awake()
         {
             rb = GetComponent<Rigidbody>();
+            baseTopSpeed = topSpeed;
+            baseTopReverseSpeed = topReverseSpeed;
+            baseBoostAcceleration = boostAcceleration;
+            gearbox.Configure(5, 0.25f, topSpeed);
+            MigrateSimProfile();
             if (useSimPhysics)
             {
                 // Before the colliders are gathered: it adds a bump stop per wheel.
@@ -184,12 +220,53 @@ namespace CarParty.Cars
                 wheel.suspensionLength = restLength;
                 CaptureVisualRest(wheel);
             }
+
+            awake = true;
+            if (tuning != null) ApplyTuning(tuning);
+        }
+
+        void OnValidate() => MigrateSimProfile();
+
+        void MigrateSimProfile()
+        {
+            if (simProfileVersion >= SimProfileVersion) return;
+            simProfile = new SimCarProfile();
+            simProfileVersion = SimProfileVersion;
+        }
+
+        /// <summary>
+        /// Makes the car drive like the chosen model (<see cref="CarModelLibrary.Entry.tuning"/>). Every machine
+        /// applies it; only the one simulating the car feels it, proxies just carry the mass for collisions.
+        /// </summary>
+        public void ApplyTuning(CarTuning value)
+        {
+            tuning = value;
+            if (!awake || value == null) return;
+            topSpeed = baseTopSpeed * value.topSpeedScale;
+            topReverseSpeed = baseTopReverseSpeed * Mathf.Min(1f, value.topSpeedScale);
+            boostAcceleration = baseBoostAcceleration * value.boostScale;
+            gearbox.Configure(value.gearCount, value.shiftTime, topSpeed);
+            sim?.Configure(value.Apply(simProfile));
+            TuningChanged?.Invoke();
         }
 
         /// <summary>
         /// Points the wheels at new visual meshes (e.g. after a body swap). Each visual's current pose is taken as
         /// its pose with the suspension fully extended; suspension, steering and spin are applied on top of it.
         /// </summary>
+        /// <summary>
+        /// The body mesh (from <see cref="CarVisuals"/>) to lean with the car's acceleration; its current local pose is
+        /// taken as upright. Call before <see cref="BindWheelVisuals"/>.
+        /// </summary>
+        public void BindBody(Transform body)
+        {
+            leanBody = body;
+            if (!body) return;
+            leanBodyPosition = body.localPosition;
+            leanBodyRotation = body.localRotation;
+            lean = leanVelocity = Vector2.zero;
+        }
+
         public void BindWheelVisuals(IReadOnlyList<Transform> visuals)
         {
             for (int i = 0; i < wheels.Length && i < visuals.Count; i++)
@@ -245,6 +322,9 @@ namespace CarParty.Cars
             boostAmount = boostCapacity;
             boostShare = 0f;
             sim?.Reset();
+            gearbox.Reset();
+            smoothedAcceleration = Vector3.zero;
+            lean = leanVelocity = Vector2.zero;
             LastHitBy = null;
         }
 
@@ -273,6 +353,9 @@ namespace CarParty.Cars
                 proxyVelocity = Vector3.Lerp(proxyVelocity, (position - lastProxyPosition) / Time.fixedDeltaTime, 0.5f);
                 lastProxyPosition = position;
             }
+            // Smoothed acceleration for the body lean (works on proxies too, from their estimated velocity).
+            Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f); // capped: a crash
+            smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, measured, 1f - Mathf.Exp(-Time.fixedDeltaTime / 0.12f));
             lastVelocity = Velocity;
             if (!simulate || !IsInWorld) return;
 
@@ -280,6 +363,7 @@ namespace CarParty.Cars
             float throttle = InputEnabled ? throttleInput : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             bool handbrake = InputEnabled && handbrakeInput;
+            gearbox.Step(ForwardSpeed, throttle, dt);
 
             if (sim != null)
             {
@@ -374,14 +458,15 @@ namespace CarParty.Cars
 
         void SimulateStep(float throttle, float steer, bool handbrake, float dt)
         {
-            // Boost pushes the hull straight (arcade feel), eased in and out like the throttle.
+            // Boost is extra pull at the driven wheels, eased in and out like the throttle: it goes through the tyres,
+            // so it spins them past their grip (and the traction control holds it back) and does nothing in the air.
             IsBoosting = InputEnabled && boostInput && boostAmount > 0f;
             if (IsBoosting) boostAmount = Mathf.Max(0f, boostAmount - dt);
             else boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
             boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
 
-            sim.Step(throttle, steer, handbrake, rb.rotation * Vector3.forward * (boostAcceleration * boostShare),
-                topSpeed, topReverseSpeed, dt);
+            sim.Step(throttle, steer, handbrake, topSpeed, topReverseSpeed, dt, gearbox.DriveFactor,
+                boostAcceleration * rb.mass * boostShare);
             steerAngle = sim.SteerAngle;
 
             int grounded = 0;
@@ -390,9 +475,12 @@ namespace CarParty.Cars
                 var wheel = simWheel.Source;
                 wheel.grounded = simWheel.IsGrounded;
                 // Distance from the anchor down to the wheel centre, as the visuals and effects read it.
-                wheel.suspensionLength = simProfile.wheelCenterBelowAnchor - simWheel.SuspensionTravel + simWheel.SpringLength;
+                wheel.suspensionLength = sim.Profile.wheelCenterBelowAnchor - simWheel.SuspensionTravel + simWheel.SpringLength;
                 wheel.rollingSpeed = simWheel.SurfaceSpeedOr(ForwardSpeed);
                 wheel.slide = simWheel.Slide;
+                wheel.combinedSlip = simWheel.CombinedSlip;
+                wheel.slipSpeed = simWheel.SlipSpeed;
+                wheel.loadShare = simWheel.LoadShare;
                 if (wheel.grounded) grounded++;
             }
             GroundedWheelCount = grounded;
@@ -400,7 +488,7 @@ namespace CarParty.Cars
             if (grounded == 0)
             {
                 // Gently level out in the air so cars tend to land on their wheels.
-                rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * airUprightStrength, ForceMode.Acceleration);
+                rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * simAirUprightStrength, ForceMode.Acceleration);
             }
 
             UpdateAutoFlip(dt);
@@ -450,6 +538,7 @@ namespace CarParty.Cars
                 visualSpeed = Mathf.Lerp(visualSpeed, rawSpeed, 10f * dt);
                 lastVisualPosition = position;
                 speed = visualSpeed;
+                gearbox.Step(speed, Throttle, dt);
                 steerAngle = Mathf.Lerp(steerAngle, steerInput * maxSteerAngle, 10f * dt);
                 int grounded = 0;
                 foreach (var wheel in wheels)
@@ -462,6 +551,8 @@ namespace CarParty.Cars
                 GroundedWheelCount = grounded;
             }
 
+            UpdateBodyLean(dt);
+
             foreach (var wheel in wheels)
             {
                 if (!wheel.visual) continue;
@@ -472,6 +563,28 @@ namespace CarParty.Cars
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }
+        }
+
+        // The body leans out of bends and dives under braking, by the model's character (CarTuning). Purely visual,
+        // on top of what the springs do; the wheels are placed afterwards in car space, so they stay on the ground.
+        void UpdateBodyLean(float dt)
+        {
+            if (!leanBody) return;
+            float rollPerG = tuning != null ? tuning.bodyRollPerG : bodyRollPerG;
+            float pitchPerG = tuning != null ? tuning.bodyPitchPerG : bodyPitchPerG;
+            Vector3 local = transform.InverseTransformDirection(smoothedAcceleration) / 9.81f;
+            Vector2 target = GroundedWheelCount > 0
+                ? new Vector2(-local.z * pitchPerG, local.x * rollPerG)
+                : Vector2.zero;
+            target = Vector2.ClampMagnitude(target, maxBodyLean);
+            // A lightly under-damped spring: the body settles with a hint of sway.
+            float omega = 2f * Mathf.PI * 1.6f;
+            leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * 0.6f * omega)) * Mathf.Min(dt, 0.05f);
+            lean += leanVelocity * Mathf.Min(dt, 0.05f);
+
+            Quaternion tilt = Quaternion.Euler(lean.x, 0f, lean.y);
+            leanBody.localRotation = tilt * leanBodyRotation;
+            leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);
         }
 
         void OnCollisionEnter(Collision collision)
@@ -490,7 +603,9 @@ namespace CarParty.Cars
             float impact = Vector3.Dot(other.lastVelocity, direction);
             if (impact < minBumpSpeed) return;
 
-            rb.AddForce((direction + Vector3.up * bumpLift) * (impact * bumpMultiplier), ForceMode.VelocityChange);
+            // A heavier rammer shoves harder, a heavier victim budges less.
+            float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
+            rb.AddForce((direction + Vector3.up * bumpLift) * (impact * bumpMultiplier * weight), ForceMode.VelocityChange);
             LastHitBy = other;
             LastHitTime = Time.time;
             LastHitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;

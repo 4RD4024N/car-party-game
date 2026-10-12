@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
 using System.Collections;
+using CarParty.Audio;
 using CarParty.Cars;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -130,7 +132,7 @@ namespace CarParty.Tests
                 // The path the wheels point along (less the tyres' slip angle at their peak), no tighter than
                 // the tyres can hold.
                 float path = Mathf.Max(0f, car.Sim.SteerAngle - 7f) * Mathf.Deg2Rad;
-                float wanted = Mathf.Min(v * Mathf.Tan(path) / 2.45f, 1.4f * 9.81f / Mathf.Max(1f, v));
+                float wanted = Mathf.Min(v * Mathf.Tan(path) / 2.45f, car.Sim.Profile.tireFriction * 9.81f / Mathf.Max(1f, v));
                 float yaw = car.Body.angularVelocity.y;
                 yawError = Mathf.Max(yawError, Mathf.Abs(yaw - wanted) / Mathf.Max(0.1f, Mathf.Abs(wanted)));
                 float sideways = Vector3.Dot(car.Body.linearVelocity, car.transform.right);
@@ -201,6 +203,272 @@ namespace CarParty.Tests
             Debug.Log($"[SimCarPhysicsTests] ramp jump height {highest:F2} m");
             Assert.Greater(highest, 1.5f, "the ramp throws the car into the air");
             Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.5f, "lands on its wheels");
+        }
+
+        // ================= Car models (CarTuning) =================
+
+        static CarController SpawnModel(int model, Vector3 position, float yaw = 0f)
+        {
+            var car = SpawnCar(position, yaw);
+            car.GetComponent<CarVisuals>().SetModel(model);
+            car.Teleport(position, Quaternion.Euler(0f, yaw, 0f));
+            return car;
+        }
+
+        static int ModelIndex(string displayName)
+        {
+            var library = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath).GetComponent<CarVisuals>().Library;
+            for (int i = 0; i < library.Count; i++)
+                if (library[i].displayName == displayName) return i;
+            Assert.Fail($"no car model {displayName}");
+            return -1;
+        }
+
+        [UnityTest]
+        public IEnumerator EveryModel_SettlesAndCornersWithoutRolling()
+        {
+            int count = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath).GetComponent<CarVisuals>().Library.Count;
+            var cars = Enumerable.Range(0, count)
+                .Select(i => SpawnModel(i, Origin + new Vector3(-120f + i * 30f, 0.6f, -120f))).ToArray();
+            for (float t = 0f; t < 2f; t += Time.fixedDeltaTime)
+            {
+                foreach (var car in cars) car.SetInput(0f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+            }
+            foreach (var car in cars)
+            {
+                Assert.AreEqual(4, car.GroundedWheelCount, $"{car.Tuning.summary}: four wheels down");
+                Assert.Less(Vector3.Angle(car.transform.up, Vector3.up), 0.5f, $"{car.Tuning.summary}: level at rest");
+            }
+
+            // Flat out, then full lock with throttle: the tall heavy ones must not tip over.
+            float lowestUp = 1f;
+            for (float t = 0f; t < 5f; t += Time.fixedDeltaTime)
+            {
+                foreach (var car in cars) car.SetInput(1f, t > 2.5f ? 1f : 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                foreach (var car in cars)
+                {
+                    AssertFinite(car);
+                    lowestUp = Mathf.Min(lowestUp, Vector3.Dot(car.transform.up, Vector3.up));
+                }
+            }
+            Debug.Log($"[SimCarPhysicsTests] models cornering: lowest up·up {lowestUp:F2}");
+            Assert.Greater(lowestUp, 0.8f, "no model rolls over in a full-lock turn");
+        }
+
+        [UnityTest]
+        public IEnumerator Formula_OutacceleratesVan()
+        {
+            var formula = SpawnModel(ModelIndex("Formula"), Origin + new Vector3(-20f, 0.6f, -120f));
+            var van = SpawnModel(ModelIndex("Van"), Origin + new Vector3(20f, 0.6f, -120f));
+            Assert.Greater(van.Body.mass, formula.Body.mass * 1.8f, "the van is much heavier");
+            yield return Drive(formula, 0f, 0f, 0.5f);
+            for (float t = 0f; t < 2.5f; t += Time.fixedDeltaTime)
+            {
+                formula.SetInput(1f, 0f, false, false);
+                van.SetInput(1f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+            }
+            Debug.Log($"[SimCarPhysicsTests] after 2.5 s: Formula {formula.ForwardSpeed:F1} m/s, Van {van.ForwardSpeed:F1} m/s");
+            Assert.Greater(formula.ForwardSpeed, van.ForwardSpeed + 1.5f);
+        }
+
+        [UnityTest]
+        public IEnumerator HeavyRammer_ShovesHarder()
+        {
+            // The same ram into a parked Formula, once by a Van and once by another Formula.
+            float Shove(CarController victim, Vector3 start) => victim.Body.position.x - start.x;
+            int formulaIndex = ModelIndex("Formula"), vanIndex = ModelIndex("Van");
+            var lightVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 60f), 0f);
+            var heavyRammer = SpawnModel(vanIndex, Origin + new Vector3(-80f, 0.6f, 60f), 90f);
+            var otherVictim = SpawnModel(formulaIndex, Origin + new Vector3(-60f, 0.6f, 100f), 0f);
+            var lightRammer = SpawnModel(formulaIndex, Origin + new Vector3(-80f, 0.6f, 100f), 90f);
+            yield return Drive(lightVictim, 0f, 0f, 0.5f);
+            Vector3 startA = lightVictim.Body.position, startB = otherVictim.Body.position;
+
+            for (float t = 0f; t < 3f; t += Time.fixedDeltaTime)
+            {
+                // Both rammers capped at the same speed.
+                heavyRammer.SetInput(heavyRammer.ForwardSpeed < 12f && t < 2f ? 1f : 0f, 0f, false, false);
+                lightRammer.SetInput(lightRammer.ForwardSpeed < 12f && t < 2f ? 1f : 0f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+            }
+            float byVan = Shove(lightVictim, startA), byFormula = Shove(otherVictim, startB);
+            Debug.Log($"[SimCarPhysicsTests] shove: by Van {byVan:F2} m, by Formula {byFormula:F2} m");
+            Assert.Greater(byVan, byFormula, "the van shoves the victim further");
+        }
+
+        [UnityTest]
+        public IEnumerator EngineSound_FollowsTheModel()
+        {
+            var car = SpawnModel(ModelIndex("Fütüristik"), Origin + new Vector3(0f, 0.6f, 120f));
+            yield return null;
+            var engine = car.GetComponents<AudioSource>().First(a => a.clip && a.clip.name.StartsWith("Engine"));
+            Assert.AreEqual("Engine_Electric", engine.clip.name);
+
+            car.GetComponent<CarVisuals>().SetModel(ModelIndex("SUV"));
+            yield return null;
+            Assert.AreEqual("Engine_V8", engine.clip.name);
+        }
+
+        // ================= Gearbox =================
+
+        [UnityTest]
+        public IEnumerator Gearbox_ShiftsUpAndDown_FasterInTheFormula()
+        {
+            var formula = SpawnModel(ModelIndex("Formula"), Origin + new Vector3(-20f, 0.6f, -130f));
+            var van = SpawnModel(ModelIndex("Van"), Origin + new Vector3(20f, 0.6f, -130f));
+            yield return Drive(formula, 0f, 0f, 0.5f);
+
+            int formulaTop = 1, vanTop = 1;
+            float formulaShifting = 0f, vanShifting = 0f;
+            int formulaShifts = 0, vanShifts = 0;
+            bool formulaWas = false, vanWas = false;
+            float previousRpm = formula.Gearbox.Rpm;
+            bool rpmDropped = false;
+            for (float t = 0f; t < 6f; t += Time.fixedDeltaTime)
+            {
+                formula.SetInput(1f, 0f, false, false);
+                van.SetInput(1f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                formulaTop = Mathf.Max(formulaTop, formula.Gearbox.Gear);
+                vanTop = Mathf.Max(vanTop, van.Gearbox.Gear);
+                if (formula.Gearbox.Shifting) formulaShifting += Time.fixedDeltaTime;
+                if (van.Gearbox.Shifting) vanShifting += Time.fixedDeltaTime;
+                if (formula.Gearbox.Shifting && !formulaWas) formulaShifts++;
+                if (van.Gearbox.Shifting && !vanWas) vanShifts++;
+                formulaWas = formula.Gearbox.Shifting;
+                vanWas = van.Gearbox.Shifting;
+                if (formula.Gearbox.Rpm < previousRpm - 0.1f) rpmDropped = true;
+                previousRpm = formula.Gearbox.Rpm;
+            }
+            float formulaPerShift = formulaShifting / Mathf.Max(1, formulaShifts);
+            float vanPerShift = vanShifting / Mathf.Max(1, vanShifts);
+            Debug.Log($"[SimCarPhysicsTests] gearbox: Formula top gear {formulaTop} ({formulaShifts} shifts, {formulaPerShift:F2} s each), " +
+                      $"Van top gear {vanTop} ({vanShifts} shifts, {vanPerShift:F2} s each)");
+            Assert.GreaterOrEqual(formulaTop, 4, "the Formula works up through its gears");
+            Assert.GreaterOrEqual(vanTop, 3, "the van works up through its gears");
+            Assert.IsTrue(rpmDropped, "the revs drop at an upshift");
+            Assert.Less(formulaPerShift, vanPerShift, "the Formula shifts quicker than the van");
+
+            // Off the throttle and braking, it comes back down.
+            yield return Drive(formula, -1f, 0f, 3f);
+            Assert.LessOrEqual(formula.Gearbox.Gear, 2, "shifts down as it slows");
+        }
+
+        [UnityTest]
+        public IEnumerator Gearbox_ElectricHasNoShifts()
+        {
+            var car = SpawnModel(ModelIndex("Fütüristik"), Origin + new Vector3(60f, 0.6f, -130f));
+            yield return Drive(car, 0f, 0f, 0.5f);
+            for (float t = 0f; t < 4f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(1f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(car.Gearbox.Shifting, "a single-speed motor never shifts");
+            }
+            Assert.Greater(car.Gearbox.Rpm, 0.5f, "revs rise with speed");
+        }
+
+        [UnityTest]
+        public IEnumerator BodyLean_VanLeansMoreThanFormula()
+        {
+            var formula = SpawnModel(ModelIndex("Formula"), Origin + new Vector3(-30f, 0.6f, 40f));
+            var van = SpawnModel(ModelIndex("Van"), Origin + new Vector3(30f, 0.6f, 40f));
+            yield return Drive(formula, 0f, 0f, 0.5f);
+
+            float formulaLean = 0f, vanLean = 0f;
+            for (float t = 0f; t < 4f; t += Time.fixedDeltaTime)
+            {
+                // Up to ~11 m/s, then full lock.
+                formula.SetInput(formula.ForwardSpeed < 11f ? 0.7f : 0f, t > 2f ? 1f : 0f, false, false);
+                van.SetInput(van.ForwardSpeed < 11f ? 0.7f : 0f, t > 2f ? 1f : 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                if (t < 2.5f) continue;
+                formulaLean = Mathf.Max(formulaLean, Vector3.Angle(formula.transform.Find("Body").up, Vector3.up));
+                vanLean = Mathf.Max(vanLean, Vector3.Angle(van.transform.Find("Body").up, Vector3.up));
+            }
+            Debug.Log($"[SimCarPhysicsTests] body lean in a bend: Formula {formulaLean:F1}°, Van {vanLean:F1}°");
+            Assert.Greater(vanLean, 3f, "the van leans visibly");
+            Assert.Greater(vanLean, formulaLean * 2f, "the van leans much more than the Formula");
+            Assert.Greater(Vector3.Dot(van.transform.up, Vector3.up), 0.8f, "the van stays on its wheels");
+        }
+
+        // ================= Tyre sound (TireSoundMixer) =================
+
+        static IEnumerator WaitForTireClips()
+        {
+            for (float t = 0f; t < 10f && !TireAudioSynth.TryGetClips(out _, out _, out _, out _); t += Time.unscaledDeltaTime)
+                yield return null;
+            Assert.IsTrue(TireAudioSynth.TryGetClips(out _, out _, out _, out _), "tyre loops synthesised");
+        }
+
+        [UnityTest]
+        public IEnumerator TireLoops_AreSeamless()
+        {
+            yield return WaitForTireClips();
+            TireAudioSynth.TryGetClips(out var scrub, out var squeal, out var skid, out _);
+            foreach (var clip in new[] { scrub, squeal, skid })
+            {
+                var data = new float[clip.samples];
+                clip.GetData(data, 0);
+                var steps = new float[data.Length - 1];
+                for (int i = 1; i < data.Length; i++) steps[i - 1] = Mathf.Abs(data[i] - data[i - 1]);
+                System.Array.Sort(steps);
+                float p99 = steps[(int)(steps.Length * 0.99f)];
+                float seam = Mathf.Abs(data[0] - data[data.Length - 1]);
+                Debug.Log($"[SimCarPhysicsTests] {clip.name}: seam {seam:F4}, 99% step {p99:F4}");
+                Assert.LessOrEqual(seam, p99, $"{clip.name} loops without a click");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TireSound_QuietDrivingStraight_LoudDrifting()
+        {
+            yield return WaitForTireClips();
+            var car = SpawnCar(Origin + new Vector3(-80f, 0.6f, -130f));
+            var tires = car.GetComponent<CarAudio>().Tires;
+            yield return Drive(car, 0f, 0f, 0.5f);
+            yield return Drive(car, 0.5f, 0f, 1.5f);
+
+            float straight = 0f;
+            for (float t = 0f; t < 2f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(car.ForwardSpeed < 12f ? 0.4f : 0f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                straight = Mathf.Max(straight, tires.ScrubLevel, tires.SquealLevel, tires.SkidLevel);
+            }
+
+            float drift = 0f;
+            for (float t = 0f; t < 1.5f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(0f, 1f, true, false);
+                yield return new WaitForFixedUpdate();
+                drift = Mathf.Max(drift, tires.SquealLevel, tires.SkidLevel);
+            }
+            Debug.Log($"[SimCarPhysicsTests] tyre sound: straight {straight:F3}, handbrake drift {drift:F2}");
+            Assert.Less(straight, 0.01f, "silent driving straight");
+            Assert.Greater(drift, 0.3f, "squeal or skid in a handbrake drift");
+        }
+
+        [UnityTest]
+        public IEnumerator TireSound_ChirpsOnceOnAHardLaunch()
+        {
+            yield return WaitForTireClips();
+            var car = SpawnCar(Origin + new Vector3(-110f, 0.6f, -130f));
+            var tires = car.GetComponent<CarAudio>().Tires;
+            yield return Drive(car, 0f, 0f, 1f);
+            int before = tires.ChirpCount;
+            // Full throttle and boost from a standstill, traction control off: the wheels let go at once.
+            car.Sim.Profile.tractionControl = false;
+            for (float t = 0f; t < 0.5f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(1f, 0f, false, true);
+                yield return new WaitForFixedUpdate();
+            }
+            Debug.Log($"[SimCarPhysicsTests] chirps on a hard launch: {tires.ChirpCount - before}");
+            Assert.AreEqual(1, tires.ChirpCount - before, "one chirp, not a burst");
         }
     }
 }

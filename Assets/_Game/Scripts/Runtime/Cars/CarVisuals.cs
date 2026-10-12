@@ -6,7 +6,8 @@ namespace CarParty.Cars
     /// <summary>
     /// The car's body: one model from the <see cref="CarModelLibrary"/>, painted in the player's colour.
     /// Only the colormap strips that form the body are recoloured (keeping their shading), so windows, lights
-    /// and tyres stay as designed. Physics never changes with the body, so every model drives the same.
+    /// and tyres stay as designed. Each model also brings its own handling and engine sound
+    /// (<see cref="CarTuning"/>), handed to the CarController when the body is chosen.
     /// Works in edit mode too, which is how the builder bakes the default body into prefabs and scenes.
     /// </summary>
     [RequireComponent(typeof(CarController))]
@@ -86,7 +87,10 @@ namespace CarParty.Cars
             var entry = library[model];
             var visuals = new List<Transform>();
             foreach (string node in entry.wheelNodes) visuals.Add(FindDeep(body, node));
-            if (visuals.TrueForAll(v => v)) GetComponent<CarController>().BindWheelVisuals(visuals);
+            var car = GetComponent<CarController>();
+            if (Application.isPlaying) car.BindBody(body);
+            if (visuals.TrueForAll(v => v)) car.BindWheelVisuals(visuals);
+            if (Application.isPlaying) car.ApplyTuning(entry.tuning);
         }
 
         /// <summary>Runtime only: a per-car material with the painted colormap (edit mode shows the stock colours).</summary>
