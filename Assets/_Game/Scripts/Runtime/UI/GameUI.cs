@@ -131,8 +131,7 @@ namespace CarParty.UI
                 view = current;
                 menuOpen = OpensByDefault(view);
                 roomGarageOpen = roomSettingsOpen = pauseSettingsOpen = false;
-                // Out of the room (left, kicked, or it closed): what was said there goes with it.
-                if (view is View.Main or View.Connecting) RoomChat.Clear();
+                chatDirty = true; // the session clears the chat when leaving a room (SessionManager.Status)
                 if (view == View.Main) ShowPage(Page.Title); // back from a room: the title screen
             }
 
@@ -922,8 +921,16 @@ namespace CarParty.UI
             chatList.Clear();
             foreach (var line in RoomChat.Lines)
             {
+                if (line.IsNotice)
+                {
+                    var notice = Text(line.Text, "chat-text", "chat-notice");
+                    notice.style.color = line.Color;
+                    chatList.Add(With(Row(notice), "chat-line"));
+                    continue;
+                }
                 var name = Text(line.Name + ":", "chat-name");
                 name.style.color = line.Color;
+                name.enableRichText = false; // player names too
                 var said = Text(line.Text, "chat-text");
                 said.enableRichText = false; // what players type is shown as typed
                 chatList.Add(With(Row(name, said), "chat-line"));

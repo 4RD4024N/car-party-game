@@ -629,6 +629,10 @@
     white-space: normal;
 }
 
+.chat-notice {
+    -unity-font-style: italic;
+}
+
 .chat-input {
     font-size: 20px;
     margin: 0;

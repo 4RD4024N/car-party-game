@@ -51,7 +51,17 @@ namespace CarParty.Networking
         int attempt; // bumped on cancel so late Steam callbacks are ignored
         bool leavingVoluntarily;
 
-        public SessionStatus Status { get; private set; } = SessionStatus.Offline;
+        public SessionStatus Status
+        {
+            get => status;
+            private set
+            {
+                // Out of a room (left, kicked, closed) or off to another: what was said in the last one goes with it.
+                if (value != status && value is SessionStatus.Offline or SessionStatus.Connecting) RoomChat.Clear();
+                status = value;
+            }
+        }
+        SessionStatus status = SessionStatus.Offline;
         public SessionMode Mode { get; private set; }
         public string StatusMessage { get; private set; }
         public int MaxPlayers => maxPlayers;

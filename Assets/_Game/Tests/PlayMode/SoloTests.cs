@@ -147,12 +147,14 @@ namespace CarParty.Tests
         {
             yield return StartSolo(1);
             var me = NetworkPlayer.Local;
-            me.SendChat("  merhaba   ");
-            me.SendChat(new string('x', 300));
-            yield return WaitUntil(() => RoomChat.Lines.Count == 2, 3f, "the lines arrive");
-            Assert.AreEqual("merhaba", RoomChat.Lines[0].Text, "trimmed");
+            me.SendChat("  merhaba ​  dünya ");
+            yield return WaitUntil(() => RoomChat.Lines.Count == 1, 3f, "the line arrives");
+            Assert.AreEqual("merhaba dünya", RoomChat.Lines[0].Text, "trimmed, spaces squeezed, invisible characters gone");
             Assert.AreEqual(me.DisplayName, RoomChat.Lines[0].Name);
-            Assert.AreEqual(RoomChat.MaxLength, RoomChat.Lines[1].Text.Length, "cut to the limit");
+            me.SendChat(new string('x', 300));
+            yield return null;
+            Assert.AreEqual(2, RoomChat.Lines.Count);
+            Assert.IsTrue(RoomChat.Lines[1].IsNotice, "too long: not sent, the player is told");
 
             // Not during a match: the chat is the lobby's.
             yield return Play<RaceMode>();
@@ -165,6 +167,26 @@ namespace CarParty.Tests
             yield return null;
             yield return null;
             Assert.AreEqual(0, RoomChat.Lines.Count, "what was said in the room is gone with it");
+        }
+
+        [Test]
+        public void RoomChat_Guard_StopsFloods()
+        {
+            var guard = new RoomChat.Guard();
+            float t = 0f;
+            Assert.AreEqual(RoomChat.Refusal.None, guard.Check("selam", t));
+            Assert.AreEqual(RoomChat.Refusal.TooFast, guard.Check("hemen", t + 0.2f), "a short gap between lines");
+            Assert.AreEqual(RoomChat.Refusal.TooLong, guard.Check(new string('x', RoomChat.MaxLength + 1), t + 1f));
+            // The same line: twice is fine, a third time in a row is not.
+            Assert.AreEqual(RoomChat.Refusal.None, guard.Check("gg", t += 1f));
+            Assert.AreEqual(RoomChat.Refusal.None, guard.Check("GG", t += 1f));
+            Assert.AreEqual(RoomChat.Refusal.Repeated, guard.Check("gg", t += 1f));
+            // Five lines in ten seconds; the sixth mutes for a while.
+            for (int i = 0; i < 2; i++) Assert.AreEqual(RoomChat.Refusal.None, guard.Check($"satır {i}", t += 1f));
+            Assert.AreEqual(RoomChat.Refusal.Muted, guard.Check("bir tane daha", t += 1f));
+            Assert.Greater(guard.MutedFor(t), 10f);
+            Assert.AreEqual(RoomChat.Refusal.Muted, guard.Check("hâlâ", t + 5f), "still muted");
+            Assert.AreEqual(RoomChat.Refusal.None, guard.Check("tamam", t + RoomChat.Guard.MuteTime + 0.1f), "free again");
         }
 
         [UnityTest]

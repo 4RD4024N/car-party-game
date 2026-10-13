@@ -379,23 +379,43 @@ namespace CarParty.Players
             colorIndex.Value = (sbyte)(color >= 0 && color < SlotColors.Length ? color : PlayerProfile.AutoColor);
         }
 
+        /// <summary>Host: this player's chat limits (see <see cref="RoomChat.Guard"/>).</summary>
+        readonly RoomChat.Guard chatGuard = new();
+
         /// <summary>Owner, in the room: say <paramref name="text"/> to everyone in it (see <see cref="RoomChat"/>).</summary>
         public void SendChat(string text)
         {
             if (!IsOwner || IsBot) return;
             text = RoomChat.Clean(text);
-            if (text.Length > 0) ChatToServerRpc(new FixedString512Bytes(text));
+            if (text.Length == 0) return;
+            if (text.Length > RoomChat.MaxLength)
+            {
+                RoomChat.AddNotice(RoomChat.Explain(RoomChat.Refusal.TooLong, 0f));
+                return;
+            }
+            ChatToServerRpc(new FixedString512Bytes(text));
         }
 
         [Rpc(SendTo.Server)]
         void ChatToServerRpc(FixedString512Bytes text, RpcParams rpcParams = default)
         {
             // Only from this player's own machine, and only while the room is the lobby.
-            if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
+            if (rpcParams.Receive.SenderClientId != OwnerClientId || IsBot) return;
             if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
             string clean = RoomChat.Clean(text.ToString());
-            if (clean.Length > 0) ChatRpc(new FixedString512Bytes(clean));
+            if (clean.Length == 0) return;
+            var refusal = chatGuard.Check(clean, Time.unscaledTime);
+            if (refusal != RoomChat.Refusal.None)
+            {
+                ChatRefusedRpc((byte)refusal, chatGuard.MutedFor(Time.unscaledTime));
+                return;
+            }
+            ChatRpc(new FixedString512Bytes(clean));
         }
+
+        /// <summary>The host turned this player's line down: tell them why (only them).</summary>
+        [Rpc(SendTo.Owner)]
+        void ChatRefusedRpc(byte refusal, float seconds) => RoomChat.AddNotice(RoomChat.Explain((RoomChat.Refusal)refusal, seconds));
 
         [Rpc(SendTo.Everyone)]
         void ChatRpc(FixedString512Bytes text) => RoomChat.Add(DisplayName, TextColor, text.ToString());
