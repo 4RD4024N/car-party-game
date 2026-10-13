@@ -89,7 +89,10 @@ namespace CarParty.Cars
         [Header("Stability")]
         [SerializeField] Vector3 centerOfMass = new(0f, 0.25f, 0f);
         [SerializeField] float airUprightStrength = 6f;
-        [SerializeField] float autoFlipDelay = 1.5f;
+        [Tooltip("Seconds a car must lie on its roof or side before it is set back on its wheels (every mode).")]
+        [SerializeField] float autoFlipDelay = 3f;
+        [Tooltip("Friction of the roof and upper body against the ground once the car is over: it tumbles on, not slides.")]
+        [SerializeField] float roofFriction = 0.7f;
 
         [Header("Bumping")]
         [SerializeField] float bumpMultiplier = 0.6f;
@@ -574,16 +577,60 @@ namespace CarParty.Cars
             }
         }
 
+        // On its roof or side for autoFlipDelay seconds in a row: set it back on its wheels where it lies. A car still
+        // tumbling comes upright now and then (restarting the count); one falling or flying fast is left alone.
         void UpdateAutoFlip(float dt)
         {
-            bool stuck = Vector3.Dot(transform.up, Vector3.up) < 0.3f && rb.linearVelocity.sqrMagnitude < 4f;
-            flipTimer = stuck ? flipTimer + dt : 0f;
+            bool over = Vector3.Dot(transform.up, Vector3.up) < 0.3f && rb.linearVelocity.sqrMagnitude < 36f;
+            flipTimer = over ? flipTimer + dt : 0f;
             if (flipTimer < autoFlipDelay) return;
 
             Vector3 forward = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
             if (forward.sqrMagnitude < 0.01f) forward = Vector3.ProjectOnPlane(transform.up, Vector3.up);
             if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+            // Righting is not a respawn: the boost and who hit it last (sumo credit) stay as they were.
+            float boost = boostAmount;
+            var hitBy = LastHitBy;
             Teleport(rb.position + Vector3.up * 1.5f, Quaternion.LookRotation(forward.normalized, Vector3.up));
+            boostAmount = boost;
+            LastHitBy = hitBy;
+        }
+
+        // The body colliders are frictionless (all grip comes from the tyres, and a hull brushing a kerb or a wall must
+        // not drag). Once the car is on its side or roof that would leave it skating along on its roof, so contacts
+        // above the centre of mass get friction here: the roof grips, the car keeps rolling over instead of sliding.
+        void OnCollisionStay(Collision collision)
+        {
+            if (!simulate || roofFriction <= 0f) return;
+            if (Vector3.Dot(transform.up, Vector3.up) > 0.2f) return; // upright (or nearly): wheels only
+            if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
+
+            Vector3 com = rb.worldCenterOfMass;
+            Vector3 up = transform.up;
+            Vector3 point = Vector3.zero, normal = Vector3.zero;
+            int roof = 0;
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                var contact = collision.GetContact(i);
+                if (Vector3.Dot(contact.point - com, up) < 0.15f) continue; // not the upper body
+                point += contact.point;
+                normal += contact.normal;
+                roof++;
+            }
+            if (roof == 0 || normal.sqrMagnitude < 0.0001f) return;
+            point /= roof;
+            normal.Normalize();
+
+            // Contacts are frictionless, so the collision's impulse is the push of the ground: Coulomb friction from it,
+            // against the sliding at the contact, never more than it takes to stop that sliding.
+            Vector3 slip = rb.GetPointVelocity(point);
+            if (collision.rigidbody) slip -= collision.rigidbody.GetPointVelocity(point);
+            slip -= normal * Vector3.Dot(slip, normal);
+            float speed = slip.magnitude;
+            if (speed < 0.05f) return;
+            float push = Mathf.Abs(Vector3.Dot(collision.impulse, normal)) * roof / Mathf.Max(1, collision.contactCount);
+            float impulse = Mathf.Min(roofFriction * push, rb.mass * speed * 0.5f);
+            rb.AddForceAtPosition(-slip / speed * impulse, point, ForceMode.Impulse);
         }
 
         void Update()

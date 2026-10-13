@@ -21,7 +21,6 @@ namespace CarParty.EditorTools
         /// Puts the lobby into the existing Playground scene (keeping everything else): replaces a previous lobby and the
         /// old spawn line, and sends players there when they create or join a room.
         /// </summary>
-        [MenuItem("Car Party/Add Lobby To Playground")]
         public static void AddLobbyToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);

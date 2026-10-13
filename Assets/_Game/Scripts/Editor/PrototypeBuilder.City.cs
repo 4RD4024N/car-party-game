@@ -39,7 +39,6 @@ namespace CarParty.EditorTools
         /// Puts the city and the cops-and-robbers mode into the existing Playground scene (keeping everything else in
         /// it): replaces a previous city, and adds the mode to the GameManager's list.
         /// </summary>
-        [MenuItem("Car Party/Add City To Playground")]
         public static void AddCityToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
@@ -94,10 +93,7 @@ namespace CarParty.EditorTools
                 var bag = new GameObject($"Loot_{i + 1:00}");
                 bag.transform.SetParent(modeObjects, false);
                 bag.transform.position = markers.loot[i].position;
-                var sack = CreateVisual(PrimitiveType.Sphere, "Sack", bag.transform, new Vector3(0f, 1.2f, 0f), Quaternion.identity,
-                    new Vector3(1.1f, 1.2f, 1.1f), gold);
-                CreateVisual(PrimitiveType.Cylinder, "Knot", sack.transform, new Vector3(0f, 0.55f, 0f), Quaternion.identity,
-                    new Vector3(0.35f, 0.15f, 0.35f), gold);
+                DressLootBag(bag);
                 CreateVisual(PrimitiveType.Cylinder, "Beam", bag.transform, new Vector3(0f, 14f, 0f), Quaternion.identity,
                     new Vector3(0.8f, 14f, 0.8f), lootBeam);
                 bag.SetActive(false);
@@ -280,11 +276,9 @@ namespace CarParty.EditorTools
 
 
         /// <summary>Logs what the city FBX holds: objects per name prefix, markers, breakable types, bounds.</summary>
-        [MenuItem("Car Party/Report City")]
         public static void ReportCity() => ReportPrefixedModel(CityModelPath);
 
         /// <summary>Batch mode: -executeMethod ...ReportArenas logs the football field and the sumo arena set.</summary>
-        [MenuItem("Car Party/Report Arenas")]
         public static void ReportArenas()
         {
             ReportPrefixedModel(FootballModelPath);

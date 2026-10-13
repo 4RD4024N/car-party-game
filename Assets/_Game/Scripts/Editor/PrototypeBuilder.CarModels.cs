@@ -107,7 +107,6 @@ namespace CarParty.EditorTools
         };
 
         /// <summary>Re-applies <see cref="TuningFor"/> to the existing library without re-fitting the models.</summary>
-        [MenuItem("Car Party/Apply Car Tunings")]
         public static void ApplyCarTunings()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -127,7 +126,6 @@ namespace CarParty.EditorTools
 
         static readonly string[] WheelNodes = { "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right" };
 
-        [MenuItem("Car Party/Rebuild Car Model Library")]
         public static CarModelLibrary BuildCarModelLibrary()
         {
             var colormap = ImportColormap();
@@ -170,7 +168,6 @@ namespace CarParty.EditorTools
         /// Re-bakes the car bodies saved in the car prefab and the scenes from the current library (after the models or
         /// their fit changed), so the editor shows them right. At runtime CarVisuals builds them fresh anyway.
         /// </summary>
-        [MenuItem("Car Party/Rebake Car Bodies")]
         public static void RebakeCarBodies()
         {
             var prefab = PrefabUtility.LoadPrefabContents(CarPrefabPath);
@@ -205,7 +202,6 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>Logs each car model's hierarchy, pivots and bounds (in the model's own space, unscaled).</summary>
-        [MenuItem("Car Party/Report Car Models")]
         public static void ReportCarModels()
         {
             foreach (var (file, _) in CarModels)
@@ -235,7 +231,6 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>Renders each car model (side, front three-quarter, front) to PNGs in Library/CarPreviews.</summary>
-        [MenuItem("Car Party/Render Car Model Previews")]
         public static void RenderCarModelPreviews()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -367,7 +362,6 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Apply Car Lamp Rigs")]
         public static void ApplyCarLampRigs()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -391,7 +385,6 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Assigned model-specific lamp rigs");
         }
 
-        [MenuItem("Car Party/Validate Car Lamp Rigs")]
         public static void ValidateCarLampRigs()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);

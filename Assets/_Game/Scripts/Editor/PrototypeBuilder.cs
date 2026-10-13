@@ -43,7 +43,6 @@ namespace CarParty.EditorTools
             public Material fxGlow, fxSmoke, fxSkid;
         }
 
-        [MenuItem("Car Party/Build Prototype (Car + Network + Sumo Arena)")]
         public static void BuildAll()
         {
             EnsureFolder(Root + "/Prefabs/Network");

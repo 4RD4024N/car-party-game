@@ -123,8 +123,8 @@ namespace CarParty.EditorTools
                 gates[i] = gate;
 
                 for (int side = -1; side <= 1; side += 2)
-                    Solid(PrimitiveType.Cylinder, "Pillar", gate, new Vector3(side * halfWidth, height * 0.5f, 0f), Vector3.zero,
-                        new Vector3(0.6f, height * 0.5f, 0.6f), pillar);
+                    DressGatePillar(Solid(PrimitiveType.Cylinder, "Pillar", gate, new Vector3(side * halfWidth, height * 0.5f, 0f), Vector3.zero,
+                        new Vector3(0.6f, height * 0.5f, 0.6f), pillar));
                 var bannerObject = CreateVisual(PrimitiveType.Cube, "Banner", gate, new Vector3(0f, height, 0f), Quaternion.identity,
                     new Vector3(halfWidth * 2f + 0.6f, 1.2f, 0.4f), banner);
                 banners[i] = bannerObject.GetComponent<Renderer>();

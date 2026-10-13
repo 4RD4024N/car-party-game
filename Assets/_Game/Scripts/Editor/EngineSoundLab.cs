@@ -26,7 +26,7 @@ namespace CarParty.EditorTools
         double lastTime;
         readonly (AudioClip, float)[] layers = new (AudioClip, float)[5];
 
-        [MenuItem("Car Party/Engine Sound Lab")]
+        [MenuItem("Car Party/Engine Sound Lab", priority = 21)]
         static void Open() => GetWindow<EngineSoundLab>("Engine Sound Lab");
 
         void OnEnable()

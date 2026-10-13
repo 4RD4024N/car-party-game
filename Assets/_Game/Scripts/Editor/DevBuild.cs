@@ -11,7 +11,7 @@ namespace CarParty.EditorTools
     {
         const string DefaultFolder = "Builds/Windows";
 
-        [MenuItem("Car Party/Build Windows")]
+        [MenuItem("Car Party/Build Windows", priority = 60)]
         public static void BuildWindows()
         {
             var args = System.Environment.GetCommandLineArgs();

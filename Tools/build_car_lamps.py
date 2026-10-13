@@ -1,8 +1,14 @@
 """Bake model-specific lamp surfaces from Kenney Car Kit FBX meshes in Blender.
 
-Run in Blender's Python console with:
-    exec(compile(open('/Users/barankoca/car-party-game/Tools/build_car_lamps.py').read(),
-                 'build_car_lamps.py', 'exec'))
+Run from a shell (any machine, the repo root is found from this file's location):
+    blender --background --python Tools/build_car_lamps.py
+or inside Blender's Python console (set CAR_PARTY_ROOT first, or the default below is used):
+    exec(compile(open(r'<repo>/Tools/build_car_lamps.py').read(), 'build_car_lamps.py', 'exec'))
+
+Lamp layers sit LAMP_OFFSET (1.5 cm) above the lens faces they copy, and the rear indicator layer a further
+1.5 cm above the brake layer, so no two surfaces closer than 1 cm are coplanar (z-fighting).
+The lens face indices below refer to the ORIGINAL body meshes (ArtSource/CarKit_backup/Models): the shipped
+Models/*.fbx have had their hidden/overlapping faces cut out, which renumbers polygons.
 
 The original FBXs stay untouched. Each lamp rig uses the original lens face vertices,
 so the lit mesh sits directly over its painted lens instead of guessing from bounds.
@@ -11,8 +17,25 @@ so the lit mesh sits directly over its painted lens instead of guessing from bou
 import os
 import bpy
 
-ROOT = "/Users/barankoca/car-party-game/Assets/_Game/Art/CarKit"
+LAMP_OFFSET = 0.015     # was 0.008
+REAR_INDICATOR_OFFSET = 0.030   # layer above the brake lamp (brake = LAMP_OFFSET)
+
+
+def _repo_root():
+    env = os.environ.get("CAR_PARTY_ROOT")
+    if env:
+        return env
+    try:
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    except NameError:
+        return r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
+
+
+REPO = _repo_root()
+ROOT = os.path.join(REPO, "Assets", "_Game", "Art", "CarKit")
 OUT = os.path.join(ROOT, "Lamps")
+_BACKUP = os.path.join(REPO, "ArtSource", "CarKit_backup", "Models")
+SRC_MODELS = _BACKUP if os.path.isdir(_BACKUP) else os.path.join(ROOT, "Models")
 os.makedirs(OUT, exist_ok=True)
 
 # Front white, front amber, rear red: left/right face indices on the source body mesh.
@@ -30,7 +53,7 @@ FACES = {
 
 def face_mesh(source, index, name, parent):
     poly = source.data.polygons[index]
-    points = [source.data.vertices[i].co + poly.normal * 0.008 for i in poly.vertices]
+    points = [source.data.vertices[i].co + poly.normal * LAMP_OFFSET for i in poly.vertices]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(points, [], [tuple(range(len(points)))])
     mesh.update()
@@ -59,14 +82,14 @@ def rear_indicator(source, face_index, name, parent, left):
     width = (xmax - xmin) * 0.27
     if left:
         return rectangle(name, parent, xmin, xmin + width, ymin, ymax,
-                         min(p.z for p in points) - 0.014, False)
+                         min(p.z for p in points) - REAR_INDICATOR_OFFSET, False)
     return rectangle(name, parent, xmax - width, xmax, ymin, ymax,
-                     min(p.z for p in points) - 0.014, False)
+                     min(p.z for p in points) - REAR_INDICATOR_OFFSET, False)
 
 
 for car, (white, amber, red) in FACES.items():
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.fbx(filepath=os.path.join(ROOT, "Models", car + ".fbx"))
+    bpy.ops.import_scene.fbx(filepath=os.path.join(SRC_MODELS, car + ".fbx"))
     imported = [obj for obj in bpy.data.objects if obj not in before]
     source_root = next(obj for obj in imported if obj.parent is None and obj.type == "EMPTY")
     body = next(obj for obj in imported if obj.type == "MESH" and obj.name.startswith("body"))
@@ -79,7 +102,7 @@ for car, (white, amber, red) in FACES.items():
     for side, face in zip(("L", "R"), white or (None, None)):
         lamps.append(face_mesh(body, face, "Headlight_" + side, rig) if face is not None else
                      rectangle("Headlight_" + side, rig, -0.75 if side == "L" else 0.55,
-                               -0.55 if side == "L" else 0.75, 0.12, 0.22, 1.91, True))
+                               -0.55 if side == "L" else 0.75, 0.12, 0.22, 1.915, True))
     for side, face in zip(("L", "R"), amber or (None, None)):
         if face is not None:
             lamps.append(face_mesh(body, face, "TurnFront_" + side, rig))
@@ -87,7 +110,7 @@ for car, (white, amber, red) in FACES.items():
             lamps.append(rectangle("TurnFront_" + side, rig,
                                    -0.75 if side == "L" else 0.68,
                                    -0.68 if side == "L" else 0.75,
-                                   0.32, 0.40, 1.91, True))
+                                   0.32, 0.40, 1.915, True))
         else:
             lamps.append(rectangle("TurnFront_" + side, rig,
                                    -0.91 if side == "L" else 0.84,
@@ -105,7 +128,7 @@ for car, (white, amber, red) in FACES.items():
                 x1 = x0 + (x1 - x0) * 0.27
             else:
                 x0 = x1 - (x1 - x0) * 0.27
-            lamps.append(rectangle("TurnRear_" + side, rig, x0, x1, y0, y1, -1.925, False))
+            lamps.append(rectangle("TurnRear_" + side, rig, x0, x1, y0, y1, -1.930, False))
 
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [rig] + lamps:

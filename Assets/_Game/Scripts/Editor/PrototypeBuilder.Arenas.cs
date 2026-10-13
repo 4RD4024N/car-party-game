@@ -18,7 +18,6 @@ namespace CarParty.EditorTools
         /// Puts the football stadium and the sumo arenas into the existing Playground scene (keeping everything else):
         /// replaces the old pitch and platform, keeps the networked ball, and points the modes at the new arenas.
         /// </summary>
-        [MenuItem("Car Party/Add Arenas To Playground")]
         public static void AddArenasToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
@@ -30,6 +29,7 @@ namespace CarParty.EditorTools
                          or "FootballSpawnPoints" or "SumoArena" or "SumoArenas" or "ArenaSpawnPoints").ToList())
                 Object.DestroyImmediate(root);
             var ball = ballObject ? ballObject.GetComponent<Rigidbody>() : CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
+            DressBall(ball.gameObject);
 
             var football = BuildFootballStadium(FootballFieldCenter, ball);
             var arenas = BuildSumoArenas(PlaygroundArenaTop);
@@ -151,6 +151,7 @@ namespace CarParty.EditorTools
             ball.angularDamping = 0.3f;
             ball.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             MakeNetworked(ballObject);
+            DressBall(ballObject);
             return ball;
         }
 

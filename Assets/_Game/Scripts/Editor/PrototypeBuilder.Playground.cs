@@ -31,13 +31,12 @@ namespace CarParty.EditorTools
             new(22f, 0f, -55f), new(-20f, 0f, -52f), new(-20f, 0f, 2f),
         };
 
-        [MenuItem("Car Party/Build Playground Scene")]
         public static void BuildPlaygroundOnly()
         {
             var networkRoot = AssetDatabase.LoadAssetAtPath<GameObject>(NetworkRootPath);
             if (!networkRoot)
             {
-                Debug.LogError("[CarParty] NetworkRoot prefab is missing; run Car Party > Build Prototype first.");
+                Debug.LogError("[CarParty] NetworkRoot prefab is missing; run Car Party > Rebuild Everything From Scratch first.");
                 return;
             }
             BuildPlaygroundScene(CreateMaterials(), networkRoot);
@@ -112,6 +111,7 @@ namespace CarParty.EditorTools
                         new Vector3(x, crateSize * 0.5f + row * crateSize, 18f), Vector3.zero, Vector3.one * crateSize, crate);
                     AddBody(box, 25f);
                     MakeNetworked(box);
+                    DressCrate(box);
                 }
             }
 
@@ -124,6 +124,7 @@ namespace CarParty.EditorTools
                     new Vector3(0.5f, 0.4f, 0.5f), cone);
                 AddBody(c, 3f);
                 MakeNetworked(c);
+                DressCone(c);
             }
 
             // ---------- Trees ----------
@@ -145,6 +146,7 @@ namespace CarParty.EditorTools
                     new Vector3(0.6f, 1.5f, 0.6f) * scale, trunk);
                 CreateVisual(PrimitiveType.Sphere, "Leaves", tree, new Vector3(0f, 4.2f * scale, 0f), Quaternion.identity,
                     Vector3.one * 4f * scale, leaves);
+                DressTree(tree.gameObject, i);
             }
 
             // ---------- Cars ----------

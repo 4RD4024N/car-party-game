@@ -34,7 +34,6 @@ namespace CarParty.EditorTools
         /// Puts the race tracks into the existing Playground scene (keeping everything else): replaces the playground's
         /// gates and any previous tracks, and points the race at the new ones.
         /// </summary>
-        [MenuItem("Car Party/Add Race Tracks To Playground")]
         public static void AddRaceTracksToPlayground()
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);

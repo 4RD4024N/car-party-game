@@ -75,3 +75,29 @@ desktop.ini
 
 # graphify
 graphify-out/
+
+# Python bytecode (the Blender build scripts)
+__pycache__/
+*.py[cod]
+
+# ArtSource: backups, generated reports and previews, scratch files (the build scripts and .blend sources stay)
+/ArtSource/**/backup/
+/ArtSource/**/reports/
+/ArtSource/**/_prev_*/
+/ArtSource/CarKit_backup/
+/ArtSource/CarFix/out/
+/ArtSource/**/_rt_*
+/ArtSource/**/_tmp*
+/ArtSource/City/carrenders/
+/ArtSource/City/City_v1.blend
+/ArtSource/City/gen/test.npz
+# One-off probes next to the build scripts (t1.py, t_a.py ...)
+/ArtSource/**/_build/t[0-9].py
+/ArtSource/**/_build/t_*.py
+# Superseded z-fight iterations: the pipeline runs zfix_v22.py and zscan_v5.py
+/ArtSource/ZFix/_build/zfix.py
+/ArtSource/ZFix/_build/zfix_v[2-9].py
+/ArtSource/ZFix/_build/zfix_v1[0-9].py
+/ArtSource/ZFix/_build/zfix_v2[01].py
+/ArtSource/ZFix/_build/zscan.py
+/ArtSource/ZFix/_build/zscan_v4.py

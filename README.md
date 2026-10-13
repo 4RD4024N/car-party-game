@@ -83,7 +83,7 @@ Gaz tepkisi yaklaşık 0,12 saniyede tam güce ulaşır; direksiyon ve tekerlek 
 
 Fizik Muavin Sim'den gelir (`Cars/Physics`: kayma tabanlı lastikler, alt adımlı lastik çözücü, süspansiyon,
 diferansiyel, ABS/ASR). Her model temel arabaya göre farklı sürülür ve farklı ses çıkarır
-(`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Apply Car Tunings** ile yazılır).
+(`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Rebuild Cars** ile yazılır).
 
 | Model | Karakter | Motor sesi |
 |---|---|---|
@@ -156,9 +156,9 @@ Assets/_Game/
     UI/GameUI                   UI Toolkit: menü, garaj, oda paneli, duraklatma, HUD, skor tablosu
     Dev/SmokeTest               İki süreçli çok oyunculu duman testi
   Prefabs/Network/NetworkRoot   NetworkManager + transport'lar + Steam + SessionManager
-  Scripts/Editor/PrototypeBuilder   Prefab'ları, arabaları ve sahneleri üretir (Car Party → Build Prototype)
-  Art/Lobby/                        Oda lobisi (Blender'da, ArtSource/Lobby); Car Party → Add Lobby To Playground
-  Art/Tracks/                       Yarış pistleri (Blender'da, ArtSource/Tracks); Car Party → Add Race Tracks To Playground
+  Scripts/Editor/PrototypeBuilder   Prefab'ları, arabaları ve sahneleri üretir (Car Party → Rebuild Everything From Scratch)
+  Art/Lobby/                        Oda lobisi (Blender'da, ArtSource/Lobby); Car Party → Update Playground From Models
+  Art/Tracks/                       Yarış pistleri (Blender'da, ArtSource/Tracks); Car Party → Update Playground From Models
                                     ile sahneye kurulur. Pist değişince ArtSource/Tracks/_build/export_path.py ile
                                     <Pist>.path.json (botların orta çizgisi) yeniden üretilmeli.
   Tests/PlayMode/                   Fizik, oda akışı, Playground ve mod testleri
@@ -175,4 +175,4 @@ obje itilir.
 1. `GameMode`'dan türeyen bir sınıf yaz (`DisplayName`, `IsRoundOver`, `EndRound` zorunlu; `Status`,
    `DescribeForPlayer`, `OnRespawnRequested` isteğe bağlı). Kurallar host'ta çalışır; oyunculara etki için
    `NetworkPlayer.SetInWorld / Teleport / SetScore / SetBadge / SetModeValue / SetTeamColor` kullan.
-2. `PrototypeBuilder.Playground` içinde `AddMode<YeniMod>(systems, spawnlar, ayarlar...)` ile ekle ve Build Prototype çalıştır.
+2. `PrototypeBuilder.Playground` içinde `AddMode<YeniMod>(systems, spawnlar, ayarlar...)` ile ekle ve Car Party → Rebuild Everything From Scratch çalıştır.
