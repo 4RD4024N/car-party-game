@@ -33,7 +33,6 @@ namespace CarParty.UI
         const float WheelRadius = 0.35f;
         /// <summary>Where in each model's rev range the show cars are heard (0 idle, 1 redline): mid revs, not flat out.</summary>
         const float EngineRevs = 0.3f;
-        const float MaxEnginePitch = 1.3f;
         const float EngineVolume = 0.3f;
         /// <summary>Engine tone through a low-pass that opens as a car closes in: muffled far off, never shrill.</summary>
         const float FarCutoff = 700f, NearCutoff = 2600f;
@@ -156,17 +155,16 @@ namespace CarParty.UI
             var tuning = library[model].tuning;
             car.engine = root.gameObject.AddComponent<AudioSource>();
             SoundBank.Configure3D(car.engine);
-            car.engine.clip = SoundBank.EngineClip(tuning.engineSound);
-            car.engine.loop = true;
-            // Mid revs, not the redline: five engines near their top pitch at once is a shriek.
-            car.engine.pitch = Mathf.Min(Mathf.Lerp(tuning.idlePitch, tuning.maxPitch, EngineRevs), MaxEnginePitch);
+            var voice = root.gameObject.AddComponent<EngineSynth>();
+            voice.SetVoice(tuning.engineSound);
+            // Mid revs, cruising: five engines near their redline at once is a shriek.
+            voice.Drive(EngineRevs, 0.5f, 1f);
             car.volume = EngineVolume * tuning.engineVolume;
             car.engine.volume = 0f; // faded in with the picture
             car.engine.maxDistance = 140f;
             car.engine.dopplerLevel = 0f; // the pass-by is the filter opening and closing, not a pitch jump
             car.muffle = root.gameObject.AddComponent<AudioLowPassFilter>();
             car.muffle.cutoffFrequency = FarCutoff;
-            car.engine.Play();
             return car;
         }
 

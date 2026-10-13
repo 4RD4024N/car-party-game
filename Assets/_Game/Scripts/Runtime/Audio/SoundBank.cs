@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using CarParty.Cars;
 using UnityEngine;
 
 namespace CarParty.Audio
@@ -13,29 +11,8 @@ namespace CarParty.Audio
     {
         const int Rate = 44100;
 
-        static AudioClip siren, engine, skid, boost, bump, explosion, beep, go, horn, ding, whistle;
+        static AudioClip siren, skid, boost, bump, explosion, beep, go, horn, ding, whistle;
 
-        public static AudioClip Engine => engine ??= Build("Engine", 1f, EngineSample);
-
-        static readonly Dictionary<EngineSound, AudioClip> Engines = new();
-
-        /// <summary>The engine loop for a car model's character (CarTuning.engineSound).</summary>
-        public static AudioClip EngineClip(EngineSound sound)
-        {
-            if (sound == EngineSound.Standard) return Engine;
-            if (Engines.TryGetValue(sound, out var clip) && clip) return clip;
-            Func<float, float> sample = sound switch
-            {
-                EngineSound.Sport => SportSample,
-                EngineSound.Buzzy => BuzzySample,
-                EngineSound.Screamer => ScreamerSample,
-                EngineSound.Electric => ElectricSample,
-                EngineSound.V8 => V8Sample,
-                EngineSound.Diesel => DieselSample,
-                _ => EngineSample,
-            };
-            return Engines[sound] = Build("Engine_" + sound, 1f, sample);
-        }
         public static AudioClip Skid => skid ??= Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
         public static AudioClip Boost => boost ??= Build("Boost", 1f, NoiseFilter(0.12f, 0.004f, 0.8f));
         public static AudioClip Bump => bump ??= Build("Bump", 0.35f, BumpSample);
@@ -108,87 +85,6 @@ namespace CarParty.Audio
 
         static readonly System.Random Random = new(1234);
         static float Noise() => (float)(Random.NextDouble() * 2.0 - 1.0);
-
-        /// <summary>Low-revving engine: 40 Hz fundamental with odd harmonics and a firing pulse (integer Hz loops cleanly).</summary>
-        static float EngineSample(float t)
-        {
-            const float f = 40f;
-            float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.5f + Mathf.Sin(2f * w) * 0.35f + Mathf.Sin(3f * w) * 0.25f
-                      + Mathf.Sin(4f * w) * 0.12f + Mathf.Sin(6f * w) * 0.08f;
-            float pulse = Mathf.Pow(Mathf.Abs(Mathf.Sin(w * 0.5f)), 8f);
-            return (v * (0.6f + 0.4f * pulse) + Noise() * 0.04f) * 0.55f;
-        }
-
-        // Every engine is built on whole-Hz frequencies so the one-second loop repeats without a click.
-
-        /// <summary>Straight-six: 56 Hz, smooth (soft firing pulses), bright upper harmonics.</summary>
-        static float SportSample(float t)
-        {
-            const float f = 56f;
-            float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.45f + Mathf.Sin(2f * w) * 0.3f + Mathf.Sin(3f * w) * 0.3f
-                      + Mathf.Sin(5f * w) * 0.15f + Mathf.Sin(6f * w) * 0.12f + Mathf.Sin(9f * w) * 0.05f;
-            float pulse = Mathf.Pow(Mathf.Abs(Mathf.Sin(w * 0.5f)), 4f);
-            return (v * (0.75f + 0.25f * pulse) + Noise() * 0.05f) * 0.5f;
-        }
-
-        /// <summary>Small four: 60 Hz, near-square (odd harmonics) and raspy.</summary>
-        static float BuzzySample(float t)
-        {
-            const float f = 60f;
-            float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.45f + Mathf.Sin(3f * w) * 0.28f + Mathf.Sin(5f * w) * 0.18f
-                      + Mathf.Sin(7f * w) * 0.1f + Mathf.Sin(2f * w) * 0.1f;
-            float pulse = Mathf.Pow(Mathf.Abs(Mathf.Sin(w * 0.5f)), 10f);
-            return (v * (0.55f + 0.45f * pulse) + Noise() * 0.09f * pulse) * 0.5f;
-        }
-
-        /// <summary>Race engine: 90 Hz, rich harmonics, a hard edge.</summary>
-        static float ScreamerSample(float t)
-        {
-            const float f = 90f;
-            float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.4f + Mathf.Sin(2f * w) * 0.32f + Mathf.Sin(3f * w) * 0.26f
-                      + Mathf.Sin(4f * w) * 0.2f + Mathf.Sin(6f * w) * 0.12f + Mathf.Sin(8f * w) * 0.08f;
-            v = (float)Math.Tanh(v * 1.8f) * 0.7f; // overdriven: the edge of an open exhaust
-            return (v + Noise() * 0.03f) * 0.5f;
-        }
-
-        /// <summary>Electric motor: a clean 120 Hz whine with an inverter hum above it, no firing pulses.</summary>
-        static float ElectricSample(float t)
-        {
-            float w = 2f * Mathf.PI * 120f * t;
-            float whine = Mathf.Sin(w) * 0.5f + Mathf.Sin(3f * w) * 0.12f + Mathf.Sin(2f * Mathf.PI * 840f * t) * 0.06f;
-            float shimmer = 1f + 0.15f * Mathf.Sin(2f * Mathf.PI * 7f * t);
-            return (whine * shimmer + Noise() * 0.01f) * 0.5f;
-        }
-
-        /// <summary>V8: 32 Hz, deep, with the uneven cross-plane burble (firing pulses of two strengths).</summary>
-        static float V8Sample(float t)
-        {
-            const float f = 32f;
-            float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.55f + Mathf.Sin(2f * w) * 0.4f + Mathf.Sin(3f * w) * 0.2f + Mathf.Sin(4f * w) * 0.15f;
-            float pulse = Mathf.Pow(Mathf.Abs(Mathf.Sin(w * 0.5f)), 6f);
-            float burble = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 8f * t); // every other pulse weaker
-            return (v * (0.5f + 0.5f * pulse * burble) + Noise() * 0.05f * pulse) * 0.6f;
-        }
-
-        /// <summary>
-        /// Diesel: 34 Hz, a gruff mid-range rattle with injector clatter (noise bursts on each firing). The body of the
-        /// sound is in the harmonics, not the fundamental: at the vans' low idle pitch a strong fundamental drops under
-        /// 20 Hz and turns into a boomy, speaker-shaking drone.
-        /// </summary>
-        static float DieselSample(float t)
-        {
-            const float f = 34f;
-            float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.18f + Mathf.Sin(2f * w) * 0.32f + Mathf.Sin(3f * w) * 0.3f + Mathf.Sin(4f * w) * 0.22f
-                      + Mathf.Sin(5f * w) * 0.14f + Mathf.Sin(7f * w) * 0.08f;
-            float knock = Mathf.Pow(Mathf.Abs(Mathf.Sin(w)), 24f);
-            return (v * 0.85f + Noise() * 0.35f * knock + Noise() * 0.03f) * 0.5f;
-        }
 
         /// <summary>Band-limited noise: one-pole low-pass with <paramref name="lowpass"/> and DC-blocking high-pass.</summary>
         static Func<float, float> NoiseFilter(float lowpass, float highpass, float gain)

@@ -5,8 +5,9 @@ using UnityEngine.Serialization;
 namespace CarParty.Audio
 {
     /// <summary>
-    /// Engine (pitch follows the gearbox's revs, louder on throttle), layered tyre noise (<see cref="TireSoundMixer"/>)
-    /// and boost roar. The engine's character, rev range and loudness follow the car model (CarTuning). The tyres are
+    /// Engine (<see cref="EngineSynth"/>, driven by the gearbox's revs and the load on it), layered tyre noise
+    /// (<see cref="TireSoundMixer"/>) and boost roar. The engine's character, rev range and loudness follow the car
+    /// model (CarTuning). The tyres are
     /// heard from the tyre model where the car is simulated; a proxy has no tyre model, so there they're estimated
     /// from how the car is seen to move (its body sliding sideways, braking or pulling away harder than grip allows).
     /// </summary>
@@ -19,17 +20,21 @@ namespace CarParty.Audio
         [SerializeField] float boostVolume = 0.4f;
 
         CarController car;
-        AudioSource engine, boost;
+        AudioSource boost;
+        EngineSynth engine;
         TireSoundMixer tires;
         float rearAxleOffset = 1.2f;
         float lastYaw, trailingSpeed;
-        float pitch = 1f;
-        float idlePitch = 0.75f, maxPitch = 2.3f, engineLoudness = 1f;
+        float engineLoudness = 1f;
+        float load;
 
         void Awake()
         {
             car = GetComponent<CarController>();
-            engine = CreateLoop(SoundBank.Engine);
+            var engineObject = new GameObject("Engine");
+            engineObject.transform.SetParent(transform, false);
+            SoundBank.Configure3D(engineObject.AddComponent<AudioSource>());
+            engine = engineObject.AddComponent<EngineSynth>();
             boost = CreateLoop(SoundBank.Boost);
             tires = new TireSoundMixer(transform);
             lastYaw = transform.eulerAngles.y;
@@ -53,6 +58,8 @@ namespace CarParty.Audio
 
         /// <summary>The tyre noise (levels for tests and tuning).</summary>
         public TireSoundMixer Tires => tires;
+        /// <summary>The engine voice.</summary>
+        public EngineSynth Engine => engine;
 
         void OnDestroy()
         {
@@ -63,15 +70,21 @@ namespace CarParty.Audio
         {
             var tuning = car.Tuning;
             if (tuning == null) return;
-            idlePitch = tuning.idlePitch;
-            maxPitch = tuning.maxPitch;
             engineLoudness = tuning.engineVolume;
-            var clip = SoundBank.EngineClip(tuning.engineSound);
-            if (engine.clip == clip) return;
-            engine.clip = clip;
-            engine.time = Random.Range(0f, clip.length * 0.9f);
-            engine.Play();
+            // A model revving higher (or lower) than its engine type's usual pitch revs that much further.
+            engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound));
         }
+
+        static float TypicalMaxPitch(EngineSound sound) => sound switch
+        {
+            EngineSound.Sport => 2.6f,
+            EngineSound.Buzzy => 2.7f,
+            EngineSound.V10 => 3f,
+            EngineSound.Electric => 2.4f,
+            EngineSound.V8 => 1.9f,
+            EngineSound.Diesel => 1.8f,
+            _ => 2.3f,
+        };
 
         AudioSource CreateLoop(AudioClip clip)
         {
@@ -90,27 +103,35 @@ namespace CarParty.Audio
             float dt = Time.deltaTime;
             if (!car.IsInWorld)
             {
-                engine.volume = boost.volume = 0f;
+                engine.Drive(0f, 0f, 0f);
+                boost.volume = 0f;
                 tires.Silence();
                 return;
             }
 
-            float speedRatio = Mathf.Clamp01(Mathf.Abs(car.ForwardSpeed) / car.TopSpeed);
-            float throttle = Mathf.Abs(car.Throttle);
-            // Revs within the gear, with a little of the road speed on top so the high gears sound higher.
-            var gearbox = car.Gearbox;
-            float revs = gearbox.Rpm * 0.85f + speedRatio * 0.15f;
-            float targetPitch = Mathf.Lerp(idlePitch, maxPitch, revs) + throttle * 0.1f + (car.IsBoosting ? 0.2f : 0f);
-            // Follows quickly, so a shift is heard as a drop in pitch.
-            pitch = Mathf.Lerp(pitch, targetPitch, 14f * dt);
-            engine.pitch = pitch;
-            // Off the throttle for a moment while the clutch is out.
-            float shiftDip = Mathf.Lerp(0.6f, 1f, gearbox.DriveFactor);
-            engine.volume = engineVolume * engineLoudness * (0.55f + 0.45f * throttle) * shiftDip;
+            UpdateEngine(dt);
 
             UpdateTires(dt);
 
             boost.volume = Mathf.Lerp(boost.volume, car.IsBoosting ? boostVolume : 0f, 12f * dt);
+        }
+
+        void UpdateEngine(float dt)
+        {
+            var gearbox = car.Gearbox;
+            float throttle = car.Throttle;
+            float speed = car.ForwardSpeed;
+            // The engine works when it pulls the car (forward or in reverse), not when the pedal is the brake,
+            // and not while the clutch is out: a shift is heard as the note going slack as the revs drop.
+            bool braking = throttle * speed < 0f && Mathf.Abs(speed) > 1f;
+            float pull = braking ? 0f : Mathf.Abs(throttle);
+            if (car.IsBoosting) pull = 1f;
+            load = Mathf.MoveTowards(load, pull * gearbox.DriveFactor, dt * 6f);
+            float revs = Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm);
+            // On the limiter the gearbox's quick drive cuts are too short for the eased load: the voice gates itself.
+            engine.Limiter = gearbox.Limiting;
+
+            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f);
         }
 
         void UpdateTires(float dt)

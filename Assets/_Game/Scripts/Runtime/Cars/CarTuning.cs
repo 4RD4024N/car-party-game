@@ -3,13 +3,13 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
-    /// <summary>Synthesised engine character (see SoundBank.EngineClip).</summary>
+    /// <summary>Synthesised engine character (see Audio.EngineSynth).</summary>
     public enum EngineSound
     {
         Standard, // four-cylinder
         Sport,    // smoother, higher straight-six
         Buzzy,    // small rasping four
-        Screamer, // high-revving race engine
+        V10,      // high-revving race engine
         Electric, // motor whine
         V8,       // deep, burbling
         Diesel,   // low clatter
@@ -63,7 +63,7 @@ namespace CarParty.Cars
 
         [Header("Sound")]
         public EngineSound engineSound = EngineSound.Standard;
-        [Tooltip("Engine loop pitch standing and at top speed.")]
+        [Tooltip("Engine pitch range; maxPitch against the engine type's usual one scales how high it revs (CarAudio).")]
         public float idlePitch = 0.75f;
         public float maxPitch = 2.3f;
         public float engineVolume = 1f;

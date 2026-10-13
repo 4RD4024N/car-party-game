@@ -65,7 +65,7 @@ namespace CarParty.EditorTools
                 suspensionScale = 1.4f, centerOfMassOffset = -0.08f, frontDriveShare = 0.3f, topSpeedScale = 1.15f,
                 handbrakeScale = 0.8f, downforceScale = 4f, gearCount = 6, shiftTime = 0.25f,
                 antiRollScale = 2.5f, bodyRollPerG = 0.3f, bodyPitchPerG = 0.2f,
-                engineSound = EngineSound.Screamer, idlePitch = 0.9f, maxPitch = 3f, engineVolume = 1.05f,
+                engineSound = EngineSound.V10, idlePitch = 0.9f, maxPitch = 3f, engineVolume = 1.05f,
             },
             "race-future" => new CarTuning
             {

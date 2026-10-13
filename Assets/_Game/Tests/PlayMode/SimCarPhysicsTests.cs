@@ -344,12 +344,12 @@ namespace CarParty.Tests
         {
             var car = SpawnModel(ModelIndex("Fütüristik"), Origin + new Vector3(0f, 0.6f, 120f));
             yield return null;
-            var engine = car.GetComponents<AudioSource>().First(a => a.clip && a.clip.name.StartsWith("Engine"));
-            Assert.AreEqual("Engine_Electric", engine.clip.name);
+            var engine = car.GetComponent<CarAudio>().Engine;
+            Assert.AreEqual(EngineSound.Electric, engine.Sound);
 
             car.GetComponent<CarVisuals>().SetModel(ModelIndex("SUV"));
             yield return null;
-            Assert.AreEqual("Engine_V8", engine.clip.name);
+            Assert.AreEqual(EngineSound.V8, engine.Sound);
         }
 
         // ================= Gearbox =================

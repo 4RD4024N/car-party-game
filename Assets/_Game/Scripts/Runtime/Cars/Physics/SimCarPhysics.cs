@@ -157,9 +157,9 @@ namespace CarParty.Cars
             float tread = DrivenTreadSpeed(forwardSpeed);
             float maxDrive = profile.maxDrivePerKg * body.mass;
             float drive = Mathf.Min(maxDrive, profile.power / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor + boostDrive;
-            // Off the throttle the motor holds it back, coming in as the throttle goes out.
+            // Off the throttle the motor holds it back, coming in as the throttle goes out (not with the clutch out).
             drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * body.mass
-                     * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle));
+                     * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle)) * driveFactor;
 
             ApplyDriveResistance(hullUp);
 

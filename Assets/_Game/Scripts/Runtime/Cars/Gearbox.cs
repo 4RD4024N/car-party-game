@@ -6,21 +6,28 @@ namespace CarParty.Cars
     /// A simple automatic gearbox, for feel and sound rather than simulation: the gear and engine revs follow from
     /// the car's speed and throttle, so a proxy works out the same gear as the car's owner. Each gear covers a band
     /// of the top speed; it shifts up near the top of a band (earlier off the throttle) and down near the bottom.
-    /// A shift takes <c>shiftTime</c>: the revs swing to the new gear and the drive dips and comes back smoothly
-    /// (cutting it in one step would bob the body).
+    /// A shift takes <c>shiftTime</c>: the revs swing to the new gear while the clutch is out, so no drive reaches the
+    /// wheels for most of it. The cut and the take-up are eased (snapping the drive off or on would bob the body).
+    /// At the redline the limiter cuts the drive in short bursts and the revs bounce under it.
     /// </summary>
     public class Gearbox
     {
         const float IdleRpm = 0.12f;
-        const float ShiftDrive = 0.5f;             // share of the drive left at the bottom of a shift
+        const float ClutchOut = 0.2f, ClutchIn = 0.7f;            // of the shift: drive gone by the first, back from the second
         const float UpOnThrottle = 0.94f, UpCoasting = 0.65f;     // of the gear's band
         const float DownOnThrottle = 0.6f, DownCoasting = 0.45f;  // of the next gear down's band
+        // The top gear's redline is this far over the car's top speed: the limiter is for pushing past it, not a cap.
+        const float TopGearHeadroom = 1.15f;
+        const float LimiterPeriod = 0.1f, LimiterCut = 0.45f;     // seconds a cut-and-catch takes, the share cut
+        const float LimiterIn = 0.995f, LimiterOut = 0.975f;      // revs it engages at, and drops out under
+        const float LimiterBounce = 0.035f;                        // how far the revs fall during a cut
 
         int gearCount = 5;
         float shiftTime = 0.25f;
         float topSpeed = 24f;
         float shiftTimer;
         float rpmFrom;
+        float limiterTime = -1f;                                   // < 0: off
 
         /// <summary>-1 reverse, 1..GearCount forward.</summary>
         public int Gear { get; private set; } = 1;
@@ -28,6 +35,8 @@ namespace CarParty.Cars
         /// <summary>Engine revs, 0..1 of the redline.</summary>
         public float Rpm { get; private set; } = IdleRpm;
         public bool Shifting => shiftTimer > 0f;
+        /// <summary>On the rev limiter (bouncing off the redline).</summary>
+        public bool Limiting => limiterTime >= 0f;
         /// <summary>Share of the motor's drive getting through right now (dips during a shift).</summary>
         public float DriveFactor { get; private set; } = 1f;
 
@@ -45,11 +54,12 @@ namespace CarParty.Cars
             Gear = 1;
             Rpm = IdleRpm;
             shiftTimer = 0f;
+            limiterTime = -1f;
             DriveFactor = 1f;
         }
 
         // Top of gear g's band: the low gears short, the high ones long.
-        float GearTop(int g) => topSpeed * 1.03f * Mathf.Pow(Mathf.Clamp(g, 1, gearCount) / (float)gearCount, 0.7f);
+        float GearTop(int g) => topSpeed * TopGearHeadroom * Mathf.Pow(Mathf.Clamp(g, 1, gearCount) / (float)gearCount, 0.7f);
 
         public void Step(float forwardSpeed, float throttle, float dt)
         {
@@ -85,13 +95,31 @@ namespace CarParty.Cars
             {
                 float progress = 1f - shiftTimer / shiftTime;
                 Rpm = Mathf.Lerp(rpmFrom, target, Mathf.SmoothStep(0f, 1f, progress));
-                DriveFactor = 1f - (1f - ShiftDrive) * Mathf.Sin(Mathf.PI * progress);
+                DriveFactor = progress < ClutchOut ? 1f - Mathf.SmoothStep(0f, 1f, progress / ClutchOut)
+                    : progress < ClutchIn ? 0f
+                    : Mathf.SmoothStep(0f, 1f, (progress - ClutchIn) / (1f - ClutchIn));
             }
             else
             {
                 Rpm = Mathf.MoveTowards(Rpm, target, 3f * dt);
                 DriveFactor = 1f;
+                StepLimiter(target, onThrottle && Gear >= 1, dt);
             }
+        }
+
+        void StepLimiter(float target, bool pulling, float dt)
+        {
+            if (!pulling || target < LimiterOut) limiterTime = -1f;
+            else if (limiterTime < 0f && target >= LimiterIn) limiterTime = 0f;
+            if (limiterTime < 0f) return;
+            // Fuel cut for the first part of each cycle (the revs sag), then it fires again and catches the redline.
+            limiterTime = Mathf.Repeat(limiterTime + dt, LimiterPeriod);
+            float phase = limiterTime / LimiterPeriod;
+            bool cut = phase < LimiterCut;
+            DriveFactor = cut ? 0f : 1f;
+            float sag = cut ? Mathf.Sin(Mathf.PI * 0.5f * phase / LimiterCut)
+                : 1f - Mathf.SmoothStep(0f, 1f, (phase - LimiterCut) / (1f - LimiterCut));
+            Rpm = 1f - LimiterBounce * sag;
         }
 
         void Shift(int step)

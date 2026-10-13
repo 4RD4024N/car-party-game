@@ -495,7 +495,7 @@ namespace CarParty.Cars
                     {
                         float limit = throttle > 0f ? topSpeed : topReverseSpeed;
                         float ratio = Mathf.Clamp01(Mathf.Abs(speed) / limit);
-                        driveAcceleration = throttle * acceleration * (1f - ratio * ratio);
+                        driveAcceleration = throttle * acceleration * (1f - ratio * ratio) * gearbox.DriveFactor;
                     }
                 }
                 else
@@ -526,8 +526,9 @@ namespace CarParty.Cars
             else boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
             boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
 
+            // The boost goes through the drivetrain too: nothing reaches the wheels with the clutch out.
             sim.Step(throttle, steer, handbrake, topSpeed, topReverseSpeed, dt, gearbox.DriveFactor,
-                boostAcceleration * rb.mass * boostShare);
+                boostAcceleration * rb.mass * boostShare * gearbox.DriveFactor);
             steerAngle = sim.SteerAngle;
 
             int grounded = 0;
