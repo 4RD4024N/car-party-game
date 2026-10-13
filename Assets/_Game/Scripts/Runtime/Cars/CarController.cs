@@ -47,7 +47,7 @@ namespace CarParty.Cars
         [SerializeField] bool useSimPhysics = true;
         [SerializeField] SimCarProfile simProfile = new();
         // Migrate saved profiles when handling defaults change, retaining their motor and tyre tuning.
-        const int SimProfileVersion = 4;
+        const int SimProfileVersion = 6;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -102,6 +102,10 @@ namespace CarParty.Cars
         [SerializeField] float bodyRollPerG = 2.5f;
         [SerializeField] float bodyPitchPerG = 1.2f;
         [SerializeField] float maxBodyLean = 7f;
+        [SerializeField] float arcadeBodyPitchScale = 1.8f;
+        [SerializeField] float arcadeBodyRollScale = 1.25f;
+        [Tooltip("Visual wheel spin multiplier; physics tyre speed remains unchanged.")]
+        [SerializeField] float wheelSpinScale = 1.2f;
         [Tooltip("The point (car space) the body leans about: about the axles, so the wheels stay on the ground.")]
         [SerializeField] Vector3 bodyLeanPivot = new(0f, 0.15f, 0f);
 
@@ -232,7 +236,7 @@ namespace CarParty.Cars
             if (simProfileVersion >= SimProfileVersion) return;
             if (simProfileVersion < 3 || simProfile == null)
                 simProfile = new SimCarProfile();
-            else
+            else if (simProfileVersion < 4)
             {
                 // Preserve existing tyre, motor and suspension tuning in v3 prefabs.
                 var arcade = new SimCarProfile();
@@ -255,6 +259,25 @@ namespace CarParty.Cars
                 simProfile.corneringAssist = arcade.corneringAssist;
                 simProfile.highSpeedRearGrip = arcade.highSpeedRearGrip;
                 simProfile.throttleOversteer = arcade.throttleOversteer;
+            }
+            if (simProfileVersion >= 3 && simProfileVersion < 6)
+            {
+                // Upgrade the previous defaults and initialise the new arcade drift settings.
+                var arcade = new SimCarProfile();
+                simProfile.driftRearGrip = arcade.driftRearGrip;
+                simProfile.driftRecoveryTime = arcade.driftRecoveryTime;
+                simProfile.driftAngleLimit = arcade.driftAngleLimit;
+                simProfile.driftYawAssist = arcade.driftYawAssist;
+                simProfile.sidewaysStability = arcade.sidewaysStability;
+                if (Mathf.Approximately(simProfile.pitchTransfer, 0.3f)) simProfile.pitchTransfer = arcade.pitchTransfer;
+                if (Mathf.Approximately(simProfile.power, 170000f)) simProfile.power = arcade.power;
+                if (Mathf.Approximately(simProfile.maxDrivePerKg, 7f)) simProfile.maxDrivePerKg = arcade.maxDrivePerKg;
+                if (Mathf.Approximately(simProfile.throttleRampTime, 0.25f)) simProfile.throttleRampTime = arcade.throttleRampTime;
+                if (Mathf.Approximately(simProfile.steerInRate, 4.5f)) simProfile.steerInRate = arcade.steerInRate;
+                if (Mathf.Approximately(simProfile.steerOutRate, 5f)) simProfile.steerOutRate = arcade.steerOutRate;
+                if (Mathf.Approximately(simProfile.steerRateRise, 18f)) simProfile.steerRateRise = arcade.steerRateRise;
+                if (Mathf.Approximately(simProfile.steerSpeed, 160f)) simProfile.steerSpeed = arcade.steerSpeed;
+                if (Mathf.Approximately(simProfile.steerLag, 0.05f)) simProfile.steerLag = arcade.steerLag;
             }
             simProfileVersion = SimProfileVersion;
         }
@@ -596,7 +619,7 @@ namespace CarParty.Cars
                 if (!wheel.visual) continue;
                 float rolling = simulate && sim != null ? wheel.rollingSpeed : speed;
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
-                wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt, 360f);
+                wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * wheelSpinScale, 360f);
                 wheel.visual.position = transform.TransformPoint(
                     wheel.visualRestPosition + Vector3.up * (VisualRestSuspension - wheel.suspensionLength));
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
@@ -613,12 +636,12 @@ namespace CarParty.Cars
             float pitchPerG = tuning != null ? tuning.bodyPitchPerG : bodyPitchPerG;
             Vector3 local = transform.InverseTransformDirection(smoothedAcceleration) / 9.81f;
             Vector2 target = GroundedWheelCount > 0
-                ? new Vector2(-local.z * pitchPerG, local.x * rollPerG)
+                ? new Vector2(-local.z * pitchPerG * arcadeBodyPitchScale, local.x * rollPerG * arcadeBodyRollScale)
                 : Vector2.zero;
             target = Vector2.ClampMagnitude(target, maxBodyLean);
             // A lightly under-damped spring: the body settles with a hint of sway.
-            float omega = 2f * Mathf.PI * 1.6f;
-            leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * 0.6f * omega)) * Mathf.Min(dt, 0.05f);
+            float omega = 2f * Mathf.PI * 2f;
+            leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * 0.8f * omega)) * Mathf.Min(dt, 0.05f);
             lean += leanVelocity * Mathf.Min(dt, 0.05f);
 
             Quaternion tilt = Quaternion.Euler(lean.x, 0f, lean.y);

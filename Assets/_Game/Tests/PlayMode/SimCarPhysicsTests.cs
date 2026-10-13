@@ -138,7 +138,7 @@ namespace CarParty.Tests
                 float sideways = Vector3.Dot(car.Body.linearVelocity, car.transform.right);
                 slipAngle = Mathf.Max(slipAngle, Mathf.Abs(Mathf.Atan2(sideways, Mathf.Abs(v)) * Mathf.Rad2Deg));
             }
-            Debug.Log($"[SimCarPhysicsTests] cornering yaw error {yawError:P0}, body slip {slipAngle:F1}°");
+            Debug.Log($"[SimCarPhysicsTests] cornering yaw error {yawError:P0}, body slip {slipAngle:F1}°, lateral assist {car.Sim.Profile.sidewaysStability:F1}");
             Assert.Greater(car.Body.angularVelocity.y, 0.3f, "turning right");
             Assert.Less(yawError, 0.3f, "yaw rate near what the steering asks");
             Assert.Less(slipAngle, 10f, "body slip angle (°)");
@@ -157,6 +157,44 @@ namespace CarParty.Tests
             Debug.Log($"[SimCarPhysicsTests] handbrake slip {slip:F1}°");
             Assert.Greater(slip, 8f, "the rear lets go under the handbrake");
             Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.8f, "no roll-over");
+        }
+
+        [UnityTest]
+        public IEnumerator ArcadeInputs_RespondQuicklyAndDriftGripRecovers()
+        {
+            var car = SpawnCar(Origin + new Vector3(40f, 0.6f, -100f));
+            yield return Drive(car, 0f, 0f, 0.5f);
+            yield return Drive(car, 1f, 0f, 0.16f);
+            Assert.Greater(car.Sim.EasedThrottle, 0.95f, "full drive arrives promptly");
+            yield return Drive(car, 1f, 0f, 2f);
+            yield return Drive(car, 0f, 1f, 0.5f, handbrake: true);
+            Assert.Greater(car.Sim.DriftBlend, 0.9f);
+            Assert.IsTrue(car.Sim.Wheels.Where(w => !w.IsSteerable).Any(w => w.CombinedSlip > 1f),
+                "rear tyres exceed their grip, rather than just rotating the body");
+            yield return Drive(car, 0.5f, -0.3f, 0.2f);
+            Assert.That(car.Sim.DriftBlend, Is.InRange(0.1f, 0.9f), "grip returns progressively");
+            yield return Drive(car, 0.5f, 0f, 1f);
+            Assert.AreEqual(0f, car.Sim.DriftBlend, 0.001f);
+            Assert.Less(Mathf.Abs(car.Body.angularVelocity.y), 3f, "drift stays controllable");
+            Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.8f);
+            AssertFinite(car);
+        }
+
+        [UnityTest]
+        public IEnumerator Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn()
+        {
+            var car = SpawnCar(Origin + new Vector3(-60f, 0.6f, -100f));
+            var body = car.transform.Find("Body");
+            Assert.IsNotNull(body);
+            yield return Drive(car, 0f, 0f, 0.5f);
+            yield return Drive(car, 1f, 0f, 0.6f);
+            Assert.Less(Mathf.DeltaAngle(0f, body.localEulerAngles.x), -0.3f, "nose rises on acceleration");
+            yield return Drive(car, 1f, 0f, 1.2f);
+            yield return Drive(car, -1f, 0f, 0.3f);
+            Assert.Greater(Mathf.DeltaAngle(0f, body.localEulerAngles.x), 0.3f, "nose dives on braking");
+            yield return Drive(car, 1f, 1f, 0.8f);
+            Assert.Greater(Mathf.DeltaAngle(0f, body.localEulerAngles.z), 0.3f, "right turn rolls the body left, outward");
+            Assert.Less(Vector3.Angle(body.up, car.transform.up), 8f, "visual lean remains bounded");
         }
 
         [UnityTest]

@@ -30,7 +30,7 @@ namespace CarParty.Cars
         float wheelbase = 2.4f;
 
         float steerSmoothed, steerTurnRate, steerVelocity;
-        float easedThrottle;
+        float easedThrottle, driftBlend;
         bool held = true;
         Vector3 stepForce, stepTorque, stepTurn;
 
@@ -40,6 +40,7 @@ namespace CarParty.Cars
         public int GroundedCount { get; private set; }
         /// <summary>Signed throttle after easing (-1 reverse .. 1).</summary>
         public float EasedThrottle => easedThrottle;
+        public float DriftBlend => driftBlend;
         public bool TractionControlActive { get; private set; }
         public bool StabilityControlActive { get; private set; }
 
@@ -104,7 +105,7 @@ namespace CarParty.Cars
         {
             steerSmoothed = steerTurnRate = steerVelocity = 0f;
             SteerAngle = 0f;
-            easedThrottle = 0f;
+            easedThrottle = driftBlend = 0f;
             held = true;
             foreach (var wheel in wheels) wheel.ResetSpin();
         }
@@ -123,6 +124,9 @@ namespace CarParty.Cars
             float forwardSpeed = Vector3.Dot(body.linearVelocity, hullForward);
 
             UpdateSteering(steerInput, forwardSpeed, topSpeed, dt);
+            bool initiateDrift = handbrake && Mathf.Abs(forwardSpeed) > 5f && Mathf.Abs(steerInput) > 0.15f;
+            driftBlend = Mathf.MoveTowards(driftBlend, initiateDrift ? 1f : 0f,
+                dt / (initiateDrift ? 0.12f : Mathf.Max(0.1f, profile.driftRecoveryTime)));
 
             // --- Pedals: gas against the way it's rolling brakes. With no pedal, once it's slowed to a crawl a
             // light hold brake keeps it standing (on a slope too) until a pedal is touched again. ---
@@ -199,19 +203,19 @@ namespace CarParty.Cars
 
         float RearGripRatio(float forwardSpeed, bool handbrake)
         {
-            if (handbrake) return 1f; // The rear tyres must remain free to slide when locked.
+            if (handbrake) return Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
             float speed = Mathf.Abs(forwardSpeed);
             float roadHold = profile.highSpeedRearGrip * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
             float launchSlide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 4f, speed))
                 * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5f, 15f, speed)));
             float powerSlide = profile.throttleOversteer * Mathf.Max(0f, easedThrottle)
                 * Mathf.Abs(steerSmoothed) * launchSlide;
-            return Mathf.Max(0.5f, 1f + roadHold - powerSlide);
+            return Mathf.Max(0.5f, 1f + roadHold - powerSlide) * Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
         }
 
         void ApplyArcadeHandling(Vector3 up, Vector3 forward, float forwardSpeed, bool handbrake, int grounded)
         {
-            if (handbrake || grounded < 2 || Vector3.Dot(up, Vector3.up) < 0.6f) return;
+            if (grounded < 2 || Vector3.Dot(up, Vector3.up) < 0.6f) return;
             bool frontGrounded = false, rearGrounded = false;
             foreach (var wheel in wheels)
             {
@@ -225,6 +229,21 @@ namespace CarParty.Cars
             Vector3 right = Vector3.Cross(up, forward).normalized;
             float sideSpeed = Vector3.Dot(body.linearVelocity, right);
             float slip = Mathf.Atan2(Mathf.Abs(sideSpeed), speed) * Mathf.Rad2Deg;
+            if (driftBlend > 0f)
+            {
+                // Let the tyres create real sideways travel; gently limit yaw before it becomes a spin.
+                float driftYaw = steerSmoothed * Mathf.Sign(forwardSpeed) * profile.yawRateLowSpeed;
+                float beyondLimit = Mathf.SmoothStep(0f, 1f,
+                    Mathf.InverseLerp(profile.driftAngleLimit, profile.driftAngleLimit + 20f, slip));
+                driftYaw = Mathf.Lerp(driftYaw, Mathf.Sign(sideSpeed) * 0.5f, beyondLimit);
+                float error = driftYaw - Vector3.Dot(body.angularVelocity, up);
+                body.AddTorque(up * Mathf.Clamp(error * profile.driftYawAssist, -2.5f, 2.5f) * driftBlend,
+                    ForceMode.Acceleration);
+            }
+            if (handbrake) return;
+            float stabilize = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 12f, slip)) * (1f - driftBlend);
+            body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * stabilize,
+                ForceMode.Acceleration);
             float roadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
             float rate = Mathf.Lerp(profile.yawRateLowSpeed, profile.yawRateHighSpeed,
                 Mathf.Clamp01((speed - 11f) / 14f));
@@ -237,7 +256,7 @@ namespace CarParty.Cars
             {
                 float slideFade = 1f - Mathf.Clamp01(slip / 18f) * 0.85f * (1f - roadBlend);
                 float yawError = desiredYaw - Vector3.Dot(body.angularVelocity, up);
-                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * slideFade,
+                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * slideFade * (1f - driftBlend),
                     -profile.yawAssistLimit, profile.yawAssistLimit);
                 body.AddTorque(up * yawAcceleration, ForceMode.Acceleration);
             }
@@ -248,7 +267,7 @@ namespace CarParty.Cars
             float slideBlend = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(10f, 30f, slip));
             float acceleration = Mathf.Min(rate * speed, profile.steerLateralAccel)
                 * profile.corneringAssist * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7f, 20f, speed))
-                * slideBlend;
+                * slideBlend * (1f - driftBlend);
             Vector3 inward = Vector3.Cross(up, travel.normalized) * (steerSmoothed * Mathf.Sign(forwardSpeed));
             body.AddForce(inward * acceleration, ForceMode.Acceleration);
         }

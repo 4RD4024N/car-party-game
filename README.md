@@ -79,6 +79,8 @@ Maç sırasında oda Steam'de "katılınamaz" olarak işaretlenir ve listeden d�
 > App 480 tüm Steamworks geliştiricileriyle paylaşılır; bizim odalarımız `cp_game=carparty` ve sürüm etiketiyle filtrelenir.
 
 ## Arabalar
+Gaz tepkisi yaklaşık 0,12 saniyede tam güce ulaşır; direksiyon ve tekerlek dönüşleri daha çeviktir. Gazda burun kalkar, frende dalar, virajda gövde dışa yatar; model farkları korunur. Tekerleklerin görsel dönüşü %20 hızlandırılmıştır. **Space + direksiyon** ile arka lastikler kayma eşiğini aşar; el frenini bırakınca tutuş 0,65 saniyede geri gelir. Kontra direksiyonla kaymayı toparlayabilirsin.
+
 Fizik Muavin Sim'den gelir (`Cars/Physics`: kayma tabanlı lastikler, alt adımlı lastik çözücü, süspansiyon,
 diferansiyel, ABS/ASR). Her model temel arabaya göre farklı sürülür ve farklı ses çıkarır
 (`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Apply Car Tunings** ile yazılır).
