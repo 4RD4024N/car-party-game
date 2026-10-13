@@ -655,14 +655,15 @@ namespace CarParty.Cars
             if (!simulate) return;
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other)) return;
 
-            // Push this car away based on how fast the *other* car was driving into it,
-            // so the rammer keeps its momentum and the victim goes flying.
+            // Push this car away based on how fast the two cars were closing on each other, so the rammer keeps its
+            // momentum and the victim goes flying - but a gentle nudge between two cars racing side by side at the
+            // same speed stays a nudge. Velocities are the ones from before the physics step resolved the contact.
             Vector3 direction = transform.position - other.transform.position;
             direction.y = 0f;
             if (direction.sqrMagnitude < 0.0001f) return;
             direction.Normalize();
 
-            float impact = Vector3.Dot(other.lastVelocity, direction);
+            float impact = Vector3.Dot(other.lastVelocity - lastVelocity, direction);
             if (impact < minBumpSpeed) return;
 
             // A heavier rammer shoves harder, a heavier victim budges less.

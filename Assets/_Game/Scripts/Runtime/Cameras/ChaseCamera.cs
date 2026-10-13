@@ -6,12 +6,14 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Cameras
 {
-    public enum CarCameraMode { Follow, Far, Hood, Overview }
+    public enum CarCameraMode { Follow, Far, Fixed, Hood, Overview }
 
     /// <summary>Local camera controls and automatic spectating, using replicated in-world state.</summary>
     [RequireComponent(typeof(Camera))]
     public class ChaseCamera : MonoBehaviour
     {
+        static readonly int ModeCount = System.Enum.GetValues(typeof(CarCameraMode)).Length;
+
         [SerializeField] Transform target;
         [SerializeField] float distance = 9f;
         [SerializeField] float height = 4f;
@@ -50,6 +52,7 @@ namespace CarParty.Cameras
         public string ModeName => Mode switch
         {
             CarCameraMode.Far => "Uzak takip",
+            CarCameraMode.Fixed => "Sabit takip",
             CarCameraMode.Hood => "Kaput",
             CarCameraMode.Overview => "Arena",
             _ => "Takip",
@@ -84,7 +87,9 @@ namespace CarParty.Cameras
             LastFocus = target.position + Vector3.up * lookHeight;
             if (targetCar)
                 motion.Step(targetCar.Velocity, Quaternion.LookRotation(FlatForward()), targetCar.Throttle, targetCar.Handbrake, dt);
-            lens.fieldOfView = Mode == CarCameraMode.Overview ? overviewFov : motion.Fov;
+            lens.fieldOfView = Mode == CarCameraMode.Overview ? overviewFov
+                : Mode == CarCameraMode.Fixed ? motion.baseFov
+                : motion.Fov;
             if (Mode == CarCameraMode.Overview) return;
             smoothedFocus = Vector3.SmoothDamp(smoothedFocus, LastFocus, ref focusVelocity, 0.08f);
 
@@ -97,9 +102,18 @@ namespace CarParty.Cameras
             {
                 // Stay ahead of the cabin; use an upright heading even when the car rolls.
                 transform.position = target.position + forward * (1.8f - Mathf.Clamp(motion.Pushback * 0.06f, -0.06f, 0.12f)) + Vector3.up * 1.35f;
-                transform.rotation = Quaternion.LookRotation(Vector3.Slerp(heading, forward, 0.8f)) * Quaternion.Euler(mouseLook.Pitch, mouseLook.Yaw, 0f);
+                transform.rotation = Quaternion.LookRotation(Vector3.Slerp(heading, forward, 0.8f));
                 smoothedPosition = transform.position;
                 velocity = Vector3.zero;
+            }
+            else if (Mode == CarCameraMode.Fixed)
+            {
+                // Rigidly behind the car: no positional lag, pushback or FOV widening, so speed never pulls it away.
+                smoothedFocus = LastFocus;
+                smoothedPosition = DesiredPosition();
+                focusVelocity = velocity = Vector3.zero;
+                transform.position = LastFocus + OrbitOffset(smoothedPosition - LastFocus);
+                transform.LookAt(LastFocus);
             }
             else
             {
@@ -109,7 +123,7 @@ namespace CarParty.Cameras
                 transform.LookAt(smoothedFocus);
             }
             Vector3 feedback = motion.Kick + motion.Vibration(Time.time);
-            float feedbackScale = Mode == CarCameraMode.Hood ? 0.35f : 1f;
+            float feedbackScale = Mode == CarCameraMode.Hood || Mode == CarCameraMode.Fixed ? 0.35f : 1f;
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
             transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale);
         }
@@ -180,7 +194,7 @@ namespace CarParty.Cameras
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.cKey.wasPressedThisFrame) SetMode((CarCameraMode)(((int)Mode + 1) % 4));
+                if (keyboard.cKey.wasPressedThisFrame) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
                 if (keyboard.qKey.wasPressedThisFrame) CycleSpectator(-1);
                 if (keyboard.eKey.wasPressedThisFrame) CycleSpectator(1);
             }
@@ -200,7 +214,9 @@ namespace CarParty.Cameras
                 Cursor.visible = false;
                 return; // Ignore any cursor warp when entering gameplay.
             }
-            mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
+            // The hood view looks where the car points; the mouse does not turn it.
+            if (Mode == CarCameraMode.Hood) mouseLook.Reset();
+            else mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
         }
 
         void ReleaseMouse()
@@ -234,8 +250,11 @@ namespace CarParty.Cameras
 
         Vector3 DesiredPosition()
         {
-            float scale = Mode == CarCameraMode.Far ? 1.65f : 1f;
-            return LastFocus - heading * (distance * scale + motion.Pushback) + Vector3.up * (height * scale - lookHeight);
+            // Far sits higher as well as further back, so it reads as a different view, not a zoomed-out Follow.
+            float back = Mode == CarCameraMode.Far ? distance * 1.8f : distance;
+            float up = Mode == CarCameraMode.Far ? height * 2.3f : height;
+            float pushback = Mode == CarCameraMode.Fixed ? 0f : motion.Pushback;
+            return LastFocus - heading * (back + pushback) + Vector3.up * (up - lookHeight);
         }
 
         Vector3 OrbitOffset(Vector3 offset)
