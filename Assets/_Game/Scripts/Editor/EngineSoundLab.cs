@@ -13,7 +13,7 @@ namespace CarParty.EditorTools
     public class EngineSoundLab : EditorWindow
     {
         EngineSound sound = EngineSound.Standard;
-        float revs = 0.3f, load = 0.5f, revRange = 1f, volume = 0.5f;
+        float revs = 0.3f, load = 0.5f, revRange = 0.97f, volume = 0.5f;
         bool limiter, boost, pull;
         int gears = 5;
         float shiftTime = 0.25f, topSpeed = 50f, acceleration = 9f;
@@ -67,7 +67,8 @@ namespace CarParty.EditorTools
 
         void ApplyVoice()
         {
-            if (synth) synth.SetVoice(sound, revRange);
+            // The slider is the rev range heard; the synth takes it relative to the engine type's own.
+            if (synth) synth.SetVoice(sound, revRange / EngineSynth.For(sound).revRange);
         }
 
         void OnGUI()
@@ -82,8 +83,10 @@ namespace CarParty.EditorTools
 
             EditorGUILayout.Space();
             EditorGUI.BeginChangeCheck();
-            sound = (EngineSound)EditorGUILayout.EnumPopup("Motor", sound);
-            revRange = EditorGUILayout.Slider(new GUIContent("Devir aralığı", "Aracın maxPitch / motor tipinin olağan maxPitch'i"), revRange, 0.5f, 1.6f);
+            var picked = (EngineSound)EditorGUILayout.EnumPopup("Motor", sound);
+            if (picked != sound) revRange = EngineSynth.For(picked).revRange; // start from the type's tuned value
+            sound = picked;
+            revRange = EditorGUILayout.Slider(new GUIContent("Devir aralığı", "Kırmızı çizginin ne kadarına çıkılır (motor tipinin ayarı; araç farkı oyunda bunun üstüne eklenir)"), revRange, EngineSynth.MinRevRange, EngineSynth.MaxRevRange);
             if (EditorGUI.EndChangeCheck()) ApplyVoice();
             volume = EditorGUILayout.Slider("Ses", volume, 0f, 1f);
 

@@ -19,7 +19,7 @@ namespace CarParty.EditorTools
 
         /// <summary>Model files for <see cref="CombatRaceNet"/>'s icons, in <see cref="WeaponType"/> order.</summary>
         static readonly string[] WeaponIconModels =
-            { "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield" };
+            { "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp" };
 
         /// <summary>Adds (or rebuilds) the combat race in the Playground, on the same tracks and laps as the race.</summary>
         public static void AddCombatRaceToPlayground()
@@ -59,7 +59,7 @@ namespace CarParty.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             SaveWithNetworkIds(scene, PlaygroundScenePath);
-            Debug.Log($"[CarParty] Combat race added ({laps} lap(s), models: {CountWeaponModels()} of {WeaponIconModels.Length + WeaponMountModels.Length + 7}); modes: {list.Count}");
+            Debug.Log($"[CarParty] Combat race added ({laps} lap(s), models: {CountWeaponModels()} of {WeaponIconModels.Length + WeaponMountModels.Length + 8}); modes: {list.Count}");
         }
 
         static GameObject WeaponModel(string name)
@@ -72,10 +72,10 @@ namespace CarParty.EditorTools
 
         /// <summary>Model files for the kit a car carries (CombatRaceNet's mounts), in <see cref="WeaponType"/> order.</summary>
         static readonly string[] WeaponMountModels =
-            { "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield" };
+            { "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp" };
 
         static int CountWeaponModels() =>
-            WeaponIconModels.Concat(WeaponMountModels).Concat(new[] { "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" })
+            WeaponIconModels.Concat(WeaponMountModels).Concat(new[] { "Icon_Mystery", "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" })
                 .Count(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{WeaponsFolder}/{n}.fbx"));
 
         static void AssignWeaponModels(CombatRaceNet net)
@@ -87,6 +87,7 @@ namespace CarParty.EditorTools
             icons.arraySize = WeaponIconModels.Length;
             for (int i = 0; i < WeaponIconModels.Length; i++)
                 icons.GetArrayElementAtIndex(i).objectReferenceValue = WeaponModel(WeaponIconModels[i]);
+            so.FindProperty("mysteryIconModel").objectReferenceValue = WeaponModel("Icon_Mystery");
             so.FindProperty("rocketModel").objectReferenceValue = WeaponModel("Rocket");
             so.FindProperty("homingModel").objectReferenceValue = WeaponModel("HomingRocket");
             so.FindProperty("mineModel").objectReferenceValue = WeaponModel("Mine");

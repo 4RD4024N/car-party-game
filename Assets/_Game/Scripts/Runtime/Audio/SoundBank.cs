@@ -1,4 +1,5 @@
 using System;
+using CarParty.Core;
 using UnityEngine;
 
 namespace CarParty.Audio
@@ -12,11 +13,11 @@ namespace CarParty.Audio
         const int Rate = 44100;
 
         static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
-        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop;
+        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap;
 
         public static AudioClip Skid => skid ??= Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
-        public static AudioClip Bump => bump ??= Build("Bump", 0.35f, BumpSample);
-        public static AudioClip Tap => tap ??= Build("Tap", 0.2f, TapSample);
+        public static AudioClip Bump => bump ??= Build("Bump", 0.55f, BumpSample());
+        public static AudioClip Tap => tap ??= Build("Tap", 0.28f, TapSample());
         public static AudioClip Clank => clank ??= Build("Clank", 0.6f, ClankSample);
         public static AudioClip Crunch => crunch ??= Build("Crunch", 0.8f, CrunchSample());
         public static AudioClip Glass => glass ??= Build("Glass", 0.7f, GlassSample());
@@ -32,11 +33,12 @@ namespace CarParty.Audio
             float soft = 1f - Mathf.InverseLerp(4f, 9f, impact);
             float hard = Mathf.InverseLerp(4f, 12f, impact);
             float wreck = Mathf.InverseLerp(12f, 22f, impact);
-            if (soft > 0.05f) layers[n++] = (Tap, Mathf.Lerp(0.35f, 0.8f, Mathf.InverseLerp(2f, 6f, impact)) * soft);
-            if (hard > 0.05f) layers[n++] = (Bump, Mathf.Lerp(0.45f, 1f, hard));
-            if (hard > 0.3f) layers[n++] = (Clank, 0.25f + 0.45f * hard);
-            if (wreck > 0.05f) layers[n++] = (Crunch, 0.4f + 0.6f * wreck);
-            if (wreck > 0.4f) layers[n++] = (Glass, 0.6f * wreck);
+            // The body of the sound is the low thud; the metal and the glass only colour it.
+            if (soft > 0.05f) layers[n++] = (Tap, Mathf.Lerp(0.45f, 0.9f, Mathf.InverseLerp(2f, 6f, impact)) * soft);
+            if (hard > 0.05f) layers[n++] = (Bump, Mathf.Lerp(0.6f, 1f, hard));
+            if (hard > 0.3f) layers[n++] = (Clank, 0.12f + 0.25f * hard);
+            if (wreck > 0.05f) layers[n++] = (Crunch, 0.45f + 0.55f * wreck);
+            if (wreck > 0.4f) layers[n++] = (Glass, 0.35f * wreck);
             return n;
         }
 
@@ -60,12 +62,13 @@ namespace CarParty.Audio
         public static AudioClip PowerUp => powerUp ??= Build("PowerUp", 0.4f, PowerUpSample);
         public static AudioClip ShieldUp => shieldUp ??= Build("ShieldUp", 0.7f, ShieldUpSample);
         public static AudioClip MineDrop => mineDrop ??= Build("MineDrop", 0.35f, MineDropSample);
+        public static AudioClip Zap => zap ??= Build("Zap", 0.6f, ZapSample());
 
         /// <summary>2D one-shot (UI / announcer style sounds).</summary>
         public static void Play2D(AudioClip clip, float volume = 1f)
         {
             var source = Shared2D;
-            if (source) source.PlayOneShot(clip, volume);
+            if (source) source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
         }
 
         /// <summary>3D one-shot at a world position.</summary>
@@ -76,7 +79,7 @@ namespace CarParty.Audio
             var source = go.AddComponent<AudioSource>();
             Configure3D(source);
             source.clip = clip;
-            source.volume = volume;
+            source.volume = volume * GameSettings.EffectsVolume;
             source.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
             source.Play();
             UnityEngine.Object.Destroy(go, clip.length + 0.1f);
@@ -135,30 +138,50 @@ namespace CarParty.Audio
             };
         }
 
-        static float BumpSample(float t)
+        /// <summary>
+        /// A solid hit: a deep thud falling from ~75 to ~40 Hz with a sub under it, and the smack of the panels as dull,
+        /// low-passed noise - heavy rather than bright.
+        /// </summary>
+        static Func<float, float> BumpSample()
         {
-            float thump = Mathf.Sin(2f * Mathf.PI * (90f - 120f * t) * t) * Mathf.Exp(-t * 14f);
-            float crunch = Noise() * Mathf.Exp(-t * 25f) * 0.6f;
-            return (thump + crunch) * 0.9f;
+            float low = 0f, lower = 0f;
+            return t =>
+            {
+                float body = Mathf.Sin(2f * Mathf.PI * (75f - 70f * t) * t) * Mathf.Exp(-t * 9f);
+                float sub = Mathf.Sin(2f * Mathf.PI * 44f * t) * Mathf.Exp(-t * 6f) * 0.55f;
+                float n = Noise();
+                low += (n - low) * 0.09f;        // ~650 Hz
+                lower += (low - lower) * 0.09f;  // twice: a soft, muffled smack
+                float smack = lower * Mathf.Exp(-t * 28f) * 2.2f;
+                return SoftClip((body + sub + smack) * 0.95f) * Attack(t, 0.0015f) * Release(t, 0.55f, 0.08f);
+            };
         }
 
         /// <summary>A light knock: a short, low, rubbery bump (bumper on bumper).</summary>
-        static float TapSample(float t)
+        /// <summary>A light knock, bumper on bumper: a short low knock and a muffled scuff.</summary>
+        static Func<float, float> TapSample()
         {
-            float knock = Mathf.Sin(2f * Mathf.PI * (150f - 180f * t) * t) * Mathf.Exp(-t * 32f);
-            float scuff = Noise() * Mathf.Exp(-t * 70f) * 0.25f;
-            return (knock + scuff) * 0.8f * Attack(t, 0.002f);
+            float low = 0f;
+            return t =>
+            {
+                float knock = Mathf.Sin(2f * Mathf.PI * (105f - 70f * t) * t) * Mathf.Exp(-t * 20f);
+                float sub = Mathf.Sin(2f * Mathf.PI * 58f * t) * Mathf.Exp(-t * 16f) * 0.4f;
+                low += (Noise() - low) * 0.12f;
+                float scuff = low * Mathf.Exp(-t * 45f) * 1.2f;
+                return SoftClip((knock + sub + scuff) * 0.85f) * Attack(t, 0.002f) * Release(t, 0.28f, 0.05f);
+            };
         }
 
         /// <summary>Body panels ringing after a hit: inharmonic partials (a struck sheet), the high ones dying first.</summary>
         static float ClankSample(float t)
         {
-            float ring = Mathf.Sin(2f * Mathf.PI * 380f * t) * Mathf.Exp(-t * 9f) * 0.35f
-                         + Mathf.Sin(2f * Mathf.PI * 1043f * t) * Mathf.Exp(-t * 14f) * 0.28f
-                         + Mathf.Sin(2f * Mathf.PI * 1727f * t) * Mathf.Exp(-t * 20f) * 0.2f
-                         + Mathf.Sin(2f * Mathf.PI * 2671f * t) * Mathf.Exp(-t * 30f) * 0.12f;
-            float strike = Noise() * Mathf.Exp(-t * 90f) * 0.5f;
-            return (ring + strike) * 0.8f * Attack(t, 0.001f);
+            // Big, thick panels: low partials, the upper ones quiet and quickly gone.
+            float ring = Mathf.Sin(2f * Mathf.PI * 210f * t) * Mathf.Exp(-t * 10f) * 0.4f
+                         + Mathf.Sin(2f * Mathf.PI * 563f * t) * Mathf.Exp(-t * 16f) * 0.22f
+                         + Mathf.Sin(2f * Mathf.PI * 934f * t) * Mathf.Exp(-t * 26f) * 0.1f
+                         + Mathf.Sin(2f * Mathf.PI * 1451f * t) * Mathf.Exp(-t * 40f) * 0.05f;
+            float strike = Noise() * Mathf.Exp(-t * 120f) * 0.2f;
+            return (ring + strike) * 0.8f * Attack(t, 0.002f);
         }
 
         /// <summary>Metal folding: a dense burst of crackles thinning out, through a mid-range band, over a dull thud.</summary>
@@ -172,12 +195,12 @@ namespace CarParty.Audio
                 if (random.NextDouble() < 0.004 * density * 4f) grain = (float)(0.5 + random.NextDouble());
                 grain *= 0.993f;
                 float n = (float)(random.NextDouble() * 2.0 - 1.0);
-                // A crude band-pass (two one-poles): keeps the 500 Hz - 3 kHz grit.
-                low += (n - low) * 0.35f;
-                band += (low - band) * 0.06f;
-                float grit = (low - band) * grain * 1.6f;
-                float thud = Mathf.Sin(2f * Mathf.PI * (70f - 40f * t) * t) * Mathf.Exp(-t * 7f) * 0.6f;
-                return (grit + thud) * Attack(t, 0.003f) * Release(t, 0.8f, 0.15f);
+                // A crude band-pass (two one-poles): the grit kept low, about 200 Hz - 1 kHz.
+                low += (n - low) * 0.14f;
+                band += (low - band) * 0.03f;
+                float grit = (low - band) * grain * 2.2f;
+                float thud = Mathf.Sin(2f * Mathf.PI * (60f - 30f * t) * t) * Mathf.Exp(-t * 5f) * 0.9f;
+                return SoftClip(grit + thud) * Attack(t, 0.003f) * Release(t, 0.8f, 0.15f);
             };
         }
 
@@ -254,6 +277,21 @@ namespace CarParty.Audio
             return v * 0.2f * Attack(t, 0.02f) * Release(t, 0.7f, 0.3f);
         }
 
+        /// <summary>An EMP: a crackling electric buzz sliding down, the hum of a shorted circuit.</summary>
+        static Func<float, float> ZapSample()
+        {
+            var random = new System.Random(91);
+            float crackle = 0f;
+            return t =>
+            {
+                if (random.NextDouble() < 0.02) crackle = (float)(random.NextDouble() * 2.0 - 1.0);
+                crackle *= 0.97f;
+                float hum = Mathf.Sign(Mathf.Sin(2f * Mathf.PI * (180f - 120f * t) * t)) * 0.25f; // square buzz
+                float whine = Mathf.Sin(2f * Mathf.PI * (2400f - 2600f * t) * t) * 0.12f;
+                return (hum + whine + crackle * 0.6f) * Attack(t, 0.004f) * Release(t, 0.6f, 0.25f);
+            };
+        }
+
         /// <summary>A mine set down: a metal clunk, then its arming beep.</summary>
         static float MineDropSample(float t)
         {
@@ -302,6 +340,9 @@ namespace CarParty.Audio
             float trill = 1f + 0.03f * Mathf.Sin(2f * Mathf.PI * 28f * t);
             return Mathf.Sin(2f * Mathf.PI * 2800f * trill * t) * 0.3f * Attack(t, 0.02f) * Release(t, 0.6f, 0.1f);
         }
+
+        /// <summary>Rounds off peaks instead of clipping them (a hit stacks its layers).</summary>
+        static float SoftClip(float x) => x / Mathf.Sqrt(1f + x * x); // never past 1, nearly straight below 0.5
 
         static float Attack(float t, float time) => Mathf.Clamp01(t / time);
         static float Release(float t, float length, float time) => Mathf.Clamp01((length - t) / time);

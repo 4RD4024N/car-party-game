@@ -32,7 +32,6 @@ namespace CarParty.UI
         enum Page { Title, Online, Garage, Settings }
 
         static readonly string[] TabNames = { "Oda Kur", "Odalar", "Kodla", "Yerel" };
-        const string VolumeKey = "carparty.volume";
 
         [Tooltip("Free-roam scenes: the title screen can be closed to drive offline (Serbest Sürüş); Esc brings it back.")]
         [SerializeField] bool openMenuWithEscape;
@@ -41,7 +40,7 @@ namespace CarParty.UI
         View view = View.Main;
         Page page = Page.Title;
         bool menuOpen;
-        bool roomGarageOpen;
+        bool roomGarageOpen, roomSettingsOpen, pauseSettingsOpen;
         Tab tab;
         string roomName;
         bool roomIsPublic = true;
@@ -62,6 +61,17 @@ namespace CarParty.UI
         Label roomListHeader;
         IReadOnlyList<RoomInfo> shownRooms;
 
+        // Settings in the pause menu and the room
+        VisualElement pauseButtons, pauseSettings, roomSettings;
+        Button roomSettingsButton;
+
+        // Room chat
+        VisualElement chatPanel;
+        ScrollView chatList;
+        TextField chatInput;
+        bool chatDirty = true;
+        int chatClosedFrame = -10;
+
         // HUD
         VisualElement hud, scoreboard, hudTop, hudCenter, speedo, boostFill;
         Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed;
@@ -80,7 +90,8 @@ namespace CarParty.UI
         void Awake()
         {
             menuOpen = OpensByDefault(view);
-            AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
+            GameSettings.Apply();
+            RoomChat.Changed += MarkChatDirty;
             if (!EventSystem.current)
             {
                 var events = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -100,12 +111,17 @@ namespace CarParty.UI
             BuildConnecting();
             BuildRoom();
             BuildPause();
+            BuildChat();
             BuildResults();
             ApplyOfflineLook();
             intro = IntroSequence.TryPlay(gameObject, root);
         }
 
         void OnDisable() => CarInput.Blocked = false;
+
+        void OnDestroy() => RoomChat.Changed -= MarkChatDirty;
+
+        void MarkChatDirty() => chatDirty = true;
 
         void Update()
         {
@@ -114,14 +130,25 @@ namespace CarParty.UI
             {
                 view = current;
                 menuOpen = OpensByDefault(view);
-                roomGarageOpen = false;
+                roomGarageOpen = roomSettingsOpen = pauseSettingsOpen = false;
+                // Out of the room (left, kicked, or it closed): what was said there goes with it.
+                if (view is View.Main or View.Connecting) RoomChat.Clear();
                 if (view == View.Main) ShowPage(Page.Title); // back from a room: the title screen
             }
 
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying) OnEscape();
+            bool typing = ChatFocused;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying)
+            {
+                if (typing) CloseChat();
+                else OnEscape();
+            }
+            // Enter opens the chat in the room (not the frame a line was just sent with it).
+            if (!typing && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
+                && Time.frameCount - chatClosedFrame > 1 && chatInput != null)
+                chatInput.Focus();
 
             // Text fields and the pause menu take the keyboard; the room panel lets you keep driving.
-            CarInput.Blocked = menuOpen && (view is View.Main or View.Match);
+            CarInput.Blocked = menuOpen && (view is View.Main or View.Match) || ChatFocused;
 
             if (root == null) return;
             RefreshMenus();
@@ -185,7 +212,7 @@ namespace CarParty.UI
                     SetText(pageTitle, "AYARLAR");
                     Show(tabBar, false);
                     tabPage.Clear();
-                    BuildSettings();
+                    BuildSettings(tabPage, withControls: true);
                     break;
             }
         }
@@ -257,30 +284,70 @@ namespace CarParty.UI
 #endif
         }
 
-        void BuildSettings()
+        /// <summary>
+        /// The settings (this machine's only, see <see cref="GameSettings"/>): the volumes, each player's car on its own,
+        /// how a car on the rev limiter sounds, the screen; the controls on the title screen's page.
+        /// </summary>
+        void BuildSettings(VisualElement into, bool withControls)
         {
-            tabPage.Add(Text("SES", "section"));
-            var volume = With(new Slider("Ana ses", 0f, 1f) { value = AudioListener.volume }, "slider");
-            var volumeValue = Text($"{AudioListener.volume * 100f:0}%", "muted");
-            volume.RegisterValueChangedCallback(e =>
-            {
-                AudioListener.volume = e.newValue;
-                PlayerPrefs.SetFloat(VolumeKey, e.newValue);
-                volumeValue.text = $"{e.newValue * 100f:0}%";
-            });
-            var volumeRow = Row(volume, volumeValue);
-            volume.style.flexGrow = 1;
-            tabPage.Add(volumeRow);
+            into.Add(Text("SES", "section"));
+            into.Add(VolumeSlider("Ana ses", GameSettings.MasterVolume, v => GameSettings.MasterVolume = v));
+            into.Add(VolumeSlider("Araba sesleri", GameSettings.CarVolume, v => GameSettings.CarVolume = v));
+            into.Add(VolumeSlider("Ses efektleri", GameSettings.EffectsVolume, v => GameSettings.EffectsVolume = v));
+            into.Add(VolumeSlider("Müzik", GameSettings.MusicVolume, v => GameSettings.MusicVolume = v));
 
-            tabPage.Add(Text("GÖRÜNTÜ", "section"));
+            into.Add(Text("OYUNCULARIN ARABA SESİ", "section"));
+            var players = NetworkPlayer.All.Where(p => p).ToList();
+            if (players.Count == 0)
+                into.Add(Text("Bir odadayken buradan her oyuncunun araba sesini ayrı ayarlayabilirsin. Ayar sadece senin oyununda geçerli.", "muted"));
+            foreach (var p in players)
+            {
+                string key = p.SettingsKey;
+                string name = p == NetworkPlayer.Local ? $"{p.DisplayName} (sen)" : p.DisplayName;
+                var row = VolumeSlider(name, GameSettings.PlayerCarVolume(key), v => GameSettings.SetPlayerCarVolume(key, v));
+                row.Q<Label>().style.color = p.TextColor;
+                into.Add(row);
+            }
+
+            into.Add(Text("DEVİR SINIRI SESİ", "section"));
+            into.Add(Text("Araçlar son viteste devir sınırına gelince ne duyulsun? Senin ve çevrendeki bütün araçlar için, sadece senin oyununda.", "muted"));
+            var endless = Btn("Sonsuz vites", () => { }, "chip");
+            var limiter = Btn("Kesici", () => { }, "chip");
+            void Mark()
+            {
+                endless.EnableInClassList("chip--active", GameSettings.Limiter == LimiterSound.EndlessShift);
+                limiter.EnableInClassList("chip--active", GameSettings.Limiter == LimiterSound.Limiter);
+            }
+            endless.clicked += () => { GameSettings.Limiter = LimiterSound.EndlessShift; Mark(); };
+            limiter.clicked += () => { GameSettings.Limiter = LimiterSound.Limiter; Mark(); };
+            Mark();
+            into.Add(With(Row(endless, limiter), "chips"));
+
+            into.Add(Text("GÖRÜNTÜ", "section"));
             var fullscreen = With(new Toggle("Tam ekran") { value = Screen.fullScreen }, "toggle");
             fullscreen.RegisterValueChangedCallback(e => Screen.fullScreen = e.newValue);
-            tabPage.Add(fullscreen);
+            into.Add(fullscreen);
 
-            tabPage.Add(Text("KONTROLLER", "section"));
-            tabPage.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
-            tabPage.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   Q/E: İzlenen oyuncu", "muted"));
-            tabPage.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Esc: Menü", "muted"));
+            if (!withControls) return;
+            into.Add(Text("KONTROLLER", "section"));
+            into.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
+            into.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   Q/E: İzlenen oyuncu", "muted"));
+            into.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Enter: Oda sohbeti   ·   Esc: Menü", "muted"));
+        }
+
+        /// <summary>A 0-100% slider with its value beside it.</summary>
+        static VisualElement VolumeSlider(string label, float value, Action<float> set)
+        {
+            var slider = With(new Slider(label, 0f, 1f) { value = value }, "slider");
+            var shown = Text($"{value * 100f:0}%", "muted");
+            shown.style.minWidth = 70;
+            slider.RegisterValueChangedCallback(e =>
+            {
+                set(e.newValue);
+                shown.text = $"{e.newValue * 100f:0}%";
+            });
+            slider.style.flexGrow = 1;
+            return Row(slider, shown);
         }
 
         // The camera circles your car behind the title screen (closer in the garage); the chase camera takes over again
@@ -608,6 +675,8 @@ namespace CarParty.UI
 
             roomGarage = new VisualElement();
             body.Add(roomGarage);
+            roomSettings = new VisualElement();
+            body.Add(roomSettings);
 
             roomInfo = Text("", "muted");
             roomInfo.style.unityTextAlign = TextAnchor.MiddleCenter;
@@ -631,14 +700,15 @@ namespace CarParty.UI
             leaveButton = Btn("Odadan Ayrıl", () => SessionManager.Instance.LeaveRoom(), "btn-danger");
             leaveButton.style.flexGrow = 1;
             roomPanel.Add(Row(garageButton, inviteButton, leaveButton));
-            roomPanel.Add(Btn("Paneli Gizle (Esc)", () => menuOpen = false, "btn-small"));
+            roomSettingsButton = Btn("Ayarlar", ToggleRoomSettings, "btn-small");
+            roomPanel.Add(Row(roomSettingsButton, Btn("Paneli Gizle (Esc)", () => menuOpen = false, "btn-small")));
             root.Add(roomPanel);
 
             roomHint = With(new VisualElement(), "room-hint");
             roomHintCode = Text("", "hud-text");
             roomHintCode.style.fontSize = 24;
             roomHint.Add(roomHintCode);
-            var hintKeys = Text("Esc: Oda menüsü   ·   R: Hazır", "hud-text", "muted");
+            var hintKeys = Text("Esc: Oda menüsü   ·   R: Hazır   ·   Enter: Sohbet", "hud-text", "muted");
             hintKeys.style.fontSize = 20;
             roomHint.Add(hintKeys);
             root.Add(roomHint);
@@ -648,15 +718,27 @@ namespace CarParty.UI
         void ToggleRoomGarage()
         {
             roomGarageOpen = !roomGarageOpen;
+            roomSettingsOpen = false;
             roomGarage.Clear();
             if (roomGarageOpen) roomGarage.Add(BuildGarage());
         }
 
+        /// <summary>The settings in place of the players and modes (each player's car volume is handy here).</summary>
+        void ToggleRoomSettings()
+        {
+            roomSettingsOpen = !roomSettingsOpen;
+            roomGarageOpen = false;
+            roomSettings.Clear();
+            if (roomSettingsOpen) BuildSettings(roomSettings, withControls: false);
+        }
+
         void ShowRoomPage()
         {
-            Show(roomLobby, !roomGarageOpen);
+            Show(roomLobby, !roomGarageOpen && !roomSettingsOpen);
             Show(roomGarage, roomGarageOpen);
+            Show(roomSettings, roomSettingsOpen);
             roomGarageButton.text = roomGarageOpen ? "Odaya Dön" : "Arabanı Seç";
+            roomSettingsButton.text = roomSettingsOpen ? "Odaya Dön" : "Ayarlar";
         }
 
         void RefreshRoom(SessionManager session, GameManager gm)
@@ -764,9 +846,89 @@ namespace CarParty.UI
             pausePanel.Add(title);
             pausePanel.Add(Text("Maç devam ediyor, araban duruyor.", "muted"));
             pausePanel.Add(With(new VisualElement(), "gap"));
-            pausePanel.Add(Btn("Devam (Esc)", () => menuOpen = false, "btn-primary"));
-            pausePanel.Add(Btn("Odadan Ayrıl", () => SessionManager.Instance.LeaveRoom(), "btn-danger"));
+            pauseButtons = new VisualElement();
+            pauseButtons.Add(Btn("Devam (Esc)", () => menuOpen = false, "btn-primary"));
+            pauseButtons.Add(Btn("Ayarlar", () => ShowPauseSettings(true)));
+            pauseButtons.Add(Btn("Odadan Ayrıl", () => SessionManager.Instance.LeaveRoom(), "btn-danger"));
+            pausePanel.Add(pauseButtons);
+
+            // The settings tab: the volumes (each player's car too) and the limiter's sound, mid-match.
+            var settings = new VisualElement();
+            var scroll = With(new ScrollView(ScrollViewMode.Vertical), "pause-settings");
+            scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            settings.Add(scroll);
+            settings.Add(Btn("◀  Geri", () => ShowPauseSettings(false), "btn-small"));
+            pausePanel.Add(settings);
+            pauseSettings = settings;
+            pauseSettingsScroll = scroll;
+            Show(pauseSettings, false);
             root.Add(pausePanel);
+        }
+
+        ScrollView pauseSettingsScroll;
+
+        void ShowPauseSettings(bool open)
+        {
+            pauseSettingsOpen = open;
+            pauseSettingsScroll.Clear();
+            if (open) BuildSettings(pauseSettingsScroll, withControls: false);
+            Show(pauseButtons, !open);
+            Show(pauseSettings, open);
+        }
+
+        // ================= Room chat =================
+
+        /// <summary>The room's chat, bottom left: the last lines said and a line to type in (Enter to open and send).</summary>
+        void BuildChat()
+        {
+            chatPanel = With(new VisualElement(), "chat-panel");
+            chatList = With(new ScrollView(ScrollViewMode.Vertical), "chat-list");
+            chatList.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            chatPanel.Add(chatList);
+            chatInput = With(new TextField { maxLength = RoomChat.MaxLength }, "chat-input");
+            chatInput.textEdition.placeholder = "Sohbet... (Enter)";
+            chatInput.RegisterCallback<KeyDownEvent>(e =>
+            {
+                if (e.keyCode is not (KeyCode.Return or KeyCode.KeypadEnter)) return;
+                if (NetworkPlayer.Local) NetworkPlayer.Local.SendChat(chatInput.value);
+                chatInput.value = string.Empty;
+                CloseChat();
+                e.StopPropagation();
+            }, TrickleDown.TrickleDown);
+            chatPanel.Add(chatInput);
+            root.Add(chatPanel);
+        }
+
+        bool ChatFocused
+        {
+            get
+            {
+                var focused = chatInput?.panel?.focusController?.focusedElement as VisualElement;
+                return focused != null && (focused == chatInput || chatInput.Contains(focused));
+            }
+        }
+
+        void CloseChat()
+        {
+            chatInput.Blur();
+            chatClosedFrame = Time.frameCount;
+        }
+
+        void RefreshChat()
+        {
+            Show(chatPanel, view == View.Room);
+            if (!chatDirty || view != View.Room) return;
+            chatDirty = false;
+            chatList.Clear();
+            foreach (var line in RoomChat.Lines)
+            {
+                var name = Text(line.Name + ":", "chat-name");
+                name.style.color = line.Color;
+                var said = Text(line.Text, "chat-text");
+                said.enableRichText = false; // what players type is shown as typed
+                chatList.Add(With(Row(name, said), "chat-line"));
+            }
+            chatList.schedule.Execute(() => chatList.scrollOffset = new Vector2(0f, float.MaxValue));
         }
 
         // ================= Results (match end) =================
@@ -916,7 +1078,7 @@ namespace CarParty.UI
             string help = view switch
             {
                 View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
-                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Backspace: Başa dön\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
+                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Enter: Sohbet   ·   Backspace: Başa dön\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
                 _ => string.Empty,
             };
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
@@ -969,6 +1131,8 @@ namespace CarParty.UI
             Show(roomPanel, view == View.Room && menuOpen);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);
+            if (!menuOpen && pauseSettingsOpen) ShowPauseSettings(false);
+            RefreshChat();
 
             Show(freeDriveButton, openMenuWithEscape);
             if (title && page == Page.Title)

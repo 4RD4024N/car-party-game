@@ -19,6 +19,7 @@ C_OIL, C_SHOCK, C_NITRO, C_SHIELD = "40335a", "4d99ff", "33f2ff", "59ff73"
 METAL, GRAY, WHITE, BLACK = "2b2b30", "8b8f93", "f2f2ed", "1f1f24"
 GLASS, LIGHT = "bff3ff", "c9cccf"
 SPOT, SHOCK_L, OIL_HL, SHIELD_L, FLAME = "7a4fc9", "a8d0ff", "9a7fd6", "a8ffb8", "d2fcff"
+C_EMP, EMP_L = "b859ff", "e0c2ff"
 
 class Ax:
     """orthonormal frame: o origin, w axis, u/v perpendicular (v = w x u)"""
@@ -395,9 +396,103 @@ def icon_shield():
     prism_poly(mb, ax, emb, -0.10, -0.06, WHITE, top=False, bottom=True)
     return mb
 
+
+# ---------------------------------------------------------------- EMP icon + mystery icon
+def ext_poly(mb, poly, y0, y1, cap_col, wall_col, chamfer=None):
+    """closed prism of a simple CCW polygon given in (x, z); extruded along Y from y0 (front, -Y side) to y1. (non-convex safe: wall normals from the 2D outline)"""
+    m = len(poly)
+    mb.face([(x, y0, z) for x, z in poly], cap_col, hint=(0, -1, 0))
+    mb.face([(x, y1, z) for x, z in poly], cap_col, hint=(0, 1, 0))
+    for i in range(m):
+        j = (i + 1) % m
+        dx, dz = poly[j][0] - poly[i][0], poly[j][1] - poly[i][1]
+        mb.face([(poly[i][0], y0, poly[i][1]), (poly[j][0], y0, poly[j][1]), (poly[j][0], y1, poly[j][1]), (poly[i][0], y1, poly[i][1])], wall_col, hint=(dz, 0, -dx))
+
+def icon_emp():
+    mb = MB()
+    chip = [(-0.19, -0.25), (0.19, -0.25), (0.25, -0.19), (0.25, 0.19), (0.19, 0.25), (-0.19, 0.25), (-0.25, 0.19), (-0.25, -0.19)]
+    ext_poly(mb, chip, -0.06, 0.06, C_EMP, SPOT)
+    for p in (-0.16, -0.055, 0.055, 0.16):
+        mb.box(0.24, 0.34, -0.025, 0.025, p - 0.025, p + 0.025, GRAY)
+        mb.box(-0.34, -0.24, -0.025, 0.025, p - 0.025, p + 0.025, GRAY)
+        mb.box(p - 0.025, p + 0.025, -0.025, 0.025, 0.24, 0.34, GRAY)
+        mb.box(p - 0.025, p + 0.025, -0.025, 0.025, -0.34, -0.24, GRAY)
+    bolt = [(0.05, 0.38), (-0.17, -0.04), (-0.03, -0.04), (-0.12, -0.38), (0.20, 0.07), (0.07, 0.07), (0.17, 0.38)]
+    ext_poly(mb, bolt, -0.095, 0.095, EMP_L, EMP_L)
+    return mb
+
+def _stroke(center, hw, capn=4):
+    n = len(center)
+    def nrm(a, b):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        l = math.hypot(dx, dz)
+        return (dx / l, dz / l)
+    T = [nrm(center[i], center[i + 1]) for i in range(n - 1)]
+    L, R = [], []
+    for i in range(n):
+        if i == 0:
+            t = T[0]; sc = 1.0
+        elif i == n - 1:
+            t = T[-1]; sc = 1.0
+        else:
+            a, b = T[i - 1], T[i]
+            na, nb = (-a[1], a[0]), (-b[1], b[0])
+            nx, nz = na[0] + nb[0], na[1] + nb[1]
+            l = math.hypot(nx, nz)
+            nx, nz = nx / l, nz / l
+            sc = 1.0 / (nx * nb[0] + nz * nb[1])
+            L.append((center[i][0] + nx * hw * sc, center[i][1] + nz * hw * sc))
+            R.append((center[i][0] - nx * hw * sc, center[i][1] - nz * hw * sc))
+            continue
+        nx, nz = -t[1], t[0]
+        L.append((center[i][0] + nx * hw, center[i][1] + nz * hw))
+        R.append((center[i][0] - nx * hw, center[i][1] - nz * hw))
+    te, ts = T[-1], T[0]
+    ne, ns = (-te[1], te[0]), (-ts[1], ts[0])
+    ce, cs = center[-1], center[0]
+    capE = [(ce[0] + hw * (ne[0] * math.cos(math.pi * k / capn) + te[0] * math.sin(math.pi * k / capn)),
+             ce[1] + hw * (ne[1] * math.cos(math.pi * k / capn) + te[1] * math.sin(math.pi * k / capn))) for k in range(1, capn)]
+    capS = [(cs[0] + hw * (-ns[0] * math.cos(math.pi * k / capn) - ts[0] * math.sin(math.pi * k / capn)),
+             cs[1] + hw * (-ns[1] * math.cos(math.pi * k / capn) - ts[1] * math.sin(math.pi * k / capn))) for k in range(1, capn)]
+    poly = L + capE + R[::-1] + capS
+    ar = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
+    return poly if ar > 0 else poly[::-1]
+
+def icon_mystery():
+    mb = MB()
+    cen = [(0.20 * math.cos(math.radians(a)), 0.17 + 0.20 * math.sin(math.radians(a))) for a in range(195, -46, -15)]
+    cen += [(0.0, -0.045), (0.0, -0.14)]
+    HW, TH, CH = 0.09, 0.10, 0.022
+    outer = _stroke(cen, HW)
+    inner = _stroke(cen, HW - CH)
+    rd, zd = 0.09, -0.375
+    zs = [p[1] for p in outer] + [zd - rd]
+    zs += [max(p[1] for p in outer)]
+    zmid = (max(p[1] for p in outer) + (zd - rd)) / 2
+    height = max(p[1] for p in outer) - (zd - rd)
+    s = 0.78 / height
+    tf = lambda q: [((x * s), (z - zmid) * s) for x, z in q]
+    outer, inner = tf(outer), tf(inner)
+    T, C = TH * s, CH * s
+    m = len(outer)
+    mb.face([(x, -T, z) for x, z in inner], WHITE, hint=(0, -1, 0))
+    mb.face([(x, T, z) for x, z in inner], WHITE, hint=(0, 1, 0))
+    for i in range(m):
+        j = (i + 1) % m
+        dx, dz = outer[j][0] - outer[i][0], outer[j][1] - outer[i][1]
+        mb.face([(outer[i][0], -(T - C), outer[i][1]), (outer[j][0], -(T - C), outer[j][1]), (outer[j][0], T - C, outer[j][1]), (outer[i][0], T - C, outer[i][1])], WHITE, hint=(dz, 0, -dx))
+        for sy in (-1, 1):
+            q = [(outer[i][0], sy * (T - C), outer[i][1]), (outer[j][0], sy * (T - C), outer[j][1]), (inner[j][0], sy * T, inner[j][1]), (inner[i][0], sy * T, inner[i][1])]
+            mb.face(q, LIGHT, hint=(dz, sy, -dx))
+    r, c = rd * s, CH * s
+    ax = Ax((0, 0, (zd - zmid) * s), (0, -1, 0), (1, 0, 0))
+    lathe(mb, ax, [(-T, r - c), (-T + c, r), (T - c, r), (T, r - c)], 16, [LIGHT, WHITE, LIGHT], cap_start=WHITE, cap_end=WHITE)
+    return mb
+
 MODELS = [("PickupBox", pickup_box), ("Icon_Rocket", icon_rocket), ("Icon_Homing", icon_homing), ("Icon_Gun", icon_gun), ("Icon_Mine", icon_mine),
           ("Icon_Oil", icon_oil), ("Icon_Shockwave", icon_shock), ("Icon_Nitro", icon_nitro), ("Icon_Shield", icon_shield),
-          ("Rocket", rocket), ("HomingRocket", homing_rocket), ("Mine", mine), ("OilSlick", oil_slick), ("ShieldBubble", None), ("ShockRing", shock_ring)]
+          ("Rocket", rocket), ("HomingRocket", homing_rocket), ("Mine", mine), ("OilSlick", oil_slick), ("ShieldBubble", None), ("ShockRing", shock_ring),
+          ("Icon_Emp", icon_emp), ("Icon_Mystery", icon_mystery)]
 
 def export_one(ob):
     keep = ob.location.copy()
@@ -423,7 +518,7 @@ if __name__ == "__main__":
             extra["shield_rods_dropped"] = dropped; extra.update(extra_info)
         else:
             mb = fn()
-        x = 6.0 * idx if name not in ("OilSlick", "ShieldBubble") else (90.0 if name == "OilSlick" else 110.0)
+        x = {"OilSlick": 90.0, "ShieldBubble": 110.0, "Icon_Emp": 130.0, "Icon_Mystery": 136.0}.get(name, 6.0 * idx)
         ob = mb.build("DECO_" + name, loc=(x, 0, 0))
         objs.append((ob, x))
     # exact size for the shield (rod thickness included): non-uniform scale of the vertices, bbox centred on the origin

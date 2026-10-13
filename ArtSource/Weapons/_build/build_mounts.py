@@ -161,8 +161,29 @@ def mount_nitro():
     lathe(mb, Ax((-0.22, 0.23, 0.21), (1, 0, 0), (0, 1, 0)), [(0.0, 0.04), (0.44, 0.04)], 8, GRAY)
     return mb
 
+def mount_emp():
+    mb = MB()
+    C_EMP, EMP_L = W.C_EMP, W.EMP_L
+    pedestal(mb, 0.30, 0.10)
+    lathe(mb, Z, [(0.10, 0.07), (0.30, 0.07), (0.30, 0.0)], 8, [GRAY], cap_start=GRAY, cap_end=METAL)
+    mb.box(-0.09, 0.09, -0.02, 0.16, 0.30, 0.38, METAL)                     # swivel head
+    tilt = math.radians(25)
+    a = (0.0, -math.cos(tilt), math.sin(tilt))
+    cpt = Vector((0, 0.0, 0.40))
+    dish = Ax(cpt, a, (1, 0, 0))
+    prof = [(-0.12, 0.06), (-0.10, 0.14), (-0.05, 0.23), (0.02, 0.30), (0.06, 0.31), (0.07, 0.285), (0.02, 0.235), (-0.03, 0.17), (-0.06, 0.09), (-0.07, 0.045)]
+    lathe(mb, dish, prof, 16, [GRAY, GRAY, C_EMP, METAL, EMP_L, EMP_L, EMP_L, EMP_L, EMP_L], cap_start=GRAY, cap_end=EMP_L)
+    lathe(mb, dish, [(-0.05, 0.028), (0.10, 0.028)], 8, METAL, cap_start=METAL, cap_end=METAL)          # feed arm
+    sphere_lathe(mb, tuple(cpt + Vector(a) * 0.10), 0.085, 8, 12, lambda k, i: EMP_L if k >= 4 else C_EMP)
+    for t0, ro, ri in ((0.035, 0.145, 0.12), (0.10, 0.16, 0.135), (0.165, 0.145, 0.12)):
+        annulus(mb, dish, ro, ri, t0 - 0.01, t0 + 0.01, 16, C_EMP, EMP_L)
+    mb.box(-0.18, 0.18, 0.17, 0.40, 0.10, 0.27, METAL)                      # power box at the back
+    mb.box(-0.12, 0.12, 0.40, 0.43, 0.15, 0.22, GRAY)
+    mb.box(-0.05, 0.05, 0.29 - 0.0, 0.34, 0.27, 0.30, C_EMP)
+    return mb
+
 MODELS = [("Mount_Gun", mount_gun), ("Mount_Rocket", mount_rocket), ("Mount_Homing", mount_homing), ("Mount_Shield", mount_shield),
-          ("Mount_Shockwave", mount_shock), ("Mount_Oil", mount_oil), ("Mount_Mine", mount_mine), ("Mount_Nitro", mount_nitro)]
+          ("Mount_Shockwave", mount_shock), ("Mount_Oil", mount_oil), ("Mount_Mine", mount_mine), ("Mount_Nitro", mount_nitro), ("Mount_Emp", mount_emp)]
 
 if __name__ == "__main__":
     L.new_scene()

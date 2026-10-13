@@ -1,0 +1,61 @@
+00:00.032  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+00:00.485  blend            | Read blend: "C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Weapons\Weapons.blend"
+00:02.329  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\HomingRocket_front.png'
+00:02.391  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\HomingRocket_45.png'
+00:02.454  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\HomingRocket_side.png'
+00:02.516  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Emp_front.png'
+00:02.563  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Emp_45.png'
+00:02.625  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Gun_front.png'
+00:02.704  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Gun_45.png'
+00:02.750  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Gun_side.png'
+00:02.813  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Homing_front.png'
+00:02.875  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Homing_45.png'
+00:02.922  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Mine_front.png'
+00:02.985  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Mine_45.png'
+00:03.047  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Mystery_front.png'
+00:03.125  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Mystery_45.png'
+00:03.188  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Nitro_front.png'
+00:03.250  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Nitro_45.png'
+00:03.329  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Oil_front.png'
+00:03.391  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Oil_45.png'
+00:03.454  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Rocket_front.png'
+00:03.516  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Rocket_45.png'
+00:03.579  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Shield_front.png'
+00:03.657  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Shield_45.png'
+00:03.719  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Shockwave_front.png'
+00:03.797  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Icon_Shockwave_45.png'
+00:03.860  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Mine_front.png'
+00:03.922  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Mine_45.png'
+00:04.000  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\OilSlick_front.png'
+00:04.063  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\OilSlick_45.png'
+00:04.125  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\PickupBox_front.png'
+00:04.204  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\PickupBox_45.png'
+00:04.266  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Rocket_front.png'
+00:04.329  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Rocket_45.png'
+00:04.407  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\Rocket_side.png'
+00:04.469  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\ShieldBubble_front.png'
+00:04.532  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\ShieldBubble_45.png'
+00:04.594  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\ShockRing_front.png'
+00:04.672  render           | Saved: 'C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Renders\Weapons\ShockRing_45.png'
+RENDERED HomingRocket
+RENDERED Icon_Emp
+RENDERED Icon_Gun
+RENDERED Icon_Homing
+RENDERED Icon_Mine
+RENDERED Icon_Mystery
+RENDERED Icon_Nitro
+RENDERED Icon_Oil
+RENDERED Icon_Rocket
+RENDERED Icon_Shield
+RENDERED Icon_Shockwave
+RENDERED Mine
+RENDERED OilSlick
+RENDERED PickupBox
+RENDERED Rocket
+RENDERED ShieldBubble
+RENDERED ShockRing
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+
+--ERR--

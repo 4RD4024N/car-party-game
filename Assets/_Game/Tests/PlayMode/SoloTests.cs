@@ -143,6 +143,31 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator RoomChat_ReachesTheRoom_AndGoesWithIt()
+        {
+            yield return StartSolo(1);
+            var me = NetworkPlayer.Local;
+            me.SendChat("  merhaba   ");
+            me.SendChat(new string('x', 300));
+            yield return WaitUntil(() => RoomChat.Lines.Count == 2, 3f, "the lines arrive");
+            Assert.AreEqual("merhaba", RoomChat.Lines[0].Text, "trimmed");
+            Assert.AreEqual(me.DisplayName, RoomChat.Lines[0].Name);
+            Assert.AreEqual(RoomChat.MaxLength, RoomChat.Lines[1].Text.Length, "cut to the limit");
+
+            // Not during a match: the chat is the lobby's.
+            yield return Play<RaceMode>();
+            me.SendChat("maçta");
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(2, RoomChat.Lines.Count, "no chat mid-match");
+
+            SessionManager.Instance.LeaveRoom();
+            yield return WaitUntil(() => !NetworkManager.Singleton.IsListening, 5f, "leave");
+            yield return null;
+            yield return null;
+            Assert.AreEqual(0, RoomChat.Lines.Count, "what was said in the room is gone with it");
+        }
+
+        [UnityTest]
         public IEnumerator Solo_RobberBotFindsLootInTheCity()
         {
             yield return StartSolo(1);

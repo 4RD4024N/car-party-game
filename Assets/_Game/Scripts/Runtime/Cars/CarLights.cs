@@ -61,7 +61,7 @@ namespace CarParty.Cars
         public void ApplyState(CarInputState value)
         {
             if (value.Horn && !state.Horn && hornSource && car && car.IsInWorld && car.InputEnabled)
-                hornSource.PlayOneShot(SoundBank.Horn, 0.6f);
+                hornSource.PlayOneShot(SoundBank.Horn, 0.6f * (TryGetComponent(out CarAudio carAudio) ? carAudio.VolumeScale : 1f));
             state = value;
         }
 

@@ -1,0 +1,12 @@
+00:00.016  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+00:00.469  blend            | Read blend: "C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Weapons\Weapons.blend"
+STAGE cand 202229
+STAGE facing 63449
+STAGE dist 63449
+STAGE overlap 0
+ZSCAN {"file": "Weapons.blend", "pairs": 0, "tris": 7108, "groups": 0, "top": []}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+
+--ERR--

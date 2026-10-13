@@ -14,12 +14,13 @@ namespace CarParty.Modes
         Shockwave,  // shoves every car close by away
         Nitro,      // a kick of speed and a full boost tank
         Shield,     // a few seconds immune to everything above
+        Emp,        // zaps the car ahead: its controls turn backwards for a few seconds
     }
 
     /// <summary>Names, colours and tuning shared by the mode (host) and the presentation (every machine).</summary>
     public static class Weapons
     {
-        public const int Count = 8;
+        public const int Count = 9;
 
         public static string Name(WeaponType type) => type switch
         {
@@ -31,6 +32,7 @@ namespace CarParty.Modes
             WeaponType.Shockwave => "ŞOK",
             WeaponType.Nitro => "NİTRO",
             WeaponType.Shield => "KALKAN",
+            WeaponType.Emp => "EMP",
             _ => "",
         };
 
@@ -45,6 +47,7 @@ namespace CarParty.Modes
             WeaponType.Shockwave => "F/G: etrafındakileri savur",
             WeaponType.Nitro => "F/G: ateşle",
             WeaponType.Shield => "F/G: kalkanı aç",
+            WeaponType.Emp => "F: öndekinin kontrollerini ters çevir · G: arkadakinin",
             _ => "",
         };
 
@@ -59,6 +62,7 @@ namespace CarParty.Modes
             WeaponType.Shockwave => new Color(0.3f, 0.6f, 1f),
             WeaponType.Nitro => new Color(0.2f, 0.95f, 1f),
             WeaponType.Shield => new Color(0.35f, 1f, 0.45f),
+            WeaponType.Emp => new Color(0.72f, 0.35f, 1f),
             _ => UnityEngine.Color.white,
         };
 
@@ -73,6 +77,7 @@ namespace CarParty.Modes
             WeaponType.Shockwave => 0.8f,
             WeaponType.Nitro => 1f,
             WeaponType.Shield => 0.8f,
+            WeaponType.Emp => 0.9f,
             _ => 0f,
         };
 
@@ -123,5 +128,8 @@ namespace CarParty.Modes
         public const float ShockRadius = 16f;
         public const float ShieldTime = 6f;
         public const float PickupRadius = 2.8f, PickupRespawn = 8f;
+        /// <summary>Share of boxes that hide what they hold ("?"): you learn it when you take it.</summary>
+        public const float MysteryChance = 0.3f;
+        public const float EmpTime = 4f, EmpRange = 80f, EmpCone = 40f;
     }
 }

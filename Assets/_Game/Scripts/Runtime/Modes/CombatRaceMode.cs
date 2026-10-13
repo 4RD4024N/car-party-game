@@ -22,9 +22,10 @@ namespace CarParty.Modes
         [Tooltip("No boxes this close after the start or before the finish (m).")]
         [SerializeField] float pickupClearance = 90f;
 
-        class Pickup { public Vector3 position; public WeaponType type; public bool active; public float respawnAt; }
+        class Pickup { public Vector3 position; public WeaponType type; public bool mystery, active; public float respawnAt; }
         class Projectile { public int id; public WeaponType kind; public Vector3 position, start, velocity; public NetworkPlayer owner, target; public float age; }
-        class Drop { public int id; public WeaponType kind; public Vector3 position; public NetworkPlayer owner; public float age; public Dictionary<NetworkPlayer, float> lastHit; }
+        /// <summary>A mine or an oil slick. Its owner, inside it when dropped, is spared until it has driven out of it.</summary>
+        class Drop { public int id; public WeaponType kind; public Vector3 position; public NetworkPlayer owner; public bool ownerClear; public float age; public Dictionary<NetworkPlayer, float> lastHit; }
         class Burst { public NetworkPlayer shooter, target; public bool backward; public float left, nextTick; public int ticks; }
 
         readonly List<Pickup> pickups = new();
@@ -119,7 +120,8 @@ namespace CarParty.Modes
                     {
                         Vector3 spot = centre + across * (k * pickupLateral);
                         if (CombatRaceNet.GroundBelow(spot + Vector3.up * 6f, 20f, out float ground)) spot.y = ground;
-                        pickups.Add(new Pickup { position = spot + Vector3.up * 1.3f, type = Weapons.Pick(Random.value), active = true });
+                        pickups.Add(new Pickup { position = spot + Vector3.up * 1.3f, type = Weapons.Pick(Random.value),
+                            mystery = Random.value < Weapons.MysteryChance, active = true });
                     }
                     nextRow += pickupSpacing;
                 }
@@ -131,7 +133,7 @@ namespace CarParty.Modes
             for (int i = 0; i < pickups.Count; i++)
             {
                 positions[i] = pickups[i].position;
-                types[i] = pickups[i].type;
+                types[i] = Shown(pickups[i]);
             }
             net.ShowPickups(positions, types);
         }
@@ -147,7 +149,8 @@ namespace CarParty.Modes
                     if (clock < box.respawnAt) continue;
                     box.active = true;
                     box.type = Weapons.Pick(Random.value);
-                    if (net) net.SetPickup(i, true, box.type);
+                    box.mystery = Random.value < Weapons.MysteryChance;
+                    if (net) net.SetPickup(i, true, Shown(box));
                     continue;
                 }
                 foreach (var p in Players)
@@ -155,13 +158,15 @@ namespace CarParty.Modes
                     if (!p || !p.IsInWorld || Held(p) != WeaponType.None) continue;
                     if ((p.transform.position + Vector3.up * 0.7f - box.position).sqrMagnitude > Weapons.PickupRadius * Weapons.PickupRadius) continue;
                     ranks ??= Ranks();
-                    var gets = Weapons.CatchUp(box.type, ranks.GetValueOrDefault(p), Random.value, Random.value);
+                    // A "?" box decides only now.
+                    var inside = box.mystery ? Weapons.Pick(Random.value) : box.type;
+                    var gets = Weapons.CatchUp(inside, ranks.GetValueOrDefault(p), Random.value, Random.value);
                     held[p] = gets;
                     heldSince[p] = clock;
                     p.SetBadge(Weapons.Name(gets));
                     box.active = false;
                     box.respawnAt = clock + Weapons.PickupRespawn;
-                    if (net) net.SetPickup(i, false, box.type);
+                    if (net) net.SetPickup(i, false, Shown(box));
                     break;
                 }
             }
@@ -180,6 +185,9 @@ namespace CarParty.Modes
             for (int i = 0; i < racing.Count; i++) ranks[racing[i]] = racing.Count > 1 ? i / (float)(racing.Count - 1) : 0f;
             return ranks;
         }
+
+        /// <summary>What a box shows: its power-up, or None for a "?" box.</summary>
+        static WeaponType Shown(Pickup box) => box.mystery ? WeaponType.None : box.type;
 
         WeaponType Held(NetworkPlayer p) => held.TryGetValue(p, out var t) ? t : WeaponType.None;
 
@@ -218,11 +226,24 @@ namespace CarParty.Modes
                 case WeaponType.Mine:
                 case WeaponType.Oil:
                 {
-                    Vector3 spot = t.position - forward * 4f;
-                    if (CombatRaceNet.GroundBelow(spot + Vector3.up * 2f, 6f, out float ground)) spot.y = ground;
+                    // Well behind the car (a slick's edge a couple of metres past the rear bumper), laid on the ground's
+                    // slope so none of it sinks into a hillside.
+                    float back = type == WeaponType.Oil ? Weapons.OilRadius + 3f : 4.5f;
+                    Vector3 spot = t.position - forward * back;
+                    Vector3 normal = Vector3.up;
+                    if (CombatRaceNet.GroundBelow(spot + Vector3.up * 2f, 6f, out float ground, out normal)) spot.y = ground;
                     var drop = new Drop { id = nextId++, kind = type, position = spot, owner = player, lastHit = new Dictionary<NetworkPlayer, float>() };
                     drops.Add(drop);
-                    if (net) net.Drop(drop.id, type, spot + Vector3.up * 0.02f, t.eulerAngles.y);
+                    var lie = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, t.eulerAngles.y, 0f);
+                    if (net) net.Drop(drop.id, type, spot + normal * 0.03f, lie);
+                    break;
+                }
+                case WeaponType.Emp:
+                {
+                    var target = FindTarget(player, aim, Weapons.EmpRange, Weapons.EmpCone);
+                    bool struck = target && !Shielded(target);
+                    if (struck) target.Scramble(Weapons.EmpTime);
+                    if (net) net.Emp(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, struck);
                     break;
                 }
                 case WeaponType.Shockwave:
@@ -335,8 +356,15 @@ namespace CarParty.Modes
                 foreach (var p in Players)
                 {
                     if (!p || !p.IsInWorld) continue;
-                    if (Flat(p.transform.position - drop.position).sqrMagnitude > radius * radius) continue;
-                    if (Mathf.Abs(p.transform.position.y - drop.position.y) > 3f) continue;
+                    bool inside = Flat(p.transform.position - drop.position).sqrMagnitude <= radius * radius
+                                  && Mathf.Abs(p.transform.position.y - drop.position.y) <= 3f;
+                    // Its owner is spared until it has left it once; back in, it is fair game.
+                    if (p == drop.owner && !drop.ownerClear)
+                    {
+                        if (!inside) drop.ownerClear = true;
+                        continue;
+                    }
+                    if (!inside) continue;
                     if (mine)
                     {
                         if (!Shielded(p))
@@ -450,6 +478,10 @@ namespace CarParty.Modes
                     break;
                 case WeaponType.Shield:
                     fire = Threatened(bot) || holding > 15f;
+                    break;
+                case WeaponType.Emp:
+                    if (FindTarget(bot, forward, 60f, Weapons.EmpCone)) fire = true;
+                    else if (FindTarget(bot, -forward, 40f, Weapons.EmpCone)) fire = backward = true;
                     break;
             }
             if (fire) OnFire(bot, backward);

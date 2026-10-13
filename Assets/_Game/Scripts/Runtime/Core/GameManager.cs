@@ -151,6 +151,7 @@ namespace CarParty.Core
 
         static bool StartKeyPressed()
         {
+            if (CarParty.Cars.CarInput.Blocked) return false; // typing in the chat, or a menu has the keys
             if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) return true;
             foreach (var gamepad in Gamepad.all)
                 if (gamepad.startButton.wasPressedThisFrame) return true;

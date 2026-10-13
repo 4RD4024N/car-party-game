@@ -585,6 +585,55 @@
     min-width: 150px;
 }
 
+/* ---------- Settings in the pause menu ---------- */
+
+.pause-settings {
+    max-height: 620px;
+    margin-bottom: 10px;
+}
+
+/* ---------- Room chat ---------- */
+
+.chat-panel {
+    position: absolute;
+    left: 28px;
+    bottom: 28px;
+    width: 560px;
+    background-color: rgba(10, 12, 18, 0.6);
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.chat-list {
+    max-height: 260px;
+    min-height: 60px;
+    margin-bottom: 8px;
+}
+
+.chat-line {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.chat-name {
+    font-size: 20px;
+    -unity-font-style: bold;
+    margin-right: 6px;
+}
+
+.chat-text {
+    font-size: 20px;
+    flex-shrink: 1;
+    white-space: normal;
+}
+
+.chat-input {
+    font-size: 20px;
+    margin: 0;
+}
+
 .mode-info {
     background-color: rgba(255, 255, 255, 0.05);
     border-radius: 10px;

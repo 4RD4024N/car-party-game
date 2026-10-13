@@ -1,4 +1,6 @@
 using CarParty.Cars;
+using CarParty.Core;
+using CarParty.Players;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -25,6 +27,16 @@ namespace CarParty.Audio
         float lastYaw, trailingSpeed;
         float engineLoudness = 1f;
         float load;
+        // Held on the limiter: the voice pretends to shift up and climb again (see UpdateEngine).
+        bool pretending;
+        float pretendRevs, pretendShift;
+        const float PretendDrop = 0.62f, PretendTop = 0.96f, PretendClimb = 0.075f, PretendShiftTime = 0.3f;
+        // This machine's volume for this car: all cars, times this player's own (GameSettings), looked up now and then.
+        float volumeScale = 1f, volumeCheck;
+        NetworkPlayer player;
+
+        /// <summary>The car's sounds' share of full volume on this machine (the horn uses it too).</summary>
+        public float VolumeScale => volumeScale;
 
         void Awake()
         {
@@ -86,6 +98,13 @@ namespace CarParty.Audio
         void Update()
         {
             float dt = Time.deltaTime;
+            volumeCheck -= dt;
+            if (volumeCheck <= 0f)
+            {
+                volumeCheck = 0.5f;
+                if (!player) player = GetComponent<NetworkPlayer>();
+                volumeScale = GameSettings.CarVolume * GameSettings.PlayerCarVolume(player ? player.SettingsKey : null);
+            }
             if (!car.IsInWorld)
             {
                 engine.Drive(0f, 0f, 0f);
@@ -109,20 +128,55 @@ namespace CarParty.Audio
             bool braking = throttle * speed < 0f && Mathf.Abs(speed) > 1f;
             float pull = braking ? 0f : Mathf.Abs(throttle);
             if (car.IsBoosting) pull = 1f;
-            load = Mathf.MoveTowards(load, pull * gearbox.DriveFactor, dt * 6f);
             float revs = Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm);
-            // On the limiter the gearbox's quick drive cuts are too short for the eased load: the voice gates itself.
-            engine.Limiter = gearbox.Limiting;
+            float drive = gearbox.DriveFactor;
+
+            // Bouncing off the limiter in the last gear is a drone nobody wants to hear for long. The car stays held
+            // there (no more speed), but the voice pretends: it shifts up, the revs drop and climb slowly again, and at
+            // the top it shifts once more - like a gearbox that never runs out of gears.
+            if (gearbox.Limiting && pull > 0.5f && GameSettings.Limiter == LimiterSound.EndlessShift)
+            {
+                if (!pretending)
+                {
+                    pretending = true;
+                    pretendRevs = revs;
+                    pretendShift = PretendShiftTime;
+                }
+                if (pretendShift > 0f)
+                {
+                    pretendShift -= dt;
+                    pretendRevs = Mathf.MoveTowards(pretendRevs, PretendDrop, dt * 2.5f);
+                    drive = 0f; // the clutch is out, as in a real shift
+                }
+                else
+                {
+                    pretendRevs += dt * PretendClimb;
+                    drive = 1f; // the real limiter's cuts are not heard
+                    if (pretendRevs >= PretendTop) pretendShift = PretendShiftTime;
+                }
+                revs = pretendRevs;
+            }
+            else if (pretending)
+            {
+                // Off the limiter: glide back to the real revs.
+                pretendRevs = Mathf.MoveTowards(pretendRevs, revs, dt * 1.5f);
+                revs = pretendRevs;
+                if (Mathf.Abs(pretendRevs - Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm)) < 0.01f) pretending = false;
+            }
+
+            load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
+            // The limiter's own stutter, for those who chose to hear it.
+            engine.Limiter = gearbox.Limiting && GameSettings.Limiter == LimiterSound.Limiter;
             engine.Boosting = car.IsBoosting;
 
-            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f);
+            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale);
         }
 
         void UpdateTires(float dt)
         {
             if (dt <= 0f) return;
             bool heavy = car.Tuning != null && car.Tuning.massScale >= 1.3f;
-            float volume = tireVolume * (car.IsBoosting ? 0.8f : 1f);
+            float volume = tireVolume * (car.IsBoosting ? 0.8f : 1f) * volumeScale;
             float yaw = transform.eulerAngles.y;
             float yawRate = Mathf.DeltaAngle(lastYaw, yaw) * Mathf.Deg2Rad / dt;
             lastYaw = yaw;

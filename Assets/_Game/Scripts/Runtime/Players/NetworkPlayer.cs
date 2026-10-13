@@ -73,6 +73,7 @@ namespace CarParty.Players
         CarLights lights;
         NetworkTransform networkTransform;
         float lastTeleportRequest = float.NegativeInfinity;
+        float scrambledUntil = float.NegativeInfinity;
 
         /// <summary>Server: set before spawning a bot (its slot, name and look), read in OnNetworkSpawn.</summary>
         public class BotSetup
@@ -125,6 +126,15 @@ namespace CarParty.Players
 
         /// <summary>Server: makes this (not yet spawned) player a bot.</summary>
         public void PrepareBot(BotSetup setup) => pendingBot = setup;
+
+        /// <summary>
+        /// Who this is for this machine's per-player settings (their car's volume): the Steam id, else the name; a bot
+        /// by its name. The same person keeps their setting from room to room.
+        /// </summary>
+        public string SettingsKey => IsBot ? "bot." + DisplayName : SteamId != 0 ? SteamId.ToString() : "name." + DisplayName;
+
+        /// <summary>Owner: seconds left with the controls turned backwards (an EMP), 0 when they are fine.</summary>
+        public float ScrambledFor => Mathf.Max(0f, scrambledUntil - Time.time);
 
         /// <summary>Server: true right after a teleport was requested, while the owner has not applied it yet.</summary>
         public bool TeleportPending => Time.time - lastTeleportRequest < TeleportRetryDelay;
@@ -227,7 +237,11 @@ namespace CarParty.Players
 
             // The owner drives its physics with it; proxies use it only to animate the steering wheels.
             var current = input.Value;
-            car.SetInput(current.Throttle, current.Steer, current.Handbrake, current.Boost);
+            // Hit by an EMP: the car obeys backwards (W brakes, A steers right) until it wears off. The owner drives the
+            // physics, so only there; a bot is owned by the host and gets it too.
+            bool scrambled = IsOwner && Time.time < scrambledUntil;
+            car.SetInput(scrambled ? -current.Throttle : current.Throttle, scrambled ? -current.Steer : current.Steer,
+                current.Handbrake, current.Boost);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
@@ -265,6 +279,17 @@ namespace CarParty.Players
             if (IsOwner) ApplyKnock(velocityChange, yawChange, keepSpeed, refillBoost);
             else KnockRpc(velocityChange, yawChange, keepSpeed, refillBoost);
         }
+
+        /// <summary>Server: turn this car's controls backwards for <paramref name="seconds"/> (an EMP), where it is driven.</summary>
+        public void Scramble(float seconds)
+        {
+            if (!IsServer) return;
+            if (IsOwner) scrambledUntil = Time.time + seconds;
+            else ScrambleRpc(seconds);
+        }
+
+        [Rpc(SendTo.Owner)]
+        void ScrambleRpc(float seconds) => scrambledUntil = Time.time + seconds;
 
         [Rpc(SendTo.Owner)]
         void KnockRpc(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost) =>
@@ -353,6 +378,27 @@ namespace CarParty.Players
             carModel.Value = (byte)Mathf.Clamp(model, 0, models - 1);
             colorIndex.Value = (sbyte)(color >= 0 && color < SlotColors.Length ? color : PlayerProfile.AutoColor);
         }
+
+        /// <summary>Owner, in the room: say <paramref name="text"/> to everyone in it (see <see cref="RoomChat"/>).</summary>
+        public void SendChat(string text)
+        {
+            if (!IsOwner || IsBot) return;
+            text = RoomChat.Clean(text);
+            if (text.Length > 0) ChatToServerRpc(new FixedString512Bytes(text));
+        }
+
+        [Rpc(SendTo.Server)]
+        void ChatToServerRpc(FixedString512Bytes text, RpcParams rpcParams = default)
+        {
+            // Only from this player's own machine, and only while the room is the lobby.
+            if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
+            if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
+            string clean = RoomChat.Clean(text.ToString());
+            if (clean.Length > 0) ChatRpc(new FixedString512Bytes(clean));
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ChatRpc(FixedString512Bytes text) => RoomChat.Add(DisplayName, TextColor, text.ToString());
 
         [Rpc(SendTo.Server)]
         void RespawnRpc()

@@ -18,7 +18,7 @@ MonoBehaviour:
     lampRig: {fileID: 919132149155446097, guid: a76389843c3c640f59d5d0cf040de50e, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.994452
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -51,9 +51,9 @@ MonoBehaviour:
   - displayName: Spor Sedan
     model: {fileID: 919132149155446097, guid: 5be1e0d228e9d3b4c9681691ccab7bda, type: 3}
     lampRig: {fileID: 919132149155446097, guid: 3433bddc18f314804b8100c976a1f1f3, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
+    localPosition: {x: -0.0024103145, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.9920117
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -88,7 +88,7 @@ MonoBehaviour:
     lampRig: {fileID: 919132149155446097, guid: f05b47d82f913497caa41995d39819f8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.9920117
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -123,7 +123,7 @@ MonoBehaviour:
     lampRig: {fileID: 919132149155446097, guid: fe287fbfffbd349f48b20004f5053fe8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.98328424
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -192,9 +192,9 @@ MonoBehaviour:
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
     lampRig: {fileID: 919132149155446097, guid: f4700039d7271477db525f733ab9199c, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
+    localPosition: {x: 0, y: -0.17996444, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.9895833
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -228,9 +228,9 @@ MonoBehaviour:
   - displayName: Kamyonet
     model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
     lampRig: {fileID: 919132149155446097, guid: c3286987a328942cb90574505fd074f6, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
+    localPosition: {x: -0.004680969, y: -0.1800062, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.9854644
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
@@ -265,7 +265,7 @@ MonoBehaviour:
     lampRig: {fileID: 919132149155446097, guid: 3a9aecb6899f54f34ab8706af282a82f, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 1
+    scale: 0.9895833
     wheelNodes:
     - wheel-front-left
     - wheel-front-right

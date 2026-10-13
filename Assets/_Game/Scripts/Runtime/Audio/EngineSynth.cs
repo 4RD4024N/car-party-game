@@ -28,31 +28,33 @@ namespace CarParty.Audio
             public float combustion;    // share of each pulse that is noise (rasp, diesel clatter)
             public float drive;         // overdrive on load (an open exhaust's edge)
             public float level;         // loudness match between types
+            public float revRange = 1f; // share of the redline actually reached (tuned by ear in the Engine Sound Lab)
             public bool electric;
         }
 
         public static Voice For(EngineSound sound) => sound switch
         {
             EngineSound.Sport => new Voice { cylinders = 6, idleRpm = 800f, redlineRpm = 6500f, bodyHz = 120f, bodyQ = 2.2f,
-                brightness = 2600f, roughness = 0.08f, combustion = 0.1f, drive = 0.6f, level = 0.8f },
+                brightness = 2600f, roughness = 0.08f, combustion = 0.1f, drive = 0.6f, level = 0.8f, revRange = 0.88f },
             EngineSound.Buzzy => new Voice { cylinders = 4, idleRpm = 1000f, redlineRpm = 7200f, bodyHz = 260f, bodyQ = 1.6f,
                 brightness = 5200f, roughness = 0.18f, combustion = 0.3f, drive = 0.6f, level = 1.2f },
             // A race V10: ten firings a turn, revving to 13 000 - a smooth, sharp howl.
             EngineSound.V10 => new Voice { cylinders = 10, idleRpm = 2000f, redlineRpm = 13000f, bodyHz = 340f, bodyQ = 2.8f,
-                brightness = 6000f, roughness = 0.04f, combustion = 0.08f, drive = 1.4f, level = 1.15f },
-            EngineSound.Electric => new Voice { electric = true, idleRpm = 0f, redlineRpm = 16000f, brightness = 3000f, level = 0.9f },
+                brightness = 6000f, roughness = 0.04f, combustion = 0.08f, drive = 1.4f, level = 1.15f, revRange = 0.54f },
+            EngineSound.Electric => new Voice { electric = true, idleRpm = 0f, redlineRpm = 16000f, brightness = 3000f, level = 0.9f, revRange = 0.5f },
             EngineSound.V8 => new Voice { cylinders = 8, idleRpm = 700f, redlineRpm = 6400f, bodyHz = 115f, bodyQ = 2.4f,
-                brightness = 3000f, roughness = 0.1f, uneven = 0.35f, combustion = 0.12f, drive = 1.1f, level = 1.05f },
+                brightness = 3000f, roughness = 0.1f, uneven = 0.35f, combustion = 0.12f, drive = 1.1f, level = 1.05f, revRange = 0.77f },
             EngineSound.Diesel => new Voice { cylinders = 6, idleRpm = 650f, redlineRpm = 4200f, bodyHz = 150f, bodyQ = 1.4f,
-                brightness = 2400f, roughness = 0.12f, combustion = 0.45f, drive = 0.3f, level = 1.12f },
+                brightness = 2400f, roughness = 0.12f, combustion = 0.45f, drive = 0.3f, level = 1.12f, revRange = 0.5f },
             _ => new Voice { cylinders = 4, idleRpm = 800f, redlineRpm = 5800f, bodyHz = 105f, bodyQ = 1.8f,
-                brightness = 2200f, roughness = 0.12f, combustion = 0.15f, drive = 0.4f, level = 0.8f },
+                brightness = 2200f, roughness = 0.12f, combustion = 0.15f, drive = 0.4f, level = 0.8f, revRange = 0.97f },
         };
 
         // Set on the main thread, read on the audio thread (plain floats: torn reads cannot happen).
         Voice voice = For(EngineSound.Standard);
         float targetRevs = 0.1f, targetLoad, targetGain;
         float rpmScale = 1f;
+        public const float MinRevRange = 0.3f, MaxRevRange = 1.6f;
 
         // Audio thread state.
         float sampleRate = 48000f;
@@ -83,12 +85,15 @@ namespace CarParty.Audio
             source.Play();
         }
 
-        /// <summary>The engine type, and how this car's rev range compares with the type's own (1: the same).</summary>
+        /// <summary>
+        /// The engine type, and how this car's rev range compares with the type's own (1: the same). The type's own
+        /// (<see cref="Voice.revRange"/>) and the car's multiply.
+        /// </summary>
         public void SetVoice(EngineSound sound, float revRange = 1f)
         {
             Sound = sound;
             voice = For(sound);
-            rpmScale = Mathf.Clamp(revRange, 0.5f, 1.6f);
+            rpmScale = Mathf.Clamp(voice.revRange * revRange, MinRevRange, MaxRevRange);
         }
 
         /// <summary>revs: 0 idle .. 1 redline. load: 0 off the throttle (or clutch out) .. 1 full. gain: output level.</summary>
