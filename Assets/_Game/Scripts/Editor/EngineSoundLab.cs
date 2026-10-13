@@ -1,0 +1,164 @@
+using CarParty.Audio;
+using CarParty.Cars;
+using UnityEditor;
+using UnityEngine;
+
+namespace CarParty.EditorTools
+{
+    /// <summary>
+    /// Car Party/Engine Sound Lab: listen to the engine voices (<see cref="EngineSynth"/>) and the impact sounds without
+    /// starting the game. Hold the revs and load by hand, or run a pull through the gears on the real gearbox logic
+    /// to hear the shifts and the limiter. Works in edit mode and in Play Mode.
+    /// </summary>
+    public class EngineSoundLab : EditorWindow
+    {
+        EngineSound sound = EngineSound.Standard;
+        float revs = 0.3f, load = 0.5f, revRange = 1f, volume = 0.5f;
+        bool limiter, boost, pull;
+        int gears = 5;
+        float shiftTime = 0.25f, topSpeed = 50f, acceleration = 9f;
+
+        GameObject rig;
+        EngineSynth synth;
+        AudioSource oneShots;
+        readonly Gearbox gearbox = new();
+        float pullSpeed;
+        double lastTime;
+        readonly (AudioClip, float)[] layers = new (AudioClip, float)[5];
+
+        [MenuItem("Car Party/Engine Sound Lab")]
+        static void Open() => GetWindow<EngineSoundLab>("Engine Sound Lab");
+
+        void OnEnable()
+        {
+            EditorApplication.update += Tick;
+            lastTime = EditorApplication.timeSinceStartup;
+        }
+
+        void OnDisable()
+        {
+            EditorApplication.update -= Tick;
+            Stop();
+        }
+
+        bool Playing => synth;
+
+        void StartRig()
+        {
+            if (Playing) return;
+            rig = new GameObject("EngineSoundLab") { hideFlags = HideFlags.HideAndDontSave };
+            var source = rig.AddComponent<AudioSource>();
+            source.spatialBlend = 0f;
+            source.playOnAwake = false;
+            synth = rig.AddComponent<EngineSynth>();
+            oneShots = rig.AddComponent<AudioSource>();
+            oneShots.spatialBlend = 0f;
+            oneShots.playOnAwake = false;
+            ApplyVoice();
+        }
+
+        void Stop()
+        {
+            if (rig) DestroyImmediate(rig);
+            rig = null;
+            synth = null;
+            oneShots = null;
+        }
+
+        void ApplyVoice()
+        {
+            if (synth) synth.SetVoice(sound, revRange);
+        }
+
+        void OnGUI()
+        {
+            EditorGUILayout.Space();
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(Playing ? "Durdur" : "Çal", GUILayout.Height(28))) { if (Playing) Stop(); else StartRig(); }
+            }
+            if (!Playing)
+                EditorGUILayout.HelpBox("Ses gelmiyorsa Game penceresindeki 'Mute Audio' kapalı olsun.", MessageType.Info);
+
+            EditorGUILayout.Space();
+            EditorGUI.BeginChangeCheck();
+            sound = (EngineSound)EditorGUILayout.EnumPopup("Motor", sound);
+            revRange = EditorGUILayout.Slider(new GUIContent("Devir aralığı", "Aracın maxPitch / motor tipinin olağan maxPitch'i"), revRange, 0.5f, 1.6f);
+            if (EditorGUI.EndChangeCheck()) ApplyVoice();
+            volume = EditorGUILayout.Slider("Ses", volume, 0f, 1f);
+
+            EditorGUILayout.Space();
+            pull = EditorGUILayout.ToggleLeft("Vitesleri çek (gerçek şanzıman mantığıyla tam gaz hızlanma)", pull);
+            if (pull)
+            {
+                using (new EditorGUI.IndentLevelScope())
+                {
+                    gears = EditorGUILayout.IntSlider("Vites sayısı", gears, 1, 7);
+                    shiftTime = EditorGUILayout.Slider("Vites süresi (s)", shiftTime, 0.05f, 0.6f);
+                    topSpeed = EditorGUILayout.Slider("Azami hız (m/s)", topSpeed, 15f, 90f);
+                    acceleration = EditorGUILayout.Slider("İvme (m/s²)", acceleration, 2f, 20f);
+                    if (GUILayout.Button("Baştan başlat")) ResetPull();
+                    EditorGUILayout.LabelField($"Hız {pullSpeed * 3.6f:0} km/s   Vites {gearbox.Gear}   Devir {gearbox.Rpm:P0}" +
+                                               (gearbox.Limiting ? "   KESİCİ" : gearbox.Shifting ? "   vites" : ""));
+                }
+                boost = EditorGUILayout.ToggleLeft("Boost", boost);
+            }
+            else
+            {
+                revs = EditorGUILayout.Slider("Devir", revs, 0f, 1f);
+                load = EditorGUILayout.Slider("Yük (gaz)", load, 0f, 1f);
+                limiter = EditorGUILayout.ToggleLeft("Kesici", limiter);
+                boost = EditorGUILayout.ToggleLeft("Boost", boost);
+            }
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Çarpışma", EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Hafif (4 m/s)")) Impact(4f);
+                if (GUILayout.Button("Sert (10 m/s)")) Impact(10f);
+                if (GUILayout.Button("Ezilme (20 m/s)")) Impact(20f);
+            }
+        }
+
+        void ResetPull()
+        {
+            pullSpeed = 0f;
+            gearbox.Reset();
+        }
+
+        void Impact(float impact)
+        {
+            StartRig();
+            int n = SoundBank.ImpactLayers(impact, layers);
+            for (int i = 0; i < n; i++) oneShots.PlayOneShot(layers[i].Item1, layers[i].Item2);
+        }
+
+        void Tick()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            float dt = Mathf.Min((float)(now - lastTime), 0.1f);
+            lastTime = now;
+            if (!Playing) return;
+
+            if (pull)
+            {
+                gearbox.Configure(gears, shiftTime, topSpeed);
+                // Full throttle: the pull fades towards the top speed and stops with the clutch out or on the limiter.
+                float push = acceleration * gearbox.DriveFactor * (1f - 0.6f * Mathf.Clamp01(pullSpeed / (topSpeed * 1.2f)));
+                pullSpeed = Mathf.Max(0f, pullSpeed + (push - 0.8f) * dt);
+                gearbox.Step(pullSpeed, 1f, dt);
+                synth.Limiter = gearbox.Limiting;
+                synth.Boosting = boost;
+                synth.Drive(Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm), gearbox.DriveFactor, volume);
+                Repaint();
+            }
+            else
+            {
+                synth.Limiter = limiter;
+                synth.Boosting = boost;
+                synth.Drive(revs, load, volume);
+            }
+        }
+    }
+}

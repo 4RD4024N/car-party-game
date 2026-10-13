@@ -6,7 +6,7 @@ namespace CarParty.Audio
 {
     /// <summary>
     /// Engine (<see cref="EngineSynth"/>, driven by the gearbox's revs and the load on it), layered tyre noise
-    /// (<see cref="TireSoundMixer"/>) and boost roar. The engine's character, rev range and loudness follow the car
+    /// (<see cref="TireSoundMixer"/>); the boost is heard as the engine's turbo. The engine's character, rev range and loudness follow the car
     /// model (CarTuning). The tyres are
     /// heard from the tyre model where the car is simulated; a proxy has no tyre model, so there they're estimated
     /// from how the car is seen to move (its body sliding sideways, braking or pulling away harder than grip allows).
@@ -17,10 +17,8 @@ namespace CarParty.Audio
         [SerializeField] float engineVolume = 0.35f;
         [FormerlySerializedAs("skidVolume")]
         [SerializeField] float tireVolume = 0.35f;
-        [SerializeField] float boostVolume = 0.4f;
 
         CarController car;
-        AudioSource boost;
         EngineSynth engine;
         TireSoundMixer tires;
         float rearAxleOffset = 1.2f;
@@ -35,7 +33,6 @@ namespace CarParty.Audio
             engineObject.transform.SetParent(transform, false);
             SoundBank.Configure3D(engineObject.AddComponent<AudioSource>());
             engine = engineObject.AddComponent<EngineSynth>();
-            boost = CreateLoop(SoundBank.Boost);
             tires = new TireSoundMixer(transform);
             lastYaw = transform.eulerAngles.y;
             car.TuningChanged += ApplyTuning;
@@ -86,25 +83,13 @@ namespace CarParty.Audio
             _ => 2.3f,
         };
 
-        AudioSource CreateLoop(AudioClip clip)
-        {
-            var source = gameObject.AddComponent<AudioSource>();
-            SoundBank.Configure3D(source);
-            source.clip = clip;
-            source.loop = true;
-            source.volume = 0f;
-            source.time = Random.Range(0f, clip.length * 0.9f);
-            source.Play();
-            return source;
-        }
-
         void Update()
         {
             float dt = Time.deltaTime;
             if (!car.IsInWorld)
             {
                 engine.Drive(0f, 0f, 0f);
-                boost.volume = 0f;
+                engine.Boosting = false;
                 tires.Silence();
                 return;
             }
@@ -112,8 +97,6 @@ namespace CarParty.Audio
             UpdateEngine(dt);
 
             UpdateTires(dt);
-
-            boost.volume = Mathf.Lerp(boost.volume, car.IsBoosting ? boostVolume : 0f, 12f * dt);
         }
 
         void UpdateEngine(float dt)
@@ -130,6 +113,7 @@ namespace CarParty.Audio
             float revs = Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm);
             // On the limiter the gearbox's quick drive cuts are too short for the eased load: the voice gates itself.
             engine.Limiter = gearbox.Limiting;
+            engine.Boosting = car.IsBoosting;
 
             engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f);
         }

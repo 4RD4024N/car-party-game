@@ -24,7 +24,6 @@ namespace CarParty.Cameras
         float distance;
         float distanceVelocity;
         float yaw, yawVelocity;
-        readonly RaycastHit[] hits = new RaycastHit[16];
 
         void Awake()
         {
@@ -59,25 +58,8 @@ namespace CarParty.Cameras
 
             Vector3 back = rotation * Vector3.back;
             // Cast from just above the cars so the road under them never counts as a wall.
-            float clear = ClearDistance(focus + Vector3.up * 1.5f, back, distance);
+            float clear = CameraOcclusion.ClearDistance(focus + Vector3.up * 1.5f, back, distance, 2f);
             transform.SetPositionAndRotation(focus + back * clear + CameraShake.Offset, rotation);
-        }
-
-        /// <summary>How far the camera can sit from the focus before terrain or buildings get in between.</summary>
-        float ClearDistance(Vector3 from, Vector3 direction, float wanted)
-        {
-            const float radius = 0.6f;
-            int count = Physics.SphereCastNonAlloc(from, radius, direction, hits, wanted, ~0, QueryTriggerInteraction.Ignore);
-            float clear = wanted;
-            for (int i = 0; i < count; i++)
-            {
-                var hit = hits[i];
-                if (hit.distance <= 0f) continue; // Started inside it (e.g. the focus is under a car): not a wall.
-                var body = hit.collider.attachedRigidbody;
-                if (body && body.GetComponent<CarController>()) continue;
-                clear = Mathf.Min(clear, hit.distance - radius);
-            }
-            return Mathf.Max(2f, clear);
         }
 
         void GetTarget(out Vector3 targetFocus, out float targetDistance, out Transform followed)

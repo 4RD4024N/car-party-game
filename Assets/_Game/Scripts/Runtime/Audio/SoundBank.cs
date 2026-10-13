@@ -11,11 +11,42 @@ namespace CarParty.Audio
     {
         const int Rate = 44100;
 
-        static AudioClip siren, skid, boost, bump, explosion, beep, go, horn, ding, whistle;
+        static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
 
         public static AudioClip Skid => skid ??= Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
-        public static AudioClip Boost => boost ??= Build("Boost", 1f, NoiseFilter(0.12f, 0.004f, 0.8f));
         public static AudioClip Bump => bump ??= Build("Bump", 0.35f, BumpSample);
+        public static AudioClip Tap => tap ??= Build("Tap", 0.2f, TapSample);
+        public static AudioClip Clank => clank ??= Build("Clank", 0.6f, ClankSample);
+        public static AudioClip Crunch => crunch ??= Build("Crunch", 0.8f, CrunchSample());
+        public static AudioClip Glass => glass ??= Build("Glass", 0.7f, GlassSample());
+
+        /// <summary>
+        /// The layers of a car hitting a car at <paramref name="impact"/> m/s closing speed, with their volumes: a
+        /// rubbery tap for a nudge, a thump with a clank of panels for a proper hit, and on a big one the crunch of
+        /// metal folding and a scatter of glass.
+        /// </summary>
+        public static int ImpactLayers(float impact, (AudioClip clip, float volume)[] layers)
+        {
+            int n = 0;
+            float soft = 1f - Mathf.InverseLerp(4f, 9f, impact);
+            float hard = Mathf.InverseLerp(4f, 12f, impact);
+            float wreck = Mathf.InverseLerp(12f, 22f, impact);
+            if (soft > 0.05f) layers[n++] = (Tap, Mathf.Lerp(0.35f, 0.8f, Mathf.InverseLerp(2f, 6f, impact)) * soft);
+            if (hard > 0.05f) layers[n++] = (Bump, Mathf.Lerp(0.45f, 1f, hard));
+            if (hard > 0.3f) layers[n++] = (Clank, 0.25f + 0.45f * hard);
+            if (wreck > 0.05f) layers[n++] = (Crunch, 0.4f + 0.6f * wreck);
+            if (wreck > 0.4f) layers[n++] = (Glass, 0.6f * wreck);
+            return n;
+        }
+
+        static readonly (AudioClip, float)[] ImpactScratch = new (AudioClip, float)[5];
+
+        /// <summary>A car-on-car hit at a world position, layered by how hard it was.</summary>
+        public static void PlayImpact(Vector3 position, float impact)
+        {
+            int n = ImpactLayers(impact, ImpactScratch);
+            for (int i = 0; i < n; i++) PlayAt(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2);
+        }
         public static AudioClip Explosion => explosion ??= Build("Explosion", 1.6f, ExplosionSample);
         public static AudioClip Beep => beep ??= Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
         public static AudioClip Go => go ??= Build("Go", 0.5f, t => Tone(t, 990f, 0.5f));
@@ -103,6 +134,69 @@ namespace CarParty.Audio
             float thump = Mathf.Sin(2f * Mathf.PI * (90f - 120f * t) * t) * Mathf.Exp(-t * 14f);
             float crunch = Noise() * Mathf.Exp(-t * 25f) * 0.6f;
             return (thump + crunch) * 0.9f;
+        }
+
+        /// <summary>A light knock: a short, low, rubbery bump (bumper on bumper).</summary>
+        static float TapSample(float t)
+        {
+            float knock = Mathf.Sin(2f * Mathf.PI * (150f - 180f * t) * t) * Mathf.Exp(-t * 32f);
+            float scuff = Noise() * Mathf.Exp(-t * 70f) * 0.25f;
+            return (knock + scuff) * 0.8f * Attack(t, 0.002f);
+        }
+
+        /// <summary>Body panels ringing after a hit: inharmonic partials (a struck sheet), the high ones dying first.</summary>
+        static float ClankSample(float t)
+        {
+            float ring = Mathf.Sin(2f * Mathf.PI * 380f * t) * Mathf.Exp(-t * 9f) * 0.35f
+                         + Mathf.Sin(2f * Mathf.PI * 1043f * t) * Mathf.Exp(-t * 14f) * 0.28f
+                         + Mathf.Sin(2f * Mathf.PI * 1727f * t) * Mathf.Exp(-t * 20f) * 0.2f
+                         + Mathf.Sin(2f * Mathf.PI * 2671f * t) * Mathf.Exp(-t * 30f) * 0.12f;
+            float strike = Noise() * Mathf.Exp(-t * 90f) * 0.5f;
+            return (ring + strike) * 0.8f * Attack(t, 0.001f);
+        }
+
+        /// <summary>Metal folding: a dense burst of crackles thinning out, through a mid-range band, over a dull thud.</summary>
+        static Func<float, float> CrunchSample()
+        {
+            float low = 0f, band = 0f, grain = 0f;
+            var random = new System.Random(4242);
+            return t =>
+            {
+                float density = Mathf.Exp(-t * 6f);
+                if (random.NextDouble() < 0.004 * density * 4f) grain = (float)(0.5 + random.NextDouble());
+                grain *= 0.993f;
+                float n = (float)(random.NextDouble() * 2.0 - 1.0);
+                // A crude band-pass (two one-poles): keeps the 500 Hz - 3 kHz grit.
+                low += (n - low) * 0.35f;
+                band += (low - band) * 0.06f;
+                float grit = (low - band) * grain * 1.6f;
+                float thud = Mathf.Sin(2f * Mathf.PI * (70f - 40f * t) * t) * Mathf.Exp(-t * 7f) * 0.6f;
+                return (grit + thud) * Attack(t, 0.003f) * Release(t, 0.8f, 0.15f);
+            };
+        }
+
+        /// <summary>Glass scattering: a handful of bright pings at random moments, each a short high ring.</summary>
+        static Func<float, float> GlassSample()
+        {
+            var random = new System.Random(777);
+            var times = new float[9];
+            var pitches = new float[9];
+            for (int i = 0; i < times.Length; i++)
+            {
+                times[i] = 0.02f + (float)random.NextDouble() * (float)random.NextDouble() * 0.5f;
+                pitches[i] = 3200f + (float)random.NextDouble() * 3800f;
+            }
+            return t =>
+            {
+                float v = 0f;
+                for (int i = 0; i < times.Length; i++)
+                {
+                    float age = t - times[i];
+                    if (age < 0f) continue;
+                    v += Mathf.Sin(2f * Mathf.PI * pitches[i] * age) * Mathf.Exp(-age * 45f) * 0.22f;
+                }
+                return v * Release(t, 0.7f, 0.1f);
+            };
         }
 
         static float explosionLow;

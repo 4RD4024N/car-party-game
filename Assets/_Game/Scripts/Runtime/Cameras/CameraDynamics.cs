@@ -1,8 +1,33 @@
 using System;
+using CarParty.Cars;
 using UnityEngine;
 
 namespace CarParty.Cameras
 {
+    /// <summary>Keeps a camera in front of terrain and buildings between it and what it looks at.</summary>
+    public static class CameraOcclusion
+    {
+        const float Radius = 0.4f;
+        static readonly RaycastHit[] Hits = new RaycastHit[16];
+
+        /// <summary>How far from <paramref name="from"/> along <paramref name="direction"/> the camera can sit, up to
+        /// <paramref name="wanted"/>. Cars never block (they pass in front all the time); triggers neither.</summary>
+        public static float ClearDistance(Vector3 from, Vector3 direction, float wanted, float minimum = 1.5f)
+        {
+            int count = Physics.SphereCastNonAlloc(from, Radius, direction, Hits, wanted, ~0, QueryTriggerInteraction.Ignore);
+            float clear = wanted;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = Hits[i];
+                if (hit.distance <= 0f) continue; // Started inside it (the car's own body): not a wall.
+                var body = hit.collider.attachedRigidbody;
+                if (body && body.GetComponent<CarController>()) continue;
+                clear = Mathf.Min(clear, hit.distance - Radius);
+            }
+            return Mathf.Clamp(clear, Mathf.Min(minimum, wanted), wanted);
+        }
+    }
+
     [Serializable]
     public class CameraLook
     {

@@ -71,7 +71,7 @@ namespace CarParty.Fx
             float strength = Mathf.Clamp01(impact / 20f);
             var emit = new ParticleSystem.EmitParams { position = point, applyShapeToPosition = true };
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));
-            SoundBank.PlayAt(SoundBank.Bump, point, Mathf.Lerp(0.35f, 1f, strength));
+            SoundBank.PlayImpact(point, impact);
         }
 
         public void PlayExplosion()

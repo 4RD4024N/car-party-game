@@ -7,10 +7,12 @@ namespace CarParty.Audio
     /// A live engine voice, synthesised on the audio thread instead of a pitched loop: every cylinder firing is a
     /// pulse at the real firing rate (revs x cylinders / 2), rung through an exhaust resonance and a low-pass that
     /// opens with the load. On the throttle the engine sounds hard and bright, off it muffled. On the rev limiter
-    /// the firings stop in quick bursts (the fuel cut) and the note stutters. The AudioSource plays a constant 1 that
+    /// the firings stop in quick bursts (the fuel cut) and the note stutters. Boosting spools up a turbo: a rising
+    /// whistle over the rush of the intake, let go with a blow-off hiss. The AudioSource plays a constant 1 that
     /// this filter multiplies, so Unity's 3D panning and distance fall-off still apply.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
+    [ExecuteAlways] // also heard in edit mode (Car Party/Engine Sound Lab)
     public class EngineSynth : MonoBehaviour
     {
         /// <summary>One engine type's character (a class: swapped whole, never half-written under the audio thread).</summary>
@@ -59,12 +61,16 @@ namespace CarParty.Audio
         int firingIndex;
         float pulseAge = 1f, pulseAmp, pulseTau = 0.004f;
         float bodyLow, bodyBand, lp1, lp2, dcIn, dcOut;
-        double limiterPhase;
+        double limiterPhase, turboPhase;
+        float spool, whooshLow, whooshBand, blowOff, blowLow;
+        bool wasBoosting;
         uint rng = 0x9E3779B9u;
 
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         /// <summary>On the rev limiter: the firings stutter.</summary>
         public bool Limiter { get; set; }
+        /// <summary>Boosting: the turbo spools up (and blows off when it stops).</summary>
+        public bool Boosting { get; set; }
 
         void Awake()
         {
@@ -99,6 +105,10 @@ namespace CarParty.Audio
             if (frames == 0) return;
             var v = voice;
             bool limiter = Limiter;
+            bool boosting = Boosting;
+            // Let go of the boost with the turbo spun up: the blow-off valve vents.
+            if (wasBoosting && !boosting && spool > 0.35f) blowOff = spool;
+            wasBoosting = boosting;
             // Parameters glide across the buffer: no zipper noise.
             float revsStep = (targetRevs - revs) / frames;
             float loadStep = (Mathf.MoveTowards(load, targetLoad, frames / sampleRate * 8f) - load) / frames;
@@ -110,7 +120,7 @@ namespace CarParty.Audio
                 revs += revsStep;
                 load += loadStep;
                 gain += gainStep;
-                float s = v.electric ? Motor(v, dt) : Combustion(v, limiter, dt);
+                float s = (v.electric ? Motor(v, dt) : Combustion(v, limiter, dt)) + Turbo(v, boosting, dt);
                 int o = i * channels;
                 for (int c = 0; c < channels; c++) data[o + c] *= s * gain;
             }
@@ -185,6 +195,37 @@ namespace CarParty.Audio
             float hiss = Noise() * 0.015f;
             float level = 0.35f + 0.65f * Mathf.Max(load, revs * 0.6f);
             return DcBlock((whine + inverter) * level + hiss) * v.level;
+        }
+
+        float Turbo(Voice v, bool boosting, float dt)
+        {
+            // Spools up over ~0.4 s, winds down a little quicker.
+            spool += ((boosting ? 1f : 0f) - spool) * dt / (boosting ? 0.4f : 0.3f);
+            float sound = 0f;
+            if (spool > 0.002f)
+            {
+                // The whistle: a thin tone climbing with the spool and the revs (an electric's inverter sings higher).
+                float hz = (v.electric ? 3000f : 2200f) + 2600f * spool + 900f * revs;
+                turboPhase += hz * dt;
+                if (turboPhase >= 1.0) turboPhase -= 1.0;
+                float whistle = Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.1f * spool * spool;
+                // The intake: air rushing in, a broad band that brightens as it spools.
+                float n = Noise();
+                float a = 1f - Mathf.Exp(-2f * Mathf.PI * (700f + 1400f * spool) / sampleRate);
+                whooshLow += (n - whooshLow) * a;
+                whooshBand += (whooshLow - whooshBand) * 0.02f;
+                float whoosh = (whooshLow - whooshBand) * 0.5f * spool;
+                sound = whistle + whoosh;
+            }
+            if (blowOff > 0.002f)
+            {
+                // Blow-off: a bright hiss, quickly gone.
+                float n = Noise();
+                blowLow += (n - blowLow) * 0.25f;
+                sound += (n - blowLow) * blowOff * 0.3f;
+                blowOff *= Mathf.Exp(-dt / 0.12f);
+            }
+            return sound;
         }
 
         float DcBlock(float x)

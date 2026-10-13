@@ -95,6 +95,10 @@ namespace CarParty.Cars
         [SerializeField] float bumpMultiplier = 0.6f;
         [SerializeField] float bumpLift = 0.25f;
         [SerializeField] float minBumpSpeed = 3f;
+        [Tooltip("Spin from an off-centre hit: yaw rate change (rad/s) per m/s of impact per metre of lever arm.")]
+        [SerializeField] float bumpSpin = 0.08f;
+        [Tooltip("Share of the sideways rub along the contact that drags this car with the other one.")]
+        [SerializeField] float bumpDrag = 0.15f;
 
         [Header("Visuals")]
         [SerializeField] Renderer[] tintRenderers = Array.Empty<Renderer>();
@@ -656,24 +660,64 @@ namespace CarParty.Cars
             if (!simulate) return;
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other)) return;
 
-            // Push this car away based on how fast the two cars were closing on each other, so the rammer keeps its
-            // momentum and the victim goes flying - but a gentle nudge between two cars racing side by side at the
-            // same speed stays a nudge. Velocities are the ones from before the physics step resolved the contact.
-            Vector3 direction = transform.position - other.transform.position;
-            direction.y = 0f;
-            if (direction.sqrMagnitude < 0.0001f) return;
-            direction.Normalize();
+            // Push this car away along the contact, by how fast the two cars were closing on each other across it:
+            // the rammer keeps its momentum and the victim goes flying, a gentle nudge between two cars racing side by
+            // side stays a nudge, and a glancing swipe along the flank barely shoves at all. Velocities are the ones
+            // from before the physics step resolved the contact.
+            Vector3 centres = transform.position - other.transform.position;
+            centres.y = 0f;
+            if (!ContactOf(collision, centres, out Vector3 point, out Vector3 normal)) return;
 
-            float impact = Vector3.Dot(other.lastVelocity - lastVelocity, direction);
+            Vector3 closing = other.lastVelocity - lastVelocity;
+            closing.y = 0f;
+            float impact = Vector3.Dot(closing, normal);
             if (impact < minBumpSpeed) return;
 
             // A heavier rammer shoves harder, a heavier victim budges less.
             float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
-            rb.AddForce((direction + Vector3.up * bumpLift) * (impact * bumpMultiplier * weight), ForceMode.VelocityChange);
+            float shove = impact * bumpMultiplier * weight;
+            rb.AddForce((normal + Vector3.up * bumpLift) * shove, ForceMode.VelocityChange);
+
+            // The rub along the contact drags this car a little the other car's way.
+            Vector3 rub = closing - normal * impact;
+            rb.AddForce(rub * (bumpDrag * weight), ForceMode.VelocityChange);
+
+            // Hit off-centre (a nose or a tail clipped), the car spins about its centre of mass - capped, so a tap
+            // on the bumper turns it rather than sending it into a top.
+            Vector3 lever = point - rb.worldCenterOfMass;
+            lever.y = 0f;
+            float yaw = Vector3.Cross(lever, normal * shove + rub * (bumpDrag * weight)).y * bumpSpin;
+            rb.AddTorque(Vector3.up * Mathf.Clamp(yaw, -3f, 3f), ForceMode.VelocityChange);
+
             LastHitBy = other;
             LastHitTime = Time.time;
-            LastHitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : transform.position;
+            LastHitPoint = point;
             Bumped?.Invoke(other, impact);
+        }
+
+        /// <summary>
+        /// The average contact point and the flat contact normal pointing into this car (away from the other).
+        /// Falls back to the line between the centres when the contacts give no usable direction.
+        /// </summary>
+        static bool ContactOf(Collision collision, Vector3 centres, out Vector3 point, out Vector3 normal)
+        {
+            point = Vector3.zero;
+            normal = Vector3.zero;
+            int count = collision.contactCount;
+            for (int i = 0; i < count; i++)
+            {
+                var contact = collision.GetContact(i);
+                point += contact.point;
+                normal += contact.normal;
+            }
+            if (count > 0) point /= count;
+            else point = collision.transform.position;
+            normal.y = 0f;
+            // Unity's normal points towards this body; check against the centres in case a contact says otherwise.
+            if (normal.sqrMagnitude < 0.01f || Vector3.Dot(normal, centres) < 0f) normal = centres;
+            if (normal.sqrMagnitude < 0.0001f) return false;
+            normal.Normalize();
+            return true;
         }
 
         void OnDrawGizmosSelected()

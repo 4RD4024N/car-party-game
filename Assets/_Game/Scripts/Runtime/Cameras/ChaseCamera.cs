@@ -32,6 +32,7 @@ namespace CarParty.Cameras
         float overviewFov, headingVelocity;
         Vector3 previousTargetPosition;
         Vector3 focusVelocity, smoothedFocus;
+        float clearDistance = float.MaxValue, clearVelocity;
         bool looking;
         CursorLockMode savedLock;
         bool savedVisible;
@@ -112,14 +113,14 @@ namespace CarParty.Cameras
                 smoothedFocus = LastFocus;
                 smoothedPosition = DesiredPosition();
                 focusVelocity = velocity = Vector3.zero;
-                transform.position = LastFocus + OrbitOffset(smoothedPosition - LastFocus);
+                transform.position = LastFocus + Unblocked(LastFocus, OrbitOffset(smoothedPosition - LastFocus), dt);
                 transform.LookAt(LastFocus);
             }
             else
             {
                 smoothedPosition = Vector3.SmoothDamp(smoothedPosition, DesiredPosition(), ref velocity, positionSmoothTime);
                 // Smooth only the car-following motion; mouse orbit applies immediately.
-                transform.position = smoothedFocus + OrbitOffset(smoothedPosition - smoothedFocus);
+                transform.position = smoothedFocus + Unblocked(smoothedFocus, OrbitOffset(smoothedPosition - smoothedFocus), dt);
                 transform.LookAt(smoothedFocus);
             }
             Vector3 feedback = motion.Kick + motion.Vibration(Time.time);
@@ -235,6 +236,8 @@ namespace CarParty.Cameras
             headingVelocity = 0f;
             previousTargetPosition = target.position;
             focusVelocity = velocity = Vector3.zero;
+            clearDistance = float.MaxValue;
+            clearVelocity = 0f;
             LastFocus = target.position + Vector3.up * lookHeight;
             smoothedFocus = LastFocus;
             smoothedPosition = DesiredPosition();
@@ -255,6 +258,33 @@ namespace CarParty.Cameras
             float up = Mode == CarCameraMode.Far ? height * 2.3f : height;
             float pushback = Mode == CarCameraMode.Fixed ? 0f : motion.Pushback;
             return LastFocus - heading * (back + pushback) + Vector3.up * (up - lookHeight);
+        }
+
+        /// <summary>
+        /// The camera offset, shortened when a wall, a building or the hillside is in the way. It moves in at once
+        /// (never a frame inside a wall) and eases back out, so passing a lamp post does not make it pump.
+        /// </summary>
+        Vector3 Unblocked(Vector3 focus, Vector3 offset, float dt)
+        {
+            float wanted = offset.magnitude;
+            if (wanted < 0.01f) return offset;
+            float clear = CameraOcclusion.ClearDistance(focus, offset / wanted, wanted);
+            if (clear < wanted - 0.01f && clear < clearDistance)
+            {
+                clearDistance = clear;
+                clearVelocity = 0f;
+            }
+            else if (clearDistance < wanted)
+            {
+                clearDistance = Mathf.SmoothDamp(clearDistance, clear, ref clearVelocity, 0.35f, Mathf.Infinity, dt);
+                // Back out in the open: follow the wanted distance freely again (no lag when it changes with speed).
+                if (clearDistance >= wanted - 0.05f) clearDistance = float.MaxValue;
+            }
+            else
+            {
+                clearDistance = float.MaxValue;
+            }
+            return clearDistance < wanted ? offset * (clearDistance / wanted) : offset;
         }
 
         Vector3 OrbitOffset(Vector3 offset)
