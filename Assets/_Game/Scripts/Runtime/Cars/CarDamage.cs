@@ -44,6 +44,7 @@ namespace CarParty.Cars
         readonly List<Part> parts = new();
         // Every dent (in the car's space) and its depth, for DentAt.
         readonly List<(Vector3 point, float depth, float radius)> dents = new();
+        const int MaxDents = 64;
         Transform body;
         Vector3 localCentre; // the body's middle, in the car's space
         Vector3 localExtents;
@@ -117,7 +118,11 @@ namespace CarParty.Cars
         /// <summary>A hit at <paramref name="point"/> (world) at <paramref name="impact"/> m/s closing speed.</summary>
         public void Hit(Vector3 point, float impact)
         {
+            if (!float.IsFinite(impact) || !float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z)) return;
             if (impact < minImpact || parts.Count == 0) return;
+            // A hit far outside the car is not a hit on it (and keeps a flood of bogus ones from piling up dents).
+            if ((transform.InverseTransformPoint(point) - localCentre).sqrMagnitude > 100f) return;
+            if (dents.Count >= MaxDents) return;
             float t = Mathf.InverseLerp(minImpact, fullImpact, impact);
             float dentDepth = Mathf.Lerp(depth.x, depth.y, t);
             float dentRadius = Mathf.Lerp(radius.x, radius.y, t);

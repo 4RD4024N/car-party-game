@@ -129,9 +129,10 @@ namespace CarParty.Modes
         public void Nitro(ulong player) => NitroRpc(player);
         public void ClearAll() => ClearRpc();
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void PickupsRpc(Vector3[] positions, byte[] kinds)
         {
+            if (positions == null || kinds == null || positions.Length != kinds.Length || positions.Length > 512) return;
             Clear();
             for (int i = 0; i < positions.Length; i++)
             {
@@ -146,7 +147,7 @@ namespace CarParty.Modes
             }
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void PickupRpc(int index, bool active, byte kind)
         {
             if (index < 0 || index >= pickups.Count) return;
@@ -158,7 +159,7 @@ namespace CarParty.Modes
             view.root.SetActive(active);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void LaunchRpc(int id, byte kind, Vector3 position, Vector3 velocity, ulong target, ulong shooter)
         {
             var type = (WeaponType)kind;
@@ -201,7 +202,7 @@ namespace CarParty.Modes
 
         const float RocketScale = 1.6f;
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ExplodeRpc(int id, Vector3 point, float size)
         {
             if (projectiles.Remove(id, out var view) && view.go) Destroy(view.go);
@@ -209,7 +210,7 @@ namespace CarParty.Modes
             Blast(point, size, new Color(1f, 0.55f, 0.15f));
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void DropRpc(int id, byte kind, Vector3 position, Quaternion rotation)
         {
             var type = (WeaponType)kind;
@@ -225,19 +226,19 @@ namespace CarParty.Modes
             SoundBank.PlayAt(type == WeaponType.Mine ? SoundBank.MineDrop : SoundBank.Tap, position, 0.8f);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RemoveDropRpc(int id)
         {
             if (drops.Remove(id, out var drop) && drop) Destroy(drop);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void GunRpc(ulong shooter, ulong target, bool backward)
         {
             guns.Add(new GunView { shooter = shooter, target = target, backward = backward, left = Weapons.GunTime });
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ShieldRpc(ulong player, float seconds)
         {
             var car = Find(player);
@@ -250,7 +251,7 @@ namespace CarParty.Modes
             SoundBank.PlayAt(SoundBank.ShieldUp, car.transform.position, 0.9f);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ShockRpc(Vector3 position)
         {
             var go = Model(shockModel, "Shockwave");
@@ -261,7 +262,7 @@ namespace CarParty.Modes
             ShakeIfNear(position, 20f, 0.5f);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void NitroRpc(ulong player)
         {
             var car = Find(player);
@@ -290,7 +291,7 @@ namespace CarParty.Modes
             flashes.Add(new FlashView { t = ring.transform, life = 0.5f, size = 7f });
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void EmpRpc(ulong shooter, ulong target, bool backward, bool struck)
         {
             var from = Find(shooter);
@@ -319,7 +320,7 @@ namespace CarParty.Modes
             emps.Add(view);
         }
 
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ClearRpc() => Clear();
 
         // ================= Presentation =================

@@ -15,12 +15,12 @@ namespace CarParty.Audio
         static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
         static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap;
 
-        public static AudioClip Skid => skid ??= Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
-        public static AudioClip Bump => bump ??= Build("Bump", 0.55f, BumpSample());
-        public static AudioClip Tap => tap ??= Build("Tap", 0.28f, TapSample());
-        public static AudioClip Clank => clank ??= Build("Clank", 0.6f, ClankSample);
-        public static AudioClip Crunch => crunch ??= Build("Crunch", 0.8f, CrunchSample());
-        public static AudioClip Glass => glass ??= Build("Glass", 0.7f, GlassSample());
+        public static AudioClip Skid => skid ? skid : skid = Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
+        public static AudioClip Bump => bump ? bump : bump = Build("Bump", 0.55f, BumpSample());
+        public static AudioClip Tap => tap ? tap : tap = Build("Tap", 0.28f, TapSample());
+        public static AudioClip Clank => clank ? clank : clank = Build("Clank", 0.6f, ClankSample);
+        public static AudioClip Crunch => crunch ? crunch : crunch = Build("Crunch", 0.8f, CrunchSample());
+        public static AudioClip Glass => glass ? glass : glass = Build("Glass", 0.7f, GlassSample());
 
         /// <summary>
         /// The layers of a car hitting a car at <paramref name="impact"/> m/s closing speed, with their volumes: a
@@ -50,30 +50,31 @@ namespace CarParty.Audio
             int n = ImpactLayers(impact, ImpactScratch);
             for (int i = 0; i < n; i++) PlayAt(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2);
         }
-        public static AudioClip Explosion => explosion ??= Build("Explosion", 1.6f, ExplosionSample);
-        public static AudioClip Beep => beep ??= Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
-        public static AudioClip Go => go ??= Build("Go", 0.5f, t => Tone(t, 990f, 0.5f));
-        public static AudioClip Horn => horn ??= Build("Horn", 1.1f, HornSample);
-        public static AudioClip Siren => siren ??= Build("Siren", 1f, SirenSample);
-        public static AudioClip Ding => ding ??= Build("Ding", 0.5f, DingSample);
-        public static AudioClip Whistle => whistle ??= Build("Whistle", 0.6f, WhistleSample);
-        public static AudioClip Launch => launch ??= Build("Launch", 0.7f, LaunchSample());
-        public static AudioClip Gunshot => gunshot ??= Build("Gunshot", 0.09f, GunshotSample());
-        public static AudioClip PowerUp => powerUp ??= Build("PowerUp", 0.4f, PowerUpSample);
-        public static AudioClip ShieldUp => shieldUp ??= Build("ShieldUp", 0.7f, ShieldUpSample);
-        public static AudioClip MineDrop => mineDrop ??= Build("MineDrop", 0.35f, MineDropSample);
-        public static AudioClip Zap => zap ??= Build("Zap", 0.6f, ZapSample());
+        public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.6f, ExplosionSample);
+        public static AudioClip Beep => beep ? beep : beep = Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
+        public static AudioClip Go => go ? go : go = Build("Go", 0.5f, t => Tone(t, 990f, 0.5f));
+        public static AudioClip Horn => horn ? horn : horn = Build("Horn", 1.1f, HornSample);
+        public static AudioClip Siren => siren ? siren : siren = Build("Siren", 1f, SirenSample);
+        public static AudioClip Ding => ding ? ding : ding = Build("Ding", 0.5f, DingSample);
+        public static AudioClip Whistle => whistle ? whistle : whistle = Build("Whistle", 0.6f, WhistleSample);
+        public static AudioClip Launch => launch ? launch : launch = Build("Launch", 0.7f, LaunchSample());
+        public static AudioClip Gunshot => gunshot ? gunshot : gunshot = Build("Gunshot", 0.09f, GunshotSample());
+        public static AudioClip PowerUp => powerUp ? powerUp : powerUp = Build("PowerUp", 0.4f, PowerUpSample);
+        public static AudioClip ShieldUp => shieldUp ? shieldUp : shieldUp = Build("ShieldUp", 0.7f, ShieldUpSample);
+        public static AudioClip MineDrop => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample);
+        public static AudioClip Zap => zap ? zap : zap = Build("Zap", 0.6f, ZapSample());
 
         /// <summary>2D one-shot (UI / announcer style sounds).</summary>
         public static void Play2D(AudioClip clip, float volume = 1f)
         {
             var source = Shared2D;
-            if (source) source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
+            if (source && clip) source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
         }
 
         /// <summary>3D one-shot at a world position.</summary>
         public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f)
         {
+            if (!clip) return;
             var go = new GameObject("OneShot_" + clip.name);
             go.transform.position = position;
             var source = go.AddComponent<AudioSource>();
@@ -120,6 +121,7 @@ namespace CarParty.Audio
             for (int i = 0; i < count; i++) data[i] = Mathf.Clamp(sample(i / (float)Rate), -1f, 1f);
             var clip = AudioClip.Create(name, count, 1, Rate, false);
             clip.SetData(data, 0);
+            clip.hideFlags = HideFlags.DontUnloadUnusedAsset; // kept across scene loads (only the statics hold it)
             return clip;
         }
 

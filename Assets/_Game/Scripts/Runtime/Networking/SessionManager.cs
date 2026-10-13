@@ -147,7 +147,8 @@ namespace CarParty.Networking
         public void CreateRoom(string roomName, bool isPublic)
         {
             if (!CanStartNewSession()) return;
-            roomName = string.IsNullOrWhiteSpace(roomName) ? $"{LocalPlayerName}'in odası" : roomName.Trim();
+            roomName = SteamLobbyService.PlainText(roomName, 32);
+            if (roomName.Length == 0) roomName = SteamLobbyService.PlainText($"{LocalPlayerName}'in odası", 32);
             SetStatus(SessionStatus.Connecting, "Oda oluşturuluyor...");
             Mode = SessionMode.Steam;
             int token = attempt;
@@ -416,7 +417,9 @@ namespace CarParty.Networking
             // Reasons we send (approval / kick) are player-facing; NGO's internal ones start with '['.
             if (string.IsNullOrEmpty(reason) || reason.StartsWith("["))
                 reason = Status == SessionStatus.InRoom ? "Host ile bağlantı koptu (oda kapanmış olabilir)." : "Host'a bağlanılamadı.";
-            LastError ??= reason;
+            // The host writes the reason: shown as plain text, kept short.
+            reason = SteamLobbyService.PlainText(reason, 120);
+            LastError ??= reason.Length > 0 ? reason : "Host ile bağlantı koptu.";
         }
 
         void OnSessionStopped(bool wasHost)

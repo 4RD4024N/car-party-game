@@ -23,8 +23,11 @@ namespace CarParty.Cars
         static readonly Color Amber = new(1f, 0.48f, 0.025f);
 
         const string LensName = "RearLens";
-        /// <summary>Rear lens meshes per body mesh (left, right), built once and shared by every car of that model.</summary>
-        static readonly Dictionary<Mesh, Mesh[]> LensMeshes = new();
+        /// <summary>
+        /// Rear lens meshes (left, right) per car model, built once and shared by every car of that model. Keyed by the
+        /// model, not the body mesh: a dented car's body is its own copy, and a key per copy would pile up for good.
+        /// </summary>
+        static readonly Dictionary<(CarModelLibrary, int), Mesh[]> LensMeshes = new();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => LensMeshes.Clear();
@@ -239,8 +242,9 @@ namespace CarParty.Cars
 
             foreach (Transform child in bodyMesh.transform)
                 if (child.name.StartsWith(LensName)) Destroy(child.gameObject);
-            if (!LensMeshes.TryGetValue(bodyMesh.sharedMesh, out var meshes) || (!meshes[0] && !meshes[1]))
-                LensMeshes[bodyMesh.sharedMesh] = meshes = BuildRearLensMeshes(bodyMesh, visuals.Library, visuals.Model, transform);
+            var key = (visuals.Library, visuals.Model);
+            if (!LensMeshes.TryGetValue(key, out var meshes) || (!meshes[0] && !meshes[1]))
+                LensMeshes[key] = meshes = BuildRearLensMeshes(bodyMesh, visuals.Library, visuals.Model, transform);
             for (int side = 0; side < 2; side++)
             {
                 if (!meshes[side]) continue;

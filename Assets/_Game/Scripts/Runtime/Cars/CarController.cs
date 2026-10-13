@@ -98,6 +98,7 @@ namespace CarParty.Cars
         [SerializeField] float bumpMultiplier = 0.6f;
         [SerializeField] float bumpLift = 0.25f;
         [SerializeField] float minBumpSpeed = 3f;
+        const float MaxBumpImpact = 60f; // m/s: no real crash closes faster (a peer's bad numbers stop here)
         [Tooltip("Spin from an off-centre hit: yaw rate change (rad/s) per m/s of impact per metre of lever arm.")]
         [SerializeField] float bumpSpin = 0.08f;
         [Tooltip("Share of the sideways rub along the contact that drags this car with the other one.")]
@@ -175,8 +176,9 @@ namespace CarParty.Cars
                 rb.isKinematic = !value || !IsInWorld;
                 sim?.Reset();
                 boostShare = 0f;
-                lastProxyPosition = rb.position;
+                lastProxyPosition = lastVisualPosition = rb.position;
                 proxyVelocity = Vector3.zero;
+                visualSpeed = 0f;
             }
         }
 
@@ -431,14 +433,35 @@ namespace CarParty.Cars
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = inWorld;
         }
 
+        const float ProxyJump = 10f;        // m in one physics step: a teleport (respawn, reset), not a speed
+        const float MaxProxySpeed = 120f;   // m/s: what the owner's movement may claim at most
+
+        /// <summary>
+        /// A proxy's velocity, from how far the owner moved it. A jump (a respawn) is not a speed: the estimates start
+        /// over instead of reading thousands of m/s for a moment - which would rev the engine, smoke the tyres and give
+        /// whoever touched the car a monster shove. Anything else is capped; positions that are not numbers are ignored.
+        /// </summary>
+        void EstimateProxyVelocity(Vector3 position)
+        {
+            if (!float.IsFinite(position.x) || !float.IsFinite(position.y) || !float.IsFinite(position.z)) return;
+            Vector3 step = position - lastProxyPosition;
+            if (step.sqrMagnitude > ProxyJump * ProxyJump)
+            {
+                proxyVelocity = lastVelocity = Vector3.zero;
+                lastVisualPosition = position;
+                visualSpeed = 0f;
+                gearbox.Reset();
+            }
+            else
+            {
+                proxyVelocity = Vector3.ClampMagnitude(Vector3.Lerp(proxyVelocity, step / Time.fixedDeltaTime, 0.5f), MaxProxySpeed);
+            }
+            lastProxyPosition = position;
+        }
+
         void FixedUpdate()
         {
-            if (!simulate)
-            {
-                Vector3 position = rb.position;
-                proxyVelocity = Vector3.Lerp(proxyVelocity, (position - lastProxyPosition) / Time.fixedDeltaTime, 0.5f);
-                lastProxyPosition = position;
-            }
+            if (!simulate) EstimateProxyVelocity(rb.position);
             // Smoothed acceleration for the body lean (works on proxies too, from their estimated velocity).
             Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f); // capped: a crash
             smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, measured, 1f - Mathf.Exp(-Time.fixedDeltaTime / 0.12f));
@@ -674,9 +697,8 @@ namespace CarParty.Cars
                 int grounded = 0;
                 foreach (var wheel in wheels)
                 {
-                    wheel.grounded = Physics.Raycast(wheel.anchor.position, -transform.up, out RaycastHit hit,
-                        restLength + wheelRadius, groundMask, QueryTriggerInteraction.Ignore);
-                    wheel.suspensionLength = wheel.grounded ? hit.distance - wheelRadius : restLength;
+                    wheel.grounded = GroundBelow(wheel.anchor.position, restLength + wheelRadius, out float distance);
+                    wheel.suspensionLength = wheel.grounded ? distance - wheelRadius : restLength;
                     if (wheel.grounded) grounded++;
                 }
                 GroundedWheelCount = grounded;
@@ -695,6 +717,25 @@ namespace CarParty.Cars
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }
+        }
+
+        static readonly RaycastHit[] WheelHits = new RaycastHit[8];
+
+        /// <summary>
+        /// A proxy's wheel probe: the nearest ground straight below, never this car's own colliders (the bump stops sit
+        /// right under the wheel anchors; hitting them would lift every wheel half a metre into the body).
+        /// </summary>
+        bool GroundBelow(Vector3 origin, float length, out float distance)
+        {
+            distance = float.MaxValue;
+            int count = Physics.RaycastNonAlloc(origin, -transform.up, WheelHits, length, groundMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = WheelHits[i];
+                if (hit.collider.attachedRigidbody == rb || hit.collider.transform.IsChildOf(transform)) continue;
+                if (hit.distance < distance) distance = hit.distance;
+            }
+            return distance < float.MaxValue;
         }
 
         // The body leans out of bends and dives under braking, by the model's character (CarTuning). Purely visual,
@@ -742,11 +783,19 @@ namespace CarParty.Cars
             Vector3 closing = other.lastVelocity - lastVelocity;
             closing.y = 0f;
             float impact = Vector3.Dot(closing, normal);
-            if (impact < minBumpSpeed) return;
+            if (!float.IsFinite(impact) || impact < minBumpSpeed) return;
+            impact = Mathf.Min(impact, MaxBumpImpact);
+
+            // Who drove into whom: the shove goes to the car that was hit, by the other's share of the closing speed.
+            // A rammer hitting a car at rest gets no shove of its own (the physics already stops it), the car it hit gets
+            // all of it; two cars meeting head on share it.
+            float intoMe = Mathf.Max(0f, Vector3.Dot(other.lastVelocity, normal));
+            float intoThem = Mathf.Max(0f, -Vector3.Dot(lastVelocity, normal));
+            float share = intoMe + intoThem > 0.01f ? intoMe / (intoMe + intoThem) : 0.5f;
 
             // A heavier rammer shoves harder, a heavier victim budges less.
             float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
-            float shove = impact * bumpMultiplier * weight;
+            float shove = impact * share * bumpMultiplier * weight;
             rb.AddForce((normal + Vector3.up * bumpLift) * shove, ForceMode.VelocityChange);
 
             // The rub along the contact drags this car a little the other car's way.
@@ -788,7 +837,8 @@ namespace CarParty.Cars
             if (Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.5f) return;
 
             float impact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
-            if (impact < minCrashSpeed) return;
+            if (!float.IsFinite(impact) || impact < minCrashSpeed) return;
+            impact = Mathf.Min(impact, MaxBumpImpact);
             lastCrashTime = Time.time;
             LastHitPoint = point;
             Bumped?.Invoke(null, impact);

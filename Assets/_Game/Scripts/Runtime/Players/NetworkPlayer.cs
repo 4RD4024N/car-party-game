@@ -249,15 +249,27 @@ namespace CarParty.Players
 
         // ================= Effects (replayed everywhere) =================
 
+        const float MaxImpact = 60f;      // m/s: no real crash closes faster
+        const float MaxKnock = 40f;       // m/s of velocity change from one weapon hit
+        const float MaxSpin = 12f;        // rad/s of yaw from one weapon hit
+
+        static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
+
         void OnBumped(CarController other, float impact)
         {
             var by = other ? other.GetComponent<NetworkPlayer>() : null;
             HitFxRpc(car.LastHitPoint, impact, by ? by.NetworkObjectId : ulong.MaxValue);
         }
 
+        // Sent by the car's own machine (its crashes) or the host (weapons) - nobody else - and bounded on arrival:
+        // a NaN or a huge impact would break the dents and the camera shake for good.
         [Rpc(SendTo.Everyone)]
-        void HitFxRpc(Vector3 point, float impact, ulong byObjectId)
+        void HitFxRpc(Vector3 point, float impact, ulong byObjectId, RpcParams rpcParams = default)
         {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (sender != OwnerClientId && sender != NetworkManager.ServerClientId) return;
+            if (!Finite(point) || !float.IsFinite(impact)) return;
+            impact = Mathf.Clamp(impact, 0f, MaxImpact);
             if (fx) fx.PlayHit(point, impact);
             bool involvesMe = this == Local || (Local && Local.NetworkObjectId == byObjectId);
             if (involvesMe) CameraShake.Add(Mathf.Clamp01(impact / 25f));
@@ -288,16 +300,23 @@ namespace CarParty.Players
             else ScrambleRpc(seconds);
         }
 
-        [Rpc(SendTo.Owner)]
-        void ScrambleRpc(float seconds) => scrambledUntil = Time.time + seconds;
+        // Host only: these move or blind another player's car.
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        void ScrambleRpc(float seconds)
+        {
+            if (!float.IsFinite(seconds)) return;
+            scrambledUntil = Time.time + Mathf.Clamp(seconds, 0f, 10f);
+        }
 
-        [Rpc(SendTo.Owner)]
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void KnockRpc(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost) =>
             ApplyKnock(velocityChange, yawChange, keepSpeed, refillBoost);
 
         void ApplyKnock(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost)
         {
-            car.ApplyKnock(velocityChange, yawChange, keepSpeed);
+            if (!Finite(velocityChange) || !float.IsFinite(yawChange) || !float.IsFinite(keepSpeed)) return;
+            car.ApplyKnock(Vector3.ClampMagnitude(velocityChange, MaxKnock), Mathf.Clamp(yawChange, -MaxSpin, MaxSpin),
+                Mathf.Clamp01(keepSpeed));
             if (refillBoost) car.RefillBoost();
         }
 
@@ -307,7 +326,7 @@ namespace CarParty.Players
             if (IsServer) ExplosionFxRpc();
         }
 
-        [Rpc(SendTo.Everyone)]
+[Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ExplosionFxRpc()
         {
             if (fx) fx.PlayExplosion();
@@ -335,12 +354,31 @@ namespace CarParty.Players
             visuals.SetColor(Color);
         }
 
-        static FixedString64Bytes Truncate(string name)
+        /// <summary>
+        /// A player name as everyone will see it: no markup (a name like "&lt;size=900&gt;" would take over every label it
+        /// is shown in), no invisible or control characters, at most 24 characters and 60 UTF-8 bytes - whole characters,
+        /// never half of one - so it always fits the FixedString64Bytes it travels in.
+        /// </summary>
+        public static FixedString64Bytes Truncate(string name) => new(SafeName(name));
+
+        public static string SafeName(string name)
         {
-            name = string.IsNullOrWhiteSpace(name) ? "Oyuncu" : name.Trim();
-            // FixedString64Bytes holds 61 UTF-8 bytes; keep a safe margin for multi-byte characters.
-            if (name.Length > 24) name = name.Substring(0, 24);
-            return new FixedString64Bytes(name);
+            string clean = RoomChat.Clean((name ?? string.Empty).Replace('<', ' ').Replace('>', ' '));
+            var result = new System.Text.StringBuilder();
+            int bytes = 0, characters = 0;
+            for (int i = 0; i < clean.Length && characters < 24; i++)
+            {
+                int length = char.IsHighSurrogate(clean[i]) && i + 1 < clean.Length ? 2 : 1;
+                string piece = clean.Substring(i, length);
+                int size = System.Text.Encoding.UTF8.GetByteCount(piece);
+                if (bytes + size > 60) break;
+                result.Append(piece);
+                bytes += size;
+                characters++;
+                i += length - 1;
+            }
+            string safe = result.ToString().Trim();
+            return safe.Length > 0 ? safe : "Oyuncu";
         }
 
         // ================= Owner -> server requests =================
@@ -350,7 +388,7 @@ namespace CarParty.Players
             if (IsOwner) ToggleReadyRpc();
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void ToggleReadyRpc()
         {
             if (GameManager.Instance && GameManager.Instance.State == GameState.Lobby)
@@ -366,7 +404,7 @@ namespace CarParty.Players
             ChangeLookRpc(model, color);
         }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void ChangeLookRpc(int model, int color)
         {
             if (GameManager.Instance && GameManager.Instance.State == GameState.Lobby) ApplyLookChoice(model, color);
@@ -414,13 +452,18 @@ namespace CarParty.Players
         }
 
         /// <summary>The host turned this player's line down: tell them why (only them).</summary>
-        [Rpc(SendTo.Owner)]
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void ChatRefusedRpc(byte refusal, float seconds) => RoomChat.AddNotice(RoomChat.Explain((RoomChat.Refusal)refusal, seconds));
 
-        [Rpc(SendTo.Everyone)]
-        void ChatRpc(FixedString512Bytes text) => RoomChat.Add(DisplayName, TextColor, text.ToString());
+        // Only the host relays a line (after its Guard), and every machine cleans it again on arrival.
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void ChatRpc(FixedString512Bytes text)
+        {
+            string clean = RoomChat.Clean(text.ToString());
+            if (clean.Length > 0 && clean.Length <= RoomChat.MaxLength) RoomChat.Add(DisplayName, TextColor, clean);
+        }
 
-        [Rpc(SendTo.Server)]
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
         void RespawnRpc()
         {
             if (GameManager.Instance) GameManager.Instance.OnRespawnRequested(this);
@@ -489,11 +532,14 @@ namespace CarParty.Players
             else TeleportRpc(position, rotation);
         }
 
-        [Rpc(SendTo.Owner)]
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void TeleportRpc(Vector3 position, Quaternion rotation) => ApplyTeleport(position, rotation);
 
         void ApplyTeleport(Vector3 position, Quaternion rotation)
         {
+            if (!Finite(position) || !float.IsFinite(rotation.x) || !float.IsFinite(rotation.y)
+                || !float.IsFinite(rotation.z) || !float.IsFinite(rotation.w)) return;
+            rotation = Quaternion.Normalize(rotation);
             car.Teleport(position, rotation);
             networkTransform.Teleport(position, rotation, transform.localScale);
         }

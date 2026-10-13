@@ -31,16 +31,41 @@ namespace CarParty.Networking
         public const string ConnectLobbyArg = "+connect_lobby";
         const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
         public const int CodeLength = 6;
+        public const int MaxNameLength = 40;
+
+        /// <summary>
+        /// Text from another player for a label: no markup (the labels read "&lt;size=...&gt;" as formatting), no control or
+        /// invisible characters, at most <paramref name="max"/> characters.
+        /// </summary>
+        public static string PlainText(string text, int max)
+        {
+            string clean = Players.RoomChat.Clean((text ?? string.Empty).Replace('<', ' ').Replace('>', ' '));
+            if (clean.Length > max) clean = clean.Substring(0, char.IsHighSurrogate(clean[max - 1]) ? max - 1 : max);
+            return clean.Trim();
+        }
+
+        /// <summary>A room code as it can only be: <see cref="CodeLength"/> characters of the code alphabet, else empty.</summary>
+        public static string ValidCode(string code)
+        {
+            code = (code ?? string.Empty).Trim().ToUpperInvariant();
+            if (code.Length != CodeLength) return string.Empty;
+            foreach (char c in code)
+                if (CodeAlphabet.IndexOf(c) < 0) return string.Empty;
+            return code;
+        }
 
         CallResult<LobbyCreated_t> lobbyCreated;
         CallResult<LobbyEnter_t> lobbyEntered;
+        // Browsing and looking a code up are separate calls with their own results: one must not cancel the other
+        // (a code looked up while the list loads used to swallow the list, leaving it "loading" for good).
         CallResult<LobbyMatchList_t> lobbyList;
+        CallResult<LobbyMatchList_t> codeSearch;
         Callback<GameLobbyJoinRequested_t> joinRequested;
         Callback<GameRichPresenceJoinRequested_t> presenceJoinRequested;
 
         Action<CSteamID, string> pendingCreate;
         Action<CSteamID, string> pendingJoin;
-        Action<List<RoomInfo>> pendingList;
+        Action<List<RoomInfo>> pendingList, pendingCode;
         (string name, bool isPublic, int protocolVersion) createSettings;
 
         public CSteamID CurrentLobby { get; private set; } = CSteamID.Nil;
@@ -55,7 +80,8 @@ namespace CarParty.Networking
             if (!SteamBootstrap.IsReady) return;
             lobbyCreated = CallResult<LobbyCreated_t>.Create(OnLobbyCreated);
             lobbyEntered = CallResult<LobbyEnter_t>.Create(OnLobbyEntered);
-            lobbyList = CallResult<LobbyMatchList_t>.Create(OnLobbyList);
+            lobbyList = CallResult<LobbyMatchList_t>.Create((result, failed) => Finish(ref pendingList, result, failed));
+            codeSearch = CallResult<LobbyMatchList_t>.Create((result, failed) => Finish(ref pendingCode, result, failed));
             joinRequested = Callback<GameLobbyJoinRequested_t>.Create(r => JoinRequested?.Invoke(r.m_steamIDLobby));
             presenceJoinRequested = Callback<GameRichPresenceJoinRequested_t>.Create(OnPresenceJoinRequested);
         }
@@ -140,6 +166,7 @@ namespace CarParty.Networking
             SteamMatchmaking.AddRequestLobbyListStringFilter(KeyVisibility, VisibilityPublic, ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListFilterSlotsAvailable(1);
             SteamMatchmaking.AddRequestLobbyListResultCountFilter(50);
+            Finish(ref pendingList, default, true); // a browse still waiting ends (empty) rather than never
             pendingList = onDone;
             lobbyList.Set(SteamMatchmaking.RequestLobbyList());
         }
@@ -154,8 +181,9 @@ namespace CarParty.Networking
             AddBaseFilters(protocolVersion);
             SteamMatchmaking.AddRequestLobbyListStringFilter(KeyCode, NormalizeCode(code), ELobbyComparison.k_ELobbyComparisonEqual);
             SteamMatchmaking.AddRequestLobbyListResultCountFilter(1);
-            pendingList = rooms => onDone?.Invoke(rooms.Count > 0 ? rooms[0] : null);
-            lobbyList.Set(SteamMatchmaking.RequestLobbyList());
+            Finish(ref pendingCode, default, true);
+            pendingCode = rooms => onDone?.Invoke(rooms.Count > 0 ? rooms[0] : null);
+            codeSearch.Set(SteamMatchmaking.RequestLobbyList());
         }
 
         public static string NormalizeCode(string code) => (code ?? string.Empty).Trim().ToUpperInvariant();
@@ -167,10 +195,12 @@ namespace CarParty.Networking
             SteamMatchmaking.AddRequestLobbyListStringFilter(KeyVersion, protocolVersion.ToString(), ELobbyComparison.k_ELobbyComparisonEqual);
         }
 
-        void OnLobbyList(LobbyMatchList_t result, bool ioFailure)
+        /// <summary>Hands a list result (empty on failure) to whoever asked for it, once.</summary>
+        void Finish(ref Action<List<RoomInfo>> pending, LobbyMatchList_t result, bool ioFailure)
         {
-            var callback = pendingList;
-            pendingList = null;
+            var callback = pending;
+            pending = null;
+            if (callback == null) return;
             var rooms = new List<RoomInfo>();
             if (!ioFailure)
             {
@@ -180,12 +210,13 @@ namespace CarParty.Networking
             callback?.Invoke(rooms);
         }
 
+        // Lobby data is written by whoever made the lobby - anyone on app 480 - so it is cleaned before it is shown.
         public RoomInfo ReadRoom(CSteamID lobby) => new()
         {
             LobbyId = lobby.m_SteamID,
-            Name = SteamMatchmaking.GetLobbyData(lobby, KeyName),
-            Code = SteamMatchmaking.GetLobbyData(lobby, KeyCode),
-            HostName = SteamMatchmaking.GetLobbyData(lobby, KeyHost),
+            Name = PlainText(SteamMatchmaking.GetLobbyData(lobby, KeyName), MaxNameLength),
+            Code = ValidCode(SteamMatchmaking.GetLobbyData(lobby, KeyCode)),
+            HostName = PlainText(SteamMatchmaking.GetLobbyData(lobby, KeyHost), MaxNameLength),
             Players = SteamMatchmaking.GetNumLobbyMembers(lobby),
             MaxPlayers = SteamMatchmaking.GetLobbyMemberLimit(lobby),
             IsPublic = SteamMatchmaking.GetLobbyData(lobby, KeyVisibility) == VisibilityPublic,

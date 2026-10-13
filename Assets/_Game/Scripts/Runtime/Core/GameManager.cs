@@ -139,7 +139,8 @@ namespace CarParty.Core
 
                 case GameState.RoundEnd:
                     if (StateTimeRemaining > 0f) break;
-                    if (MatchWinner) SetState(GameState.MatchEnd, matchEndDuration);
+                    // By id, not by the player: a winner who left during the round's end still won the match.
+                    if (matchWinnerId.Value != NoPlayer) SetState(GameState.MatchEnd, matchEndDuration);
                     else StartRound();
                     break;
 
@@ -194,7 +195,7 @@ namespace CarParty.Core
             if (IsServer) CelebrateRpc(position);
         }
 
-        [Rpc(SendTo.Everyone)]
+[Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void CelebrateRpc(Vector3 position)
         {
             Audio.SoundBank.Play2D(Audio.SoundBank.Horn, 0.8f);
@@ -293,6 +294,8 @@ namespace CarParty.Core
 
         void ReturnToLobby()
         {
+            // Abandoned mid-round: let the mode clear what it put in the world (pickups, mines, the ball...).
+            if (State == GameState.Countdown || State == GameState.Playing) Mode.EndRound();
             matchWinnerId.Value = NoPlayer;
             roundWinnerIds.Clear();
             modeStatus.Value = default;

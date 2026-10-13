@@ -205,7 +205,10 @@ namespace CarParty.Modes
             player.SetBadge(string.Empty);
 
             var t = player.transform;
+            // Level even when the car is nose-up or on its side (a near-vertical car has no flat forward: use its up).
             Vector3 forward = Flat(t.forward);
+            if (forward.sqrMagnitude < 0.01f) forward = Flat(t.up);
+            forward = forward.sqrMagnitude > 1e-4f ? forward.normalized : Vector3.forward;
             Vector3 aim = backward ? -forward : forward;
             float carSpeed = Mathf.Max(0f, Vector3.Dot(player.Car ? player.Car.Velocity : Vector3.zero, aim));
             switch (type)

@@ -18,7 +18,11 @@ namespace CarParty.Cameras
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void Reset() => trauma = 0f;
 
-        public static void Add(float amount) => trauma = Mathf.Clamp01(trauma + amount);
+        public static void Add(float amount)
+        {
+            if (!float.IsFinite(amount)) return; // a NaN would stick and break the camera for good
+            trauma = Mathf.Clamp01(trauma + amount);
+        }
 
         public static Vector3 Offset
         {

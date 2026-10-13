@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace CarParty.EditorTools
@@ -18,6 +19,8 @@ namespace CarParty.EditorTools
         [MenuItem("Car Party/Update Playground From Models", priority = 0)]
         public static void ApplyNewArt()
         {
+            // These open and save the scenes: unsaved changes in the open one are offered for saving first.
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             AddArenasToPlayground();
             AddRaceTracksToPlayground();
             AddCombatRaceToPlayground();
@@ -34,6 +37,7 @@ namespace CarParty.EditorTools
         [MenuItem("Car Party/Rebuild Cars", priority = 1)]
         public static void RebuildCars()
         {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             BuildCarModelLibrary();
             ApplyCarTunings();
             ApplyCarLampRigs();
@@ -62,6 +66,7 @@ namespace CarParty.EditorTools
                     "The car prefab, the network setup and both scenes are built again from code. Anything changed by hand in them is lost.",
                     "Rebuild", "Cancel"))
                 return;
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             BuildAll();
             ApplyNewArt();
         }

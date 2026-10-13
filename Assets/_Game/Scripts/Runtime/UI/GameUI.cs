@@ -130,7 +130,8 @@ namespace CarParty.UI
             {
                 view = current;
                 menuOpen = OpensByDefault(view);
-                roomGarageOpen = roomSettingsOpen = pauseSettingsOpen = false;
+                if (pauseSettingsOpen) ShowPauseSettings(false); // its buttons back for the next pause
+                roomGarageOpen = roomSettingsOpen = false;
                 chatDirty = true; // the session clears the chat when leaving a room (SessionManager.Status)
                 if (view == View.Main) ShowPage(Page.Title); // back from a room: the title screen
             }
@@ -323,7 +324,7 @@ namespace CarParty.UI
             into.Add(With(Row(endless, limiter), "chips"));
 
             into.Add(Text("GÖRÜNTÜ", "section"));
-            var fullscreen = With(new Toggle("Tam ekran") { value = Screen.fullScreen }, "toggle");
+            var fullscreen = With(new Toggle("Tam ekran") { value = Screen.fullScreen, focusable = false }, "toggle");
             fullscreen.RegisterValueChangedCallback(e => Screen.fullScreen = e.newValue);
             into.Add(fullscreen);
 
@@ -337,7 +338,7 @@ namespace CarParty.UI
         /// <summary>A 0-100% slider with its value beside it.</summary>
         static VisualElement VolumeSlider(string label, float value, Action<float> set)
         {
-            var slider = With(new Slider(label, 0f, 1f) { value = value }, "slider");
+            var slider = With(new Slider(label, 0f, 1f) { value = value, focusable = false }, "slider");
             var shown = Text($"{value * 100f:0}%", "muted");
             shown.style.minWidth = 70;
             slider.RegisterValueChangedCallback(e =>
