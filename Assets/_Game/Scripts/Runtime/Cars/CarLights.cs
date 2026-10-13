@@ -31,6 +31,7 @@ namespace CarParty.Cars
 
         CarController car;
         CarFx fx;
+        CarDamage damage;
         AudioSource hornSource;
         MaterialPropertyBlock block;
         Transform rig;
@@ -107,8 +108,8 @@ namespace CarParty.Cars
                 }
             }
             if (beams != null)
-                foreach (var beam in beams)
-                    if (beam) beam.enabled = state.Headlights;
+                for (int i = 0; i < beams.Length; i++)
+                    if (beams[i]) beams[i].enabled = state.Headlights && Working(headlights[i]);
         }
 
         void Bind(Transform currentRig)
@@ -186,9 +187,30 @@ namespace CarParty.Cars
             renderer.enabled = false;
         }
 
+        /// <summary>
+        /// Whether a lamp still lights this moment: a lamp in a dent (CarDamage) flickers, one smashed in stays dark.
+        /// The flicker comes from the time and the lamp alone, so it looks alike on every machine.
+        /// </summary>
+        bool Working(Renderer lamp)
+        {
+            if (!lamp) return false;
+            if (!damage && !TryGetComponent(out damage)) return true;
+            var filter = lamp.GetComponent<MeshFilter>();
+            Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
+            float dent = damage.DentAt(centre);
+            if (dent < BrokenFrom * 0.5f) return true;
+            if (dent >= BrokenFrom) return false;
+            float flicker = Mathf.PerlinNoise(Time.time * 9f, (lamp.name.GetHashCode() & 1023) * 0.37f);
+            return flicker > Mathf.InverseLerp(BrokenFrom * 0.5f, BrokenFrom, dent) * 0.8f;
+        }
+
+        /// <summary>A lamp pushed in this far (m) is smashed.</summary>
+        const float BrokenFrom = 0.12f;
+
         void Set(Renderer renderer, Color color, bool enabled, float intensity)
         {
             if (!renderer) return;
+            enabled &= Working(renderer);
             block ??= new MaterialPropertyBlock();
             // FxGlow normally samples a radial particle sprite. Lamp meshes have no UVs, so
             // that sprite samples its transparent corner unless a solid map is supplied.

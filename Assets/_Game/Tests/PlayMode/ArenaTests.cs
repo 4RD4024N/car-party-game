@@ -111,14 +111,14 @@ namespace CarParty.Tests
         {
             var football = Object.FindFirstObjectByType<FootballMode>();
             Assert.IsNotNull(football.Field);
-            Assert.AreEqual(26f, football.GoalLine, 0.5f, "goal lines at ±26 m");
+            Assert.AreEqual(35f, football.GoalLine, 0.5f, "goal lines at ±35 m");
             // A hard shot at a side wall comes back onto the pitch.
             var ball = GameObject.Find("Ball").GetComponent<Rigidbody>();
             ball.position = football.Field.TransformPoint(new Vector3(0f, 2f, 0f));
             ball.linearVelocity = football.Field.TransformDirection(new Vector3(0f, 6f, 30f));
             yield return new WaitForSeconds(3f);
             Vector3 local = football.Field.InverseTransformPoint(ball.position);
-            Assert.Less(Mathf.Abs(local.z), 18.5f, "inside the side walls");
+            Assert.Less(Mathf.Abs(local.z), 24.5f, "inside the side walls (±24 m)");
             Assert.Greater(local.y, -1f, "still on the pitch");
         }
     }

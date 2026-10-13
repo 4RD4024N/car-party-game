@@ -310,6 +310,10 @@ namespace CarParty.EditorTools
             importer.importCameras = false;
             importer.importLights = false;
             importer.animationType = ModelImporterAnimationType.None;
+            importer.isReadable = true; // CarDamage dents a copy of the body mesh at runtime
+            // The Kenney originals are in metres; a Blender re-export (ArtSource/CarFix2) is in centimetres, like the lamp
+            // rigs, and comes in a hundred times too small unless scaled back. Told apart by the file's own unit.
+            importer.globalScale = importer.fileScale < 0.05f ? 100f : 1f;
             importer.SaveAndReimport();
         }
 
@@ -371,10 +375,11 @@ namespace CarParty.EditorTools
                 var entry = library[i];
                 string path = $"{CarKitPath}/Lamps/{entry.model.name}-lamps.fbx";
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
-                if (importer && !Mathf.Approximately(importer.globalScale, 100f))
+                if (importer && (!Mathf.Approximately(importer.globalScale, 100f) || !importer.isReadable))
                 {
                     // Blender's FBX export carries centimeter units; Unity otherwise shrinks these meshes.
                     importer.globalScale = 100f;
+                    importer.isReadable = true; // dented with the body (CarDamage)
                     importer.SaveAndReimport();
                 }
                 entry.lampRig = AssetDatabase.LoadAssetAtPath<GameObject>(path);

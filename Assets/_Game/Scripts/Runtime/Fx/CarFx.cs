@@ -24,10 +24,13 @@ namespace CarParty.Fx
         const float SlideThreshold = 4f;
 
         CarController car;
+        CarDamage damage;
         ParticleSystem flame, smoke, sparks;
 
         /// <summary>The additive glow (boost flame, sparks): also lights the police light bar.</summary>
         public Material GlowMaterial => glowMaterial;
+        /// <summary>The soft smoke puff (tyre smoke; also a battered engine's, see CarDamage).</summary>
+        public Material SmokeMaterial => smokeMaterial;
         readonly Dictionary<CarController.Wheel, TrailRenderer> skidMarks = new();
         float smokeAccumulator;
 
@@ -66,8 +69,10 @@ namespace CarParty.Fx
 
         // ================= Public effects =================
 
+        /// <summary>A hit's sparks and sound, and its dent in the body: played on every machine with the same values.</summary>
         public void PlayHit(Vector3 point, float impact)
         {
+            if (damage || TryGetComponent(out damage)) damage.Hit(point, impact);
             float strength = Mathf.Clamp01(impact / 20f);
             var emit = new ParticleSystem.EmitParams { position = point, applyShapeToPosition = true };
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));

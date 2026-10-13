@@ -249,6 +249,33 @@ namespace CarParty.Players
             if (involvesMe) CameraShake.Add(Mathf.Clamp01(impact / 25f));
         }
 
+        /// <summary>Server: a hit's sparks, sound and dent on every machine (weapons, as a crash would).</summary>
+        public void PlayHitEverywhere(Vector3 point, float impact)
+        {
+            if (IsServer) HitFxRpc(point, impact, ulong.MaxValue);
+        }
+
+        /// <summary>
+        /// Server: knock this car (a weapon). The owner simulates it, so the owner applies it: what is left of the
+        /// speed, a velocity change, a yaw spin; <paramref name="refillBoost"/> fills the boost tank (nitro).
+        /// </summary>
+        public void Knock(Vector3 velocityChange, float yawChange, float keepSpeed = 1f, bool refillBoost = false)
+        {
+            if (!IsServer) return;
+            if (IsOwner) ApplyKnock(velocityChange, yawChange, keepSpeed, refillBoost);
+            else KnockRpc(velocityChange, yawChange, keepSpeed, refillBoost);
+        }
+
+        [Rpc(SendTo.Owner)]
+        void KnockRpc(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost) =>
+            ApplyKnock(velocityChange, yawChange, keepSpeed, refillBoost);
+
+        void ApplyKnock(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost)
+        {
+            car.ApplyKnock(velocityChange, yawChange, keepSpeed);
+            if (refillBoost) car.RefillBoost();
+        }
+
         /// <summary>Server: blow this car up on every machine (bomb mode).</summary>
         public void PlayExplosion()
         {

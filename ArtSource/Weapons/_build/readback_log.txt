@@ -1,0 +1,25 @@
+00:00.016  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+addon_utils.disable: bl_ext.lab_blender_org.mcp not enabled
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+READBACK_DONE
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+
+--ERR--

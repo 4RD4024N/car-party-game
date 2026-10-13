@@ -340,6 +340,47 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator Damage_DentsWhereHit_AndRepairs()
+        {
+            var car = SpawnModel(ModelIndex("Sedan"), Origin + new Vector3(0f, 0.6f, 160f));
+            yield return Drive(car, 0f, 0f, 0.5f);
+            var damage = car.GetComponent<CarDamage>();
+            Assert.IsNotNull(damage, "every car gets a damage model");
+            var filters = car.GetComponentsInChildren<MeshFilter>().Where(f => f.sharedMesh && f.sharedMesh.name.EndsWith("(dented)")).ToArray();
+            Assert.IsNotEmpty(filters, "the body is a dentable copy");
+            var bodyFilter = filters.OrderByDescending(f => f.sharedMesh.vertexCount).First();
+            var stock = bodyFilter.sharedMesh.vertices;
+            var wheel = car.Wheels[0].visual;
+            var wheelMesh = wheel ? wheel.GetComponentInChildren<MeshFilter>()?.sharedMesh : null;
+
+            // A hard hit on the left flank.
+            var bounds = bodyFilter.GetComponent<Renderer>().bounds;
+            Vector3 point = bounds.center - car.transform.right * bounds.extents.x;
+            damage.Hit(point, 20f);
+            var dented = bodyFilter.sharedMesh.vertices;
+            float deepest = 0f, farSide = 0f;
+            for (int i = 0; i < stock.Length; i++)
+            {
+                float moved = Vector3.Distance(bodyFilter.transform.TransformPoint(stock[i]), bodyFilter.transform.TransformPoint(dented[i]));
+                bool left = Vector3.Dot(bodyFilter.transform.TransformPoint(stock[i]) - bounds.center, car.transform.right) < 0f;
+                if (left) deepest = Mathf.Max(deepest, moved);
+                else farSide = Mathf.Max(farSide, moved);
+            }
+            Debug.Log($"[SimCarPhysicsTests] damage: left flank dented {deepest:F3} m, right flank {farSide:F3} m, amount {damage.Amount:F2}");
+            Assert.Greater(deepest, 0.05f, "the hit side is dented");
+            Assert.Less(farSide, 0.01f, "the far side is untouched");
+            Assert.Greater(damage.Amount, 0f);
+            if (wheelMesh) Assert.IsFalse(wheelMesh.name.EndsWith("(dented)"), "wheels are never dented");
+
+            damage.Hit(point, 1f);
+            Assert.AreEqual(dented, bodyFilter.sharedMesh.vertices, "a touch below the threshold leaves no mark");
+
+            damage.Repair();
+            Assert.AreEqual(stock, bodyFilter.sharedMesh.vertices, "repair restores the stock body");
+            Assert.AreEqual(0f, damage.Amount);
+        }
+
+        [UnityTest]
         public IEnumerator EngineSound_FollowsTheModel()
         {
             var car = SpawnModel(ModelIndex("Fütüristik"), Origin + new Vector3(0f, 0.6f, 120f));

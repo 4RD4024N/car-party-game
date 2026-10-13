@@ -102,6 +102,8 @@ namespace CarParty.Cars
         [SerializeField] float bumpSpin = 0.08f;
         [Tooltip("Share of the sideways rub along the contact that drags this car with the other one.")]
         [SerializeField] float bumpDrag = 0.15f;
+        [Tooltip("Closing speed (m/s) into a wall or obstacle that counts as a crash (sparks, sound, a dent).")]
+        [SerializeField] float minCrashSpeed = 8f;
 
         [Header("Visuals")]
         [SerializeField] Renderer[] tintRenderers = Array.Empty<Renderer>();
@@ -194,7 +196,8 @@ namespace CarParty.Cars
         public float LastHitTime { get; private set; } = float.NegativeInfinity;
         public Vector3 LastHitPoint { get; private set; }
 
-        /// <summary>Raised where this car is simulated when another car rams it (see <see cref="LastHitPoint"/>).</summary>
+        /// <summary>Raised where this car is simulated when another car rams it, or (with no other car) when it crashes
+        /// into the world; the impact is the closing speed in m/s (see <see cref="LastHitPoint"/>).</summary>
         public event Action<CarController, float> Bumped;
 
         /// <summary>Proxies cannot see the boost tank; the network player tells them when to show boosting.</summary>
@@ -395,6 +398,21 @@ namespace CarParty.Cars
             lean = leanVelocity = Vector2.zero;
             LastHitBy = null;
         }
+
+        /// <summary>
+        /// Where simulated: a knock from outside (a rocket, a mine, a shove): what is left of the speed
+        /// (<paramref name="keepSpeed"/>, 1 = all), then a velocity change and a yaw spin (rad/s).
+        /// </summary>
+        public void ApplyKnock(Vector3 velocityChange, float yawChange, float keepSpeed = 1f)
+        {
+            if (!simulate || rb.isKinematic) return;
+            rb.linearVelocity *= Mathf.Clamp01(keepSpeed);
+            rb.AddForce(velocityChange, ForceMode.VelocityChange);
+            if (Mathf.Abs(yawChange) > 0f) rb.AddTorque(transform.up * yawChange, ForceMode.VelocityChange);
+        }
+
+        /// <summary>Where simulated: a full boost tank (the nitro power-up).</summary>
+        public void RefillBoost() => boostAmount = boostCapacity;
 
         /// <summary>Hides the car and removes it from physics (e.g. when eliminated).</summary>
         public void SetInWorld(bool inWorld)
@@ -701,11 +719,17 @@ namespace CarParty.Cars
             leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);
         }
 
+        float lastCrashTime = -1f;
+
         void OnCollisionEnter(Collision collision)
         {
             // Only the machine simulating this car reacts; proxies just mirror the result.
             if (!simulate) return;
-            if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other)) return;
+            if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other))
+            {
+                Crash(collision);
+                return;
+            }
 
             // Push this car away along the contact, by how fast the two cars were closing on each other across it:
             // the rammer keeps its momentum and the victim goes flying, a gentle nudge between two cars racing side by
@@ -740,6 +764,34 @@ namespace CarParty.Cars
             LastHitTime = Time.time;
             LastHitPoint = point;
             Bumped?.Invoke(other, impact);
+        }
+
+        /// <summary>
+        /// Into a wall, a barrier, a building, a loose prop: no shove (the physics does that), but a hit like any other
+        /// for the sparks, the sound and the dent (Bumped with no other car). Landing on the wheels is not a crash;
+        /// landing on the roof is.
+        /// </summary>
+        void Crash(Collision collision)
+        {
+            int count = collision.contactCount;
+            if (count == 0 || Time.time - lastCrashTime < 0.3f) return;
+            Vector3 point = Vector3.zero, normal = Vector3.zero;
+            for (int i = 0; i < count; i++)
+            {
+                var contact = collision.GetContact(i);
+                point += contact.point;
+                normal += contact.normal;
+            }
+            point /= count;
+            if (normal.sqrMagnitude < 1e-6f) return;
+            normal.Normalize();
+            if (Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.5f) return;
+
+            float impact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
+            if (impact < minCrashSpeed) return;
+            lastCrashTime = Time.time;
+            LastHitPoint = point;
+            Bumped?.Invoke(null, impact);
         }
 
         /// <summary>

@@ -1,0 +1,947 @@
+using System.Collections.Generic;
+using CarParty.Audio;
+using CarParty.Cameras;
+using CarParty.Cars;
+using CarParty.Core;
+using CarParty.Players;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// The combat race on every machine: the fire buttons (sent to the host), and the show - pickups, rockets, mines,
+    /// oil, gunfire, shields and blasts - from the events the host's <see cref="CombatRaceMode"/> sends. Projectiles
+    /// are drawn by flying them here along the same rules the host uses (<see cref="Step"/>), so only their start and
+    /// their end cross the network. Models come from the builder (Art/Weapons); without them, simple shapes stand in.
+    /// </summary>
+    public class CombatRaceNet : NetworkBehaviour
+    {
+        [Header("Models (Art/Weapons, optional)")]
+        [SerializeField] Material modelMaterial;
+        [SerializeField] GameObject pickupModel;
+        [Tooltip("One per power-up, in WeaponType order (Rocket .. Shield).")]
+        [SerializeField] GameObject[] iconModels = new GameObject[Weapons.Count];
+        [SerializeField] GameObject rocketModel;
+        [SerializeField] GameObject homingModel;
+        [SerializeField] GameObject mineModel;
+        [SerializeField] GameObject oilModel;
+        [SerializeField] GameObject shieldModel;
+        [SerializeField] GameObject shockModel;
+        [Tooltip("The kit a car carries while it holds a power-up, in WeaponType order (Rocket .. Shield).")]
+        [SerializeField] GameObject[] mountModels = new GameObject[Weapons.Count];
+        [Header("Materials (from the project, so a build keeps their shaders)")]
+        [Tooltip("The additive glow (FxGlow): trails, tracers, flames, blasts.")]
+        [SerializeField] Material glowBase;
+        [Tooltip("A plain lit material: the stand-in shapes until the models come.")]
+        [SerializeField] Material shapeBase;
+
+        CombatRaceMode mode;
+
+        class PickupView { public GameObject root; public Transform spin; public Vector3 home; public WeaponType type; }
+        class ProjectileView { public GameObject go; public WeaponType kind; public Vector3 position, velocity; public ulong target, shooter; public float age; }
+        class GunView { public ulong shooter, target; public bool backward; public float left, nextShot; }
+        class BulletView { public Transform t; public Vector3 from, to; public float age, life; }
+        class MountView { public GameObject go; public WeaponType type; public float age; public bool roof; }
+        class ShieldView { public GameObject go; public ulong player; public float until; }
+        class FlashView { public Transform t; public float age, life, size; }
+
+        readonly List<PickupView> pickups = new();
+        readonly Dictionary<int, ProjectileView> projectiles = new();
+        readonly Dictionary<int, GameObject> drops = new();
+        readonly List<GunView> guns = new();
+        readonly List<ShieldView> shields = new();
+        readonly List<FlashView> flashes = new();
+        readonly List<BulletView> bullets = new();
+        readonly Dictionary<ulong, MountView> mounts = new();
+        readonly Dictionary<Color, Material> glowMaterials = new();
+        GameObject root;
+        float nextLockBeep;
+        // The local car's threats this frame, for the HUD.
+        float lockDistance = -1f;
+        bool lockFromBehind, underFire;
+        GUIStyle cardTitle, cardHint, warning;
+        Texture2D white;
+
+        void Awake() => mode = GetComponent<CombatRaceMode>();
+
+        public override void OnNetworkDespawn() => Clear();
+
+        bool Active
+        {
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.IsSpawned && mode && gm.Mode == mode && gm.State is GameState.Countdown or GameState.Playing;
+            }
+        }
+
+        // ================= Input (every machine) -> host =================
+
+        static bool FirePressed =>
+            !CarInput.Blocked && ((Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+                                  || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+                                  || (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame));
+
+        static bool FireBackPressed =>
+            !CarInput.Blocked && ((Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
+                                  || (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
+                                  || (Gamepad.current != null && Gamepad.current.leftShoulder.wasPressedThisFrame));
+
+        [Rpc(SendTo.Server)]
+        void FireRpc(bool backward, RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            foreach (var p in NetworkPlayer.All)
+                if (p && p.OwnerClientId == sender && !p.IsBot)
+                {
+                    if (mode) mode.OnFire(p, backward);
+                    return;
+                }
+        }
+
+        // ================= Host -> everyone =================
+
+        public void ShowPickups(Vector3[] positions, WeaponType[] types)
+        {
+            var kinds = new byte[types.Length];
+            for (int i = 0; i < types.Length; i++) kinds[i] = (byte)types[i];
+            PickupsRpc(positions, kinds);
+        }
+
+        public void SetPickup(int index, bool active, WeaponType type) => PickupRpc(index, active, (byte)type);
+        public void Launch(int id, WeaponType kind, Vector3 position, Vector3 velocity, ulong target, ulong shooter) =>
+            LaunchRpc(id, (byte)kind, position, velocity, target, shooter);
+        public void Explode(int id, Vector3 point, float size) => ExplodeRpc(id, point, size);
+        public void Drop(int id, WeaponType kind, Vector3 position, float yaw) => DropRpc(id, (byte)kind, position, yaw);
+        public void RemoveDrop(int id) => RemoveDropRpc(id);
+        public void Gun(ulong shooter, ulong target, bool backward) => GunRpc(shooter, target, backward);
+        public void Shield(ulong player, float seconds) => ShieldRpc(player, seconds);
+        public void Shock(Vector3 position) => ShockRpc(position);
+        public void Nitro(ulong player) => NitroRpc(player);
+        public void ClearAll() => ClearRpc();
+
+        [Rpc(SendTo.Everyone)]
+        void PickupsRpc(Vector3[] positions, byte[] kinds)
+        {
+            Clear();
+            for (int i = 0; i < positions.Length; i++)
+            {
+                var view = new PickupView { home = positions[i], type = (WeaponType)kinds[i] };
+                view.root = new GameObject($"Pickup_{i}");
+                view.root.transform.SetParent(Root, false);
+                view.root.transform.position = positions[i];
+                view.spin = new GameObject("Spin").transform;
+                view.spin.SetParent(view.root.transform, false);
+                Dress(view);
+                pickups.Add(view);
+            }
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void PickupRpc(int index, bool active, byte kind)
+        {
+            if (index < 0 || index >= pickups.Count) return;
+            var view = pickups[index];
+            if (!active && view.root.activeSelf) SoundBank.PlayAt(SoundBank.PowerUp, view.home, 0.8f);
+            if (view.type != (WeaponType)kind)
+            {
+                view.type = (WeaponType)kind;
+                Dress(view);
+            }
+            view.root.SetActive(active);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void LaunchRpc(int id, byte kind, Vector3 position, Vector3 velocity, ulong target, ulong shooter)
+        {
+            var type = (WeaponType)kind;
+            var colour = Weapons.Color(type);
+            var go = Model(type == WeaponType.Homing ? homingModel : rocketModel, $"Projectile_{id}");
+            if (go)
+            {
+                // Bigger than life, so it reads at speed and at a distance.
+                go.transform.localScale = Vector3.one * RocketScale;
+            }
+            else
+            {
+                go = Shape(PrimitiveType.Capsule, $"Projectile_{id}", colour, new Vector3(0.5f, 1.1f, 0.5f));
+                go.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+            // The exhaust: a hot glowing core at the tail, a light, and a long fading trail of the power-up's colour.
+            var flame = Shape(PrimitiveType.Sphere, "Exhaust", Color.Lerp(colour, Color.white, 0.55f), Vector3.one * 0.55f, 0f, glow: true);
+            flame.transform.SetParent(go.transform, false);
+            flame.transform.localPosition = Vector3.back * 0.85f;
+            flame.transform.localScale = Vector3.one / RocketScale;
+            var glowLight = flame.AddComponent<Light>();
+            glowLight.type = LightType.Point;
+            glowLight.color = colour;
+            glowLight.range = 9f;
+            glowLight.intensity = 3f;
+            glowLight.shadows = LightShadows.None;
+            var trail = go.AddComponent<TrailRenderer>();
+            trail.time = 0.7f;
+            trail.startWidth = 0.9f;
+            trail.endWidth = 0.05f;
+            trail.minVertexDistance = 0.5f;
+            var trailMaterial = Glow(colour);
+            if (trailMaterial) trail.sharedMaterial = trailMaterial;
+            else trail.enabled = false;
+            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
+            projectiles[id] = new ProjectileView { go = go, kind = type, position = position, velocity = velocity, target = target, shooter = shooter };
+            SoundBank.PlayAt(SoundBank.Launch, position, 0.9f);
+        }
+
+        const float RocketScale = 1.6f;
+
+        [Rpc(SendTo.Everyone)]
+        void ExplodeRpc(int id, Vector3 point, float size)
+        {
+            if (projectiles.Remove(id, out var view) && view.go) Destroy(view.go);
+            if (drops.Remove(id, out var drop) && drop) Destroy(drop);
+            Blast(point, size, new Color(1f, 0.55f, 0.15f));
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void DropRpc(int id, byte kind, Vector3 position, float yaw)
+        {
+            var type = (WeaponType)kind;
+            var go = Model(type == WeaponType.Mine ? mineModel : oilModel, $"Drop_{id}");
+            if (!go)
+            {
+                go = type == WeaponType.Mine
+                    ? Shape(PrimitiveType.Cylinder, $"Drop_{id}", Weapons.Color(type), new Vector3(0.9f, 0.12f, 0.9f), 0.12f)
+                    : Shape(PrimitiveType.Cylinder, $"Drop_{id}", Weapons.Color(type), new Vector3(Weapons.OilRadius * 2f, 0.01f, Weapons.OilRadius * 2f), 0.04f);
+            }
+            go.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            drops[id] = go;
+            SoundBank.PlayAt(type == WeaponType.Mine ? SoundBank.MineDrop : SoundBank.Tap, position, 0.8f);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void RemoveDropRpc(int id)
+        {
+            if (drops.Remove(id, out var drop) && drop) Destroy(drop);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void GunRpc(ulong shooter, ulong target, bool backward)
+        {
+            guns.Add(new GunView { shooter = shooter, target = target, backward = backward, left = Weapons.GunTime });
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ShieldRpc(ulong player, float seconds)
+        {
+            var car = Find(player);
+            if (!car) return;
+            var go = Model(shieldModel, "Shield");
+            if (!go) go = Shape(PrimitiveType.Sphere, "Shield", Weapons.Color(WeaponType.Shield), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
+            go.transform.SetParent(car.transform, false);
+            go.transform.localPosition = Vector3.up * 0.7f;
+            shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds });
+            SoundBank.PlayAt(SoundBank.ShieldUp, car.transform.position, 0.9f);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ShockRpc(Vector3 position)
+        {
+            var go = Model(shockModel, "Shockwave");
+            if (!go) go = Shape(PrimitiveType.Cylinder, "Shockwave", Weapons.Color(WeaponType.Shockwave), new Vector3(1f, 0.05f, 1f), 0f, glow: true);
+            go.transform.position = position + Vector3.up * 0.5f;
+            flashes.Add(new FlashView { t = go.transform, life = 0.45f, size = Weapons.ShockRadius * 2f });
+            SoundBank.PlayAt(SoundBank.Explosion, position, 0.6f);
+            ShakeIfNear(position, 20f, 0.5f);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void NitroRpc(ulong player)
+        {
+            var car = Find(player);
+            if (!car) return;
+            SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.7f);
+            if (car == NetworkPlayer.Local) CameraShake.Add(0.25f);
+        }
+
+        [Rpc(SendTo.Everyone)]
+        void ClearRpc() => Clear();
+
+        // ================= Presentation =================
+
+        void Update()
+        {
+            if (Active && NetworkPlayer.Local && NetworkPlayer.Local.IsInWorld)
+            {
+                if (FirePressed) FireRpc(false);
+                else if (FireBackPressed) FireRpc(true);
+            }
+
+            float dt = Time.deltaTime;
+            float time = Time.time;
+            foreach (var view in pickups)
+            {
+                if (!view.root.activeSelf) continue;
+                view.root.transform.position = view.home + Vector3.up * (0.25f * Mathf.Sin(time * 2f + view.home.x));
+                view.spin.localRotation = Quaternion.Euler(0f, time * 90f % 360f, 0f);
+            }
+
+            UpdateThreats(dt);
+
+            var finished = new List<int>();
+            foreach (var pair in projectiles)
+            {
+                var p = pair.Value;
+                if (!p.go) { finished.Add(pair.Key); continue; }
+                p.age += dt;
+                var target = p.kind == WeaponType.Homing ? Find(p.target) : null;
+                Step(ref p.position, ref p.velocity, target ? AimPoint(target) : (Vector3?)null, dt, out _, out _);
+                p.go.transform.SetPositionAndRotation(p.position, Quaternion.LookRotation(p.velocity));
+                var exhaust = p.go.transform.Find("Exhaust");
+                if (exhaust) exhaust.localScale = Vector3.one * ((0.85f + 0.3f * Random.value) / RocketScale);
+                if (p.age > Weapons.HomingLife + 1f) { Destroy(p.go); finished.Add(pair.Key); }
+            }
+            foreach (int id in finished) projectiles.Remove(id);
+
+            for (int i = guns.Count - 1; i >= 0; i--)
+            {
+                var g = guns[i];
+                g.left -= dt;
+                var shooter = Find(g.shooter);
+                if (g.left <= 0f || !shooter)
+                {
+                    guns.RemoveAt(i);
+                    continue;
+                }
+                g.nextShot -= dt;
+                if (g.nextShot > 0f) continue;
+                g.nextShot = Weapons.GunTick;
+                // One round: a glowing tracer from the muzzle (the turret on the roof) to the target or down the road.
+                var target = Find(g.target);
+                Vector3 muzzle = Muzzle(shooter, g.backward);
+                Vector3 to = target ? AimPoint(target) + Random.insideUnitSphere * 0.7f
+                    : muzzle + shooter.transform.forward * (g.backward ? -Weapons.GunRange : Weapons.GunRange);
+                Shoot(muzzle, to);
+                SoundBank.PlayAt(SoundBank.Gunshot, muzzle, 0.45f);
+            }
+
+            for (int i = bullets.Count - 1; i >= 0; i--)
+            {
+                var b = bullets[i];
+                b.age += dt;
+                if (!b.t || b.age >= b.life)
+                {
+                    if (b.t) Destroy(b.t.gameObject);
+                    bullets.RemoveAt(i);
+                    continue;
+                }
+                b.t.position = Vector3.Lerp(b.from, b.to, b.age / b.life);
+            }
+
+            UpdateMounts(dt);
+
+            for (int i = shields.Count - 1; i >= 0; i--)
+            {
+                var s = shields[i];
+                if (s.go && time < s.until)
+                {
+                    float pulse = 1f + 0.04f * Mathf.Sin(time * 9f);
+                    s.go.transform.localScale = Vector3.one * pulse;
+                    continue;
+                }
+                if (s.go) Destroy(s.go);
+                shields.RemoveAt(i);
+            }
+
+            for (int i = flashes.Count - 1; i >= 0; i--)
+            {
+                var f = flashes[i];
+                f.age += dt;
+                if (!f.t || f.age >= f.life)
+                {
+                    if (f.t) Destroy(f.t.gameObject);
+                    flashes.RemoveAt(i);
+                    continue;
+                }
+                float k = f.age / f.life;
+                float grow = Mathf.Sin(Mathf.PI * Mathf.Min(1f, k * 1.4f)) * f.size;
+                f.t.localScale = Vector3.one * Mathf.Max(0.01f, grow);
+            }
+        }
+
+        // ================= HUD (every machine, for its own car) =================
+
+        /// <summary>A homing rocket after the local car, or gunfire on it: warned on screen and by a quickening beep.</summary>
+        void UpdateThreats(float dt)
+        {
+            lockDistance = -1f;
+            underFire = false;
+            var local = NetworkPlayer.Local;
+            if (!Active || !local || !local.IsInWorld) return;
+            ulong me = local.NetworkObjectId;
+            Vector3 position = AimPoint(local);
+            foreach (var p in projectiles.Values)
+            {
+                if (p.kind != WeaponType.Homing || p.target != me || !p.go) continue;
+                float d = Vector3.Distance(p.position, position);
+                if (lockDistance >= 0f && d >= lockDistance) continue;
+                lockDistance = d;
+                lockFromBehind = Vector3.Dot(local.transform.forward, p.position - position) < 0f;
+            }
+            foreach (var g in guns)
+                if (g.target == me && g.left > 0f) underFire = true;
+
+            if (lockDistance < 0f) return;
+            nextLockBeep -= dt;
+            if (nextLockBeep > 0f) return;
+            // Every half second far off, ten a second when it is about to hit.
+            nextLockBeep = Mathf.Lerp(0.08f, 0.5f, Mathf.InverseLerp(8f, 120f, lockDistance));
+            SoundBank.Play2D(SoundBank.Beep, 0.35f);
+        }
+
+        void OnGUI()
+        {
+            var local = NetworkPlayer.Local;
+            if (!Active || !local || !local.IsInWorld || Event.current.type != EventType.Repaint) return;
+            float k = Screen.height / 1080f;
+            Styles(k);
+
+            DrawLockMarkers(local, k);
+
+            // The power-up in hand: a card in its colour, bottom left (the speedometer is bottom right).
+            var type = Weapons.FromName(local.Badge);
+            var card = new Rect(28f * k, Screen.height - 150f * k, 380f * k, 120f * k);
+            Color colour = type == WeaponType.None ? new Color(0.15f, 0.15f, 0.18f) : Weapons.Color(type);
+            Fill(card, new Color(0f, 0f, 0f, 0.55f));
+            Fill(new Rect(card.x, card.y, 12f * k, card.height), colour);
+            var inner = new Rect(card.x + 30f * k, card.y + 12f * k, card.width - 40f * k, card.height - 20f * k);
+            cardTitle.normal.textColor = type == WeaponType.None ? new Color(1f, 1f, 1f, 0.45f) : Color.Lerp(colour, Color.white, 0.35f);
+            GUI.Label(new Rect(inner.x, inner.y, inner.width, 56f * k), type == WeaponType.None ? "—" : Weapons.Name(type), cardTitle);
+            GUI.Label(new Rect(inner.x, inner.y + 58f * k, inner.width, 40f * k),
+                type == WeaponType.None ? "Kutudan güçlendirici al" : Weapons.Hint(type), cardHint);
+
+            // Threats: top centre, blinking.
+            string alert = lockDistance >= 0f
+                ? $"GÜDÜMLÜ ROKET KİLİTLENDİ!  {(lockFromBehind ? "ARKADAN" : "ÖNDEN")} · {Mathf.RoundToInt(lockDistance)} m"
+                : underFire ? "TARANIYORSUN!" : null;
+            if (alert == null) return;
+            bool on = Mathf.Repeat(Time.time * (lockDistance >= 0f ? 4f : 3f), 1f) < 0.65f;
+            var bar = new Rect(Screen.width * 0.5f - 420f * k, 120f * k, 840f * k, 70f * k);
+            Fill(bar, new Color(0.6f, 0f, 0f, on ? 0.75f : 0.35f));
+            if (lockDistance >= 0f && local.Badge == Weapons.Name(WeaponType.Shield)) alert += "  — KALKANI AÇ (F)";
+            GUI.Label(bar, alert, warning);
+        }
+
+        /// <summary>
+        /// Only on the shooter's screen: red brackets round the car a homing rocket would lock on to while one is in
+        /// hand (the gun's mark too), and round the car one's own homing rocket is chasing ("KİLİTLİ").
+        /// </summary>
+        void DrawLockMarkers(NetworkPlayer local, float k)
+        {
+            var camera = Camera.main;
+            if (!camera) return;
+            ulong me = local.NetworkObjectId;
+            bool any = false;
+            foreach (var p in projectiles.Values)
+            {
+                if (p.kind != WeaponType.Homing || p.shooter != me || !p.go) continue;
+                var target = Find(p.target);
+                if (!target) continue;
+                Bracket(camera, target, k, "KİLİTLİ", true);
+                any = true;
+            }
+            if (any) return;
+            var type = Weapons.FromName(local.Badge);
+            if (type != WeaponType.Homing && type != WeaponType.Gun) return;
+            Vector3 forward = Vector3.ProjectOnPlane(local.transform.forward, Vector3.up);
+            var aim = type == WeaponType.Homing
+                ? FindTarget(NetworkPlayer.All, local, forward, Weapons.HomingRange, Weapons.HomingCone)
+                : FindTarget(NetworkPlayer.All, local, forward, Weapons.GunRange, Weapons.GunCone);
+            if (aim) Bracket(camera, aim, k, "HEDEF", false);
+        }
+
+        /// <summary>Four red corners round a car on screen, turning while it is only aimed at, still once locked.</summary>
+        void Bracket(Camera camera, NetworkPlayer car, float k, string label, bool locked)
+        {
+            Vector3 centre = AimPoint(car);
+            Vector3 screen = camera.WorldToScreenPoint(centre);
+            if (screen.z <= 0.5f) return;
+            float size = Mathf.Clamp(2600f / screen.z, 46f, 220f) * k;
+            Vector2 c = new(screen.x, Screen.height - screen.y);
+            float pulse = locked ? 1f + 0.08f * Mathf.Sin(Time.time * 14f) : 1f;
+            float half = size * 0.5f * pulse;
+            float arm = size * 0.28f, thick = Mathf.Max(3f, 5f * k);
+            var red = new Color(1f, 0.12f, 0.1f, locked ? 0.95f : 0.8f);
+            var matrix = GUI.matrix;
+            if (!locked) GUIUtility.RotateAroundPivot(Time.time * 90f % 360f, c);
+            for (int sx = -1; sx <= 1; sx += 2)
+            for (int sy = -1; sy <= 1; sy += 2)
+            {
+                Vector2 corner = c + new Vector2(sx * half, sy * half);
+                Fill(new Rect(sx < 0 ? corner.x : corner.x - arm, corner.y - thick * 0.5f, arm, thick), red);
+                Fill(new Rect(corner.x - thick * 0.5f, sy < 0 ? corner.y : corner.y - arm, thick, arm), red);
+            }
+            GUI.matrix = matrix;
+            if (locked) Fill(new Rect(c.x - thick, c.y - thick, thick * 2f, thick * 2f), red);
+            warning.normal.textColor = red;
+            GUI.Label(new Rect(c.x - 150f * k, c.y + half + 6f * k, 300f * k, 40f * k), label, warning);
+            warning.normal.textColor = Color.white;
+        }
+
+        /// <summary>
+        /// The closest car in a cone in front of (or behind) <paramref name="from"/> within range: what a homing rocket
+        /// or the gun goes for. The same on the host (who fires) and on the shooter's screen (who sees the mark).
+        /// </summary>
+        public static NetworkPlayer FindTarget(IEnumerable<NetworkPlayer> players, NetworkPlayer from, Vector3 direction, float range, float cone)
+        {
+            NetworkPlayer best = null;
+            float bestDistance = range;
+            if (players == null || !from) return null;
+            foreach (var p in players)
+            {
+                if (!p || p == from || !p.IsInWorld) continue;
+                Vector3 to = p.transform.position - from.transform.position;
+                to.y = 0f;
+                float d = to.magnitude;
+                if (d > bestDistance || d < 0.5f || Vector3.Angle(direction, to) > cone) continue;
+                best = p;
+                bestDistance = d;
+            }
+            return best;
+        }
+
+        void Styles(float k)
+        {
+            if (!white)
+            {
+                white = new Texture2D(1, 1);
+                white.SetPixel(0, 0, Color.white);
+                white.Apply();
+            }
+            cardTitle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            cardHint ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
+            warning ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            cardTitle.fontSize = Mathf.RoundToInt(44f * k);
+            cardHint.fontSize = Mathf.RoundToInt(22f * k);
+            cardHint.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
+            warning.fontSize = Mathf.RoundToInt(30f * k);
+            warning.normal.textColor = Color.white;
+        }
+
+        void Fill(Rect rect, Color colour)
+        {
+            var previous = GUI.color;
+            GUI.color = colour;
+            GUI.DrawTexture(rect, white);
+            GUI.color = previous;
+        }
+
+        // ================= Tracers =================
+
+        const float BulletSpeed = 170f;
+
+        void Shoot(Vector3 from, Vector3 to)
+        {
+            var colour = Weapons.Color(WeaponType.Gun);
+            var bullet = Shape(PrimitiveType.Capsule, "Tracer", Color.Lerp(colour, Color.white, 0.4f), new Vector3(0.14f, 0.45f, 0.14f), 0f, glow: true);
+            bullet.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
+            bullet.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
+            bullets.Add(new BulletView { t = bullet.transform, from = from, to = to, life = Mathf.Max(0.05f, Vector3.Distance(from, to) / BulletSpeed) });
+            var flash = Shape(PrimitiveType.Sphere, "Muzzle", Color.Lerp(colour, Color.white, 0.6f), Vector3.one * 0.6f, 0f, glow: true);
+            flash.transform.position = from;
+            flashes.Add(new FlashView { t = flash.transform, life = 0.07f, size = 1f });
+        }
+
+        /// <summary>Where a car's gun fires from: its turret on the roof (or the back of it, firing behind).</summary>
+        Vector3 Muzzle(NetworkPlayer car, bool backward)
+        {
+            if (mounts.TryGetValue(car.NetworkObjectId, out var mount) && mount.go)
+                return mount.go.transform.position + Vector3.up * 0.35f + car.transform.forward * (backward ? -0.8f : 0.8f);
+            return car.transform.position + Vector3.up * 1.6f + car.transform.forward * (backward ? -1.5f : 1.5f);
+        }
+
+        // ================= The kit on the car =================
+
+        static bool OnRoof(WeaponType type) => type is WeaponType.Gun or WeaponType.Rocket or WeaponType.Homing
+            or WeaponType.Shield or WeaponType.Shockwave;
+
+        /// <summary>
+        /// Every car shows what it holds: a turret, a rocket pod, the shield emitter or the shock machine on its roof;
+        /// the oil drum, the spiked-mine rack or the nitro bottles on its tail. Pops up when picked, goes when used.
+        /// Gun turrets and rocket pods turn toward what they would hit.
+        /// </summary>
+        void UpdateMounts(float dt)
+        {
+            bool active = Active;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                var type = active && p.IsInWorld ? Weapons.FromName(p.Badge) : WeaponType.None;
+                mounts.TryGetValue(p.NetworkObjectId, out var mount);
+                if (mount != null && (mount.type != type || !mount.go))
+                {
+                    if (mount.go) Destroy(mount.go);
+                    mounts.Remove(p.NetworkObjectId);
+                    mount = null;
+                }
+                if (mount == null && type != WeaponType.None)
+                {
+                    var go = MountFor(p, type);
+                    if (!go) continue;
+                    mount = new MountView { go = go, type = type, roof = OnRoof(type) };
+                    mounts[p.NetworkObjectId] = mount;
+                }
+                if (mount == null) continue;
+
+                mount.age += dt;
+                // Pop up with a little overshoot.
+                float t = Mathf.Clamp01(mount.age / 0.35f);
+                float pop = t < 1f ? 1f + 0.25f * Mathf.Sin(t * Mathf.PI) - (1f - t) : 1f;
+                var holder = mount.go.transform;
+                holder.localScale = Vector3.one * Mathf.Max(0.01f, pop);
+
+                var turn = holder.childCount > 0 ? holder.GetChild(0) : null;
+                if (!turn) continue;
+                if (type is WeaponType.Gun or WeaponType.Rocket or WeaponType.Homing)
+                {
+                    var forward = Vector3.ProjectOnPlane(p.transform.forward, Vector3.up);
+                    var aim = FindTarget(NetworkPlayer.All, p, forward, type == WeaponType.Gun ? Weapons.GunRange : Weapons.HomingRange,
+                        type == WeaponType.Gun ? Weapons.GunCone : Weapons.HomingCone);
+                    float yaw = 0f;
+                    if (aim)
+                    {
+                        Vector3 local = p.transform.InverseTransformPoint(aim.transform.position);
+                        yaw = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -60f, 60f);
+                    }
+                    turn.localRotation = Quaternion.Slerp(turn.localRotation, Quaternion.Euler(0f, yaw, 0f), 1f - Mathf.Exp(-dt * 8f));
+                }
+                else if (type == WeaponType.Shockwave)
+                {
+                    turn.localRotation = Quaternion.Euler(0f, Time.time * 240f % 360f, 0f);
+                }
+                else if (type == WeaponType.Shield)
+                {
+                    turn.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.time * 6f));
+                }
+            }
+            // Cars that left.
+            List<ulong> gone = null;
+            foreach (var pair in mounts)
+                if (!pair.Value.go || !Find(pair.Key)) (gone ??= new List<ulong>()).Add(pair.Key);
+            if (gone != null)
+                foreach (ulong id in gone)
+                {
+                    if (mounts[id].go) Destroy(mounts[id].go);
+                    mounts.Remove(id);
+                }
+        }
+
+        /// <summary>
+        /// The kit for <paramref name="type"/> on <paramref name="car"/>'s body (so it leans with it): a holder at the
+        /// roof's top centre or the tail's top, and inside it the part that turns.
+        /// </summary>
+        GameObject MountFor(NetworkPlayer car, WeaponType type)
+        {
+            var body = car.transform.Find("Body");
+            if (!body) return null;
+            Bounds bounds = default;
+            bool any = false;
+            foreach (var r in body.GetComponentsInChildren<MeshRenderer>())
+            {
+                if (r.name != "body") continue;
+                var b = r.bounds;
+                // In the car's own space, so a tilted car still gets its kit on the roof.
+                var min = car.transform.InverseTransformPoint(b.min);
+                var max = car.transform.InverseTransformPoint(b.max);
+                var local = new Bounds((min + max) * 0.5f, Vector3.zero);
+                local.Encapsulate(min);
+                local.Encapsulate(max);
+                if (!any) bounds = local; else bounds.Encapsulate(local);
+                any = true;
+            }
+            if (!any) bounds = new Bounds(new Vector3(0f, 0.8f, 0f), new Vector3(1.8f, 1.4f, 4f));
+            bool roof = OnRoof(type);
+            Vector3 spot = roof
+                ? new Vector3(bounds.center.x, bounds.max.y - 0.02f, bounds.center.z - bounds.extents.z * 0.1f)
+                : new Vector3(bounds.center.x, bounds.center.y + bounds.extents.y * 0.1f, bounds.min.z + 0.05f);
+
+            var holder = new GameObject($"Kit_{type}");
+            holder.transform.SetParent(body, false);
+            holder.transform.position = car.transform.TransformPoint(spot);
+            holder.transform.rotation = car.transform.rotation;
+            int index = (int)type - 1;
+            var part = index >= 0 && index < mountModels.Length ? Model(mountModels[index], "Turn") : null;
+            if (!part) part = StandInKit(type);
+            part.transform.SetParent(holder.transform, false);
+            part.transform.localPosition = Vector3.zero;
+            part.transform.localRotation = Quaternion.identity;
+            SoundBank.PlayAt(SoundBank.PowerUp, holder.transform.position, 0.5f);
+            return holder;
+        }
+
+        /// <summary>Simple shapes for a kit until its model comes (Art/Weapons/Mount_*.fbx).</summary>
+        GameObject StandInKit(WeaponType type)
+        {
+            var kit = new GameObject("Turn");
+            kit.transform.SetParent(Root, false);
+            Color c = Weapons.Color(type), dark = new(0.17f, 0.17f, 0.19f);
+            void Add(PrimitiveType shape, Color colour, Vector3 size, Vector3 at, Vector3 euler, bool glow = false)
+            {
+                var piece = Shape(shape, "Part", colour, size, 0f, glow);
+                piece.transform.SetParent(kit.transform, false);
+                piece.transform.localPosition = at;
+                piece.transform.localRotation = Quaternion.Euler(euler);
+            }
+            switch (type)
+            {
+                case WeaponType.Gun:
+                    Add(PrimitiveType.Cylinder, dark, new Vector3(0.6f, 0.06f, 0.6f), new Vector3(0f, 0.06f, 0f), Vector3.zero);
+                    Add(PrimitiveType.Cube, c, new Vector3(0.45f, 0.3f, 0.5f), new Vector3(0f, 0.27f, 0f), Vector3.zero);
+                    for (int i = -1; i <= 1; i += 2)
+                        Add(PrimitiveType.Cylinder, dark, new Vector3(0.08f, 0.35f, 0.08f), new Vector3(i * 0.08f, 0.3f, 0.55f), new Vector3(90f, 0f, 0f));
+                    break;
+                case WeaponType.Rocket:
+                case WeaponType.Homing:
+                    Add(PrimitiveType.Cube, dark, new Vector3(0.3f, 0.12f, 0.3f), new Vector3(0f, 0.06f, 0f), Vector3.zero);
+                    Add(PrimitiveType.Cube, c, new Vector3(0.7f, 0.32f, 0.7f), new Vector3(0f, 0.3f, 0f), new Vector3(-8f, 0f, 0f));
+                    for (int i = -1; i <= 1; i += 2)
+                        Add(PrimitiveType.Sphere, Color.white, new Vector3(0.16f, 0.16f, 0.16f), new Vector3(i * 0.16f, 0.32f, 0.36f), Vector3.zero, glow: true);
+                    break;
+                case WeaponType.Shield:
+                    Add(PrimitiveType.Cylinder, dark, new Vector3(0.12f, 0.2f, 0.12f), new Vector3(0f, 0.2f, 0f), Vector3.zero);
+                    Add(PrimitiveType.Sphere, c, Vector3.one * 0.35f, new Vector3(0f, 0.5f, 0f), Vector3.zero, glow: true);
+                    break;
+                case WeaponType.Shockwave:
+                    Add(PrimitiveType.Cylinder, dark, new Vector3(0.55f, 0.12f, 0.55f), new Vector3(0f, 0.12f, 0f), Vector3.zero);
+                    Add(PrimitiveType.Cylinder, c, new Vector3(0.3f, 0.2f, 0.3f), new Vector3(0f, 0.4f, 0f), Vector3.zero, glow: true);
+                    Add(PrimitiveType.Cube, dark, new Vector3(0.7f, 0.05f, 0.08f), new Vector3(0f, 0.55f, 0f), Vector3.zero);
+                    break;
+                case WeaponType.Oil:
+                    Add(PrimitiveType.Cylinder, c, new Vector3(0.45f, 0.35f, 0.45f), new Vector3(0f, 0.25f, -0.3f), new Vector3(0f, 0f, 90f));
+                    break;
+                case WeaponType.Mine:
+                    Add(PrimitiveType.Cube, dark, new Vector3(0.8f, 0.12f, 0.45f), new Vector3(0f, 0.1f, -0.25f), Vector3.zero);
+                    Add(PrimitiveType.Cylinder, c, new Vector3(0.4f, 0.06f, 0.4f), new Vector3(0f, 0.22f, -0.25f), Vector3.zero);
+                    break;
+                case WeaponType.Nitro:
+                    for (int i = -1; i <= 1; i += 2)
+                        Add(PrimitiveType.Cylinder, c, new Vector3(0.18f, 0.3f, 0.18f), new Vector3(i * 0.2f, 0.2f, -0.25f), new Vector3(90f, 0f, 0f));
+                    break;
+            }
+            return kit;
+        }
+
+        /// <summary>
+        /// One step of a projectile, the same on the host and in the show: a straight rocket keeps low over the road,
+        /// following it up and down hills; a homing one also turns toward <paramref name="aim"/>. Reports a wall,
+        /// building or hillside in the way (never a car: the host checks those itself).
+        /// </summary>
+        public static void Step(ref Vector3 position, ref Vector3 velocity, Vector3? aim, float dt, out bool hitWorld, out Vector3 hitPoint)
+        {
+            float speed = velocity.magnitude;
+            if (aim.HasValue)
+            {
+                Vector3 want = aim.Value - position;
+                if (want.sqrMagnitude > 0.01f)
+                    velocity = Vector3.RotateTowards(velocity, want.normalized * speed, Weapons.HomingTurn * Mathf.Deg2Rad * dt, 0f);
+            }
+            // Hug the ground: aim at the flying height over whatever is below.
+            if (GroundBelow(position, 8f, out float ground))
+            {
+                float climb = (ground + Weapons.FlyHeight - position.y) * 8f;
+                Vector3 flat = new(velocity.x, 0f, velocity.z);
+                velocity = (flat.normalized * Mathf.Sqrt(Mathf.Max(0f, speed * speed - climb * climb)) + Vector3.up * Mathf.Clamp(climb, -speed * 0.6f, speed * 0.6f));
+                if (velocity.sqrMagnitude < 0.01f) velocity = flat.normalized * speed;
+            }
+            Vector3 next = position + velocity * dt;
+            hitWorld = Blocked(position, next, out hitPoint);
+            position = hitWorld ? hitPoint : next;
+        }
+
+        static readonly RaycastHit[] Hits = new RaycastHit[12];
+
+        static bool IsCar(Collider c) => c.attachedRigidbody && c.attachedRigidbody.GetComponent<CarController>();
+
+        public static bool GroundBelow(Vector3 position, float depth, out float height)
+        {
+            height = 0f;
+            int n = Physics.RaycastNonAlloc(position + Vector3.up * 3f, Vector3.down, Hits, depth + 3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (IsCar(Hits[i].collider) || Hits[i].distance >= best) continue;
+                best = Hits[i].distance;
+                height = Hits[i].point.y;
+            }
+            return best < float.MaxValue;
+        }
+
+        static bool Blocked(Vector3 from, Vector3 to, out Vector3 point)
+        {
+            point = to;
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            if (length < 1e-4f) return false;
+            int n = Physics.RaycastNonAlloc(from, d / length, Hits, length, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                if (IsCar(Hits[i].collider) || Hits[i].distance >= best) continue;
+                best = Hits[i].distance;
+                point = Hits[i].point;
+            }
+            return best < float.MaxValue;
+        }
+
+        public static Vector3 AimPoint(NetworkPlayer player) => player.transform.position + Vector3.up * 0.7f;
+
+        static NetworkPlayer Find(ulong id)
+        {
+            if (id == ulong.MaxValue) return null;
+            foreach (var p in NetworkPlayer.All)
+                if (p && p.NetworkObjectId == id) return p;
+            return null;
+        }
+
+        void Blast(Vector3 point, float size, Color color)
+        {
+            var go = Shape(PrimitiveType.Sphere, "Blast", color, Vector3.one, 0f, glow: true);
+            go.transform.position = point;
+            flashes.Add(new FlashView { t = go.transform, life = 0.4f, size = size });
+            SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.4f + size * 0.08f));
+            ShakeIfNear(point, 25f, 0.6f);
+        }
+
+        static void ShakeIfNear(Vector3 point, float range, float strength)
+        {
+            var local = NetworkPlayer.Local;
+            if (!local) return;
+            float d = Vector3.Distance(local.transform.position, point);
+            if (d < range) CameraShake.Add(strength * (1f - d / range));
+        }
+
+        void Dress(PickupView view)
+        {
+            foreach (Transform child in view.spin) Destroy(child.gameObject);
+            int icon = (int)view.type - 1;
+            var shell = Model(pickupModel, "Shell");
+            if (shell)
+            {
+                shell.transform.SetParent(view.spin, false);
+                var tint = new MaterialPropertyBlock();
+                tint.SetColor("_BaseColor", Color.Lerp(Color.white, Weapons.Color(view.type), 0.6f));
+                foreach (var r in shell.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(tint);
+            }
+            else
+            {
+                var box = Shape(PrimitiveType.Cube, "Shell", Weapons.Color(view.type), Vector3.one * 1.3f, 0f, glow: true);
+                box.transform.SetParent(view.spin, false);
+                box.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+            }
+            var symbol = icon >= 0 && icon < iconModels.Length ? Model(iconModels[icon], "Icon") : null;
+            if (symbol) symbol.transform.SetParent(view.spin, false);
+        }
+
+        // ---------- Building the pieces ----------
+
+        Transform Root
+        {
+            get
+            {
+                if (!root) root = new GameObject("CombatRaceShow");
+                return root.transform;
+            }
+        }
+
+        GameObject Model(GameObject prefab, string name)
+        {
+            if (!prefab) return null;
+            var go = Instantiate(prefab, Root);
+            go.name = name;
+            foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
+            if (modelMaterial)
+                foreach (var r in go.GetComponentsInChildren<Renderer>()) r.sharedMaterial = modelMaterial;
+            return go;
+        }
+
+        /// <summary>A stand-in shape (until the models come): a coloured primitive under a pivot, its base at <paramref name="lift"/>.</summary>
+        GameObject Shape(PrimitiveType type, string name, Color color, Vector3 size, float lift = 0f, bool glow = false)
+        {
+            var pivot = new GameObject(name);
+            pivot.transform.SetParent(Root, false);
+            var shape = GameObject.CreatePrimitive(type);
+            Destroy(shape.GetComponent<Collider>());
+            shape.transform.SetParent(pivot.transform, false);
+            shape.transform.localPosition = Vector3.up * lift;
+            shape.transform.localScale = size;
+            var material = glow ? Glow(color) : Lit(color);
+            var renderer = shape.GetComponent<Renderer>();
+            if (material) renderer.sharedMaterial = material;
+            else renderer.enabled = false; // no material to draw it with: better unseen than pink
+            return pivot;
+        }
+
+        /// <summary>
+        /// A glowing material in <paramref name="color"/>: a copy of the project's FxGlow (never Shader.Find, which comes
+        /// back empty in a build where nothing else uses that shader). Null if there is none to copy.
+        /// </summary>
+        Material Glow(Color color)
+        {
+            if (glowMaterials.TryGetValue(color, out var m) && m) return m;
+            var source = glowBase;
+            if (!source)
+                foreach (var p in NetworkPlayer.All)
+                    if (p && p.TryGetComponent(out CarParty.Fx.CarFx fx) && fx.GlowMaterial) { source = fx.GlowMaterial; break; }
+            if (!source) return null;
+            m = new Material(source) { name = "CombatGlow" };
+            // FxGlow samples a soft round sprite; these shapes and trails want it solid.
+            m.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            m.SetColor("_BaseColor", color);
+            return glowMaterials[color] = m;
+        }
+
+        readonly Dictionary<Color, Material> litMaterials = new();
+
+        /// <summary>A plain lit material in <paramref name="color"/>, a copy of the project's (see <see cref="Glow"/>).</summary>
+        Material Lit(Color color)
+        {
+            if (litMaterials.TryGetValue(color, out var m) && m) return m;
+            var source = shapeBase ? shapeBase : modelMaterial;
+            if (!source) return Glow(color);
+            m = new Material(source) { name = "CombatLit" };
+            m.SetTexture("_BaseMap", Texture2D.whiteTexture);
+            m.SetColor("_BaseColor", color);
+            return litMaterials[color] = m;
+        }
+
+        void Clear()
+        {
+            foreach (var p in pickups) if (p.root) Destroy(p.root);
+            pickups.Clear();
+            foreach (var p in projectiles.Values) if (p.go) Destroy(p.go);
+            projectiles.Clear();
+            foreach (var d in drops.Values) if (d) Destroy(d);
+            drops.Clear();
+            guns.Clear();
+            foreach (var b in bullets) if (b.t) Destroy(b.t.gameObject);
+            bullets.Clear();
+            foreach (var mount in mounts.Values) if (mount.go) Destroy(mount.go);
+            mounts.Clear();
+            foreach (var s in shields) if (s.go) Destroy(s.go);
+            shields.Clear();
+            foreach (var f in flashes) if (f.t) Destroy(f.t.gameObject);
+            flashes.Clear();
+        }
+
+        public override void OnDestroy()
+        {
+            Clear();
+            if (root) Destroy(root);
+            foreach (var m in glowMaterials.Values) if (m) Destroy(m);
+            foreach (var m in litMaterials.Values) if (m) Destroy(m);
+            if (white) Destroy(white);
+            base.OnDestroy();
+        }
+    }
+}

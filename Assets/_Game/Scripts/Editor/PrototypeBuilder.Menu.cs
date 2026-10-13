@@ -12,7 +12,7 @@ namespace CarParty.EditorTools
     {
         /// <summary>
         /// After new art (ArtSource → FBX): rebuilds every modelled place in the Playground from its FBX (arenas, race
-        /// tracks, city, lobby), dresses the props (ball, loot bags, gate pillars, crates, cones, trees) and re-bakes
+        /// tracks and the combat race's power-ups, city, lobby), dresses the props (ball, loot bags, gate pillars, crates, cones, trees) and re-bakes
         /// the car bodies the editor shows.
         /// </summary>
         [MenuItem("Car Party/Update Playground From Models", priority = 0)]
@@ -20,6 +20,7 @@ namespace CarParty.EditorTools
         {
             AddArenasToPlayground();
             AddRaceTracksToPlayground();
+            AddCombatRaceToPlayground();
             AddCityToPlayground();
             AddLobbyToPlayground();
             ApplyPropModels();

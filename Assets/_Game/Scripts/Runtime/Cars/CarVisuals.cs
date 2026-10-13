@@ -32,6 +32,8 @@ namespace CarParty.Cars
 
         void Awake()
         {
+            // Before the body is built, so it takes the first one (see BindWheels).
+            if (Application.isPlaying && !TryGetComponent<CarDamage>(out _)) gameObject.AddComponent<CarDamage>();
             body = transform.Find(BodyName);
             // In play the body is always made fresh from the library: a copy baked into a prefab or scene keeps the
             // transforms of whatever model was there when it was baked, and a replaced model's parts land wrong in it.
@@ -109,6 +111,8 @@ namespace CarParty.Cars
             foreach (string node in entry.wheelNodes) visuals.Add(FindDeep(body, node));
             var car = GetComponent<CarController>();
             if (Application.isPlaying) car.BindBody(body);
+            // A new body starts undented (and the old body's dented copies go with it).
+            if (Application.isPlaying && TryGetComponent(out CarDamage damage)) damage.Bind(body, entry.wheelNodes);
             if (visuals.TrueForAll(v => v)) car.BindWheelVisuals(visuals);
             if (Application.isPlaying) car.ApplyTuning(entry.tuning);
         }

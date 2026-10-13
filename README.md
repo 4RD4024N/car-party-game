@@ -1,6 +1,6 @@
 # Car Party Game
 
-Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu, 6 mini oyun).
+Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu, 7 mini oyun).
 
 ## Teknik
 - **Motor:** Unity 6000.3.10f1 (Unity 6.3 LTS)
@@ -49,6 +49,7 @@ Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üs
 | **Futbol** | Güney duvarının ötesindeki duvarlı saha | Çift slotlar KIRMIZI, tek slotlar MAVİ (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
 | **Yarış** | Her tur 3 pistten biri (aynısı üst üste gelmez), 1 tur, 4 dk: **Kartal Geçidi** (dağ, ~3,4 km, x ≈ −1500), **Anadolu Grand Prix** (~3,2 km, z ≈ 1400), **Ege Sahil Yolu** (~2,8 km, z ≈ −1500) | Kapılardan sırayla geç (sıradaki kapı sarı yanar; iki direğin arasından geçmek yeter). Takılırsan **Backspace** → son kapı. Botlar pistin orta çizgisini izler, 8 sn ilerleyemezse son kapıya döner. |
 | **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
+| **Savaş Yarışı** | Yarışla aynı pistler (Blur tarzı) | Yolda sıra sıra güçlendirici kutuları var; içinden geçen alır (aynı anda bir tane, arabanın üstünde yazar). **F** ileri, **G** geri kullanır. Roket (düz), Güdümlü (öndekine kilitlenir), Taramalı (2,5 sn otomatik nişan), Mayın ve Yağ (arkaya bırakılır), Şok (etraftakileri savurur), Nitro (anlık hız + dolu boost), Kalkan (6 sn koruma). Alınan kutu 8 sn sonra başka bir güçlendiriciyle geri gelir. Kurallar yarışla aynı: kapılardan geçip ilk bitiren kazanır. Botlar da toplar ve kullanır. |
 | **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Hırsızlar hemen çıkar, polisler 8 sn merkezde bekler. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza çarparsa tutuklar: çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Polisler her 10 sn'de bir, 3 sn boyunca arabalarının üstünde her hırsızı gösteren kırmızı bir ok ve mesafesini görür (NFS Underground 2 gibi). Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
 
 ## Tek oyuncu ve botlar
@@ -118,6 +119,7 @@ Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yat
 | El freni (drift) | Space / Sağ Ctrl | B veya RB |
 | Boost | Shift | A |
 | Başa / son kapıya dön | Backspace | Select |
+| Güçlendirici ileri / geri (Savaş Yarışı) | F veya sol tık / G veya sağ tık | X / LB |
 | Hazır | R | Y |
 
 ## Test etme

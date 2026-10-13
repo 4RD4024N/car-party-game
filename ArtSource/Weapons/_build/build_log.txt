@@ -1,0 +1,32 @@
+Game\\Art\\Weapons\\Icon_Shockwave.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Icon_Nitro.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Icon_Shield.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Rocket.fbx'
+export finished in 0.0031 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\HomingRocket.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mine.fbx'
+export finished in 0.0035 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\OilSlick.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\ShieldBubble.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\ShockRing.fbx'
+export finished in 0.0036 sec.
+WEAPONS_INFO {"PickupBox": {"size_xyz": [1.4, 1.4, 1.4], "bbox": [[-0.7, 0.7], [-0.7, 0.7], [-0.7, 0.7]], "tris": 448, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 400}, "Icon_Rocket": {"size_xyz": [0.52, 0.52, 0.8], "bbox": [[-0.26, 0.26], [-0.26, 0.26], [-0.4, 0.4]], "tris": 226, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 115}, "Icon_Homing": {"size_xyz": [0.8, 0.312, 0.8], "bbox": [[-0.4, 0.4], [-0.156, 0.156], [-0.4, 0.4]], "tris": 430, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 217}, "Icon_Gun": {"size_xyz": [0.44, 0.8, 0.64], "bbox": [[-0.22, 0.22], [-0.4, 0.4], [-0.34, 0.3]], "tris": 220, "bbox_centre": [0.0, 0.0, -0.02], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 124}, "Icon_Mine": {"size_xyz": [0.72, 0.72, 0.48], "bbox": [[-0.36, 0.36], [-0.36, 0.36], [-0.12, 0.36]], "tris": 148, "bbox_centre": [0.0, 0.0, 0.12], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 103}, "Icon_Oil": {"size_xyz": [0.72, 0.72, 0.8], "bbox": [[-0.36, 0.36], [-0.36, 0.36], [-0.4, 0.4]], "tris": 240, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 132}, "Icon_Shockwave": {"size_xyz": [0.8, 0.1, 0.8], "bbox": [[-0.4, 0.4], [-0.05, 0.05], [-0.4, 0.4]], "tris": 608, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 312}, "Icon_Nitro": {"size_xyz": [0.36, 0.36, 0.8], "bbox": [[-0.18, 0.18], [-0.18, 0.18], [-0.4, 0.4]], "tris": 354, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 185}, "Icon_Shield": {"size_xyz": [0.72, 0.2, 0.78], "bbox": [[-0.36, 0.36], [-0.1, 0.1], [-0.4, 0.38]], "tris": 72, "bbox_centre": [0.0, 0.0, -0.01], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 28}, "Rocket": {"size_xyz": [0.52, 1.4, 0.52], "bbox": [[-0.26, 0.26], [-0.7, 0.7], [-0.26, 0.26]], "tris": 190, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 97}, "HomingRocket": {"size_xyz": [0.54, 1.4, 0.63], "bbox": [[-0.27, 0.27], [-0.7, 0.7], [-0.27, 0.36]], "tris": 312, "bbox_centre": [0.0, 0.0, 0.045], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 158}, "Mine": {"size_xyz": [0.9, 0.9, 0.15], "bbox": [[-0.45, 0.45], [-0.45, 0.45], [0.0, 0.15]], "tris": 288, "bbox_centre": [0.0, 0.0, 0.075], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 176}, "OilSlick": {"size_xyz": [8.1175, 9.0, 0.04], "bbox": [[-4.1547, 3.9629], [-4.5265, 4.4735], [0.0, 0.04]], "tris": 936, "bbox_centre": [-0.0959, -0.0265, 0.02], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 504}, "ShieldBubble": {"size_xyz": [4.6, 6.0, 3.0], "bbox": [[-2.3, 2.3], [-3.0, 3.0], [-1.5, 1.5]], "tris": 1440, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 720}, "ShockRing": {"size_xyz": [1.0, 1.0, 0.03], "bbox": [[-0.5, 0.5], [-0.5, 0.5], [-0.015, 0.015]], "tris": 480, "bbox_centre": [0.0, 0.0, 0.0], "origin": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0], "faces": 240}, "_palette_new_cells": {}, "_fbx": {"PickupBox": 26204, "Icon_Rocket": 22396, "Icon_Homing": 27276, "Icon_Gun": 22252, "Icon_Mine": 22300, "Icon_Oil": 22860, "Icon_Shockwave": 28476, "Icon_Nitro": 24828, "Icon_Shield": 19932, "Rocket": 22444, "HomingRocket": 24732, "Mine": 24220, "OilSlick": 43132, "ShieldBubble": 63740, "ShockRing": 27324}, "_extra": {"shield_rods_dropped": 30, "shield_edge_colours": 3}}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+
+--ERR--

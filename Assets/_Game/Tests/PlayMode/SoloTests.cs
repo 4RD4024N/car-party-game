@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cameras;
 using CarParty.Core;
@@ -72,6 +73,73 @@ namespace CarParty.Tests
             var bots = NetworkPlayer.All.Where(p => p.IsBot).ToList();
             yield return WaitUntil(() => bots.Any(b => b.ModeValue >= 3), 40f, "a bot passes three gates");
             Debug.Log("[SoloTests] race progress: " + string.Join(", ", bots.Select(b => $"{b.DisplayName} {b.ModeValue}")));
+        }
+
+        [UnityTest]
+        public IEnumerator Solo_CombatRace_BotsPickUpAndFire()
+        {
+            yield return StartSolo(3);
+            yield return Play<CombatRaceMode>();
+            Assert.IsInstanceOf<CombatRaceMode>(gm.Mode);
+            ((CombatRaceMode)gm.Mode).LogShots = true;
+            var show = GameObject.Find("CombatRaceShow");
+            Assert.IsNotNull(show, "the power-up boxes are shown");
+            int boxes = show.transform.Cast<Transform>().Count(t => t.name.StartsWith("Pickup_"));
+            Debug.Log($"[SoloTests] combat race: {boxes} power-up boxes on the track");
+            Assert.Greater(boxes, 6, "rows of boxes along the track");
+
+            var bots = NetworkPlayer.All.Where(p => p.IsBot).ToList();
+            var held = new HashSet<NetworkPlayer>();
+            int used = 0;
+            bool kitShown = false;
+            float end = Time.realtimeSinceStartup + 75f;
+            while (Time.realtimeSinceStartup < end && used < 2)
+            {
+                foreach (var bot in bots)
+                {
+                    bool holding = !string.IsNullOrEmpty(bot.Badge);
+                    if (holding && bot.transform.Find("Body") is Transform body && body.Cast<Transform>().Any(t => t.name.StartsWith("Kit_")))
+                        kitShown = true;
+                    if (holding) held.Add(bot);
+                    else if (held.Remove(bot)) used++;
+                }
+                yield return null;
+            }
+            Debug.Log($"[SoloTests] combat race: power-ups used by bots: {used}");
+            Assert.GreaterOrEqual(used, 2, "bots pick power-ups up and use them");
+            Assert.IsTrue(kitShown, "a car holding a power-up carries its kit");
+        }
+
+        [UnityTest]
+        public IEnumerator CombatRace_RocketsFlyDownTheRoad()
+        {
+            yield return SceneManager.LoadSceneAsync("Playground");
+            yield return null;
+            var set = UnityEngine.Object.FindAnyObjectByType<RaceTrackSet>();
+            Assert.IsNotNull(set);
+            int shots = 0, early = 0;
+            var flights = new List<float>();
+            foreach (var track in set.Tracks)
+            foreach (var gate in track.gates)
+            {
+                // Fired from a car at the gate, straight down the road.
+                Vector3 forward = Vector3.ProjectOnPlane(gate.forward, Vector3.up).normalized;
+                Vector3 position = gate.position + forward * 3.2f + Vector3.up * Weapons.FlyHeight;
+                Vector3 velocity = forward * Weapons.RocketSpeed;
+                float flown = 0f;
+                for (float t = 0f; t < 1f; t += 0.02f)
+                {
+                    CombatRaceNet.Step(ref position, ref velocity, null, 0.02f, out bool hit, out _);
+                    if (hit) break;
+                    flown = t + 0.02f;
+                }
+                shots++;
+                flights.Add(flown);
+                if (flown < 0.3f) early++;
+            }
+            flights.Sort();
+            Debug.Log($"[SoloTests] rockets: {shots} shots from the gates, {early} down within 0.3 s, median flight {flights[flights.Count / 2]:F2} s (of 1 s)");
+            Assert.Less(early, Mathf.Max(2, shots / 5), "a rocket flies down the road, it doesn't nose into it");
         }
 
         [UnityTest]

@@ -40,13 +40,15 @@ namespace CarParty.EditorTools
             foreach (var root in scene.GetRootGameObjects().Where(r => r.name is "RaceTracks" or "RaceGates" or "RaceSpawnPoints").ToList())
                 Object.DestroyImmediate(root);
 
-            var race = Object.FindFirstObjectByType<RaceMode>();
-            if (!race)
+            // The race and the combat race (a RaceMode too) both run on the tracks.
+            var races = Object.FindObjectsByType<RaceMode>(FindObjectsSortMode.None);
+            if (races.Length == 0)
             {
                 Debug.LogError("[CarParty] The Playground scene has no RaceMode.");
                 return;
             }
-            ConfigureRaceForTracks(race, BuildRaceTracks());
+            var set = BuildRaceTracks();
+            foreach (var race in races) ConfigureRaceForTracks(race, set);
 
             var camera = Object.FindFirstObjectByType<Camera>();
             if (camera) camera.farClipPlane = Mathf.Max(camera.farClipPlane, TrackCameraRange);

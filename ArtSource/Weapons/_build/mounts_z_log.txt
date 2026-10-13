@@ -1,0 +1,12 @@
+00:00.015  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+00:00.500  blend            | Read blend: "C:\Users\arda0\OneDrive\MasaÃ¼stÃ¼\car-party-game\ArtSource\Weapons\Mounts.blend"
+STAGE cand 222609
+STAGE facing 47962
+STAGE dist 47962
+STAGE overlap 0
+ZSCAN {"file": "Mounts.blend", "pairs": 0, "tris": 4348, "groups": 0, "top": []}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+
+--ERR--

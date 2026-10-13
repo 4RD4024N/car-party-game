@@ -382,6 +382,8 @@
 }
 
 .hud-personal {
+    max-width: 900px;
+    white-space: normal;
     font-size: 28px;
     background-color: rgba(10, 12, 18, 0.55);
     border-radius: 10px;
@@ -389,6 +391,8 @@
 }
 
 .hud-hint {
+    max-width: 1100px;
+    white-space: normal;
     font-size: 20px;
     margin-top: 8px;
     color: rgb(225, 230, 240);

@@ -1,0 +1,33 @@
+00:00.032  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+addon_utils.disable: bl_ext.lab_blender_org.mcp not enabled
+Info: Saved as "Mounts.blend"
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Gun.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Rocket.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Homing.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Shield.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Shockwave.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Oil.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Mine.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\MasaÃ¼stÃ¼\\car-party-game\\Assets\\_Game\\Art\\Weapons\\Mount_Nitro.fbx'
+export finished in 0.0032 sec.
+MOUNTS_INFO {"Mount_Gun": {"size_xyz": [0.88, 0.9, 0.47], "bbox": [[-0.44, 0.44], [-0.56, 0.34], [0.0, 0.47]], "tris": 302, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Rocket": {"size_xyz": [0.64, 0.81, 0.665], "bbox": [[-0.32, 0.32], [-0.49, 0.32], [0.0, 0.665]], "tris": 570, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Homing": {"size_xyz": [0.64, 0.9161, 0.7477], "bbox": [[-0.32, 0.32], [-0.49, 0.4261], [0.0, 0.7477]], "tris": 696, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Shield": {"size_xyz": [0.6, 0.6, 0.6936], "bbox": [[-0.3, 0.3], [-0.3, 0.3], [0.0, 0.6936]], "tris": 814, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Shockwave": {"size_xyz": [0.92, 0.62, 0.7], "bbox": [[-0.46, 0.46], [-0.31, 0.31], [0.0, 0.7]], "tris": 454, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Oil": {"size_xyz": [0.9, 0.5809, 0.6198], "bbox": [[-0.45, 0.45], [0.0002, 0.5811], [0.0, 0.6198]], "tris": 378, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Mine": {"size_xyz": [0.62, 0.8, 0.37], "bbox": [[-0.31, 0.31], [0.0, 0.8], [0.0, 0.37]], "tris": 398, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "Mount_Nitro": {"size_xyz": [0.86, 0.78, 0.42], "bbox": [[-0.43, 0.43], [0.0, 0.78], [0.0, 0.42]], "tris": 736, "scale": [1.0, 1.0, 1.0], "origin": [0.0, 0.0, 0.0]}, "_palette_new_cells": {}}
+Blender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)
+
+Blender quit
+
+--ERR--

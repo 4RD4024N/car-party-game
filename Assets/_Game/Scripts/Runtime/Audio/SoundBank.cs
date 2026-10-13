@@ -12,6 +12,7 @@ namespace CarParty.Audio
         const int Rate = 44100;
 
         static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
+        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop;
 
         public static AudioClip Skid => skid ??= Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
         public static AudioClip Bump => bump ??= Build("Bump", 0.35f, BumpSample);
@@ -54,6 +55,11 @@ namespace CarParty.Audio
         public static AudioClip Siren => siren ??= Build("Siren", 1f, SirenSample);
         public static AudioClip Ding => ding ??= Build("Ding", 0.5f, DingSample);
         public static AudioClip Whistle => whistle ??= Build("Whistle", 0.6f, WhistleSample);
+        public static AudioClip Launch => launch ??= Build("Launch", 0.7f, LaunchSample());
+        public static AudioClip Gunshot => gunshot ??= Build("Gunshot", 0.09f, GunshotSample());
+        public static AudioClip PowerUp => powerUp ??= Build("PowerUp", 0.4f, PowerUpSample);
+        public static AudioClip ShieldUp => shieldUp ??= Build("ShieldUp", 0.7f, ShieldUpSample);
+        public static AudioClip MineDrop => mineDrop ??= Build("MineDrop", 0.35f, MineDropSample);
 
         /// <summary>2D one-shot (UI / announcer style sounds).</summary>
         public static void Play2D(AudioClip clip, float volume = 1f)
@@ -197,6 +203,63 @@ namespace CarParty.Audio
                 }
                 return v * Release(t, 0.7f, 0.1f);
             };
+        }
+
+        // ---------- Combat race ----------
+
+        /// <summary>A rocket leaving: a burst of thrust whooshing up and away.</summary>
+        static Func<float, float> LaunchSample()
+        {
+            float low = 0f, band = 0f;
+            var random = new System.Random(31);
+            return t =>
+            {
+                float n = (float)(random.NextDouble() * 2.0 - 1.0);
+                float open = Mathf.Lerp(0.08f, 0.4f, Mathf.Clamp01(t * 3f));
+                low += (n - low) * open;
+                band += (low - band) * 0.02f;
+                float roar = (low - band) * 1.6f;
+                float thump = Mathf.Sin(2f * Mathf.PI * (110f - 90f * t) * t) * Mathf.Exp(-t * 18f) * 0.6f;
+                return (roar * Mathf.Exp(-t * 3.5f) + thump) * Attack(t, 0.004f) * Release(t, 0.7f, 0.15f);
+            };
+        }
+
+        /// <summary>One round of the gun: a sharp crack and a short knock.</summary>
+        static Func<float, float> GunshotSample()
+        {
+            var random = new System.Random(57);
+            return t =>
+            {
+                float crack = (float)(random.NextDouble() * 2.0 - 1.0) * Mathf.Exp(-t * 90f);
+                float knock = Mathf.Sin(2f * Mathf.PI * 180f * t) * Mathf.Exp(-t * 60f) * 0.5f;
+                return (crack + knock) * 0.8f * Attack(t, 0.001f);
+            };
+        }
+
+        /// <summary>Picking a power-up: three quick rising notes.</summary>
+        static float PowerUpSample(float t)
+        {
+            int step = Mathf.Min(2, (int)(t / 0.1f));
+            float f = step == 0 ? 660f : step == 1 ? 880f : 1320f;
+            float local = t - step * 0.1f;
+            return Mathf.Sin(2f * Mathf.PI * f * t) * 0.3f * Mathf.Exp(-local * 9f) * Attack(local, 0.005f) * Release(t, 0.4f, 0.05f);
+        }
+
+        /// <summary>The shield going up: a shimmering sweep.</summary>
+        static float ShieldUpSample(float t)
+        {
+            float f = 300f + 900f * t;
+            float shimmer = 1f + 0.4f * Mathf.Sin(2f * Mathf.PI * 22f * t);
+            float v = (Mathf.Sin(2f * Mathf.PI * f * t) + 0.5f * Mathf.Sin(2f * Mathf.PI * f * 1.5f * t)) * shimmer;
+            return v * 0.2f * Attack(t, 0.02f) * Release(t, 0.7f, 0.3f);
+        }
+
+        /// <summary>A mine set down: a metal clunk, then its arming beep.</summary>
+        static float MineDropSample(float t)
+        {
+            float clunk = Mathf.Sin(2f * Mathf.PI * 240f * t) * Mathf.Exp(-t * 40f) * 0.7f;
+            float beep = t > 0.2f ? Mathf.Sin(2f * Mathf.PI * 1500f * t) * 0.25f * Release(t, 0.35f, 0.03f) : 0f;
+            return clunk + beep;
         }
 
         static float explosionLow;
