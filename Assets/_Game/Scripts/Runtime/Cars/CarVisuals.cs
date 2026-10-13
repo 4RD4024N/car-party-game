@@ -88,11 +88,13 @@ namespace CarParty.Cars
             body.localScale = Vector3.one * entry.scale;
             if (entry.lampRig)
             {
-                var lampRig = Instantiate(entry.lampRig, transform);
+                // Inside the body (authored in the same space as the model): it leans with the body in bends and
+                // under braking instead of staying put while the body rolls away from it.
+                var lampRig = Instantiate(entry.lampRig, body);
                 lampRig.name = LampRigName;
-                lampRig.transform.localPosition = entry.localPosition;
-                lampRig.transform.localRotation = entry.localRotation;
-                lampRig.transform.localScale = Vector3.one * entry.scale;
+                lampRig.transform.localPosition = Vector3.zero;
+                lampRig.transform.localRotation = Quaternion.identity;
+                lampRig.transform.localScale = Vector3.one;
             }
             foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
             foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;

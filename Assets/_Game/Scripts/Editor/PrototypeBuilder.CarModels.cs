@@ -92,7 +92,7 @@ namespace CarParty.EditorTools
                 suspensionScale = 0.75f, centerOfMassOffset = 0.08f, frontDriveShare = 0.15f, topSpeedScale = 0.92f,
                 boostScale = 0.9f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 4, shiftTime = 1.05f,
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
-                engineSound = EngineSound.Diesel, idlePitch = 0.6f, maxPitch = 1.8f, engineVolume = 1.2f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
             },
             "van" => new CarTuning
             {
@@ -101,7 +101,7 @@ namespace CarParty.EditorTools
                 suspensionScale = 0.8f, centerOfMassOffset = 0.1f, frontDriveShare = 0.4f, topSpeedScale = 0.88f,
                 boostScale = 0.9f, handbrakeScale = 0.9f, downforceScale = 0.3f, gearCount = 4, shiftTime = 1.2f,
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
-                engineSound = EngineSound.Diesel, idlePitch = 0.55f, maxPitch = 1.7f, engineVolume = 1.15f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
             },
             _ => new CarTuning(),
         };

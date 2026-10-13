@@ -175,14 +175,19 @@ namespace CarParty.Audio
             return (v * (0.5f + 0.5f * pulse * burble) + Noise() * 0.05f * pulse) * 0.6f;
         }
 
-        /// <summary>Diesel: 28 Hz, low, with injector clatter (noise bursts on each firing).</summary>
+        /// <summary>
+        /// Diesel: 34 Hz, a gruff mid-range rattle with injector clatter (noise bursts on each firing). The body of the
+        /// sound is in the harmonics, not the fundamental: at the vans' low idle pitch a strong fundamental drops under
+        /// 20 Hz and turns into a boomy, speaker-shaking drone.
+        /// </summary>
         static float DieselSample(float t)
         {
-            const float f = 28f;
+            const float f = 34f;
             float w = 2f * Mathf.PI * f * t;
-            float v = Mathf.Sin(w) * 0.55f + Mathf.Sin(2f * w) * 0.35f + Mathf.Sin(3f * w) * 0.25f + Mathf.Sin(5f * w) * 0.1f;
+            float v = Mathf.Sin(w) * 0.18f + Mathf.Sin(2f * w) * 0.32f + Mathf.Sin(3f * w) * 0.3f + Mathf.Sin(4f * w) * 0.22f
+                      + Mathf.Sin(5f * w) * 0.14f + Mathf.Sin(7f * w) * 0.08f;
             float knock = Mathf.Pow(Mathf.Abs(Mathf.Sin(w)), 24f);
-            return (v * 0.8f + Noise() * 0.5f * knock + Noise() * 0.04f) * 0.55f;
+            return (v * 0.85f + Noise() * 0.35f * knock + Noise() * 0.03f) * 0.5f;
         }
 
         /// <summary>Band-limited noise: one-pole low-pass with <paramref name="lowpass"/> and DC-blocking high-pass.</summary>

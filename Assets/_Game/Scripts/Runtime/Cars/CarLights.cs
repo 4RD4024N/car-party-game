@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Fx;
 using UnityEngine;
@@ -5,7 +6,13 @@ using UnityEngine.Rendering;
 
 namespace CarParty.Cars
 {
-    /// <summary>Drives the model-authored lamp meshes; the painted lenses remain visible when unlit.</summary>
+    /// <summary>
+    /// Drives the car's lamps; the painted lenses remain visible when unlit. Headlights and front signals are the
+    /// model's lamp rig (inside the body, so they lean with it). The rear lamps are lifted straight off the body mesh:
+    /// its rear-facing red lens faces, copied a hair proud of the body and parented to it, so they sit exactly on the
+    /// painted lenses of every model and lean with the body in bends and under braking. They glow red for the brakes
+    /// (dim with the headlights) and amber while that side's signal blinks.
+    /// </summary>
     [RequireComponent(typeof(CarController), typeof(CarVisuals))]
     public sealed class CarLights : MonoBehaviour
     {
@@ -15,12 +22,21 @@ namespace CarParty.Cars
         static readonly Color Red = new(1f, 0.055f, 0.025f);
         static readonly Color Amber = new(1f, 0.48f, 0.025f);
 
+        const string LensName = "RearLens";
+        /// <summary>Rear lens meshes per body mesh (left, right), built once and shared by every car of that model.</summary>
+        static readonly Dictionary<Mesh, Mesh[]> LensMeshes = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => LensMeshes.Clear();
+
         CarController car;
         CarFx fx;
         AudioSource hornSource;
         MaterialPropertyBlock block;
         Transform rig;
-        Renderer[] headlights, brakeLights, leftSignals, rightSignals;
+        Renderer[] headlights, frontSignals;
+        // Per side (left, right): the body's own rear lens (both brake and signal), or the rig's brake and rear signal lamps.
+        Renderer[] rearBrake, rearSignal;
         Light[] beams;
         CarInputState state;
 
@@ -50,13 +66,17 @@ namespace CarParty.Cars
 
         void LateUpdate()
         {
-            var currentRig = transform.Find("LampRig");
+            var currentRig = transform.Find("Body/LampRig");
             if (rig != currentRig || (rig && headlights == null)) Bind(currentRig);
             if (!rig) return;
 
             bool visible = car.IsInWorld;
             rig.gameObject.SetActive(visible);
-            if (!visible) return;
+            if (!visible)
+            {
+                for (int side = 0; side < 2; side++) Set(rearBrake[side], Red, false, 0f);
+                return;
+            }
 
             bool braking = state.Handbrake ||
                 (state.Throttle < -0.05f && car.ForwardSpeed > 0.5f) ||
@@ -64,10 +84,28 @@ namespace CarParty.Cars
             bool flash = Mathf.Repeat(Time.time * 1.7f, 1f) < 0.5f;
             bool left = flash && (state.Signal == CarTurnSignal.Left || state.Signal == CarTurnSignal.Hazards);
             bool right = flash && (state.Signal == CarTurnSignal.Right || state.Signal == CarTurnSignal.Hazards);
-            Set(headlights, White, state.Headlights, 2.5f);
-            Set(brakeLights, Red, braking || state.Headlights, braking ? 3f : 0.7f);
-            Set(leftSignals, Amber, left, 2.6f);
-            Set(rightSignals, Amber, right, 2.6f);
+            bool tail = braking || state.Headlights;
+            float tailIntensity = braking ? 3f : 0.7f;
+
+            Set(headlights[0], White, state.Headlights, 2.5f);
+            Set(headlights[1], White, state.Headlights, 2.5f);
+            Set(frontSignals[0], Amber, left, 2.6f);
+            Set(frontSignals[1], Amber, right, 2.6f);
+            for (int side = 0; side < 2; side++)
+            {
+                bool signal = side == 0 ? left : right;
+                if (rearSignal[side] == rearBrake[side])
+                {
+                    // One lens for both: amber while it blinks, red otherwise.
+                    if (signal) Set(rearBrake[side], Amber, true, 2.6f);
+                    else Set(rearBrake[side], Red, tail, tailIntensity);
+                }
+                else
+                {
+                    Set(rearBrake[side], Red, tail, tailIntensity);
+                    Set(rearSignal[side], Amber, signal, 2.6f);
+                }
+            }
             if (beams != null)
                 foreach (var beam in beams)
                     if (beam) beam.enabled = state.Headlights;
@@ -85,18 +123,23 @@ namespace CarParty.Cars
                 return null;
             }
             headlights = new[] { Find("Headlight_L"), Find("Headlight_R") };
-            brakeLights = new[] { Find("Brake_L"), Find("Brake_R") };
-            leftSignals = new[] { Find("TurnFront_L"), Find("TurnRear_L") };
-            rightSignals = new[] { Find("TurnFront_R"), Find("TurnRear_R") };
+            // Left and right by where they actually are on the car, not by name (the import may mirror the rig).
+            frontSignals = BySide(Find("TurnFront_L"), Find("TurnFront_R"));
+            rearBrake = BySide(Find("Brake_L"), Find("Brake_R"));
+            rearSignal = BySide(Find("TurnRear_L"), Find("TurnRear_R"));
 
             Material glow = fx ? fx.GlowMaterial : null;
             foreach (var renderer in rig.GetComponentsInChildren<Renderer>(true))
+                PrepareLamp(renderer, glow);
+
+            // The body's own rear lenses take over the rig's brake and rear signal lamps where the model has them.
+            var lenses = BodyRearLenses(rig.parent, glow);
+            for (int side = 0; side < 2; side++)
             {
-                renderer.sharedMaterial = glow;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                renderer.enabled = false;
+                if (!lenses[side]) continue;
+                rearBrake[side] = rearSignal[side] = lenses[side];
             }
+
             foreach (Transform child in rig)
                 if (child.name == "HeadlightBeam") Destroy(child.gameObject);
             beams = new Light[2];
@@ -121,19 +164,165 @@ namespace CarParty.Cars
             }
         }
 
-        void Set(Renderer[] renderers, Color color, bool enabled, float intensity)
+        /// <summary>The pair as (car's left, car's right).</summary>
+        Renderer[] BySide(Renderer a, Renderer b)
         {
-            if (renderers == null) return;
+            if (a && b && SideOf(a) > SideOf(b)) return new[] { b, a };
+            return new[] { a, b };
+        }
+
+        float SideOf(Renderer lamp)
+        {
+            var filter = lamp.GetComponent<MeshFilter>();
+            Vector3 center = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
+            return transform.InverseTransformPoint(center).x;
+        }
+
+        static void PrepareLamp(Renderer renderer, Material glow)
+        {
+            renderer.sharedMaterial = glow;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            renderer.enabled = false;
+        }
+
+        void Set(Renderer renderer, Color color, bool enabled, float intensity)
+        {
+            if (!renderer) return;
             block ??= new MaterialPropertyBlock();
             // FxGlow normally samples a radial particle sprite. Lamp meshes have no UVs, so
             // that sprite samples its transparent corner unless a solid map is supplied.
             block.SetTexture(BaseMapId, Texture2D.whiteTexture);
             block.SetColor(BaseColorId, color * intensity);
-            foreach (var renderer in renderers)
+            renderer.enabled = enabled;
+            if (enabled) renderer.SetPropertyBlock(block);
+        }
+
+        // ================= Rear lenses from the body =================
+
+        /// <summary>The body's rear lamp lenses, left and right, as glowing copies inside the body mesh (null where none).</summary>
+        Renderer[] BodyRearLenses(Transform body, Material glow)
+        {
+            var lenses = new Renderer[2];
+            var visuals = GetComponent<CarVisuals>();
+            if (!body || !visuals || !visuals.Library || !visuals.Library.Colormap) return lenses;
+            MeshFilter bodyMesh = null;
+            foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (!renderer) continue;
-                renderer.enabled = enabled;
-                if (enabled) renderer.SetPropertyBlock(block);
+                if (!filter.sharedMesh || filter.transform.IsChildOf(rig) || filter.name.StartsWith(LensName)) continue;
+                if (filter.name.StartsWith("body", System.StringComparison.OrdinalIgnoreCase)) { bodyMesh = filter; break; }
+                if (!bodyMesh || filter.sharedMesh.vertexCount > bodyMesh.sharedMesh.vertexCount) bodyMesh = filter;
+            }
+            if (!bodyMesh) return lenses;
+
+            foreach (Transform child in bodyMesh.transform)
+                if (child.name.StartsWith(LensName)) Destroy(child.gameObject);
+            if (!LensMeshes.TryGetValue(bodyMesh.sharedMesh, out var meshes) || (!meshes[0] && !meshes[1]))
+                LensMeshes[bodyMesh.sharedMesh] = meshes = BuildRearLensMeshes(bodyMesh, visuals.Library, visuals.Model, transform);
+            for (int side = 0; side < 2; side++)
+            {
+                if (!meshes[side]) continue;
+                var lens = new GameObject(side == 0 ? LensName + "_L" : LensName + "_R");
+                lens.transform.SetParent(bodyMesh.transform, false);
+                lens.AddComponent<MeshFilter>().sharedMesh = meshes[side];
+                var renderer = lens.AddComponent<MeshRenderer>();
+                PrepareLamp(renderer, glow);
+                lenses[side] = renderer;
+            }
+            return lenses;
+        }
+
+        /// <summary>
+        /// The triangles of the body mesh that are a rear lamp lens: painted red in the colormap (not a paintable body
+        /// strip), facing backwards, in the back third of the car. Split by side and nudged out along their normal.
+        /// </summary>
+        static Mesh[] BuildRearLensMeshes(MeshFilter bodyMesh, CarModelLibrary library, int model, Transform car)
+        {
+            var result = new Mesh[2];
+            var mesh = bodyMesh.sharedMesh;
+            if (!mesh.isReadable) return result;
+            var vertices = mesh.vertices;
+            var uvs = mesh.uv;
+            var triangles = mesh.triangles;
+            if (uvs.Length != vertices.Length) return result;
+
+            var colormap = library.Colormap;
+            var paintable = new HashSet<int>(library[model].bodyStrips);
+            // The body as it sits in the car (forward +Z, right +X), whatever its import axes.
+            Matrix4x4 toCar = car.worldToLocalMatrix * bodyMesh.transform.localToWorldMatrix;
+            float minZ = float.MaxValue, maxZ = float.MinValue;
+            foreach (var v in vertices)
+            {
+                float z = toCar.MultiplyPoint3x4(v).z;
+                minZ = Mathf.Min(minZ, z);
+                maxZ = Mathf.Max(maxZ, z);
+            }
+            float rearLimit = minZ + (maxZ - minZ) * 0.33f;
+            // About 8 mm proud of the lens (in the mesh's own units), so it never flickers through the paint.
+            float meshUnit = toCar.MultiplyVector(Vector3.right).magnitude;
+            float nudge = 0.008f / Mathf.Max(0.0001f, meshUnit);
+
+            var sides = new[] { new List<Vector3>(), new List<Vector3>() };
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                Vector2 uv = (uvs[a] + uvs[b] + uvs[c]) / 3f;
+                int row = Mathf.Clamp((int)(Mathf.Repeat(uv.y, 1f) * CarModelLibrary.StripRows), 0, CarModelLibrary.StripRows - 1);
+                int column = Mathf.Clamp((int)(Mathf.Repeat(uv.x, 1f) * CarModelLibrary.StripColumns), 0, CarModelLibrary.StripColumns - 1);
+                if (paintable.Contains(row * CarModelLibrary.StripColumns + column)) continue;
+                Color color = colormap.GetPixelBilinear(uv.x, uv.y);
+                if (color.r < 0.55f || color.g > 0.3f || color.b > 0.3f) continue;
+
+                Vector3 pa = toCar.MultiplyPoint3x4(vertices[a]), pb = toCar.MultiplyPoint3x4(vertices[b]), pc = toCar.MultiplyPoint3x4(vertices[c]);
+                Vector3 normal = Vector3.Cross(pb - pa, pc - pa);
+                if (normal.sqrMagnitude < 1e-12f) continue;
+                normal.Normalize();
+                Vector3 center = (pa + pb + pc) / 3f;
+                if (normal.z > -0.35f || center.z > rearLimit) continue;
+
+                Vector3 offset = Vector3.Cross(vertices[b] - vertices[a], vertices[c] - vertices[a]).normalized * nudge;
+                // A lens across the middle (a light bar, a centre rain light) is cut in two: each half is its side's lamp.
+                var corners = new[] { vertices[a] + offset, vertices[b] + offset, vertices[c] + offset };
+                var across = new[] { pa.x, pb.x, pc.x };
+                AddClipped(sides[0], corners, across, keepLeft: true);
+                AddClipped(sides[1], corners, across, keepLeft: false);
+            }
+
+            for (int side = 0; side < 2; side++)
+            {
+                if (sides[side].Count == 0) continue;
+                var lens = new Mesh { name = $"{mesh.name}_RearLens_{(side == 0 ? "L" : "R")}" };
+                lens.SetVertices(sides[side]);
+                var indices = new int[sides[side].Count];
+                for (int i = 0; i < indices.Length; i++) indices[i] = i;
+                lens.SetTriangles(indices, 0);
+                lens.RecalculateNormals();
+                lens.RecalculateBounds();
+                result[side] = lens;
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// The part of a triangle on one side of the car's centre line (<paramref name="across"/>: each corner's car-space
+        /// x), fanned into triangles onto <paramref name="list"/>.
+        /// </summary>
+        static void AddClipped(List<Vector3> list, Vector3[] corners, float[] across, bool keepLeft)
+        {
+            var polygon = new List<Vector3>(4);
+            for (int i = 0; i < 3; i++)
+            {
+                int j = (i + 1) % 3;
+                float xi = keepLeft ? -across[i] : across[i], xj = keepLeft ? -across[j] : across[j];
+                bool inI = xi >= 0f, inJ = xj >= 0f;
+                if (inI) polygon.Add(corners[i]);
+                if (inI != inJ) polygon.Add(Vector3.Lerp(corners[i], corners[j], xi / (xi - xj)));
+            }
+            for (int i = 1; i + 1 < polygon.Count; i++)
+            {
+                list.Add(polygon[0]);
+                list.Add(polygon[i]);
+                list.Add(polygon[i + 1]);
             }
         }
 

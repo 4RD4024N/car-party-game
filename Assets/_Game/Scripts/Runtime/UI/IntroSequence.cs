@@ -31,6 +31,12 @@ namespace CarParty.UI
         const float CameraSide = -9.5f;
         const float CameraHeight = 1.1f;
         const float WheelRadius = 0.35f;
+        /// <summary>Where in each model's rev range the show cars are heard (0 idle, 1 redline): mid revs, not flat out.</summary>
+        const float EngineRevs = 0.3f;
+        const float MaxEnginePitch = 1.3f;
+        const float EngineVolume = 0.3f;
+        /// <summary>Engine tone through a low-pass that opens as a car closes in: muffled far off, never shrill.</summary>
+        const float FarCutoff = 700f, NearCutoff = 2600f;
 
         // Lane (m right of the centre line) and gap behind the leader of each show car.
         static readonly (float lane, float behind)[] Pack = { (1f, 0f), (-3.5f, 6f), (4.5f, 10f), (-0.5f, 15f), (2.5f, 21f) };
@@ -46,6 +52,8 @@ namespace CarParty.UI
             public Quaternion[] wheelRest;
             public float lane, behind, lift, wheelAngle, roadY;
             public AudioSource engine;
+            public AudioLowPassFilter muffle;
+            public float volume;
         }
 
         readonly List<ShowCar> cars = new();
@@ -150,10 +158,14 @@ namespace CarParty.UI
             SoundBank.Configure3D(car.engine);
             car.engine.clip = SoundBank.EngineClip(tuning.engineSound);
             car.engine.loop = true;
-            car.engine.pitch = Mathf.Lerp(tuning.idlePitch, tuning.maxPitch, 0.8f);
-            car.engine.volume = 0.55f * tuning.engineVolume;
+            // Mid revs, not the redline: five engines near their top pitch at once is a shriek.
+            car.engine.pitch = Mathf.Min(Mathf.Lerp(tuning.idlePitch, tuning.maxPitch, EngineRevs), MaxEnginePitch);
+            car.volume = EngineVolume * tuning.engineVolume;
+            car.engine.volume = 0f; // faded in with the picture
             car.engine.maxDistance = 140f;
-            car.engine.dopplerLevel = 1f;
+            car.engine.dopplerLevel = 0f; // the pass-by is the filter opening and closing, not a pitch jump
+            car.muffle = root.gameObject.AddComponent<AudioLowPassFilter>();
+            car.muffle.cutoffFrequency = FarCutoff;
             car.engine.Play();
             return car;
         }
@@ -208,6 +220,14 @@ namespace CarParty.UI
                 : time < FadeOutAt + FadeTime ? (time - FadeOutAt) / FadeTime
                 : 1f - (time - FadeOutAt - FadeTime) / FadeTime;
             fade.style.opacity = Mathf.Clamp01(black);
+            // The engines fade with the picture (in from black, out into the title).
+            foreach (var car in cars)
+            {
+                if (!car.engine) continue;
+                car.engine.volume = car.volume * (1f - Mathf.Clamp01(black));
+                float near = Mathf.InverseLerp(60f, 6f, Vector3.Distance(car.root.position, cam.transform.position));
+                car.muffle.cutoffFrequency = Mathf.Lerp(FarCutoff, NearCutoff, near * near);
+            }
             if (finished && time >= FadeOutAt + 2f * FadeTime)
             {
                 layer.RemoveFromHierarchy();
