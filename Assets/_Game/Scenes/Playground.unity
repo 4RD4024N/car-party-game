@@ -44718,8 +44718,8 @@ MonoBehaviour:
   distance: 9
   height: 4
   lookHeight: 1
-  positionSmoothTime: 0.15
-  headingSharpness: 4
+  positionSmoothTime: 0.25
+  headingSharpness: 2.5
   followLocalPlayer: 1
 --- !u!81 &1980952678
 AudioListener:

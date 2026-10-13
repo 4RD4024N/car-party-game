@@ -279,6 +279,7 @@ namespace CarParty.UI
 
             tabPage.Add(Text("KONTROLLER", "section"));
             tabPage.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
+            tabPage.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   Q/E: İzlenen oyuncu", "muted"));
             tabPage.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Esc: Menü", "muted"));
         }
 
@@ -286,9 +287,10 @@ namespace CarParty.UI
         // when the menu closes.
         void UpdateMenuCamera()
         {
+            if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
+            if (chaseCamera) chaseCamera.InputBlocked = menuOpen || IntroPlaying || view is View.Connecting or View.Syncing;
             if (IntroPlaying) return;
             bool showcase = view == View.Main && menuOpen;
-            if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
             if (!chaseCamera) return;
             if (!showcase)
             {
@@ -867,7 +869,7 @@ namespace CarParty.UI
             }
             CarController myCar = NetworkPlayer.Local ? NetworkPlayer.Local.Car
                 : offlineCar && offlineCar.isActiveAndEnabled ? offlineCar : null;
-            Show(speedo, myCar && view != View.Connecting && !(view is View.Room or View.Main && menuOpen));
+            Show(speedo, myCar && myCar.IsInWorld && view != View.Connecting && !(view is View.Room or View.Main && menuOpen));
             if (myCar)
             {
                 SetText(speed, $"{Mathf.Abs(myCar.ForwardSpeed) * 3.6f:0}");
@@ -906,6 +908,8 @@ namespace CarParty.UI
 
             var local = NetworkPlayer.Local;
             string mine = inMatch && state == GameState.Playing && local ? gm.Mode.DescribeForPlayer(local) : string.Empty;
+            if (chaseCamera && chaseCamera.IsSpectating)
+                mine = chaseCamera.SpectatedPlayer ? $"İZLEYİCİ · {chaseCamera.SpectatedPlayer.DisplayName}" : "İZLEYİCİ · Turun bitmesi bekleniyor";
             SetText(personal, mine);
             Show(personal, !string.IsNullOrEmpty(mine));
 
@@ -915,6 +919,9 @@ namespace CarParty.UI
                 View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Backspace: Başa dön\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
                 _ => string.Empty,
             };
+            if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
+                help += (help.Length > 0 ? "\n" : "") + $"C: Kamera ({chaseCamera.ModeName})   ·   Mouse: Etrafa bak"
+                    + (chaseCamera.IsSpectating ? "   ·   Q/E: Oyuncu değiştir" : "");
             SetText(hint, help);
             Show(hint, help.Length > 0);
         }

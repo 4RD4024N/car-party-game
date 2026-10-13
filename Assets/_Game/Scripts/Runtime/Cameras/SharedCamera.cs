@@ -17,6 +17,7 @@ namespace CarParty.Cameras
         [SerializeField] Vector3 fallbackFocus = Vector3.zero;
         [SerializeField] float fallbackDistance = 45f;
 
+        ChaseCamera chase;
         Camera cam;
         Vector3 focus;
         Vector3 focusVelocity;
@@ -26,13 +27,18 @@ namespace CarParty.Cameras
         void Awake()
         {
             cam = GetComponent<Camera>();
+            chase = GetComponent<ChaseCamera>();
+            if (!chase) chase = gameObject.AddComponent<ChaseCamera>();
             focus = fallbackFocus;
             distance = fallbackDistance;
         }
 
         void LateUpdate()
         {
-            Quaternion rotation = Quaternion.Euler(viewAngles);
+            // The same camera has both drivers; only the chosen view writes its transform.
+            if (chase && (!chase.enabled || (chase.IsSpectating && !chase.Target) || (chase.Mode != CarCameraMode.Overview && (chase.Target || chase.IsSpectating)))) return;
+            Vector2 look = chase ? chase.LookAngles : Vector2.zero;
+            Quaternion rotation = Quaternion.Euler(Mathf.Clamp(viewAngles.x + look.x, 15f, 80f), viewAngles.y + look.y, viewAngles.z);
             GetTarget(out Vector3 targetFocus, out float targetDistance);
 
             focus = Vector3.SmoothDamp(focus, targetFocus, ref focusVelocity, smoothTime);
@@ -61,7 +67,7 @@ namespace CarParty.Cameras
 
             if (!any)
             {
-                targetFocus = fallbackFocus;
+                targetFocus = chase && chase.IsSpectating ? chase.LastFocus : fallbackFocus;
                 targetDistance = fallbackDistance;
                 return;
             }

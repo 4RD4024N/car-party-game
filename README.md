@@ -32,6 +32,13 @@ toplu mini saha ve mini sumo halkası. Maç bitince de buraya dönülür; host b
 
 **Build:** Car Party → **Build Windows** (`Builds/Windows/CarParty.exe`, `steam_appid.txt` yanına kopyalanır).
 
+## Kamera ve izleyici modu
+**C**: Takip → Uzak takip → Kaput → Arena kameraları arasında geçiş. Mouse’u hareket ettirerek oynarken veya izlerken doğrudan etrafa bak; 1,5 saniye hareket ettirmezsen kamera yumuşakça öne döner. Oyun sırasında imleç kilitlenir; menü açılınca veya pencere odağını kaybedince serbest kalır. Arena kamerası yaşayan arabaları birlikte gösterir.
+
+Takip, uzak takip ve kaput kamerasında ileri hız arttıkça FOV yavaşça 60° → 68° genişler (36 km/h’den sonra başlar, 234 km/h’de maksimum); yavaşlarken daralır. Takip kameraları dönüş ve ivmeye yumuşak gecikmeyle tepki verir; gaz/ivme kamerayı en fazla 0,65 m geriye iter; fren ve geri vites 0,3 m öne çeker. Yüksek hızda mikro titreşim, ani frende ve çarpmada yönlü sarsıntı uygulanır; kaput modunda sarsıntı daha hafiftir. Arena kamerası sabit FOV kullanır.
+
+Minigamede elenince otomatik olarak yaşayan bir oyuncuyu (botlar dahil) izlersin. **Q/E** önceki/sonraki oyuncuya geçer; izlenen oyuncu elenir veya ayrılırsa kamera başka birine geçer. Kimse kalmazsa son görüntü korunur. Yeniden doğunca veya yeni tur başlayınca kamera kendi arabana döner. Menü açıkken kamera kontrolleri durur.
+
 ## Mini oyunlar
 Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üst üste gelmez). İlk **3 puana** ulaşan şampiyon olur.
 

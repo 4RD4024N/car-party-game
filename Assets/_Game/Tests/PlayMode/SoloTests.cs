@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using CarParty.Cameras;
 using CarParty.Core;
 using CarParty.Modes;
 using CarParty.Networking;
@@ -90,6 +91,65 @@ namespace CarParty.Tests
             }
             Assert.GreaterOrEqual(bot.ModeValue, 1, "the robber bot picks up a bag");
             Debug.Log($"[SoloTests] robber bot: {bot.Badge}, status {gm.ModeStatus}");
+        }
+
+        [UnityTest]
+        public IEnumerator Camera_EliminationCyclesSurvivorsAndReturnsOnRespawn()
+        {
+            yield return StartSolo(3);
+            yield return Play<BombMode>();
+            var camera = UnityEngine.Object.FindAnyObjectByType<ChaseCamera>();
+            var local = NetworkPlayer.Local;
+            Assert.IsNotNull(camera);
+            Assert.AreEqual(local.transform, camera.Target);
+            Assert.IsFalse(camera.IsSpectating);
+
+            local.SetInWorld(false);
+            yield return null;
+            Assert.IsTrue(camera.IsSpectating);
+            Assert.IsNotNull(camera.SpectatedPlayer);
+            Assert.IsTrue(camera.SpectatedPlayer.IsBot);
+            Assert.AreEqual(camera.SpectatedPlayer.transform, camera.Target);
+            var first = camera.SpectatedPlayer;
+            camera.CycleSpectator(1);
+            Assert.AreNotEqual(first, camera.SpectatedPlayer);
+            camera.CycleSpectator(-1);
+            Assert.AreEqual(first, camera.SpectatedPlayer, "cycling wraps in slot order");
+
+            first.SetInWorld(false);
+            yield return null;
+            Assert.AreNotEqual(first, camera.SpectatedPlayer, "eliminated targets are skipped automatically");
+            var second = camera.SpectatedPlayer;
+            second.NetworkObject.Despawn();
+            yield return null;
+            Assert.AreNotEqual(second, camera.SpectatedPlayer, "disconnected targets are skipped");
+            Assert.IsNotNull(camera.SpectatedPlayer);
+
+            foreach (CarCameraMode mode in Enum.GetValues(typeof(CarCameraMode)))
+            {
+                camera.SetMode(mode);
+                yield return null;
+                Assert.AreEqual(mode, camera.Mode);
+                Assert.IsTrue(camera.IsSpectating);
+                Assert.IsFalse(float.IsNaN(camera.transform.position.x));
+            }
+            camera.SetMode(CarCameraMode.Follow);
+            camera.SpectatedPlayer.SetInWorld(false);
+            yield return null;
+            Assert.IsNull(camera.Target, "no survivors: do not follow the eliminated local car");
+            foreach (CarCameraMode mode in Enum.GetValues(typeof(CarCameraMode)))
+            {
+                camera.SetMode(mode);
+                Vector3 heldPosition = camera.transform.position;
+                yield return null;
+                Assert.AreEqual(heldPosition, camera.transform.position, "no survivors: hold every camera mode");
+            }
+
+            local.SetInWorld(true);
+            yield return null;
+            Assert.IsFalse(camera.IsSpectating);
+            Assert.AreEqual(local.transform, camera.Target);
+            Assert.IsNull(camera.SpectatedPlayer);
         }
 
         [UnityTest]
