@@ -231,6 +231,7 @@ namespace CarParty.Cars
             var lenses = new Renderer[2];
             var visuals = GetComponent<CarVisuals>();
             if (!body || !visuals || !visuals.Library || !visuals.Library.Colormap) return lenses;
+            if (visuals.Library[visuals.Model].ownMaterials) return lenses; // no colormap lenses; its LampRig has them
             MeshFilter bodyMesh = null;
             foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
             {

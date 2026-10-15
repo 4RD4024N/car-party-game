@@ -101,6 +101,33 @@ namespace CarParty.Modes
         /// <summary>Any machine: personal progress line for the HUD (e.g. lap and checkpoint), from replicated state.</summary>
         public virtual string DescribeForPlayer(NetworkPlayer player) => string.Empty;
 
+        /// <summary>Any machine: names (and badges) float over the other cars during this mode's rounds.</summary>
+        public virtual bool ShowNameTags => true;
+
+        /// <summary>
+        /// Any machine, while playing: big text in the middle of the screen (a number to find, a key to press) and a
+        /// smaller line under it; empty leaves the middle clear.
+        /// </summary>
+        public virtual (string main, string sub) CenterText(NetworkPlayer local) => (string.Empty, string.Empty);
+
+        /// <summary>
+        /// Any machine, in the countdown and while playing: the mode's own camera (the labyrinth's top-down view) for
+        /// the car followed; false keeps the player's chosen camera.
+        /// </summary>
+        public virtual bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
+        {
+            position = default;
+            rotation = Quaternion.identity;
+            fieldOfView = 60f;
+            return false;
+        }
+
+        /// <summary>Host: a report from a player's own machine (see <see cref="NetworkPlayer.ReportToMode"/>).</summary>
+        public virtual void OnPlayerReport(NetworkPlayer player, int a, int b) { }
+
+        /// <summary>Host, for bots: the arena's local floor height where everything falls out below.</summary>
+        protected static bool Fell(NetworkPlayer p, float belowY) => p.transform.position.y < belowY && !p.TeleportPending;
+
         protected static string Seconds(float seconds) => Mathf.CeilToInt(seconds).ToString();
 
         protected void PlaceAtSpawn(NetworkPlayer player)

@@ -75,6 +75,8 @@ namespace CarParty.EditorTools
         static CopsAndRobbersMode AddCopsAndRobbers(GameObject systems)
         {
             var (city, markers) = BuildCity();
+            // Ramps in front of the kerbs, walls in the holes (beside the tunnel's mouth...).
+            FixCityGround(city);
 
             // Gold bags (shown by LootState) and the lit drop-off zones (hideout + escapes).
             var gold = CreateMaterial("LootGold", new Color(1f, 0.78f, 0.15f), 0.7f);

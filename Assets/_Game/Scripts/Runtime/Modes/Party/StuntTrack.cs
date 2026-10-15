@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using CarParty.Cars;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// A stunt track built in code from pieces (straights, hills, banked turns, spirals, wall rides, loops, kickers
+    /// over gaps), each a road with rails swept along a path. The same on every machine. The surfaces are
+    /// <see cref="StuntSurface"/>s, so a car at speed sticks to walls and loops. Gives back the checkpoints (the end of
+    /// every piece that ends on flat road) and the road's centre line for the bots.
+    /// </summary>
+    public class StuntTrack
+    {
+        public struct Checkpoint
+        {
+            public Vector3 position;
+            public Quaternion rotation;
+        }
+
+        public readonly List<Checkpoint> Checkpoints = new();
+        public readonly List<Vector3> Line = new();
+        public float LowestY = float.MaxValue;
+        public Transform Root { get; }
+
+        const float HalfWidth = 6f;
+        const float RailHeight = 1f;
+        const float RailWidth = 0.6f;
+        const float Thickness = 0.7f;
+        const float SampleStep = 1.5f;
+
+        // The road's cross-section, closed, in (right, up) around its centre line: the road top first, then the rails.
+        static readonly Vector2[] Profile =
+        {
+            new(-HalfWidth, 0f), new(HalfWidth, 0f), new(HalfWidth, RailHeight), new(HalfWidth + RailWidth, RailHeight),
+            new(HalfWidth + RailWidth, -Thickness), new(-HalfWidth - RailWidth, -Thickness),
+            new(-HalfWidth - RailWidth, RailHeight), new(-HalfWidth, RailHeight),
+        };
+
+        static readonly Color[] PieceColors =
+        {
+            new(0.95f, 0.35f, 0.55f), new(0.25f, 0.75f, 0.95f), new(1f, 0.8f, 0.2f), new(0.5f, 0.9f, 0.4f), new(0.75f, 0.45f, 1f),
+        };
+
+        // Where the next piece starts: a point, a flat heading (pieces start and end on level road, except the kicker).
+        Vector3 position;
+        Vector3 heading;
+        int pieceCount;
+
+        public StuntTrack(string name, Vector3 start, Vector3 direction)
+        {
+            Root = ArenaKit.Root(name);
+            position = start;
+            heading = Flat(direction);
+            Checkpoints.Add(new Checkpoint { position = start + Vector3.up * 0.6f, rotation = Quaternion.LookRotation(heading) });
+        }
+
+        Vector3 Right => Vector3.Cross(Vector3.up, heading);
+
+        static Vector3 Flat(Vector3 v)
+        {
+            v.y = 0f;
+            return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
+        }
+
+        static float Smooth(float t) => t * t * (3f - 2f * t);
+
+        // ================= Pieces =================
+
+        public StuntTrack Straight(float length, int sweepers = 0)
+        {
+            Vector3 p0 = position, f = heading;
+            Sweep(length, t => (p0 + f * (length * t), Vector3.up), true);
+            for (int i = 0; i < sweepers; i++)
+                Sweeper(p0 + f * (length * (i + 1) / (sweepers + 1)), i % 2 == 0 ? 70f : -85f);
+            return this;
+        }
+
+        /// <summary>Up (or down) <paramref name="rise"/> metres over <paramref name="length"/>, level at both ends.</summary>
+        public StuntTrack Hill(float length, float rise)
+        {
+            Vector3 p0 = position, f = heading;
+            Sweep(length, t => (p0 + f * (length * t) + Vector3.up * (rise * Smooth(t)), Vector3.up), true);
+            return this;
+        }
+
+        /// <summary>
+        /// A turn of <paramref name="degrees"/> (positive right) on a <paramref name="radius"/>, banked toward its inside
+        /// up to <paramref name="bank"/> degrees at the middle, climbing <paramref name="rise"/> (a spiral when it goes round).
+        /// </summary>
+        public StuntTrack Turn(float degrees, float radius, float bank = 30f, float rise = 0f)
+        {
+            float side = Mathf.Sign(degrees);
+            Vector3 p0 = position;
+            Vector3 centre = p0 + Right * (radius * side);
+            float length = Mathf.Abs(degrees) * Mathf.Deg2Rad * radius;
+            Sweep(length, t =>
+            {
+                var turn = Quaternion.AngleAxis(degrees * t, Vector3.up);
+                Vector3 p = centre + turn * (p0 - centre) + Vector3.up * (rise * Smooth(t));
+                // Leaning toward the centre: the up tips to the inside of the bend.
+                Vector3 inward = Flat(centre - p);
+                float lean = bank * Mathf.Sin(Mathf.PI * t) * Mathf.Deg2Rad;
+                return (p, Vector3.up * Mathf.Cos(lean) + inward * Mathf.Sin(lean));
+            }, true);
+            return this;
+        }
+
+        /// <summary>A wall ride: the road rolls up onto its side (<paramref name="roll"/> degrees, toward <paramref name="side"/>: +1 right) and back.</summary>
+        public StuntTrack WallRide(float length, float roll, float side)
+        {
+            Vector3 p0 = position, f = heading, right = Right;
+            Sweep(length, t =>
+            {
+                float angle = roll * Mathf.Sin(Mathf.PI * t) * Mathf.Deg2Rad;
+                // The road turns about its far edge, so it climbs onto the wall rather than spinning in place.
+                Vector3 up = Vector3.up * Mathf.Cos(angle) - right * (side * Mathf.Sin(angle));
+                Vector3 lift = Vector3.up * (HalfWidth * Mathf.Sin(angle)) + right * (side * HalfWidth * (1f - Mathf.Cos(angle)));
+                return (p0 + f * (length * t) + lift, up);
+            }, true);
+            return this;
+        }
+
+        /// <summary>A loop of <paramref name="radius"/>, moving <paramref name="sideways"/> metres to the right over it so it misses itself.</summary>
+        public StuntTrack Loop(float radius, float sideways = 16f)
+        {
+            Vector3 p0 = position, f = heading, right = Right;
+            float length = 2f * Mathf.PI * radius;
+            Sweep(length, t =>
+            {
+                float a = 2f * Mathf.PI * t;
+                Vector3 shift = right * (sideways * Smooth(t));
+                Vector3 p = p0 + f * (radius * Mathf.Sin(a)) + Vector3.up * (radius * (1f - Mathf.Cos(a))) + shift;
+                Vector3 centre = p0 + Vector3.up * radius + shift;
+                return (p, centre - p);
+            }, true);
+            return this;
+        }
+
+        /// <summary>A kicker ramp curving up to <paramref name="angle"/> degrees, a gap of <paramref name="gap"/> metres and a landing
+        /// <paramref name="drop"/> metres lower that eases back to level.</summary>
+        public StuntTrack Jump(float rampLength, float angle, float gap, float drop, float landingLength)
+        {
+            Vector3 p0 = position, f = heading;
+            float slope = Mathf.Tan(angle * Mathf.Deg2Rad);
+            Sweep(rampLength, t =>
+            {
+                float x = rampLength * t;
+                return (p0 + f * x + Vector3.up * (slope * x * x / (2f * rampLength)), Vector3.up);
+            }, false);
+            // Over the gap: nothing to drive on.
+            Vector3 l0 = position + f * gap - Vector3.up * drop;
+            float landingSlope = Mathf.Tan(angle * 0.6f * Mathf.Deg2Rad);
+            Sweep(landingLength, t =>
+            {
+                float x = landingLength * t;
+                return (l0 + f * x - Vector3.up * (landingSlope * (x - x * x / (2f * landingLength))), Vector3.up);
+            }, true);
+            return this;
+        }
+
+        /// <summary>The finish: a gate over the last checkpoint.</summary>
+        public StuntTrack Finish()
+        {
+            var colour = new Color(0.1f, 0.1f, 0.12f);
+            Vector3 p = position;
+            for (int side = -1; side <= 1; side += 2)
+                ArenaKit.Box(Root, "FinishPost", p + Right * (side * (HalfWidth + 1.2f)) + Vector3.up * 3f, new Vector3(0.8f, 6f, 0.8f), colour,
+                    Quaternion.LookRotation(heading), art: "StuntFinishPost");
+            ArenaKit.Box(Root, "FinishBanner", p + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.2f, 1.2f, 0.4f), Color.white,
+                Quaternion.LookRotation(heading), collider: false, art: "StuntFinishBanner");
+            // A chequered line on the road.
+            for (int i = -5; i <= 5; i++)
+                ArenaKit.Box(Root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.02f, new Vector3(1.1f, 0.04f, 1.1f),
+                    i % 2 == 0 ? Color.white : colour, Quaternion.LookRotation(heading), collider: false);
+            return this;
+        }
+
+        // ================= Building =================
+
+        /// <summary>
+        /// Sweeps the road along <paramref name="path"/> (t 0..1 → centre point, an up hint) over about
+        /// <paramref name="length"/> metres; the piece's end becomes the next one's start, and (if
+        /// <paramref name="checkpoint"/>) a checkpoint.
+        /// </summary>
+        void Sweep(float length, System.Func<float, (Vector3 point, Vector3 up)> path, bool checkpoint)
+        {
+            int segments = Mathf.Max(2, Mathf.CeilToInt(length / SampleStep));
+            var frames = new (Vector3 p, Vector3 f, Vector3 u)[segments + 1];
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                var (p, upHint) = path(t);
+                float e = 0.5f / segments;
+                Vector3 ahead = path(Mathf.Min(1f, t + e)).point - path(Mathf.Max(0f, t - e)).point;
+                Vector3 f = ahead.sqrMagnitude > 1e-8f ? ahead.normalized : heading;
+                Vector3 u = (upHint - f * Vector3.Dot(upHint, f)).normalized;
+                if (u.sqrMagnitude < 0.5f) u = Vector3.up;
+                frames[i] = (p, f, u);
+                Line.Add(p);
+                LowestY = Mathf.Min(LowestY, p.y);
+            }
+
+            var go = new GameObject($"Piece_{pieceCount}");
+            go.transform.SetParent(Root, false);
+            var mesh = BuildMesh(frames);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = ArenaKit.Lit(PieceColors[pieceCount % PieceColors.Length]);
+            go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            go.AddComponent<StuntSurface>();
+            pieceCount++;
+
+            var end = frames[segments];
+            position = end.p;
+            heading = Flat(end.f);
+            if (checkpoint)
+                Checkpoints.Add(new Checkpoint { position = end.p + Vector3.up * 0.6f, rotation = Quaternion.LookRotation(heading) });
+        }
+
+        static Mesh BuildMesh((Vector3 p, Vector3 f, Vector3 u)[] frames)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            int count = frames.Length;
+            // One strip of quads per edge of the profile (its own vertices: hard edges across, smooth along).
+            for (int edge = 0; edge < Profile.Length; edge++)
+            {
+                Vector2 a = Profile[edge], b = Profile[(edge + 1) % Profile.Length];
+                int baseIndex = vertices.Count;
+                for (int i = 0; i < count; i++)
+                {
+                    var (p, f, u) = frames[i];
+                    Vector3 r = Vector3.Cross(u, f);
+                    vertices.Add(p + r * a.x + u * a.y);
+                    vertices.Add(p + r * b.x + u * b.y);
+                }
+                for (int i = 0; i < count - 1; i++)
+                {
+                    int v = baseIndex + i * 2;
+                    // Faces out of the closed profile (it runs clockwise seen along the road).
+                    triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 1);
+                    triangles.Add(v + 1); triangles.Add(v + 2); triangles.Add(v + 3);
+                }
+            }
+            // Caps at both ends (so the gap's edges look solid).
+            foreach (int end in new[] { 0, count - 1 })
+            {
+                var (p, f, u) = frames[end];
+                Vector3 r = Vector3.Cross(u, f);
+                int baseIndex = vertices.Count;
+                foreach (var point in Profile) vertices.Add(p + r * point.x + u * point.y);
+                for (int i = 1; i < Profile.Length - 1; i++)
+                {
+                    if (end == 0) { triangles.Add(baseIndex); triangles.Add(baseIndex + i); triangles.Add(baseIndex + i + 1); }
+                    else { triangles.Add(baseIndex); triangles.Add(baseIndex + i + 1); triangles.Add(baseIndex + i); }
+                }
+            }
+            var mesh = new Mesh { name = "StuntPiece", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        void Sweeper(Vector3 at, float speed)
+        {
+            var bar = ArenaKit.Box(Root, "Sweeper", at + Vector3.up * 0.9f, new Vector3(HalfWidth * 1.7f, 1.2f, 0.9f), new Color(0.95f, 0.2f, 0.2f),
+                art: "StuntSweeper");
+            var body = bar.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            bar.AddComponent<Rotator>().DegreesPerSecond = speed;
+            ArenaKit.Cylinder(Root, "Hub", at + Vector3.up * 1f, 1.2f, 2f, new Color(0.2f, 0.2f, 0.22f), art: "StuntHub");
+        }
+    }
+}

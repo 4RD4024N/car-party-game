@@ -47,12 +47,24 @@ namespace CarParty.Cars
         [SerializeField] bool useSimPhysics = true;
         [SerializeField] SimCarProfile simProfile = new();
         // Migrate saved profiles when handling defaults change, retaining their motor and tyre tuning.
-        const int SimProfileVersion = 6;
+        const int SimProfileVersion = 8;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
         [Tooltip("Levelling torque in the air (simulation physics): a little help landing on the wheels, no more.")]
-        [SerializeField] float simAirUprightStrength = 1.5f;
+        [SerializeField] float simAirUprightStrength = 3f;
+
+        [Header("Kerbs")]
+        [Tooltip("Most upward speed (m/s) a knock from a kerb, a step or a low ledge may give the car: it rides up, never flies.")]
+        [SerializeField] float kerbMaxLift = 1.6f;
+        [Tooltip("Contacts this far above the bottom of the wheels (m) count as low (a kerb), not a wall or another car.")]
+        [SerializeField] float kerbContactHeight = 0.55f;
+
+        [Header("Stunt surfaces")]
+        [Tooltip("Pull toward a stunt surface (loops, wall rides) in place of gravity, m/s².")]
+        [SerializeField] float stuntGrip = 22f;
+        [Tooltip("Speed below which a car on a wall or upside down starts to slide off (m/s).")]
+        [SerializeField] float stuntMinSpeed = 9f;
 
         [Header("Wheels")]
         [SerializeField] Wheel[] wheels = Array.Empty<Wheel>();
@@ -139,6 +151,7 @@ namespace CarParty.Cars
         float flipTimer;
         int drivenWheelCount;
         Vector3 lastVelocity;
+        Vector3 lastAngularVelocity;
         Vector3 lastVisualPosition;
         float visualSpeed;
         Vector3 proxyVelocity;
@@ -197,6 +210,9 @@ namespace CarParty.Cars
         public CarController LastHitBy { get; private set; }
         public float LastHitTime { get; private set; } = float.NegativeInfinity;
         public Vector3 LastHitPoint { get; private set; }
+        /// <summary>The last car-on-car hit: how fast the other car drove into this one, and this one into it (m/s).</summary>
+        public float LastHitTheirSpeed { get; private set; }
+        public float LastHitMySpeed { get; private set; }
 
         /// <summary>Raised where this car is simulated when another car rams it, or (with no other car) when it crashes
         /// into the world; the impact is the closing speed in m/s (see <see cref="LastHitPoint"/>).</summary>
@@ -229,6 +245,7 @@ namespace CarParty.Cars
             colliders = GetComponentsInChildren<Collider>();
             propertyBlock = new MaterialPropertyBlock();
             boostAmount = boostCapacity;
+            CaptureDefaultChassis();
 
             foreach (var wheel in wheels)
             {
@@ -238,7 +255,106 @@ namespace CarParty.Cars
             }
 
             awake = true;
+            if (pendingChassis.HasValue) ApplyChassis(pendingChassis.Value);
             if (tuning != null) ApplyTuning(tuning);
+        }
+
+        // ================= Chassis (per model) =================
+
+        /// <summary>
+        /// The car's physical shape: the hull box, where the four wheels hang (car space, CarController wheel order) and
+        /// how big they are. A realistic model brings its own (<see cref="CarModelLibrary.Entry.ownChassis"/>); the
+        /// others drive on the shared one this car was built with.
+        /// </summary>
+        public struct Chassis
+        {
+            public Vector3 hullCenter;
+            public Vector3 hullSize;
+            public Vector3[] anchors;
+            public float wheelRadius;
+        }
+
+        Chassis defaultChassis;
+        Chassis currentChassis;
+        Chassis? pendingChassis;
+
+        /// <summary>Raised after the hull, wheels and their colliders were rebuilt for a new chassis.</summary>
+        public event Action ChassisChanged;
+
+        void CaptureDefaultChassis()
+        {
+            var box = GetComponent<BoxCollider>();
+            var anchors = new Vector3[wheels.Length];
+            for (int i = 0; i < wheels.Length; i++) anchors[i] = wheels[i].anchor ? wheels[i].anchor.localPosition : Vector3.zero;
+            defaultChassis = new Chassis
+            {
+                hullCenter = box ? box.center : Vector3.zero,
+                hullSize = box ? box.size : Vector3.one,
+                anchors = anchors,
+                wheelRadius = wheelRadius,
+            };
+            currentChassis = defaultChassis;
+        }
+
+        /// <summary>
+        /// Gives the car another physical shape (null: back to the shared one). Moves the wheel anchors, resizes the hull
+        /// and builds the tyre physics again (with new bump stops); the visual wheels are bound afterwards as usual.
+        /// Every machine does it, so a car's proxy collides with the same shape its owner drives.
+        /// </summary>
+        public void SetChassis(Chassis? chassis)
+        {
+            var target = chassis ?? defaultChassis;
+            if (!awake)
+            {
+                pendingChassis = chassis.HasValue ? target : null;
+                return;
+            }
+            ApplyChassis(target);
+        }
+
+        bool SameChassis(Chassis a, Chassis b)
+        {
+            if (a.anchors == null || b.anchors == null || a.anchors.Length != b.anchors.Length) return false;
+            if ((a.hullCenter - b.hullCenter).sqrMagnitude > 1e-6f || (a.hullSize - b.hullSize).sqrMagnitude > 1e-6f) return false;
+            if (Mathf.Abs(a.wheelRadius - b.wheelRadius) > 1e-4f) return false;
+            for (int i = 0; i < a.anchors.Length; i++)
+                if ((a.anchors[i] - b.anchors[i]).sqrMagnitude > 1e-6f) return false;
+            return true;
+        }
+
+        void ApplyChassis(Chassis chassis)
+        {
+            pendingChassis = null;
+            if (chassis.anchors == null || chassis.anchors.Length != wheels.Length || chassis.wheelRadius <= 0f) chassis = defaultChassis;
+            if (SameChassis(chassis, currentChassis)) return;
+            currentChassis = chassis;
+
+            for (int i = 0; i < wheels.Length; i++)
+                if (wheels[i].anchor) wheels[i].anchor.localPosition = chassis.anchors[i];
+            if (TryGetComponent(out BoxCollider box))
+            {
+                box.center = chassis.hullCenter;
+                box.size = chassis.hullSize;
+            }
+            wheelRadius = chassis.wheelRadius;
+
+            if (useSimPhysics)
+            {
+                // The bump stops sit under the old wheel spots: away (out of physics now, gone at the frame's end).
+                foreach (Transform child in transform)
+                    if (child.name.StartsWith("BumpStop_"))
+                    {
+                        child.gameObject.SetActive(false);
+                        Destroy(child.gameObject);
+                    }
+                sim = new SimCarPhysics(transform, rb, wheels, wheelRadius, groundMask, simProfile) { MaxSteerAngle = maxSteerAngle };
+                sim.Setup();
+                ConfigureSim();
+            }
+            colliders = System.Array.FindAll(GetComponentsInChildren<Collider>(), c => c.gameObject.activeSelf);
+            foreach (var c in colliders) c.enabled = IsInWorld;
+            foreach (var wheel in wheels) wheel.suspensionLength = restLength;
+            ChassisChanged?.Invoke();
         }
 
         void OnValidate() => MigrateSimProfile();
@@ -291,7 +407,46 @@ namespace CarParty.Cars
                 if (Mathf.Approximately(simProfile.steerSpeed, 160f)) simProfile.steerSpeed = arcade.steerSpeed;
                 if (Mathf.Approximately(simProfile.steerLag, 0.05f)) simProfile.steerLag = arcade.steerLag;
             }
+            if (simProfileVersion == 7)
+            {
+                // v7 was a first, sharper pass at the arcade handling: take this one's values over it.
+                var arcade = new SimCarProfile();
+                simProfile.tireFriction = arcade.tireFriction;
+                simProfile.steeredWheelGrip = arcade.steeredWheelGrip;
+                simProfile.highSpeedSteerShare = arcade.highSpeedSteerShare;
+                simProfile.steerLateralAccel = arcade.steerLateralAccel;
+                simProfile.yawRateLowSpeed = arcade.yawRateLowSpeed;
+                simProfile.yawAssist = arcade.yawAssist;
+            }
+            else if (simProfileVersion >= 3 && simProfileVersion < 7)
+            {
+                // More arcade: more grip, quicker and sharper steering, a car that holds its line and turns on a dime.
+                var arcade = new SimCarProfile();
+                Up(ref simProfile.tireFriction, 1.15f, arcade.tireFriction);
+                Up(ref simProfile.steeredWheelGrip, 1.05f, arcade.steeredWheelGrip);
+                Up(ref simProfile.highSpeedSteerShare, 0.38f, arcade.highSpeedSteerShare);
+                Up(ref simProfile.steerLateralAccel, 17f, arcade.steerLateralAccel);
+                Up(ref simProfile.steerInRate, 7f, arcade.steerInRate);
+                Up(ref simProfile.steerOutRate, 8f, arcade.steerOutRate);
+                Up(ref simProfile.yawRateLowSpeed, 1.4f, arcade.yawRateLowSpeed);
+                Up(ref simProfile.yawRateHighSpeed, 0.85f, arcade.yawRateHighSpeed);
+                Up(ref simProfile.yawAssist, 4f, arcade.yawAssist);
+                Up(ref simProfile.yawAssistLimit, 4f, arcade.yawAssistLimit);
+                Up(ref simProfile.corneringAssist, 0.3f, arcade.corneringAssist);
+                Up(ref simProfile.highSpeedRearGrip, 0.18f, arcade.highSpeedRearGrip);
+                Up(ref simProfile.sidewaysStability, 2.4f, arcade.sidewaysStability);
+                Up(ref simProfile.maxDrivePerKg, 9f, arcade.maxDrivePerKg);
+                Up(ref simProfile.throttleRampTime, 0.12f, arcade.throttleRampTime);
+                Up(ref simProfile.brakePerKg, 13f, arcade.brakePerKg);
+                if (Mathf.Approximately(simAirUprightStrength, 1.5f)) simAirUprightStrength = 3f;
+            }
             simProfileVersion = SimProfileVersion;
+        }
+
+        // A value still at the old default moves to the new one; a hand-tuned value stays.
+        static void Up(ref float value, float old, float now)
+        {
+            if (Mathf.Approximately(value, old)) value = now;
         }
 
         /// <summary>
@@ -306,8 +461,41 @@ namespace CarParty.Cars
             topReverseSpeed = baseTopReverseSpeed * Mathf.Min(1f, value.topSpeedScale);
             boostAcceleration = baseBoostAcceleration * value.boostScale;
             gearbox.Configure(value.gearCount, value.shiftTime, topSpeed);
-            sim?.Configure(value.Apply(simProfile));
+            ConfigureSim();
             TuningChanged?.Invoke();
+        }
+
+        /// <summary>A mode's handling help (the bomb carrier): more grip, a sharper and quicker turn, a little more pull.</summary>
+        public bool HandlingBoost { get; private set; }
+
+        public void SetHandlingBoost(bool value)
+        {
+            if (HandlingBoost == value) return;
+            HandlingBoost = value;
+            if (awake) ConfigureSim();
+        }
+
+        void ConfigureSim()
+        {
+            if (sim == null) return;
+            var profile = tuning != null ? tuning.Apply(simProfile) : simProfile.Clone();
+            if (HandlingBoost)
+            {
+                profile.tireFriction *= 1.25f;
+                profile.steeredWheelGrip *= 1.1f;
+                profile.steerLateralAccel *= 1.4f;
+                profile.highSpeedSteerShare = Mathf.Min(1f, profile.highSpeedSteerShare * 1.4f);
+                profile.steerInRate *= 1.3f;
+                profile.yawRateLowSpeed *= 1.3f;
+                profile.yawRateHighSpeed *= 1.45f;
+                profile.yawAssist *= 1.5f;
+                profile.yawAssistLimit *= 1.6f;
+                profile.corneringAssist = Mathf.Min(1f, profile.corneringAssist + 0.25f);
+                profile.sidewaysStability *= 1.4f;
+                profile.power *= 1.1f;
+                profile.maxDrivePerKg *= 1.15f;
+            }
+            sim.Configure(profile);
         }
 
         /// <summary>
@@ -466,7 +654,9 @@ namespace CarParty.Cars
             Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f); // capped: a crash
             smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, measured, 1f - Mathf.Exp(-Time.fixedDeltaTime / 0.12f));
             lastVelocity = Velocity;
+            lastAngularVelocity = simulate ? rb.angularVelocity : Vector3.zero;
             if (!simulate || !IsInWorld) return;
+            StuntSurfaceStep();
 
             float dt = Time.fixedDeltaTime;
             float throttle = InputEnabled ? throttleInput : 0f;
@@ -565,6 +755,43 @@ namespace CarParty.Cars
             UpdateAutoFlip(dt);
         }
 
+        static readonly RaycastHit[] StuntHits = new RaycastHit[4];
+
+        /// <summary>On a stunt surface (<see cref="StuntSurface"/>: loops, wall rides, banked turns).</summary>
+        public bool OnStuntSurface { get; private set; }
+
+        /// <summary>
+        /// Stunt tracks: on a <see cref="StuntSurface"/> gravity pulls toward the track instead of down, so a car fast
+        /// enough rides a wall or round a loop. Slower than <see cref="stuntMinSpeed"/> on a wall or the ceiling,
+        /// real gravity creeps back in and it peels off.
+        /// </summary>
+        void StuntSurfaceStep()
+        {
+            OnStuntSurface = false;
+            if (StuntSurface.Count == 0) return;
+            Vector3 up = transform.up;
+            int count = Physics.RaycastNonAlloc(rb.worldCenterOfMass, -up, StuntHits, 2.2f, groundMask, QueryTriggerInteraction.Ignore);
+            RaycastHit best = default;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = StuntHits[i];
+                if (hit.collider.attachedRigidbody == rb || hit.distance >= bestDistance) continue;
+                best = hit;
+                bestDistance = hit.distance;
+            }
+            if (bestDistance == float.MaxValue || !best.collider.GetComponentInParent<StuntSurface>()) return;
+            OnStuntSurface = true;
+            // Only where the track is steeper than a road: on the flat, plain gravity does the job.
+            if (Vector3.Dot(best.normal, Vector3.up) > 0.85f) return;
+
+            float speed = rb.linearVelocity.magnitude;
+            float hold = Mathf.Clamp01(Mathf.InverseLerp(stuntMinSpeed * 0.6f, stuntMinSpeed, speed));
+            // Take gravity back out (by how well it holds) and pull into the track instead.
+            rb.AddForce(-Physics.gravity * hold, ForceMode.Acceleration);
+            rb.AddForce(-best.normal * (stuntGrip * hold), ForceMode.Acceleration);
+        }
+
         void SimulateStep(float throttle, float steer, bool handbrake, float dt)
         {
             // Boost is extra pull at the driven wheels, eased in and out like the throttle: it goes through the tyres,
@@ -595,7 +822,7 @@ namespace CarParty.Cars
             }
             GroundedWheelCount = grounded;
 
-            if (grounded == 0)
+            if (grounded == 0 && !OnStuntSurface)
             {
                 // Gently level out in the air so cars tend to land on their wheels.
                 rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * simAirUprightStrength, ForceMode.Acceleration);
@@ -622,7 +849,7 @@ namespace CarParty.Cars
         // tumbling comes upright now and then (restarting the count); one falling or flying fast is left alone.
         void UpdateAutoFlip(float dt)
         {
-            bool over = Vector3.Dot(transform.up, Vector3.up) < 0.3f && rb.linearVelocity.sqrMagnitude < 36f;
+            bool over = Vector3.Dot(transform.up, Vector3.up) < 0.3f && rb.linearVelocity.sqrMagnitude < 36f && !OnStuntSurface;
             flipTimer = over ? flipTimer + dt : 0f;
             if (flipTimer < autoFlipDelay) return;
 
@@ -642,6 +869,8 @@ namespace CarParty.Cars
         // above the centre of mass get friction here: the roof grips, the car keeps rolling over instead of sliding.
         void OnCollisionStay(Collision collision)
         {
+            if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
+                LimitKerbLaunch(collision);
             if (!simulate || roofFriction <= 0f) return;
             if (Vector3.Dot(transform.up, Vector3.up) > 0.2f) return; // upright (or nearly): wheels only
             if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
@@ -768,6 +997,7 @@ namespace CarParty.Cars
             if (!simulate) return;
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other))
             {
+                LimitKerbLaunch(collision);
                 Crash(collision);
                 return;
             }
@@ -812,7 +1042,51 @@ namespace CarParty.Cars
             LastHitBy = other;
             LastHitTime = Time.time;
             LastHitPoint = point;
+            LastHitTheirSpeed = intoMe;
+            LastHitMySpeed = intoThem;
             Bumped?.Invoke(other, impact);
+        }
+
+        /// <summary>
+        /// A kerb, a step or the lip of a ledge hit at speed: the hull and the bump stops strike its edge, and the
+        /// solver pushes the car out along the edge's slanted normal - up. At 30 m/s that is a launch. An upright car
+        /// struck low (near the bottom of the wheels) by something static keeps at most <see cref="kerbMaxLift"/> of
+        /// upward speed and no new pitch or roll from it: it rides up onto the kerb instead of flying.
+        /// </summary>
+        void LimitKerbLaunch(Collision collision)
+        {
+            if (kerbMaxLift <= 0f || collision.contactCount == 0) return;
+            if (collision.rigidbody && !collision.rigidbody.isKinematic) return; // loose props move out of the way
+            if (Vector3.Dot(transform.up, Vector3.up) < 0.6f) return;            // tumbling: leave it to physics
+
+            float bottom = transform.position.y - 0.05f;
+            foreach (var wheel in wheels)
+                if (wheel.anchor) bottom = Mathf.Min(bottom, wheel.anchor.position.y - restLength - wheelRadius);
+            bool low = false;
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                var contact = collision.GetContact(i);
+                // A floor under the car is not a kerb; a slanted edge or a low face is.
+                if (contact.normal.y > 0.92f) continue;
+                if (contact.point.y - bottom > kerbContactHeight) continue;
+                low = true;
+                break;
+            }
+            if (!low) return;
+
+            Vector3 velocity = rb.linearVelocity;
+            float allowed = Mathf.Max(lastVelocity.y, 0f) + kerbMaxLift;
+            if (velocity.y > allowed)
+            {
+                velocity.y = allowed;
+                rb.linearVelocity = velocity;
+            }
+            // No flip from it either: keep the yaw, hold the pitch and roll rates near what they were.
+            Vector3 local = transform.InverseTransformDirection(rb.angularVelocity);
+            Vector3 before = transform.InverseTransformDirection(lastAngularVelocity);
+            local.x = Mathf.Clamp(local.x, -Mathf.Abs(before.x) - 0.5f, Mathf.Abs(before.x) + 0.5f);
+            local.z = Mathf.Clamp(local.z, -Mathf.Abs(before.z) - 0.5f, Mathf.Abs(before.z) + 0.5f);
+            rb.angularVelocity = transform.TransformDirection(local);
         }
 
         /// <summary>

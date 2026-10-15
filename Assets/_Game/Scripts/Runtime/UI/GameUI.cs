@@ -1072,6 +1072,20 @@ namespace CarParty.UI
                 announce.style.color = winners.Count > 0 ? winners[0].Color : Color.white;
                 SetText(subAnnounce, gm.ModeStatus);
             }
+            else if (inMatch && state == GameState.Playing && NetworkPlayer.Local)
+            {
+                // The mode's big middle text: the number to stand on, the key to press...
+                var (main, sub) = gm.Mode.CenterText(NetworkPlayer.Local);
+                bool any = !string.IsNullOrEmpty(main) || !string.IsNullOrEmpty(sub);
+                Show(announce, !string.IsNullOrEmpty(main));
+                Show(subAnnounce, !string.IsNullOrEmpty(sub));
+                if (any)
+                {
+                    SetText(announce, main ?? string.Empty);
+                    announce.style.color = Color.white;
+                    SetText(subAnnounce, sub ?? string.Empty);
+                }
+            }
 
             Show(resultsPanel, inMatch && state == GameState.MatchEnd);
             if (inMatch && state == GameState.MatchEnd) RefreshResults(gm);

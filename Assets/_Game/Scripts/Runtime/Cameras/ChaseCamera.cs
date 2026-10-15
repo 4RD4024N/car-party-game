@@ -50,6 +50,8 @@ namespace CarParty.Cameras
         public bool InputBlocked { get; set; }
         public Vector2 LookAngles => new Vector2(mouseLook.Pitch, mouseLook.Yaw);
         public Vector3 LastFocus { get; private set; }
+        /// <summary>The current mode places the camera itself (see <see cref="Modes.GameMode.CameraPose"/>); C does nothing.</summary>
+        public bool ModeOverride { get; private set; }
         public string ModeName => Mode switch
         {
             CarCameraMode.Far => "Uzak takip",
@@ -79,6 +81,7 @@ namespace CarParty.Cameras
         {
             ResolveTarget();
             ReadControls();
+            if (ApplyModeCamera()) return;
             if (!target) return; // With no survivors, hold the last view until the next round.
             float dt = Time.deltaTime;
             // Respawns and arena teleports must not create a huge spring or collision kick.
@@ -127,6 +130,30 @@ namespace CarParty.Cameras
             float feedbackScale = Mode == CarCameraMode.Hood || Mode == CarCameraMode.Fixed ? 0.35f : 1f;
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
             transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale);
+        }
+
+        bool wasOverridden;
+
+        /// <summary>The mode's own camera (the labyrinth's fixed top-down view), while its round runs.</summary>
+        bool ApplyModeCamera()
+        {
+            var gm = GameManager.Instance;
+            ModeOverride = false;
+            if (target && gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode
+                && gm.Mode.CameraPose(target, out Vector3 position, out Quaternion rotation, out float fov))
+            {
+                ModeOverride = true;
+                transform.SetPositionAndRotation(position + CameraShake.Offset * 0.3f, rotation);
+                lens.fieldOfView = fov;
+                wasOverridden = true;
+                return true;
+            }
+            if (wasOverridden)
+            {
+                wasOverridden = false;
+                if (target) Snap();
+            }
+            return false;
         }
 
         void ResolveTarget()
@@ -195,7 +222,7 @@ namespace CarParty.Cameras
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.cKey.wasPressedThisFrame) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+                if (keyboard.cKey.wasPressedThisFrame && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
                 if (keyboard.qKey.wasPressedThisFrame) CycleSpectator(-1);
                 if (keyboard.eKey.wasPressedThisFrame) CycleSpectator(1);
             }
@@ -215,8 +242,8 @@ namespace CarParty.Cameras
                 Cursor.visible = false;
                 return; // Ignore any cursor warp when entering gameplay.
             }
-            // The hood view looks where the car points; the mouse does not turn it.
-            if (Mode == CarCameraMode.Hood) mouseLook.Reset();
+            // The hood view looks where the car points; the mouse does not turn it (nor a mode's fixed camera).
+            if (Mode == CarCameraMode.Hood || ModeOverride) mouseLook.Reset();
             else mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
         }
 

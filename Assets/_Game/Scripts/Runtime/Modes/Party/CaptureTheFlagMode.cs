@@ -1,0 +1,375 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Core;
+using CarParty.Players;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// Capture the flag in a walled sky arena: two teams by slot (even Kırmızı, odd Mavi), a flag at each base.
+    /// Drive over the other team's flag to take it, bring it to your base while your own flag is home to score.
+    /// A carrier rammed by an opponent (or falling off) drops the flag where it is; the owners drive over their dropped
+    /// flag to send it home, and a flag left lying goes home by itself after a while. First to
+    /// <see cref="capturesToWin"/> captures, or the most when time runs out, takes the round.
+    /// The host runs it and replicates the flags through <see cref="PartyModeNet"/>; every machine draws them.
+    /// </summary>
+    public class CaptureTheFlagMode : GameMode
+    {
+        public const string RedTeam = "KIRMIZI";
+        public const string BlueTeam = "MAVİ";
+        public const string CarrierBadge = "BAYRAK";
+        static readonly Color32 Red = new(230, 60, 50, 255);
+        static readonly Color32 Blue = new(40, 120, 240, 255);
+
+        [Header("Arena")]
+        [SerializeField] Vector3 center = new(0f, 300f, 1000f);
+        [SerializeField] Vector2 size = new(140f, 76f);
+        [Tooltip("Distance from the centre to each base along X.")]
+        [SerializeField] float baseDistance = 56f;
+
+        [Header("Rules")]
+        [SerializeField] int capturesToWin = 3;
+        [SerializeField] float grabRadius = 4.5f;
+        [SerializeField] float captureRadius = 8f;
+        [Tooltip("How fast (m/s) an opponent must drive into the carrier to knock the flag loose.")]
+        [SerializeField] float dropRamSpeed = 5f;
+        [SerializeField] float dropReturnTime = 12f;
+        [Tooltip("The carrier who just dropped it can't grab it straight back.")]
+        [SerializeField] float regrabDelay = 1.5f;
+
+        class Flag
+        {
+            public string team;
+            public Vector3 home;
+            public Vector3 position;
+            public NetworkPlayer carrier;
+            public bool atHome = true;
+            public float droppedAt;
+            public NetworkPlayer lastCarrier;
+            public float lastDropTime = -10f;
+        }
+
+        Flag redFlag, blueFlag;
+        int redCaptures, blueCaptures;
+        bool playing;
+
+        Transform root;
+        Transform redVisual, blueVisual;
+
+        public override string DisplayName => "BAYRAK KAPMA";
+        public override string Instructions =>
+            "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür.";
+        public override bool IsRoundOver =>
+            TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
+        public override string Status => $"KIRMIZI {redCaptures}  -  {blueCaptures} MAVİ   ·   {Seconds(TimeRemaining)} sn";
+
+        public static string TeamOf(NetworkPlayer player) => player.Slot % 2 == 0 ? RedTeam : BlueTeam;
+
+        public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance);
+
+        void Start() => BuildArena();
+
+        // ================= Arena (every machine) =================
+
+        void BuildArena()
+        {
+            root = ArenaKit.Root("FlagArena");
+            var floor = new Color(0.42f, 0.62f, 0.36f);
+            var wall = new Color(0.85f, 0.85f, 0.88f);
+            ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(size.x, 1f, size.y), floor, art: "CtfFloor");
+            float h = 3f;
+            // Walls are built lengthwise along their local Z (the model's length axis).
+            var alongX = Quaternion.Euler(0f, 90f, 0f);
+            ArenaKit.Box(root, "Wall_N", center + new Vector3(0f, h * 0.5f, size.y * 0.5f), new Vector3(1f, h, size.x + 2f), wall, alongX, art: "CtfWall");
+            ArenaKit.Box(root, "Wall_S", center + new Vector3(0f, h * 0.5f, -size.y * 0.5f), new Vector3(1f, h, size.x + 2f), wall, alongX, art: "CtfWall");
+            ArenaKit.Box(root, "Wall_E", center + new Vector3(size.x * 0.5f, h * 0.5f, 0f), new Vector3(1f, h, size.y), wall, art: "CtfWall");
+            ArenaKit.Box(root, "Wall_W", center + new Vector3(-size.x * 0.5f, h * 0.5f, 0f), new Vector3(1f, h, size.y), wall, art: "CtfWall");
+
+            // Cover in the middle and on the flanks, and two jumps over the centre line.
+            var block = new Color(0.55f, 0.55f, 0.6f);
+            ArenaKit.Box(root, "Middle", center + new Vector3(0f, 1.5f, 0f), new Vector3(8f, 3f, 14f), block, art: "CtfBlock");
+            for (int side = -1; side <= 1; side += 2)
+            {
+                ArenaKit.Box(root, "Flank", center + new Vector3(side * 26f, 1.5f, side * 16f), new Vector3(14f, 3f, 4f), block, art: "CtfBlock");
+                ArenaKit.Box(root, "Flank", center + new Vector3(-side * 26f, 1.5f, side * 16f), new Vector3(4f, 3f, 10f), block, art: "CtfBlock");
+                ArenaKit.Box(root, "Ramp", center + new Vector3(side * 10f, 0.6f, side * -25f), new Vector3(10f, 0.5f, 8f),
+                    new Color(0.95f, 0.75f, 0.25f), Quaternion.Euler(0f, 0f, side * 12f), art: "CtfRamp");
+            }
+
+            foreach (var team in new[] { RedTeam, BlueTeam })
+            {
+                Color c = team == RedTeam ? (Color)Red : Blue;
+                ArenaKit.Cylinder(root, $"Base_{team}", BaseOf(team) + Vector3.up * 0.03f, captureRadius * 2f, 0.06f, c,
+                    art: team == RedTeam ? "CtfBase_Red" : "CtfBase_Blue");
+            }
+            redVisual = FlagVisual(Red, "Flag_Red");
+            blueVisual = FlagVisual(Blue, "Flag_Blue");
+        }
+
+        Transform FlagVisual(Color color, string art)
+        {
+            var flag = new GameObject("Flag").transform;
+            flag.SetParent(root, false);
+            flag.position = center;
+            // The modelled flag (origin at the foot of its pole), or a pole and a cloth.
+            if (ArenaKit.Model(flag, art)) return flag;
+            var pole = ArenaKit.Cylinder(flag, "Pole", Vector3.zero, 0.15f, 4f, new Color(0.9f, 0.9f, 0.9f));
+            pole.transform.localPosition = new Vector3(0f, 2f, 0f);
+            var cloth = ArenaKit.Box(flag, "Cloth", Vector3.zero, new Vector3(0.08f, 1.1f, 1.7f), color, collider: false);
+            cloth.transform.localPosition = new Vector3(0f, 3.4f, 0.85f);
+            flag.position = center;
+            return flag;
+        }
+
+        void Update()
+        {
+            var net = PartyModeNet.Instance;
+            var gm = GameManager.Instance;
+            bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby;
+            Place(redVisual, mine ? net.RedFlag : BaseOf(RedTeam), mine ? net.RedCarrier : PartyModeNet.Nobody);
+            Place(blueVisual, mine ? net.BlueFlag : BaseOf(BlueTeam), mine ? net.BlueCarrier : PartyModeNet.Nobody);
+        }
+
+        void Place(Transform visual, Vector3 position, ulong carrierId)
+        {
+            if (!visual) return;
+            var carrier = carrierId != PartyModeNet.Nobody ? GameManager.FindPlayer(carrierId) : null;
+            if (carrier)
+            {
+                visual.position = carrier.transform.position + Vector3.up * 1.2f - carrier.transform.forward * 1.2f;
+                visual.rotation = carrier.transform.rotation;
+                visual.localScale = Vector3.one * 0.75f;
+            }
+            else
+            {
+                if (position == Vector3.zero) position = visual.position;
+                visual.position = position;
+                visual.rotation = Quaternion.Euler(0f, Time.time * 40f, 0f);
+                visual.localScale = Vector3.one;
+            }
+        }
+
+        // ================= Round (host) =================
+
+        public override Pose GetSpawnPose(int slot)
+        {
+            string team = slot % 2 == 0 ? RedTeam : BlueTeam;
+            int index = slot / 2;
+            float lane = (index % 4 - 1.5f) * 9f;
+            float back = index >= 4 ? 8f : 0f;
+            Vector3 home = BaseOf(team);
+            Vector3 toCenter = (center - home).normalized;
+            Vector3 position = home + toCenter * (12f - back) + Vector3.forward * lane + Vector3.up * 0.6f;
+            return new Pose(position, ArenaKit.Flat(toCenter));
+        }
+
+        public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
+        {
+            base.BeginRound(players);
+            redCaptures = blueCaptures = 0;
+            playing = false;
+            redFlag = new Flag { team = RedTeam, home = BaseOf(RedTeam) + Vector3.up * 0.1f };
+            blueFlag = new Flag { team = BlueTeam, home = BaseOf(BlueTeam) + Vector3.up * 0.1f };
+            redFlag.position = redFlag.home;
+            blueFlag.position = blueFlag.home;
+            foreach (var p in players)
+            {
+                p.SetTeamColor(TeamOf(p) == RedTeam ? Red : Blue);
+                p.SetBadge(TeamOf(p));
+            }
+            Publish();
+        }
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            NetworkPlayer.CarsCollided += OnCarsCollided;
+        }
+
+        void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
+
+        public override void Tick(float deltaTime)
+        {
+            base.Tick(deltaTime);
+            float now = Time.time;
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld || p.TeleportPending) continue;
+                if (p.transform.position.y < center.y - 8f)
+                {
+                    foreach (var flag in Flags()) if (flag.carrier == p) ReturnHome(flag);
+                    PlaceAtSpawn(p);
+                }
+            }
+
+            foreach (var flag in Flags())
+            {
+                if (flag.carrier && (!flag.carrier.IsInWorld || !Players.Contains(flag.carrier))) Drop(flag, now);
+                if (flag.carrier)
+                {
+                    flag.position = flag.carrier.transform.position;
+                    continue;
+                }
+                if (!flag.atHome && now - flag.droppedAt > dropReturnTime)
+                {
+                    ReturnHome(flag);
+                    continue;
+                }
+                foreach (var p in Players)
+                {
+                    if (!p || !p.IsInWorld || Flat(p.transform.position - flag.position).magnitude > grabRadius) continue;
+                    if (TeamOf(p) == flag.team)
+                    {
+                        if (!flag.atHome) ReturnHome(flag);
+                        continue;
+                    }
+                    if (p == flag.lastCarrier && now - flag.lastDropTime < regrabDelay) continue;
+                    if (Flags().Any(f => f.carrier == p)) continue;
+                    flag.carrier = p;
+                    flag.atHome = false;
+                    p.SetBadge(CarrierBadge);
+                    break;
+                }
+            }
+
+            // Captures: an enemy flag brought to your base while your own flag is home.
+            foreach (var flag in Flags())
+            {
+                var carrier = flag.carrier;
+                if (!carrier) continue;
+                string team = TeamOf(carrier);
+                var own = team == RedTeam ? redFlag : blueFlag;
+                if (!own.atHome || Flat(carrier.transform.position - BaseOf(team)).magnitude > captureRadius) continue;
+                if (team == RedTeam) redCaptures++;
+                else blueCaptures++;
+                carrier.SetModeValue(carrier.ModeValue + 1);
+                ReturnHome(flag);
+                if (GameManager.Instance) GameManager.Instance.Celebrate(carrier.transform.position);
+            }
+            Publish();
+        }
+
+        IEnumerable<Flag> Flags()
+        {
+            yield return redFlag;
+            yield return blueFlag;
+        }
+
+        void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
+        {
+            var gm = GameManager.Instance;
+            if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
+            if (TeamOf(victim) == TeamOf(by)) return;
+            // Whichever report this is, the one carrying is knocked loose by the other one driving into them.
+            foreach (var flag in Flags())
+            {
+                if (flag.carrier == victim && byInto >= dropRamSpeed) Drop(flag, Time.time);
+                else if (flag.carrier == by && victimInto >= dropRamSpeed) Drop(flag, Time.time);
+            }
+        }
+
+        void Drop(Flag flag, float now)
+        {
+            var carrier = flag.carrier;
+            if (carrier)
+            {
+                flag.position = carrier.transform.position;
+                if (carrier.IsSpawned) carrier.SetBadge(TeamOf(carrier));
+            }
+            // Dropped off the arena: straight home.
+            if (flag.position.y < center.y - 2f)
+            {
+                ReturnHome(flag);
+                return;
+            }
+            flag.position.y = center.y + 0.1f;
+            flag.lastCarrier = carrier;
+            flag.lastDropTime = now;
+            flag.carrier = null;
+            flag.atHome = false;
+            flag.droppedAt = now;
+        }
+
+        void ReturnHome(Flag flag)
+        {
+            if (flag.carrier && flag.carrier.IsSpawned) flag.carrier.SetBadge(TeamOf(flag.carrier));
+            flag.carrier = null;
+            flag.atHome = true;
+            flag.position = flag.home;
+        }
+
+        void Publish()
+        {
+            var net = PartyModeNet.Instance;
+            if (!net || redFlag == null) return;
+            net.SetFlags(redFlag.position, redFlag.carrier ? redFlag.carrier.NetworkObjectId : PartyModeNet.Nobody,
+                blueFlag.position, blueFlag.carrier ? blueFlag.carrier.NetworkObjectId : PartyModeNet.Nobody);
+        }
+
+        public override void OnRespawnRequested(NetworkPlayer player)
+        {
+            if (!playing) return;
+            foreach (var flag in Flags()) if (flag.carrier == player) ReturnHome(flag);
+            PlaceAtSpawn(player);
+        }
+
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            if (redFlag == null) return;
+            foreach (var flag in Flags()) if (flag.carrier == player) ReturnHome(flag);
+        }
+
+        public override List<NetworkPlayer> EndRound()
+        {
+            playing = false;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            string winner = redCaptures > blueCaptures ? RedTeam : blueCaptures > redCaptures ? BlueTeam : null;
+            var players = Players ?? new List<NetworkPlayer>();
+            foreach (var p in players.Where(p => p))
+            {
+                p.SetBadge(string.Empty);
+                p.SetTeamColor();
+            }
+            if (redFlag != null)
+            {
+                ReturnHome(redFlag);
+                ReturnHome(blueFlag);
+                Publish();
+            }
+            return winner == null ? new List<NetworkPlayer>() : players.Where(p => p && TeamOf(p) == winner).ToList();
+        }
+
+        // Bots: a carrier heads home; if our flag is taken, the nearest of us chases its carrier; the rest go for theirs.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (redFlag == null || !playing) return BotGoal.None;
+            string team = TeamOf(bot);
+            var own = team == RedTeam ? redFlag : blueFlag;
+            var enemy = team == RedTeam ? blueFlag : redFlag;
+            if (enemy.carrier == bot) return BotGoal.DriveTo(BaseOf(team), 20f, boost: true);
+            if (own.carrier)
+            {
+                var chasers = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team && p != enemy.carrier)
+                    .OrderBy(p => Vector3.Distance(p.transform.position, own.carrier.transform.position));
+                if (chasers.FirstOrDefault() == bot) return BotGoal.DriveTo(own.carrier.transform.position, 30f, boost: true);
+            }
+            if (!own.atHome && !own.carrier) return BotGoal.DriveTo(own.position, 15f);
+            if (enemy.carrier) return BotGoal.DriveTo(BaseOf(team), 12f); // escort home
+            return BotGoal.DriveTo(enemy.position, 18f, boost: true);
+        }
+
+        public override string DescribeForPlayer(NetworkPlayer player)
+        {
+            string team = TeamOf(player);
+            var net = PartyModeNet.Instance;
+            ulong own = net ? (team == RedTeam ? net.RedCarrier : net.BlueCarrier) : PartyModeNet.Nobody;
+            if (player.Badge == CarrierBadge)
+                return own != PartyModeNet.Nobody ? "Bayrak sende! Ama kendi bayrağınız çalındı: geri alın!" : "Bayrak sende! Kendi üssüne götür!";
+            return $"Takımın: {team}   ·   " + (own != PartyModeNet.Nobody ? "Bayrağınız çalındı, taşıyana çarp!" : "Rakibin bayrağını kap!");
+        }
+
+        static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+    }
+}

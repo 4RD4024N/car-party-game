@@ -15,6 +15,11 @@ namespace CarParty.EditorTools
     {
         const string CarKitPath = Root + "/Art/CarKit";
         const string CarLibraryPath = CarKitPath + "/CarModelLibrary.asset";
+        /// <summary>
+        /// Realistic replacements: RealCars/{file}/{file}.fbx stands in for the Kenney model of the same name, with its
+        /// own PBR materials (CarPaint is painted) and its lamps under its own LampRig node.
+        /// </summary>
+        const string RealCarsPath = Root + "/Art/RealCars";
         const float MaxBodyLength = 3.8f;
         const float MaxBodyWidth = 2.0f; // the collider is 1.8 wide
         /// <summary>
@@ -23,6 +28,13 @@ namespace CarParty.EditorTools
         /// the suspension moves the wheels from there.
         /// </summary>
         const float WheelRestBottom = -0.19f;
+        /// <summary>Wheel anchors' height (WheelSetup) and the wheel centre's rest drop below them (SimCarProfile).</summary>
+        const float AnchorHeight = 0.45f;
+        const float WheelCenterBelowAnchor = 0.29f;
+        /// <summary>A realistic model keeps its size, unless it is longer than this (then it is scaled down to it).</summary>
+        const float MaxRealCarLength = 6f;
+        /// <summary>The shared car's hull (CreateCarObject): a slab between these heights, 0.1 m inside the body all round.</summary>
+        const float HullBottom = 0.3f, HullTop = 1.0f, HullInset = 0.1f;
 
         static readonly (string file, string name)[] CarModels =
         {
@@ -136,15 +148,18 @@ namespace CarParty.EditorTools
             var entries = new List<CarModelLibrary.Entry>();
             foreach (var (file, name) in CarModels)
             {
-                string path = $"{CarKitPath}/Models/{file}.fbx";
-                ConfigureModelImporter(path);
+                // A realistic replacement with its own materials takes the slot when present (same index, same tuning).
+                string realPath = $"{RealCarsPath}/{file}/{file}.fbx";
+                bool real = AssetImporter.GetAtPath(realPath);
+                string path = real ? realPath : $"{CarKitPath}/Models/{file}.fbx";
+                ConfigureModelImporter(path, real);
                 var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (!asset)
                 {
                     Debug.LogError($"[CarParty] Missing car model {path}");
                     continue;
                 }
-                entries.Add(FitModel(asset, name, colormap));
+                entries.Add(FitModel(asset, name, colormap, real));
             }
 
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -301,11 +316,17 @@ namespace CarParty.EditorTools
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
-        static void ConfigureModelImporter(string path)
+        static void ConfigureModelImporter(string path, bool ownMaterials = false)
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             if (!importer) return;
-            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+            if (ownMaterials)
+            {
+                importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+                importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
+                importer.materialSearch = ModelImporterMaterialSearch.Local; // textures beside the model
+            }
+            else importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.importAnimation = false;
             importer.importCameras = false;
             importer.importLights = false;
@@ -317,7 +338,7 @@ namespace CarParty.EditorTools
             importer.SaveAndReimport();
         }
 
-        static CarModelLibrary.Entry FitModel(GameObject asset, string displayName, Texture2D colormap)
+        static CarModelLibrary.Entry FitModel(GameObject asset, string displayName, Texture2D colormap, bool ownMaterials)
         {
             var temp = (GameObject)Object.Instantiate(asset);
             try
@@ -335,29 +356,68 @@ namespace CarParty.EditorTools
 
                 var bounds = new Bounds(Center(wheels[0]), Vector3.zero);
                 foreach (var r in temp.GetComponentsInChildren<Renderer>()) bounds.Encapsulate(r.bounds);
-                float scale = Mathf.Min(MaxBodyLength / bounds.size.z, MaxBodyWidth / bounds.size.x);
+                // A Kenney model is fitted onto the shared car; a realistic one keeps its own size (and brings its chassis).
+                float scale = ownMaterials ? Mathf.Min(1f, MaxRealCarLength / bounds.size.z)
+                    : Mathf.Min(MaxBodyLength / bounds.size.z, MaxBodyWidth / bounds.size.x);
 
                 var wheelBounds = wheels[0].GetComponentInChildren<Renderer>().bounds;
                 float wheelBottom = wheelBounds.center.y - wheelBounds.extents.y;
+                float wheelRadius = wheels.Average(w => w.GetComponentInChildren<Renderer>().bounds.extents.y) * scale;
+                // Its tyres on the ground with the car standing: the wheel centre at rest, less the tyre's own radius.
+                float restBottom = ownMaterials ? AnchorHeight - WheelCenterBelowAnchor - wheelRadius : WheelRestBottom;
                 float wheelbaseMid = (frontZ + backZ) * 0.5f;
                 Vector3 pivot = new(bounds.center.x, wheelBottom, wheelbaseMid);
-                Vector3 position = new Vector3(0f, WheelRestBottom, 0f) - rotation * (pivot * scale);
+                Vector3 position = new Vector3(0f, restBottom, 0f) - rotation * (pivot * scale);
 
-                var strips = BodyStrips(FindChild(temp.transform, "body"), colormap, asset.name);
+                var strips = ownMaterials ? System.Array.Empty<int>() : BodyStrips(FindChild(temp.transform, "body"), colormap, asset.name);
                 Debug.Log($"[CarParty] {asset.name}: size {bounds.size}, scale {scale:0.00}, facesBack {facesBack}, " +
                           $"wheel r {wheelBounds.extents.y * scale:0.00}, strips [{string.Join(",", strips)}]");
+
+                // Its own chassis, measured on the model where the car puts it: the hull a slab inside the body (as the
+                // shared car's), each wheel anchor straight over its wheel.
+                Vector3 hullCenter = Vector3.zero, hullSize = Vector3.zero;
+                var anchors = System.Array.Empty<Vector3>();
+                if (ownMaterials)
+                {
+                    temp.transform.SetPositionAndRotation(position, rotation);
+                    temp.transform.localScale = Vector3.one * scale;
+                    Bounds? body = null;
+                    foreach (var r in temp.GetComponentsInChildren<Renderer>())
+                    {
+                        if (wheels.Any(w => r.transform.IsChildOf(w))) continue; // the body: everything but the wheels
+                        if (body is Bounds b) { b.Encapsulate(r.bounds); body = b; }
+                        else body = r.bounds;
+                    }
+                    var shell = body ?? bounds;
+                    hullCenter = new Vector3(shell.center.x, (HullBottom + HullTop) * 0.5f, shell.center.z);
+                    hullSize = new Vector3(shell.size.x - 2f * HullInset, HullTop - HullBottom, shell.size.z - 2f * HullInset);
+                    anchors = wheels.Select(w =>
+                    {
+                        Vector3 c = w.GetComponentInChildren<Renderer>().bounds.center;
+                        return new Vector3(c.x, AnchorHeight, c.z);
+                    }).ToArray();
+                    Debug.Log($"[CarParty] {asset.name}: own chassis, hull {hullSize:F2} at {hullCenter:F2}, wheel r {wheelRadius:F2}, " +
+                              $"anchors {string.Join(" ", anchors.Select(a => a.ToString("F2")))}");
+                }
 
                 return new CarModelLibrary.Entry
                 {
                     displayName = displayName,
                     model = asset,
-                    lampRig = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx"),
+                    // A model with its own materials carries its LampRig inside (Body/LampRig, as CarLights looks for it).
+                    lampRig = ownMaterials ? null : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx"),
                     localPosition = position,
                     localRotation = rotation,
                     scale = scale,
                     wheelNodes = WheelNodes,
                     bodyStrips = strips,
                     tuning = TuningFor(asset.name),
+                    ownMaterials = ownMaterials,
+                    ownChassis = ownMaterials,
+                    hullCenter = hullCenter,
+                    hullSize = hullSize,
+                    wheelAnchors = anchors,
+                    wheelRadius = ownMaterials ? wheelRadius : 0f,
                 };
             }
             finally
@@ -373,6 +433,7 @@ namespace CarParty.EditorTools
             for (int i = 0; i < library.Count; i++)
             {
                 var entry = library[i];
+                if (entry.ownMaterials) continue; // its lamps are inside the model
                 string path = $"{CarKitPath}/Lamps/{entry.model.name}-lamps.fbx";
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (importer && (!Mathf.Approximately(importer.globalScale, 100f) || !importer.isReadable))
@@ -399,8 +460,9 @@ namespace CarParty.EditorTools
             for (int i = 0; i < library.Count; i++)
             {
                 var entry = library[i];
-                if (!entry.lampRig) { Debug.LogError($"[CarParty] {entry.displayName}: rig missing"); continue; }
-                var root = (GameObject)Object.Instantiate(entry.lampRig);
+                var rigSource = entry.ownMaterials ? entry.model : entry.lampRig;
+                if (!rigSource) { Debug.LogError($"[CarParty] {entry.displayName}: rig missing"); continue; }
+                var root = (GameObject)Object.Instantiate(rigSource);
                 try
                 {
                     root.transform.SetPositionAndRotation(entry.localPosition, entry.localRotation);

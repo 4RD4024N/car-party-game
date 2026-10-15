@@ -36,7 +36,7 @@ namespace CarParty.Cars
         [Range(0f, 1f)] public float rollTransfer = 1f;
 
         [Header("Tyres")]
-        public float tireFriction = 1.15f;
+        public float tireFriction = 1.3f;
         [Tooltip("Extra grip on the steered wheels (less understeer).")]
         public float steeredWheelGrip = 1.05f;
         public float peakSlipRatio = 0.1f;
@@ -52,11 +52,11 @@ namespace CarParty.Cars
         [Tooltip("Peak power at the wheels (W).")]
         public float power = 190000f;
         [Tooltip("Most pull at the wheels, per kilo of car (N/kg) - the launch.")]
-        public float maxDrivePerKg = 9f;
+        public float maxDrivePerKg = 10.5f;
         [Tooltip("Pull holding the car back off the throttle, per kilo (N/kg).")]
         public float engineBrakePerKg = 2f;
         [Tooltip("Seconds for the throttle (and engine braking) to come in or out fully. Never 0: the body bobs.")]
-        public float throttleRampTime = 0.12f;
+        public float throttleRampTime = 0.09f;
         [Tooltip("Share of the drive sent to the front axle when both axles are driven.")]
         [Range(0f, 1f)] public float frontDriveShare = 0.4f;
         [Tooltip("Limited-slip differential lock (0 open).")]
@@ -67,7 +67,7 @@ namespace CarParty.Cars
 
         [Header("Brakes")]
         [Tooltip("Service brake, all wheels together, per kilo (N/kg).")]
-        public float brakePerKg = 13f;
+        public float brakePerKg = 15f;
         [Tooltip("Handbrake on the rear wheels (no ABS: they lock and slide), per kilo (N/kg).")]
         public float handbrakePerKg = 8f;
         [Tooltip("Share of the brake holding a stopped car with no pedal. Light, so a parked car can still be shoved.")]
@@ -77,12 +77,12 @@ namespace CarParty.Cars
 
         [Header("Steering")]
         [Tooltip("Lock left at the car's top speed, as a share of the full lock.")]
-        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.38f;
+        [Range(0.05f, 1f)] public float highSpeedSteerShare = 0.48f;
         [Tooltip("At speed a held key turns the wheels as far as a bend at this lateral acceleration takes (m/s²).")]
-        public float steerLateralAccel = 17f;
+        public float steerLateralAccel = 21f;
         [Tooltip("Turning in / back out, in full locks per second.")]
-        public float steerInRate = 7f;
-        public float steerOutRate = 8f;
+        public float steerInRate = 9f;
+        public float steerOutRate = 10f;
         [Tooltip("How quickly the turning rate builds up (per s²).")]
         public float steerRateRise = 32f;
         [Tooltip("Road wheels' angular speed limit (°/s) and smoothing time (s).")]
@@ -91,16 +91,16 @@ namespace CarParty.Cars
 
         [Header("Arcade handling 2.0")]
         [Tooltip("Target body turn at low and high road speeds (radians per second).")]
-        public float yawRateLowSpeed = 1.4f;
-        public float yawRateHighSpeed = 0.85f;
+        public float yawRateLowSpeed = 1.55f;
+        public float yawRateHighSpeed = 1.05f;
         [Tooltip("How quickly the body follows the requested turn; 0 disables the helper.")]
-        public float yawAssist = 4f;
+        public float yawAssist = 5f;
         [Tooltip("Maximum angular acceleration from turn assistance (radians per second squared).")]
-        public float yawAssistLimit = 4f;
+        public float yawAssistLimit = 6f;
         [Tooltip("Share of lateral cornering acceleration added to help the car follow its line.")]
-        [Range(0f, 1f)] public float corneringAssist = 0.3f;
+        [Range(0f, 1f)] public float corneringAssist = 0.45f;
         [Tooltip("Extra rear grip at road speed; handbrake turns this off.")]
-        [Range(0f, 1f)] public float highSpeedRearGrip = 0.18f;
+        [Range(0f, 1f)] public float highSpeedRearGrip = 0.25f;
         [Tooltip("Rear grip reduction while accelerating out of a slow turn.")]
         [Range(0f, 0.65f)] public float throttleOversteer = 0.16f;
 
@@ -112,7 +112,7 @@ namespace CarParty.Cars
         public float driftAngleLimit = 40f;
         public float driftYawAssist = 1.8f;
         [Tooltip("Gentle lateral slide correction outside handbrake drifts (1/s).")]
-        public float sidewaysStability = 2.4f;
+        public float sidewaysStability = 3.2f;
 
         [Header("Stability control (ESP)")]
         public bool stabilityControl;

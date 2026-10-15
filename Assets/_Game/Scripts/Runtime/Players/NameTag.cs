@@ -1,3 +1,4 @@
+using CarParty.Core;
 using UnityEngine;
 
 namespace CarParty.Players
@@ -39,7 +40,9 @@ namespace CarParty.Players
         void LateUpdate()
         {
             var cam = Camera.main;
-            bool visible = cam && player.IsSpawned && player != NetworkPlayer.Local && player.IsInWorld; // bots too
+            var gm = GameManager.Instance;
+            bool modeHides = gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode && !gm.Mode.ShowNameTags;
+            bool visible = cam && player.IsSpawned && player != NetworkPlayer.Local && player.IsInWorld && !modeHides; // bots too
             textRenderer.enabled = visible;
             if (!visible) return;
 

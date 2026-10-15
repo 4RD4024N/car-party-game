@@ -30,6 +30,20 @@ namespace CarParty.Cars
             public int[] bodyStrips = Array.Empty<int>();
             [Tooltip("How this model drives and sounds, relative to the base car.")]
             public CarTuning tuning = new();
+            [Tooltip("Keeps the model's own (PBR) materials instead of the shared colormap one: only its materials named " +
+                     "CarPaint take the player's colour (as their base colour), and its lamps come from its own LampRig node.")]
+            public bool ownMaterials;
+
+            [Header("Own chassis (realistic models, at their real size)")]
+            [Tooltip("The car's physics take this model's own size: hull, wheel positions and wheel size below. " +
+                     "Off: the shared car's (the Kenney models are fitted onto it).")]
+            public bool ownChassis;
+            [Tooltip("Hull box, car space (centre and size).")]
+            public Vector3 hullCenter;
+            public Vector3 hullSize;
+            [Tooltip("Wheel anchors, car space: front-left, front-right, back-left, back-right.")]
+            public Vector3[] wheelAnchors = Array.Empty<Vector3>();
+            public float wheelRadius;
         }
 
         [SerializeField] Entry[] models = Array.Empty<Entry>();

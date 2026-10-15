@@ -95,7 +95,7 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
-        public IEnumerator Cop_WaitsThenArrestsRobber()
+        public IEnumerator Cop_ArrestsRobberByRamming()
         {
             // A bot as the other player.
             SessionManager.Instance.AddBot();
@@ -106,17 +106,24 @@ namespace CarParty.Tests
             var cop = NetworkPlayer.All.First(p => p.Badge == CopsAndRobbersMode.CopBadge);
             var robber = NetworkPlayer.All.First(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge));
             Assert.AreEqual(0, cop.DrivenModel, "the cop drives the police car");
-            Assert.IsFalse(cop.InputEnabled, "the cop is held at the station");
+            Assert.IsTrue(cop.InputEnabled, "no waiting at the station");
             Assert.IsTrue(robber.InputEnabled, "the robber drives off at once");
-            Assert.That(gm.ModeStatus, Does.Contain("peşinizde"));
 
             yield return new WaitForSeconds(0.3f);
             var bar = cop.transform.Find("Body/PoliceLightBar");
             Assert.IsNotNull(bar, "the police car has a light bar");
             Assert.IsTrue(bar.gameObject.activeInHierarchy);
 
-            yield return WaitUntil(() => cop.InputEnabled, 10f, "the cops released");
+            // Alongside is not an arrest any more...
             robber.Teleport(cop.transform.position + cop.transform.right * 3f, cop.transform.rotation);
+            yield return new WaitForSeconds(1f);
+            Assert.IsTrue(robber.IsInWorld, "a cop parked alongside arrests nobody");
+
+            // ...a hit is: the cop driven into the robber.
+            Vector3 ahead = cop.transform.forward;
+            robber.Teleport(cop.transform.position + ahead * 9f, cop.transform.rotation);
+            yield return new WaitForSeconds(0.2f);
+            cop.Knock(ahead * 16f, 0f, 0f);
             yield return WaitUntil(() => !robber.IsInWorld, 3f, "the arrest");
             Assert.AreEqual(1, cop.ModeValue, "one arrest for the cop");
             yield return WaitUntil(() => gm.ModeStatus.Contains("Tutuklama 1/2"), 1f, "the HUD counts the arrest");

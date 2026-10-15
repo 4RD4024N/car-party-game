@@ -246,6 +246,7 @@ namespace CarParty.Core
                 p.SetModeValue(0);
                 p.SetTeamColor();
                 p.SetModelOverride();
+                p.SetHandlingBoost(false);
                 PlaceAtSpawn(p, arena: true);
                 p.SetInputEnabled(false);
             }
@@ -308,6 +309,7 @@ namespace CarParty.Core
                 p.SetModeValue(0);
                 p.SetTeamColor();
                 p.SetModelOverride();
+                p.SetHandlingBoost(false);
                 PlaceAtSpawn(p, arena: false);
             }
             SetInputEnabled(true);

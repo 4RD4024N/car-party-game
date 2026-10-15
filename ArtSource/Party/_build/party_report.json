@@ -1,0 +1,1221 @@
+{
+ "new_palette_cells": {},
+ "parts": {
+  "SpleefCell": {
+   "dims": [
+    7.92,
+    7.92,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -3.96,
+    -3.96,
+    -0.5
+   ],
+   "tris": 92,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 61.3522,
+   "target": [
+    7.92,
+    7.92,
+    1.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     7.92,
+     7.92,
+     1.0
+    ],
+    "min": [
+     -3.96,
+     -3.96,
+     -0.5
+    ],
+    "materials": [
+     "M_CityPalette.001"
+    ]
+   }
+  },
+  "NumberCell": {
+   "dims": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -2.46,
+    -2.46,
+    -0.5
+   ],
+   "tris": 76,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 24.0956,
+   "target": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     4.92,
+     4.92,
+     1.0
+    ],
+    "min": [
+     -2.46,
+     -2.46,
+     -0.5
+    ],
+    "materials": [
+     "M_CityPalette.002"
+    ]
+   }
+  },
+  "MazeWall": {
+   "dims": [
+    1.0,
+    7.0,
+    14.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.5,
+    -3.5,
+    -7.0
+   ],
+   "tris": 172,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 90.1964,
+   "target": [
+    1.0,
+    7.0,
+    14.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.0,
+     7.0,
+     14.0
+    ],
+    "min": [
+     -0.5,
+     -3.5,
+     -7.0
+    ],
+    "materials": [
+     "M_CityPalette.003"
+    ]
+   }
+  },
+  "MazeBlock": {
+   "dims": [
+    7.0,
+    7.0,
+    14.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -3.5,
+    -3.5,
+    -7.0
+   ],
+   "tris": 172,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 670.4897,
+   "target": [
+    7.0,
+    7.0,
+    14.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     7.0,
+     7.0,
+     14.0
+    ],
+    "min": [
+     -3.5,
+     -3.5,
+     -7.0
+    ],
+    "materials": [
+     "M_CityPalette.004"
+    ]
+   }
+  },
+  "MazeFloor": {
+   "dims": [
+    224.0,
+    224.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -112.0,
+    -112.0,
+    -0.5
+   ],
+   "tris": 28,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 50167.0462,
+   "target": [
+    224.0,
+    224.0,
+    1.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     224.0,
+     224.0,
+     1.0
+    ],
+    "min": [
+     -112.0,
+     -112.0,
+     -0.5
+    ],
+    "materials": [
+     "M_CityPalette.005"
+    ]
+   }
+  },
+  "MazeExit": {
+   "dims": [
+    6.3,
+    6.3,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -3.15,
+    -3.15,
+    -0.03
+   ],
+   "tris": 124,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.702,
+   "target": [
+    6.3,
+    6.3,
+    0.06
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     6.3,
+     6.3,
+     0.06
+    ],
+    "min": [
+     -3.15,
+     -3.15,
+     -0.03
+    ],
+    "materials": [
+     "M_CityPalette.006"
+    ]
+   }
+  },
+  "CtfFloor": {
+   "dims": [
+    140.0,
+    76.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -70.0,
+    -38.0,
+    -0.5
+   ],
+   "tris": 174,
+   "nonmanifold_edges": 52,
+   "open_edges": 52,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 10434.6082,
+   "target": [
+    140.0,
+    76.0,
+    1.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     140.0,
+     76.0,
+     1.0
+    ],
+    "min": [
+     -70.0,
+     -38.0,
+     -0.5
+    ],
+    "materials": [
+     "M_CityPalette.007"
+    ]
+   }
+  },
+  "CtfWall": {
+   "dims": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.5,
+    -5.0,
+    -1.5
+   ],
+   "tris": 68,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 16.3449,
+   "target": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.0,
+     10.0,
+     3.0
+    ],
+    "min": [
+     -0.5,
+     -5.0,
+     -1.5
+    ],
+    "materials": [
+     "M_CityPalette.008"
+    ]
+   }
+  },
+  "CtfBlock": {
+   "dims": [
+    8.0,
+    14.0,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -4.0,
+    -7.0,
+    -1.5
+   ],
+   "tris": 364,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 317.64,
+   "target": [
+    8.0,
+    14.0,
+    3.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     8.0,
+     14.0,
+     3.0
+    ],
+    "min": [
+     -4.0,
+     -7.0,
+     -1.5
+    ],
+    "materials": [
+     "M_CityPalette.009"
+    ]
+   }
+  },
+  "CtfRamp": {
+   "dims": [
+    10.0,
+    8.0,
+    0.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -5.0,
+    -4.0,
+    -0.25
+   ],
+   "tris": 100,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 40.0,
+   "target": [
+    10.0,
+    8.0,
+    0.5
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     10.0,
+     8.0,
+     0.5
+    ],
+    "min": [
+     -5.0,
+     -4.0,
+     -0.25
+    ],
+    "materials": [
+     "M_CityPalette.010"
+    ]
+   }
+  },
+  "CtfBase_Red": {
+   "dims": [
+    16.0,
+    16.0,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -8.0,
+    -8.0,
+    -0.03
+   ],
+   "tris": 444,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 8.5645,
+   "target": [
+    16.0,
+    16.0,
+    0.06
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     16.0,
+     16.0,
+     0.06
+    ],
+    "min": [
+     -8.0,
+     -8.0,
+     -0.03
+    ],
+    "materials": [
+     "M_CityPalette.011"
+    ]
+   }
+  },
+  "CtfBase_Blue": {
+   "dims": [
+    16.0,
+    16.0,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -8.0,
+    -8.0,
+    -0.03
+   ],
+   "tris": 444,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 8.5645,
+   "target": [
+    16.0,
+    16.0,
+    0.06
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     16.0,
+     16.0,
+     0.06
+    ],
+    "min": [
+     -8.0,
+     -8.0,
+     -0.03
+    ],
+    "materials": [
+     "M_CityPalette.012"
+    ]
+   }
+  },
+  "Flag_Red": {
+   "dims": [
+    1.2,
+    2.375,
+    4.1916
+   ],
+   "center": [
+    0.0,
+    0.5875,
+    2.0958
+   ],
+   "min": [
+    -0.6,
+    -0.6,
+    0.0
+   ],
+   "tris": 276,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.199,
+   "target": "real size",
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.2,
+     2.375,
+     4.1916
+    ],
+    "min": [
+     -0.6,
+     -0.6,
+     -0.0
+    ],
+    "materials": [
+     "M_CityPalette.013"
+    ]
+   }
+  },
+  "Flag_Blue": {
+   "dims": [
+    1.2,
+    2.375,
+    4.1916
+   ],
+   "center": [
+    0.0,
+    0.5875,
+    2.0958
+   ],
+   "min": [
+    -0.6,
+    -0.6,
+    0.0
+   ],
+   "tris": 276,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.199,
+   "target": "real size",
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.2,
+     2.375,
+     4.1916
+    ],
+    "min": [
+     -0.6,
+     -0.6,
+     -0.0
+    ],
+    "materials": [
+     "M_CityPalette.014"
+    ]
+   }
+  },
+  "DynoFloor": {
+   "dims": [
+    62.0,
+    30.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -31.0,
+    -15.0,
+    -0.5
+   ],
+   "tris": 44,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 1860.0,
+   "target": [
+    62.0,
+    30.0,
+    1.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     62.0,
+     30.0,
+     1.0
+    ],
+    "min": [
+     -31.0,
+     -15.0,
+     -0.5
+    ],
+    "materials": [
+     "M_CityPalette.015"
+    ]
+   }
+  },
+  "DynoWall": {
+   "dims": [
+    62.0,
+    1.0,
+    10.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -31.0,
+    -0.5,
+    -5.0
+   ],
+   "tris": 716,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 559.2413,
+   "target": [
+    62.0,
+    1.0,
+    10.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     62.0,
+     1.0,
+     10.0
+    ],
+    "min": [
+     -31.0,
+     -0.5,
+     -5.0
+    ],
+    "materials": [
+     "M_CityPalette.016"
+    ]
+   }
+  },
+  "DynoScreen": {
+   "dims": [
+    49.6,
+    0.2,
+    4.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -24.8,
+    -0.1,
+    -2.0
+   ],
+   "tris": 172,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 33.5955,
+   "target": [
+    49.6,
+    0.2,
+    4.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     49.6,
+     0.2,
+     4.0
+    ],
+    "min": [
+     -24.8,
+     -0.1,
+     -2.0
+    ],
+    "materials": [
+     "M_CityPalette.017"
+    ]
+   }
+  },
+  "DynoBay": {
+   "dims": [
+    5.8,
+    7.0,
+    0.02
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -2.9,
+    -3.5,
+    -0.01
+   ],
+   "tris": 668,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.812,
+   "target": [
+    5.8,
+    7.0,
+    0.02
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     5.8,
+     7.0,
+     0.02
+    ],
+    "min": [
+     -2.9,
+     -3.5,
+     -0.01
+    ],
+    "materials": [
+     "M_CityPalette.018"
+    ]
+   }
+  },
+  "DynoRoller": {
+   "dims": [
+    0.5,
+    0.5,
+    2.4
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.25,
+    -0.25,
+    -1.2
+   ],
+   "tris": 796,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.4339,
+   "target": [
+    0.5,
+    0.5,
+    2.4
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     0.5,
+     0.5,
+     2.4
+    ],
+    "min": [
+     -0.25,
+     -0.25,
+     -1.2
+    ],
+    "materials": [
+     "M_CityPalette.019"
+    ]
+   }
+  },
+  "DynoPost": {
+   "dims": [
+    0.3,
+    6.0,
+    2.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.15,
+    -3.0,
+    -1.0
+   ],
+   "tris": 52,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 3.0336,
+   "target": [
+    0.3,
+    6.0,
+    2.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     0.3,
+     6.0,
+     2.0
+    ],
+    "min": [
+     -0.15,
+     -3.0,
+     -1.0
+    ],
+    "materials": [
+     "M_CityPalette.020"
+    ]
+   }
+  },
+  "StuntFinishPost": {
+   "dims": [
+    0.8,
+    0.8,
+    6.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.4,
+    -0.4,
+    -3.0
+   ],
+   "tris": 124,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 2.7535,
+   "target": [
+    0.8,
+    0.8,
+    6.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     0.8,
+     0.8,
+     6.0
+    ],
+    "min": [
+     -0.4,
+     -0.4,
+     -3.0
+    ],
+    "materials": [
+     "M_CityPalette.021"
+    ]
+   }
+  },
+  "StuntFinishBanner": {
+   "dims": [
+    15.2,
+    0.4,
+    1.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -7.6,
+    -0.2,
+    -0.6
+   ],
+   "tris": 1476,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 5.6467,
+   "target": [
+    15.2,
+    0.4,
+    1.2
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     15.2,
+     0.4,
+     1.2
+    ],
+    "min": [
+     -7.6,
+     -0.2,
+     -0.6
+    ],
+    "materials": [
+     "M_CityPalette.022"
+    ]
+   }
+  },
+  "StuntSweeper": {
+   "dims": [
+    10.2,
+    0.9,
+    1.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -5.1,
+    -0.45,
+    -0.6
+   ],
+   "tris": 380,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 10.162,
+   "target": [
+    10.2,
+    0.9,
+    1.2
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     10.2,
+     0.9,
+     1.2
+    ],
+    "min": [
+     -5.1,
+     -0.45,
+     -0.6
+    ],
+    "materials": [
+     "M_CityPalette.023"
+    ]
+   }
+  },
+  "StuntHub": {
+   "dims": [
+    1.2,
+    1.2,
+    2.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.6,
+    -0.6,
+    -1.0
+   ],
+   "tris": 316,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 1.7361,
+   "target": [
+    1.2,
+    1.2,
+    2.0
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.2,
+     1.2,
+     2.0
+    ],
+    "min": [
+     -0.6,
+     -0.6,
+     -1.0
+    ],
+    "materials": [
+     "M_CityPalette.024"
+    ]
+   }
+  }
+ }
+}

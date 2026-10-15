@@ -38,6 +38,7 @@ namespace CarParty.Cameras
         void LateUpdate()
         {
             // The same camera has both drivers; only the chosen view writes its transform.
+            if (chase && chase.ModeOverride) return;
             if (chase && (!chase.enabled || (chase.IsSpectating && !chase.Target) || (chase.Mode != CarCameraMode.Overview && (chase.Target || chase.IsSpectating)))) return;
             Vector2 look = chase ? chase.LookAngles : Vector2.zero;
             GetTarget(out Vector3 targetFocus, out float targetDistance, out Transform followed);

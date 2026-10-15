@@ -6,13 +6,15 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Hot potato with cars: one car carries a bomb with a short fuse and passes it on by touching another car.
+    /// Hot potato with cars: one car carries a bomb with a fuse and passes it on by touching another car.
     /// When the fuse runs out the carrier explodes and is out; a new bomb goes to a random survivor.
+    /// The carrier's car handles better (more grip, a sharper turn) so it can catch someone.
     /// The last car standing scores.
     /// </summary>
     public class BombMode : GameMode
     {
-        [SerializeField] Vector2 fuseRange = new(12f, 20f);
+        [Tooltip("Seconds a new bomb's fuse lasts (random in this range).")]
+        [SerializeField] Vector2 fuseSeconds = new(28f, 38f);
         [Tooltip("Car centres closer than this count as touching.")]
         [SerializeField] float passDistance = 3.8f;
         [Tooltip("The new carrier cannot hand the bomb straight back for this long.")]
@@ -74,17 +76,20 @@ namespace CarParty.Modes
 
         void GiveBomb(NetworkPlayer player)
         {
-            fuse = Random.Range(fuseRange.x, fuseRange.y);
+            fuse = Random.Range(fuseSeconds.x, fuseSeconds.y);
             carrier = player;
             carrier.SetBadge("BOMBA");
+            carrier.SetHandlingBoost(true);
             lastPassTime = Time.time;
         }
 
         void Pass(NetworkPlayer to)
         {
             carrier.SetBadge(string.Empty);
+            carrier.SetHandlingBoost(false);
             carrier = to;
             carrier.SetBadge("BOMBA");
+            carrier.SetHandlingBoost(true);
             lastPassTime = Time.time;
         }
 
@@ -92,6 +97,7 @@ namespace CarParty.Modes
         {
             if (explode) player.PlayExplosion();
             player.SetBadge(string.Empty);
+            player.SetHandlingBoost(false);
             player.SetInWorld(false);
             alive.Remove(player);
             if (carrier == player) carrier = null; // the next Tick hands a fresh bomb to a survivor
@@ -123,12 +129,16 @@ namespace CarParty.Modes
 
         public override List<NetworkPlayer> EndRound()
         {
-            if (carrier) carrier.SetBadge(string.Empty);
+            if (carrier)
+            {
+                carrier.SetBadge(string.Empty);
+                carrier.SetHandlingBoost(false);
+            }
             carrier = null;
             return new List<NetworkPlayer>(alive); // the last survivor (or everyone left when time runs out)
         }
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.Badge == "BOMBA" ? "BOMBA SENDE! Birine çarp!" : "Bombacıdan kaç!";
+            player.Badge == "BOMBA" ? "BOMBA SENDE! Birine çarp! (Aracın daha çevik)" : "Bombacıdan kaç!";
     }
 }

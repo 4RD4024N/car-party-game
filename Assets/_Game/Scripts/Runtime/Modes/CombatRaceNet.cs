@@ -669,6 +669,14 @@ namespace CarParty.Modes
             flashes.Add(new FlashView { t = flash.transform, life = 0.07f, size = 1f });
         }
 
+        /// <summary>A gun burst from this car is still going.</summary>
+        bool Firing(ulong shooter)
+        {
+            foreach (var g in guns)
+                if (g.shooter == shooter && g.left > 0f) return true;
+            return false;
+        }
+
         /// <summary>Where a car's gun fires from: its turret on the roof (or the back of it, firing behind).</summary>
         Vector3 Muzzle(NetworkPlayer car, bool backward)
         {
@@ -694,6 +702,8 @@ namespace CarParty.Modes
             {
                 if (!p) continue;
                 var type = active && p.IsInWorld ? Weapons.FromName(p.Badge) : WeaponType.None;
+                // The gun is used up when it starts firing (the badge clears), but the turret stays until the burst ends.
+                if (type == WeaponType.None && active && p.IsInWorld && Firing(p.NetworkObjectId)) type = WeaponType.Gun;
                 mounts.TryGetValue(p.NetworkObjectId, out var mount);
                 if (mount != null && (mount.type != type || !mount.go))
                 {

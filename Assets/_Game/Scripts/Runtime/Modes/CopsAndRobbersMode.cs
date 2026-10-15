@@ -8,12 +8,14 @@ namespace CarParty.Modes
 {
     /// <summary>
     /// Cops and robbers in the city. Half the players (rounded down) are cops in police cars, the rest robbers; the
-    /// teams rotate each round. Everyone starts at their base (police station / hideout); when the countdown ends the
-    /// robbers go at once and the cops are held in the station for a head start.
+    /// teams rotate each round. Everyone starts at their base (police station / hideout) and everyone goes when the
+    /// countdown ends.
     /// Robbers pick up gold bags lying around the city (a few at a time; a new one turns up elsewhere when one is
-    /// taken) and bank them at the hideout or an escape zone. A cop touching a robber arrests them: the robber loses
-    /// what they carry and sits out a few seconds before starting again at the hideout. Robbers win the round by
-    /// banking enough; the cops win by enough arrests or when the time runs out.
+    /// taken) and bank them at the hideout or an escape zone. A cop ramming a robber - a real hit, driven into them,
+    /// not a brush or a car parked alongside - arrests them: the robber loses what they carry and sits out a few
+    /// seconds before starting again at the hideout. A car that ends up in the stream, the canal or the sea is put
+    /// back on the street. No names over the cars: the colours and the police cars tell the teams apart.
+    /// Robbers win the round by banking enough; the cops win by enough arrests or when the time runs out.
     /// </summary>
     public class CopsAndRobbersMode : GameMode
     {
@@ -39,8 +41,6 @@ namespace CarParty.Modes
         [SerializeField] int policeCarModel;
 
         [Header("Rules")]
-        [Tooltip("Seconds the cops wait in the station after the start.")]
-        [SerializeField] float copReleaseDelay = 8f;
         [SerializeField] int activeLoot = 4;
         [SerializeField] int maxCarried = 3;
         [SerializeField] float pickupRadius = 4f;
@@ -50,8 +50,10 @@ namespace CarParty.Modes
         [SerializeField] int lootPerRobber = 3;
         [Tooltip("Arrests each robber is worth: the cops win early with robbers × this.")]
         [SerializeField] int arrestsPerRobber = 2;
-        [Tooltip("Car centres closer than this: the cop has caught the robber.")]
-        [SerializeField] float catchDistance = 4.3f;
+        [Tooltip("How fast (m/s) a cop must drive into a robber for the hit to be an arrest.")]
+        [SerializeField] float arrestRamSpeed = 6f;
+        [Tooltip("Seconds in the water before a car is put back on the street.")]
+        [SerializeField] float waterRescueDelay = 0.4f;
         [SerializeField] float jailTime = 6f;
         [Tooltip("After starting again a robber can't be caught for this long.")]
         [SerializeField] float protectTime = 3f;
@@ -93,11 +95,12 @@ namespace CarParty.Modes
         readonly List<Robber> robbers = new();
         readonly Dictionary<NetworkPlayer, float> copRespawns = new();
         readonly List<(int point, float at)> pendingLoot = new();
+        readonly Dictionary<NetworkPlayer, float> wetSince = new();
         int lootMask;
         int roundNumber;
-        float elapsed;
-        bool copsReleased;
+        bool playing;
         int banked, arrests;
+        List<Bounds> water;
 
         BotNavGraph navigation;
 
@@ -129,14 +132,16 @@ namespace CarParty.Modes
                 }
                 return BotGoal.None;
             }
-            if (!cops.Contains(bot) || !copsReleased) return BotGoal.None;
+            if (!cops.Contains(bot) || !playing) return BotGoal.None;
             float now = Time.time;
             var target = robbers.Where(r => r.jailedUntil < 0f && now >= r.protectedUntil && r.player.IsInWorld)
                 .OrderBy(r => Horizontal(r.player.transform.position, position)).FirstOrDefault();
             return target != null ? BotGoal.DriveTo(target.player.transform.position, 30f, boost: true) : BotGoal.None;
         }
         public override string Instructions =>
-            "Hırsızlar: altın çantaları topla, sığınağa ya da yeşil kaçış noktalarına götür. Polisler: hırsızlara çarpıp tutukla!";
+            "Hırsızlar: altın çantaları topla, sığınağa ya da yeşil kaçış noktalarına götür. Polisler: hırsızlara hızla vurup tutukla!";
+
+        public override bool ShowNameTags => false;
 
         int LootTarget => Mathf.Max(1, robbers.Count) * lootPerRobber;
         int ArrestTarget => Mathf.Max(1, robbers.Count) * arrestsPerRobber;
@@ -149,8 +154,6 @@ namespace CarParty.Modes
             get
             {
                 string loot = $"Kasa {banked}/{LootTarget}";
-                if (cops.Count > 0 && !copsReleased)
-                    return $"{loot}   ·   Polisler {Seconds(copReleaseDelay - elapsed)} sn sonra peşinizde!";
                 string arrested = cops.Count > 0 ? $"   ·   Tutuklama {arrests}/{ArrestTarget}" : string.Empty;
                 return $"{loot}{arrested}   ·   {Seconds(TimeRemaining)} sn";
             }
@@ -165,9 +168,10 @@ namespace CarParty.Modes
             robbers.Clear();
             copRespawns.Clear();
             pendingLoot.Clear();
-            elapsed = 0f;
-            copsReleased = false;
+            wetSince.Clear();
+            playing = false;
             banked = arrests = 0;
+            water ??= FindWater();
 
             // Half the players (rounded down) are cops, the rest robbers; who's who rotates every round.
             int count = players.Count;
@@ -209,22 +213,19 @@ namespace CarParty.Modes
 
         public override void OnPlayingStarted()
         {
-            // The robbers' head start: the cops stay in the station a little longer.
-            foreach (var cop in cops) cop.SetInputEnabled(false);
+            // No head start: cops and robbers go together. Arrests come from real hits from here on.
+            playing = true;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            NetworkPlayer.CarsCollided += OnCarsCollided;
         }
+
+        void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
 
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
-            elapsed += deltaTime;
             cops.RemoveAll(p => !p);
             robbers.RemoveAll(r => !r.player);
-
-            if (!copsReleased && elapsed >= copReleaseDelay)
-            {
-                copsReleased = true;
-                foreach (var cop in cops) cop.SetInputEnabled(true);
-            }
 
             float now = Time.time;
             for (int i = pendingLoot.Count - 1; i >= 0; i--)
@@ -237,10 +238,10 @@ namespace CarParty.Modes
             foreach (var robber in robbers) TickRobber(robber, now);
             foreach (var cop in cops)
             {
-                if (cop.transform.position.y < fallHeight && !cop.TeleportPending) PutBack(cop, cop.transform.position);
+                if (!cop.IsInWorld || cop.TeleportPending) continue;
+                if (cop.transform.position.y < fallHeight || Soaked(cop, now)) PutBack(cop, cop.transform.position);
             }
 
-            if (copsReleased) CheckArrests(now);
             if (lootState) lootState.SetLoot(lootMask);
         }
 
@@ -260,7 +261,7 @@ namespace CarParty.Modes
             }
 
             Vector3 position = player.transform.position;
-            if (position.y < fallHeight && !player.TeleportPending)
+            if (!player.TeleportPending && (position.y < fallHeight || Soaked(player, now)))
             {
                 Drop(robber);
                 PutBack(player, position);
@@ -294,25 +295,101 @@ namespace CarParty.Modes
             }
         }
 
-        void CheckArrests(float now)
+        // Host: a crash between two cars, reported by one of them (usually both). An arrest when a cop drove into a
+        // robber hard enough - the cop's own speed into the robber, so a robber reversing into a parked cop is no arrest.
+        void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
         {
-            foreach (var cop in cops)
+            var gm = GameManager.Instance;
+            if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
+            NetworkPlayer cop;
+            Robber robber;
+            float copSpeed;
+            if (cops.Contains(by) && (robber = robbers.FirstOrDefault(r => r.player == victim)) != null)
             {
-                if (!cop.IsInWorld) continue;
-                foreach (var robber in robbers)
-                {
-                    if (robber.jailedUntil >= 0f || now < robber.protectedUntil || !robber.player.IsInWorld) continue;
-                    if (Vector3.Distance(cop.transform.position, robber.player.transform.position) > catchDistance) continue;
-
-                    arrests++;
-                    cop.SetModeValue(cop.ModeValue + 1);
-                    Drop(robber);
-                    robber.jailedUntil = now + jailTime;
-                    robber.player.SetInWorld(false);
-                    UpdateRobber(robber);
-                    if (GameManager.Instance) GameManager.Instance.Celebrate(robber.player.transform.position);
-                }
+                cop = by;
+                copSpeed = byInto;
             }
+            else if (cops.Contains(victim) && (robber = robbers.FirstOrDefault(r => r.player == by)) != null)
+            {
+                cop = victim;
+                copSpeed = victimInto;
+            }
+            else return;
+
+            float now = Time.time;
+            if (copSpeed < arrestRamSpeed || !cop.IsInWorld) return;
+            if (robber.jailedUntil >= 0f || now < robber.protectedUntil || !robber.player.IsInWorld) return;
+
+            arrests++;
+            cop.SetModeValue(cop.ModeValue + 1);
+            Drop(robber);
+            robber.jailedUntil = now + jailTime;
+            robber.player.SetInWorld(false);
+            UpdateRobber(robber);
+            gm.Celebrate(robber.player.transform.position);
+        }
+
+        // ================= Water =================
+
+        /// <summary>The city's water (WATER_ meshes: the stream, the canal, the pond, the sea); the fountain is too shallow to matter.</summary>
+        static List<Bounds> FindWater()
+        {
+            var found = new List<Bounds>();
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                if (r.name.StartsWith("WATER_") && !r.name.Contains("fountain")) found.Add(r.bounds);
+            return found;
+        }
+
+        static readonly RaycastHit[] GroundHits = new RaycastHit[8];
+
+        /// <summary>
+        /// In the water for a moment now: inside a water mesh's area, below its surface, and not standing on dry
+        /// ground at or above the surface (the road beside the stream, a bridge over it).
+        /// </summary>
+        bool Soaked(NetworkPlayer player, float now)
+        {
+            if (!InWater(player))
+            {
+                wetSince.Remove(player);
+                return false;
+            }
+            if (!wetSince.TryGetValue(player, out float since))
+            {
+                wetSince[player] = now;
+                return false;
+            }
+            if (now - since < waterRescueDelay) return false;
+            wetSince.Remove(player);
+            return true;
+        }
+
+        bool InWater(NetworkPlayer player)
+        {
+            if (water == null || water.Count == 0) return false;
+            Vector3 p = player.transform.position;
+            foreach (var b in water)
+            {
+                if (p.x < b.min.x || p.x > b.max.x || p.z < b.min.z || p.z > b.max.z) continue;
+                float surface = b.max.y;
+                if (p.y > surface + 0.4f) continue;
+                if (OnDryGround(player, p, surface)) continue;
+                return true;
+            }
+            return false;
+        }
+
+        static bool OnDryGround(NetworkPlayer player, Vector3 p, float surface)
+        {
+            var body = player.Car ? player.Car.Body : null;
+            int count = Physics.RaycastNonAlloc(p + Vector3.up * 0.6f, Vector3.down, GroundHits, 2f,
+                ~(1 << Networking.NetworkProp.PropLayer), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = GroundHits[i];
+                if (body && hit.collider.attachedRigidbody == body) continue;
+                if (hit.point.y >= surface - 0.05f) return true;
+            }
+            return false;
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -327,7 +404,7 @@ namespace CarParty.Modes
                 PutBack(player, player.transform.position);
                 return;
             }
-            if (!cops.Contains(player) || !copsReleased) return;
+            if (!cops.Contains(player) || !playing) return;
             if (copRespawns.TryGetValue(player, out float last) && Time.time - last < respawnCooldown) return;
             copRespawns[player] = Time.time;
             PutBack(player, player.transform.position);
@@ -341,6 +418,9 @@ namespace CarParty.Modes
 
         public override List<NetworkPlayer> EndRound()
         {
+            playing = false;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            wetSince.Clear();
             bool robbersWin = banked >= LootTarget;
             var winners = robbersWin ? robbers.Select(r => r.player).ToList()
                 : cops.Count > 0 ? new List<NetworkPlayer>(cops) : new List<NetworkPlayer>();
@@ -363,9 +443,8 @@ namespace CarParty.Modes
         public override string DescribeForPlayer(NetworkPlayer player)
         {
             if (player.Badge == CopBadge)
-                return !player.InputEnabled ? "Merkezde bekle, hırsızlara biraz avans veriliyor..."
-                    : TrackerShowing ? "Oklar hırsızları gösteriyor!"
-                    : $"Hırsızlara çarp ve tutukla!   ·   Hırsız konumu {Mathf.CeilToInt(TrackerIn)} sn sonra";
+                return TrackerShowing ? "Oklar hırsızları gösteriyor!"
+                    : $"Hırsızlara hızla vur ve tutukla!   ·   Hırsız konumu {Mathf.CeilToInt(TrackerIn)} sn sonra";
             if (!player.Badge.StartsWith(RobberBadge)) return string.Empty;
             return player.ModeValue > 0
                 ? $"{player.ModeValue} çanta sende: sığınağa ya da yeşil kaçış noktasına götür!"

@@ -26,6 +26,7 @@ namespace CarParty.EditorTools
             AddCombatRaceToPlayground();
             AddCityToPlayground();
             AddLobbyToPlayground();
+            AddPartyModesToPlayground();
             ApplyPropModels();
             RebakeCarBodies();
         }

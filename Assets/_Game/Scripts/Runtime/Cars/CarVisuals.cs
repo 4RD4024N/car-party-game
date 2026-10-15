@@ -15,6 +15,7 @@ namespace CarParty.Cars
     {
         const string BodyName = "Body";
         const string LampRigName = "LampRig";
+        const string PaintMaterialName = "CarPaint";
 
         [SerializeField] CarModelLibrary library;
         [SerializeField] int model;
@@ -22,9 +23,11 @@ namespace CarParty.Cars
 
         static readonly Dictionary<(int model, Color32 color), Texture2D> PaintedTextures = new();
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         Transform body;
         Material material;
+        Material materialSource; // what material is a copy of: the library's, or a model's own CarPaint
 
         public int Model => model;
         public Color Color => color;
@@ -99,8 +102,24 @@ namespace CarParty.Cars
                 lampRig.transform.localScale = Vector3.one;
             }
             foreach (var c in instance.GetComponentsInChildren<Collider>()) DestroySafe(c);
-            foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
+            if (!entry.ownMaterials)
+                foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = library.Material;
+            // A realistic model drives at its own size: its hull and wheel spots (in play only: the prefab keeps the
+            // shared chassis it was built with).
+            if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
             BindWheels();
+        }
+
+        static CarController.Chassis? ChassisOf(CarModelLibrary.Entry entry)
+        {
+            if (!entry.ownChassis || entry.wheelAnchors == null || entry.wheelAnchors.Length != 4 || entry.wheelRadius <= 0f) return null;
+            return new CarController.Chassis
+            {
+                hullCenter = entry.hullCenter,
+                hullSize = entry.hullSize,
+                anchors = (Vector3[])entry.wheelAnchors.Clone(),
+                wheelRadius = entry.wheelRadius,
+            };
         }
 
         void BindWheels()
@@ -121,9 +140,50 @@ namespace CarParty.Cars
         void Paint()
         {
             if (!Application.isPlaying || !library || !body) return;
-            if (!material) material = new Material(library.Material) { name = "CarBody (instance)" };
+            var entry = library[model];
+            var source = entry.ownMaterials ? PaintSource(entry) : library.Material;
+            if (!source) return;
+            if (!material || materialSource != source)
+            {
+                if (material) Destroy(material);
+                material = new Material(source) { name = "CarBody (instance)" };
+                materialSource = source;
+            }
+            if (entry.ownMaterials)
+            {
+                material.SetColor(BaseColorId, color);
+                ReplacePaint(body, material);
+                return;
+            }
             material.SetTexture(BaseMapId, PaintedTexture(library, model, color));
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+        }
+
+        /// <summary>The stock paint material of a model with its own materials (the first one named CarPaint).</summary>
+        static Material PaintSource(CarModelLibrary.Entry entry)
+        {
+            if (!entry.model) return null;
+            foreach (var r in entry.model.GetComponentsInChildren<Renderer>(true))
+            foreach (var m in r.sharedMaterials)
+                if (m && m.name.StartsWith(PaintMaterialName)) return m;
+            return null;
+        }
+
+        /// <summary>Swaps every stock CarPaint slot under <paramref name="root"/> for <paramref name="paint"/>.</summary>
+        static void ReplacePaint(Transform root, Material paint)
+        {
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = r.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (!materials[i] || !materials[i].name.StartsWith(PaintMaterialName)) continue;
+                    materials[i] = paint;
+                    changed = true;
+                }
+                if (changed) r.sharedMaterials = materials;
+            }
         }
 
         /// <summary>
@@ -142,9 +202,22 @@ namespace CarParty.Cars
             body.localRotation = entry.localRotation;
             body.localScale = Vector3.one * entry.scale;
             foreach (var c in instance.GetComponentsInChildren<Collider>()) Destroy(c);
-            material = new Material(library.Material) { name = "ShowCar (instance)" };
-            material.SetTexture(BaseMapId, PaintedTexture(library, Mathf.Clamp(modelIndex, 0, library.Count - 1), paint));
-            foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+            if (entry.ownMaterials)
+            {
+                // No CarLights here to drive the lamps: their glow shells stay hidden.
+                var lampRig = body.Find(LampRigName);
+                if (lampRig) lampRig.gameObject.SetActive(false);
+                var source = PaintSource(entry);
+                material = new Material(source ? source : library.Material) { name = "ShowCar (instance)" };
+                material.SetColor(BaseColorId, paint);
+                ReplacePaint(body, material);
+            }
+            else
+            {
+                material = new Material(library.Material) { name = "ShowCar (instance)" };
+                material.SetTexture(BaseMapId, PaintedTexture(library, Mathf.Clamp(modelIndex, 0, library.Count - 1), paint));
+                foreach (var r in instance.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+            }
             wheels = new Transform[entry.wheelNodes.Length];
             for (int i = 0; i < wheels.Length; i++) wheels[i] = FindDeep(body, entry.wheelNodes[i]);
             return body;

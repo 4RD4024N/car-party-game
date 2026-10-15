@@ -602,6 +602,47 @@ namespace CarParty.Tests
             Object.Destroy(target);
             Object.Destroy(cameraObject);
         }
-    }
+    
+        [UnityTest]
+        public IEnumerator SportSedan_Pictures()
+        {
+            // Not a check: the sports sedan (its realistic model) painted, lights on, to Library/CarPreviews/game_*.png.
+            var car = SpawnCar(Origin + new Vector3(-60f, 0.6f, 60f), 30f);
+            var visuals = car.GetComponent<CarVisuals>();
+            int model = Enumerable.Range(0, visuals.Library.Count).First(i => visuals.Library[i].displayName == "Spor Sedan");
+            visuals.SetModel(model);
+            visuals.SetColor(new Color(0.55f, 0.65f, 0.78f));
+            var lights = car.GetComponent<CarLights>();
+            if (lights) lights.ApplyState(new CarInputState(0f, 0f, true, false, false, true, CarTurnSignal.Hazards));
+            yield return Drive(car, 0f, 0f, 1.2f, handbrake: true);
+
+            string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
+            System.IO.Directory.CreateDirectory(folder);
+            var cameraObject = new GameObject("TestCamera");
+            var camera = cameraObject.AddComponent<Camera>();
+            var target = new RenderTexture(1280, 720, 24);
+            camera.targetTexture = target;
+            void Shot(string name, Vector3 offset)
+            {
+                var t = car.transform;
+                cameraObject.transform.position = t.position + t.rotation * offset;
+                cameraObject.transform.LookAt(t.position + Vector3.up * 0.6f);
+                camera.Render();
+                RenderTexture.active = target;
+                var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
+                RenderTexture.active = null;
+                System.IO.File.WriteAllBytes($"{folder}/game_{name}.png", image.EncodeToPNG());
+                Object.Destroy(image);
+            }
+            Shot("sedan-sports_front34", new Vector3(-3.6f, 1.6f, 4.6f));
+            Shot("sedan-sports_side", new Vector3(-6.5f, 1.1f, 0f));
+            Shot("sedan-sports_rear34", new Vector3(3.6f, 1.6f, -4.6f));
+            camera.targetTexture = null;
+            Object.Destroy(target);
+            Object.Destroy(cameraObject);
+            Assert.AreEqual(4, car.GroundedWheelCount, "stands on its wheels");
+        }
+}
 }
 #endif

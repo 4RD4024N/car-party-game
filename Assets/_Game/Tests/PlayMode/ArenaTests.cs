@@ -94,7 +94,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Sweeper_Turns()
         {
-            var rotator = Object.FindFirstObjectByType<Rotator>();
+            // The arena's sweeper, not the stunt tracks' faster ones.
+            var rotator = Object.FindObjectsByType<Rotator>(FindObjectsSortMode.None)
+                .FirstOrDefault(r => !r.transform.root.name.StartsWith("StuntMap"));
             Assert.IsNotNull(rotator, "the cross arena has its sweeper");
             var body = rotator.GetComponent<Rigidbody>();
             yield return new WaitForFixedUpdate();

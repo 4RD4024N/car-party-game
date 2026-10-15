@@ -48,9 +48,18 @@ Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üs
 | **Taç Kapma** | Aynı platform | Ortadaki halkada **tek başına** kal; 15 saniyeyi ilk dolduran (ya da süre bitince en çok kalan) kazanır. Düşen 1,5 sn sonra geri gelir. |
 | **Futbol** | Güney duvarının ötesindeki duvarlı saha | Çift slotlar KIRMIZI, tek slotlar MAVİ (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
 | **Yarış** | Her tur 3 pistten biri (aynısı üst üste gelmez), 1 tur, 4 dk: **Kartal Geçidi** (dağ, ~3,4 km, x ≈ −1500), **Anadolu Grand Prix** (~3,2 km, z ≈ 1400), **Ege Sahil Yolu** (~2,8 km, z ≈ −1500) | Kapılardan sırayla geç (sıradaki kapı sarı yanar; iki direğin arasından geçmek yeter). Takılırsan **Backspace** → son kapı. Botlar pistin orta çizgisini izler, 8 sn ilerleyemezse son kapıya döner. |
-| **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
+| **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Fitil 28-38 sn; bombacının arabası daha çevik (daha çok yol tutuşu, keskin dönüş). Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
 | **Savaş Yarışı** | Yarışla aynı pistler (Blur tarzı) | Yolda sıra sıra güçlendirici kutuları var; içinden geçen alır (aynı anda bir tane, arabanın üstünde yazar). **F** ileri, **G** geri kullanır. Roket (düz), Güdümlü (öndekine kilitlenir), Taramalı (2,5 sn otomatik nişan), Mayın ve Yağ (arkaya bırakılır), Şok (etraftakileri savurur), Nitro (anlık hız + dolu boost), Kalkan (6 sn koruma), EMP (öndekinin kontrollerini 4 sn ters çevirir). Kutuların ~%30'u **?** çıkar: içinden ne çıkacağı alınınca belli olur. Geride kalana güçlü güçlendirici çıkma şansı artar. Alınan kutu 8 sn sonra başka bir güçlendiriciyle geri gelir. Kurallar yarışla aynı: kapılardan geçip ilk bitiren kazanır. Botlar da toplar ve kullanır. |
-| **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Hırsızlar hemen çıkar, polisler 8 sn merkezde bekler. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza çarparsa tutuklar: çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Polisler her 10 sn'de bir, 3 sn boyunca arabalarının üstünde her hırsızı gösteren kırmızı bir ok ve mesafesini görür (NFS Underground 2 gibi). Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
+| **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Herkes aynı anda çıkar (polis beklemesi yok); araçların üstünde isim yazmaz. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza **en az 6 m/s ile vurursa** tutuklar (yanında durmak ya da sürtünmek saymaz): çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Dereye, kanala ya da denize düşen araba en yakın sokağa geri konur. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Polisler her 10 sn'de bir, 3 sn boyunca arabalarının üstünde her hırsızı gösteren kırmızı bir ok ve mesafesini görür (NFS Underground 2 gibi). Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
+| **Bayrak Kapma** | Gökyüzünde duvarlı arena (0, 300, 1000) | Çift slotlar KIRMIZI, tek slotlar MAVİ. Rakibin bayrağının üstünden geçerek kap, kendi bayrağın üssündeyken kendi üssüne getir. Taşıyana rakip **çarparsa** bayrak düşer; sahibi üstünden geçerse eve döner, 12 sn yerde kalırsa kendiliğinden döner. 3 bayrak ya da süre sonunda çok olan kazanır. |
+| **Dyno** | Dyno salonu (0, 300, 400) | Arabalar merdanelerde. Ekrana sırayla tuşlar gelir (W A S D / oklar, J K L); doğru tuş gücü artırır (seri bonusu), yanlış tuş ya da geç kalmak bir hak götürür. 3 hata = koşu biter. Tuşlar gittikçe hızlanır. En yüksek güç kazanır. |
+| **Labirent** | (−500, 300, −600) | Her tur yeni labirent, sisli, sabit yükseklikte tepeden kamera (C ile değişmez); duvarlar kameradan yüksek, yan koridor görünmez. Labirent 8 kapalı bölgeden oluşur: hepsi aynı labirentin döndürülmüş/aynalanmış kopyası, her birinin ortada kendi başlangıcı ve dışarıda kendi çıkışı var (8 çıkış). Her oyuncu kendi bölgesinde, kimse kimseyi takip edemez, tüm yollar eşit uzunlukta. İlk çıkan kazanır. |
+| **Akrobasi Yarışı** | Gökyüzü pistleri (x ≈ 1500/2400/3300, y 300) | GTA stunt yarışı / Fall Guys tarzı: duvar sürüşleri, takla atan döngüler, eğimli virajlar, spiral kule, boşluk üstünden atlamalar, dönen engeller. Her tur 3 haritadan biri. Pist yüzeyleri "manyetik": hızlıysan duvarda ve döngüde yapışırsın. Düşersen ya da Backspace: son kontrol noktası. İlk bitiren kazanır. |
+| **Çöken Zemin** | (−500, 300, 400), 25×25 hücre, hücre 8 m | Minecraft spleef: üstünden geçtiğin hücre yanıp söner ve 2 sn sonra yok olur; bir hücrede 3 sn'den fazla bekleyen de çökertir. Düşen elenir, son kalan kazanır. |
+| **Sayı Kapmaca** | (−500, 300, −100), 10×10 hücre, hücre 5 m | Her 10 sn: 4,5 sn boyunca ekranda ve hücrelerde 1-2-3-4 rastgele yanıp söner; sonra bir sayı seçilir ve 4 sn gösterilir, hücrelerdeki sayılar sabitlenir; o sayı yazmayan hücreler 1,5 sn yanıp sönüp yok olur, üstündekiler düşer. Düşen hücreler bir sonraki seçimde geri gelir; seçilen sayıya sahip hücre sayısı her seferinde azalır (40 → 34 → ... → 2). Son kalan kazanır. |
+
+Gökyüzündeki arenalar kodla kurulur (`Modes/Party`); Blender modelleri `Assets/_Game/Art/Party/<Anahtar>.fbx` olarak gelince
+**Car Party → Add Party Modes** onları düz şekillerin yerine takar (çarpışma kutuları aynı kalır).
 
 ## Tek oyuncu ve botlar
 Ana menü → **TEK OYUNCU**: kimsenin katılamadığı yerel bir oda 3 botla açılır; mod seç, **Maçı Başlat** (hazır olmak gerekmez).
@@ -148,6 +157,8 @@ Assets/_Game/
       NameTag, PlayerProfile    Araba üstü isim etiketi; kayıtlı araba/renk seçimi
     Core/GameManager            Host otoriteli maç döngüsü ve mod seçimi: Oda → Geri sayım → Tur → Tur sonu → Şampiyon
     Modes/                      GameMode + Sumo, KingOfTheHill, Football, Race, Bomb (kurallar host'ta)
+    Modes/Party/                Bayrak kapma, Dyno, Labirent, Akrobasi yarışı, Çöken zemin, Sayı kapmaca; arenaları kodla
+                                (ArenaKit, StuntTrack), ortak ağ durumu PartyModeNet, modeller PartyArt
     Cars/
       CarController             Raycast süspansiyonlu arcade fizik (sahibinin makinesinde simüle edilir)
       CarInput, LocalCarDriver  Yerel kontroller; offline sürüş
@@ -170,8 +181,9 @@ Assets/_Game/
 sahip otoritesiyle konumu yayınlar, diğer makinelerde araba Rigidbody üzerinden hareket eden kinematik bir vekildir
 (çarpışmalarda hız aktarır). Kurallar host'ta: girdi kilidi, elenme, skor, rozetler NetworkVariable; ışınlamalar sahibine
 RPC ile gider. Çarpışmayı darbe alan oyuncunun makinesi hisseder ve efekti herkese RPC ile oynatır.
-Kasa/duba/top gibi objeleri host simüle eder; istemcinin arabası bunların vekillerinin içinden geçer, host'ta gerçek
-obje itilir.
+Kasa/duba/top gibi objeleri host simüle eder; istemcinin arabası (tekerlek altındaki tampon collider'lar dahil) bunların
+vekillerinin içinden geçer ve dokunduğunu kendi güncel görüşüyle host'a bildirir (`PushPropRpc`); host gerçek objeye o
+vuruşu uygular. Host'taki istemci araba kopyası objelere hiç değmez, böylece vuruş iki kez ya da eski konumdan sayılmaz.
 
 ### Yeni mini oyun eklemek
 1. `GameMode`'dan türeyen bir sınıf yaz (`DisplayName`, `IsRoundOver`, `EndRound` zorunlu; `Status`,

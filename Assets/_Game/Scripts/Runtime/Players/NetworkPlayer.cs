@@ -45,6 +45,13 @@ namespace CarParty.Players
         public static event Action<NetworkPlayer> Spawned;
         public static event Action<NetworkPlayer> Despawned;
 
+        /// <summary>
+        /// Server: two cars crashed into each other, as the machine simulating <c>victim</c> felt it: how fast
+        /// <c>by</c> drove into the victim and the victim into <c>by</c> (m/s). Each side reports its own crash, so
+        /// one collision usually arrives twice, once from each car's owner.
+        /// </summary>
+        public static event Action<NetworkPlayer, NetworkPlayer, float, float> CarsCollided;
+
         readonly NetworkVariable<FixedString64Bytes> displayName = new();
         readonly NetworkVariable<ulong> steamId = new();
         readonly NetworkVariable<int> slot = new(-1);
@@ -61,6 +68,8 @@ namespace CarParty.Players
         /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
         readonly NetworkVariable<sbyte> modelOverride = new(-1);
         readonly NetworkVariable<bool> isBot = new();
+        /// <summary>Mode's handling help for this car (the bomb carrier); applied where the car is simulated.</summary>
+        readonly NetworkVariable<bool> handlingBoost = new();
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
@@ -164,6 +173,7 @@ namespace CarParty.Players
             colorIndex.OnValueChanged += OnLookChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
+            handlingBoost.OnValueChanged += OnHandlingBoostChanged;
 
             if (IsServer && pendingBot != null)
             {
@@ -185,12 +195,23 @@ namespace CarParty.Players
             ApplyLook();
             car.SetInWorld(inWorld.Value);
             car.InputEnabled = inputEnabled.Value;
+            car.SetHandlingBoost(handlingBoost.Value);
             if (IsOwner && !bot) Local = this;
-            // Clients: pass through host-simulated prop proxies (see NetworkProp).
-            if (IsOwner && !IsServer && !bot) gameObject.layer = NetworkProp.LocalCarLayer;
+            // Clients: pass through host-simulated prop proxies (see NetworkProp) - every collider of the car, the bump
+            // stops under the wheels too: left on the default layer they struck the ball's kinematic proxy and flipped
+            // the car. The touches are sent to the host instead (PushPropRpc).
+            if (IsOwner && !IsServer && !bot)
+            {
+                gameObject.layer = NetworkProp.LocalCarLayer;
+                foreach (var c in GetComponentsInChildren<Collider>(true)) c.gameObject.layer = NetworkProp.LocalCarLayer;
+            }
+            // Host: its copy of a client's car leaves the props alone (that client reports its own touches).
+            if (IsServer && !IsOwner)
+                foreach (var prop in NetworkProp.All) prop.IgnoreRemoteCar(this);
             // Hits are felt by the owner and replayed on every machine (see OnBumped).
             if (fx) fx.HandlesOwnBumps = false;
             if (IsOwner) car.Bumped += OnBumped;
+            car.ChassisChanged += OnChassisChanged;
 
             all.Add(this);
             all.Sort((a, b) => a.Slot.CompareTo(b.Slot));
@@ -209,7 +230,9 @@ namespace CarParty.Players
             colorIndex.OnValueChanged -= OnLookChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
+            handlingBoost.OnValueChanged -= OnHandlingBoostChanged;
             car.Bumped -= OnBumped;
+            car.ChassisChanged -= OnChassisChanged;
             all.Remove(this);
             if (Local == this) Local = null;
             Despawned?.Invoke(this);
@@ -258,18 +281,25 @@ namespace CarParty.Players
         void OnBumped(CarController other, float impact)
         {
             var by = other ? other.GetComponent<NetworkPlayer>() : null;
-            HitFxRpc(car.LastHitPoint, impact, by ? by.NetworkObjectId : ulong.MaxValue);
+            HitFxRpc(car.LastHitPoint, impact, by ? by.NetworkObjectId : ulong.MaxValue,
+                by ? car.LastHitTheirSpeed : 0f, by ? car.LastHitMySpeed : 0f);
         }
 
         // Sent by the car's own machine (its crashes) or the host (weapons) - nobody else - and bounded on arrival:
         // a NaN or a huge impact would break the dents and the camera shake for good.
         [Rpc(SendTo.Everyone)]
-        void HitFxRpc(Vector3 point, float impact, ulong byObjectId, RpcParams rpcParams = default)
+        void HitFxRpc(Vector3 point, float impact, ulong byObjectId, float theirSpeed, float mySpeed, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (sender != OwnerClientId && sender != NetworkManager.ServerClientId) return;
             if (!Finite(point) || !float.IsFinite(impact)) return;
             impact = Mathf.Clamp(impact, 0f, MaxImpact);
+            if (IsServer && byObjectId != ulong.MaxValue && float.IsFinite(theirSpeed) && float.IsFinite(mySpeed))
+            {
+                var by = GameManager.FindPlayer(byObjectId);
+                if (by && by != this)
+                    CarsCollided?.Invoke(this, by, Mathf.Clamp(theirSpeed, 0f, MaxImpact), Mathf.Clamp(mySpeed, 0f, MaxImpact));
+            }
             if (fx) fx.PlayHit(point, impact);
             bool involvesMe = this == Local || (Local && Local.NetworkObjectId == byObjectId);
             if (involvesMe) CameraShake.Add(Mathf.Clamp01(impact / 25f));
@@ -278,7 +308,7 @@ namespace CarParty.Players
         /// <summary>Server: a hit's sparks, sound and dent on every machine (weapons, as a crash would).</summary>
         public void PlayHitEverywhere(Vector3 point, float impact)
         {
-            if (IsServer) HitFxRpc(point, impact, ulong.MaxValue);
+            if (IsServer) HitFxRpc(point, impact, ulong.MaxValue, 0f, 0f);
         }
 
         /// <summary>
@@ -343,6 +373,15 @@ namespace CarParty.Players
         void OnInWorldChanged(bool previous, bool current) => car.SetInWorld(current);
 
         void OnInputEnabledChanged(bool previous, bool current) => car.InputEnabled = current;
+
+        void OnHandlingBoostChanged(bool previous, bool current) => car.SetHandlingBoost(current);
+
+        // A new model's chassis brings new bump stops: the host's copy of a client's car leaves the props alone with them too.
+        void OnChassisChanged()
+        {
+            if (IsServer && !IsOwner)
+                foreach (var prop in NetworkProp.All) prop.IgnoreRemoteCar(this);
+        }
 
         void OnLookChanged<T>(T previous, T current) => ApplyLook();
 
@@ -475,6 +514,95 @@ namespace CarParty.Players
             if (IsOwner && IsBot && !state.Equals(input.Value)) input.Value = state;
         }
 
+        // ================= Prop touches (clients) =================
+
+        const float PropProbeMargin = 0.25f;
+        static readonly Collider[] PropHits = new Collider[16];
+        readonly Dictionary<NetworkProp, float> propCooldown = new();
+        BoxCollider hull;
+
+        /// <summary>
+        /// A client's own car drives through the host's props (see <see cref="NetworkProp"/>). Here it notices the
+        /// ones it touches - the ball above all - and tells the host how it hit them, from its own up-to-date view, so
+        /// a touch that looked like a touch counts as one. After a push it waits about a round trip before pushing
+        /// the same prop again: until then the proxy has not moved, and it would be counted twice.
+        /// </summary>
+        void FixedUpdate()
+        {
+            if (!IsSpawned || !IsOwner || IsServer || IsBot || !car.IsInWorld || NetworkProp.All.Count == 0) return;
+            if (!hull) hull = GetComponent<BoxCollider>();
+            if (!hull) return;
+
+            var t = hull.transform;
+            Vector3 center = t.TransformPoint(hull.center);
+            Vector3 half = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * PropProbeMargin;
+            int count = Physics.OverlapBoxNonAlloc(center, half, PropHits, t.rotation, 1 << NetworkProp.PropLayer, QueryTriggerInteraction.Ignore);
+            if (count == 0) return;
+
+            float now = Time.time;
+            float wait = Mathf.Clamp(0.12f + RoundTrip() * 1.3f, 0.15f, 0.6f);
+            Vector3 carVelocity = car.Body.linearVelocity;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = PropHits[i];
+                var prop = hit.GetComponentInParent<NetworkProp>();
+                if (!prop || !prop.IsSpawned) continue;
+                if (propCooldown.TryGetValue(prop, out float until) && now < until) continue;
+
+                // Which way the prop leaves the car: out of the hull if they overlap, else from the nearest point.
+                Vector3 propCenter = hit.bounds.center;
+                Vector3 normal;
+                if (Physics.ComputePenetration(hit, hit.transform.position, hit.transform.rotation,
+                        hull, t.position, t.rotation, out Vector3 direction, out _))
+                    normal = direction;
+                else
+                    normal = propCenter - hull.ClosestPoint(propCenter);
+                if (normal.sqrMagnitude < 1e-4f) normal = propCenter - center;
+                if (normal.sqrMagnitude < 1e-4f) continue;
+                normal.Normalize();
+
+                float closing = Vector3.Dot(carVelocity - prop.Velocity, normal);
+                if (closing < 0.6f) continue;
+                propCooldown[prop] = now + wait;
+                Vector3 point = hull.ClosestPoint(propCenter);
+                PushPropRpc(prop.NetworkObject, normal, point, carVelocity, closing);
+            }
+        }
+
+        float RoundTrip()
+        {
+            var network = NetworkManager;
+            if (!network || network.NetworkConfig?.NetworkTransport == null) return 0.1f;
+            try { return network.NetworkConfig.NetworkTransport.GetCurrentRtt(NetworkManager.ServerClientId) / 1000f; }
+            catch (Exception) { return 0.1f; }
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void PushPropRpc(NetworkObjectReference propReference, Vector3 normal, Vector3 point, Vector3 carVelocity, float closing)
+        {
+            if (!propReference.TryGet(out NetworkObject propObject) || !propObject.TryGetComponent(out NetworkProp prop)) return;
+            if (!Finite(normal) || !Finite(point) || !Finite(carVelocity) || !float.IsFinite(closing)) return;
+            if (!IsInWorld || normal.sqrMagnitude < 0.01f) return;
+            // Only the client's own touches, near where the host last saw both (a generous margin for lag).
+            if (Vector3.Distance(transform.position, prop.Body.position) > 25f) return;
+            prop.ApplyPush(normal, point, Vector3.ClampMagnitude(carVelocity, 80f), car.Body.mass, Mathf.Min(closing, 60f));
+        }
+
+        // ================= Mode input (owner -> server) =================
+
+        /// <summary>Owner: a mode-specific report to the host (the dyno's score and misses); see <see cref="Modes.GameMode.OnPlayerReport"/>.</summary>
+        public void ReportToMode(int a, int b)
+        {
+            if (IsOwner) ModeReportRpc(a, b);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void ModeReportRpc(int a, int b)
+        {
+            var gm = GameManager.Instance;
+            if (gm && gm.State == GameState.Playing && gm.Mode) gm.Mode.OnPlayerReport(this, a, b);
+        }
+
         // ================= Server API =================
 
         public void SetReady(bool value)
@@ -515,6 +643,16 @@ namespace CarParty.Players
         {
             if (IsServer && modeValue.Value != value) modeValue.Value = value;
         }
+
+        /// <summary>Server: the mode's handling help on this car (easier to drive and turn), or back to normal.</summary>
+        public void SetHandlingBoost(bool value)
+        {
+            if (!IsServer) return;
+            if (handlingBoost.Value != value) handlingBoost.Value = value;
+            car.SetHandlingBoost(value);
+        }
+
+        public bool HasHandlingBoost => handlingBoost.Value;
 
         public void SetInputEnabled(bool value)
         {
