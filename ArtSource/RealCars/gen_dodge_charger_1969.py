@@ -137,6 +137,14 @@ def loft(stations, seg_mat, cap_mat, creases=(), crease_val=0.8):
                     if e:
                         e[lay] = crease_val
     finish(bm)
+    # recalc_face_normals can pick the wrong side on a lofted shell; a closed shell must have positive volume
+    vol = 0.0
+    for f in bm.faces:
+        vs = [v.co for v in f.verts]
+        for k in range(1, len(vs) - 1):
+            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
+    if vol < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     return bm
 
 def densify(tab):
@@ -174,6 +182,13 @@ def post(ob, angle=40):
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     finish(bm, angle)
+    vol = 0.0
+    for f in bm.faces:
+        vs = [v.co for v in f.verts]
+        for k in range(1, len(vs) - 1):
+            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
+    if vol < 0:                      # closed shell must have positive volume (normals outward)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(ob.data)
     bm.free()
 
