@@ -650,6 +650,7 @@ namespace CarParty.Cars
         void FixedUpdate()
         {
             if (!simulate) EstimateProxyVelocity(rb.position);
+            if (ghosts.Count > 0) ReleaseGhosts();
             // Smoothed acceleration for the body lean (works on proxies too, from their estimated velocity).
             Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f); // capped: a crash
             smoothedAcceleration = Vector3.Lerp(smoothedAcceleration, measured, 1f - Mathf.Exp(-Time.fixedDeltaTime / 0.12f));
@@ -869,6 +870,11 @@ namespace CarParty.Cars
         // above the centre of mass get friction here: the roof grips, the car keeps rolling over instead of sliding.
         void OnCollisionStay(Collision collision)
         {
+            if (simulate && collision.rigidbody && collision.rigidbody.TryGetComponent(out CarController car) && car != this)
+            {
+                lastTouch[car] = Time.time;
+                if (!car.simulate) PushProxy(collision, car);
+            }
             if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
                 LimitKerbLaunch(collision);
             if (!simulate || roofFriction <= 0f) return;
@@ -1002,18 +1008,149 @@ namespace CarParty.Cars
                 return;
             }
 
-            // Push this car away along the contact, by how fast the two cars were closing on each other across it:
-            // the rammer keeps its momentum and the victim goes flying, a gentle nudge between two cars racing side by
-            // side stays a nudge, and a glancing swipe along the flank barely shoves at all. Velocities are the ones
-            // from before the physics step resolved the contact.
+            lastTouch[other] = Time.time;
             Vector3 centres = transform.position - other.transform.position;
             centres.y = 0f;
             if (!ContactOf(collision, centres, out Vector3 point, out Vector3 normal)) return;
 
+            if (!other.simulate)
+            {
+                float now = Time.time;
+                // This crash already came in from the other car's machine (ApplyRemoteShove), and here is the proxy,
+                // shown a little in the past, only now reaching the spot: an echo. Felt once already, so the solver's
+                // answer is undone and the two pass through each other until they are apart.
+                if (lastRemoteShoveFrom.TryGetValue(other, out float felt) && now - felt < HitEchoWindow)
+                {
+                    UndoContact(normal);
+                    Ghost(other);
+                    return;
+                }
+                // A second contact right after a crash (a bounce back into it): its machine would drop a second crash
+                // report, so this one is a push between two masses only, as a lasting contact is (PushProxy).
+                if (lastShoveFrom.TryGetValue(other, out float shoved) && now - shoved < HitEchoWindow)
+                {
+                    PushProxy(normal, other);
+                    return;
+                }
+                // Online the other car is a kinematic proxy: the solver stops this car on it as on a wall (or a proxy
+                // driving fast hurls this one off as a moving wall would). This car leaves as two real masses would.
+                ShareMomentum(other, normal);
+                // The proxy is shown a little in the past: its own machine may never see this contact. Its shove as
+                // this machine saw the hit, the share of momentum included, goes to its owner (who drops it if it felt
+                // the same hit itself).
+                if (other.ShoveFrom(this, point, -normal, out Shove theirs))
+                {
+                    theirs.Push += -normal * (other.NormalSpeedAfter(this, -normal) - Vector3.Dot(other.lastVelocity, -normal));
+                    RemoteBumped?.Invoke(other, theirs, point);
+                }
+            }
+
+            if (!ShoveFrom(other, point, normal, out Shove mine)) return;
+            ApplyShove(other, mine, point);
+        }
+
+        /// <summary>A car-on-car shove, as one car feels it (see <see cref="ShoveFrom"/>).</summary>
+        public struct Shove
+        {
+            /// <summary>Velocity change (m/s) and yaw spin (rad/s) the car gets.</summary>
+            public Vector3 Push;
+            public float Yaw;
+            /// <summary>Closing speed across the contact; how fast the other car drove into this one and this one into it.</summary>
+            public float Impact, IntoMe, IntoThem;
+        }
+
+        /// <summary>
+        /// Where simulated, a car this car's proxy hit on another machine (<see cref="Shove"/>, raised there): this
+        /// car's shove from that machine's view. Its owner applies it with <see cref="ApplyRemoteShove"/>.
+        /// </summary>
+        public event Action<CarController, Shove, Vector3> RemoteBumped;
+
+        /// <summary>
+        /// Both machines may see the same crash (one directly, the other through a report a round trip later): the
+        /// first shove from a given car counts, another from it within this many seconds is the same crash. Online the
+        /// network player sets it from the connection's lag.
+        /// </summary>
+        public float HitEchoWindow { get; set; } = 0.4f;
+
+        readonly Dictionary<CarController, float> lastShoveFrom = new();
+        // When a shove from that car last came in from its machine (see the echo in OnCollisionEnter).
+        readonly Dictionary<CarController, float> lastRemoteShoveFrom = new();
+
+        // Proxies this car passes through for now (an echo), from when; see ReleaseGhosts.
+        readonly Dictionary<CarController, float> ghosts = new();
+        static readonly List<CarController> releasedGhosts = new();
+        const float MinGhostTime = 0.1f;
+        const float MaxGhostTime = 3f;
+
+        // The contact undone along its normal: this car keeps the speed it had there before the step, and its spin.
+        void UndoContact(Vector3 normal)
+        {
+            Vector3 velocity = rb.linearVelocity;
+            rb.linearVelocity = velocity + normal * (Vector3.Dot(lastVelocity, normal) - Vector3.Dot(velocity, normal));
+            rb.angularVelocity = lastAngularVelocity;
+        }
+
+        void Ghost(CarController other)
+        {
+            SetCollisionWith(other, false);
+            ghosts[other] = Time.time;
+        }
+
+        void SetCollisionWith(CarController other, bool collide)
+        {
+            foreach (var mine in colliders)
+            foreach (var theirs in other.colliders)
+                if (mine && theirs) Physics.IgnoreCollision(mine, theirs, !collide);
+        }
+
+        // A ghosted proxy collides again once the two are apart (never re-enabled while overlapping: the solver would
+        // throw them apart), or after MaxGhostTime whatever happens.
+        void ReleaseGhosts()
+        {
+            float now = Time.time;
+            releasedGhosts.Clear();
+            foreach (var pair in ghosts)
+            {
+                var other = pair.Key;
+                float since = now - pair.Value;
+                if (other && (since < MinGhostTime || (since < MaxGhostTime && Overlaps(other)))) continue;
+                releasedGhosts.Add(other);
+            }
+            foreach (var other in releasedGhosts)
+            {
+                if (other) SetCollisionWith(other, true);
+                ghosts.Remove(other);
+            }
+        }
+
+        bool Overlaps(CarController other)
+        {
+            foreach (var mine in colliders)
+            {
+                if (!mine || !mine.enabled) continue;
+                Bounds bounds = mine.bounds;
+                bounds.Expand(0.3f);
+                foreach (var theirs in other.colliders)
+                    if (theirs && theirs.enabled && bounds.Intersects(theirs.bounds)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// This car's shove from <paramref name="other"/> across a contact at <paramref name="point"/>, with
+        /// <paramref name="normal"/> flat and pointing into this car. Velocities are the ones from before the physics
+        /// step resolved the contact. False when the cars were barely closing.
+        /// </summary>
+        bool ShoveFrom(CarController other, Vector3 point, Vector3 normal, out Shove shove)
+        {
+            shove = default;
+            // Push this car away along the contact, by how fast the two cars were closing on each other across it:
+            // the rammer keeps its momentum and the victim goes flying, a gentle nudge between two cars racing side by
+            // side stays a nudge, and a glancing swipe along the flank barely shoves at all.
             Vector3 closing = other.lastVelocity - lastVelocity;
             closing.y = 0f;
             float impact = Vector3.Dot(closing, normal);
-            if (!float.IsFinite(impact) || impact < minBumpSpeed) return;
+            if (!float.IsFinite(impact) || impact < minBumpSpeed) return false;
             impact = Mathf.Min(impact, MaxBumpImpact);
 
             // Who drove into whom: the shove goes to the car that was hit, by the other's share of the closing speed.
@@ -1025,26 +1162,126 @@ namespace CarParty.Cars
 
             // A heavier rammer shoves harder, a heavier victim budges less.
             float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
-            float shove = impact * share * bumpMultiplier * weight;
-            rb.AddForce((normal + Vector3.up * bumpLift) * shove, ForceMode.VelocityChange);
+            float push = impact * share * bumpMultiplier * weight;
 
             // The rub along the contact drags this car a little the other car's way.
-            Vector3 rub = closing - normal * impact;
-            rb.AddForce(rub * (bumpDrag * weight), ForceMode.VelocityChange);
+            Vector3 rub = (closing - normal * impact) * (bumpDrag * weight);
 
             // Hit off-centre (a nose or a tail clipped), the car spins about its centre of mass - capped, so a tap
             // on the bumper turns it rather than sending it into a top.
             Vector3 lever = point - rb.worldCenterOfMass;
             lever.y = 0f;
-            float yaw = Vector3.Cross(lever, normal * shove + rub * (bumpDrag * weight)).y * bumpSpin;
-            rb.AddTorque(Vector3.up * Mathf.Clamp(yaw, -3f, 3f), ForceMode.VelocityChange);
+            float yaw = Vector3.Cross(lever, normal * push + rub).y * bumpSpin;
+
+            shove = new Shove
+            {
+                Push = (normal + Vector3.up * bumpLift) * push + rub,
+                Yaw = Mathf.Clamp(yaw, -3f, 3f),
+                Impact = impact,
+                IntoMe = intoMe,
+                IntoThem = intoThem,
+            };
+            return true;
+        }
+
+        /// <summary>
+        /// Where simulated, while this car keeps pushing another player's proxy (or is pushed by it): the velocity
+        /// change that car gets from it this physics step. Its owner applies it with <see cref="ApplyRemotePush"/>.
+        /// </summary>
+        public event Action<CarController, Vector3> RemotePushed;
+
+        // Cars this one touched here lately: while it touches a car, this machine's own contact pushes the two apart,
+        // and the other machine's reports of the same push are dropped.
+        const float TouchMemory = 0.15f;
+        readonly Dictionary<CarController, float> lastTouch = new();
+
+        /// <summary>
+        /// A slow, lasting push against a kinematic proxy (a sumo shove, two cars leaning on each other): the solver
+        /// holds this car as a wall would. The two share their speed along the contact as two real masses would, and
+        /// the other car's share goes to its owner.
+        /// </summary>
+        void PushProxy(Collision collision, CarController other)
+        {
+            Vector3 centres = transform.position - other.transform.position;
+            centres.y = 0f;
+            if (ContactOf(collision, centres, out _, out Vector3 normal)) PushProxy(normal, other);
+        }
+
+        void PushProxy(Vector3 normal, CarController other)
+        {
+            if (Vector3.Dot(other.lastVelocity - lastVelocity, normal) < 0.05f) return; // not pressing
+            ShareMomentum(other, normal);
+            Vector3 theirs = -normal;
+            float change = other.NormalSpeedAfter(this, theirs) - Vector3.Dot(other.lastVelocity, theirs);
+            if (float.IsFinite(change) && change > 0f) RemotePushed?.Invoke(other, theirs * change);
+        }
+
+        /// <summary>
+        /// Where simulated: <paramref name="other"/> pushed this car on another machine (see <see cref="RemotePushed"/>).
+        /// Dropped while the two touch here: this machine's contact already pushes them.
+        /// </summary>
+        public void ApplyRemotePush(CarController other, Vector3 velocityChange)
+        {
+            if (!simulate || rb.isKinematic || !IsInWorld || !other || other == this) return;
+            if (lastTouch.TryGetValue(other, out float touched) && Time.time - touched < TouchMemory) return;
+            velocityChange.y = 0f;
+            rb.AddForce(velocityChange, ForceMode.VelocityChange);
+        }
+
+        const float CarRestitution = 0.1f; // the car body's bounciness
+
+        /// <summary>
+        /// This car's speed along <paramref name="normal"/> (flat, pointing into this car) after a collision between
+        /// the two real masses, from the velocities before the physics step.
+        /// </summary>
+        float NormalSpeedAfter(CarController other, Vector3 normal)
+        {
+            float mine = rb.mass, theirs = Mathf.Max(1f, other.rb.mass);
+            float v1 = Vector3.Dot(lastVelocity, normal), v2 = Vector3.Dot(other.lastVelocity, normal);
+            if (v2 - v1 <= 0f) return v1; // not closing: no exchange
+            return (mine * v1 + theirs * v2 + theirs * CarRestitution * (v2 - v1)) / (mine + theirs);
+        }
+
+        // Replaces what the solver left along the contact (it treated the proxy as an immovable body). Not added on
+        // top of anything: it is worked out from the velocities before the step, so a second contact cannot double it.
+        void ShareMomentum(CarController other, Vector3 normal)
+        {
+            float after = NormalSpeedAfter(other, normal);
+            if (!float.IsFinite(after)) return;
+            Vector3 velocity = rb.linearVelocity;
+            rb.linearVelocity = velocity + normal * (after - Vector3.Dot(velocity, normal));
+        }
+
+        bool ApplyShove(CarController other, Shove shove, Vector3 point)
+        {
+            float now = Time.time;
+            // Only another machine's car can come twice (directly and as a report); two cars simulated here never do.
+            if (!other.simulate)
+            {
+                if (lastShoveFrom.TryGetValue(other, out float last) && now - last < HitEchoWindow) return false;
+                lastShoveFrom[other] = now;
+            }
+
+            rb.AddForce(shove.Push, ForceMode.VelocityChange);
+            rb.AddTorque(Vector3.up * shove.Yaw, ForceMode.VelocityChange);
 
             LastHitBy = other;
-            LastHitTime = Time.time;
+            LastHitTime = now;
             LastHitPoint = point;
-            LastHitTheirSpeed = intoMe;
-            LastHitMySpeed = intoThem;
-            Bumped?.Invoke(other, impact);
+            LastHitTheirSpeed = shove.IntoMe;
+            LastHitMySpeed = shove.IntoThem;
+            Bumped?.Invoke(other, shove.Impact);
+            return true;
+        }
+
+        /// <summary>
+        /// Where simulated: <paramref name="other"/> crashed into this car on another machine (see
+        /// <see cref="RemoteBumped"/>). Applied like a crash felt here, unless this car already felt that one.
+        /// </summary>
+        public void ApplyRemoteShove(CarController other, Shove shove, Vector3 point)
+        {
+            if (!simulate || rb.isKinematic || !IsInWorld || !other || other == this) return;
+            if (ApplyShove(other, shove, point)) lastRemoteShoveFrom[other] = Time.time;
         }
 
         /// <summary>

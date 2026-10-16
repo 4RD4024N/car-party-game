@@ -211,6 +211,9 @@ namespace CarParty.Players
             // Hits are felt by the owner and replayed on every machine (see OnBumped).
             if (fx) fx.HandlesOwnBumps = false;
             if (IsOwner) car.Bumped += OnBumped;
+            // ...and a hit this car gave another player's proxy is sent to that car's owner (see CarHitRpc).
+            if (IsOwner) car.RemoteBumped += OnRemoteBumped;
+            if (IsOwner) car.RemotePushed += OnRemotePushed;
             car.ChassisChanged += OnChassisChanged;
 
             all.Add(this);
@@ -232,6 +235,9 @@ namespace CarParty.Players
             modelOverride.OnValueChanged -= OnLookChanged;
             handlingBoost.OnValueChanged -= OnHandlingBoostChanged;
             car.Bumped -= OnBumped;
+            car.RemoteBumped -= OnRemoteBumped;
+            car.RemotePushed -= OnRemotePushed;
+            pushesOut.Clear();
             car.ChassisChanged -= OnChassisChanged;
             all.Remove(this);
             if (Local == this) Local = null;
@@ -256,6 +262,7 @@ namespace CarParty.Players
             {
                 var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
                 if (level != boostLevel.Value) boostLevel.Value = level;
+                UpdateHitEchoWindow();
             }
 
             // The owner drives its physics with it; proxies use it only to animate the steering wheels.
@@ -283,6 +290,143 @@ namespace CarParty.Players
             var by = other ? other.GetComponent<NetworkPlayer>() : null;
             HitFxRpc(car.LastHitPoint, impact, by ? by.NetworkObjectId : ulong.MaxValue,
                 by ? car.LastHitTheirSpeed : 0f, by ? car.LastHitMySpeed : 0f);
+        }
+
+        // ================= Car-on-car hits across machines =================
+
+        const float MaxCarHitDistance = 20f;   // m between the two cars on the host: a generous margin for lag
+        const float MinHitRelayInterval = 0.15f; // s: the host relays one crash per pair of cars at most this often
+        const float MinPushRelayInterval = 0.05f;
+
+        // Host: when this car's last crash and push into each other car were relayed (a flood of reports is dropped).
+        readonly Dictionary<NetworkPlayer, float> lastHitRelay = new();
+        readonly Dictionary<NetworkPlayer, float> lastPushRelay = new();
+        float nextEchoWindowUpdate;
+
+        static bool Throttled(Dictionary<NetworkPlayer, float> last, NetworkPlayer victim, float interval)
+        {
+            float now = Time.unscaledTime;
+            if (last.TryGetValue(victim, out float at) && now - at < interval) return true;
+            last[victim] = now;
+            return false;
+        }
+
+        /// <summary>
+        /// Owner: how long the same crash may take to come back from another machine (see
+        /// <see cref="CarController.HitEchoWindow"/>): the slowest reply among the other cars, with a margin.
+        /// </summary>
+        void UpdateHitEchoWindow()
+        {
+            if (Time.unscaledTime < nextEchoWindowUpdate) return;
+            nextEchoWindowUpdate = Time.unscaledTime + 0.5f;
+            float slowest = 0f;
+            foreach (var p in all)
+                if (p != this && !p.IsOwner && p.networkTransform is CarNetworkTransform other)
+                    slowest = Mathf.Max(slowest, other.ReplyLag);
+            car.HitEchoWindow = Mathf.Clamp(slowest + 0.2f, 0.4f, 1.2f);
+        }
+
+        /// <summary>
+        /// This (owned) car crashed into another player's proxy. That player's machine shows this car a little in the
+        /// past and may never see the crash, so the shove its car gets, as seen here, goes through the host to it.
+        /// </summary>
+        void OnRemoteBumped(CarController other, CarController.Shove shove, Vector3 point)
+        {
+            var victim = other ? other.GetComponent<NetworkPlayer>() : null;
+            if (!victim || victim == this || !victim.IsSpawned) return;
+            // Here at once: the car slides away instead of standing like a wall until its owner's movement arrives.
+            if (victim.networkTransform is CarNetworkTransform prediction) prediction.Predict(shove.Push);
+            CarHitServerRpc(victim.NetworkObject, shove.Push, shove.Yaw, point, shove.Impact, shove.IntoMe, shove.IntoThem);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void CarHitServerRpc(NetworkObjectReference victimReference, Vector3 push, float yaw, Vector3 point, float impact,
+            float intoVictim, float victimInto)
+        {
+            if (!victimReference.TryGet(out NetworkObject victimObject)
+                || !victimObject.TryGetComponent(out NetworkPlayer victim) || victim == this) return;
+            if (!Finite(push) || !Finite(point) || !float.IsFinite(yaw) || !float.IsFinite(impact)
+                || !float.IsFinite(intoVictim) || !float.IsFinite(victimInto)) return;
+            if (!IsInWorld || !victim.IsInWorld) return;
+            // Only a crash that could have happened: the two cars near each other where the host last saw them.
+            if (Vector3.Distance(transform.position, victim.transform.position) > MaxCarHitDistance) return;
+            if (Throttled(lastHitRelay, victim, MinHitRelayInterval)) return;
+
+            var shove = new CarController.Shove
+            {
+                Push = Vector3.ClampMagnitude(push, MaxKnock),
+                Yaw = Mathf.Clamp(yaw, -MaxSpin, MaxSpin),
+                Impact = Mathf.Clamp(impact, 0f, MaxImpact),
+                IntoMe = Mathf.Clamp(intoVictim, 0f, MaxImpact),
+                IntoThem = Mathf.Clamp(victimInto, 0f, MaxImpact),
+            };
+            if (victim.IsOwner) victim.ApplyCarHit(this, shove, point);
+            else victim.CarHitRpc(NetworkObjectId, shove.Push, shove.Yaw, point, shove.Impact, shove.IntoMe, shove.IntoThem);
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        void CarHitRpc(ulong byObjectId, Vector3 push, float yaw, Vector3 point, float impact, float intoMe, float intoThem)
+        {
+            var by = GameManager.FindPlayer(byObjectId);
+            if (!by) return;
+            ApplyCarHit(by, new CarController.Shove { Push = push, Yaw = yaw, Impact = impact, IntoMe = intoMe, IntoThem = intoThem }, point);
+        }
+
+        const float PushSendInterval = 0.1f;   // s: a lasting push is gathered and sent this often
+        const float MaxPushPerMessage = 10f;   // m/s of velocity change in one message
+
+        // Pushes this (owned) car gave other players' proxies since the last send, by victim.
+        readonly Dictionary<NetworkPlayer, Vector3> pushesOut = new();
+        float nextPushSend;
+
+        /// <summary>
+        /// This (owned) car leans on another player's proxy: that car's share of the push. Shown on its proxy at once,
+        /// gathered and sent to its owner every <see cref="PushSendInterval"/> (see <see cref="SendPushes"/>).
+        /// </summary>
+        void OnRemotePushed(CarController other, Vector3 velocityChange)
+        {
+            var victim = other ? other.GetComponent<NetworkPlayer>() : null;
+            if (!victim || victim == this || !victim.IsSpawned) return;
+            if (victim.networkTransform is CarNetworkTransform prediction) prediction.Predict(velocityChange);
+            pushesOut[victim] = pushesOut.TryGetValue(victim, out Vector3 sum) ? sum + velocityChange : velocityChange;
+        }
+
+        void SendPushes()
+        {
+            if (pushesOut.Count == 0 || Time.time < nextPushSend) return;
+            nextPushSend = Time.time + PushSendInterval;
+            foreach (var pair in pushesOut)
+                if (pair.Key && pair.Key.IsSpawned)
+                    CarPushServerRpc(pair.Key.NetworkObject, Vector3.ClampMagnitude(pair.Value, MaxPushPerMessage));
+            pushesOut.Clear();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void CarPushServerRpc(NetworkObjectReference victimReference, Vector3 velocityChange)
+        {
+            if (!victimReference.TryGet(out NetworkObject victimObject)
+                || !victimObject.TryGetComponent(out NetworkPlayer victim) || victim == this) return;
+            if (!Finite(velocityChange) || !IsInWorld || !victim.IsInWorld) return;
+            if (Vector3.Distance(transform.position, victim.transform.position) > MaxCarHitDistance) return;
+            if (Throttled(lastPushRelay, victim, MinPushRelayInterval)) return;
+            velocityChange = Vector3.ClampMagnitude(velocityChange, MaxPushPerMessage);
+            if (victim.IsOwner) victim.ApplyCarPush(this, velocityChange);
+            else victim.CarPushRpc(NetworkObjectId, velocityChange);
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        void CarPushRpc(ulong byObjectId, Vector3 velocityChange) => ApplyCarPush(GameManager.FindPlayer(byObjectId), velocityChange);
+
+        void ApplyCarPush(NetworkPlayer by, Vector3 velocityChange)
+        {
+            if (by && by.car && Finite(velocityChange)) car.ApplyRemotePush(by.car, velocityChange);
+        }
+
+        // Felt like a crash on this machine: the shove, then Bumped (sparks, sound, camera, the host's crash credit).
+        void ApplyCarHit(NetworkPlayer by, CarController.Shove shove, Vector3 point)
+        {
+            if (!by || !by.car || !Finite(point) || !Finite(shove.Push)) return;
+            car.ApplyRemoteShove(by.car, shove, point);
         }
 
         // Sent by the car's own machine (its crashes) or the host (weapons) - nobody else - and bounded on arrival:
@@ -529,6 +673,7 @@ namespace CarParty.Players
         /// </summary>
         void FixedUpdate()
         {
+            if (IsSpawned && IsOwner) SendPushes();
             if (!IsSpawned || !IsOwner || IsServer || IsBot || !car.IsInWorld || NetworkProp.All.Count == 0) return;
             if (!hull) hull = GetComponent<BoxCollider>();
             if (!hull) return;

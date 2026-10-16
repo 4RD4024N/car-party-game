@@ -180,7 +180,7 @@ namespace CarParty.EditorTools
             // NetworkRigidbody moves proxies through the Rigidbody so their pushes carry velocity;
             // CarController decides kinematic state itself.
             root.AddComponent<NetworkObject>();
-            var networkTransform = root.AddComponent<NetworkTransform>();
+            var networkTransform = root.AddComponent<CarNetworkTransform>();
             networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
             networkTransform.Interpolate = true;
             networkTransform.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
