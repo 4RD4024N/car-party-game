@@ -15,15 +15,19 @@ namespace CarParty.Core
     /// <summary>The match's states. Loading came last, so the others keep the numbers they were sent as.</summary>
     public enum GameState { Lobby, Countdown, Playing, RoundEnd, MatchEnd, Loading }
 
-    /// <summary>The map every machine shows: the mode whose map it is (-1: none, the room) and a number per change.</summary>
+    /// <summary>
+    /// The map every machine shows: the mode whose map it is (-1: none, the room's park), which of the mode's maps
+    /// (<see cref="GameMode.SetMapChoice"/>: a sumo island, a race track) and a number per change.
+    /// </summary>
     public struct MapState : INetworkSerializeByMemcpy, IEquatable<MapState>
     {
         public int Mode;
+        public int Choice;
         public int Token;
 
-        public bool Equals(MapState other) => Mode == other.Mode && Token == other.Token;
+        public bool Equals(MapState other) => Mode == other.Mode && Choice == other.Choice && Token == other.Token;
         public override bool Equals(object obj) => obj is MapState other && Equals(other);
-        public override int GetHashCode() => HashCode.Combine(Mode, Token);
+        public override int GetHashCode() => HashCode.Combine(Mode, Choice, Token);
     }
 
     /// <summary>
@@ -34,9 +38,12 @@ namespace CarParty.Core
     /// A map is there only while it is played on. A round on another map than the last one loads it first (Loading,
     /// behind a loading screen, every car parked out of the world): its scene (<see cref="GameMode.MapScene"/>, loaded
     /// additively through NGO, so every machine loads it and late joiners get it) or its arena built in code
-    /// (<see cref="GameMode.ShowMap"/> on every machine). The old map goes first. The round starts once every machine
-    /// says its map is ready (<see cref="MapReadyRpc"/>), or after <see cref="mapLoadTimeout"/>. Back in the room, the
-    /// map goes again.
+    /// (<see cref="GameMode.ShowMap"/> on every machine). A mode with several maps (sumo's islands, the race tracks)
+    /// has the host pick this round's first, and only that one loads. The old map goes first. The round starts once
+    /// every machine says its map is ready (<see cref="MapReadyRpc"/>), or after <see cref="mapLoadTimeout"/>.
+    /// </para><para>
+    /// The room's park (<see cref="lobbyScene"/>) is a map too: loaded while everyone is in the room, gone during a
+    /// match. Cars wait out of the world until every machine has it, then go to their room spawns.
     /// </para> Each round is played in one of the scene's <see cref="GameMode"/>s the host left in the
     /// match's list (<see cref="IsModeEnabled"/>): all of them in a shuffled order, then a new shuffle, never the same
     /// mode twice in a row while there are two or more. The team modes split the room by <see cref="Rules"/>.
@@ -50,6 +57,9 @@ namespace CarParty.Core
         [SerializeField] GameMode[] modes = Array.Empty<GameMode>();
         [Tooltip("Where cars wait and free-roam between matches. Empty = the first mode's spawns.")]
         [SerializeField] Transform[] lobbySpawnPoints = Array.Empty<Transform>();
+        [Tooltip("The room's park (Scenes/Maps), loaded while everyone is in the room and unloaded for the match. " +
+                 "Empty: the room is always there.")]
+        [SerializeField] string lobbyScene = string.Empty;
 
         [Header("Rules")]
         [SerializeField, Min(1)] int pointsToWin = 3;
@@ -85,6 +95,8 @@ namespace CarParty.Core
         float loadingSince;
         // Every machine: the map change still to report ready (-1: none).
         int reportToken = -1;
+        // Server: the room's park is (re)loading; everyone waits out of the world until all have it.
+        bool lobbyPending;
 
         public GameState State => state.Value;
         public IReadOnlyList<GameMode> Modes => modes;
@@ -100,6 +112,9 @@ namespace CarParty.Core
         public int PointsToWin => pointsToWin;
         public int MinPlayersToStart => minPlayersToStart;
         public IReadOnlyList<NetworkPlayer> Players => NetworkPlayer.All;
+
+        /// <summary>In the room, with its park not loaded here yet (the loading screen is up).</summary>
+        public bool LobbyLoading => State == GameState.Lobby && !string.IsNullOrEmpty(lobbyScene) && !MapLinks.IsReady(lobbyScene);
 
         public float StateTimeRemaining => RemainingUntil(stateEndsAt.Value);
         public float RoundTimeRemaining => RemainingUntil(roundEndsAt.Value);
@@ -142,6 +157,7 @@ namespace CarParty.Core
             map.OnValueChanged += OnMapChanged;
             if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
             ShowMapHere(map.Value); // joined mid-match: the map being played on
+            if (IsServer && State == GameState.Lobby) BeginLobby(); // the room opens: its park first
         }
 
         public override void OnNetworkDespawn()
@@ -171,6 +187,12 @@ namespace CarParty.Core
                     break;
 
                 case GameState.Lobby:
+                    if (lobbyPending)
+                    {
+                        if (sceneSwap == null && MapLinks.IsReady(lobbyScene)
+                            && (EveryoneHasTheMap || Time.time - loadingSince > mapLoadTimeout)) PlaceInLobby();
+                        break;
+                    }
                     RespawnFallenCars();
                     if (IsHost && StartKeyPressed()) RequestStartMatch();
                     break;
@@ -288,8 +310,9 @@ namespace CarParty.Core
         /// <summary>Server: called by a NetworkPlayer when it spawns (joins the room).</summary>
         public void OnPlayerSpawned(NetworkPlayer player)
         {
-            // While a map loads everyone is parked out of the world; the round puts them in.
-            player.SetInWorld(State != GameState.Loading);
+            // While a map (or the room's park) loads everyone is parked out of the world; the round (or the park) puts
+            // them in.
+            player.SetInWorld(State != GameState.Loading && !(State == GameState.Lobby && lobbyPending));
             player.SetReady(false);
             PlaceAtSpawn(player, arena: State != GameState.Lobby);
             player.SetInputEnabled(State == GameState.Lobby);
@@ -307,12 +330,16 @@ namespace CarParty.Core
         void StartRound()
         {
             int pick = PickMode();
-            // Another map than the one up now: load it first (the round begins when everyone has it).
-            if (modes[pick].MapKey != ShownMapKey)
+            int choice = modes[pick].PickMapChoice();
+            // Another map than the one up now (or the room's park still): load it first (the round begins when
+            // everyone has it).
+            bool inPark = !string.IsNullOrEmpty(lobbyScene) && loadedScene == lobbyScene;
+            if (modes[pick].MapKeyFor(choice) != ShownMapKey || inPark)
             {
-                BeginLoading(pick);
+                BeginLoading(pick, choice);
                 return;
             }
+            modes[pick].SetMapChoice(choice);
             BeginRound(pick);
         }
 
@@ -387,7 +414,6 @@ namespace CarParty.Core
         {
             // Abandoned mid-round: let the mode clear what it put in the world (pickups, mines, the ball...).
             if (State == GameState.Countdown || State == GameState.Playing) Mode.EndRound();
-            bool hadMap = map.Value.Mode >= 0;
             matchWinnerId.Value = NoPlayer;
             roundWinnerIds.Clear();
             modeStatus.Value = default;
@@ -401,27 +427,56 @@ namespace CarParty.Core
                 p.SetTeamColor();
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);
-                PlaceAtSpawn(p, arena: false, freshStart: true);
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);
-            // Everyone is back in the room: the match's map goes.
-            if (hadMap)
+            // Everyone is back in the room: the match's map goes, the park comes back (the cars wait for it).
+            BeginLobby();
+        }
+
+        // Server: the room's park (again): everyone out of the world until every machine has it (PlaceInLobby).
+        void BeginLobby()
+        {
+            if (string.IsNullOrEmpty(lobbyScene))
             {
-                map.Value = new MapState { Mode = -1, Token = map.Value.Token + 1 };
-                SwapMapScene(string.Empty);
+                if (map.Value.Mode >= 0)
+                {
+                    map.Value = new MapState { Mode = -1, Token = map.Value.Token + 1 };
+                    SwapMapScene(string.Empty);
+                }
+                PlaceInLobby();
+                return;
+            }
+            foreach (var p in Players) p.SetInWorld(false);
+            mapReady.Clear();
+            loadingSince = Time.time;
+            lobbyPending = true;
+            map.Value = new MapState { Mode = -1, Token = map.Value.Token + 1 };
+            SwapMapScene(lobbyScene);
+        }
+
+        // Server: the park is up everywhere (or waited long enough): everyone to their room spawn.
+        void PlaceInLobby()
+        {
+            lobbyPending = false;
+            foreach (var p in Players)
+            {
+                p.SetInWorld(true);
+                PlaceAtSpawn(p, arena: false, freshStart: true);
             }
         }
 
         // ================= Maps (loaded only while played on) =================
 
         /// <summary>The map up now (its mode's <see cref="GameMode.MapKey"/>), empty for none.</summary>
-        string ShownMapKey => map.Value.Mode >= 0 && map.Value.Mode < modes.Length ? modes[map.Value.Mode].MapKey : string.Empty;
+        string ShownMapKey => map.Value.Mode >= 0 && map.Value.Mode < modes.Length ? modes[map.Value.Mode].MapKeyFor(map.Value.Choice) : string.Empty;
 
         // Server: everyone off the old map and behind the loading screen, then the new map.
-        void BeginLoading(int pick)
+        void BeginLoading(int pick, int choice)
         {
             currentMode.Value = pick; // the loading screen names the game coming
+            lobbyPending = false;
+            modes[pick].SetMapChoice(choice);
             foreach (var p in Players)
             {
                 p.SetInputEnabled(false);
@@ -429,7 +484,7 @@ namespace CarParty.Core
             }
             mapReady.Clear();
             loadingSince = Time.time;
-            map.Value = new MapState { Mode = pick, Token = map.Value.Token + 1 };
+            map.Value = new MapState { Mode = pick, Choice = choice, Token = map.Value.Token + 1 };
             SetState(GameState.Loading, 0f);
             SwapMapScene(modes[pick].MapScene);
         }
@@ -472,6 +527,7 @@ namespace CarParty.Core
         void ShowMapHere(MapState state)
         {
             var mode = state.Mode >= 0 && state.Mode < modes.Length ? modes[state.Mode] : null;
+            if (mode) mode.SetMapChoice(state.Choice);
             string key = mode ? mode.MapKey : string.Empty;
             foreach (var m in modes) if (m && m.MapShown && m.MapKey != key) m.HideMap();
             if (mode) mode.ShowMap();
@@ -484,7 +540,9 @@ namespace CarParty.Core
             var state = map.Value;
             if (reportToken < 0 || reportToken != state.Token) return;
             var mode = state.Mode >= 0 && state.Mode < modes.Length ? modes[state.Mode] : null;
-            if (mode && !string.IsNullOrEmpty(mode.MapScene) && !MapLinks.IsReady(mode.MapScene)) return;
+            // No mode's map: the room's park.
+            string scene = mode ? mode.MapScene : lobbyScene;
+            if (!string.IsNullOrEmpty(scene) && !MapLinks.IsReady(scene)) return;
             reportToken = -1;
             MapReadyRpc(state.Token);
         }
@@ -506,7 +564,7 @@ namespace CarParty.Core
         void RespawnFallenCars()
         {
             foreach (var p in Players)
-                if (p.transform.position.y < lobbyRespawnHeight && !p.TeleportPending)
+                if (p.IsInWorld && p.transform.position.y < lobbyRespawnHeight && !p.TeleportPending)
                     PlaceAtSpawn(p, arena: false);
         }
 

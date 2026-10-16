@@ -18,10 +18,15 @@ namespace CarParty.Tests
         public IEnumerator LoadPlayground()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // The fixed maps live in scenes of their own once split off (Car Party → Split Maps Into Scenes), loaded
-            // with their rounds; these checks look at them directly.
-            foreach (string map in new[] { "Map_Sumo", "Map_Race", "Map_Football" })
-                if (Application.CanStreamedLevelBeLoaded(map)) yield return SceneManager.LoadSceneAsync(map, LoadSceneMode.Additive);
+            // The fixed maps live in scenes of their own (Car Party → Split Maps Into Scenes) - each sumo island and
+            // race track one, the room's park one - loaded with their rounds; these checks look at all of them at once.
+            // Not the menu's ground: the session manager loads that one by itself offline.
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+            {
+                string path = SceneUtility.GetScenePathByBuildIndex(i);
+                if (!path.Contains("/Scenes/Maps/") || path.EndsWith("/Map_Ground.unity")) continue;
+                yield return SceneManager.LoadSceneAsync(System.IO.Path.GetFileNameWithoutExtension(path), LoadSceneMode.Additive);
+            }
             yield return null;
         }
 
@@ -30,11 +35,11 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EverySumoStart_StandsOnTheFloor()
         {
-            var set = Object.FindFirstObjectByType<SumoArenaSet>();
-            Assert.IsNotNull(set, "the sumo arena set is in the Playground");
-            Assert.AreEqual(6, set.Count);
+            // One set per island scene.
+            var arenas = Object.FindObjectsByType<SumoArenaSet>(FindObjectsSortMode.None).SelectMany(s => s.Arenas).ToList();
+            Assert.AreEqual(6, arenas.Count, "six sumo islands");
             var car = OfflineCar();
-            foreach (var arena in set.Arenas)
+            foreach (var arena in arenas)
             {
                 Assert.AreEqual(4, arena.spawns.Length, $"{arena.name}: four starts");
                 // Eight cars: the four marks, then the starts found between them.
@@ -56,11 +61,11 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine()
         {
-            var set = Object.FindFirstObjectByType<RaceTrackSet>();
-            Assert.IsNotNull(set, "the race tracks are in the Playground");
-            Assert.AreEqual(3, set.Count);
+            // One set per track scene.
+            var tracks = Object.FindObjectsByType<RaceTrackSet>(FindObjectsSortMode.None).SelectMany(s => s.Tracks).ToList();
+            Assert.AreEqual(3, tracks.Count, "three race tracks");
             var car = OfflineCar();
-            foreach (var track in set.Tracks)
+            foreach (var track in tracks)
             {
                 Assert.GreaterOrEqual(track.gates.Length, 12, $"{track.name}: enough gates");
                 Assert.Greater(track.path.Length, 100, $"{track.name}: the bots' centre line");
@@ -90,7 +95,7 @@ namespace CarParty.Tests
         {
             var gm = Object.FindFirstObjectByType<CarParty.Core.GameManager>();
             var lobby = GameObject.Find("Lobby");
-            Assert.IsNotNull(lobby, "the lobby park is in the Playground");
+            Assert.IsNotNull(lobby, "the lobby park (Map_Lobby) is loaded");
             Assert.IsNotNull(GameObject.Find("LobbyBall"), "the lobby's kick-about ball");
             var car = OfflineCar();
             for (int slot = 0; slot < 8; slot++)

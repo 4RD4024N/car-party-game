@@ -892,7 +892,7 @@
 }
 
 
-/* ---------- Loading a map (GameState.Loading) ---------- */
+/* ---------- Loading screen (a map loading, joining a room): cars round a dirt track ---------- */
 
 .loading-panel {
     position: absolute;
@@ -903,13 +903,22 @@
     background-color: rgb(6, 7, 10);
     align-items: center;
     justify-content: center;
+    padding-top: 40px;
+    padding-bottom: 48px;
 }
 
+/* Takes the room the texts leave; LoadingTrack draws a square track centred in it. */
+.loading-track {
+    flex-grow: 1;
+    align-self: stretch;
+    min-height: 240px;
+    margin-bottom: 14px;
+}
+
+/* On the grass in the middle of the track (placed and sized by GameUI). */
 .loading-logo {
-    width: 220px;
-    height: 220px;
+    position: absolute;
     -unity-background-scale-mode: scale-to-fit;
-    margin-bottom: 18px;
 }
 
 .loading-mode {
@@ -927,6 +936,11 @@
     margin-top: 10px;
     -unity-text-align: middle-center;
     min-width: 420px;
+}
+
+.loading-cancel {
+    margin-top: 18px;
+    min-width: 180px;
 }
 
 

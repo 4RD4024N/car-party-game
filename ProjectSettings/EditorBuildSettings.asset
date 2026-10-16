@@ -15,14 +15,41 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Maps/Map_City.unity
     guid: a03a0d1c6a23a92479bd45051587cda0
   - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Sumo.unity
-    guid: cf95149ee7c6742468363525067c821e
-  - enabled: 1
-    path: Assets/_Game/Scenes/Maps/Map_Race.unity
-    guid: ccb18bb7704258c4586035fa153d7afb
-  - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Football.unity
     guid: 144fbb52a0af89146b30ccf1ba3c4a83
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Ground.unity
+    guid: b16e6d795d5ed76419dd5340031dbe73
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Lobby.unity
+    guid: 426cfbad4ea1f564fbc6ab67a9876902
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_CoastalRoad.unity
+    guid: e2a543e2f1be00b489ab5529f508436b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity
+    guid: c9fcd24bb4df6f44e8d12d5cf2cf98a0
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_MountainPass.unity
+    guid: 7be523f72b1d7924f82e5b3e283e1718
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_01_dohyo.unity
+    guid: 19b8708e0c27b6342aa7ea20d50a6da9
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_02_hexagon.unity
+    guid: 34ed00dc43f538a40ab25ae1d566adbe
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_03_cross.unity
+    guid: 53078d57f3a34c549964fed6ccf97290
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_04_donut.unity
+    guid: 56fcd90fb2b155f41944a929b6eeaa16
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_05_tiers.unity
+    guid: a88a7d187bb8cb8479e8e98007d82268
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_06_islands.unity
+    guid: 3e95ddf5135234240921199fd7f4089b
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

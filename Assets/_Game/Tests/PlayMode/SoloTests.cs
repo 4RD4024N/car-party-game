@@ -114,12 +114,19 @@ namespace CarParty.Tests
         public IEnumerator CombatRace_RocketsFlyDownTheRoad()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
+            // Every race track, each a scene of its own (Scenes/Maps/Map_Race_*).
+            for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
+            {
+                string path = SceneUtility.GetScenePathByBuildIndex(i);
+                if (System.IO.Path.GetFileName(path).StartsWith("Map_Race"))
+                    yield return SceneManager.LoadSceneAsync(System.IO.Path.GetFileNameWithoutExtension(path), LoadSceneMode.Additive);
+            }
             yield return null;
-            var set = UnityEngine.Object.FindAnyObjectByType<RaceTrackSet>();
-            Assert.IsNotNull(set);
+            var tracks = UnityEngine.Object.FindObjectsByType<RaceTrackSet>(FindObjectsSortMode.None).SelectMany(s => s.Tracks).ToList();
+            Assert.IsNotEmpty(tracks);
             int shots = 0, early = 0;
             var flights = new List<float>();
-            foreach (var track in set.Tracks)
+            foreach (var track in tracks)
             foreach (var gate in track.gates)
             {
                 // Fired from a car at the gate, straight down the road.

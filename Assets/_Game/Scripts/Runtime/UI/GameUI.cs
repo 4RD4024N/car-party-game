@@ -16,7 +16,7 @@ namespace CarParty.UI
     /// <summary>
     /// The whole game UI in UI Toolkit, built in code and styled by CarParty.uss:
     /// title screen (online, free drive, garage, settings, quit) with the camera circling your car, the online page
-    /// (create / browse / code / local test), connecting overlay, room panel (players, mode, garage, ready, start,
+    /// (create / browse / code / local test), loading screen (joining a room, loading a map), room panel (players, mode, garage, ready, start,
     /// invite, leave), pause menu, and the HUD (timer, mode status, scoreboard, countdown, round and match results,
     /// speedometer). Esc goes back a page on the title's pages and toggles the menu of the current screen.
     /// All game logic lives in <see cref="SessionManager"/> and <see cref="GameManager"/>.
@@ -50,8 +50,8 @@ namespace CarParty.UI
         VisualElement root;
 
         // Menus
-        VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, connecting, roomPanel, roomHint, pausePanel, resultsPanel;
-        Label pageTitle, titleSteam, titleError, connectingText, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
+        VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, roomPanel, roomHint, pausePanel, resultsPanel;
+        Label pageTitle, titleSteam, titleError, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
         Label roomHintCode, roomModeLabel, roomModeInfo;
         VisualElement errorBox, roomPlayers, roomModes, roomModeButtons, roomRules, roomRulesSection, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
         Button roomGarageButton;
@@ -75,6 +75,8 @@ namespace CarParty.UI
         // HUD
         VisualElement hud, scoreboard, hudTop, hudCenter, speedo, boostFill, loadingPanel, loadingLogo;
         Label loadingTitle, loadingMode;
+        LoadingTrack loadingTrack;
+        Button loadingCancel;
         Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText, muffleText;
         VisualElement muffleRow, muffleFill;
         string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
@@ -110,11 +112,11 @@ namespace CarParty.UI
             BuildHud();
             BuildTitle();
             BuildMainMenu();
-            BuildConnecting();
             BuildRoom();
             BuildPause();
             BuildChat();
             BuildResults();
+            loadingPanel.BringToFront(); // over every other panel while it is up
             ApplyOfflineLook();
             intro = IntroSequence.TryPlay(gameObject, root);
         }
@@ -641,19 +643,6 @@ namespace CarParty.UI
             visuals.SetModel(PlayerProfile.CarModel);
             int color = PlayerProfile.ColorIndex;
             visuals.SetColor(color >= 0 ? NetworkPlayer.SlotColors[color] : NetworkPlayer.SlotColors[0]);
-        }
-
-        // ================= Connecting =================
-
-        void BuildConnecting()
-        {
-            connecting = With(new VisualElement(), "panel", "center-panel");
-            connectingText = Text("Bağlanılıyor...", "header");
-            connectingText.style.unityTextAlign = TextAnchor.MiddleCenter;
-            connecting.Add(connectingText);
-            connecting.Add(With(new VisualElement(), "gap"));
-            connecting.Add(Btn("İptal", () => SessionManager.Instance.LeaveRoom()));
-            root.Add(connecting);
         }
 
         // ================= Room =================
@@ -1287,14 +1276,31 @@ namespace CarParty.UI
             foreach (var e in hud.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
             root.Add(hud);
 
-            // The map of the next game loading: everything behind a black screen with its logo and name.
+            // The loading screen, for every wait: the next game's map loading (its logo on the grass, its name), and
+            // joining or setting up a room (what is going on, and a way out). Cars running round a dirt track instead
+            // of a spinning ring.
             loadingPanel = With(new VisualElement(), "loading-panel");
+            loadingTrack = With(new LoadingTrack(), "loading-track");
             loadingLogo = With(new VisualElement(), "loading-logo");
+            loadingLogo.pickingMode = PickingMode.Ignore;
+            loadingTrack.Add(loadingLogo);
+            // The logo fills most of the grass, whatever size the track comes out.
+            loadingTrack.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                var box = loadingTrack.contentRect;
+                float side = Mathf.Min(box.width, box.height) * 0.36f;
+                loadingLogo.style.width = side;
+                loadingLogo.style.height = side;
+                loadingLogo.style.left = box.center.x - side * 0.5f;
+                loadingLogo.style.top = box.center.y - side * 0.5f;
+            });
             loadingMode = Text("", "loading-mode");
             loadingTitle = Text("HARİTA YÜKLENİYOR", "loading-title");
-            loadingPanel.Add(loadingLogo);
+            loadingCancel = Btn("İptal", () => SessionManager.Instance.LeaveRoom(), "loading-cancel");
+            loadingPanel.Add(loadingTrack);
             loadingPanel.Add(loadingMode);
             loadingPanel.Add(loadingTitle);
+            loadingPanel.Add(loadingCancel);
             Show(loadingPanel, false);
             root.Add(loadingPanel);
         }
@@ -1337,15 +1343,36 @@ namespace CarParty.UI
             }
 
             bool loading = inMatch && state == GameState.Loading;
-            Show(loadingPanel, loading);
+            bool joining = view is View.Connecting or View.Syncing;
+            // In the room with its park not here yet (opening the room, back from a match).
+            bool park = view == View.Room && gm && gm.LobbyLoading;
+            Show(loadingPanel, loading || joining || park);
+            string dots = new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
             if (loading)
             {
                 var mode = gm.Mode;
                 var icon = mode ? ModeIcon(mode) : null;
                 loadingLogo.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, mode ? mode.DisplayName : string.Empty);
-                SetText(loadingTitle, "HARİTA YÜKLENİYOR" + new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3));
+                SetText(loadingTitle, "HARİTA YÜKLENİYOR" + dots);
             }
+            else if (joining)
+            {
+                var session = SessionManager.Instance;
+                string status = view == View.Syncing ? "Oda senkronize ediliyor" : session && !string.IsNullOrEmpty(session.StatusMessage)
+                    ? session.StatusMessage.TrimEnd('.') : "Bağlanılıyor";
+                loadingLogo.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                SetText(loadingMode, string.Empty);
+                SetText(loadingTitle, status + dots);
+            }
+            else if (park)
+            {
+                loadingLogo.style.backgroundImage = new StyleBackground(StyleKeyword.None);
+                SetText(loadingMode, string.Empty);
+                SetText(loadingTitle, "LOBİ YÜKLENİYOR" + dots);
+            }
+            Show(loadingMode, loading);
+            Show(loadingCancel, joining);
 
             Show(scoreboard, inMatch && !loading);
             if (inMatch && !loading) RefreshScoreboard(gm);
@@ -1451,7 +1478,6 @@ namespace CarParty.UI
             bool title = view == View.Main && menuOpen && !IntroPlaying;
             Show(titleScreen, title && page == Page.Title);
             Show(mainMenu, title && page != Page.Title && (session || page != Page.Online));
-            Show(connecting, view is View.Connecting or View.Syncing);
             Show(roomPanel, view == View.Room && menuOpen);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);
@@ -1482,8 +1508,6 @@ namespace CarParty.UI
                 var create = tabPage.Q<Button>("create-room");
                 create?.SetEnabled(session.SteamAvailable);
             }
-            if (view is View.Connecting or View.Syncing)
-                SetText(connectingText, view == View.Syncing ? "Oda senkronize ediliyor..." : session.StatusMessage ?? "Bağlanılıyor...");
             if (view == View.Room && gm) RefreshRoom(session, gm);
         }
     }

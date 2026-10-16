@@ -68,8 +68,34 @@ namespace CarParty.Modes
         // ---- Hall ----
         Transform root;
         readonly List<Transform> rollers = new();
-        readonly Dictionary<ulong, int> shownPower = new();
-        readonly Dictionary<ulong, float> rollerSpin = new();
+        const float RollerDiameter = 0.5f, RollerLength = 2.4f;
+        /// <summary>The rollers' axles above the floor: the cars stand on them, wheels on top (they have colliders).</summary>
+        const float RollerHeight = 0.18f;
+        const float RollerAxleOffset = 1.25f; // from the bay's middle, with no car in it
+
+        /// <summary>One bay's car on the rollers, as every machine shows it.</summary>
+        class Bay
+        {
+            public ulong owner = ulong.MaxValue;
+            public int power;
+            public float revs, blip, nextPuff;
+            public ParticleSystem smoke;
+        }
+        readonly Bay[] bays = new Bay[8];
+        // Cars whose wheels the hall spins (cleared when they leave it).
+        readonly HashSet<CarController> onRollers = new();
+        readonly HashSet<CarController> stillOnRollers = new();
+        /// <summary>Revs at idle and the most the dyno takes the engines to; how much power brings them a long way up.</summary>
+        const float DynoIdleRevs = 0.06f, DynoTopRevs = 0.93f, RevsPower = 900f;
+        /// <summary>How quickly the revs follow the power (share of the range a second): slowly, a run's worth.</summary>
+        const float RevsClimb = 0.12f;
+        /// <summary>Tread speed (m/s) at the top revs: the wheels and rollers a blur.</summary>
+        const float TopTreadSpeed = 42f;
+
+        // ---- Key strip slide ----
+        float slideStart, slideTime;
+        /// <summary>How far the strip moves for one key (em): from one key's place to the next.</summary>
+        const float KeySlotEm = 2.4f;
 
         public override string DisplayName => "DYNO";
         public override string Instructions => "Ekrandaki tuşlara sırayla bas! Doğru tuş gücü artırır, 3 hatada biter.";
@@ -90,9 +116,11 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
+            ReleaseCars(clearAll: true);
             if (root) Destroy(root.gameObject);
             root = null;
             rollers.Clear();
+            for (int i = 0; i < bays.Length; i++) bays[i] = null;
         }
 
         // ================= Hall (every machine) =================
@@ -111,14 +139,16 @@ namespace CarParty.Modes
                 Vector3 c = BayCenter(bay);
                 ArenaKit.Box(root, "Bay", c + Vector3.up * 0.01f, new Vector3(bayWidth - 1.2f, 0.02f, 7f), new Color(0.95f, 0.75f, 0.1f),
                     collider: false, art: "DynoBay");
-                // Rollers under both axles (visual; the car stands on the floor).
+                // A roller under each axle, rear then front. The car stands on them, and they follow its own wheelbase
+                // (UpdateBays), so every model's wheels sit right on top of them.
                 for (int axle = -1; axle <= 1; axle += 2)
                 {
-                    var roller = ArenaKit.Cylinder(root, "Roller", c + new Vector3(0f, 0.12f, axle * 1.25f), 0.5f, 2.4f, new Color(0.7f, 0.72f, 0.75f),
-                        art: "DynoRoller");
+                    var roller = ArenaKit.Cylinder(root, "Roller", c + new Vector3(0f, RollerHeight, axle * RollerAxleOffset),
+                        RollerDiameter, RollerLength, new Color(0.7f, 0.72f, 0.75f), collider: true, art: "DynoRoller");
                     roller.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
                     rollers.Add(roller.transform);
                 }
+                bays[bay] = new Bay();
                 // Side posts between the bays.
                 ArenaKit.Box(root, "Post", c + new Vector3(bayWidth * 0.5f, 1f, 0f), new Vector3(0.3f, 2f, 6f), new Color(0.35f, 0.36f, 0.4f), art: "DynoPost");
             }
@@ -130,8 +160,8 @@ namespace CarParty.Modes
         {
             var gm = GameManager.Instance;
             bool mine = gm && gm.IsSpawned && gm.Mode == this;
-            UpdateRollers(mine);
             var state = mine ? gm.State : GameState.Lobby;
+            UpdateBays(mine, state);
             if (state != lastState)
             {
                 // A new run with every round of this mode (its countdown, or straight into play for a late look).
@@ -142,30 +172,164 @@ namespace CarParty.Modes
             if (state == GameState.Playing && localActive) PlayLocal();
         }
 
-        void UpdateRollers(bool mine)
+        /// <summary>
+        /// Each bay's car on its rollers, on every machine from the replicated power: the rollers under its own axles,
+        /// the engine revving higher as the power grows (slowly, with a flick of the revs on every key), the wheels and
+        /// rollers turning with it, and now and then a light puff of tyre smoke.
+        /// </summary>
+        void UpdateBays(bool mine, GameState state)
         {
-            // The hall is up only while the dyno is played on (BuildMap): no rollers to turn otherwise.
-            if (rollers.Count < 16) return;
+            // The hall is up only while the dyno is played on (BuildMap).
+            if (rollers.Count < 16 || !mine)
+            {
+                ReleaseCars(clearAll: true);
+                return;
+            }
+            float dt = Time.deltaTime;
+            bool running = state == GameState.Playing;
+            stillOnRollers.Clear();
             for (int bay = 0; bay < 8; bay++)
             {
-                var player = mine ? NetworkPlayer.All.FirstOrDefault(p => p && BayOf(p) == bay) : null;
-                float spin = 0f;
-                if (player)
+                var b = bays[bay];
+                var player = NetworkPlayer.All.FirstOrDefault(p => p && BayOf(p) == bay);
+                var car = player ? player.Car : null;
+                float tread = 0f;
+                if (car && car.IsInWorld && InBay(car, bay))
                 {
-                    ulong id = player.NetworkObjectId;
+                    if (b.owner != player.NetworkObjectId)
+                    {
+                        b.owner = player.NetworkObjectId;
+                        b.power = player.ModeValue;
+                        b.revs = b.blip = 0f;
+                    }
                     int power = player.ModeValue;
-                    int last = shownPower.GetValueOrDefault(id, power);
-                    if (power > last) rollerSpin[id] = 1f;
-                    shownPower[id] = power;
-                    spin = rollerSpin.GetValueOrDefault(id);
-                    rollerSpin[id] = Mathf.MoveTowards(spin, 0.15f, Time.deltaTime * 0.8f);
+                    // Each key's horsepower: a quick flick of the revs, settling back.
+                    if (power > b.power) b.blip = Mathf.Min(0.18f, b.blip + 0.07f);
+                    b.power = power;
+                    b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.3f);
+                    float target = running ? DynoIdleRevs + (DynoTopRevs - DynoIdleRevs) * (1f - Mathf.Exp(-power / RevsPower)) : 0f;
+                    b.revs = Mathf.MoveTowards(b.revs, target, dt * RevsClimb);
+                    float revs = Mathf.Clamp01(b.revs + b.blip);
+
+                    // Heard (and turning) while running, and on the way back down after it.
+                    if (running || revs > 0.01f)
+                    {
+                        var audio = car.GetComponent<CarAudio>();
+                        if (audio) audio.HoldEngine(revs, running ? 0.6f + 2f * b.blip : 0f);
+                        tread = running ? Mathf.Max(revs, 0.05f) * TopTreadSpeed : revs * TopTreadSpeed;
+                        car.StandInTreadSpeed = tread;
+                        onRollers.Add(car);
+                        stillOnRollers.Add(car);
+                    }
+                    PlaceRollers(bay, car);
+                    if (running) Smoke(b, car, revs);
                 }
+                else PlaceRollers(bay, null);
+
+                // A roller turns against the tyre on top of it (Self up: the world's -X after its quarter turn).
                 for (int axle = 0; axle < 2; axle++)
+                    rollers[bay * 2 + axle].Rotate(Vector3.up, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
+            }
+            ReleaseCars(clearAll: false);
+        }
+
+        bool InBay(CarController car, int bay)
+        {
+            Vector3 d = car.transform.position - BayCenter(bay);
+            return Mathf.Abs(d.x) < bayWidth * 0.5f && Mathf.Abs(d.z) < 6f && Mathf.Abs(d.y) < 4f;
+        }
+
+        /// <summary>The bay's rollers under the car's rear and front axles (straight across, at their own height).</summary>
+        void PlaceRollers(int bay, CarController car)
+        {
+            Vector3 c = BayCenter(bay);
+            Vector3 rear = c + Vector3.back * RollerAxleOffset, front = c + Vector3.forward * RollerAxleOffset;
+            if (car)
+            {
+                Vector3 f = Vector3.zero, r = Vector3.zero;
+                int nf = 0, nr = 0;
+                foreach (var wheel in car.Wheels)
                 {
-                    var roller = rollers[bay * 2 + axle];
-                    roller.Rotate(Vector3.up, spin * 1400f * Time.deltaTime, Space.Self);
+                    if (!wheel.anchor) continue;
+                    if (wheel.steers) { f += wheel.anchor.position; nf++; }
+                    else { r += wheel.anchor.position; nr++; }
+                }
+                if (nf > 0 && nr > 0)
+                {
+                    front = f / nf;
+                    rear = r / nr;
                 }
             }
+            float y = c.y + RollerHeight;
+            rollers[bay * 2].position = new Vector3(rear.x, y, rear.z);
+            rollers[bay * 2 + 1].position = new Vector3(front.x, y, front.z);
+        }
+
+        /// <summary>Now and then a light puff of tyre smoke off the rear wheels, more often the higher the revs.</summary>
+        void Smoke(Bay b, CarController car, float revs)
+        {
+            if (revs < 0.2f || Time.time < b.nextPuff) return;
+            b.nextPuff = Time.time + Random.Range(1.5f, 4f) / (0.4f + revs);
+            if (!b.smoke) b.smoke = CreateSmoke(car);
+            if (!b.smoke) return;
+            foreach (var wheel in car.Wheels)
+            {
+                if (!wheel.anchor || wheel.steers) continue;
+                Vector3 contact = wheel.anchor.position - car.transform.up * (wheel.suspensionLength + car.WheelRadius);
+                var puff = new ParticleSystem.EmitParams
+                {
+                    position = contact + car.transform.forward * -0.3f,
+                    applyShapeToPosition = true,
+                };
+                b.smoke.Emit(puff, Random.Range(2, 5));
+            }
+        }
+
+        ParticleSystem CreateSmoke(CarController car)
+        {
+            var fx = car.GetComponent<CarParty.Fx.CarFx>();
+            var material = fx ? fx.SmokeMaterial : null;
+            if (!material || !root) return null;
+            var go = new GameObject("DynoSmoke");
+            go.transform.SetParent(root, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
+            main.startColor = new Color(0.85f, 0.85f, 0.87f, 0.28f);
+            main.gravityModifier = -0.08f;
+            main.maxParticles = 60;
+            var emission = ps.emission;
+            emission.enabled = false; // puffs only (Emit)
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Hemisphere;
+            shape.radius = 0.2f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.6f));
+            var colour = ps.colorOverLifetime;
+            colour.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+            colour.color = fade;
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            ps.Play();
+            return ps;
+        }
+
+        /// <summary>Wheels back to their own spin for the cars no longer on the rollers (or all of them).</summary>
+        void ReleaseCars(bool clearAll)
+        {
+            if (onRollers.Count == 0) return;
+            foreach (var car in onRollers)
+                if (car && (clearAll || !stillOnRollers.Contains(car))) car.StandInTreadSpeed = 0f;
+            if (clearAll) onRollers.Clear();
+            else onRollers.IntersectWith(stillOnRollers);
         }
 
         int BayOf(NetworkPlayer player)
@@ -188,6 +352,7 @@ namespace CarParty.Modes
             localWindow = firstWindow;
             localPower = localMisses = localStreak = 0;
             localStarted = localDone = false;
+            slideTime = 0f;
         }
 
         void PlayLocal()
@@ -252,6 +417,9 @@ namespace CarParty.Modes
         {
             queue.RemoveAt(0);
             queue.Add(localRandom.Next(KeyNames.Length));
+            // The strip slides one key along: quicker as the keys come quicker.
+            slideStart = Time.time;
+            slideTime = Mathf.Clamp(localWindow * 0.3f, 0.06f, 0.24f);
         }
 
         public override (string main, string sub) CenterText(NetworkPlayer local)
@@ -262,9 +430,19 @@ namespace CarParty.Modes
 
             bool good = Time.time - flashGood < 0.15f, bad = Time.time - flashBad < 0.3f;
             string colour = bad ? "#FF4A3D" : good ? "#5CFF7A" : "#FFFFFF";
+            // Sliding in from the right after each key: the strip starts a key's width over and eases into place (a
+            // lead space of twice that moves a centred line by it), the newest key fading in at the end.
+            float t = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f;
+            float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+            float lead = 2f * KeySlotEm * (1f - eased);
             var text = new StringBuilder();
+            if (lead > 0.01f) text.Append("<space=").Append(lead.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)).Append("em>");
             text.Append($"<size=150%><color={colour}>[ {KeyNames[queue[0]]} ]</color></size>");
-            for (int i = 1; i < queue.Count; i++) text.Append($"  <color=#8A8F99>{KeyNames[queue[i]]}</color>");
+            for (int i = 1; i < queue.Count; i++)
+            {
+                string alpha = i == queue.Count - 1 ? $"<alpha=#{Mathf.RoundToInt(eased * 255f):X2}>" : "";
+                text.Append($"  <color=#8A8F99>{alpha}{KeyNames[queue[i]]}</color>");
+            }
 
             float left = Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, localWindow));
             int bars = Mathf.RoundToInt(left * 12f);
@@ -279,7 +457,8 @@ namespace CarParty.Modes
             int index = 0;
             var all = NetworkPlayer.All;
             for (int i = 0; i < all.Count; i++) if (all[i].Slot == slot) index = i;
-            Vector3 position = BayCenter(index % 8) + Vector3.up * 0.6f;
+            // Dropped onto the rollers (their tops 0.43 m up), wheels on top of them.
+            Vector3 position = BayCenter(index % 8) + Vector3.up * 1.1f;
             return new Pose(position, Quaternion.LookRotation(Vector3.forward));
         }
 

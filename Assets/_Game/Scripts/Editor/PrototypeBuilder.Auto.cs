@@ -17,8 +17,9 @@ namespace CarParty.EditorTools
     /// <item>Party models added or changed in Art/Party: wired into the Playground's party art.</item>
     /// <item>A party mode the code has and the Playground lacks (a new mode): added to the Playground with its
     /// settings.</item>
-    /// <item>A fixed map back in the Playground (after it was rebuilt from scratch): split off into its scene again
-    /// (<see cref="SplitMapsIntoScenes"/>).</item>
+    /// <item>A fixed map in the Playground (after it was rebuilt from scratch, or one newly made a scene of its own:
+    /// the room's park, the menu's ground), or sumo's islands / the race tracks still in one scene: split off into
+    /// scenes (<see cref="SplitMapsIntoScenes"/>).</item>
     /// <item>Code changed during Play mode compiles once play stops, not in the middle of it (a reload mid-play
     /// leaves the running game broken).</item>
     /// </list>
@@ -125,7 +126,8 @@ namespace CarParty.EditorTools
             bool modesMissing = PartyModeTypes.Any(t => !text.Contains($"m_EditorClassIdentifier: CarParty.Runtime::{t.FullName}\n")
                                                          && !text.Contains($"m_EditorClassIdentifier: CarParty.Runtime::{t.FullName}\r\n"));
             var roots = RootNames(text);
-            bool mapsInside = MapScenes.Any(m => m.roots.Any(roots.Contains));
+            // A map back in the Playground, or a map of several (islands, tracks) still in one scene.
+            bool mapsInside = MapScenes.Any(m => m.roots.Any(roots.Contains)) || SplitMapsDue();
             bool artChanged = PartyArtOutOfDate(text);
             if (!modesMissing && !mapsInside && !artChanged) return;
 
@@ -143,6 +145,8 @@ namespace CarParty.EditorTools
             }
             finally
             {
+                // The scenes open before, but for any the split took away (a map now in parts).
+                setup = setup.Where(s => System.IO.File.Exists(s.path)).ToArray();
                 if (setup.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(setup);
             }
         }

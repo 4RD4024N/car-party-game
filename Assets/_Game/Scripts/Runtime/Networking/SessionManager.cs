@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
@@ -34,6 +35,9 @@ namespace CarParty.Networking
         [SerializeField] ushort localPort = 7790;
         [Tooltip("Single player runs a closed local host on its own port.")]
         [SerializeField] ushort soloPort = 7795;
+        [Tooltip("The main menu's ground (Scenes/Maps), there only while offline: loaded here outside a session, " +
+                 "unloaded before one starts (a mode playing on it loads it through the session).")]
+        [SerializeField] string offlineScene = "Map_Ground";
 
         static readonly string[] BotNames = { "Turbo", "Drift Kral", "Paspas", "Korna", "Lastik", "Vites", "Egzoz", "Kaporta" };
 
@@ -134,6 +138,7 @@ namespace CarParty.Networking
 
         void Update()
         {
+            UpdateOfflineScene();
             // Single player: the bots come in once the host's own car is there.
             if (pendingBots > 0 && network.IsServer && GameManager.Instance && GameManager.Instance.IsSpawned && NetworkPlayer.Local)
             {
@@ -166,11 +171,7 @@ namespace CarParty.Networking
                     return;
                 }
                 UseTransport(steamTransport);
-                if (!network.StartHost())
-                {
-                    lobbies.LeaveLobby();
-                    Fail("Sunucu başlatılamadı.");
-                }
+                StartNetwork(network.StartHost, "Sunucu başlatılamadı.", lobbies.LeaveLobby);
             });
         }
 
@@ -208,11 +209,7 @@ namespace CarParty.Networking
                 SetStatus(SessionStatus.Connecting, "Host'a bağlanılıyor...");
                 steamTransport.TargetSteamId = host.m_SteamID;
                 UseTransport(steamTransport);
-                if (!network.StartClient())
-                {
-                    lobbies.LeaveLobby();
-                    Fail("Bağlantı başlatılamadı.");
-                }
+                StartNetwork(network.StartClient, "Bağlantı başlatılamadı.", lobbies.LeaveLobby);
             });
         }
 
@@ -247,7 +244,7 @@ namespace CarParty.Networking
             UseTransport(localTransport);
             pendingBots = Mathf.Clamp(botCount, 0, maxPlayers - 1);
             SetStatus(SessionStatus.Connecting, "Tek oyunculu oyun hazırlanıyor...");
-            if (!network.StartHost()) Fail($"Oyun başlatılamadı (port {soloPort} kullanımda olabilir).");
+            StartNetwork(network.StartHost, $"Oyun başlatılamadı (port {soloPort} kullanımda olabilir).");
         }
 
         /// <summary>Host, in the room: a bot takes the first free slot.</summary>
@@ -292,7 +289,7 @@ namespace CarParty.Networking
             localTransport.SetConnectionData("127.0.0.1", localPort, "0.0.0.0");
             UseTransport(localTransport);
             SetStatus(SessionStatus.Connecting, "Yerel oda açılıyor...");
-            if (!network.StartHost()) Fail($"Yerel sunucu başlatılamadı (port {localPort} kullanımda olabilir).");
+            StartNetwork(network.StartHost, $"Yerel sunucu başlatılamadı (port {localPort} kullanımda olabilir).");
         }
 
         public void JoinLocal(string address)
@@ -302,7 +299,47 @@ namespace CarParty.Networking
             localTransport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), localPort);
             UseTransport(localTransport);
             SetStatus(SessionStatus.Connecting, "Yerel odaya bağlanılıyor...");
-            if (!network.StartClient()) Fail("Bağlantı başlatılamadı.");
+            StartNetwork(network.StartClient, "Bağlantı başlatılamadı.");
+        }
+
+        // ================= The main menu's ground (offline only) =================
+
+        // Offline (no session, none starting): the ground under the main menu is there. A session takes it away first
+        // (StartNetwork); leaving one reloads the scene, and it comes back here.
+        void UpdateOfflineScene()
+        {
+            if (string.IsNullOrEmpty(offlineScene) || Status != SessionStatus.Offline || network.IsListening || network.ShutdownInProgress) return;
+            if (Time.frameCount - offlineSceneAsked < 3) return; // asked: it comes in at the next frame
+            if (SceneManager.GetSceneByName(offlineScene).IsValid() || !Application.CanStreamedLevelBeLoaded(offlineScene)) return;
+            // At once (next frame), not async: the menu's car stands on it.
+            SceneManager.LoadScene(offlineScene, LoadSceneMode.Additive);
+            offlineSceneAsked = Time.frameCount;
+        }
+
+        int offlineSceneAsked = -10;
+
+        /// <summary>
+        /// Starts the session once the main menu's ground has gone: it is no part of a session (NGO would hand it to
+        /// everyone joining), and a mode playing on it loads it through the session. Not started if left meanwhile.
+        /// </summary>
+        void StartNetwork(Func<bool> start, string failure, Action onFailure = null)
+        {
+            int token = attempt;
+            StartCoroutine(StartWhenGroundGone());
+
+            IEnumerator StartWhenGroundGone()
+            {
+                var ground = string.IsNullOrEmpty(offlineScene) ? default : SceneManager.GetSceneByName(offlineScene);
+                if (ground.IsValid() && ground.isLoaded)
+                {
+                    var unload = SceneManager.UnloadSceneAsync(ground);
+                    while (unload != null && !unload.isDone) yield return null;
+                }
+                if (token != attempt) yield break;
+                if (start()) yield break;
+                onFailure?.Invoke();
+                Fail(failure);
+            }
         }
 
         /// <summary>Leaves the room (as host this closes it for everyone).</summary>

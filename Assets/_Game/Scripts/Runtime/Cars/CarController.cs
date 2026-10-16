@@ -203,6 +203,11 @@ namespace CarParty.Cars
         public event Action TuningChanged;
         public IReadOnlyList<Wheel> Wheels => wheels;
         public float WheelRadius => wheelRadius;
+        /// <summary>
+        /// Tread speed (m/s) the wheels are seen to turn at on top of their own, the car standing still - run up on
+        /// the dyno's rollers. Only the look: the physics knows nothing of it. 0 elsewhere.
+        /// </summary>
+        public float StandInTreadSpeed { get; set; }
         public float TopSpeed => topSpeed;
         public float Throttle => InputEnabled ? throttleInput : 0f;
         public bool Handbrake => InputEnabled && handbrakeInput;
@@ -1080,7 +1085,7 @@ namespace CarParty.Cars
             foreach (var wheel in wheels)
             {
                 if (!wheel.visual) continue;
-                float rolling = simulate && sim != null ? wheel.rollingSpeed : speed;
+                float rolling = (simulate && sim != null ? wheel.rollingSpeed : speed) + StandInTreadSpeed;
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
                 wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * wheelSpinScale, 360f);
                 wheel.visual.position = transform.TransformPoint(

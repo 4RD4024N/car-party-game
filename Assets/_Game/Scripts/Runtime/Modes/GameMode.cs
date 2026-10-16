@@ -20,15 +20,46 @@ namespace CarParty.Modes
         [Tooltip("The scene (Scenes/Maps) holding this mode's map, loaded with its round and unloaded after it; empty: " +
                  "the map is always there (the Playground's own) or built in code (BuildMap).")]
         [SerializeField] string mapScene = string.Empty;
+        [Tooltip("The scenes (Scenes/Maps) this mode's map is one of - a sumo island, a race track each: the host picks " +
+                 "one for every round before loading it, never the same twice in a row while there are others. " +
+                 "Empty: mapScene.")]
+        [SerializeField] string[] mapScenes = Array.Empty<string>();
 
-        /// <summary>The scene holding this mode's map, or empty (see <see cref="MapKey"/>).</summary>
-        public string MapScene => mapScene;
+        // Which of mapScenes this round is on (every machine, from the GameManager's map state), and the host's last.
+        int mapChoice, lastMapChoice = -1;
+
+        /// <summary>The scene holding this mode's map (this round's, of several), or empty (see <see cref="MapKey"/>).</summary>
+        public string MapScene => SceneFor(mapChoice);
 
         /// <summary>
         /// Which map this mode plays on, for loading it only when needed: its scene's name (modes on the same scene
-        /// share it: sumo and the crown, the two races), "code:Type" for an arena built in code, empty for none.
+        /// share it: sumo and the crown on an island, the two races on a track), "code:Type" for an arena built in
+        /// code, empty for none.
         /// </summary>
-        public string MapKey => !string.IsNullOrEmpty(mapScene) ? mapScene : BuildsMap ? "code:" + GetType().Name : string.Empty;
+        public string MapKey => MapKeyFor(mapChoice);
+
+        /// <summary>The <see cref="MapKey"/> this mode would have on its map number <paramref name="choice"/>.</summary>
+        public string MapKeyFor(int choice)
+        {
+            string scene = SceneFor(choice);
+            return !string.IsNullOrEmpty(scene) ? scene : BuildsMap ? "code:" + GetType().Name : string.Empty;
+        }
+
+        string SceneFor(int choice) => mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(choice, 0, mapScenes.Length - 1)] : mapScene;
+
+        /// <summary>Host, before a round: which of its maps it is played on (another than last time where it can).</summary>
+        public int PickMapChoice()
+        {
+            if (mapScenes.Length <= 1) return 0;
+            bool skipLast = lastMapChoice >= 0 && lastMapChoice < mapScenes.Length;
+            int pick = UnityEngine.Random.Range(0, mapScenes.Length - (skipLast ? 1 : 0));
+            if (skipLast && pick >= lastMapChoice) pick++; // every one but the last, alike
+            lastMapChoice = pick;
+            return pick;
+        }
+
+        /// <summary>Every machine: this round is on map number <paramref name="choice"/> (see <see cref="PickMapChoice"/>).</summary>
+        public void SetMapChoice(int choice) => mapChoice = choice;
 
         /// <summary>This mode builds its own arena in code when its map is shown (<see cref="BuildMap"/>).</summary>
         protected virtual bool BuildsMap => false;

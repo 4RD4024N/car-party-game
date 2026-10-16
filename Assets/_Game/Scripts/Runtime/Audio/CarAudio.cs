@@ -40,6 +40,20 @@ namespace CarParty.Audio
         /// <summary>The car's sounds' share of full volume on this machine (the horn uses it too).</summary>
         public float VolumeScale => volumeScale;
 
+        // Revs and load held from outside (the dyno), instead of the gearbox's, until this time.
+        float heldRevs, heldLoad, heldUntil = -1f;
+
+        /// <summary>
+        /// Sound these revs (0 idle .. 1 redline) and this load instead of the gearbox's - a car revving on the spot,
+        /// run up on the dyno's rollers. Holds for a moment: call it every frame, stop and the gearbox has it again.
+        /// </summary>
+        public void HoldEngine(float revs01, float load01)
+        {
+            heldRevs = Mathf.Clamp01(revs01);
+            heldLoad = Mathf.Clamp01(load01);
+            heldUntil = Time.time + 0.25f;
+        }
+
         void Awake()
         {
             car = GetComponent<CarController>();
@@ -122,6 +136,14 @@ namespace CarParty.Audio
 
         void UpdateEngine(float dt)
         {
+            if (Time.time < heldUntil)
+            {
+                load = Mathf.MoveTowards(load, heldLoad, dt * 6f);
+                engine.Limiter = false;
+                engine.Boosting = false;
+                engine.Drive(heldRevs, load, engineVolume * engineLoudness * 0.6f * volumeScale);
+                return;
+            }
             var gearbox = car.Gearbox;
             float throttle = car.Throttle;
             float speed = car.ForwardSpeed;
