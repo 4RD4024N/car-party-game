@@ -8,7 +8,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Car football: two teams by slot (even = Kırmızı, odd = Mavi), one big host-simulated ball.
+    /// Car football: two teams of the host's chosen sizes (<see cref="MatchRules.FootballRed"/>), one big
+    /// host-simulated ball.
     /// Each team defends the goal of its colour: Kırmızı's is at -X, Mavi's at +X.
     /// The first goal wins the round for the scoring team.
     /// </summary>
@@ -26,6 +27,8 @@ namespace CarParty.Modes
         [SerializeField] float ballOutHeight = -6f;
 
         string scoringTeam;
+        // Host: this round's Kırmızı (everyone else plays for Mavi).
+        HashSet<NetworkPlayer> red = new();
 
         /// <summary>The pitch's frame: centre at the kick-off spot, +X toward Mavi's goal.</summary>
         public Transform Field => field;
@@ -39,7 +42,34 @@ namespace CarParty.Modes
             ? $"GOOOL! {scoringTeam} takımı attı!"
             : $"KIRMIZI vs MAVİ   ·   {Seconds(TimeRemaining)} sn";
 
-        public static string TeamOf(NetworkPlayer player) => player.Slot % 2 == 0 ? RedTeam : BlueTeam;
+        /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
+        public string TeamOf(NetworkPlayer player)
+        {
+            if (red.Count > 0) return red.Contains(player) ? RedTeam : BlueTeam;
+            return player.Badge == BlueTeam ? BlueTeam : player.Badge == RedTeam ? RedTeam : player.Slot % 2 == 0 ? RedTeam : BlueTeam;
+        }
+
+        // Host, before anyone is placed: the teams, by the host's settings.
+        public override void PrepareRound()
+        {
+            var players = NetworkPlayer.All;
+            var gm = GameManager.Instance;
+            int size = gm ? gm.Rules.FootballRedCount(players.Count) : (players.Count + 1) / 2;
+            red = Teams.FirstTeam(players, size);
+        }
+
+        // Each team on its own half: its start marks first, then rows behind them toward its own goal.
+        public override Pose GetSpawnPose(int slot)
+        {
+            var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
+            if (!player || !field || spawnPoints.Length == 0) return base.GetSpawnPose(slot);
+            bool isRed = TeamOf(player) == RedTeam;
+            // Kırmızı defends the goal at -X: its half is the -X side.
+            var marks = spawnPoints.Where(s => s && (field.InverseTransformPoint(s.position).x < 0f) == isRed).ToList();
+            if (marks.Count == 0) return base.GetSpawnPose(slot);
+            var team = NetworkPlayer.All.Where(p => (TeamOf(p) == RedTeam) == isRed);
+            return SpawnSpots.Among(marks, Teams.IndexInTeam(team, player), 0f);
+        }
 
         // Bots get round behind the ball (on the side away from the goal they attack), then drive it in.
         // Kırmızı attacks Mavi's goal at +X, Mavi Kırmızı's at -X.
@@ -120,6 +150,7 @@ namespace CarParty.Modes
                 p.SetBadge(string.Empty);
                 p.SetTeamColor();
             }
+            red.Clear();
             return winners;
         }
 

@@ -158,7 +158,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0ac4c270bafe140429ca88b59ac03f5f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Networking.SessionManager
-  maxPlayers: 4
+  maxPlayers: 8
   steamTransport: {fileID: 265280991878870630}
   localTransport: {fileID: 705329051110521743}
   lobbies: {fileID: 3181350378280578768}

@@ -7,7 +7,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Capture the flag in a walled sky arena: two teams by slot (even Kırmızı, odd Mavi), a flag at each base.
+    /// Capture the flag in a walled sky arena: two teams of the host's chosen sizes (<see cref="MatchRules.FlagRed"/>),
+    /// a flag at each base.
     /// Drive over the other team's flag to take it, bring it to your base while your own flag is home to score.
     /// A carrier rammed by an opponent (or falling off) drops the flag where it is; the owners drive over their dropped
     /// flag to send it home, and a flag left lying goes home by itself after a while. First to
@@ -51,6 +52,8 @@ namespace CarParty.Modes
         }
 
         Flag redFlag, blueFlag;
+        // Host: this round's Kırmızı (everyone else plays for Mavi).
+        HashSet<NetworkPlayer> red = new();
         int redCaptures, blueCaptures;
         bool playing;
 
@@ -64,7 +67,23 @@ namespace CarParty.Modes
             TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
         public override string Status => $"KIRMIZI {redCaptures}  -  {blueCaptures} MAVİ   ·   {Seconds(TimeRemaining)} sn";
 
-        public static string TeamOf(NetworkPlayer player) => player.Slot % 2 == 0 ? RedTeam : BlueTeam;
+        /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
+        public string TeamOf(NetworkPlayer player)
+        {
+            if (red.Count > 0) return red.Contains(player) ? RedTeam : BlueTeam;
+            if (player.Badge == BlueTeam) return BlueTeam;
+            if (player.Badge == RedTeam) return RedTeam;
+            return player.TeamColorIs(Blue) ? BlueTeam : player.TeamColorIs(Red) ? RedTeam : player.Slot % 2 == 0 ? RedTeam : BlueTeam;
+        }
+
+        // Host, before anyone is placed: the teams, by the host's settings.
+        public override void PrepareRound()
+        {
+            var players = NetworkPlayer.All;
+            var gm = GameManager.Instance;
+            int size = gm ? gm.Rules.FlagRedCount(players.Count) : (players.Count + 1) / 2;
+            red = Teams.FirstTeam(players, size);
+        }
 
         public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance);
 
@@ -154,8 +173,9 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
-            string team = slot % 2 == 0 ? RedTeam : BlueTeam;
-            int index = slot / 2;
+            var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
+            string team = player ? TeamOf(player) : slot % 2 == 0 ? RedTeam : BlueTeam;
+            int index = player ? Teams.IndexInTeam(NetworkPlayer.All.Where(p => TeamOf(p) == team), player) : slot / 2;
             float lane = (index % 4 - 1.5f) * 9f;
             float back = index >= 4 ? 8f : 0f;
             Vector3 home = BaseOf(team);
@@ -327,6 +347,7 @@ namespace CarParty.Modes
             NetworkPlayer.CarsCollided -= OnCarsCollided;
             string winner = redCaptures > blueCaptures ? RedTeam : blueCaptures > redCaptures ? BlueTeam : null;
             var players = Players ?? new List<NetworkPlayer>();
+            var winners = winner == null ? new List<NetworkPlayer>() : players.Where(p => p && TeamOf(p) == winner).ToList();
             foreach (var p in players.Where(p => p))
             {
                 p.SetBadge(string.Empty);
@@ -338,7 +359,8 @@ namespace CarParty.Modes
                 ReturnHome(blueFlag);
                 Publish();
             }
-            return winner == null ? new List<NetworkPlayer>() : players.Where(p => p && TeamOf(p) == winner).ToList();
+            red.Clear();
+            return winners;
         }
 
         // Bots: a carrier heads home; if our flag is taken, the nearest of us chases its carrier; the rest go for theirs.

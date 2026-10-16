@@ -97,6 +97,8 @@ namespace CarParty.Cars
         [SerializeField] float boostAcceleration = 18f;
         [SerializeField] float boostCapacity = 2f;
         [SerializeField] float boostRegenPerSecond = 0.35f;
+        [Tooltip("Seconds an emptied tank stays empty before it starts filling again; the button must be let go, too.")]
+        [SerializeField] float boostEmptyDelay = 10f;
 
         [Header("Stability")]
         [SerializeField] Vector3 centerOfMass = new(0f, 0.25f, 0f);
@@ -148,6 +150,8 @@ namespace CarParty.Cars
 
         float steerAngle;
         float boostAmount;
+        float boostEmptyUntil = float.NegativeInfinity;
+        bool boostNeedsRelease;
         float flipTimer;
         int drivenWheelCount;
         Vector3 lastVelocity;
@@ -204,6 +208,8 @@ namespace CarParty.Cars
         public int GroundedWheelCount { get; private set; }
         public float ForwardSpeed => Vector3.Dot(transform.forward, Velocity);
         public float BoostNormalized => boostCapacity > 0f ? boostAmount / boostCapacity : 0f;
+        /// <summary>Where simulated: seconds the emptied boost tank still waits before it fills again (0: filling or full).</summary>
+        public float BoostEmptyFor => Mathf.Max(0f, boostEmptyUntil - Time.time);
         public Color Color { get; private set; } = Color.white;
 
         /// <summary>Last car that bumped into this one; useful for knock-out credit.</summary>
@@ -566,7 +572,12 @@ namespace CarParty.Cars
             }
         }
 
-        public void Teleport(Vector3 position, Quaternion rotation)
+        /// <summary>
+        /// Moves the car, still. The boost tank is filled, unless it is waiting out its empty time
+        /// (<see cref="BoostEmptyFor"/>): a reset is no way round it. A <paramref name="freshStart"/> (a new round)
+        /// fills it all the same.
+        /// </summary>
+        public void Teleport(Vector3 position, Quaternion rotation, bool freshStart = false)
         {
             if (!rb.isKinematic)
             {
@@ -580,7 +591,7 @@ namespace CarParty.Cars
             lastProxyPosition = position;
             proxyVelocity = Vector3.zero;
             flipTimer = 0f;
-            boostAmount = boostCapacity;
+            if (freshStart || BoostEmptyFor <= 0f) RefillBoost();
             boostShare = 0f;
             sim?.Reset();
             gearbox.Reset();
@@ -602,7 +613,36 @@ namespace CarParty.Cars
         }
 
         /// <summary>Where simulated: a full boost tank (the nitro power-up).</summary>
-        public void RefillBoost() => boostAmount = boostCapacity;
+        public void RefillBoost()
+        {
+            boostAmount = boostCapacity;
+            boostEmptyUntil = float.NegativeInfinity;
+        }
+
+        /// <summary>
+        /// The boost tank for one step: it drains while boosting. Run dry, it stays empty for
+        /// <see cref="boostEmptyDelay"/> seconds and the button has to be let go before it boosts again - holding it
+        /// down is no endless trickle of boost. Let go early, it fills straight away.
+        /// </summary>
+        void StepBoostTank(float dt)
+        {
+            if (!boostInput) boostNeedsRelease = false;
+            bool waiting = Time.time < boostEmptyUntil;
+            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && !waiting && boostAmount > 0f;
+            if (IsBoosting)
+            {
+                boostAmount = Mathf.Max(0f, boostAmount - dt);
+                if (boostAmount <= 0f)
+                {
+                    boostEmptyUntil = Time.time + boostEmptyDelay;
+                    boostNeedsRelease = true;
+                }
+            }
+            else if (!waiting)
+            {
+                boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
+            }
+        }
 
         /// <summary>Hides the car and removes it from physics (e.g. when eliminated).</summary>
         public void SetInWorld(bool inWorld)
@@ -797,9 +837,7 @@ namespace CarParty.Cars
         {
             // Boost is extra pull at the driven wheels, eased in and out like the throttle: it goes through the tyres,
             // so it spins them past their grip (and the traction control holds it back) and does nothing in the air.
-            IsBoosting = InputEnabled && boostInput && boostAmount > 0f;
-            if (IsBoosting) boostAmount = Mathf.Max(0f, boostAmount - dt);
-            else boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
+            StepBoostTank(dt);
             boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
 
             // The boost goes through the drivetrain too: nothing reaches the wheels with the clutch out.
@@ -834,16 +872,8 @@ namespace CarParty.Cars
 
         void UpdateBoost(float dt)
         {
-            IsBoosting = InputEnabled && boostInput && boostAmount > 0f;
-            if (IsBoosting)
-            {
-                rb.AddForce(transform.forward * boostAcceleration, ForceMode.Acceleration);
-                boostAmount = Mathf.Max(0f, boostAmount - dt);
-            }
-            else
-            {
-                boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
-            }
+            StepBoostTank(dt);
+            if (IsBoosting) rb.AddForce(transform.forward * boostAcceleration, ForceMode.Acceleration);
         }
 
         // On its roof or side for autoFlipDelay seconds in a row: set it back on its wheels where it lies. A car still

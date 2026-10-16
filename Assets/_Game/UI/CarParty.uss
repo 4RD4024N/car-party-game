@@ -715,3 +715,123 @@
     bottom: 0;
     background-color: rgb(0, 0, 0);
 }
+
+/* ---------- Room: the match's mini games and game settings ---------- */
+
+/* A left-out mode: dimmed, with a red cross over it (two bars drawn in GameUI.Cross). */
+.mode-chip--off {
+    background-color: rgb(30, 33, 46);
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.cross {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cross-bar {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 5px;
+    margin-left: -23px;
+    margin-top: -2.5px;
+    border-radius: 3px;
+    background-color: rgb(235, 64, 64);
+}
+
+/* A guest sees the host's list as it is, nothing to press. */
+.chip--readonly:hover {
+    scale: 1 1;
+}
+
+.chip.chip--readonly:hover {
+    background-color: rgb(38, 42, 58);
+}
+
+.chip--active.chip--readonly:hover {
+    background-color: rgb(255, 196, 46);
+}
+
+.rule-row {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-radius: 10px;
+    padding: 6px 12px;
+    margin: 4px 0;
+    flex-shrink: 0;
+}
+
+.rule-title {
+    font-size: 18px;
+    color: rgb(190, 196, 214);
+    letter-spacing: 1px;
+    margin: 0;
+}
+
+.rule-value {
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    margin: 0 6px;
+}
+
+.stepper {
+    width: 46px;
+    min-width: 46px;
+    padding: 0;
+    font-size: 26px;
+    -unity-text-align: middle-center;
+}
+
+/* Eight players: slimmer rows, and the free places in one line. */
+.list-row--compact {
+    min-height: 44px;
+    padding: 3px 12px;
+    margin: 3px 0;
+}
+
+.list-row--compact .label {
+    font-size: 21px;
+}
+
+.list-row--compact .btn-small {
+    height: 34px;
+    margin: 2px 4px;
+}
+
+.player-row {
+    flex-grow: 1;
+}
+
+.free-slots {
+    font-size: 20px;
+    margin: 4px 12px;
+}
+
+/* ---------- HUD: eight players, and the boost's empty wait ---------- */
+
+.scoreboard--compact .score-row {
+    padding: 3px 10px;
+    margin-bottom: 4px;
+}
+
+.scoreboard--compact .score-name {
+    font-size: 20px;
+}
+
+.scoreboard--compact .score-value {
+    font-size: 21px;
+}
+
+.bar-fill--empty {
+    background-color: rgb(120, 120, 130);
+}
+
+.boost-text {
+    font-size: 20px;
+    color: rgb(255, 140, 120);
+    margin-top: 4px;
+}

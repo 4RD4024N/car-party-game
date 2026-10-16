@@ -175,7 +175,7 @@ namespace CarParty.UI
             layer.Add(Layer("intro-bar", "intro-bar-bottom"));
             logoBox = Layer("intro-logo-box");
             logoBox.Add(Label("CAR PARTY", "logo", "intro-logo"));
-            logoBox.Add(Label("4 kişilik araba partisi · 6 mini oyun", "tagline", "intro-tagline"));
+            logoBox.Add(Label(GameUI.Tagline, "tagline", "intro-tagline"));
             logoBox.style.opacity = 0f;
             layer.Add(logoBox);
             layer.Add(Label("Geçmek için bir tuşa bas", "intro-skip"));

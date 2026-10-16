@@ -270,13 +270,116 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Solo_RemovingABotFreesItsSlot()
         {
-            yield return StartSolo(3);
+            yield return StartSolo(7);
+            Assert.AreEqual(8, SessionManager.Instance.MaxPlayers, "rooms of eight");
             Assert.IsFalse(SessionManager.Instance.CanAddBot, "room full");
             SessionManager.Instance.RemoveBot();
-            yield return WaitUntil(() => NetworkPlayer.All.Count == 3, 2f, "bot removed");
+            yield return WaitUntil(() => NetworkPlayer.All.Count == 7, 2f, "bot removed");
             Assert.IsTrue(SessionManager.Instance.CanAddBot);
             SessionManager.Instance.AddBot();
-            yield return WaitUntil(() => NetworkPlayer.All.Count == 4, 2f, "bot added back");
+            yield return WaitUntil(() => NetworkPlayer.All.Count == 8, 2f, "bot added back");
+        }
+
+        // Eight cars on arenas and tracks drawn for four: everyone gets a start of their own.
+        static void AssertStartsApart(string what)
+        {
+            var cars = NetworkPlayer.All.Where(p => p && p.IsInWorld).ToList();
+            for (int i = 0; i < cars.Count; i++)
+                for (int j = i + 1; j < cars.Count; j++)
+                    Assert.Greater(Vector3.Distance(cars[i].transform.position, cars[j].transform.position), 2.5f,
+                        $"{what}: {cars[i].DisplayName} and {cars[j].DisplayName} start apart");
+        }
+
+        [UnityTest]
+        public IEnumerator EightPlayers_EveryModeStartsEveryoneApart()
+        {
+            yield return StartSolo(7);
+            int count = gm.Modes.Count;
+            for (int index = 0; index < count; index++)
+            {
+                if (gm.State != GameState.Lobby)
+                {
+                    gm.SendMessage("ReturnToLobby");
+                    yield return WaitUntil(() => gm.State == GameState.Lobby, 3f, "back in the room");
+                }
+                gm.SelectMode(index);
+                gm.RequestStartMatch();
+                yield return WaitUntil(() => gm.State == GameState.Countdown, 3f, "countdown");
+                yield return new WaitForSeconds(0.6f);
+                AssertStartsApart(gm.Mode.DisplayName);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CopsAndRobbers_TheHostsSplit()
+        {
+            yield return StartSolo(6);
+            var rules = gm.Rules;
+            rules.Cops = 2;
+            gm.SetRules(rules);
+            yield return null;
+            yield return Play<CopsAndRobbersMode>();
+            Assert.AreEqual(2, NetworkPlayer.All.Count(p => p.Badge == CopsAndRobbersMode.CopBadge), "two cops");
+            Assert.AreEqual(5, NetworkPlayer.All.Count(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge)), "five robbers");
+        }
+
+        [UnityTest]
+        public IEnumerator Football_ThreeAgainstFour()
+        {
+            yield return StartSolo(6);
+            var rules = gm.Rules;
+            rules.FootballRed = 3;
+            gm.SetRules(rules);
+            yield return null;
+            yield return Play<FootballMode>();
+            Assert.AreEqual(3, NetworkPlayer.All.Count(p => p.Badge == FootballMode.RedTeam), "three for Kırmızı");
+            Assert.AreEqual(4, NetworkPlayer.All.Count(p => p.Badge == FootballMode.BlueTeam), "four for Mavi");
+        }
+
+        [UnityTest]
+        public IEnumerator Sumo_InTeams_TheLastTeamStandingScores()
+        {
+            yield return StartSolo(3);
+            var rules = gm.Rules;
+            rules.SumoTeams = true;
+            gm.SetRules(rules);
+            yield return null;
+            yield return Play<SumoMode>();
+            var red = NetworkPlayer.All.Where(p => p.Badge == SumoMode.RedTeam).ToList();
+            var blue = NetworkPlayer.All.Where(p => p.Badge == SumoMode.BlueTeam).ToList();
+            Assert.AreEqual(2, red.Count, "two a side");
+            Assert.AreEqual(2, blue.Count, "two a side");
+            foreach (var p in blue) p.Teleport(p.transform.position + Vector3.down * 60f, p.transform.rotation);
+            yield return WaitUntil(() => gm.State == GameState.RoundEnd, 5f, "Mavi is out");
+            CollectionAssert.AreEquivalent(red, gm.RoundWinners.ToList(), "all of Kırmızı scores");
+        }
+
+        [UnityTest]
+        public IEnumerator ModeList_PlaysOnlyTheChosenModes()
+        {
+            yield return StartSolo(1);
+            int sumo = gm.Modes.ToList().FindIndex(m => m is SumoMode);
+            int bomb = gm.Modes.ToList().FindIndex(m => m is BombMode);
+            Assert.AreEqual(gm.Modes.Count, gm.EnabledModeCount, "every mode is in the list at first");
+            gm.SetAllModes(false);
+            yield return null;
+            Assert.AreEqual(0, gm.EnabledModeCount);
+            Assert.IsFalse(gm.CanStartMatch, "nothing to play");
+            gm.ToggleMode(sumo);
+            gm.ToggleMode(bomb);
+            yield return null;
+            Assert.AreEqual(2, gm.EnabledModeCount);
+            gm.RequestStartMatch();
+            var played = new List<GameMode>();
+            for (int round = 0; round < 3; round++)
+            {
+                yield return WaitUntil(() => gm.State == GameState.Countdown, 8f, "a round");
+                played.Add(gm.Mode);
+                gm.SendMessage("ReturnToLobby");
+                yield return WaitUntil(() => gm.State == GameState.Lobby, 3f, "back in the room");
+                gm.RequestStartMatch();
+            }
+            Assert.IsTrue(played.All(m => m is SumoMode || m is BombMode), "only the chosen modes");
         }
     }
 }

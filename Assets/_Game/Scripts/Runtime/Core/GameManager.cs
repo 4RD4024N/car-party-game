@@ -15,14 +15,14 @@ namespace CarParty.Core
 
     /// <summary>
     /// Server-authoritative match loop, replicated to clients:
-    /// Lobby (room, free roam, ready up, host picks a mode) -> (Countdown -> Playing -> RoundEnd)* -> MatchEnd -> Lobby.
-    /// Each round is played in one of the scene's <see cref="GameMode"/>s: the host's choice, or a random one
-    /// per round ("Karışık").
+    /// Lobby (room, free roam, ready up, host picks the modes and the rules) -> (Countdown -> Playing -> RoundEnd)*
+    /// -> MatchEnd -> Lobby. Each round is played in one of the scene's <see cref="GameMode"/>s the host left in the
+    /// match's list (<see cref="IsModeEnabled"/>): all of them in a shuffled order, then a new shuffle, never the same
+    /// mode twice in a row while there are two or more. The team modes split the room by <see cref="Rules"/>.
     /// </summary>
     public class GameManager : NetworkBehaviour
     {
         public const ulong NoPlayer = ulong.MaxValue;
-        public const int RandomMode = -1;
 
         public static GameManager Instance { get; private set; }
 
@@ -45,17 +45,25 @@ namespace CarParty.Core
         readonly NetworkVariable<double> stateEndsAt = new();
         readonly NetworkVariable<double> roundEndsAt = new();
         readonly NetworkVariable<ulong> matchWinnerId = new(NoPlayer);
-        readonly NetworkVariable<int> modeChoice = new(0);
+        // Bit i: mode i is in the match's list. Every mode until the host changes it.
+        readonly NetworkVariable<int> modeMask = new(~0);
+        readonly NetworkVariable<MatchRules> rules = new();
         readonly NetworkVariable<int> currentMode = new(0);
         readonly NetworkVariable<FixedString128Bytes> modeStatus = new();
         NetworkList<ulong> roundWinnerIds;
         float statusRefreshTimer;
+        // Server: the modes still to come before the list is shuffled again.
+        readonly List<int> playlist = new();
 
         public GameState State => state.Value;
         public IReadOnlyList<GameMode> Modes => modes;
         public GameMode Mode => modes.Length > 0 ? modes[Mathf.Clamp(currentMode.Value, 0, modes.Length - 1)] : null;
-        /// <summary>The host's pick: an index into <see cref="Modes"/>, or <see cref="RandomMode"/>.</summary>
-        public int ModeChoice => modeChoice.Value;
+        /// <summary>Mode <paramref name="index"/> is in the match's list (the host's choice in the room).</summary>
+        public bool IsModeEnabled(int index) => index >= 0 && index < modes.Length && index < 31 && (modeMask.Value & (1 << index)) != 0;
+        /// <summary>How many modes the match will be played in.</summary>
+        public int EnabledModeCount => Enumerable.Range(0, modes.Length).Count(IsModeEnabled);
+        /// <summary>The host's game settings for the match: the teams' sizes (see <see cref="MatchRules"/>).</summary>
+        public MatchRules Rules => rules.Value;
         /// <summary>Live round info from the host's mode (leader, timer, score...).</summary>
         public string ModeStatus => modeStatus.Value.ToString();
         public int PointsToWin => pointsToWin;
@@ -68,7 +76,7 @@ namespace CarParty.Core
         /// <summary>Everyone but the bots has readied up (in single player nobody needs to).</summary>
         public bool AllPlayersReady => Players.Count > 0 &&
             (SessionManager.Instance && SessionManager.Instance.Mode == SessionMode.Solo || Players.All(p => p.IsReady || p.IsBot));
-        public bool CanStartMatch => State == GameState.Lobby && Players.Count >= minPlayersToStart && AllPlayersReady && modes.Length > 0;
+        public bool CanStartMatch => State == GameState.Lobby && Players.Count >= minPlayersToStart && AllPlayersReady && EnabledModeCount > 0;
 
         public NetworkPlayer MatchWinner => FindPlayer(matchWinnerId.Value);
         public IEnumerable<NetworkPlayer> RoundWinners
@@ -178,15 +186,34 @@ namespace CarParty.Core
             if (!IsServer || !CanStartMatch) return;
             foreach (var p in Players) p.SetScore(0);
             matchWinnerId.Value = NoPlayer;
+            playlist.Clear();
             StartRound();
         }
 
-        /// <summary>Host only, in the room: the mode for the next match (<see cref="RandomMode"/> = a random one each round).</summary>
+        /// <summary>Host only, in the room: mode <paramref name="index"/> in or out of the match's list.</summary>
+        public void ToggleMode(int index)
+        {
+            if (!IsServer || State != GameState.Lobby || index < 0 || index >= modes.Length || index >= 31) return;
+            modeMask.Value ^= 1 << index;
+        }
+
+        /// <summary>Host only, in the room: every mode in the match's list, or none.</summary>
+        public void SetAllModes(bool enabled)
+        {
+            if (IsServer && State == GameState.Lobby) modeMask.Value = enabled ? ~0 : 0;
+        }
+
+        /// <summary>Host only, in the room: the match is played in this mode alone.</summary>
         public void SelectMode(int index)
         {
-            if (!IsServer || State != GameState.Lobby) return;
-            if (index != RandomMode && (index < 0 || index >= modes.Length)) return;
-            modeChoice.Value = index;
+            if (!IsServer || State != GameState.Lobby || index < 0 || index >= modes.Length || index >= 31) return;
+            modeMask.Value = 1 << index;
+        }
+
+        /// <summary>Host only, in the room: the game settings for the match.</summary>
+        public void SetRules(MatchRules value)
+        {
+            if (IsServer && State == GameState.Lobby && !value.Equals(rules.Value)) rules.Value = value;
         }
 
         /// <summary>Server: horn and a jolt for everyone (goals and other big moments).</summary>
@@ -247,7 +274,7 @@ namespace CarParty.Core
                 p.SetTeamColor();
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);
-                PlaceAtSpawn(p, arena: true);
+                PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
             }
             Mode.BeginRound(Players.ToList());
@@ -255,13 +282,22 @@ namespace CarParty.Core
             SetState(GameState.Countdown, countdownDuration);
         }
 
+        // The next mode from the host's list: every chosen mode once in a shuffled order, then a new shuffle that does
+        // not start with the mode just played.
         int PickMode()
         {
-            if (modeChoice.Value != RandomMode) return Mathf.Clamp(modeChoice.Value, 0, modes.Length - 1);
-            if (modes.Length < 2) return 0;
-            // Random, but never the same mode twice in a row.
-            int pick = UnityEngine.Random.Range(0, modes.Length - 1);
-            return pick >= currentMode.Value ? pick + 1 : pick;
+            var enabled = Enumerable.Range(0, modes.Length).Where(IsModeEnabled).ToList();
+            if (enabled.Count == 0) return Mathf.Clamp(currentMode.Value, 0, Mathf.Max(0, modes.Length - 1));
+            playlist.RemoveAll(i => !IsModeEnabled(i));
+            if (playlist.Count == 0)
+            {
+                playlist.AddRange(enabled.OrderBy(_ => UnityEngine.Random.value));
+                if (playlist.Count > 1 && playlist[0] == currentMode.Value)
+                    (playlist[0], playlist[playlist.Count - 1]) = (playlist[playlist.Count - 1], playlist[0]);
+            }
+            int pick = playlist[0];
+            playlist.RemoveAt(0);
+            return pick;
         }
 
         void BeginPlaying()
@@ -310,7 +346,7 @@ namespace CarParty.Core
                 p.SetTeamColor();
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);
-                PlaceAtSpawn(p, arena: false);
+                PlaceAtSpawn(p, arena: false, freshStart: true);
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);
@@ -331,10 +367,11 @@ namespace CarParty.Core
                     PlaceAtSpawn(p, arena: false);
         }
 
-        void PlaceAtSpawn(NetworkPlayer player, bool arena)
+        // A fresh start (a round, back in the room) also fills the boost tank, even one waiting out its empty time.
+        void PlaceAtSpawn(NetworkPlayer player, bool arena, bool freshStart = false)
         {
             var pose = arena ? GetArenaSpawnPose(player.Slot) : GetSpawnPose(player.Slot);
-            player.Teleport(pose.position, pose.rotation);
+            player.Teleport(pose.position, pose.rotation, freshStart);
         }
 
         void SetInputEnabled(bool enabled)

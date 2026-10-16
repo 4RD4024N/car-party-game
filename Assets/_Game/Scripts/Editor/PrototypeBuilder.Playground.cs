@@ -222,9 +222,11 @@ namespace CarParty.EditorTools
         static void MakeNetworked(GameObject go)
         {
             go.AddComponent<NetworkObject>();
-            var networkTransform = go.AddComponent<NetworkTransform>();
+            var networkTransform = go.AddComponent<PropNetworkTransform>();
             networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
             networkTransform.Interpolate = true;
+            // Positions stream: a lost update is replaced by the next, never waited for (see CarNetworkTransform).
+            networkTransform.UseUnreliableDeltas = true;
             go.AddComponent<NetworkProp>();
         }
 

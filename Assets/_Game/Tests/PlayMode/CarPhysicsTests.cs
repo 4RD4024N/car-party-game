@@ -76,6 +76,33 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator Boost_RunDry_WaitsBeforeFillingAgain()
+        {
+            var car = SpawnCar(new Vector3(0f, 1f, 0f));
+            yield return Drive(car, 0f, 0f, 0.5f);
+            Assert.AreEqual(1f, car.BoostNormalized, 0.01f, "a full tank");
+
+            // Held down past empty: no endless trickle, and the tank waits ten seconds.
+            for (float t = 0f; t < 3.5f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(0f, 0f, true, true);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(0f, car.BoostNormalized, 0.001f, "run dry and still empty while held");
+            Assert.IsFalse(car.IsBoosting);
+            Assert.Greater(car.BoostEmptyFor, 8f, "waits about ten seconds");
+
+            // Let go: still waiting; a reset is no way round it; a new round is.
+            yield return Drive(car, 0f, 0f, 1f);
+            Assert.AreEqual(0f, car.BoostNormalized, 0.001f, "still empty after letting go");
+            car.Teleport(new Vector3(0f, 1f, 0f), Quaternion.identity);
+            Assert.AreEqual(0f, car.BoostNormalized, 0.001f, "a reset does not fill it");
+            car.Teleport(new Vector3(0f, 1f, 0f), Quaternion.identity, freshStart: true);
+            Assert.AreEqual(1f, car.BoostNormalized, 0.01f, "a new round does");
+            Assert.AreEqual(0f, car.BoostEmptyFor);
+        }
+
+        [UnityTest]
         public IEnumerator Ramming_PushesTheVictim()
         {
             var victim = SpawnCar(new Vector3(0f, 0.6f, 0f), 90f);

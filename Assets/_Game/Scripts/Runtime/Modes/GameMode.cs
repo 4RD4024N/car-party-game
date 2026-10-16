@@ -31,7 +31,9 @@ namespace CarParty.Modes
         public virtual Pose GetSpawnPose(int slot)
         {
             if (spawnPoints.Length == 0) return new Pose(transform.position + Vector3.up * 2f, Quaternion.identity);
-            var spawn = spawnPoints[Mathf.Abs(slot) % spawnPoints.Length];
+            // More cars than start marks: the rest around the arena's middle between them (see SpawnSpots).
+            if (Mathf.Abs(slot) >= spawnPoints.Length) return SpawnSpots.Among(spawnPoints, slot, 0f, SpawnCenter);
+            var spawn = spawnPoints[Mathf.Abs(slot)];
             return new Pose(spawn.position, spawn.rotation);
         }
 

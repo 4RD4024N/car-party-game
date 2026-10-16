@@ -183,6 +183,8 @@ namespace CarParty.EditorTools
             var networkTransform = root.AddComponent<CarNetworkTransform>();
             networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
             networkTransform.Interpolate = true;
+            // A lost position update is replaced by the next instead of holding up the ones behind it.
+            networkTransform.UseUnreliableDeltas = true;
             networkTransform.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
             var networkBody = root.AddComponent<NetworkRigidbody>();
             networkBody.UseRigidBodyForMotion = true;

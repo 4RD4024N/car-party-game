@@ -45,7 +45,7 @@ namespace CarParty.EditorTools
             {
                 AddMode<CaptureTheFlagMode>(systems, none, ("roundTimeLimit", 150f)),
                 AddMode<DynoMode>(systems, none, ("roundTimeLimit", 75f)),
-                AddMode<LabyrinthMode>(systems, none, ("roundTimeLimit", 180f)),
+                AddMode<LabyrinthMode>(systems, none, ("roundTimeLimit", 240f), ("quadrantCells", 15)),
                 AddMode<StuntRaceMode>(systems, none, ("roundTimeLimit", 240f)),
                 AddMode<SpleefMode>(systems, none, ("roundTimeLimit", 150f)),
                 AddMode<NumberFloorMode>(systems, none, ("roundTimeLimit", 300f)),

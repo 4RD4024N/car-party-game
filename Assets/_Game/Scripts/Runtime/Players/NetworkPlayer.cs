@@ -105,6 +105,13 @@ namespace CarParty.Players
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
 
+        /// <summary>The mode painted this car <paramref name="color"/> for the round (a team's colour).</summary>
+        public bool TeamColorIs(Color32 color)
+        {
+            var c = teamColor.Value;
+            return c.a > 0 && c.r == color.r && c.g == color.g && c.b == color.b;
+        }
+
         /// <summary>The player's colour lifted toward white where it's too dark to read on the dark UI (the police blue).</summary>
         public Color TextColor
         {
@@ -205,7 +212,8 @@ namespace CarParty.Players
                 gameObject.layer = NetworkProp.LocalCarLayer;
                 foreach (var c in GetComponentsInChildren<Collider>(true)) c.gameObject.layer = NetworkProp.LocalCarLayer;
             }
-            // Host: its copy of a client's car leaves the props alone (that client reports its own touches).
+            // Host: its copy of a client's car leaves the heavy props alone (that client reports its own touches);
+            // light ones (the ball) meet it physically, see NetworkProp.
             if (IsServer && !IsOwner)
                 foreach (var prop in NetworkProp.All) prop.IgnoreRemoteCar(this);
             // Hits are felt by the owner and replayed on every machine (see OnBumped).
@@ -711,6 +719,8 @@ namespace CarParty.Players
                 propCooldown[prop] = now + wait;
                 Vector3 point = hull.ClosestPoint(propCenter);
                 PushPropRpc(prop.NetworkObject, normal, point, carVelocity, closing);
+                // Shown at once on this machine; the host's answer replaces it a trip later.
+                prop.PredictPush(normal, carVelocity, car.Body.mass, closing, RoundTrip() * 0.5f);
             }
         }
 
@@ -730,7 +740,7 @@ namespace CarParty.Players
             if (!IsInWorld || normal.sqrMagnitude < 0.01f) return;
             // Only the client's own touches, near where the host last saw both (a generous margin for lag).
             if (Vector3.Distance(transform.position, prop.Body.position) > 25f) return;
-            prop.ApplyPush(normal, point, Vector3.ClampMagnitude(carVelocity, 80f), car.Body.mass, Mathf.Min(closing, 60f));
+            prop.ApplyPush(this, normal, point, Vector3.ClampMagnitude(carVelocity, 80f), car.Body.mass, Mathf.Min(closing, 60f));
         }
 
         // ================= Mode input (owner -> server) =================
@@ -806,24 +816,27 @@ namespace CarParty.Players
             car.InputEnabled = value;
         }
 
-        /// <summary>Server: moves the car. The owner simulates it, so the owner applies the teleport.</summary>
-        public void Teleport(Vector3 position, Quaternion rotation)
+        /// <summary>
+        /// Server: moves the car. The owner simulates it, so the owner applies the teleport. A
+        /// <paramref name="freshStart"/> (a new round, back in the room) also fills an empty boost tank at once.
+        /// </summary>
+        public void Teleport(Vector3 position, Quaternion rotation, bool freshStart = false)
         {
             if (!IsServer) return;
             lastTeleportRequest = Time.time;
-            if (IsOwner) ApplyTeleport(position, rotation);
-            else TeleportRpc(position, rotation);
+            if (IsOwner) ApplyTeleport(position, rotation, freshStart);
+            else TeleportRpc(position, rotation, freshStart);
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-        void TeleportRpc(Vector3 position, Quaternion rotation) => ApplyTeleport(position, rotation);
+        void TeleportRpc(Vector3 position, Quaternion rotation, bool freshStart) => ApplyTeleport(position, rotation, freshStart);
 
-        void ApplyTeleport(Vector3 position, Quaternion rotation)
+        void ApplyTeleport(Vector3 position, Quaternion rotation, bool freshStart)
         {
             if (!Finite(position) || !float.IsFinite(rotation.x) || !float.IsFinite(rotation.y)
                 || !float.IsFinite(rotation.z) || !float.IsFinite(rotation.w)) return;
             rotation = Quaternion.Normalize(rotation);
-            car.Teleport(position, rotation);
+            car.Teleport(position, rotation, freshStart);
             networkTransform.Teleport(position, rotation, transform.localScale);
         }
     }

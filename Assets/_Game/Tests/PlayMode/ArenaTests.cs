@@ -33,9 +33,14 @@ namespace CarParty.Tests
             foreach (var arena in set.Arenas)
             {
                 Assert.AreEqual(4, arena.spawns.Length, $"{arena.name}: four starts");
-                for (int i = 0; i < arena.spawns.Length; i++)
+                // Eight cars: the four marks, then the starts found between them.
+                var starts = new System.Collections.Generic.List<Vector3>();
+                for (int i = 0; i < 8; i++)
                 {
                     var pose = arena.SpawnPose(i, 0.3f);
+                    foreach (var other in starts)
+                        Assert.Greater(Vector3.Distance(other, pose.position), 3f, $"{arena.name} start {i + 1}: apart from the others");
+                    starts.Add(pose.position);
                     car.Teleport(pose.position, pose.rotation);
                     yield return new WaitForSeconds(1f);
                     Assert.AreEqual(4, car.GroundedWheelCount, $"{arena.name} start {i + 1}: on four wheels");
@@ -61,9 +66,13 @@ namespace CarParty.Tests
                     Assert.Less(off, 6f, $"{track.name} gate {g}: on the centre line");
                     Assert.IsTrue(Physics.Raycast(track.gates[g].position + Vector3.up * 2f, Vector3.down, 4f), $"{track.name} gate {g}: road under it");
                 }
-                for (int i = 0; i < track.spawns.Length; i++)
+                var starts = new System.Collections.Generic.List<Vector3>();
+                for (int i = 0; i < 8; i++)
                 {
                     var pose = track.SpawnPose(i, 0.3f);
+                    foreach (var other in starts)
+                        Assert.Greater(Vector3.Distance(other, pose.position), 3f, $"{track.name} start {i + 1}: apart from the others");
+                    starts.Add(pose.position);
                     car.Teleport(pose.position, pose.rotation);
                     yield return new WaitForSeconds(1f);
                     Assert.AreEqual(4, car.GroundedWheelCount, $"{track.name} start {i + 1}: on four wheels");

@@ -26,10 +26,8 @@ namespace CarParty.Modes
             public Pose SpawnPose(int slot, float lift)
             {
                 if (spawns.Length == 0) return new Pose(center.position + Vector3.up * (lift + 0.3f), Quaternion.identity);
-                var spawn = spawns[Mathf.Abs(slot) % spawns.Length];
-                var forward = Vector3.ProjectOnPlane(spawn.forward, Vector3.up);
-                return new Pose(spawn.position + Vector3.up * lift,
-                    forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity);
+                // More cars than starts: the rest on the same ring between them (see SpawnSpots).
+                return SpawnSpots.Among(spawns, slot, lift, center ? center.position : (Vector3?)null);
             }
         }
 

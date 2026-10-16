@@ -20,7 +20,7 @@ namespace CarParty.Modes
         [Header("Maze")]
         [SerializeField] Vector3 center = new(-500f, 300f, -600f);
         [Tooltip("Cells along a quadrant's side: the maze is twice this across.")]
-        [SerializeField] int quadrantCells = 12;
+        [SerializeField] int quadrantCells = 15;
         [SerializeField] float cellSize = 7f;
         [Tooltip("Taller than the camera: nobody sees over a wall.")]
         [SerializeField] float wallHeight = 14f;
@@ -325,7 +325,10 @@ namespace CarParty.Modes
         public override void PrepareRound()
         {
             var net = PartyModeNet.Instance;
-            int seed = Random.Range(1, int.MaxValue);
+            // A new maze every round: never the one just played.
+            int seed;
+            do seed = Random.Range(1, int.MaxValue);
+            while (seed == builtSeed);
             if (net) net.SetMazeSeed(seed);
             Grow(seed);
         }

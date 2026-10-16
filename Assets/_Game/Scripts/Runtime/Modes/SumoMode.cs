@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using CarParty.Core;
 using CarParty.Players;
 using UnityEngine;
 
@@ -7,6 +9,8 @@ namespace CarParty.Modes
     /// <summary>
     /// Push everyone off the arena; the last car standing scores. Each round is played on one of the
     /// <see cref="SumoArenaSet"/>'s arenas (shapes, holes, levels, obstacles); falling below its floor eliminates.
+    /// With the host's team sumo (<see cref="MatchRules.SumoTeams"/>) it is Kırmızı against Mavi, in the sizes the
+    /// host set: the last team with a car standing scores, every one of its players.
     /// </summary>
     public class SumoMode : GameMode
     {
@@ -19,13 +23,30 @@ namespace CarParty.Modes
 
         SumoArenaSet.Arena arena;
 
+        public const string RedTeam = "KIRMIZI";
+        public const string BlueTeam = "MAVİ";
+        static readonly Color32 Red = new(230, 60, 50, 255);
+        static readonly Color32 Blue = new(40, 120, 240, 255);
+
         readonly List<NetworkPlayer> alive = new();
         int startingPlayers;
+        // Host, in team sumo: this round's Kırmızı and everyone in it (null: everyone for themselves).
+        HashSet<NetworkPlayer> red;
+        List<NetworkPlayer> everyone = new();
+
+        bool TeamPlay => red != null;
+        bool IsRed(NetworkPlayer p) => red != null && red.Contains(p);
+        int RedAlive => alive.Count(IsRed);
+        int BlueAlive => alive.Count - RedAlive;
 
         public override string DisplayName => "SUMO";
-        public override string Instructions => "Rakiplerini platformdan it! Ayakta kalan son araba kazanır.";
+        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.SumoTeams
+            ? "Takım sumo: rakip takımı platformdan it! Arabası ayakta kalan son takım kazanır."
+            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır.";
         public IReadOnlyList<NetworkPlayer> Alive => alive;
-        public override string Status => $"Ayakta kalan: {alive.Count}   ·   {Seconds(TimeRemaining)} sn";
+        public override string Status => TeamPlay
+            ? $"KIRMIZI {RedAlive}  -  {BlueAlive} MAVİ ayakta   ·   {Seconds(TimeRemaining)} sn"
+            : $"Ayakta kalan: {alive.Count}   ·   {Seconds(TimeRemaining)} sn";
 
         /// <summary>This round's arena (null without an arena set).</summary>
         public SumoArenaSet.Arena Arena => arena;
@@ -35,12 +56,16 @@ namespace CarParty.Modes
         public override void PrepareRound()
         {
             if (arenas) arena = arenas.Pick(needHill: false);
+            var gm = GameManager.Instance;
+            var players = NetworkPlayer.All;
+            red = gm && gm.Rules.SumoTeams && players.Count >= 2 ? Teams.FirstTeam(players, gm.Rules.SumoRedCount(players.Count)) : null;
         }
 
         public override Pose GetSpawnPose(int slot) => arena != null ? arena.SpawnPose(slot, spawnLift) : base.GetSpawnPose(slot);
 
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
+            TimeRemaining <= 0f || (TeamPlay ? RedAlive == 0 || BlueAlive == 0
+                : startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
@@ -48,6 +73,13 @@ namespace CarParty.Modes
             alive.Clear();
             alive.AddRange(players);
             startingPlayers = players.Count;
+            everyone = new List<NetworkPlayer>(players);
+            if (!TeamPlay) return;
+            foreach (var p in players)
+            {
+                p.SetTeamColor(IsRed(p) ? Red : Blue);
+                p.SetBadge(IsRed(p) ? RedTeam : BlueTeam);
+            }
         }
 
         public override void Tick(float deltaTime)
@@ -69,7 +101,23 @@ namespace CarParty.Modes
 
         public override void OnPlayerLeft(NetworkPlayer player) => alive.Remove(player);
 
-        public override List<NetworkPlayer> EndRound() => new(alive);
+        public override List<NetworkPlayer> EndRound()
+        {
+            if (!TeamPlay) return new List<NetworkPlayer>(alive);
+            // The team with more cars standing - the only one left, or the stronger at the whistle - wins, every
+            // player of it; as many each is a draw.
+            int redLeft = RedAlive, blueLeft = BlueAlive;
+            bool? redWins = redLeft > blueLeft ? true : blueLeft > redLeft ? false : null;
+            var winners = redWins == null ? new List<NetworkPlayer>()
+                : everyone.Where(p => p && IsRed(p) == redWins.Value).ToList();
+            foreach (var p in everyone.Where(p => p))
+            {
+                p.SetBadge(string.Empty);
+                p.SetTeamColor();
+            }
+            red = null;
+            return winners;
+        }
 
         // Bots ram the nearest car, but never drive at an edge: when there's no floor ahead (an edge, the donut's
         // hole, a gap between islands) they head back to the nearest start spot, which is always on solid ground.
@@ -78,7 +126,8 @@ namespace CarParty.Modes
             Vector3 position = bot.transform.position;
             Vector3 forward = Flat(bot.transform.forward).normalized;
             if (!FloorAt(position + forward * 6f)) return BotGoal.DriveTo(SafeSpot(position), 10f);
-            var target = NearestOpponent(bot, alive.Contains);
+            bool botRed = IsRed(bot);
+            var target = NearestOpponent(bot, p => alive.Contains(p) && (!TeamPlay || IsRed(p) != botRed));
             if (!target) return BotGoal.DriveTo(SafeSpot(position), 0f);
             Vector3 toTarget = Flat(target.transform.position - position);
             float distance = toTarget.magnitude;

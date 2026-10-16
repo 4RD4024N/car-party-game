@@ -7,8 +7,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Cops and robbers in the city. Half the players (rounded down) are cops in police cars, the rest robbers; the
-    /// teams rotate each round. Everyone starts at their base (police station / hideout) and everyone goes when the
+    /// Cops and robbers in the city. The host sets how many are cops in police cars (<see cref="MatchRules.Cops"/>;
+    /// half the players, rounded down, by default), the rest are robbers; who's who rotates each round. Everyone starts at their base (police station / hideout) and everyone goes when the
     /// countdown ends.
     /// Robbers pick up gold bags lying around the city (a few at a time; a new one turns up elsewhere when one is
     /// taken) and bank them at the hideout or an escape zone. A cop ramming a robber - a real hit, driven into them,
@@ -173,9 +173,10 @@ namespace CarParty.Modes
             banked = arrests = 0;
             water ??= FindWater();
 
-            // Half the players (rounded down) are cops, the rest robbers; who's who rotates every round.
+            // The host's number of cops (half by default), the rest robbers; who's who rotates every round.
             int count = players.Count;
-            int copCount = count >= 2 ? count / 2 : 0;
+            var gm = GameManager.Instance;
+            int copCount = count < 2 ? 0 : gm ? gm.Rules.CopCount(count) : count / 2;
             for (int i = 0; i < count; i++)
             {
                 var player = players[i];
@@ -491,8 +492,9 @@ namespace CarParty.Modes
                 PlaceAtSpawn(player);
                 return;
             }
-            var point = points[Mathf.Abs(index) % points.Length];
-            player.Teleport(point.position + Vector3.up * spawnLift, Flat(point));
+            // More cars than the base has marks: the rest on the street beside them (see SpawnSpots).
+            var pose = SpawnSpots.Among(points, index, spawnLift);
+            player.Teleport(pose.position, pose.rotation);
         }
 
         // Back onto the nearest street marker, facing along the street.

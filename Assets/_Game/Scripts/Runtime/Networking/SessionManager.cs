@@ -27,7 +27,7 @@ namespace CarParty.Networking
     {
         public const int ProtocolVersion = 1;
 
-        [SerializeField, Range(2, 8)] int maxPlayers = 4;
+        [SerializeField, Range(2, 8)] int maxPlayers = 8;
         [SerializeField] SteamNetworkingTransport steamTransport;
         [SerializeField] UnityTransport localTransport;
         [SerializeField] SteamLobbyService lobbies;

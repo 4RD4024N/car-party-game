@@ -53,7 +53,7 @@ namespace CarParty.UI
         VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, connecting, roomPanel, roomHint, pausePanel, resultsPanel;
         Label pageTitle, titleSteam, titleError, connectingText, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
         Label roomHintCode, roomModeLabel, roomModeInfo;
-        VisualElement errorBox, roomPlayers, roomModes, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
+        VisualElement errorBox, roomPlayers, roomModes, roomModeButtons, roomRules, roomRulesSection, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
         Button roomGarageButton;
         Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
         Label resultsTitle, resultsFooter;
@@ -74,8 +74,8 @@ namespace CarParty.UI
 
         // HUD
         VisualElement hud, scoreboard, hudTop, hudCenter, speedo, boostFill;
-        Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed;
-        string playersSignature, scoreboardSignature, modesSignature, resultsSignature;
+        Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText;
+        string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
 
         CarController offlineCar;
         Cameras.ChaseCamera chaseCamera;
@@ -255,7 +255,7 @@ namespace CarParty.UI
         {
             titleScreen = With(new VisualElement(), "title-screen");
             titleScreen.Add(Text("CAR PARTY", "logo"));
-            titleScreen.Add(Text("4 kişilik araba partisi · 6 mini oyun", "tagline"));
+            titleScreen.Add(Text(Tagline, "tagline"));
 
             titleError = Text("", "error");
             titleError.style.marginBottom = 12;
@@ -273,6 +273,19 @@ namespace CarParty.UI
             titleSteam.style.marginTop = 22;
             titleScreen.Add(titleSteam);
             root.Add(titleScreen);
+        }
+
+        /// <summary>The title's line under the logo: how many play and how many mini games there are.</summary>
+        public static string Tagline
+        {
+            get
+            {
+                var session = SessionManager.Instance;
+                var gm = GameManager.Instance ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+                int players = session ? session.MaxPlayers : 8;
+                int games = gm ? gm.Modes.Count : 0;
+                return games > 0 ? $"{players} kişilik araba partisi · {games} mini oyun" : $"{players} kişilik araba partisi";
+            }
         }
 
         static void Quit()
@@ -465,7 +478,7 @@ namespace CarParty.UI
             tabPage.Add(publicToggle);
             tabPage.Add(visibility);
             var session = SessionManager.Instance;
-            tabPage.Add(Text($"En fazla {(session ? session.MaxPlayers : 4)} oyuncu. Mini oyunu odada seçersin.", "muted"));
+            tabPage.Add(Text($"En fazla {(session ? session.MaxPlayers : 8)} oyuncu. Oynanacak mini oyunları ve takımları odada seçersin.", "muted"));
             tabPage.Add(Spacer());
             var create = Btn("Oda Kur", () => SessionManager.Instance.CreateRoom(roomName, roomIsPublic), "btn-primary");
             create.name = "create-room";
@@ -665,13 +678,23 @@ namespace CarParty.UI
             roomBots = Row(addBotButton, removeBotButton);
             roomLobby.Add(roomBots);
 
-            roomLobby.Add(Text("MİNİ OYUN", "section"));
+            roomLobby.Add(Text("MİNİ OYUNLAR", "section"));
             roomModeLabel = Text("", "muted");
             roomLobby.Add(roomModeLabel);
+            roomModeButtons = Row(Btn("Hepsini Ekle", () => GameManager.Instance.SetAllModes(true), "btn-small"),
+                Btn("Hepsini Çıkar", () => GameManager.Instance.SetAllModes(false), "btn-small"));
+            roomLobby.Add(roomModeButtons);
             roomModes = With(new VisualElement(), "chips");
             roomLobby.Add(roomModes);
             roomModeInfo = Text("", "muted", "mode-info");
             roomLobby.Add(roomModeInfo);
+
+            // The team modes' sizes, set before the match (cops against robbers 2-5, football 3-4...).
+            roomRulesSection = new VisualElement();
+            roomRulesSection.Add(Text("OYUN AYARLARI", "section"));
+            roomRules = new VisualElement();
+            roomRulesSection.Add(roomRules);
+            roomLobby.Add(roomRulesSection);
 
             roomGarage = new VisualElement();
             body.Add(roomGarage);
@@ -757,40 +780,21 @@ namespace CarParty.UI
             SetText(roomPlayersHeader, $"OYUNCULAR {gm.Players.Count}/{session.MaxPlayers}");
 
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}"))
-                               + session.IsHost;
+                               + session.IsHost + session.MaxPlayers;
             if (signature != playersSignature)
             {
                 playersSignature = signature;
                 roomPlayers.Clear();
-                foreach (var player in gm.Players) roomPlayers.Add(PlayerRow(session, player));
-                for (int i = gm.Players.Count; i < session.MaxPlayers; i++)
-                    roomPlayers.Add(With(Row(Text("— boş —", "muted")), "list-row"));
+                // Eight rows fit when each is a little slimmer; the free places are one line, not a row each.
+                bool crowded = gm.Players.Count > 4;
+                foreach (var player in gm.Players)
+                    roomPlayers.Add(crowded ? With(PlayerRow(session, player), "list-row", "list-row--compact") : With(PlayerRow(session, player), "list-row"));
+                int free = session.MaxPlayers - gm.Players.Count;
+                if (free > 0) roomPlayers.Add(Text(free == 1 ? "1 boş yer" : $"{free} boş yer", "muted", "free-slots"));
             }
 
-            string modes = $"{gm.ModeChoice}:{session.IsHost}:{gm.Modes.Count}";
-            if (modes != modesSignature)
-            {
-                modesSignature = modes;
-                roomModes.Clear();
-                bool random = gm.ModeChoice == GameManager.RandomMode;
-                string current = random ? "Karışık (her tur rastgele)" : gm.Modes[gm.ModeChoice].DisplayName;
-                roomModeLabel.text = session.IsHost ? $"Seçili: {current}   (değiştirmek için bir moda tıkla)" : $"Host'un seçimi: {current}";
-                roomModeInfo.text = random ? "Her tur farklı bir mini oyun; aynı mod üst üste gelmez." : gm.Modes[gm.ModeChoice].Instructions;
-                if (session.IsHost)
-                {
-                    for (int i = 0; i < gm.Modes.Count; i++)
-                    {
-                        int index = i;
-                        var chip = Btn(gm.Modes[i].DisplayName, () => GameManager.Instance.SelectMode(index), "chip");
-                        chip.EnableInClassList("chip--active", gm.ModeChoice == i);
-                        chip.tooltip = gm.Modes[i].Instructions;
-                        roomModes.Add(chip);
-                    }
-                    var randomChip = Btn("KARIŞIK", () => GameManager.Instance.SelectMode(GameManager.RandomMode), "chip");
-                    randomChip.EnableInClassList("chip--active", random);
-                    roomModes.Add(randomChip);
-                }
-            }
+            RefreshRoomModes(session, gm);
+            RefreshRoomRules(session, gm);
 
             var local = NetworkPlayer.Local;
             Show(readyButton, !solo);
@@ -798,7 +802,8 @@ namespace CarParty.UI
             readyButton.text = local && local.IsReady ? "Hazır değilim (R)" : "Hazırım! (R)";
             Show(startButton, session.IsHost);
             startButton.SetEnabled(gm.CanStartMatch);
-            SetText(roomInfo, solo ? "Maçı Başlat'a bas (ya da F1)."
+            SetText(roomInfo, gm.EnabledModeCount == 0 ? session.IsHost ? "Oynanacak en az bir oyun seç." : "Host'un oyun seçmesi bekleniyor..."
+                : solo ? "Maçı Başlat'a bas (ya da F1)."
                 : session.IsHost
                 ? gm.CanStartMatch ? "Herkes hazır, başlatabilirsin!"
                 : gm.Players.Count < gm.MinPlayersToStart ? $"En az {gm.MinPlayersToStart} oyuncu gerekli." : "Herkes hazır olunca başlatabilirsin."
@@ -811,13 +816,146 @@ namespace CarParty.UI
                 : $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>   ·   {gm.Players.Count}/{session.MaxPlayers} oyuncu, {ready} hazır");
         }
 
+        // ---------- The match's mini games: every mode in or out (a red cross), all or none ----------
+
+        void RefreshRoomModes(SessionManager session, GameManager gm)
+        {
+            bool host = session.IsHost;
+            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host;
+            if (modes == modesSignature) return;
+            modesSignature = modes;
+            int chosen = gm.EnabledModeCount, total = gm.Modes.Count;
+            Show(roomModeButtons, host);
+            roomModeLabel.text = chosen == 0
+                ? host ? "Hiç oyun seçili değil: oynamak istediklerine tıkla." : "Host henüz oyun seçmedi."
+                : host ? $"{chosen}/{total} oyun seçili   ·   çıkarmak ya da geri eklemek için oyuna tıkla"
+                : $"Host'un seçtiği oyunlar: {chosen}/{total}";
+            roomModeInfo.text = chosen == 1
+                ? gm.Modes[Enumerable.Range(0, total).First(gm.IsModeEnabled)].Instructions
+                : "Seçili oyunlar karışık sırayla oynanır: hepsi birer kez gelmeden hiçbiri tekrar gelmez, aynı oyun üst üste gelmez.";
+            roomModes.Clear();
+            for (int i = 0; i < total; i++) roomModes.Add(ModeChip(gm, i, host));
+        }
+
+        static Button ModeChip(GameManager gm, int index, bool host)
+        {
+            bool on = gm.IsModeEnabled(index);
+            var chip = Btn(gm.Modes[index].DisplayName, host ? () => GameManager.Instance.ToggleMode(index) : null, "chip", "mode-chip");
+            chip.EnableInClassList("chip--active", on);
+            chip.EnableInClassList("mode-chip--off", !on);
+            chip.EnableInClassList("chip--readonly", !host);
+            if (!host) chip.pickingMode = PickingMode.Ignore;
+            chip.tooltip = gm.Modes[index].Instructions;
+            if (!on) chip.Add(Cross());
+            return chip;
+        }
+
+        /// <summary>A red cross over a left-out mode, drawn (two bars) rather than a glyph the font may lack.</summary>
+        static VisualElement Cross()
+        {
+            var cross = With(new VisualElement(), "cross");
+            cross.pickingMode = PickingMode.Ignore;
+            foreach (float angle in new[] { 32f, -32f })
+            {
+                var bar = With(new VisualElement(), "cross-bar");
+                bar.style.rotate = new Rotate(new Angle(angle, AngleUnit.Degree));
+                bar.pickingMode = PickingMode.Ignore;
+                cross.Add(bar);
+            }
+            return cross;
+        }
+
+        // ---------- Game settings: the team modes' sizes ----------
+
+        void RefreshRoomRules(SessionManager session, GameManager gm)
+        {
+            bool host = session.IsHost;
+            int players = gm.Players.Count;
+            var rules = gm.Rules;
+            bool cops = Enabled<Modes.CopsAndRobbersMode>(gm), football = Enabled<Modes.FootballMode>(gm),
+                flags = Enabled<Modes.CaptureTheFlagMode>(gm), sumo = Enabled<Modes.SumoMode>(gm);
+            string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:{cops}{football}{flags}{sumo}";
+            if (signature == rulesSignature) return;
+            rulesSignature = signature;
+            roomRules.Clear();
+            Show(roomRulesSection, cops || football || flags || sumo);
+
+            if (cops)
+                roomRules.Add(TeamRow("HIRSIZ POLİS", "Polis", "Hırsız", rules.Cops, rules.CopCount(players), players, host,
+                    v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }));
+            if (football)
+                roomRules.Add(TeamRow("FUTBOL", "Kırmızı", "Mavi", rules.FootballRed, rules.FootballRedCount(players), players, host,
+                    v => { var r = GameManager.Instance.Rules; r.FootballRed = v; GameManager.Instance.SetRules(r); }));
+            if (flags)
+                roomRules.Add(TeamRow("BAYRAK KAPMA", "Kırmızı", "Mavi", rules.FlagRed, rules.FlagRedCount(players), players, host,
+                    v => { var r = GameManager.Instance.Rules; r.FlagRed = v; GameManager.Instance.SetRules(r); }));
+            if (sumo)
+            {
+                var row = With(new VisualElement(), "rule-row");
+                row.Add(Text("SUMO", "rule-title"));
+                if (host)
+                {
+                    var solo = Btn("Herkes tek", () => SetSumoTeams(false), "chip");
+                    var teams = Btn("Takımlı", () => SetSumoTeams(true), "chip");
+                    solo.EnableInClassList("chip--active", !rules.SumoTeams);
+                    teams.EnableInClassList("chip--active", rules.SumoTeams);
+                    row.Add(With(Row(solo, teams), "chips"));
+                }
+                else row.Add(Text(rules.SumoTeams ? "Takımlı" : "Herkes tek başına", "rule-value"));
+                roomRules.Add(row);
+                if (rules.SumoTeams)
+                    roomRules.Add(TeamRow("TAKIM SUMO", "Kırmızı", "Mavi", rules.SumoRed, rules.SumoRedCount(players), players, host,
+                        v => { var r = GameManager.Instance.Rules; r.SumoRed = v; GameManager.Instance.SetRules(r); }));
+            }
+        }
+
+        static void SetSumoTeams(bool teams)
+        {
+            var r = GameManager.Instance.Rules;
+            r.SumoTeams = teams;
+            GameManager.Instance.SetRules(r);
+        }
+
+        static bool Enabled<T>(GameManager gm) where T : Modes.GameMode
+        {
+            for (int i = 0; i < gm.Modes.Count; i++)
+                if (gm.Modes[i] is T) return gm.IsModeEnabled(i);
+            return false;
+        }
+
+        /// <summary>
+        /// One team mode's split: "Polis 2 - 5 Hırsız"; the host steps the first team's size (the second is the rest)
+        /// or leaves it to the game (half each). The size counts the room as it is now and follows it as players come
+        /// and go.
+        /// </summary>
+        static VisualElement TeamRow(string title, string first, string second, byte setting, int count, int players, bool host, Action<byte> set)
+        {
+            var row = With(new VisualElement(), "rule-row");
+            row.Add(Text(title, "rule-title"));
+            string split = players < 2 ? "En az 2 oyuncu gerekli" : $"{first} {count}  –  {players - count} {second}";
+            var value = Text(split + (setting == 0 && players >= 2 ? "   (otomatik)" : ""), "rule-value", "grow");
+            if (!host)
+            {
+                row.Add(value);
+                return row;
+            }
+            var less = Btn("−", () => set((byte)Mathf.Max(1, count - 1)), "btn-small", "stepper");
+            var more = Btn("+", () => set((byte)Mathf.Min(players - 1, count + 1)), "btn-small", "stepper");
+            var auto = Btn("Otomatik", () => set(0), "chip");
+            less.SetEnabled(players >= 2 && count > 1);
+            more.SetEnabled(players >= 2 && count < players - 1);
+            auto.EnableInClassList("chip--active", setting == 0);
+            row.Add(Row(less, value, more, auto));
+            return row;
+        }
+
         VisualElement PlayerRow(SessionManager session, NetworkPlayer player)
         {
             var dot = With(new VisualElement(), "dot");
             dot.style.backgroundColor = player.Color;
             var name = Text(player.DisplayName, "grow", "ellipsis");
             name.style.color = player.TextColor;
-            var row = With(Row(dot, name), "list-row");
+            var row = With(Row(dot, name), "player-row");
             if (player.IsHostPlayer && session.Mode != SessionMode.Solo) row.Add(Text("HOST", "tag"));
             if (player == NetworkPlayer.Local) row.Add(Text("SEN", "tag"));
             if (player.IsBot) row.Add(Text("BOT", "tag"));
@@ -1019,6 +1157,8 @@ namespace CarParty.UI
             boostFill = With(new VisualElement(), "bar-fill");
             bar.Add(boostFill);
             speedo.Add(bar);
+            boostText = Text("", "hud-text", "boost-text");
+            speedo.Add(boostText);
             hud.Add(speedo);
 
             foreach (var e in hud.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
@@ -1045,6 +1185,11 @@ namespace CarParty.UI
                 SetText(speed, $"{Mathf.Abs(myCar.ForwardSpeed) * 3.6f:0}");
                 float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
                 boostFill.style.width = Length.Percent(boost * 100f);
+                // Run dry: the tank waits before it fills again; how long, under the bar.
+                float empty = myCar.BoostEmptyFor;
+                boostFill.EnableInClassList("bar-fill--empty", empty > 0f);
+                SetText(boostText, empty > 0f ? $"BOOST {Mathf.CeilToInt(empty)} sn" : string.Empty);
+                Show(boostText, empty > 0f);
             }
 
             Show(scoreboard, inMatch);
@@ -1117,6 +1262,8 @@ namespace CarParty.UI
             {
                 scoreboardSignature = signature;
                 scoreboard.Clear();
+                // Eight players in slimmer rows: the board stays out of the way of the road.
+                scoreboard.EnableInClassList("scoreboard--compact", gm.Players.Count > 4);
                 foreach (var p in gm.Players)
                 {
                     var dot = With(new VisualElement(), "dot");
