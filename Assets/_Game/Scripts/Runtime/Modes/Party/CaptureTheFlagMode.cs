@@ -87,7 +87,15 @@ namespace CarParty.Modes
 
         public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance);
 
-        void Start() => BuildArena();
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildArena();
+
+        protected override void ClearMap()
+        {
+            if (root) Destroy(root.gameObject);
+            root = null;
+            redVisual = blueVisual = null;
+        }
 
         // ================= Arena (every machine) =================
 

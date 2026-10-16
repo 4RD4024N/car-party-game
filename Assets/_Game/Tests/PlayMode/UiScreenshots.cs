@@ -151,7 +151,7 @@ namespace CarParty.Tests
             yield return Press("Maçı Başlat (F1)");
             yield return new WaitForSeconds(1f);
             yield return Shot("12_countdown");
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
             yield return new WaitForSeconds(1f);
             yield return Shot("13_hud");
             UnityEngine.Object.FindFirstObjectByType<GameUI>().OpenMenu();

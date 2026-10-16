@@ -15,6 +15,7 @@ MonoBehaviour:
   models:
   - displayName: Sedan
     model: {fileID: 919132149155446097, guid: 6e3b1eb8c8d409e429ac3156528657ca, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: a76389843c3c640f59d5d0cf040de50e, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -49,6 +50,7 @@ MonoBehaviour:
       maxPitch: 2.3
       engineVolume: 1
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
@@ -56,6 +58,7 @@ MonoBehaviour:
     wheelRadius: 0
   - displayName: Spor Sedan
     model: {fileID: 919132149155446097, guid: 19fe58ae242a40b49b74a8ed628a7882, type: 3}
+    selectable: 1
     lampRig: {fileID: 0}
     localPosition: {x: -8.742269e-10, y: -0.17000002, z: -0.00999999}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
@@ -90,6 +93,7 @@ MonoBehaviour:
       maxPitch: 2.6
       engineVolume: 1.05
     ownMaterials: 1
+    paintMaterial: CarPaint
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.012500048}
     hullSize: {x: 1.8800004, y: 0.7, z: 4.295}
@@ -101,6 +105,7 @@ MonoBehaviour:
     wheelRadius: 0.33
   - displayName: Hatchback
     model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: f05b47d82f913497caa41995d39819f8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -135,6 +140,7 @@ MonoBehaviour:
       maxPitch: 2.7
       engineVolume: 0.95
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
@@ -142,6 +148,7 @@ MonoBehaviour:
     wheelRadius: 0
   - displayName: Formula
     model: {fileID: 919132149155446097, guid: c9cdc91e3af849c4fadc918a43a5b7b5, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: fe287fbfffbd349f48b20004f5053fe8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -177,6 +184,7 @@ MonoBehaviour:
       maxPitch: 3
       engineVolume: 1.05
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
@@ -184,6 +192,7 @@ MonoBehaviour:
     wheelRadius: 0
   - displayName: "F\xFCt\xFCristik"
     model: {fileID: 919132149155446097, guid: ee67bd72c8d1c7343b6c92ea00c433a3, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: 83d6c9a87549f4e29895cfa12eb990b8, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -218,6 +227,7 @@ MonoBehaviour:
       maxPitch: 2.4
       engineVolume: 0.9
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
@@ -225,6 +235,7 @@ MonoBehaviour:
     wheelRadius: 0
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: f4700039d7271477db525f733ab9199c, type: 3}
     localPosition: {x: 0, y: -0.17996444, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -260,6 +271,7 @@ MonoBehaviour:
       maxPitch: 1.9
       engineVolume: 1.15
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
@@ -267,6 +279,7 @@ MonoBehaviour:
     wheelRadius: 0
   - displayName: Kamyonet
     model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: c3286987a328942cb90574505fd074f6, type: 3}
     localPosition: {x: -0.004680969, y: -0.1800062, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -301,6 +314,7 @@ MonoBehaviour:
       maxPitch: 1.8
       engineVolume: 0.95
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
@@ -308,6 +322,7 @@ MonoBehaviour:
     wheelRadius: 0
   - displayName: Van
     model: {fileID: 919132149155446097, guid: a3969f25636bc2a458db23ff022a5a6e, type: 3}
+    selectable: 1
     lampRig: {fileID: 919132149155446097, guid: 3a9aecb6899f54f34ab8706af282a82f, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
     localRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -343,10 +358,107 @@ MonoBehaviour:
       maxPitch: 1.7
       engineVolume: 0.95
     ownMaterials: 0
+    paintMaterial: CarPaint
     ownChassis: 0
     hullCenter: {x: 0, y: 0, z: 0}
     hullSize: {x: 0, y: 0, z: 0}
     wheelAnchors: []
     wheelRadius: 0
+  - displayName: "Ser\xE7e Mavi"
+    model: {fileID: 919132149155446097, guid: c131355b1cb777a459900705722e8aa0, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.095400006, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Mavi Ser\xE7e: minicik, arkadan motorlu; hafif ve \xE7evik. \u0130tilince
+        u\xE7ar."
+      massScale: 0.7
+      powerScale: 0.75
+      launchScale: 0.95
+      gripScale: 0.95
+      steerScale: 1.15
+      suspensionScale: 0.85
+      centerOfMassOffset: 0.03
+      frontDriveShare: 0
+      topSpeedScale: 0.8
+      boostScale: 1.2
+      handbrakeScale: 1.25
+      downforceScale: 0.4
+      antiRollScale: 0.7
+      bodyRollPerG: 4.5
+      bodyPitchPerG: 2
+      gearCount: 4
+      shiftTime: 0.8
+      engineSound: 2
+      idlePitch: 1.1
+      maxPitch: 2.4
+      engineVolume: 0.9
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0.000000059604645, y: 0.65, z: -0.046500206}
+    hullSize: {x: 1.342, y: 0.7, z: 2.6369998}
+    wheelAnchors:
+    - {x: -0.60984, y: 0.45, z: 0.9200001}
+    - {x: 0.6098401, y: 0.45, z: 0.91999996}
+    - {x: -0.6098401, y: 0.45, z: -0.91999996}
+    - {x: 0.60984, y: 0.45, z: -0.9200001}
+    wheelRadius: 0.2554
+  - displayName: "Yarat\u0131k"
+    model: {fileID: 919132149155446097, guid: f065d6e92f9796e45b6b514f63598e3d, type: 3}
+    selectable: 0
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.0000000043711346, y: -0.22, z: -0.049999952}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Gece Av\u0131'n\u0131n yarat\u0131\u011F\u0131: a\u011F\u0131r, h\u0131zl\u0131
+        kalk\u0131\u015Fl\u0131, homurdanan bir avc\u0131."
+      massScale: 1.45
+      powerScale: 1.45
+      launchScale: 1.15
+      gripScale: 1
+      steerScale: 1
+      suspensionScale: 0.85
+      centerOfMassOffset: 0.06
+      frontDriveShare: 0.4
+      topSpeedScale: 1
+      boostScale: 1.05
+      handbrakeScale: 1.1
+      downforceScale: 0.6
+      antiRollScale: 0.8
+      bodyRollPerG: 3
+      bodyPitchPerG: 1.6
+      gearCount: 4
+      shiftTime: 0.8
+      engineSound: 5
+      idlePitch: 0.55
+      maxPitch: 1.7
+      engineVolume: 1.2
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.07325792}
+    hullSize: {x: 1.8851221, y: 0.7, z: 4.8065166}
+    wheelAnchors:
+    - {x: -0.89999986, y: 0.45, z: 1.5000001}
+    - {x: 0.9000001, y: 0.45, z: 1.4999999}
+    - {x: -0.9000001, y: 0.45, z: -1.4999999}
+    - {x: 0.89999986, y: 0.45, z: -1.5000001}
+    wheelRadius: 0.3781016
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

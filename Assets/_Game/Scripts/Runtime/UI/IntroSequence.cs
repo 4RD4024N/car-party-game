@@ -128,7 +128,7 @@ namespace CarParty.UI
 
             for (int i = 0; i < Pack.Length; i++)
             {
-                int model = (i * 3 + 1) % library.Count; // spread across the line-up
+                int model = library.Selectable((i * 3 + 1) % library.Count); // spread across the line-up
                 cars.Add(SpawnCar(library, model, NetworkPlayer.SlotColors[i % NetworkPlayer.SlotColors.Length], Pack[i].lane, Pack[i].behind));
             }
             BuildOverlay(uiRoot);

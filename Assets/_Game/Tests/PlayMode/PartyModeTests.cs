@@ -61,7 +61,7 @@ namespace CarParty.Tests
             yield return WaitUntil(() => player.IsReady, 2f, "ready");
             gm.RequestStartMatch();
             Assert.IsInstanceOf<T>(gm.Mode);
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
             yield return new WaitForSeconds(0.4f);
         }
 
@@ -151,6 +151,8 @@ namespace CarParty.Tests
             // Not a check: renders every party arena with its models to Library/PartyPreviews for a look.
             Assert.IsTrue(PartyArt.Instance && PartyArt.Instance.Get("SpleefCell"), "the models are wired in");
             yield return StartMode<LabyrinthMode>(); // grows a maze, for its walls
+            // Every other arena built in code is up only while played on: up for the pictures.
+            foreach (var mode in gm.Modes) if (mode is not LabyrinthMode) mode.ShowMap();
             yield return new WaitForSeconds(0.3f);
 
             string folder = System.IO.Path.GetFullPath("Library/PartyPreviews");

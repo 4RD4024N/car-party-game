@@ -63,7 +63,14 @@ namespace CarParty.Modes
             }
         }
 
-        void Start() => BuildMaps();
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildMaps();
+
+        protected override void ClearMap()
+        {
+            foreach (var track in maps) if (track != null && track.Root) Destroy(track.Root.gameObject);
+            maps.Clear();
+        }
 
         // ================= Maps (every machine) =================
 

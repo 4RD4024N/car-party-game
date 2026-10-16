@@ -17,6 +17,8 @@ namespace CarParty.Audio
     public class CarAudio : MonoBehaviour
     {
         [SerializeField] float engineVolume = 0.35f;
+        /// <summary>The engine's share of its volume with the exhaust shut.</summary>
+        const float MuffledEngine = 0.08f;
         [FormerlySerializedAs("skidVolume")]
         [SerializeField] float tireVolume = 0.35f;
 
@@ -169,7 +171,9 @@ namespace CarParty.Audio
             engine.Limiter = gearbox.Limiting && GameSettings.Limiter == LimiterSound.Limiter;
             engine.Boosting = car.IsBoosting;
 
-            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale);
+            // A shut exhaust (the night hunt's Alt): the engine a murmur, on every machine alike.
+            float muffle = car.IsMuffled ? MuffledEngine : 1f;
+            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale * muffle);
         }
 
         void UpdateTires(float dt)

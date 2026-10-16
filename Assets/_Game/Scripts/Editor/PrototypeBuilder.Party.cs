@@ -10,16 +10,31 @@ namespace CarParty.EditorTools
 {
     /// <summary>
     /// The party modes whose arenas are built in code (capture the flag, dyno, labyrinth, stunt race, collapsing
-    /// floor, number floor): their components and the shared <see cref="PartyModeNet"/> on GameSystems, added to the
+    /// floor, number floor, the night hunt): their components and the shared <see cref="PartyModeNet"/> on GameSystems, added to the
     /// GameManager's list. Re-running replaces them.
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        static readonly System.Type[] PartyModeTypes =
+        /// <summary>The party modes and their settings on GameSystems (the menu adds them all; the automatic upkeep adds missing ones).</summary>
+        static readonly (System.Type type, (string name, object value)[] settings)[] PartyModes =
         {
-            typeof(CaptureTheFlagMode), typeof(DynoMode), typeof(LabyrinthMode), typeof(StuntRaceMode),
-            typeof(SpleefMode), typeof(NumberFloorMode),
+            (typeof(CaptureTheFlagMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(DynoMode), new (string, object)[] { ("roundTimeLimit", 75f) }),
+            (typeof(LabyrinthMode), new (string, object)[] { ("roundTimeLimit", 240f), ("quadrantCells", 15) }),
+            (typeof(StuntRaceMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
+            (typeof(SpleefMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(NumberFloorMode), new (string, object)[] { ("roundTimeLimit", 300f) }),
+            (typeof(NightHuntMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
         };
+
+        static System.Type[] PartyModeTypes => PartyModes.Select(m => m.type).ToArray();
+
+        static GameMode AddPartyMode(GameObject systems, System.Type type, (string name, object value)[] settings)
+        {
+            var add = typeof(PrototypeBuilder).GetMethod(nameof(AddMode), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                .MakeGenericMethod(type);
+            return (GameMode)add.Invoke(null, new object[] { systems, System.Array.Empty<Transform>(), settings });
+        }
 
         [MenuItem("Car Party/Add Party Modes", priority = 2)]
         public static void AddPartyModesToPlayground()
@@ -40,17 +55,16 @@ namespace CarParty.EditorTools
             systems.AddComponent<PartyModeNet>();
             foreach (var old in systems.GetComponents<PartyArt>()) Object.DestroyImmediate(old);
             AssignPartyArt(systems.AddComponent<PartyArt>());
-            var none = System.Array.Empty<Transform>();
-            var added = new GameMode[]
-            {
-                AddMode<CaptureTheFlagMode>(systems, none, ("roundTimeLimit", 150f)),
-                AddMode<DynoMode>(systems, none, ("roundTimeLimit", 75f)),
-                AddMode<LabyrinthMode>(systems, none, ("roundTimeLimit", 240f), ("quadrantCells", 15)),
-                AddMode<StuntRaceMode>(systems, none, ("roundTimeLimit", 240f)),
-                AddMode<SpleefMode>(systems, none, ("roundTimeLimit", 150f)),
-                AddMode<NumberFloorMode>(systems, none, ("roundTimeLimit", 300f)),
-            };
+            var added = PartyModes.Select(m => AddPartyMode(systems, m.type, m.settings)).ToArray();
+            var list = AppendModes(gameManager, added);
 
+            SaveWithNetworkIds(scene, PlaygroundScenePath);
+            Debug.Log($"[CarParty] Party modes added; modes: {string.Join(", ", list.Select(m => m.GetType().Name))}");
+        }
+
+        /// <summary>The GameManager's modes with <paramref name="added"/> after them (the ones gone dropped).</summary>
+        static List<Object> AppendModes(GameManager gameManager, IEnumerable<GameMode> added)
+        {
             var so = new SerializedObject(gameManager);
             var modes = so.FindProperty("modes");
             var list = new List<Object>();
@@ -59,12 +73,39 @@ namespace CarParty.EditorTools
                 var existing = modes.GetArrayElementAtIndex(i).objectReferenceValue;
                 if (existing) list.Add(existing);
             }
-            list.AddRange(added);
+            list.AddRange(added.Where(m => m && !list.Contains(m)));
             AssignArray(modes, list.ToArray());
             so.ApplyModifiedPropertiesWithoutUndo();
+            return list;
+        }
 
-            SaveWithNetworkIds(scene, PlaygroundScenePath);
-            Debug.Log($"[CarParty] Party modes added; modes: {string.Join(", ", list.Select(m => m.GetType().Name))}");
+        /// <summary>
+        /// The Playground (open now) has every party mode and the newest party art: the modes it lacks are added with
+        /// their settings (the ones there keep theirs), the models in Art/Party are wired in. True when anything changed.
+        /// </summary>
+        static bool EnsurePartyModesAndArt(UnityEngine.SceneManagement.Scene scene)
+        {
+            var gameManager = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<GameManager>(true)).FirstOrDefault();
+            if (!gameManager) return false;
+            var systems = gameManager.gameObject;
+            bool changed = false;
+            if (!systems.GetComponent<PartyModeNet>())
+            {
+                systems.AddComponent<PartyModeNet>();
+                changed = true;
+            }
+            var missing = PartyModes.Where(m => !systems.GetComponent(m.type)).ToList();
+            if (missing.Count > 0)
+            {
+                AppendModes(gameManager, missing.Select(m => AddPartyMode(systems, m.type, m.settings)).ToList());
+                Debug.Log($"[CarParty] Added to the Playground: {string.Join(", ", missing.Select(m => m.type.Name))}");
+                changed = true;
+            }
+            var art = systems.GetComponent<PartyArt>() ? systems.GetComponent<PartyArt>() : systems.AddComponent<PartyArt>();
+            var before = new SerializedObject(art).FindProperty("models").arraySize;
+            AssignPartyArt(art);
+            changed |= new SerializedObject(art).FindProperty("models").arraySize != before;
+            return changed;
         }
 
         const string PartyArtFolder = Root + "/Art/Party";

@@ -40,7 +40,68 @@ namespace CarParty.EditorTools
         {
             ("sedan", "Sedan"), ("sedan-sports", "Spor Sedan"), ("hatchback-sports", "Hatchback"), ("race", "Formula"),
             ("race-future", "Fütüristik"), ("suv", "SUV"), ("truck", "Kamyonet"), ("van", "Van"),
+            // Realistic models of their own (no Kenney model of the name): new slots, after the others so the saved
+            // choices of the slots before them stay as they were.
+            ("fiat-126p-mavi", "Serçe Mavi"),
+            // The night hunt's creature: only that mode hands it out (not in the garage).
+            ("creature", "Yaratık"),
         };
+
+        /// <summary>
+        /// Every car in the library: the list above, then any realistic model dropped in Art/RealCars/{name}/{name}.fbx
+        /// that the list does not name - in by itself, named after its folder ("fiat-126p-mavi" → "Fiat 126p Mavi"),
+        /// driving as <see cref="TuningFor"/> says for its name (the base car's handling when it says nothing).
+        /// Found ones follow in their folders' order.
+        /// </summary>
+        static List<(string file, string name)> AllCarModels()
+        {
+            var all = CarModels.ToList();
+            if (!AssetDatabase.IsValidFolder(RealCarsPath)) return all;
+            foreach (string folder in AssetDatabase.GetSubFolders(RealCarsPath).OrderBy(f => f, System.StringComparer.Ordinal))
+            {
+                string file = System.IO.Path.GetFileName(folder);
+                if (all.Any(m => m.file == file) || !AssetImporter.GetAtPath($"{folder}/{file}.fbx")) continue;
+                all.Add((file, DisplayNameOf(file)));
+            }
+            return all;
+        }
+
+        static string DisplayNameOf(string file) => string.Join(" ", file.Split('-', '_')
+            .Where(w => w.Length > 0).Select(w => char.ToUpperInvariant(w[0]) + w.Substring(1)));
+
+        /// <summary>The library no longer matches Art/RealCars: a model in a folder that it lacks, or one it holds gone.</summary>
+        static bool CarLibraryOutOfDate()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library) return false;
+            var held = Enumerable.Range(0, library.Count).Select(i => library[i].model).ToList();
+            if (held.Any(m => !m)) return true;
+            var names = held.Select(m => m.name).ToHashSet();
+            return AllCarModels().Any(m => !names.Contains(m.file)
+                && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
+        }
+
+        /// <summary>Models players can't pick: a mode gives them out (see CarModelLibrary.Entry.selectable).</summary>
+        static readonly HashSet<string> ModeOnlyModels = new() { "creature" };
+
+        /// <summary>
+        /// A realistic model not drawn to the game's naming (RealCars' export_realcar.py): its wheel nodes (any order:
+        /// they are sorted by where they are), its paint material, and where its lamps are - whole nodes, or the
+        /// triangles of a lens material - from which a LampRig is built beside it (see <see cref="BuildLampRig"/>).
+        /// </summary>
+        class ForeignCar
+        {
+            public string[] wheels;
+            public string paint;
+            public (string lamp, string node, string material)[] lamps;
+        }
+
+        // None at the moment: every realistic car is drawn to the spec. An entry looks like
+        //   ["<file>"] = new ForeignCar { wheels = new[] { "<4 wheel nodes>" }, paint = "<paint material>",
+        //       lamps = new (string, string, string)[] { ("Headlight", "<node>", null), ("Brake", null, "<lens material>"), ... } },
+        // Lamp names: the side (_L / _R) is added by where each half sits. A lamp with no rear indicator of its own
+        // blinks in its tail lamp (CarLights).
+        static readonly Dictionary<string, ForeignCar> ForeignCars = new();
 
         /// <summary>How each model drives and sounds, relative to the base car (CarController's SimCarProfile).</summary>
         static CarTuning TuningFor(string file) => file switch
@@ -106,6 +167,28 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 0.95f,
             },
+            // fiat-126p-mavi: the blue 126p drawn to the RealCars spec (own names, CarPaint, LampRig). The little
+            // rear-engined two-cylinder: light, slow and willing; it leans in bends and its tail steps out.
+            "fiat-126p-mavi" => new CarTuning
+            {
+                summary = "Mavi Serçe: minicik, arkadan motorlu; hafif ve çevik. İtilince uçar.",
+                massScale = 0.7f, powerScale = 0.75f, launchScale = 0.95f, gripScale = 0.95f, steerScale = 1.15f,
+                suspensionScale = 0.85f, centerOfMassOffset = 0.03f, frontDriveShare = 0f, topSpeedScale = 0.8f,
+                boostScale = 1.2f, handbrakeScale = 1.25f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.8f,
+                antiRollScale = 0.7f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
+                engineSound = EngineSound.Buzzy, idlePitch = 1.1f, maxPitch = 2.4f, engineVolume = 0.9f,
+            },
+            // The night hunt's creature: a heavy van-sized hunter with a quick start and a growling V8, made to catch
+            // up with a hider who runs and to shove one aside that hides.
+            "creature" => new CarTuning
+            {
+                summary = "Gece Avı'nın yaratığı: ağır, hızlı kalkışlı, homurdanan bir avcı.",
+                massScale = 1.45f, powerScale = 1.45f, launchScale = 1.15f, gripScale = 1f, steerScale = 1f,
+                suspensionScale = 0.85f, centerOfMassOffset = 0.06f, frontDriveShare = 0.4f, topSpeedScale = 1f,
+                boostScale = 1.05f, handbrakeScale = 1.1f, downforceScale = 0.6f, gearCount = 4, shiftTime = 0.8f,
+                antiRollScale = 0.8f, bodyRollPerG = 3f, bodyPitchPerG = 1.6f,
+                engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.7f, engineVolume = 1.2f,
+            },
             "van" => new CarTuning
             {
                 summary = "En ağırı: sumo tankı. Yavaş döner, yerinden oynamaz.",
@@ -138,7 +221,17 @@ namespace CarParty.EditorTools
 
         static readonly string[] WheelNodes = { "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right" };
 
+        /// <summary>True while the library is being built (its own re-imports of the models are expected, not stale).</summary>
+        public static bool BuildingCarLibrary { get; private set; }
+
         public static CarModelLibrary BuildCarModelLibrary()
+        {
+            BuildingCarLibrary = true;
+            try { return BuildCarModelLibraryNow(); }
+            finally { BuildingCarLibrary = false; }
+        }
+
+        static CarModelLibrary BuildCarModelLibraryNow()
         {
             var colormap = ImportColormap();
             var material = CreateMaterial("CarKit", Color.white, 0.35f);
@@ -146,7 +239,7 @@ namespace CarParty.EditorTools
             EditorUtility.SetDirty(material);
 
             var entries = new List<CarModelLibrary.Entry>();
-            foreach (var (file, name) in CarModels)
+            foreach (var (file, name) in AllCarModels())
             {
                 // A realistic replacement with its own materials takes the slot when present (same index, same tuning).
                 string realPath = $"{RealCarsPath}/{file}/{file}.fbx";
@@ -159,7 +252,7 @@ namespace CarParty.EditorTools
                     Debug.LogError($"[CarParty] Missing car model {path}");
                     continue;
                 }
-                entries.Add(FitModel(asset, name, colormap, real));
+                entries.Add(FitModel(asset, name, colormap, real, file));
             }
 
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -185,16 +278,7 @@ namespace CarParty.EditorTools
         /// </summary>
         public static void RebakeCarBodies()
         {
-            var prefab = PrefabUtility.LoadPrefabContents(CarPrefabPath);
-            try
-            {
-                foreach (var visuals in prefab.GetComponentsInChildren<CarVisuals>(true)) visuals.Build();
-                PrefabUtility.SaveAsPrefabAsset(prefab, CarPrefabPath);
-            }
-            finally
-            {
-                PrefabUtility.UnloadPrefabContents(prefab);
-            }
+            RebakeCarPrefab();
 
             foreach (string scenePath in new[] { PlaygroundScenePath, ScenePath })
             {
@@ -213,6 +297,21 @@ namespace CarParty.EditorTools
                     UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
                 }
                 Debug.Log($"[CarParty] Rebaked {count} car bodies in {scenePath}");
+            }
+        }
+
+        /// <summary>The car prefab's baked body from the current library (no scene opened).</summary>
+        static void RebakeCarPrefab()
+        {
+            var prefab = PrefabUtility.LoadPrefabContents(CarPrefabPath);
+            try
+            {
+                foreach (var visuals in prefab.GetComponentsInChildren<CarVisuals>(true)) visuals.Build();
+                PrefabUtility.SaveAsPrefabAsset(prefab, CarPrefabPath);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(prefab);
             }
         }
 
@@ -325,6 +424,7 @@ namespace CarParty.EditorTools
                 importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
                 importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
                 importer.materialSearch = ModelImporterMaterialSearch.Local; // textures beside the model
+                importer.bakeAxisConversion = true; // RealCarPostprocessor's fix needs it (and sets it itself too)
             }
             else importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.importAnimation = false;
@@ -335,18 +435,26 @@ namespace CarParty.EditorTools
             // The Kenney originals are in metres; a Blender re-export (ArtSource/CarFix2) is in centimetres, like the lamp
             // rigs, and comes in a hundred times too small unless scaled back. Told apart by the file's own unit.
             importer.globalScale = importer.fileScale < 0.05f ? 100f : 1f;
+            SelfImports.Add(path); // the automatic upkeep's own import, not a new model
             importer.SaveAndReimport();
         }
 
-        static CarModelLibrary.Entry FitModel(GameObject asset, string displayName, Texture2D colormap, bool ownMaterials)
+        static CarModelLibrary.Entry FitModel(GameObject asset, string displayName, Texture2D colormap, bool ownMaterials, string file)
         {
             var temp = (GameObject)Object.Instantiate(asset);
             try
             {
                 temp.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 temp.transform.localScale = Vector3.one;
-                var wheels = WheelNodes.Select(n => FindChild(temp.transform, n)).ToArray();
+                ForeignCars.TryGetValue(file, out var foreign);
+                var wheels = (foreign != null ? foreign.wheels : WheelNodes).Select(n => FindChild(temp.transform, n)).ToArray();
                 if (wheels.Any(w => !w)) Debug.LogError($"[CarParty] {asset.name}: wheel nodes missing");
+                // Named its own way: front-left, front-right, back-left, back-right by where they are (the model faces
+                // +Z; Unity's left is -X), whatever the names say (a mirrored export calls its right wheel "left").
+                else if (foreign != null)
+                    wheels = wheels.OrderByDescending(w => w.position.z).Take(2).OrderBy(w => w.position.x)
+                        .Concat(wheels.OrderBy(w => w.position.z).Take(2).OrderBy(w => w.position.x)).ToArray();
+                string[] wheelNodes = foreign != null ? wheels.Select(w => w ? w.name : "").ToArray() : WheelNodes;
 
                 Vector3 Center(Transform t) => t.GetComponentInChildren<Renderer>().bounds.center;
                 float frontZ = (Center(wheels[0]).z + Center(wheels[1]).z) * 0.5f;
@@ -400,16 +508,23 @@ namespace CarParty.EditorTools
                               $"anchors {string.Join(" ", anchors.Select(a => a.ToString("F2")))}");
                 }
 
+                // A model with its own materials carries its LampRig inside (Body/LampRig, as CarLights looks for it);
+                // one named its own way gets one built from its lenses.
+                var lampRig = ownMaterials
+                    ? foreign != null ? BuildLampRig(asset, file, foreign) : null
+                    : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx");
+
                 return new CarModelLibrary.Entry
                 {
                     displayName = displayName,
                     model = asset,
-                    // A model with its own materials carries its LampRig inside (Body/LampRig, as CarLights looks for it).
-                    lampRig = ownMaterials ? null : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx"),
+                    selectable = !ModeOnlyModels.Contains(file),
+                    lampRig = lampRig,
+                    paintMaterial = foreign != null ? foreign.paint : CarVisuals.DefaultPaintMaterial,
                     localPosition = position,
                     localRotation = rotation,
                     scale = scale,
-                    wheelNodes = WheelNodes,
+                    wheelNodes = wheelNodes,
                     bodyStrips = strips,
                     tuning = TuningFor(asset.name),
                     ownMaterials = ownMaterials,
@@ -423,6 +538,101 @@ namespace CarParty.EditorTools
             finally
             {
                 Object.DestroyImmediate(temp);
+            }
+        }
+
+        /// <summary>
+        /// A LampRig for a realistic model that has none: for each lamp, a glow shell over its lens (a copy of the
+        /// lens triangles a few millimetres out along their normals, in the model's own space, as the rig sits inside
+        /// the body), split into the car's left and right half. Lenses of a material shared front and back (an indicator)
+        /// go to the front or the rear lamp by where they are. Saved beside the model as {file}-lamps (prefab and meshes).
+        /// </summary>
+        static GameObject BuildLampRig(GameObject asset, string file, ForeignCar car)
+        {
+            const float Lift = 0.004f;
+            var model = (GameObject)Object.Instantiate(asset);
+            var rig = new GameObject("LampRig");
+            var meshes = new List<Mesh>();
+            try
+            {
+                model.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                model.transform.localScale = Vector3.one;
+                var space = model.transform.worldToLocalMatrix;
+                // lamp + side -> its triangles' corners and normals, in the model's space
+                var parts = new Dictionary<string, (List<Vector3> v, List<Vector3> n)>();
+                foreach (var (lamp, node, materialName) in car.lamps)
+                {
+                    bool? front = lamp.StartsWith("TurnFront") || lamp == "Headlight" ? true : lamp.StartsWith("TurnRear") || lamp == "Brake" ? false : null;
+                    foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        var mesh = filter.sharedMesh;
+                        var renderer = filter.GetComponent<MeshRenderer>();
+                        if (!mesh || !renderer) continue;
+                        if (node != null && filter.name != node) continue;
+                        var toModel = space * filter.transform.localToWorldMatrix;
+                        var vertices = mesh.vertices;
+                        var normals = mesh.normals;
+                        var materials = renderer.sharedMaterials;
+                        for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                        {
+                            if (materialName != null && (sub >= materials.Length || !materials[sub] || materials[sub].name != materialName)) continue;
+                            var triangles = mesh.GetTriangles(sub);
+                            for (int t = 0; t < triangles.Length; t += 3)
+                            {
+                                var corners = new Vector3[3];
+                                var up = new Vector3[3];
+                                for (int k = 0; k < 3; k++)
+                                {
+                                    int i = triangles[t + k];
+                                    corners[k] = toModel.MultiplyPoint3x4(vertices[i]);
+                                    up[k] = normals.Length > i ? toModel.MultiplyVector(normals[i]).normalized : Vector3.zero;
+                                }
+                                Vector3 middle = (corners[0] + corners[1] + corners[2]) / 3f;
+                                if (front.HasValue && middle.z > 0f != front.Value) continue;
+                                string key = lamp + (middle.x < 0f ? "_L" : "_R");
+                                if (!parts.TryGetValue(key, out var part)) parts[key] = part = (new List<Vector3>(), new List<Vector3>());
+                                for (int k = 0; k < 3; k++)
+                                {
+                                    part.v.Add(corners[k] + up[k] * Lift);
+                                    part.n.Add(up[k]);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                foreach (var (name, part) in parts.OrderBy(kv => kv.Key))
+                {
+                    var mesh = new Mesh { name = $"{file}-{name}" };
+                    mesh.SetVertices(part.v);
+                    mesh.SetNormals(part.n);
+                    mesh.SetTriangles(Enumerable.Range(0, part.v.Count).ToArray(), 0);
+                    mesh.RecalculateBounds();
+                    meshes.Add(mesh);
+                    var lamp = new GameObject(name);
+                    lamp.transform.SetParent(rig.transform, false);
+                    lamp.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    lamp.AddComponent<MeshRenderer>(); // CarLights gives it the glow material
+                }
+                foreach (string needed in new[] { "Headlight_L", "Headlight_R", "Brake_L", "Brake_R", "TurnFront_L", "TurnFront_R" })
+                    if (!parts.ContainsKey(needed)) Debug.LogError($"[CarParty] {file}: no lens found for {needed}");
+
+                string folder = $"{RealCarsPath}/{file}";
+                string meshPath = $"{folder}/{file}-lamps.asset";
+                AssetDatabase.DeleteAsset(meshPath);
+                if (meshes.Count > 0)
+                {
+                    AssetDatabase.CreateAsset(meshes[0], meshPath);
+                    for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], meshPath);
+                }
+                var prefab = PrefabUtility.SaveAsPrefabAsset(rig, $"{folder}/{file}-lamps.prefab");
+                Debug.Log($"[CarParty] {file}: lamp rig {string.Join(", ", parts.Select(kv => $"{kv.Key} ({kv.Value.v.Count / 3})"))}");
+                return prefab;
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+                Object.DestroyImmediate(rig);
             }
         }
 
@@ -460,7 +670,7 @@ namespace CarParty.EditorTools
             for (int i = 0; i < library.Count; i++)
             {
                 var entry = library[i];
-                var rigSource = entry.ownMaterials ? entry.model : entry.lampRig;
+                var rigSource = entry.lampRig ? entry.lampRig : entry.model;
                 if (!rigSource) { Debug.LogError($"[CarParty] {entry.displayName}: rig missing"); continue; }
                 var root = (GameObject)Object.Instantiate(rigSource);
                 try

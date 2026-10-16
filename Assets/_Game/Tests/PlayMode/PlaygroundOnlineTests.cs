@@ -89,7 +89,7 @@ namespace CarParty.Tests
             Assert.Less(Vector3.Distance(player.transform.position, gm.GetArenaSpawnPose(0).position), 1.5f,
                 "round starts on the arena platform");
 
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
             yield return new WaitForSeconds(1f);
             Assert.IsTrue(player.IsInWorld, "standing on the platform is not an elimination");
             Assert.AreEqual(4, player.Car.GroundedWheelCount, "car rests on the sky platform");

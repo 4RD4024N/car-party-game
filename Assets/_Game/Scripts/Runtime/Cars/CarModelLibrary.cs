@@ -19,6 +19,8 @@ namespace CarParty.Cars
         {
             public string displayName;
             public GameObject model;
+            [Tooltip("Players can pick it in the garage (and the intro shows it). Off: only a mode gives it (the night hunt's creature).")]
+            public bool selectable = true;
             [Tooltip("Model-specific lamp surfaces authored from the Kenney mesh in Blender.")]
             public GameObject lampRig;
             public Vector3 localPosition;
@@ -30,9 +32,12 @@ namespace CarParty.Cars
             public int[] bodyStrips = Array.Empty<int>();
             [Tooltip("How this model drives and sounds, relative to the base car.")]
             public CarTuning tuning = new();
-            [Tooltip("Keeps the model's own (PBR) materials instead of the shared colormap one: only its materials named " +
-                     "CarPaint take the player's colour (as their base colour), and its lamps come from its own LampRig node.")]
+            [Tooltip("Keeps the model's own (PBR) materials instead of the shared colormap one: only its paint material " +
+                     "(paintMaterial) takes the player's colour (as its base colour), and its lamps come from its own LampRig " +
+                     "node, or from lampRig when the model has none.")]
             public bool ownMaterials;
+            [Tooltip("With ownMaterials: the model's materials whose name starts with this are painted in the player's colour.")]
+            public string paintMaterial = CarVisuals.DefaultPaintMaterial;
 
             [Header("Own chassis (realistic models, at their real size)")]
             [Tooltip("The car's physics take this model's own size: hull, wheel positions and wheel size below. " +
@@ -53,6 +58,31 @@ namespace CarParty.Cars
 
         public int Count => models.Length;
         public Entry this[int index] => models[Mathf.Clamp(index, 0, models.Length - 1)];
+
+        /// <summary>A player may drive model <paramref name="index"/> by choice (not one only a mode hands out).</summary>
+        public bool IsSelectable(int index) => index >= 0 && index < models.Length && models[index].selectable;
+
+        /// <summary><paramref name="index"/> if players may pick it, else the first model they may.</summary>
+        public int Selectable(int index)
+        {
+            if (IsSelectable(index)) return index;
+            for (int i = 0; i < models.Length; i++) if (IsSelectable(i)) return i;
+            return 0;
+        }
+
+        /// <summary>The next model players may pick, <paramref name="step"/> (±1) from <paramref name="from"/>, round the list.</summary>
+        public int Step(int from, int step)
+        {
+            int n = models.Length;
+            if (n == 0) return 0;
+            int i = from;
+            for (int k = 0; k < n; k++)
+            {
+                i = ((i + step) % n + n) % n;
+                if (IsSelectable(i)) return i;
+            }
+            return Selectable(from);
+        }
         public Material Material => material;
         public Texture2D Colormap => colormap;
     }

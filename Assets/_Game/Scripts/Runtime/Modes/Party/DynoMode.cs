@@ -85,7 +85,15 @@ namespace CarParty.Modes
             }
         }
 
-        void Start() => BuildHall();
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildHall();
+
+        protected override void ClearMap()
+        {
+            if (root) Destroy(root.gameObject);
+            root = null;
+            rollers.Clear();
+        }
 
         // ================= Hall (every machine) =================
 
@@ -136,6 +144,8 @@ namespace CarParty.Modes
 
         void UpdateRollers(bool mine)
         {
+            // The hall is up only while the dyno is played on (BuildMap): no rollers to turn otherwise.
+            if (rollers.Count < 16) return;
             for (int bay = 0; bay < 8; bay++)
             {
                 var player = mine ? NetworkPlayer.All.FirstOrDefault(p => p && BayOf(p) == bay) : null;

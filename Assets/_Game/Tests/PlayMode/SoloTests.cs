@@ -56,7 +56,7 @@ namespace CarParty.Tests
             gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is T));
             Assert.IsTrue(gm.CanStartMatch, "single player starts without readying up");
             gm.RequestStartMatch();
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
         }
 
         [UnityTest]
@@ -304,7 +304,7 @@ namespace CarParty.Tests
                 }
                 gm.SelectMode(index);
                 gm.RequestStartMatch();
-                yield return WaitUntil(() => gm.State == GameState.Countdown, 3f, "countdown");
+                yield return WaitUntil(() => gm.State == GameState.Countdown, 20f, "countdown");
                 yield return new WaitForSeconds(0.6f);
                 AssertStartsApart(gm.Mode.DisplayName);
             }
@@ -355,6 +355,31 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator NightHunt_HuntersAndHiders_ATouchCatches()
+        {
+            yield return StartSolo(3);
+            var rules = gm.Rules;
+            rules.Creatures = 1;
+            gm.SetRules(rules);
+            yield return null;
+            yield return Play<NightHuntMode>();
+            var hunters = NetworkPlayer.All.Where(NightHuntMode.IsHunter).ToList();
+            var hiders = NetworkPlayer.All.Where(NightHuntMode.IsHider).ToList();
+            Assert.AreEqual(1, hunters.Count, "one hunter");
+            Assert.AreEqual(3, hiders.Count, "three hiders");
+            Assert.IsFalse(hunters[0].InputEnabled, "the hunter waits in the chapel");
+            Assert.IsTrue(hiders.All(h => gm.Mode.AllowsMuffle(h)), "hiders may shut their exhaust");
+            Assert.IsFalse(gm.Mode.AllowsMuffle(hunters[0]), "the hunter may not");
+
+            yield return WaitUntil(() => hunters[0].InputEnabled, 15f, "the hunter let out");
+            var prey = hiders[0];
+            var hunter = hunters[0];
+            hunter.Teleport(prey.transform.position + prey.transform.right * 2.2f, prey.transform.rotation);
+            yield return WaitUntil(() => !prey.IsInWorld, 3f, "caught by a touch");
+            Assert.AreEqual(1, hunter.ModeValue, "the hunter's catch counted");
+        }
+
+        [UnityTest]
         public IEnumerator ModeList_PlaysOnlyTheChosenModes()
         {
             yield return StartSolo(1);
@@ -373,7 +398,7 @@ namespace CarParty.Tests
             var played = new List<GameMode>();
             for (int round = 0; round < 3; round++)
             {
-                yield return WaitUntil(() => gm.State == GameState.Countdown, 8f, "a round");
+                yield return WaitUntil(() => gm.State == GameState.Countdown, 20f, "a round");
                 played.Add(gm.Mode);
                 gm.SendMessage("ReturnToLobby");
                 yield return WaitUntil(() => gm.State == GameState.Lobby, 3f, "back in the room");

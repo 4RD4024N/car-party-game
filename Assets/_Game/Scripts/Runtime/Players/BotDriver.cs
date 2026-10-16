@@ -39,12 +39,13 @@ namespace CarParty.Players
         public string DebugState => $"pos {transform.position:F0} speed {car.ForwardSpeed:F1} path {path.Count} next {(path.Count > 0 ? path[0].ToString("F0") : "-")} input {lastInput.Throttle:F1}/{lastInput.Steer:F1}";
 
         CarInputState lastInput;
+        bool muffle;
 
         void Update()
         {
             if (!player.IsSpawned || !player.IsBot) return;
             lastInput = Decide();
-            player.SetBotInput(lastInput);
+            player.SetBotInput(lastInput.WithMuffle(muffle));
         }
 
         CarInputState Decide()
@@ -52,6 +53,7 @@ namespace CarParty.Players
             var gm = GameManager.Instance;
             if (!gm || gm.State != GameState.Playing || !player.InputEnabled || !player.IsInWorld || !gm.Mode) return default;
             var goal = gm.Mode.GetBotGoal(player);
+            muffle = goal.Active && goal.Muffle;
             if (!goal.Active) return default;
 
             Vector3 position = transform.position;

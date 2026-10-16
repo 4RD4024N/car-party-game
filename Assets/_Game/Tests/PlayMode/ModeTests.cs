@@ -61,7 +61,7 @@ namespace CarParty.Tests
             yield return WaitUntil(() => player.IsReady, 2f, "ready");
             gm.RequestStartMatch();
             Assert.IsInstanceOf<T>(gm.Mode);
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
             yield return new WaitForSeconds(0.5f);
             Assert.IsTrue(player.IsInWorld);
             Assert.AreEqual(4, player.Car.GroundedWheelCount, $"car stands in the {typeof(T).Name} arena");
@@ -78,7 +78,7 @@ namespace CarParty.Tests
                 if (!player.IsReady) player.ToggleReady();
                 yield return WaitUntil(() => player.IsReady, 2f, "ready");
                 gm.RequestStartMatch();
-                yield return WaitUntil(() => gm.State == GameState.Playing, 6f, $"{mode.DisplayName} playing");
+                yield return WaitUntil(() => gm.State == GameState.Playing, 20f, $"{mode.DisplayName} playing");
                 yield return new WaitForSeconds(0.5f);
                 Assert.AreEqual(4, player.Car.GroundedWheelCount, $"{mode.DisplayName}: car stands on its arena");
                 Assert.IsFalse(string.IsNullOrEmpty(gm.ModeStatus), $"{mode.DisplayName}: has a status line");

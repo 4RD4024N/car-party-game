@@ -23,6 +23,19 @@ namespace CarParty.Cars
         public bool Horn => (flags & 4) != 0;
         public bool Headlights => (flags & 8) != 0;
         public CarTurnSignal Signal => (CarTurnSignal)((flags >> 4) & 3);
+        /// <summary>
+        /// The exhaust shut (Alt held, see <see cref="CarController.IsMuffled"/>). Read from the keys, the driver's
+        /// wish; the owner sends whether the car really is muffled now (<see cref="WithMuffle"/>), which every machine hears.
+        /// </summary>
+        public bool Muffle => (flags & 64) != 0;
+
+        /// <summary>The same input with the exhaust shut or open.</summary>
+        public CarInputState WithMuffle(bool muffle)
+        {
+            var state = this;
+            state.flags = (byte)(muffle ? flags | 64 : flags & ~64);
+            return state;
+        }
 
         public CarInputState(float throttle, float steer, bool handbrake, bool boost)
             : this(throttle, steer, handbrake, boost, false, false, CarTurnSignal.Off) { }
@@ -111,7 +124,12 @@ namespace CarParty.Cars
                 Blocked ? 0f : steer.ReadValue<float>(),
                 !Blocked && handbrake.IsPressed(),
                 !Blocked && boost.IsPressed(),
-                !Blocked && horn.IsPressed(), headlightsOn, signal);
+                !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld);
         }
+
+        /// <summary>Alt (either) or the gamepad's left stick pressed in: shut the exhaust while held (where a mode allows).</summary>
+        static bool MuffleHeld =>
+            !Blocked && ((Keyboard.current != null && (Keyboard.current.leftAltKey.isPressed || Keyboard.current.rightAltKey.isPressed))
+                         || (Gamepad.current != null && Gamepad.current.leftStickButton.isPressed));
     }
 }

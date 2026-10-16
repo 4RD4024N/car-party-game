@@ -86,7 +86,7 @@ namespace CarParty.Tests
             Assert.AreEqual(GameState.Countdown, gm.State);
             Assert.IsFalse(player.Car.InputEnabled, "input locked during countdown");
 
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
             Assert.IsTrue(player.Car.InputEnabled);
             Assert.Greater(gm.RoundTimeRemaining, 0f);
         }

@@ -70,9 +70,24 @@ namespace CarParty.Modes
 
         bool roundStarted;
 
-        void Start()
+        protected override bool BuildsMap => true;
+
+        protected override void BuildMap()
         {
             BuildFloor();
+            if (templatePassages != null) BuildWalls();
+        }
+
+        protected override void ClearMap()
+        {
+            SetFog(false);
+            if (floorRoot) Destroy(floorRoot.gameObject);
+            if (wallRoot) Destroy(wallRoot.gameObject);
+            floorRoot = wallRoot = null;
+        }
+
+        void Start()
+        {
             var net = PartyModeNet.Instance;
             if (net)
             {
@@ -113,7 +128,7 @@ namespace CarParty.Modes
             if (seed == 0 || seed == builtSeed) return;
             builtSeed = seed;
             GenerateTemplate(seed);
-            BuildWalls();
+            if (MapShown) BuildWalls();
         }
 
         void GenerateTemplate(int seed)

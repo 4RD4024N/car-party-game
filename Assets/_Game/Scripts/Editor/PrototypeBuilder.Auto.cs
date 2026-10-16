@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace CarParty.EditorTools
+{
+    /// <summary>
+    /// The project's upkeep, done by the editor itself instead of by hand from the Car Party menu. Whenever the editor
+    /// is idle (not playing, compiling or importing, and no scene with unsaved changes - nothing of yours is touched;
+    /// it waits until you save):
+    /// <list type="bullet">
+    /// <item>A car model added, changed or gone in Art/RealCars: the car library is fitted again (facing, wheel anchors,
+    /// hull, lamps, tunings) and the car prefab rebaked. A new folder there is a new car.</item>
+    /// <item>Party models added or changed in Art/Party: wired into the Playground's party art.</item>
+    /// <item>A party mode the code has and the Playground lacks (a new mode): added to the Playground with its
+    /// settings.</item>
+    /// <item>A fixed map back in the Playground (after it was rebuilt from scratch): split off into its scene again
+    /// (<see cref="SplitMapsIntoScenes"/>).</item>
+    /// <item>Code changed during Play mode compiles once play stops, not in the middle of it (a reload mid-play
+    /// leaves the running game broken).</item>
+    /// </list>
+    /// Not in batch mode (builds, test runs): there the menu commands run as asked.
+    /// </summary>
+    public static partial class PrototypeBuilder
+    {
+        // Imports the upkeep caused itself (a model's import settings set again): not news.
+        static readonly HashSet<string> SelfImports = new(StringComparer.OrdinalIgnoreCase);
+        // carsDue: look at the cars; carNews: a model really came in or changed (fit again even if the list matches).
+        static bool carsDue, carNews, playgroundDue, waitingLogged;
+        static double nextTry;
+
+        /// <summary>EditorPrefs: Preferences → General → Script Changes While Playing (1: recompile after finished playing).</summary>
+        const string ScriptChangesWhilePlaying = "ScriptCompilationDuringPlay";
+
+        [InitializeOnLoadMethod]
+        static void StartUpkeep()
+        {
+            if (Application.isBatchMode) return;
+            if (EditorPrefs.GetInt(ScriptChangesWhilePlaying, 0) != 1)
+            {
+                EditorPrefs.SetInt(ScriptChangesWhilePlaying, 1);
+                Debug.Log("[CarParty] Code changed while playing now compiles when play stops (Preferences → General).");
+            }
+            // After every compile and at start-up: a new mode in the code, a map to split, a car not in the library.
+            playgroundDue = true;
+            carsDue = true;
+            EditorApplication.update -= RunDueUpkeep;
+            EditorApplication.update += RunDueUpkeep;
+        }
+
+        class UpkeepImports : AssetPostprocessor
+        {
+            static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+            {
+                foreach (string raw in imported.Concat(deleted).Concat(moved).Concat(movedFrom))
+                {
+                    string path = raw.Replace('\\', '/');
+                    if (!path.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase)) continue;
+                    if (path.Contains("/Art/RealCars/"))
+                    {
+                        if (!SelfImports.Remove(path)) carsDue = carNews = true;
+                    }
+                    else if (path.Contains("/Art/Party/")) playgroundDue = true;
+                }
+            }
+        }
+
+        static void RunDueUpkeep()
+        {
+            if (!carsDue && !playgroundDue) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating
+                || BuildPipeline.isBuildingPlayer || EditorApplication.timeSinceStartup < nextTry) return;
+            nextTry = EditorApplication.timeSinceStartup + 1.5;
+
+            // Never under unsaved work: the upkeep opens and saves scenes.
+            if (Enumerable.Range(0, EditorSceneManager.sceneCount).Any(i => EditorSceneManager.GetSceneAt(i).isDirty))
+            {
+                if (!waitingLogged) Debug.Log("[CarParty] Project upkeep waits for the open scenes to be saved.");
+                waitingLogged = true;
+                return;
+            }
+            waitingLogged = false;
+
+            if (carsDue)
+            {
+                carsDue = false;
+                Try("cars", () =>
+                {
+                    bool news = carNews;
+                    carNews = false;
+                    if (!news && !CarLibraryOutOfDate()) return;
+                    BuildCarModelLibrary();
+                    ApplyCarTunings();
+                    ApplyCarLampRigs();
+                    RebakeCarPrefab();
+                    Debug.Log("[CarParty] Car library updated from Art/RealCars.");
+                });
+            }
+            if (playgroundDue)
+            {
+                playgroundDue = false;
+                Try("playground", UpdatePlayground);
+            }
+        }
+
+        static void Try(string what, Action work)
+        {
+            try { work(); }
+            catch (Exception e)
+            {
+                Debug.LogError($"[CarParty] Project upkeep ({what}) failed; the Car Party menu still does it by hand.");
+                Debug.LogException(e);
+            }
+        }
+
+        // The Playground: missing party modes and new party art in, fixed maps split off. Opened only when there is
+        // something to do there (read from the scene file first), and the scenes open before put back after.
+        static void UpdatePlayground()
+        {
+            string text = System.IO.File.Exists(PlaygroundScenePath) ? System.IO.File.ReadAllText(PlaygroundScenePath) : null;
+            if (text == null) return;
+            bool modesMissing = PartyModeTypes.Any(t => !text.Contains($"m_EditorClassIdentifier: CarParty.Runtime::{t.FullName}\n")
+                                                         && !text.Contains($"m_EditorClassIdentifier: CarParty.Runtime::{t.FullName}\r\n"));
+            var roots = RootNames(text);
+            bool mapsInside = MapScenes.Any(m => m.roots.Any(roots.Contains));
+            bool artChanged = PartyArtOutOfDate(text);
+            if (!modesMissing && !mapsInside && !artChanged) return;
+
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+            try
+            {
+                if (modesMissing || artChanged)
+                {
+                    var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
+                    EnsurePartyModesAndArt(scene);
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    EditorSceneManager.SaveScene(scene);
+                }
+                if (mapsInside) SplitMapsIntoScenes();
+            }
+            finally
+            {
+                if (setup.Length > 0) EditorSceneManager.RestoreSceneManagerSetup(setup);
+            }
+        }
+
+        /// <summary>The names of a scene file's root GameObjects (their transforms have no parent).</summary>
+        static HashSet<string> RootNames(string sceneText)
+        {
+            var names = new Dictionary<string, string>();
+            var roots = new HashSet<string>();
+            var docs = sceneText.Replace("\r\n", "\n").Split(new[] { "\n--- !u!" }, StringSplitOptions.None);
+            foreach (string doc in docs)
+            {
+                if (!doc.StartsWith("1 &")) continue;
+                var name = System.Text.RegularExpressions.Regex.Match(doc, @"\n  m_Name: (.*)");
+                if (name.Success) names[doc.Substring(3).Split(' ', '\n')[0]] = name.Groups[1].Value;
+            }
+            foreach (string doc in docs)
+            {
+                if (!(doc.StartsWith("4 &") || doc.StartsWith("224 &")) || !doc.Contains("m_Father: {fileID: 0}")) continue;
+                var go = System.Text.RegularExpressions.Regex.Match(doc, @"m_GameObject: \{fileID: (\d+)\}");
+                if (go.Success && names.TryGetValue(go.Groups[1].Value, out string n)) roots.Add(n);
+            }
+            return roots;
+        }
+
+        // Every party model in Art/Party is named in the Playground's party art (by its guid).
+        static bool PartyArtOutOfDate(string playgroundText)
+        {
+            if (!AssetDatabase.IsValidFolder(PartyArtFolder)) return false;
+            return AssetDatabase.FindAssets("t:Model", new[] { PartyArtFolder })
+                .Where(g => AssetDatabase.GUIDToAssetPath(g).EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
+                .Any(g => !playgroundText.Contains(g));
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Modes;
@@ -11,12 +12,32 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Core
 {
-    public enum GameState { Lobby, Countdown, Playing, RoundEnd, MatchEnd }
+    /// <summary>The match's states. Loading came last, so the others keep the numbers they were sent as.</summary>
+    public enum GameState { Lobby, Countdown, Playing, RoundEnd, MatchEnd, Loading }
+
+    /// <summary>The map every machine shows: the mode whose map it is (-1: none, the room) and a number per change.</summary>
+    public struct MapState : INetworkSerializeByMemcpy, IEquatable<MapState>
+    {
+        public int Mode;
+        public int Token;
+
+        public bool Equals(MapState other) => Mode == other.Mode && Token == other.Token;
+        public override bool Equals(object obj) => obj is MapState other && Equals(other);
+        public override int GetHashCode() => HashCode.Combine(Mode, Token);
+    }
 
     /// <summary>
     /// Server-authoritative match loop, replicated to clients:
-    /// Lobby (room, free roam, ready up, host picks the modes and the rules) -> (Countdown -> Playing -> RoundEnd)*
-    /// -> MatchEnd -> Lobby. Each round is played in one of the scene's <see cref="GameMode"/>s the host left in the
+    /// Lobby (room, free roam, ready up, host picks the modes and the rules) -> ([Loading] -> Countdown -> Playing ->
+    /// RoundEnd)* -> MatchEnd -> Lobby.
+    /// <para>
+    /// A map is there only while it is played on. A round on another map than the last one loads it first (Loading,
+    /// behind a loading screen, every car parked out of the world): its scene (<see cref="GameMode.MapScene"/>, loaded
+    /// additively through NGO, so every machine loads it and late joiners get it) or its arena built in code
+    /// (<see cref="GameMode.ShowMap"/> on every machine). The old map goes first. The round starts once every machine
+    /// says its map is ready (<see cref="MapReadyRpc"/>), or after <see cref="mapLoadTimeout"/>. Back in the room, the
+    /// map goes again.
+    /// </para> Each round is played in one of the scene's <see cref="GameMode"/>s the host left in the
     /// match's list (<see cref="IsModeEnabled"/>): all of them in a shuffled order, then a new shuffle, never the same
     /// mode twice in a row while there are two or more. The team modes split the room by <see cref="Rules"/>.
     /// </summary>
@@ -40,6 +61,8 @@ namespace CarParty.Core
         [SerializeField] float countdownDuration = 3f;
         [SerializeField] float roundEndDuration = 3.5f;
         [SerializeField] float matchEndDuration = 8f;
+        [Tooltip("Seconds to wait for every machine to load a map before the round starts anyway.")]
+        [SerializeField] float mapLoadTimeout = 30f;
 
         readonly NetworkVariable<GameState> state = new(GameState.Lobby);
         readonly NetworkVariable<double> stateEndsAt = new();
@@ -49,11 +72,19 @@ namespace CarParty.Core
         readonly NetworkVariable<int> modeMask = new(~0);
         readonly NetworkVariable<MatchRules> rules = new();
         readonly NetworkVariable<int> currentMode = new(0);
+        readonly NetworkVariable<MapState> map = new(new MapState { Mode = -1 });
         readonly NetworkVariable<FixedString128Bytes> modeStatus = new();
         NetworkList<ulong> roundWinnerIds;
         float statusRefreshTimer;
         // Server: the modes still to come before the list is shuffled again.
         readonly List<int> playlist = new();
+        // Server: the map scene loaded now, the load or unload under way, who has the map being loaded ready.
+        string loadedScene;
+        Coroutine sceneSwap;
+        readonly HashSet<ulong> mapReady = new();
+        float loadingSince;
+        // Every machine: the map change still to report ready (-1: none).
+        int reportToken = -1;
 
         public GameState State => state.Value;
         public IReadOnlyList<GameMode> Modes => modes;
@@ -108,13 +139,17 @@ namespace CarParty.Core
         public override void OnNetworkSpawn()
         {
             state.OnValueChanged += OnStateChanged;
+            map.OnValueChanged += OnMapChanged;
             if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
+            ShowMapHere(map.Value); // joined mid-match: the map being played on
         }
 
         public override void OnNetworkDespawn()
         {
             state.OnValueChanged -= OnStateChanged;
+            map.OnValueChanged -= OnMapChanged;
             NetworkPlayer.Despawned -= OnPlayerDespawned;
+            foreach (var m in modes) if (m) m.HideMap();
         }
 
         void OnStateChanged(GameState previous, GameState current)
@@ -125,10 +160,16 @@ namespace CarParty.Core
 
         void Update()
         {
-            if (!IsSpawned || !IsServer) return;
+            if (!IsSpawned) return;
+            ReportMapReady();
+            if (!IsServer) return;
 
             switch (State)
             {
+                case GameState.Loading:
+                    if (sceneSwap == null && (EveryoneHasTheMap || Time.time - loadingSince > mapLoadTimeout)) BeginRound(currentMode.Value);
+                    break;
+
                 case GameState.Lobby:
                     RespawnFallenCars();
                     if (IsHost && StartKeyPressed()) RequestStartMatch();
@@ -247,7 +288,8 @@ namespace CarParty.Core
         /// <summary>Server: called by a NetworkPlayer when it spawns (joins the room).</summary>
         public void OnPlayerSpawned(NetworkPlayer player)
         {
-            player.SetInWorld(true);
+            // While a map loads everyone is parked out of the world; the round puts them in.
+            player.SetInWorld(State != GameState.Loading);
             player.SetReady(false);
             PlaceAtSpawn(player, arena: State != GameState.Lobby);
             player.SetInputEnabled(State == GameState.Lobby);
@@ -264,7 +306,19 @@ namespace CarParty.Core
 
         void StartRound()
         {
-            currentMode.Value = PickMode();
+            int pick = PickMode();
+            // Another map than the one up now: load it first (the round begins when everyone has it).
+            if (modes[pick].MapKey != ShownMapKey)
+            {
+                BeginLoading(pick);
+                return;
+            }
+            BeginRound(pick);
+        }
+
+        void BeginRound(int pick)
+        {
+            currentMode.Value = pick;
             Mode.PrepareRound();
             foreach (var p in Players)
             {
@@ -333,6 +387,7 @@ namespace CarParty.Core
         {
             // Abandoned mid-round: let the mode clear what it put in the world (pickups, mines, the ball...).
             if (State == GameState.Countdown || State == GameState.Playing) Mode.EndRound();
+            bool hadMap = map.Value.Mode >= 0;
             matchWinnerId.Value = NoPlayer;
             roundWinnerIds.Clear();
             modeStatus.Value = default;
@@ -350,12 +405,100 @@ namespace CarParty.Core
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);
+            // Everyone is back in the room: the match's map goes.
+            if (hadMap)
+            {
+                map.Value = new MapState { Mode = -1, Token = map.Value.Token + 1 };
+                SwapMapScene(string.Empty);
+            }
+        }
+
+        // ================= Maps (loaded only while played on) =================
+
+        /// <summary>The map up now (its mode's <see cref="GameMode.MapKey"/>), empty for none.</summary>
+        string ShownMapKey => map.Value.Mode >= 0 && map.Value.Mode < modes.Length ? modes[map.Value.Mode].MapKey : string.Empty;
+
+        // Server: everyone off the old map and behind the loading screen, then the new map.
+        void BeginLoading(int pick)
+        {
+            currentMode.Value = pick; // the loading screen names the game coming
+            foreach (var p in Players)
+            {
+                p.SetInputEnabled(false);
+                p.SetInWorld(false); // nothing falls while the ground under it goes
+            }
+            mapReady.Clear();
+            loadingSince = Time.time;
+            map.Value = new MapState { Mode = pick, Token = map.Value.Token + 1 };
+            SetState(GameState.Loading, 0f);
+            SwapMapScene(modes[pick].MapScene);
+        }
+
+        bool EveryoneHasTheMap => NetworkManager.ConnectedClientsIds.All(mapReady.Contains);
+
+        // Server: the map scene loaded now becomes <paramref name="scene"/> (empty: none).
+        void SwapMapScene(string scene)
+        {
+            if (sceneSwap != null) StopCoroutine(sceneSwap);
+            sceneSwap = StartCoroutine(SwapMapSceneRoutine(scene));
+        }
+
+        IEnumerator SwapMapSceneRoutine(string scene)
+        {
+            var scenes = NetworkManager.SceneManager;
+            if (scenes != null && !string.IsNullOrEmpty(loadedScene) && loadedScene != scene)
+            {
+                var old = UnityEngine.SceneManagement.SceneManager.GetSceneByName(loadedScene);
+                float until = Time.time + 15f;
+                // One scene event at a time: wait for a turn, then for the scene to be gone.
+                while (old.isLoaded && scenes.UnloadScene(old) != SceneEventProgressStatus.Started && Time.time < until) yield return null;
+                while (old.isLoaded && Time.time < until) yield return null;
+                loadedScene = null;
+            }
+            if (scenes != null && !string.IsNullOrEmpty(scene) && loadedScene != scene)
+            {
+                float until = Time.time + 15f;
+                while (scenes.LoadScene(scene, UnityEngine.SceneManagement.LoadSceneMode.Additive) != SceneEventProgressStatus.Started
+                       && Time.time < until) yield return null;
+                loadedScene = scene;
+            }
+            sceneSwap = null;
+        }
+
+        // Every machine: shows the map of the mode now played on (an arena built in code goes up here; a scene comes
+        // through NGO), takes down the arenas of other maps, and owes the host a "ready" for it.
+        void OnMapChanged(MapState previous, MapState current) => ShowMapHere(current);
+
+        void ShowMapHere(MapState state)
+        {
+            var mode = state.Mode >= 0 && state.Mode < modes.Length ? modes[state.Mode] : null;
+            string key = mode ? mode.MapKey : string.Empty;
+            foreach (var m in modes) if (m && m.MapShown && m.MapKey != key) m.HideMap();
+            if (mode) mode.ShowMap();
+            reportToken = state.Token;
+        }
+
+        // Every machine: tells the host when the map it was told to show is ready (its scene loaded and linked).
+        void ReportMapReady()
+        {
+            var state = map.Value;
+            if (reportToken < 0 || reportToken != state.Token) return;
+            var mode = state.Mode >= 0 && state.Mode < modes.Length ? modes[state.Mode] : null;
+            if (mode && !string.IsNullOrEmpty(mode.MapScene) && !MapLinks.IsReady(mode.MapScene)) return;
+            reportToken = -1;
+            MapReadyRpc(state.Token);
+        }
+
+        [Rpc(SendTo.Server)]
+        void MapReadyRpc(int token, RpcParams rpcParams = default)
+        {
+            if (token == map.Value.Token) mapReady.Add(rpcParams.Receive.SenderClientId);
         }
 
         void OnPlayerDespawned(NetworkPlayer player)
         {
             if (!IsServer || State == GameState.Lobby) return;
-            Mode.OnPlayerLeft(player);
+            if (State != GameState.Loading) Mode.OnPlayerLeft(player);
             // Fewer players than needed mid-match: abandon back to the room.
             if (Players.Count(p => p != player) < minPlayersToStart) ReturnToLobby();
         }

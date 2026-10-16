@@ -15,7 +15,8 @@ namespace CarParty.Cars
     {
         const string BodyName = "Body";
         const string LampRigName = "LampRig";
-        const string PaintMaterialName = "CarPaint";
+        /// <summary>A realistic model's paint material, unless its library entry names another (CarModelLibrary.Entry.paintMaterial).</summary>
+        public const string DefaultPaintMaterial = "CarPaint";
 
         [SerializeField] CarModelLibrary library;
         [SerializeField] int model;
@@ -152,25 +153,29 @@ namespace CarParty.Cars
             if (entry.ownMaterials)
             {
                 material.SetColor(BaseColorId, color);
-                ReplacePaint(body, material);
+                ReplacePaint(body, material, PaintName(entry));
                 return;
             }
             material.SetTexture(BaseMapId, PaintedTexture(library, model, color));
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
         }
 
-        /// <summary>The stock paint material of a model with its own materials (the first one named CarPaint).</summary>
+        static string PaintName(CarModelLibrary.Entry entry) =>
+            string.IsNullOrEmpty(entry.paintMaterial) ? DefaultPaintMaterial : entry.paintMaterial;
+
+        /// <summary>The stock paint material of a model with its own materials (the first one named as its paint).</summary>
         static Material PaintSource(CarModelLibrary.Entry entry)
         {
             if (!entry.model) return null;
+            string paint = PaintName(entry);
             foreach (var r in entry.model.GetComponentsInChildren<Renderer>(true))
             foreach (var m in r.sharedMaterials)
-                if (m && m.name.StartsWith(PaintMaterialName)) return m;
+                if (m && m.name.StartsWith(paint)) return m;
             return null;
         }
 
-        /// <summary>Swaps every stock CarPaint slot under <paramref name="root"/> for <paramref name="paint"/>.</summary>
-        static void ReplacePaint(Transform root, Material paint)
+        /// <summary>Swaps every stock paint slot (named <paramref name="paintName"/>) under <paramref name="root"/> for <paramref name="paint"/>.</summary>
+        static void ReplacePaint(Transform root, Material paint, string paintName)
         {
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {
@@ -178,7 +183,7 @@ namespace CarParty.Cars
                 bool changed = false;
                 for (int i = 0; i < materials.Length; i++)
                 {
-                    if (!materials[i] || !materials[i].name.StartsWith(PaintMaterialName)) continue;
+                    if (!materials[i] || !materials[i].name.StartsWith(paintName)) continue;
                     materials[i] = paint;
                     changed = true;
                 }
@@ -210,7 +215,7 @@ namespace CarParty.Cars
                 var source = PaintSource(entry);
                 material = new Material(source ? source : library.Material) { name = "ShowCar (instance)" };
                 material.SetColor(BaseColorId, paint);
-                ReplacePaint(body, material);
+                ReplacePaint(body, material, PaintName(entry));
             }
             else
             {

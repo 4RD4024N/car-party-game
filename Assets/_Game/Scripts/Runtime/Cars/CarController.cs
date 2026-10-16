@@ -152,6 +152,30 @@ namespace CarParty.Cars
         float boostAmount;
         float boostEmptyUntil = float.NegativeInfinity;
         bool boostNeedsRelease;
+        // The room's boost settings over the car's own (see SetBoostRules); a negative wait keeps the car's.
+        float boostPowerScale = 1f, boostRefillScale = 1f, boostEmptyDelayRule = -1f;
+
+        // The shut exhaust (SetMuffleRules): allowed by the mode, seconds it holds, seconds an empty one takes to fill.
+        bool muffleAllowed, muffleInput, muffleNeedsRelease;
+        float muffleSeconds = 10f, muffleRefillSeconds = 20f, muffleAmount = 10f;
+
+        /// <summary>The fastest a car goes with its exhaust shut (m/s): 40 km/h.</summary>
+        public const float MuffledTopSpeed = 40f / 3.6f;
+
+        /// <summary>
+        /// The exhaust is shut: the engine barely heard, the car held to <see cref="MuffledTopSpeed"/> and no boost. Where
+        /// simulated from the tank; on proxies as the owner sends it (<see cref="SetProxyMuffled"/>).
+        /// </summary>
+        public bool IsMuffled { get; private set; }
+
+        /// <summary>Where simulated: the mode lets this car shut its exhaust now (its tank is worth showing).</summary>
+        public bool MuffleAllowed => muffleAllowed;
+
+        /// <summary>Where simulated: the exhaust's tank, 0 empty .. 1 full (how long it can stay shut).</summary>
+        public float MuffleNormalized => muffleSeconds > 0f ? muffleAmount / muffleSeconds : 0f;
+
+        /// <summary>Where simulated: the tank ran dry with the exhaust held shut - the bang everyone hears (and sees, in some modes).</summary>
+        public event Action Backfired;
         float flipTimer;
         int drivenWheelCount;
         Vector3 lastVelocity;
@@ -613,6 +637,85 @@ namespace CarParty.Cars
         }
 
         /// <summary>Where simulated: a full boost tank (the nitro power-up).</summary>
+        /// <summary>
+        /// Where simulated: the room's boost settings - the push (times the car's own), how fast the tank fills (the
+        /// same) and the seconds an emptied tank waits (negative: the car's own <see cref="boostEmptyDelay"/>).
+        /// </summary>
+        public void SetBoostRules(float power, float refill, float emptyDelay)
+        {
+            boostPowerScale = float.IsFinite(power) ? Mathf.Clamp(power, 0.1f, 5f) : 1f;
+            boostRefillScale = float.IsFinite(refill) ? Mathf.Clamp(refill, 0.1f, 5f) : 1f;
+            boostEmptyDelayRule = float.IsFinite(emptyDelay) ? Mathf.Min(emptyDelay, 60f) : -1f;
+        }
+
+        float EmptyDelay => boostEmptyDelayRule >= 0f ? boostEmptyDelayRule : boostEmptyDelay;
+
+        /// <summary>
+        /// Where simulated: whether the exhaust may be shut now (a mode allows it), how many seconds it holds and how
+        /// many an empty one takes to fill again. Not allowed, it is open and full.
+        /// </summary>
+        public void SetMuffleRules(bool allowed, float seconds, float refillSeconds)
+        {
+            muffleAllowed = allowed;
+            muffleSeconds = float.IsFinite(seconds) ? Mathf.Clamp(seconds, 0.5f, 120f) : 10f;
+            muffleRefillSeconds = float.IsFinite(refillSeconds) ? Mathf.Clamp(refillSeconds, 0.5f, 600f) : 20f;
+            if (!allowed)
+            {
+                muffleAmount = muffleSeconds;
+                muffleNeedsRelease = false;
+            }
+            else muffleAmount = Mathf.Min(muffleAmount, muffleSeconds);
+        }
+
+        /// <summary>Where simulated: the driver holds the exhaust shut (Alt).</summary>
+        public void SetMuffleInput(bool held) => muffleInput = held;
+
+        /// <summary>Proxies cannot see the tank; the network player tells them when the exhaust is shut.</summary>
+        public void SetProxyMuffled(bool muffled)
+        {
+            if (!simulate) IsMuffled = muffled;
+        }
+
+        /// <summary>
+        /// The exhaust's tank for one step, as the boost's: it drains while shut. Held past empty, the exhaust bangs
+        /// (<see cref="Backfired"/>) and stays open until the key is let go. Open, it fills from empty in
+        /// <see cref="muffleRefillSeconds"/>.
+        /// </summary>
+        void StepMuffle(float dt)
+        {
+            if (!muffleInput) muffleNeedsRelease = false;
+            if (!muffleAllowed || !IsInWorld)
+            {
+                IsMuffled = false;
+                if (!muffleAllowed) muffleAmount = muffleSeconds;
+                return;
+            }
+            IsMuffled = muffleInput && !muffleNeedsRelease && muffleAmount > 0f;
+            if (IsMuffled)
+            {
+                muffleAmount = Mathf.Max(0f, muffleAmount - dt);
+                if (muffleAmount <= 0f)
+                {
+                    IsMuffled = false;
+                    muffleNeedsRelease = true;
+                    Backfired?.Invoke();
+                }
+            }
+            else muffleAmount = Mathf.Min(muffleSeconds, muffleAmount + muffleSeconds / muffleRefillSeconds * dt);
+        }
+
+        // Top speed now: the shut exhaust holds the car down.
+        float SpeedLimit => IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed;
+
+        // Over the muffled limit (it was faster when the exhaust shut): eased down to it, not stopped dead.
+        void HoldToMuffledSpeed(float dt)
+        {
+            if (!IsMuffled) return;
+            float over = Mathf.Abs(ForwardSpeed) - MuffledTopSpeed;
+            if (over <= 0f) return;
+            rb.AddForce(-transform.forward * (Mathf.Sign(ForwardSpeed) * Mathf.Min(over * 3f, 8f)), ForceMode.Acceleration);
+        }
+
         public void RefillBoost()
         {
             boostAmount = boostCapacity;
@@ -628,19 +731,20 @@ namespace CarParty.Cars
         {
             if (!boostInput) boostNeedsRelease = false;
             bool waiting = Time.time < boostEmptyUntil;
-            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && !waiting && boostAmount > 0f;
+            // A shut exhaust is a quiet car: no boost (and the tank fills meanwhile).
+            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && !waiting && boostAmount > 0f && !IsMuffled;
             if (IsBoosting)
             {
                 boostAmount = Mathf.Max(0f, boostAmount - dt);
                 if (boostAmount <= 0f)
                 {
-                    boostEmptyUntil = Time.time + boostEmptyDelay;
+                    boostEmptyUntil = Time.time + EmptyDelay;
                     boostNeedsRelease = true;
                 }
             }
             else if (!waiting)
             {
-                boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * dt);
+                boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * boostRefillScale * dt);
             }
         }
 
@@ -700,6 +804,8 @@ namespace CarParty.Cars
             StuntSurfaceStep();
 
             float dt = Time.fixedDeltaTime;
+            StepMuffle(dt);
+            HoldToMuffledSpeed(dt);
             float throttle = InputEnabled ? throttleInput : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             bool handbrake = InputEnabled && handbrakeInput;
@@ -772,7 +878,7 @@ namespace CarParty.Cars
                     }
                     else
                     {
-                        float limit = throttle > 0f ? topSpeed : topReverseSpeed;
+                        float limit = throttle > 0f ? SpeedLimit : Mathf.Min(topReverseSpeed, SpeedLimit);
                         float ratio = Mathf.Clamp01(Mathf.Abs(speed) / limit);
                         driveAcceleration = throttle * acceleration * (1f - ratio * ratio) * gearbox.DriveFactor;
                     }
@@ -841,8 +947,8 @@ namespace CarParty.Cars
             boostShare = Mathf.MoveTowards(boostShare, IsBoosting ? 1f : 0f, dt / Mathf.Max(0.01f, boostRampTime));
 
             // The boost goes through the drivetrain too: nothing reaches the wheels with the clutch out.
-            sim.Step(throttle, steer, handbrake, topSpeed, topReverseSpeed, dt, gearbox.DriveFactor,
-                boostAcceleration * rb.mass * boostShare * gearbox.DriveFactor);
+            sim.Step(throttle, steer, handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt, gearbox.DriveFactor,
+                boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor);
             steerAngle = sim.SteerAngle;
 
             int grounded = 0;
@@ -873,7 +979,7 @@ namespace CarParty.Cars
         void UpdateBoost(float dt)
         {
             StepBoostTank(dt);
-            if (IsBoosting) rb.AddForce(transform.forward * boostAcceleration, ForceMode.Acceleration);
+            if (IsBoosting) rb.AddForce(transform.forward * (boostAcceleration * boostPowerScale), ForceMode.Acceleration);
         }
 
         // On its roof or side for autoFlipDelay seconds in a row: set it back on its wheels where it lies. A car still

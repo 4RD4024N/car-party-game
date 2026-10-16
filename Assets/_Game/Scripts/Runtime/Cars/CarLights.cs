@@ -19,6 +19,17 @@ namespace CarParty.Cars
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly Color White = new(0.88f, 0.94f, 1f);
+        const float BeamIntensity = 2.2f, BeamRange = 24f;
+
+        /// <summary>
+        /// Every car's headlight beams, times their usual reach and brightness on this machine: a dark mode (the night
+        /// hunt) throws them further while it is on screen. 1 elsewhere.
+        /// </summary>
+        public static float BeamScale { get; set; } = 1f;
+
+        /// <summary>The beams' cone (degrees) on this machine: wider in a dark mode. <see cref="DefaultBeamSpread"/> elsewhere.</summary>
+        public static float BeamSpread { get; set; } = DefaultBeamSpread;
+        public const float DefaultBeamSpread = 48f;
         static readonly Color Red = new(1f, 0.055f, 0.025f);
         static readonly Color Amber = new(1f, 0.48f, 0.025f);
 
@@ -112,25 +123,34 @@ namespace CarParty.Cars
             }
             if (beams != null)
                 for (int i = 0; i < beams.Length; i++)
-                    if (beams[i]) beams[i].enabled = state.Headlights && Working(headlights[i]);
+                {
+                    if (!beams[i]) continue;
+                    beams[i].enabled = state.Headlights && Working(headlights[i]);
+                    beams[i].range = BeamRange * BeamScale;
+                    beams[i].intensity = BeamIntensity * BeamScale;
+                    beams[i].spotAngle = BeamSpread;
+                }
         }
 
         void Bind(Transform currentRig)
         {
             rig = currentRig;
             if (!rig) return;
-            Renderer Find(string name)
+            Renderer Find(string name, bool optional = false)
             {
                 foreach (var renderer in rig.GetComponentsInChildren<Renderer>(true))
                     if (renderer.name == name) return renderer;
-                Debug.LogError($"[CarParty] Missing {name} on {rig.name}", rig);
+                if (!optional) Debug.LogError($"[CarParty] Missing {name} on {rig.name}", rig);
                 return null;
             }
             headlights = new[] { Find("Headlight_L"), Find("Headlight_R") };
             // Left and right by where they actually are on the car, not by name (the import may mirror the rig).
             frontSignals = BySide(Find("TurnFront_L"), Find("TurnFront_R"));
             rearBrake = BySide(Find("Brake_L"), Find("Brake_R"));
-            rearSignal = BySide(Find("TurnRear_L"), Find("TurnRear_R"));
+            // A car with no rear indicators of its own (a small classic) blinks amber in its tail lamps instead.
+            rearSignal = BySide(Find("TurnRear_L", optional: true), Find("TurnRear_R", optional: true));
+            for (int side = 0; side < 2; side++)
+                if (!rearSignal[side]) rearSignal[side] = rearBrake[side];
 
             Material glow = fx ? fx.GlowMaterial : null;
             foreach (var renderer in rig.GetComponentsInChildren<Renderer>(true))
@@ -159,9 +179,9 @@ namespace CarParty.Cars
                 var beam = holder.AddComponent<Light>();
                 beam.type = LightType.Spot;
                 beam.color = White;
-                beam.intensity = 2.2f;
-                beam.range = 24f;
-                beam.spotAngle = 48f;
+                beam.intensity = BeamIntensity * BeamScale;
+                beam.range = BeamRange * BeamScale;
+                beam.spotAngle = BeamSpread;
                 beam.shadows = LightShadows.None;
                 beam.enabled = false;
                 beams[i] = beam;

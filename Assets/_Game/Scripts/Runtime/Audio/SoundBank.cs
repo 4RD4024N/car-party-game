@@ -13,7 +13,7 @@ namespace CarParty.Audio
         const int Rate = 44100;
 
         static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
-        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap;
+        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap, backfire, scare;
 
         public static AudioClip Skid => skid ? skid : skid = Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
         public static AudioClip Bump => bump ? bump : bump = Build("Bump", 0.55f, BumpSample());
@@ -63,6 +63,10 @@ namespace CarParty.Audio
         public static AudioClip ShieldUp => shieldUp ? shieldUp : shieldUp = Build("ShieldUp", 0.7f, ShieldUpSample);
         public static AudioClip MineDrop => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample);
         public static AudioClip Zap => zap ? zap : zap = Build("Zap", 0.6f, ZapSample());
+        /// <summary>An exhaust held shut too long: "PATTT" - a hard pop, two more crackling after it.</summary>
+        public static AudioClip Backfire => backfire ? backfire : backfire = Build("Backfire", 0.9f, BackfireSample());
+        /// <summary>Caught by a hunter: a rising, beating shriek over a low thump.</summary>
+        public static AudioClip Scare => scare ? scare : scare = Build("Scare", 1.4f, ScareSample);
 
         /// <summary>2D one-shot (UI / announcer style sounds).</summary>
         public static void Play2D(AudioClip clip, float volume = 1f)
@@ -341,6 +345,40 @@ namespace CarParty.Audio
         {
             float trill = 1f + 0.03f * Mathf.Sin(2f * Mathf.PI * 28f * t);
             return Mathf.Sin(2f * Mathf.PI * 2800f * trill * t) * 0.3f * Attack(t, 0.02f) * Release(t, 0.6f, 0.1f);
+        }
+
+        /// <summary>
+        /// Three pops (a big one, two smaller ones 0.12 and 0.27 s on), each a burst of noise through a closing filter
+        /// with a low thud in it: the bang of fuel lighting in the pipe.
+        /// </summary>
+        static Func<float, float> BackfireSample()
+        {
+            float low = 0f;
+            (float at, float level)[] pops = { (0f, 1f), (0.12f, 0.55f), (0.27f, 0.35f) };
+            return t =>
+            {
+                float v = 0f;
+                foreach (var (at, level) in pops)
+                {
+                    float u = t - at;
+                    if (u < 0f) continue;
+                    float thud = Mathf.Sin(2f * Mathf.PI * (90f - 50f * u) * u) * Mathf.Exp(-u * 30f);
+                    v += (thud * 0.9f + Noise() * Mathf.Exp(-u * 55f) * 1.6f) * level;
+                }
+                low += (v - low) * 0.35f;
+                return SoftClip(low * 1.4f) * Attack(t, 0.001f) * Release(t, 0.9f, 0.1f);
+            };
+        }
+
+        /// <summary>Two out-of-tune saws gliding up a fifth, beating against each other, over a heartbeat thump.</summary>
+        static float ScareSample(float t)
+        {
+            float glide = Mathf.Lerp(380f, 1150f, Mathf.Clamp01(t / 1.1f));
+            float a = Mathf.Repeat(glide * t, 1f) * 2f - 1f;
+            float b = Mathf.Repeat(glide * 1.06f * t, 1f) * 2f - 1f;
+            float shriek = (a + b) * 0.28f * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 13f * t));
+            float thump = Mathf.Sin(2f * Mathf.PI * 52f * t) * Mathf.Exp(-t * 7f) * 0.9f;
+            return SoftClip(shriek + thump) * Attack(t, 0.01f) * Release(t, 1.4f, 0.35f);
         }
 
         /// <summary>Rounds off peaks instead of clipping them (a hit stacks its layers).</summary>

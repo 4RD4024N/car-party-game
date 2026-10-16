@@ -103,6 +103,76 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator Boost_TheRoomsSettings_NoWaitAndFastRefill()
+        {
+            var car = SpawnCar(new Vector3(0f, 1f, 0f));
+            // The host's settings: no wait once empty, the tank filling twice as fast.
+            car.SetBoostRules(1f, 2f, 0f);
+            yield return Drive(car, 0f, 0f, 0.5f);
+            for (float t = 0f; t < 3f && car.BoostNormalized > 0f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(0f, 0f, true, true);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(0f, car.BoostNormalized, 0.001f, "run dry");
+            Assert.AreEqual(0f, car.BoostEmptyFor, "no wait");
+            // Still held: it fills, but boosts only once let go.
+            car.SetInput(0f, 0f, true, true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(car.IsBoosting, "let go first");
+            yield return Drive(car, 0f, 0f, 1f);
+            // 0.35 of a 2 s tank a second, twice that: about a third back in a second.
+            Assert.Greater(car.BoostNormalized, 0.25f, "filling straight away, and fast");
+
+            var rules = new CarParty.Core.MatchRules();
+            Assert.AreEqual(10, rules.BoostDelaySeconds, "a room nobody set waits ten seconds");
+            Assert.AreEqual(1f, rules.BoostPowerScale);
+            rules.SetBoostDelay(0);
+            rules.SetBoostPower(175);
+            rules.BoostRefill = (byte)CarParty.Core.MatchRules.BoostRefillSpeed.Slow;
+            Assert.AreEqual(0, rules.BoostDelaySeconds, "no wait can be set");
+            Assert.AreEqual(1.75f, rules.BoostPowerScale, 0.001f);
+            Assert.AreEqual(0.5f, rules.BoostRefillScale, 0.001f);
+            rules.SetBoostDelay(99);
+            Assert.AreEqual(20, rules.BoostDelaySeconds, "twenty seconds at most");
+        }
+
+        [UnityTest]
+        public IEnumerator Muffle_HoldsTo40_ThenBangsAndOpens()
+        {
+            var car = SpawnCar(new Vector3(0f, 1f, 0f));
+            int bangs = 0;
+            car.Backfired += () => bangs++;
+            // Two seconds of shut exhaust, and full throttle the whole time.
+            car.SetMuffleRules(true, 2f, 20f);
+            yield return Drive(car, 0f, 0f, 0.5f);
+            float fastest = 0f;
+            for (float t = 0f; t < 1.8f; t += Time.fixedDeltaTime)
+            {
+                car.SetMuffleInput(true);
+                car.SetInput(1f, 0f, false, true);
+                yield return new WaitForFixedUpdate();
+                fastest = Mathf.Max(fastest, Mathf.Abs(car.ForwardSpeed));
+                if (t > 0.1f) Assert.IsTrue(car.IsMuffled, "shut while held");
+            }
+            Assert.LessOrEqual(fastest, CarController.MuffledTopSpeed + 0.6f, "held to 40 km/h");
+            Assert.IsFalse(car.IsBoosting, "no boost with the exhaust shut");
+            for (float t = 0f; t < 0.6f; t += Time.fixedDeltaTime)
+            {
+                car.SetMuffleInput(true);
+                car.SetInput(0f, 0f, true, false);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(1, bangs, "held past empty: PATTT, once");
+            Assert.IsFalse(car.IsMuffled, "open again, even held");
+            car.SetMuffleInput(false);
+            yield return new WaitForFixedUpdate();
+            Assert.Greater(car.MuffleNormalized, 0f, "let go: filling");
+            car.SetMuffleRules(false, 2f, 20f);
+            Assert.AreEqual(1f, car.MuffleNormalized, 0.001f, "out of the mode: full and never shut");
+        }
+
+        [UnityTest]
         public IEnumerator Ramming_PushesTheVictim()
         {
             var victim = SpawnCar(new Vector3(0f, 0.6f, 0f), 90f);

@@ -73,8 +73,10 @@ namespace CarParty.UI
         int chatClosedFrame = -10;
 
         // HUD
-        VisualElement hud, scoreboard, hudTop, hudCenter, speedo, boostFill;
-        Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText;
+        VisualElement hud, scoreboard, hudTop, hudCenter, speedo, boostFill, loadingPanel, loadingLogo;
+        Label loadingTitle, loadingMode;
+        Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText, muffleText;
+        VisualElement muffleRow, muffleFill;
         string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
 
         CarController offlineCar;
@@ -346,6 +348,7 @@ namespace CarParty.UI
             into.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
             into.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   Q/E: İzlenen oyuncu", "muted"));
             into.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Enter: Oda sohbeti   ·   Esc: Menü", "muted"));
+            into.Add(Text("Gece Avı: Alt basılı tut: egzozu kapat (sessiz, en fazla 40 km/s, sınırlı süre)   ·   H: Far", "muted"));
         }
 
         /// <summary>A 0-100% slider with its value beside it.</summary>
@@ -601,7 +604,8 @@ namespace CarParty.UI
                 for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("swatch--active", i == color);
             }
 
-            void ChangeModel(int step) => ApplyLook((CurrentModel() + step + modelCount) % modelCount, CurrentColor());
+            void ChangeModel(int step) =>
+                ApplyLook(library ? library.Step(CurrentModel(), step) : (CurrentModel() + step + modelCount) % modelCount, CurrentColor());
 
             void ApplyLook(int model, int color)
             {
@@ -684,7 +688,7 @@ namespace CarParty.UI
             roomModeButtons = Row(Btn("Hepsini Ekle", () => GameManager.Instance.SetAllModes(true), "btn-small"),
                 Btn("Hepsini Çıkar", () => GameManager.Instance.SetAllModes(false), "btn-small"));
             roomLobby.Add(roomModeButtons);
-            roomModes = With(new VisualElement(), "chips");
+            roomModes = With(new VisualElement(), "mode-cards");
             roomLobby.Add(roomModes);
             roomModeInfo = Text("", "muted", "mode-info");
             roomLobby.Add(roomModeInfo);
@@ -837,17 +841,42 @@ namespace CarParty.UI
             for (int i = 0; i < total; i++) roomModes.Add(ModeChip(gm, i, host));
         }
 
+        /// <summary>
+        /// One mini game in the list: its logo over its name, a card of fixed size (the name wraps inside it instead of
+        /// spilling out). Left out, it stays where it is, dimmed, with a red cross over the logo.
+        /// </summary>
         static Button ModeChip(GameManager gm, int index, bool host)
         {
+            var mode = gm.Modes[index];
             bool on = gm.IsModeEnabled(index);
-            var chip = Btn(gm.Modes[index].DisplayName, host ? () => GameManager.Instance.ToggleMode(index) : null, "chip", "mode-chip");
-            chip.EnableInClassList("chip--active", on);
-            chip.EnableInClassList("mode-chip--off", !on);
-            chip.EnableInClassList("chip--readonly", !host);
-            if (!host) chip.pickingMode = PickingMode.Ignore;
-            chip.tooltip = gm.Modes[index].Instructions;
-            if (!on) chip.Add(Cross());
-            return chip;
+            var card = With(new Button(host ? () => GameManager.Instance.ToggleMode(index) : null) { focusable = false }, "mode-card");
+            card.EnableInClassList("mode-card--on", on);
+            card.EnableInClassList("mode-card--off", !on);
+            card.EnableInClassList("mode-card--readonly", !host);
+            if (!host) card.pickingMode = PickingMode.Ignore;
+            card.tooltip = mode.Instructions;
+
+            var logo = With(new VisualElement(), "mode-logo");
+            var icon = ModeIcon(mode);
+            if (icon) logo.style.backgroundImage = icon;
+            else logo.Add(With(new Label(mode.DisplayName.Substring(0, 1)), "mode-logo-letter"));
+            if (!on) logo.Add(Cross());
+            card.Add(logo);
+            card.Add(With(new Label(mode.DisplayName), "mode-name"));
+            foreach (var child in card.Query<VisualElement>().ToList())
+                if (child != card) child.pickingMode = PickingMode.Ignore;
+            return card;
+        }
+
+        static readonly Dictionary<Type, Texture2D> ModeIcons = new();
+
+        /// <summary>A mode's logo (Resources/ModeIcons/{its class}, drawn by ArtSource/UI/mode_icons.py), or null.</summary>
+        static Texture2D ModeIcon(Modes.GameMode mode)
+        {
+            var type = mode.GetType();
+            if (!ModeIcons.TryGetValue(type, out var icon))
+                ModeIcons[type] = icon = Resources.Load<Texture2D>($"ModeIcons/{type.Name}");
+            return icon;
         }
 
         /// <summary>A red cross over a left-out mode, drawn (two bars) rather than a glyph the font may lack.</summary>
@@ -865,7 +894,7 @@ namespace CarParty.UI
             return cross;
         }
 
-        // ---------- Game settings: the team modes' sizes ----------
+        // ---------- Game settings: every car's boost, the team modes' sizes ----------
 
         void RefreshRoomRules(SessionManager session, GameManager gm)
         {
@@ -873,13 +902,57 @@ namespace CarParty.UI
             int players = gm.Players.Count;
             var rules = gm.Rules;
             bool cops = Enabled<Modes.CopsAndRobbersMode>(gm), football = Enabled<Modes.FootballMode>(gm),
-                flags = Enabled<Modes.CaptureTheFlagMode>(gm), sumo = Enabled<Modes.SumoMode>(gm);
-            string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:{cops}{football}{flags}{sumo}";
+                flags = Enabled<Modes.CaptureTheFlagMode>(gm), sumo = Enabled<Modes.SumoMode>(gm),
+                hunt = Enabled<Modes.NightHuntMode>(gm);
+            string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:" +
+                               $"{rules.BoostPower}:{rules.BoostDelay}:{rules.BoostRefill}:{rules.Creatures}:{rules.MuffleSeconds}:" +
+                               $"{rules.MuffleRefill}:{cops}{football}{flags}{sumo}{hunt}";
             if (signature == rulesSignature) return;
             rulesSignature = signature;
             roomRules.Clear();
-            Show(roomRulesSection, cops || football || flags || sumo);
+            Show(roomRulesSection, true); // the boost is in every game
 
+            // The boost, for every car in every game.
+            roomRules.Add(StepRow("BOOST GÜCÜ", $"%{rules.BoostPowerPercent}", host,
+                rules.BoostPowerPercent > MatchRules.MinBoostPower, rules.BoostPowerPercent < MatchRules.MaxBoostPower,
+                step => EditRules((ref MatchRules r) => r.SetBoostPower(r.BoostPowerPercent + step * MatchRules.BoostPowerStep)),
+                rules.BoostPowerPercent == MatchRules.DefaultBoostPower, () => EditRules((ref MatchRules r) => r.BoostPower = 0)));
+            int wait = rules.BoostDelaySeconds;
+            roomRules.Add(StepRow("BOOST BİTİNCE BEKLEME", wait == 0 ? "Beklemeden dolar" : $"{wait} sn sonra dolmaya başlar", host,
+                wait > 0, wait < MatchRules.MaxBoostDelay,
+                step => EditRules((ref MatchRules r) => r.SetBoostDelay(r.BoostDelaySeconds + step)),
+                wait == MatchRules.DefaultBoostDelay, () => EditRules((ref MatchRules r) => r.BoostDelay = 0)));
+            var refill = With(new VisualElement(), "rule-row");
+            refill.Add(Text("BOOST DOLUM HIZI", "rule-title"));
+            var speeds = new[] { (MatchRules.BoostRefillSpeed.Slow, "Yavaş"), (MatchRules.BoostRefillSpeed.Medium, "Orta"), (MatchRules.BoostRefillSpeed.Fast, "Hızlı") };
+            if (host)
+            {
+                var chips = With(new VisualElement(), "chips");
+                foreach (var (speed, label) in speeds)
+                {
+                    var chip = Btn(label, () => EditRules((ref MatchRules r) => r.BoostRefill = (byte)speed), "chip");
+                    chip.EnableInClassList("chip--active", rules.Refill == speed);
+                    chips.Add(chip);
+                }
+                refill.Add(chips);
+            }
+            else refill.Add(Text(speeds.First(sp => sp.Item1 == rules.Refill).Item2, "rule-value"));
+            roomRules.Add(refill);
+
+            if (hunt)
+            {
+                roomRules.Add(TeamRow("GECE AVI", "Yaratık", "Saklanan", rules.Creatures, rules.CreatureCount(players), players, host,
+                    v => EditRules((ref MatchRules r) => r.Creatures = v)));
+                int shut = rules.MuffleSecondsValue, fill = rules.MuffleRefillValue;
+                roomRules.Add(StepRow("EGZOZ KAPALI KALABİLME", $"En fazla {shut} sn", host,
+                    shut > MatchRules.MinMuffleSeconds, shut < MatchRules.MaxMuffleSeconds,
+                    step => EditRules((ref MatchRules r) => r.MuffleSeconds = (byte)Mathf.Clamp(r.MuffleSecondsValue + step, MatchRules.MinMuffleSeconds, MatchRules.MaxMuffleSeconds)),
+                    shut == MatchRules.DefaultMuffleSeconds, () => EditRules((ref MatchRules r) => r.MuffleSeconds = 0)));
+                roomRules.Add(StepRow("EGZOZ HAKKININ DOLMASI", $"Boştan {fill} sn'de dolar", host,
+                    fill > MatchRules.MinMuffleRefill, fill < MatchRules.MaxMuffleRefill,
+                    step => EditRules((ref MatchRules r) => r.MuffleRefill = (byte)Mathf.Clamp(r.MuffleRefillValue + step * MatchRules.MuffleRefillStep, MatchRules.MinMuffleRefill, MatchRules.MaxMuffleRefill)),
+                    fill == MatchRules.DefaultMuffleRefill, () => EditRules((ref MatchRules r) => r.MuffleRefill = 0)));
+            }
             if (cops)
                 roomRules.Add(TeamRow("HIRSIZ POLİS", "Polis", "Hırsız", rules.Cops, rules.CopCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }));
@@ -907,6 +980,43 @@ namespace CarParty.UI
                     roomRules.Add(TeamRow("TAKIM SUMO", "Kırmızı", "Mavi", rules.SumoRed, rules.SumoRedCount(players), players, host,
                         v => { var r = GameManager.Instance.Rules; r.SumoRed = v; GameManager.Instance.SetRules(r); }));
             }
+        }
+
+        /// <summary>Host: one change to the game settings.</summary>
+        delegate void RulesEdit(ref MatchRules rules);
+
+        static void EditRules(RulesEdit edit)
+        {
+            var gm = GameManager.Instance;
+            if (!gm) return;
+            var r = gm.Rules;
+            edit(ref r);
+            gm.SetRules(r);
+        }
+
+        /// <summary>
+        /// A setting stepped with − and +: its value in the middle; "Varsayılan" puts back the game's own (lit while it
+        /// is in use). A guest sees the value alone.
+        /// </summary>
+        static VisualElement StepRow(string title, string value, bool host, bool canLess, bool canMore, Action<int> step,
+            bool isDefault, Action reset)
+        {
+            var row = With(new VisualElement(), "rule-row");
+            row.Add(Text(title, "rule-title"));
+            var shown = Text(value, "rule-value", "grow");
+            if (!host)
+            {
+                row.Add(shown);
+                return row;
+            }
+            var less = Btn("−", () => step(-1), "btn-small", "stepper");
+            var more = Btn("+", () => step(1), "btn-small", "stepper");
+            var standard = Btn("Varsayılan", reset, "chip");
+            less.SetEnabled(canLess);
+            more.SetEnabled(canMore);
+            standard.EnableInClassList("chip--active", isDefault);
+            row.Add(Row(less, shown, more, standard));
+            return row;
         }
 
         static void SetSumoTeams(bool teams)
@@ -1159,10 +1269,31 @@ namespace CarParty.UI
             speedo.Add(bar);
             boostText = Text("", "hud-text", "boost-text");
             speedo.Add(boostText);
+
+            // The shut exhaust's tank (the night hunt's hiders, Alt): like the boost's, under it.
+            muffleRow = With(new VisualElement(), "muffle-row");
+            muffleText = Text("EGZOZ (Alt)", "hud-text", "muffle-text");
+            var muffleBar = With(new VisualElement(), "bar", "muffle-bar");
+            muffleFill = With(new VisualElement(), "bar-fill", "bar-fill--muffle");
+            muffleBar.Add(muffleFill);
+            muffleRow.Add(muffleText);
+            muffleRow.Add(muffleBar);
+            speedo.Add(muffleRow);
             hud.Add(speedo);
 
             foreach (var e in hud.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
             root.Add(hud);
+
+            // The map of the next game loading: everything behind a black screen with its logo and name.
+            loadingPanel = With(new VisualElement(), "loading-panel");
+            loadingLogo = With(new VisualElement(), "loading-logo");
+            loadingMode = Text("", "loading-mode");
+            loadingTitle = Text("HARİTA YÜKLENİYOR", "loading-title");
+            loadingPanel.Add(loadingLogo);
+            loadingPanel.Add(loadingMode);
+            loadingPanel.Add(loadingTitle);
+            Show(loadingPanel, false);
+            root.Add(loadingPanel);
         }
 
         void RefreshHud()
@@ -1186,14 +1317,35 @@ namespace CarParty.UI
                 float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
                 boostFill.style.width = Length.Percent(boost * 100f);
                 // Run dry: the tank waits before it fills again; how long, under the bar.
+                bool muffle = myCar.MuffleAllowed;
+                Show(muffleRow, muffle);
+                if (muffle)
+                {
+                    float tank = myCar.MuffleNormalized;
+                    muffleFill.style.width = Length.Percent(tank * 100f);
+                    muffleFill.EnableInClassList("bar-fill--muffle-on", myCar.IsMuffled);
+                    muffleText.EnableInClassList("muffle-text--empty", tank <= 0.01f);
+                    SetText(muffleText, myCar.IsMuffled ? "EGZOZ KAPALI · max 40 km/s" : tank <= 0.01f ? "EGZOZ BOŞ" : "EGZOZ (Alt)");
+                }
                 float empty = myCar.BoostEmptyFor;
                 boostFill.EnableInClassList("bar-fill--empty", empty > 0f);
                 SetText(boostText, empty > 0f ? $"BOOST {Mathf.CeilToInt(empty)} sn" : string.Empty);
                 Show(boostText, empty > 0f);
             }
 
-            Show(scoreboard, inMatch);
-            if (inMatch) RefreshScoreboard(gm);
+            bool loading = inMatch && state == GameState.Loading;
+            Show(loadingPanel, loading);
+            if (loading)
+            {
+                var mode = gm.Mode;
+                var icon = mode ? ModeIcon(mode) : null;
+                loadingLogo.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
+                SetText(loadingMode, mode ? mode.DisplayName : string.Empty);
+                SetText(loadingTitle, "HARİTA YÜKLENİYOR" + new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3));
+            }
+
+            Show(scoreboard, inMatch && !loading);
+            if (inMatch && !loading) RefreshScoreboard(gm);
 
             Show(hudTop, inMatch && state is GameState.Playing or GameState.Countdown);
             if (inMatch)

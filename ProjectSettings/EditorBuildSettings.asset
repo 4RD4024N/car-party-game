@@ -11,6 +11,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Arenas/SumoArena.unity
     guid: 37806cbe5bd3de8428051244d8e3b9b8
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_City.unity
+    guid: a03a0d1c6a23a92479bd45051587cda0
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo.unity
+    guid: cf95149ee7c6742468363525067c821e
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race.unity
+    guid: ccb18bb7704258c4586035fa153d7afb
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Football.unity
+    guid: 144fbb52a0af89146b30ccf1ba3c4a83
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

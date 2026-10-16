@@ -17,6 +17,46 @@ namespace CarParty.Modes
         [SerializeField] protected float roundTimeLimit = 90f;
         [Tooltip("Round start positions, indexed by player slot.")]
         [SerializeField] protected Transform[] spawnPoints = Array.Empty<Transform>();
+        [Tooltip("The scene (Scenes/Maps) holding this mode's map, loaded with its round and unloaded after it; empty: " +
+                 "the map is always there (the Playground's own) or built in code (BuildMap).")]
+        [SerializeField] string mapScene = string.Empty;
+
+        /// <summary>The scene holding this mode's map, or empty (see <see cref="MapKey"/>).</summary>
+        public string MapScene => mapScene;
+
+        /// <summary>
+        /// Which map this mode plays on, for loading it only when needed: its scene's name (modes on the same scene
+        /// share it: sumo and the crown, the two races), "code:Type" for an arena built in code, empty for none.
+        /// </summary>
+        public string MapKey => !string.IsNullOrEmpty(mapScene) ? mapScene : BuildsMap ? "code:" + GetType().Name : string.Empty;
+
+        /// <summary>This mode builds its own arena in code when its map is shown (<see cref="BuildMap"/>).</summary>
+        protected virtual bool BuildsMap => false;
+
+        /// <summary>Any machine: the arena built in code is up now.</summary>
+        public bool MapShown { get; private set; }
+
+        /// <summary>Any machine, when this mode's map is to be played on: builds an arena made in code.</summary>
+        public void ShowMap()
+        {
+            if (MapShown || !BuildsMap) return;
+            MapShown = true;
+            BuildMap();
+        }
+
+        /// <summary>Any machine, when another map (or the room) takes over: takes the arena down again.</summary>
+        public void HideMap()
+        {
+            if (!MapShown) return;
+            MapShown = false;
+            ClearMap();
+        }
+
+        /// <summary>Builds the arena (every machine alike; nothing of it networked).</summary>
+        protected virtual void BuildMap() { }
+
+        /// <summary>Destroys what <see cref="BuildMap"/> built.</summary>
+        protected virtual void ClearMap() { }
 
         public abstract string DisplayName { get; }
         public virtual string Instructions => string.Empty;
@@ -123,6 +163,12 @@ namespace CarParty.Modes
             fieldOfView = 60f;
             return false;
         }
+
+        /// <summary>
+        /// Any machine, for the car it drives: the player may shut the exhaust (Alt: quiet, held to 40 km/h, see
+        /// <see cref="Cars.CarController.IsMuffled"/>) in this mode, from replicated state.
+        /// </summary>
+        public virtual bool AllowsMuffle(NetworkPlayer player) => false;
 
         /// <summary>Host: a report from a player's own machine (see <see cref="NetworkPlayer.ReportToMode"/>).</summary>
         public virtual void OnPlayerReport(NetworkPlayer player, int a, int b) { }

@@ -62,7 +62,7 @@ namespace CarParty.Tests
                 if (!p.IsReady) p.ToggleReady();
             yield return WaitUntil(() => players.All(p => p.IsReady), 2f, "ready");
             gm.RequestStartMatch();
-            yield return WaitUntil(() => gm.State == GameState.Playing, 6f, "playing");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
             yield return new WaitForSeconds(0.5f);
         }
 

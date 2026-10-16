@@ -718,10 +718,76 @@
 
 /* ---------- Room: the match's mini games and game settings ---------- */
 
-/* A left-out mode: dimmed, with a red cross over it (two bars drawn in GameUI.Cross). */
-.mode-chip--off {
-    background-color: rgb(30, 33, 46);
+/* Each mini game is a card of fixed size: its logo over its name (the name wraps inside, it never spills out).
+   Left out: dimmed, with a red cross over the logo (two bars drawn in GameUI.Cross). */
+.mode-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    margin: 4px 0;
+}
+
+.mode-card {
+    width: 112px;
+    height: 128px;
+    margin: 3px;
+    padding: 8px 4px 6px 4px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-start;
+    border-radius: 12px;
+    border-width: 3px;
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgb(38, 42, 58);
+    transition-property: background-color, scale, opacity;
+    transition-duration: 0.08s;
+}
+
+.mode-card:hover {
+    background-color: rgb(58, 64, 88);
+    scale: 1.04 1.04;
+}
+
+.mode-card--on {
+    border-color: rgb(255, 196, 46);
+}
+
+.mode-card--off .mode-logo {
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.4);
+}
+
+.mode-card--off .mode-name {
     color: rgba(255, 255, 255, 0.45);
+}
+
+/* A guest sees the host's list as it is, nothing to press. */
+.mode-card--readonly:hover {
+    scale: 1 1;
+    background-color: rgb(38, 42, 58);
+}
+
+.mode-logo {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    align-items: center;
+    justify-content: center;
+}
+
+.mode-logo-letter {
+    font-size: 40px;
+    color: rgb(255, 210, 77);
+}
+
+.mode-name {
+    font-size: 15px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    margin: 6px 0 0 0;
+    padding: 0;
+    width: 100%;
+    color: rgb(255, 255, 255);
 }
 
 .cross {
@@ -736,25 +802,14 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 46px;
-    height: 5px;
-    margin-left: -23px;
-    margin-top: -2.5px;
-    border-radius: 3px;
-    background-color: rgb(235, 64, 64);
-}
-
-/* A guest sees the host's list as it is, nothing to press. */
-.chip--readonly:hover {
-    scale: 1 1;
-}
-
-.chip.chip--readonly:hover {
-    background-color: rgb(38, 42, 58);
-}
-
-.chip--active.chip--readonly:hover {
-    background-color: rgb(255, 196, 46);
+    width: 84px;
+    height: 8px;
+    margin-left: -42px;
+    margin-top: -4px;
+    border-radius: 4px;
+    background-color: rgb(235, 52, 52);
+    border-width: 1px;
+    border-color: rgba(60, 0, 0, 0.6);
 }
 
 .rule-row {
@@ -834,4 +889,73 @@
     font-size: 20px;
     color: rgb(255, 140, 120);
     margin-top: 4px;
+}
+
+
+/* ---------- Loading a map (GameState.Loading) ---------- */
+
+.loading-panel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(6, 7, 10);
+    align-items: center;
+    justify-content: center;
+}
+
+.loading-logo {
+    width: 220px;
+    height: 220px;
+    -unity-background-scale-mode: scale-to-fit;
+    margin-bottom: 18px;
+}
+
+.loading-mode {
+    font-size: 56px;
+    color: rgb(255, 210, 77);
+    letter-spacing: 4px;
+    -unity-text-align: middle-center;
+}
+
+.loading-title {
+    font-size: 26px;
+    color: rgb(190, 196, 214);
+    -unity-font-style: normal;
+    letter-spacing: 3px;
+    margin-top: 10px;
+    -unity-text-align: middle-center;
+    min-width: 420px;
+}
+
+
+/* ---------- The shut exhaust's tank (night hunt) ---------- */
+
+.muffle-row {
+    align-items: flex-end;
+    margin-top: 10px;
+}
+
+.muffle-text {
+    font-size: 18px;
+    color: rgb(170, 220, 230);
+}
+
+.muffle-bar {
+    margin-top: 3px;
+}
+
+.bar-fill--muffle {
+    background-color: rgb(70, 170, 200);
+}
+
+/* Shut now: brighter, the tank draining. */
+.bar-fill--muffle-on {
+    background-color: rgb(130, 235, 255);
+}
+
+/* Run dry (it banged): red until it fills again. */
+.muffle-text--empty {
+    color: rgb(255, 110, 95);
 }

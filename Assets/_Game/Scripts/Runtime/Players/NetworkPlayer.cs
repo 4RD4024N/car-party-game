@@ -222,6 +222,7 @@ namespace CarParty.Players
             // ...and a hit this car gave another player's proxy is sent to that car's owner (see CarHitRpc).
             if (IsOwner) car.RemoteBumped += OnRemoteBumped;
             if (IsOwner) car.RemotePushed += OnRemotePushed;
+            if (IsOwner) car.Backfired += OnBackfired;
             car.ChassisChanged += OnChassisChanged;
 
             all.Add(this);
@@ -245,6 +246,7 @@ namespace CarParty.Players
             car.Bumped -= OnBumped;
             car.RemoteBumped -= OnRemoteBumped;
             car.RemotePushed -= OnRemotePushed;
+            car.Backfired -= OnBackfired;
             pushesOut.Clear();
             car.ChassisChanged -= OnChassisChanged;
             all.Remove(this);
@@ -260,7 +262,7 @@ namespace CarParty.Players
             {
                 if (localInput && localInput.enabled)
                 {
-                    var state = localInput.ReadState();
+                    var state = Muffled(localInput.ReadState());
                     if (!state.Equals(input.Value)) input.Value = state;
                     if (localInput.ReadyPressedThisFrame) ToggleReady();
                     if (CarInput.ResetPressedThisFrame) RespawnRpc();
@@ -271,6 +273,16 @@ namespace CarParty.Players
                 var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
                 if (level != boostLevel.Value) boostLevel.Value = level;
                 UpdateHitEchoWindow();
+                // The room's boost settings, on the car this machine drives (bots too: the host drives them).
+                var gm = GameManager.Instance;
+                if (gm && gm.IsSpawned)
+                {
+                    var rules = gm.Rules;
+                    car.SetBoostRules(rules.BoostPowerScale, rules.BoostRefillScale, rules.BoostDelaySeconds);
+                    // The shut exhaust, where this round's mode allows it for this player (the night hunt's hiders).
+                    bool muffle = gm.Mode && gm.State is GameState.Countdown or GameState.Playing && gm.Mode.AllowsMuffle(this);
+                    car.SetMuffleRules(muffle, rules.MuffleSecondsValue, rules.MuffleRefillValue);
+                }
             }
 
             // The owner drives its physics with it; proxies use it only to animate the steering wheels.
@@ -283,6 +295,59 @@ namespace CarParty.Players
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
+            car.SetProxyMuffled(current.Muffle);
+        }
+
+        /// <summary>The input as it is sent: the exhaust held shut by the keys becomes shut only when the car really is.</summary>
+        CarInputState Muffled(CarInputState state)
+        {
+            car.SetMuffleInput(state.Muffle);
+            return state.WithMuffle(car.IsMuffled);
+        }
+
+        /// <summary>This player's input as everyone has it (throttle, boost, lights, the shut exhaust...).</summary>
+        public CarInputState InputState => input.Value;
+
+        // ================= The shut exhaust's bang, a catch =================
+
+        /// <summary>Seconds the cars of a player whose exhaust banged stay shown to the hunters (see <see cref="RevealedFor"/>).</summary>
+        public const float RevealSeconds = 6f;
+        float revealedUntil = float.NegativeInfinity;
+
+        /// <summary>Any machine: seconds this car is still given away by its exhaust's bang (0: hidden).</summary>
+        public float RevealedFor => Mathf.Max(0f, revealedUntil - Time.time);
+
+        /// <summary>Any machine: a car's exhaust banged (the sound plays where it is; modes may show it).</summary>
+        public static event Action<NetworkPlayer> ExhaustBanged;
+
+        void OnBackfired() => BackfireRpc(transform.position);
+
+        // From the car's own machine: its tank ran dry with the exhaust held shut.
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Owner)]
+        void BackfireRpc(Vector3 position)
+        {
+            if (!Finite(position)) return;
+            Audio.SoundBank.PlayAt(Audio.SoundBank.Backfire, transform.position, 1f);
+            revealedUntil = Time.time + RevealSeconds;
+            ExhaustBanged?.Invoke(this);
+        }
+
+        /// <summary>Server: this player was caught (the night hunt): a shriek where it happened, the scare for them.</summary>
+        public void PlayCaught()
+        {
+            if (IsServer) CaughtRpc(transform.position);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void CaughtRpc(Vector3 position)
+        {
+            if (!Finite(position)) return;
+            if (this == Local)
+            {
+                Audio.SoundBank.Play2D(Audio.SoundBank.Scare, 1f);
+                CameraShake.Add(1f);
+            }
+            else Audio.SoundBank.PlayAt(Audio.SoundBank.Scare, position, 0.8f);
         }
 
         // ================= Effects (replayed everywhere) =================
@@ -603,8 +668,12 @@ namespace CarParty.Players
 
         void ApplyLookChoice(int model, int color)
         {
-            int models = visuals && visuals.Library ? visuals.Library.Count : 1;
-            carModel.Value = (byte)Mathf.Clamp(model, 0, models - 1);
+            var library = visuals ? visuals.Library : null;
+            int models = library ? library.Count : 1;
+            model = Mathf.Clamp(model, 0, models - 1);
+            // A model only a mode hands out (the night hunt's creature) is nobody's own car.
+            if (library) model = library.Selectable(model);
+            carModel.Value = (byte)model;
             colorIndex.Value = (sbyte)(color >= 0 && color < SlotColors.Length ? color : PlayerProfile.AutoColor);
         }
 
@@ -663,7 +732,9 @@ namespace CarParty.Players
         /// <summary>Host: a bot's driving input (its BotDriver), sent like a player's keys.</summary>
         public void SetBotInput(CarInputState state)
         {
-            if (IsOwner && IsBot && !state.Equals(input.Value)) input.Value = state;
+            if (!IsOwner || !IsBot) return;
+            state = Muffled(state);
+            if (!state.Equals(input.Value)) input.Value = state;
         }
 
         // ================= Prop touches (clients) =================

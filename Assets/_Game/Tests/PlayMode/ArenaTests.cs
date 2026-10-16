@@ -18,6 +18,10 @@ namespace CarParty.Tests
         public IEnumerator LoadPlayground()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
+            // The fixed maps live in scenes of their own once split off (Car Party → Split Maps Into Scenes), loaded
+            // with their rounds; these checks look at them directly.
+            foreach (string map in new[] { "Map_Sumo", "Map_Race", "Map_Football" })
+                if (Application.CanStreamedLevelBeLoaded(map)) yield return SceneManager.LoadSceneAsync(map, LoadSceneMode.Additive);
             yield return null;
         }
 

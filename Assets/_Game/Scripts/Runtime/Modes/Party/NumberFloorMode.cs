@@ -71,7 +71,16 @@ namespace CarParty.Modes
         int CellCount => cellsPerSide * cellsPerSide;
         float Half => cellsPerSide * cellSize * 0.5f;
 
-        void Start() => BuildFloor();
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildFloor();
+
+        protected override void ClearMap()
+        {
+            if (root) Destroy(root.gameObject);
+            root = null;
+            if (fadeMaterials != null) foreach (var m in fadeMaterials) if (m) Destroy(m);
+            cellObjects = null; // Update waits for a floor again
+        }
 
         // ================= Floor (every machine) =================
 
