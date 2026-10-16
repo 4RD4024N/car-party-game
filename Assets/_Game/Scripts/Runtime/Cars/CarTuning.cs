@@ -67,6 +67,8 @@ namespace CarParty.Cars
         public float idlePitch = 0.75f;
         public float maxPitch = 2.3f;
         public float engineVolume = 1f;
+        [Tooltip("How deep this car's engine sounds against its type: below 1 bigger and lower (more thump), above 1 higher.")]
+        public float engineDepth = 1f;
 
         /// <summary>The base profile with this car's differences applied (a copy; the base stays as it is).</summary>
         public SimCarProfile Apply(SimCarProfile baseProfile)

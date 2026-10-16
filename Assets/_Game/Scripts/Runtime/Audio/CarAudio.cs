@@ -83,7 +83,7 @@ namespace CarParty.Audio
             if (tuning == null) return;
             engineLoudness = tuning.engineVolume;
             // A model revving higher (or lower) than its engine type's usual pitch revs that much further.
-            engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound));
+            engine.SetVoice(tuning.engineSound, tuning.maxPitch / TypicalMaxPitch(tuning.engineSound), tuning.engineDepth);
         }
 
         static float TypicalMaxPitch(EngineSound sound) => sound switch

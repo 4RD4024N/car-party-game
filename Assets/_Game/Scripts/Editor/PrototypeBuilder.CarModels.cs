@@ -47,20 +47,11 @@ namespace CarParty.EditorTools
             ("creature", "Yaratık"),
             // The muscle car.
             ("dodge-charger-1969", "Charger"),
-        };
-
-        /// <summary>
-        /// Realistic models under their own names that take a Kenney model's slot (when their FBX is there): same index,
-        /// so saved choices stay; shown under their own name; driving as <see cref="TuningFor"/> says for their own
-        /// name, else as the slot's model.
-        /// </summary>
-        static readonly Dictionary<string, (string file, string name)> RealCarFor = new()
-        {
-            ["sedan"] = ("mercedes-w124", "Mercedes W124"),
-            ["hatchback-sports"] = ("lancia-delta-integrale", "Delta Integrale"),
-            ["race-future"] = ("lamborghini-countach", "Countach"),
-            ["suv"] = ("lada-niva", "Niva"),
-            ["van"] = ("mitsubishi-l300", "L300"),
+            ("mercedes-w124", "Mercedes W124"),
+            ("lada-niva", "Niva"),
+            ("lamborghini-countach", "Countach"),
+            ("lancia-delta-integrale", "Delta Integrale"),
+            ("mitsubishi-l300", "L300"),
         };
 
         /// <summary>
@@ -71,8 +62,7 @@ namespace CarParty.EditorTools
         /// </summary>
         static List<(string file, string name)> AllCarModels()
         {
-            var all = CarModels.Select(m => RealCarFor.TryGetValue(m.file, out var real)
-                && AssetImporter.GetAtPath($"{RealCarsPath}/{real.file}/{real.file}.fbx") ? real : m).ToList();
+            var all = CarModels.ToList();
             if (!AssetDatabase.IsValidFolder(RealCarsPath)) return all;
             foreach (string folder in AssetDatabase.GetSubFolders(RealCarsPath).OrderBy(f => f, System.StringComparer.Ordinal))
             {
@@ -237,7 +227,7 @@ namespace CarParty.EditorTools
                 suspensionScale = 0.85f, centerOfMassOffset = 0.04f, frontDriveShare = 0f, topSpeedScale = 1.1f,
                 boostScale = 1.05f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 3, shiftTime = 0.85f,
                 antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f,
-                engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f,
+                engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f, engineDepth = 0.78f,
             },
             // mercedes-w124 (sedan's slot): the solid 80s saloon. Rear drive, a smooth six, heavy and planted; it
             // won't win a sprint but it shrugs off a shove.
@@ -281,8 +271,7 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
             },
-            // A realistic model in a Kenney slot (RealCarFor) with no tuning of its own drives as the slot's model.
-            _ => RealCarFor.FirstOrDefault(kv => kv.Value.file == file).Key is string slot ? TuningFor(slot) : new CarTuning(),
+            _ => new CarTuning(),
         };
 
         /// <summary>Re-applies <see cref="TuningFor"/> to the existing library without re-fitting the models.</summary>

@@ -13,54 +13,50 @@ MonoBehaviour:
   m_Name: CarModelLibrary
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarModelLibrary
   models:
-  - displayName: Mercedes W124
-    model: {fileID: 919132149155446097, guid: 2bba217e2a9a05b419e7236284b26af7, type: 3}
+  - displayName: Sedan
+    model: {fileID: 919132149155446097, guid: 6e3b1eb8c8d409e429ac3156528657ca, type: 3}
     selectable: 1
-    lampRig: {fileID: 0}
-    localPosition: {x: 0, y: -0.15600002, z: 0}
-    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-    scale: 1
+    lampRig: {fileID: 919132149155446097, guid: a76389843c3c640f59d5d0cf040de50e, type: 3}
+    localPosition: {x: 0, y: -0.19, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 0.994452
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 
+    bodyStrips: 2d000000
     tuning:
-      summary: "Sa\u011Flam Alman sedan\u0131: arkadan iti\u015Fli, a\u011F\u0131r
-        ve oturakl\u0131. \u0130tilince k\u0131p\u0131rdamaz."
-      massScale: 1.15
-      powerScale: 1.05
-      launchScale: 0.95
+      summary: "Dengeli d\xF6rt \xE7eker; her i\u015Fi g\xF6r\xFCr."
+      massScale: 1
+      powerScale: 1
+      launchScale: 1
       gripScale: 1
-      steerScale: 0.95
-      suspensionScale: 0.95
+      steerScale: 1
+      suspensionScale: 1
       centerOfMassOffset: 0
-      frontDriveShare: 0
+      frontDriveShare: 0.4
       topSpeedScale: 1
       boostScale: 1
-      handbrakeScale: 1.05
+      handbrakeScale: 1
       downforceScale: 1
       antiRollScale: 1
-      bodyRollPerG: 2.8
-      bodyPitchPerG: 1.4
-      gearCount: 4
-      shiftTime: 0.75
-      engineSound: 1
-      idlePitch: 0.7
-      maxPitch: 2.1
+      bodyRollPerG: 2.5
+      bodyPitchPerG: 1.2
+      gearCount: 5
+      shiftTime: 0.7
+      engineSound: 0
+      idlePitch: 0.75
+      maxPitch: 2.3
       engineVolume: 1
-    ownMaterials: 1
+      engineDepth: 1
+    ownMaterials: 0
     paintMaterial: CarPaint
-    ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.116000175}
-    hullSize: {x: 1.7000003, y: 0.7, z: 4.568}
-    wheelAnchors:
-    - {x: -0.75349987, y: 0.45, z: 1.4000001}
-    - {x: 0.7535001, y: 0.45, z: 1.3999999}
-    - {x: -0.7535001, y: 0.45, z: -1.3999999}
-    - {x: 0.75349987, y: 0.45, z: -1.4000001}
-    wheelRadius: 0.316
+    ownChassis: 0
+    hullCenter: {x: 0, y: 0, z: 0}
+    hullSize: {x: 0, y: 0, z: 0}
+    wheelAnchors: []
+    wheelRadius: 0
   - displayName: Spor Sedan
     model: {fileID: 919132149155446097, guid: 19fe58ae242a40b49b74a8ed628a7882, type: 3}
     selectable: 1
@@ -97,6 +93,7 @@ MonoBehaviour:
       idlePitch: 0.85
       maxPitch: 2.6
       engineVolume: 1.05
+      engineDepth: 1
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -108,54 +105,50 @@ MonoBehaviour:
     - {x: -0.7600001, y: 0.45, z: -1.3499999}
     - {x: 0.7599999, y: 0.45, z: -1.3500001}
     wheelRadius: 0.33
-  - displayName: Delta Integrale
-    model: {fileID: 919132149155446097, guid: 8e107e6f1c2aa7f4baf8eaa7c16354a6, type: 3}
+  - displayName: Hatchback
+    model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
     selectable: 1
-    lampRig: {fileID: 0}
-    localPosition: {x: 0, y: -0.14500001, z: 0}
-    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-    scale: 1
+    lampRig: {fileID: 919132149155446097, guid: f05b47d82f913497caa41995d39819f8, type: 3}
+    localPosition: {x: 0, y: -0.19, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 0.9920117
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 
+    bodyStrips: 2d000000
     tuning:
-      summary: "D\xF6rt \xE7eker ralli hatchback; hafif, yap\u0131\u015Fkan ve \xE7evik.
-        Virajda burnunu hemen k\u0131v\u0131r\u0131r."
-      massScale: 0.9
-      powerScale: 1.15
-      launchScale: 1.12
-      gripScale: 1.1
-      steerScale: 1.05
-      suspensionScale: 1
+      summary: "Hafif ve \xE7evik, \xF6nden \xE7eki\u015Fli; keskin d\xF6ner."
+      massScale: 0.85
+      powerScale: 0.95
+      launchScale: 1.05
+      gripScale: 1
+      steerScale: 1.15
+      suspensionScale: 1.1
       centerOfMassOffset: 0
-      frontDriveShare: 0.45
-      topSpeedScale: 1
+      frontDriveShare: 0.7
+      topSpeedScale: 0.97
       boostScale: 1.1
-      handbrakeScale: 1.15
-      downforceScale: 0.8
-      antiRollScale: 1
+      handbrakeScale: 1.2
+      downforceScale: 1
+      antiRollScale: 1.1
       bodyRollPerG: 2.2
-      bodyPitchPerG: 1.1
+      bodyPitchPerG: 1
       gearCount: 5
       shiftTime: 0.55
-      engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-    ownMaterials: 1
+      engineSound: 2
+      idlePitch: 0.95
+      maxPitch: 2.7
+      engineVolume: 0.95
+      engineDepth: 1
+    ownMaterials: 0
     paintMaterial: CarPaint
-    ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.0022499561}
-    hullSize: {x: 1.6100003, y: 0.7, z: 3.7205002}
-    wheelAnchors:
-    - {x: -0.7499999, y: 0.45, z: 1.2450001}
-    - {x: 0.7500001, y: 0.45, z: 1.2449999}
-    - {x: -0.7500001, y: 0.45, z: -1.2449999}
-    - {x: 0.7499999, y: 0.45, z: -1.2450001}
-    wheelRadius: 0.305
+    ownChassis: 0
+    hullCenter: {x: 0, y: 0, z: 0}
+    hullSize: {x: 0, y: 0, z: 0}
+    wheelAnchors: []
+    wheelRadius: 0
   - displayName: Formula
     model: {fileID: 919132149155446097, guid: c9cdc91e3af849c4fadc918a43a5b7b5, type: 3}
     selectable: 1
@@ -193,6 +186,7 @@ MonoBehaviour:
       idlePitch: 0.9
       maxPitch: 3
       engineVolume: 1.05
+      engineDepth: 1
     ownMaterials: 0
     paintMaterial: CarPaint
     ownChassis: 0
@@ -200,102 +194,95 @@ MonoBehaviour:
     hullSize: {x: 0, y: 0, z: 0}
     wheelAnchors: []
     wheelRadius: 0
-  - displayName: Countach
-    model: {fileID: 919132149155446097, guid: e512bef5fc92ca84a8f37cecf8361ce4, type: 3}
+  - displayName: "F\xFCt\xFCristik"
+    model: {fileID: 919132149155446097, guid: ee67bd72c8d1c7343b6c92ea00c433a3, type: 3}
     selectable: 1
-    lampRig: {fileID: 0}
-    localPosition: {x: 0.000000010927847, y: -0.15, z: 0.125}
-    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    lampRig: {fileID: 919132149155446097, guid: 83d6c9a87549f4e29895cfa12eb990b8, type: 3}
+    localPosition: {x: 0, y: -0.19, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
     scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 
+    bodyStrips: 2d000000
     tuning:
-      summary: "Ortadan motorlu V12, arkadan iti\u015Fli; \xE7ok h\u0131zl\u0131
-        ve yere yap\u0131\u015F\u0131k, ama gazda kuyruk kayar."
-      massScale: 1.05
-      powerScale: 1.3
-      launchScale: 1.1
-      gripScale: 1.1
-      steerScale: 0.95
-      suspensionScale: 1.3
-      centerOfMassOffset: -0.06
-      frontDriveShare: 0
-      topSpeedScale: 1.12
-      boostScale: 1
-      handbrakeScale: 1.15
-      downforceScale: 2
-      antiRollScale: 1.8
-      bodyRollPerG: 1
-      bodyPitchPerG: 0.7
-      gearCount: 5
-      shiftTime: 0.5
-      engineSound: 3
-      idlePitch: 0.8
-      maxPitch: 2.7
-      engineVolume: 1.1
-    ownMaterials: 1
-    paintMaterial: CarPaint
-    ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.13024998}
-    hullSize: {x: 1.7984036, y: 0.7, z: 3.9894998}
-    wheelAnchors:
-    - {x: -0.7449999, y: 0.45, z: 1.2250001}
-    - {x: 0.7450001, y: 0.45, z: 1.2249999}
-    - {x: -0.80000013, y: 0.45, z: -1.2249999}
-    - {x: 0.7999999, y: 0.45, z: -1.2250001}
-    wheelRadius: 0.31
-  - displayName: Niva
-    model: {fileID: 919132149155446097, guid: de38c2a110407ea4eb26fa909faa1fd5, type: 3}
-    selectable: 1
-    lampRig: {fileID: 0}
-    localPosition: {x: 0, y: -0.185, z: 0}
-    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-    scale: 1
-    wheelNodes:
-    - wheel-front-left
-    - wheel-front-right
-    - wheel-back-left
-    - wheel-back-right
-    bodyStrips: 
-    tuning:
-      summary: "K\xFC\xE7\xFCk d\xF6rt \xE7eker arazi arac\u0131: g\xFC\xE7s\xFCz
-        ama inat\xE7\u0131; yumu\u015Fak, y\xFCksek ve kolay yatar."
-      massScale: 1.1
-      powerScale: 0.85
-      launchScale: 1.05
-      gripScale: 1
-      steerScale: 1
-      suspensionScale: 0.7
-      centerOfMassOffset: 0.1
+      summary: "Elektrikli: an\u0131nda tork ve en g\xFC\xE7l\xFC boost."
+      massScale: 0.9
+      powerScale: 1.1
+      launchScale: 1.25
+      gripScale: 1.08
+      steerScale: 1.05
+      suspensionScale: 1.2
+      centerOfMassOffset: -0.05
       frontDriveShare: 0.5
-      topSpeedScale: 0.85
-      boostScale: 1.1
+      topSpeedScale: 1.1
+      boostScale: 1.3
       handbrakeScale: 1
-      downforceScale: 0.4
-      antiRollScale: 0.55
-      bodyRollPerG: 5
-      bodyPitchPerG: 2.3
-      gearCount: 4
-      shiftTime: 0.9
-      engineSound: 0
-      idlePitch: 0.7
-      maxPitch: 2
-      engineVolume: 1
-    ownMaterials: 1
+      downforceScale: 2.5
+      antiRollScale: 1.5
+      bodyRollPerG: 1
+      bodyPitchPerG: 0.6
+      gearCount: 1
+      shiftTime: 0
+      engineSound: 4
+      idlePitch: 0.6
+      maxPitch: 2.4
+      engineVolume: 0.9
+      engineDepth: 1
+    ownMaterials: 0
     paintMaterial: CarPaint
-    ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0}
-    hullSize: {x: 1.6200004, y: 0.7, z: 3.5400002}
-    wheelAnchors:
-    - {x: -0.71499985, y: 0.45, z: 1.1000001}
-    - {x: 0.7150001, y: 0.45, z: 1.0999999}
-    - {x: -0.7150001, y: 0.45, z: -1.0999999}
-    - {x: 0.71499985, y: 0.45, z: -1.1000001}
-    wheelRadius: 0.345
+    ownChassis: 0
+    hullCenter: {x: 0, y: 0, z: 0}
+    hullSize: {x: 0, y: 0, z: 0}
+    wheelAnchors: []
+    wheelRadius: 0
+  - displayName: SUV
+    model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
+    selectable: 1
+    lampRig: {fileID: 919132149155446097, guid: f4700039d7271477db525f733ab9199c, type: 3}
+    localPosition: {x: 0, y: -0.17996444, z: 0}
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 0.9895833
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 2d000000
+    tuning:
+      summary: "A\u011F\u0131r ve g\xFC\xE7l\xFC V8; iter, zor itilir. Yumu\u015Fak,
+        yatar."
+      massScale: 1.35
+      powerScale: 1.3
+      launchScale: 0.95
+      gripScale: 0.95
+      steerScale: 0.92
+      suspensionScale: 0.8
+      centerOfMassOffset: 0.08
+      frontDriveShare: 0.45
+      topSpeedScale: 0.95
+      boostScale: 0.95
+      handbrakeScale: 0.9
+      downforceScale: 0.5
+      antiRollScale: 0.6
+      bodyRollPerG: 4.5
+      bodyPitchPerG: 2
+      gearCount: 5
+      shiftTime: 0.9
+      engineSound: 5
+      idlePitch: 0.65
+      maxPitch: 1.9
+      engineVolume: 1.15
+      engineDepth: 1
+    ownMaterials: 0
+    paintMaterial: CarPaint
+    ownChassis: 0
+    hullCenter: {x: 0, y: 0, z: 0}
+    hullSize: {x: 0, y: 0, z: 0}
+    wheelAnchors: []
+    wheelRadius: 0
   - displayName: Kamyonet
     model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
     selectable: 1
@@ -332,6 +319,7 @@ MonoBehaviour:
       idlePitch: 0.7
       maxPitch: 1.8
       engineVolume: 0.95
+      engineDepth: 1
     ownMaterials: 0
     paintMaterial: CarPaint
     ownChassis: 0
@@ -339,54 +327,51 @@ MonoBehaviour:
     hullSize: {x: 0, y: 0, z: 0}
     wheelAnchors: []
     wheelRadius: 0
-  - displayName: L300
-    model: {fileID: 919132149155446097, guid: a48bc8e1550bcbf46834c72292d4c4d3, type: 3}
+  - displayName: Van
+    model: {fileID: 919132149155446097, guid: a3969f25636bc2a458db23ff022a5a6e, type: 3}
     selectable: 1
-    lampRig: {fileID: 0}
+    lampRig: {fileID: 919132149155446097, guid: 3a9aecb6899f54f34ab8706af282a82f, type: 3}
     localPosition: {x: 0, y: -0.19, z: 0}
-    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-    scale: 1
+    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    scale: 0.9895833
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 
+    bodyStrips: 2d000000
     tuning:
-      summary: "Y\xFCksek tavanl\u0131 minib\xFCs: a\u011F\u0131r, dizel, arkadan
-        iti\u015Fli. Yava\u015F d\xF6ner, virajda yatar, itilmez."
-      massScale: 1.55
-      powerScale: 1.15
+      summary: "En a\u011F\u0131r\u0131: sumo tank\u0131. Yava\u015F d\xF6ner, yerinden
+        oynamaz."
+      massScale: 1.6
+      powerScale: 1.3
       launchScale: 0.85
       gripScale: 0.9
       steerScale: 0.85
       suspensionScale: 0.8
-      centerOfMassOffset: 0.14
-      frontDriveShare: 0
-      topSpeedScale: 0.85
+      centerOfMassOffset: 0.1
+      frontDriveShare: 0.4
+      topSpeedScale: 0.88
       boostScale: 0.9
-      handbrakeScale: 1
+      handbrakeScale: 0.9
       downforceScale: 0.3
-      antiRollScale: 0.5
-      bodyRollPerG: 5.5
-      bodyPitchPerG: 2.4
-      gearCount: 5
-      shiftTime: 1.1
+      antiRollScale: 0.55
+      bodyRollPerG: 5
+      bodyPitchPerG: 2.2
+      gearCount: 4
+      shiftTime: 1.2
       engineSound: 6
-      idlePitch: 0.7
-      maxPitch: 1.8
-      engineVolume: 1
-    ownMaterials: 1
+      idlePitch: 0.65
+      maxPitch: 1.7
+      engineVolume: 0.95
+      engineDepth: 1
+    ownMaterials: 0
     paintMaterial: CarPaint
-    ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.10249996}
-    hullSize: {x: 1.7600003, y: 0.7, z: 4.205}
-    wheelAnchors:
-    - {x: -0.69999987, y: 0.45, z: 1.2100002}
-    - {x: 0.7000001, y: 0.45, z: 1.2099999}
-    - {x: -0.7000001, y: 0.45, z: -1.2099999}
-    - {x: 0.69999987, y: 0.45, z: -1.2100002}
-    wheelRadius: 0.35
+    ownChassis: 0
+    hullCenter: {x: 0, y: 0, z: 0}
+    hullSize: {x: 0, y: 0, z: 0}
+    wheelAnchors: []
+    wheelRadius: 0
   - displayName: "Ser\xE7e Mavi"
     model: {fileID: 919132149155446097, guid: c131355b1cb777a459900705722e8aa0, type: 3}
     selectable: 1
@@ -424,6 +409,7 @@ MonoBehaviour:
       idlePitch: 1.1
       maxPitch: 2.4
       engineVolume: 0.9
+      engineDepth: 1
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -472,6 +458,7 @@ MonoBehaviour:
       idlePitch: 0.55
       maxPitch: 1.7
       engineVolume: 1.2
+      engineDepth: 1
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -520,6 +507,7 @@ MonoBehaviour:
       idlePitch: 0.5
       maxPitch: 1.8
       engineVolume: 1.25
+      engineDepth: 0.78
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
@@ -531,5 +519,250 @@ MonoBehaviour:
     - {x: -0.92500013, y: 0.45, z: -1.5005}
     - {x: 0.9249999, y: 0.45, z: -1.5005002}
     wheelRadius: 0.343
+  - displayName: Mercedes W124
+    model: {fileID: 919132149155446097, guid: 2bba217e2a9a05b419e7236284b26af7, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.15600002, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Sa\u011Flam Alman sedan\u0131: arkadan iti\u015Fli, a\u011F\u0131r
+        ve oturakl\u0131. \u0130tilince k\u0131p\u0131rdamaz."
+      massScale: 1.15
+      powerScale: 1.05
+      launchScale: 0.95
+      gripScale: 1
+      steerScale: 0.95
+      suspensionScale: 0.95
+      centerOfMassOffset: 0
+      frontDriveShare: 0
+      topSpeedScale: 1
+      boostScale: 1
+      handbrakeScale: 1.05
+      downforceScale: 1
+      antiRollScale: 1
+      bodyRollPerG: 2.8
+      bodyPitchPerG: 1.4
+      gearCount: 4
+      shiftTime: 0.75
+      engineSound: 1
+      idlePitch: 0.7
+      maxPitch: 2.1
+      engineVolume: 1
+      engineDepth: 1
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.116000175}
+    hullSize: {x: 1.7000003, y: 0.7, z: 4.568}
+    wheelAnchors:
+    - {x: -0.75349987, y: 0.45, z: 1.4000001}
+    - {x: 0.7535001, y: 0.45, z: 1.3999999}
+    - {x: -0.7535001, y: 0.45, z: -1.3999999}
+    - {x: 0.75349987, y: 0.45, z: -1.4000001}
+    wheelRadius: 0.316
+  - displayName: Niva
+    model: {fileID: 919132149155446097, guid: de38c2a110407ea4eb26fa909faa1fd5, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.185, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "K\xFC\xE7\xFCk d\xF6rt \xE7eker arazi arac\u0131: g\xFC\xE7s\xFCz
+        ama inat\xE7\u0131; yumu\u015Fak, y\xFCksek ve kolay yatar."
+      massScale: 1.1
+      powerScale: 0.85
+      launchScale: 1.05
+      gripScale: 1
+      steerScale: 1
+      suspensionScale: 0.7
+      centerOfMassOffset: 0.1
+      frontDriveShare: 0.5
+      topSpeedScale: 0.85
+      boostScale: 1.1
+      handbrakeScale: 1
+      downforceScale: 0.4
+      antiRollScale: 0.55
+      bodyRollPerG: 5
+      bodyPitchPerG: 2.3
+      gearCount: 4
+      shiftTime: 0.9
+      engineSound: 0
+      idlePitch: 0.7
+      maxPitch: 2
+      engineVolume: 1
+      engineDepth: 1
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0}
+    hullSize: {x: 1.6200004, y: 0.7, z: 3.5400002}
+    wheelAnchors:
+    - {x: -0.71499985, y: 0.45, z: 1.1000001}
+    - {x: 0.7150001, y: 0.45, z: 1.0999999}
+    - {x: -0.7150001, y: 0.45, z: -1.0999999}
+    - {x: 0.71499985, y: 0.45, z: -1.1000001}
+    wheelRadius: 0.345
+  - displayName: Countach
+    model: {fileID: 919132149155446097, guid: e512bef5fc92ca84a8f37cecf8361ce4, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0.000000010927847, y: -0.15, z: 0.125}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Ortadan motorlu V12, arkadan iti\u015Fli; \xE7ok h\u0131zl\u0131
+        ve yere yap\u0131\u015F\u0131k, ama gazda kuyruk kayar."
+      massScale: 1.05
+      powerScale: 1.3
+      launchScale: 1.1
+      gripScale: 1.1
+      steerScale: 0.95
+      suspensionScale: 1.3
+      centerOfMassOffset: -0.06
+      frontDriveShare: 0
+      topSpeedScale: 1.12
+      boostScale: 1
+      handbrakeScale: 1.15
+      downforceScale: 2
+      antiRollScale: 1.8
+      bodyRollPerG: 1
+      bodyPitchPerG: 0.7
+      gearCount: 5
+      shiftTime: 0.5
+      engineSound: 3
+      idlePitch: 0.8
+      maxPitch: 2.7
+      engineVolume: 1.1
+      engineDepth: 1
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.13024998}
+    hullSize: {x: 1.7984036, y: 0.7, z: 3.9894998}
+    wheelAnchors:
+    - {x: -0.7449999, y: 0.45, z: 1.2250001}
+    - {x: 0.7450001, y: 0.45, z: 1.2249999}
+    - {x: -0.80000013, y: 0.45, z: -1.2249999}
+    - {x: 0.7999999, y: 0.45, z: -1.2250001}
+    wheelRadius: 0.31
+  - displayName: Delta Integrale
+    model: {fileID: 919132149155446097, guid: 8e107e6f1c2aa7f4baf8eaa7c16354a6, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.14500001, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "D\xF6rt \xE7eker ralli hatchback; hafif, yap\u0131\u015Fkan ve \xE7evik.
+        Virajda burnunu hemen k\u0131v\u0131r\u0131r."
+      massScale: 0.9
+      powerScale: 1.15
+      launchScale: 1.12
+      gripScale: 1.1
+      steerScale: 1.05
+      suspensionScale: 1
+      centerOfMassOffset: 0
+      frontDriveShare: 0.45
+      topSpeedScale: 1
+      boostScale: 1.1
+      handbrakeScale: 1.15
+      downforceScale: 0.8
+      antiRollScale: 1
+      bodyRollPerG: 2.2
+      bodyPitchPerG: 1.1
+      gearCount: 5
+      shiftTime: 0.55
+      engineSound: 0
+      idlePitch: 0.75
+      maxPitch: 2.3
+      engineVolume: 1
+      engineDepth: 1
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.0022499561}
+    hullSize: {x: 1.6100003, y: 0.7, z: 3.7205002}
+    wheelAnchors:
+    - {x: -0.7499999, y: 0.45, z: 1.2450001}
+    - {x: 0.7500001, y: 0.45, z: 1.2449999}
+    - {x: -0.7500001, y: 0.45, z: -1.2449999}
+    - {x: 0.7499999, y: 0.45, z: -1.2450001}
+    wheelRadius: 0.305
+  - displayName: L300
+    model: {fileID: 919132149155446097, guid: a48bc8e1550bcbf46834c72292d4c4d3, type: 3}
+    selectable: 1
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.19, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
+    wheelNodes:
+    - wheel-front-left
+    - wheel-front-right
+    - wheel-back-left
+    - wheel-back-right
+    bodyStrips: 
+    tuning:
+      summary: "Y\xFCksek tavanl\u0131 minib\xFCs: a\u011F\u0131r, dizel, arkadan
+        iti\u015Fli. Yava\u015F d\xF6ner, virajda yatar, itilmez."
+      massScale: 1.55
+      powerScale: 1.15
+      launchScale: 0.85
+      gripScale: 0.9
+      steerScale: 0.85
+      suspensionScale: 0.8
+      centerOfMassOffset: 0.14
+      frontDriveShare: 0
+      topSpeedScale: 0.85
+      boostScale: 0.9
+      handbrakeScale: 1
+      downforceScale: 0.3
+      antiRollScale: 0.5
+      bodyRollPerG: 5.5
+      bodyPitchPerG: 2.4
+      gearCount: 5
+      shiftTime: 1.1
+      engineSound: 6
+      idlePitch: 0.7
+      maxPitch: 1.8
+      engineVolume: 1
+      engineDepth: 1
+    ownMaterials: 1
+    paintMaterial: CarPaint
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.10249996}
+    hullSize: {x: 1.7600003, y: 0.7, z: 4.205}
+    wheelAnchors:
+    - {x: -0.69999987, y: 0.45, z: 1.2100002}
+    - {x: 0.7000001, y: 0.45, z: 1.2099999}
+    - {x: -0.7000001, y: 0.45, z: -1.2099999}
+    - {x: 0.69999987, y: 0.45, z: -1.2100002}
+    wheelRadius: 0.35
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

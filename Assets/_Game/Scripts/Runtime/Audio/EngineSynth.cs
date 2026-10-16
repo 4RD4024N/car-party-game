@@ -35,6 +35,8 @@ namespace CarParty.Audio
             public float jitter;        // random timing of each firing (share of the gap to the next)
             public float wander;        // idle hunting: how far the revs drift about on their own
             public float misfire;       // chance of a weak firing at idle, off the throttle
+            public float pipeMs;        // the exhaust pipe: a firing's wave comes back from its open end this late (ms)
+            public float intake;        // the intake's breath under load: a rush of air pulsing with the firings
         }
 
         public static Voice For(EngineSound sound) => sound switch
@@ -42,28 +44,28 @@ namespace CarParty.Audio
             // A straight six: the smoothest of them, a low, even hum that hardens into a rasp.
             EngineSound.Sport => new Voice { cylinders = 6, idleRpm = 750f, redlineRpm = 6500f, bodyHz = 88f, bodyQ = 2.2f,
                 brightness = 1900f, roughness = 0.1f, combustion = 0.08f, drive = 0.7f, level = 0.85f, revRange = 0.82f,
-                sub = 0.5f, imbalance = 0.1f, jitter = 0.025f, wander = 0.015f },
+                sub = 0.5f, imbalance = 0.1f, jitter = 0.025f, wander = 0.015f, pipeMs = 4.5f, intake = 0.25f },
             // A small rasping four: still the highest of them, but with a throat under it.
             EngineSound.Buzzy => new Voice { cylinders = 4, idleRpm = 900f, redlineRpm = 6800f, bodyHz = 150f, bodyQ = 1.6f,
                 brightness = 2900f, roughness = 0.22f, combustion = 0.25f, drive = 0.6f, level = 1.1f, revRange = 0.9f,
-                sub = 0.35f, imbalance = 0.22f, jitter = 0.05f, wander = 0.03f, misfire = 0.02f },
+                sub = 0.35f, imbalance = 0.22f, jitter = 0.05f, wander = 0.03f, misfire = 0.02f, pipeMs = 3.5f, intake = 0.3f },
             // A race V10: ten firings a turn - a smooth howl, now from the chest instead of the nose.
             EngineSound.V10 => new Voice { cylinders = 10, idleRpm = 1600f, redlineRpm = 12000f, bodyHz = 220f, bodyQ = 2.6f,
                 brightness = 4200f, roughness = 0.06f, combustion = 0.06f, drive = 1.3f, level = 1.1f, revRange = 0.52f,
-                sub = 0.3f, imbalance = 0.06f, jitter = 0.015f, wander = 0.01f },
+                sub = 0.3f, imbalance = 0.06f, jitter = 0.015f, wander = 0.01f, pipeMs = 3f, intake = 0.2f },
             EngineSound.Electric => new Voice { electric = true, idleRpm = 0f, redlineRpm = 16000f, brightness = 3000f, level = 0.9f, revRange = 0.5f },
             // A cross-plane V8: the deepest, its firings uneven - the lope, the burble at idle.
             EngineSound.V8 => new Voice { cylinders = 8, idleRpm = 650f, redlineRpm = 6200f, bodyHz = 78f, bodyQ = 2.4f,
                 brightness = 2000f, roughness = 0.14f, uneven = 0.4f, combustion = 0.1f, drive = 1.2f, level = 1.05f, revRange = 0.72f,
-                sub = 0.8f, imbalance = 0.2f, jitter = 0.04f, wander = 0.03f, misfire = 0.015f },
+                sub = 0.8f, imbalance = 0.2f, jitter = 0.04f, wander = 0.03f, misfire = 0.015f, pipeMs = 6f, intake = 0.2f },
             // A diesel six: low clatter over a heavy drone.
             EngineSound.Diesel => new Voice { cylinders = 6, idleRpm = 600f, redlineRpm = 4000f, bodyHz = 100f, bodyQ = 1.4f,
                 brightness = 1700f, roughness = 0.16f, combustion = 0.4f, drive = 0.35f, level = 1.1f, revRange = 0.5f,
-                sub = 0.6f, imbalance = 0.15f, jitter = 0.035f, wander = 0.02f },
+                sub = 0.6f, imbalance = 0.15f, jitter = 0.035f, wander = 0.02f, pipeMs = 7f, intake = 0.15f },
             // An ordinary four: a low, slightly lumpy thrum.
             _ => new Voice { cylinders = 4, idleRpm = 750f, redlineRpm = 5800f, bodyHz = 75f, bodyQ = 1.8f,
                 brightness = 1500f, roughness = 0.16f, combustion = 0.12f, drive = 0.5f, level = 0.85f, revRange = 0.9f,
-                sub = 0.55f, imbalance = 0.18f, jitter = 0.04f, wander = 0.025f, misfire = 0.01f },
+                sub = 0.55f, imbalance = 0.18f, jitter = 0.04f, wander = 0.025f, misfire = 0.01f, pipeMs = 5f, intake = 0.2f },
         };
 
         // Set on the main thread, read on the audio thread (plain floats: torn reads cannot happen).
@@ -90,6 +92,11 @@ namespace CarParty.Audio
         float wander, wanderTarget, wanderTimer;
         double cyclePhase;
         float sub1, sub2;
+        // The exhaust pipe's echo: the firings, delayed (a ring buffer long enough for the longest pipe at 96 kHz).
+        readonly float[] pipe = new float[1024];
+        int pipeWrite;
+        // The intake: noise band-passed (two one-poles).
+        float intakeLow, intakeHigh;
 
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         /// <summary>On the rev limiter: the firings stutter.</summary>
@@ -110,13 +117,24 @@ namespace CarParty.Audio
         }
 
         /// <summary>
-        /// The engine type, and how this car's rev range compares with the type's own (1: the same). The type's own
-        /// (<see cref="Voice.revRange"/>) and the car's multiply.
+        /// The engine type, how this car's rev range compares with the type's own (1: the same; the type's own
+        /// <see cref="Voice.revRange"/> and the car's multiply), and how deep this car's engine is against its type
+        /// (below 1: bigger, lower and heavier - slower firings, a longer pipe, more thump; above 1: smaller, higher).
         /// </summary>
-        public void SetVoice(EngineSound sound, float revRange = 1f)
+        public void SetVoice(EngineSound sound, float revRange = 1f, float depth = 1f)
         {
             Sound = sound;
             var next = For(sound);
+            depth = Mathf.Clamp(depth, 0.6f, 1.4f);
+            if (!Mathf.Approximately(depth, 1f))
+            {
+                next.idleRpm *= depth;
+                next.redlineRpm *= depth;
+                next.bodyHz *= depth;
+                next.brightness *= depth;
+                next.pipeMs /= depth;
+                next.sub *= 1f + 2f * (1f - depth);
+            }
             Shape(next);
             voice = next;
             rpmScale = Mathf.Clamp(voice.revRange * revRange, MinRevRange, MaxRevRange);
@@ -218,6 +236,13 @@ namespace CarParty.Audio
             float env = Mathf.Exp(-pulseAge / pulseTau);
             float x = pulseAmp * env * (1f - v.combustion + v.combustion * Noise() * 1.6f);
 
+            // The pipe: each firing's wave comes back inverted from the open end - the hollow, tubular colour of an
+            // exhaust (a comb of notches rather than a clean tone).
+            int delay = Mathf.Clamp((int)(v.pipeMs * 0.001f * sampleRate), 1, pipe.Length - 1);
+            pipe[pipeWrite] = x;
+            x -= 0.45f * pipe[(pipeWrite - delay + pipe.Length) % pipe.Length];
+            pipeWrite = (pipeWrite + 1) % pipe.Length;
+
             // The crank turning, under the firings: weight at low revs. And the whole cycle (two turns), heard as the
             // cylinders' differences add up: the slow lump of an idling engine.
             crankPhase += rpm / 60f * dt;
@@ -248,6 +273,13 @@ namespace CarParty.Audio
             lp2 += (lp1 - lp2) * a;
 
             float y = lp2 * 1.1f + bodyBand * 0.9f + crank + sub2 * v.sub * 3f;
+
+            // The intake breathing under load: air rushing in, a band of noise, pulsing with each firing.
+            float n = Noise();
+            intakeLow += (n - intakeLow) * 0.11f;            // below ~850 Hz
+            intakeHigh += (intakeLow - intakeHigh) * 0.025f; // less below ~180 Hz
+            y += (intakeLow - intakeHigh) * v.intake * load * (0.35f + 0.65f * env) * 0.9f;
+
             // Under load the exhaust note hardens.
             float driveAmount = 1f + v.drive * load * 1.5f;
             y = Tanh(y * driveAmount) / Mathf.Sqrt(driveAmount);

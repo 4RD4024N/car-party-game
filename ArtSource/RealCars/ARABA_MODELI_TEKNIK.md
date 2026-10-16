@@ -34,10 +34,6 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   (`ModelImporterMaterialSearch.Local`), dışa aktarma da dosya yollarını siler (`path_mode='STRIP'`).
 - Bir Kenney modeliyle aynı ada sahip bir gerçekçi model, o modelin yerini alır (aynı sıra, aynı sürüş ayarı):
   `sedan`, `sedan-sports`, `hatchback-sports`, `race`, `race-future`, `suv`, `truck`, `van`.
-  Kendi adını taşıyan bir model de `PrototypeBuilder.CarModels.cs`'teki `RealCarFor` tablosuyla bir Kenney modelinin
-  yerini alır (aynı sıra; oyunda kendi adıyla görünür; `TuningFor`'da kendi adıyla ayarı yoksa yerini aldığı modelin
-  ayarıyla sürülür). Şu anki eşleme: `sedan` → `mercedes-w124`, `hatchback-sports` → `lancia-delta-integrale`, `race-future` → `lamborghini-countach`, `suv` → `lada-niva`,
-  `van` → `mitsubishi-l300`.
   Başka bir ad yeni bir model olur (bkz. §10).
 
 ## 2. Eksenler, birim, ölçek

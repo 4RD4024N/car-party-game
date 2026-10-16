@@ -50,9 +50,9 @@ namespace CarParty.Cars
 
         [Header("Motor (single ratio)")]
         [Tooltip("Peak power at the wheels (W).")]
-        public float power = 190000f;
+        public float power = 160000f;
         [Tooltip("Most pull at the wheels, per kilo of car (N/kg) - the launch.")]
-        public float maxDrivePerKg = 10.5f;
+        public float maxDrivePerKg = 8.8f;
         [Tooltip("Pull holding the car back off the throttle, per kilo (N/kg).")]
         public float engineBrakePerKg = 2f;
         [Tooltip("Seconds for the throttle (and engine braking) to come in or out fully. Never 0: the body bobs.")]
@@ -61,7 +61,7 @@ namespace CarParty.Cars
         [Range(0f, 1f)] public float frontDriveShare = 0.4f;
         [Tooltip("Limited-slip differential lock (0 open).")]
         public float lsdLock = 0.35f;
-        public float dragArea = 6f;
+        public float dragArea = 5.05f;
         public float rollingResistance = 0.012f;
         public float downforceArea = 0.3f;
 
