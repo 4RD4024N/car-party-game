@@ -3993,14 +3993,14 @@ MonoBehaviour:
   headStart: 12
   catchReach: 0.45
   respawnCooldown: 5
-  fogColor: {r: 0.018, g: 0.022, b: 0.026, a: 1}
-  fogDensity: 0.06
-  ambient: {r: 0.012, g: 0.014, b: 0.02, a: 1}
-  hunterFogColor: {r: 0.05, g: 0.008, b: 0.01, a: 1}
-  hunterFogDensity: 0.035
-  hunterAmbient: {r: 0.07, g: 0.02, b: 0.025, a: 1}
-  beamScale: 2.4
-  beamSpread: 62
+  fogColor: {r: 0.045, g: 0.055, b: 0.07, a: 1}
+  fogDensity: 0.035
+  ambient: {r: 0.025, g: 0.028, b: 0.038, a: 1}
+  hunterFogColor: {r: 0.08, g: 0.02, b: 0.025, a: 1}
+  hunterFogDensity: 0.022
+  hunterAmbient: {r: 0.09, g: 0.03, b: 0.035, a: 1}
+  beamScale: 4
+  beamSpread: 72
 --- !u!114 &614448270
 MonoBehaviour:
   m_ObjectHideFlags: 0

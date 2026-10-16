@@ -30,24 +30,40 @@ namespace CarParty.Audio
             public float level;         // loudness match between types
             public float revRange = 1f; // share of the redline actually reached (tuned by ear in the Engine Sound Lab)
             public bool electric;
+            public float sub;           // the low thump under the note: the firings' fundamental, low-passed
+            public float imbalance;     // how much the cylinders differ from each other (strength and timing)
+            public float jitter;        // random timing of each firing (share of the gap to the next)
+            public float wander;        // idle hunting: how far the revs drift about on their own
+            public float misfire;       // chance of a weak firing at idle, off the throttle
         }
 
         public static Voice For(EngineSound sound) => sound switch
         {
-            EngineSound.Sport => new Voice { cylinders = 6, idleRpm = 800f, redlineRpm = 6500f, bodyHz = 120f, bodyQ = 2.2f,
-                brightness = 2600f, roughness = 0.08f, combustion = 0.1f, drive = 0.6f, level = 0.8f, revRange = 0.88f },
-            EngineSound.Buzzy => new Voice { cylinders = 4, idleRpm = 1000f, redlineRpm = 7200f, bodyHz = 260f, bodyQ = 1.6f,
-                brightness = 5200f, roughness = 0.18f, combustion = 0.3f, drive = 0.6f, level = 1.2f },
-            // A race V10: ten firings a turn, revving to 13 000 - a smooth, sharp howl.
-            EngineSound.V10 => new Voice { cylinders = 10, idleRpm = 2000f, redlineRpm = 13000f, bodyHz = 340f, bodyQ = 2.8f,
-                brightness = 6000f, roughness = 0.04f, combustion = 0.08f, drive = 1.4f, level = 1.15f, revRange = 0.54f },
+            // A straight six: the smoothest of them, a low, even hum that hardens into a rasp.
+            EngineSound.Sport => new Voice { cylinders = 6, idleRpm = 750f, redlineRpm = 6500f, bodyHz = 88f, bodyQ = 2.2f,
+                brightness = 1900f, roughness = 0.1f, combustion = 0.08f, drive = 0.7f, level = 0.85f, revRange = 0.82f,
+                sub = 0.5f, imbalance = 0.1f, jitter = 0.025f, wander = 0.015f },
+            // A small rasping four: still the highest of them, but with a throat under it.
+            EngineSound.Buzzy => new Voice { cylinders = 4, idleRpm = 900f, redlineRpm = 6800f, bodyHz = 150f, bodyQ = 1.6f,
+                brightness = 2900f, roughness = 0.22f, combustion = 0.25f, drive = 0.6f, level = 1.1f, revRange = 0.9f,
+                sub = 0.35f, imbalance = 0.22f, jitter = 0.05f, wander = 0.03f, misfire = 0.02f },
+            // A race V10: ten firings a turn - a smooth howl, now from the chest instead of the nose.
+            EngineSound.V10 => new Voice { cylinders = 10, idleRpm = 1600f, redlineRpm = 12000f, bodyHz = 220f, bodyQ = 2.6f,
+                brightness = 4200f, roughness = 0.06f, combustion = 0.06f, drive = 1.3f, level = 1.1f, revRange = 0.52f,
+                sub = 0.3f, imbalance = 0.06f, jitter = 0.015f, wander = 0.01f },
             EngineSound.Electric => new Voice { electric = true, idleRpm = 0f, redlineRpm = 16000f, brightness = 3000f, level = 0.9f, revRange = 0.5f },
-            EngineSound.V8 => new Voice { cylinders = 8, idleRpm = 700f, redlineRpm = 6400f, bodyHz = 115f, bodyQ = 2.4f,
-                brightness = 3000f, roughness = 0.1f, uneven = 0.35f, combustion = 0.12f, drive = 1.1f, level = 1.05f, revRange = 0.77f },
-            EngineSound.Diesel => new Voice { cylinders = 6, idleRpm = 650f, redlineRpm = 4200f, bodyHz = 150f, bodyQ = 1.4f,
-                brightness = 2400f, roughness = 0.12f, combustion = 0.45f, drive = 0.3f, level = 1.12f, revRange = 0.5f },
-            _ => new Voice { cylinders = 4, idleRpm = 800f, redlineRpm = 5800f, bodyHz = 105f, bodyQ = 1.8f,
-                brightness = 2200f, roughness = 0.12f, combustion = 0.15f, drive = 0.4f, level = 0.8f, revRange = 0.97f },
+            // A cross-plane V8: the deepest, its firings uneven - the lope, the burble at idle.
+            EngineSound.V8 => new Voice { cylinders = 8, idleRpm = 650f, redlineRpm = 6200f, bodyHz = 78f, bodyQ = 2.4f,
+                brightness = 2000f, roughness = 0.14f, uneven = 0.4f, combustion = 0.1f, drive = 1.2f, level = 1.05f, revRange = 0.72f,
+                sub = 0.8f, imbalance = 0.2f, jitter = 0.04f, wander = 0.03f, misfire = 0.015f },
+            // A diesel six: low clatter over a heavy drone.
+            EngineSound.Diesel => new Voice { cylinders = 6, idleRpm = 600f, redlineRpm = 4000f, bodyHz = 100f, bodyQ = 1.4f,
+                brightness = 1700f, roughness = 0.16f, combustion = 0.4f, drive = 0.35f, level = 1.1f, revRange = 0.5f,
+                sub = 0.6f, imbalance = 0.15f, jitter = 0.035f, wander = 0.02f },
+            // An ordinary four: a low, slightly lumpy thrum.
+            _ => new Voice { cylinders = 4, idleRpm = 750f, redlineRpm = 5800f, bodyHz = 75f, bodyQ = 1.8f,
+                brightness = 1500f, roughness = 0.16f, combustion = 0.12f, drive = 0.5f, level = 0.85f, revRange = 0.9f,
+                sub = 0.55f, imbalance = 0.18f, jitter = 0.04f, wander = 0.025f, misfire = 0.01f },
         };
 
         // Set on the main thread, read on the audio thread (plain floats: torn reads cannot happen).
@@ -67,6 +83,13 @@ namespace CarParty.Audio
         float spool, whooshLow, whooshBand, blowOff, blowLow;
         bool wasBoosting;
         uint rng = 0x9E3779B9u;
+        // Each cylinder its own: a little stronger or weaker, a little early or late (drawn per engine, see Shape).
+        const int MaxCylinders = 12;
+        readonly float[] cylinderAmp = new float[MaxCylinders], cylinderTiming = new float[MaxCylinders];
+        float nextFire = 1f;
+        float wander, wanderTarget, wanderTimer;
+        double cyclePhase;
+        float sub1, sub2;
 
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         /// <summary>On the rev limiter: the firings stutter.</summary>
@@ -78,6 +101,7 @@ namespace CarParty.Audio
         {
             sampleRate = AudioSettings.outputSampleRate;
             rng ^= (uint)GetInstanceID() * 2654435761u;
+            Shape(voice);
             var source = GetComponent<AudioSource>();
             source.clip = UnitClip;
             source.loop = true;
@@ -92,8 +116,25 @@ namespace CarParty.Audio
         public void SetVoice(EngineSound sound, float revRange = 1f)
         {
             Sound = sound;
-            voice = For(sound);
+            var next = For(sound);
+            Shape(next);
+            voice = next;
             rpmScale = Mathf.Clamp(voice.revRange * revRange, MinRevRange, MaxRevRange);
+        }
+
+        /// <summary>
+        /// This engine's own unevenness: every cylinder a little off the others in strength and timing, drawn once per
+        /// engine (and the same each time for the same car), so the note has a pattern of its own that repeats every
+        /// cycle - what makes a real engine lumpy, unlike a clean tone.
+        /// </summary>
+        void Shape(Voice v)
+        {
+            var random = new System.Random(GetInstanceID());
+            for (int c = 0; c < MaxCylinders; c++)
+            {
+                cylinderAmp[c] = 1f + v.imbalance * (float)(random.NextDouble() * 2.0 - 1.0);
+                cylinderTiming[c] = v.imbalance * 0.25f * (float)(random.NextDouble() * 2.0 - 1.0);
+            }
         }
 
         /// <summary>revs: 0 idle .. 1 redline. load: 0 off the throttle (or clutch out) .. 1 full. gain: output level.</summary>
@@ -143,17 +184,33 @@ namespace CarParty.Audio
             }
             else limiterPhase = 0.5;
 
-            float rpm = Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs);
+            // Idle hunting: the revs drift about on their own, gliding to a new random point every 0.1-0.4 s; most at
+            // idle and off the throttle, hardly at all high up.
+            wanderTimer -= dt;
+            if (wanderTimer <= 0f)
+            {
+                wanderTarget = Noise();
+                wanderTimer = 0.1f + 0.3f * Random01();
+            }
+            wander += (wanderTarget - wander) * Mathf.Min(1f, dt * 5f);
+            float drift = v.wander * wander * (1f - 0.7f * revs) * (1f - 0.5f * load);
+
+            float rpm = Mathf.Lerp(v.idleRpm, v.redlineRpm * rpmScale, revs) * (1f + drift);
             float fireHz = rpm / 60f * v.cylinders * 0.5f;
 
-            // A firing: a sharp pressure pulse, decaying within a fraction of the gap to the next one.
+            // A firing: a sharp pressure pulse, decaying within a fraction of the gap to the next one. Each cylinder
+            // fires with its own strength and a little early or late, every firing jittered a little more; now and then
+            // at idle one barely catches.
             firePhase += fireHz * dt;
-            if (firePhase >= 1.0)
+            if (firePhase >= nextFire)
             {
-                firePhase -= 1.0;
-                firingIndex = (firingIndex + 1) & 7;
+                firePhase -= nextFire;
+                firingIndex = (firingIndex + 1) % Mathf.Clamp(v.cylinders, 1, MaxCylinders);
+                nextFire = Mathf.Max(0.5f, 1f + cylinderTiming[firingIndex] + v.jitter * Noise());
                 float lope = v.uneven > 0f && (firingIndex & 2) != 0 ? 1f - v.uneven : 1f;
-                pulseAmp = fuelCut ? 0.08f : lope * (1f + v.roughness * Noise()) * (0.55f + 0.45f * load);
+                bool misfire = Random01() < v.misfire * (1f - load) * (1f - revs);
+                pulseAmp = fuelCut ? 0.08f
+                    : lope * cylinderAmp[firingIndex] * (1f + v.roughness * Noise()) * (0.55f + 0.45f * load) * (misfire ? 0.2f : 1f);
                 pulseTau = Mathf.Clamp(0.35f / fireHz, 0.0006f, 0.012f);
                 pulseAge = 0f;
             }
@@ -161,25 +218,36 @@ namespace CarParty.Audio
             float env = Mathf.Exp(-pulseAge / pulseTau);
             float x = pulseAmp * env * (1f - v.combustion + v.combustion * Noise() * 1.6f);
 
-            // The crank turning, under the firings: weight at low revs.
+            // The crank turning, under the firings: weight at low revs. And the whole cycle (two turns), heard as the
+            // cylinders' differences add up: the slow lump of an idling engine.
             crankPhase += rpm / 60f * dt;
             if (crankPhase >= 1.0) crankPhase -= 1.0;
-            float crank = Mathf.Sin((float)(crankPhase * 2.0 * Mathf.PI)) * 0.18f * (1f - 0.6f * revs);
+            cyclePhase += rpm / 120f * dt;
+            if (cyclePhase >= 1.0) cyclePhase -= 1.0;
+            float lowWeight = 1f - 0.7f * revs;
+            float crank = Mathf.Sin((float)(crankPhase * 2.0 * Mathf.PI)) * 0.25f * lowWeight
+                          + Mathf.Sin((float)(cyclePhase * 2.0 * Mathf.PI)) * (0.04f + 0.5f * v.imbalance) * lowWeight;
 
-            // Exhaust: a resonant body (state-variable band-pass) and a low-pass that opens with load and revs.
-            float bodyHz = v.bodyHz * (0.85f + 0.5f * revs);
+            // The thump under the note: the firings themselves, low-passed just above their own rate.
+            float subA = 1f - Mathf.Exp(-2f * Mathf.PI * Mathf.Clamp(fireHz * 1.2f, 30f, 220f) / sampleRate);
+            sub1 += (x - sub1) * subA;
+            sub2 += (sub1 - sub2) * subA;
+
+            // Exhaust: a resonant body (state-variable band-pass), drifting with the revs, and a low-pass that opens
+            // with load and revs.
+            float bodyHz = v.bodyHz * (0.85f + 0.5f * revs) * (1f + drift);
             float f = 2f * Mathf.Sin(Mathf.PI * Mathf.Min(bodyHz, sampleRate * 0.2f) / sampleRate);
             float q = 1f / v.bodyQ;
             bodyLow += f * bodyBand;
             float high = x - bodyLow - q * bodyBand;
             bodyBand += f * high;
 
-            float cutoff = Mathf.Lerp(380f, v.brightness, Mathf.Clamp01(0.2f + 0.55f * load + 0.25f * revs));
+            float cutoff = Mathf.Lerp(260f, v.brightness, Mathf.Clamp01(0.15f + 0.55f * load + 0.25f * revs));
             float a = 1f - Mathf.Exp(-2f * Mathf.PI * cutoff / sampleRate);
             lp1 += (x - lp1) * a;
             lp2 += (lp1 - lp2) * a;
 
-            float y = lp2 * 1.1f + bodyBand * 0.9f + crank;
+            float y = lp2 * 1.1f + bodyBand * 0.9f + crank + sub2 * v.sub * 3f;
             // Under load the exhaust note hardens.
             float driveAmount = 1f + v.drive * load * 1.5f;
             y = Tanh(y * driveAmount) / Mathf.Sqrt(driveAmount);
@@ -189,7 +257,7 @@ namespace CarParty.Audio
         float Motor(Voice v, float dt)
         {
             // An electric motor: a whine rising with speed, a quieter inverter tone above it, a hint of hiss.
-            float motorHz = Mathf.Lerp(45f, 1100f * rpmScale, revs);
+            float motorHz = Mathf.Lerp(30f, 800f * rpmScale, revs);
             motorPhase += motorHz * dt;
             if (motorPhase >= 1.0) motorPhase -= 1.0;
             inverterPhase += (motorHz * 3.5f + 900f) * dt;
@@ -210,7 +278,7 @@ namespace CarParty.Audio
             if (spool > 0.002f)
             {
                 // The whistle: a thin tone climbing with the spool and the revs (an electric's inverter sings higher).
-                float hz = (v.electric ? 3000f : 2200f) + 2600f * spool + 900f * revs;
+                float hz = (v.electric ? 2400f : 1600f) + 2000f * spool + 700f * revs;
                 turboPhase += hz * dt;
                 if (turboPhase >= 1.0) turboPhase -= 1.0;
                 float whistle = Mathf.Sin((float)(turboPhase * 2.0 * Mathf.PI)) * 0.1f * spool * spool;

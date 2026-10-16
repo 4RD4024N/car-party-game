@@ -42,17 +42,17 @@ namespace CarParty.Modes
         [SerializeField] float respawnCooldown = 5f;
 
         [Header("Night")]
-        [SerializeField] Color fogColor = new(0.018f, 0.022f, 0.026f);
-        [SerializeField] float fogDensity = 0.06f;
-        [SerializeField] Color ambient = new(0.012f, 0.014f, 0.02f);
+        [SerializeField] Color fogColor = new(0.045f, 0.055f, 0.07f);
+        [SerializeField] float fogDensity = 0.035f;
+        [SerializeField] Color ambient = new(0.025f, 0.028f, 0.038f);
         [Tooltip("The hunters' eyes: a red-tinted, thinner night.")]
-        [SerializeField] Color hunterFogColor = new(0.05f, 0.008f, 0.01f);
-        [SerializeField] float hunterFogDensity = 0.035f;
-        [SerializeField] Color hunterAmbient = new(0.07f, 0.02f, 0.025f);
+        [SerializeField] Color hunterFogColor = new(0.08f, 0.02f, 0.025f);
+        [SerializeField] float hunterFogDensity = 0.022f;
+        [SerializeField] Color hunterAmbient = new(0.09f, 0.03f, 0.035f);
         [Tooltip("Headlight beams' reach and brightness, times their usual, in the dark.")]
-        [SerializeField] float beamScale = 2.4f;
+        [SerializeField] float beamScale = 4f;
         [Tooltip("Headlight beams' cone (degrees) in the dark.")]
-        [SerializeField] float beamSpread = 62f;
+        [SerializeField] float beamSpread = 72f;
 
         static readonly Color Mud = new(0.17f, 0.15f, 0.12f);
         static readonly Color Stone = new(0.27f, 0.27f, 0.29f);
