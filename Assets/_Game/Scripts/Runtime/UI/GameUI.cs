@@ -191,6 +191,9 @@ namespace CarParty.UI
         /// <summary>Opens the menu of the current screen (same as pressing Esc while it is closed).</summary>
         public void OpenMenu() => menuOpen = true;
 
+        /// <summary>Closes the menu of the current screen so gameplay can resume.</summary>
+        public void CloseMenu() => menuOpen = false;
+
         /// <summary>The title screen's page; opening one also opens the menu.</summary>
         void ShowPage(Page value)
         {
