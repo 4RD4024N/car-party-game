@@ -45,6 +45,22 @@ namespace CarParty.EditorTools
             ("fiat-126p-mavi", "Serçe Mavi"),
             // The night hunt's creature: only that mode hands it out (not in the garage).
             ("creature", "Yaratık"),
+            // The muscle car.
+            ("dodge-charger-1969", "Charger"),
+        };
+
+        /// <summary>
+        /// Realistic models under their own names that take a Kenney model's slot (when their FBX is there): same index,
+        /// so saved choices stay; shown under their own name; driving as <see cref="TuningFor"/> says for their own
+        /// name, else as the slot's model.
+        /// </summary>
+        static readonly Dictionary<string, (string file, string name)> RealCarFor = new()
+        {
+            ["sedan"] = ("mercedes-w124", "Mercedes W124"),
+            ["hatchback-sports"] = ("lancia-delta-integrale", "Delta Integrale"),
+            ["race-future"] = ("lamborghini-countach", "Countach"),
+            ["suv"] = ("lada-niva", "Niva"),
+            ["van"] = ("mitsubishi-l300", "L300"),
         };
 
         /// <summary>
@@ -55,7 +71,8 @@ namespace CarParty.EditorTools
         /// </summary>
         static List<(string file, string name)> AllCarModels()
         {
-            var all = CarModels.ToList();
+            var all = CarModels.Select(m => RealCarFor.TryGetValue(m.file, out var real)
+                && AssetImporter.GetAtPath($"{RealCarsPath}/{real.file}/{real.file}.fbx") ? real : m).ToList();
             if (!AssetDatabase.IsValidFolder(RealCarsPath)) return all;
             foreach (string folder in AssetDatabase.GetSubFolders(RealCarsPath).OrderBy(f => f, System.StringComparer.Ordinal))
             {
@@ -189,6 +206,72 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.8f, bodyRollPerG = 3f, bodyPitchPerG = 1.6f,
                 engineSound = EngineSound.V8, idlePitch = 0.55f, maxPitch = 1.7f, engineVolume = 1.2f,
             },
+            // lamborghini-countach: the wedge with the rear wing, drawn to the RealCars spec. Mid-engined V12, rear
+            // drive: very fast and grippy at speed, but wide and heavy-steering, and its tail bites under power.
+            "lamborghini-countach" => new CarTuning
+            {
+                summary = "Ortadan motorlu V12, arkadan itişli; çok hızlı ve yere yapışık, ama gazda kuyruk kayar.",
+                massScale = 1.05f, powerScale = 1.3f, launchScale = 1.1f, gripScale = 1.1f, steerScale = 0.95f,
+                suspensionScale = 1.3f, centerOfMassOffset = -0.06f, frontDriveShare = 0f, topSpeedScale = 1.12f,
+                boostScale = 1f, handbrakeScale = 1.15f, downforceScale = 2f, gearCount = 5, shiftTime = 0.5f,
+                antiRollScale = 1.8f, bodyRollPerG = 1f, bodyPitchPerG = 0.7f,
+                engineSound = EngineSound.V10, idlePitch = 0.8f, maxPitch = 2.7f, engineVolume = 1.1f,
+            },
+            // lancia-delta-integrale: the flared rally hatch, drawn to the RealCars spec. Turbo four with permanent
+            // four-wheel drive: light, grippy and quick off the line, short in the wheelbase so it turns in eagerly.
+            "lancia-delta-integrale" => new CarTuning
+            {
+                summary = "Dört çeker ralli hatchback; hafif, yapışkan ve çevik. Virajda burnunu hemen kıvırır.",
+                massScale = 0.9f, powerScale = 1.15f, launchScale = 1.12f, gripScale = 1.1f, steerScale = 1.05f,
+                suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 0.45f, topSpeedScale = 1f,
+                boostScale = 1.1f, handbrakeScale = 1.15f, downforceScale = 0.8f, gearCount = 5, shiftTime = 0.55f,
+                antiRollScale = 1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
+                engineSound = EngineSound.Standard, idlePitch = 0.75f, maxPitch = 2.3f, engineVolume = 1f,
+            },
+            // dodge-charger-1969: the muscle car, a slot of its own. Big-block V8 on the rear wheels: heavy and brutal in
+            // a straight line, soft and lazy in bends, it lights up its tyres off the line and slides at a touch.
+            "dodge-charger-1969" => new CarTuning
+            {
+                summary = "Muscle car: büyük V8, arkadan itişli. Düzlükte canavar, virajda yüzer; gaza basınca lastik yakar.",
+                massScale = 1.25f, powerScale = 1.45f, launchScale = 0.95f, gripScale = 0.9f, steerScale = 0.88f,
+                suspensionScale = 0.85f, centerOfMassOffset = 0.04f, frontDriveShare = 0f, topSpeedScale = 1.1f,
+                boostScale = 1.05f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 3, shiftTime = 0.85f,
+                antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f,
+                engineSound = EngineSound.V8, idlePitch = 0.5f, maxPitch = 1.8f, engineVolume = 1.25f,
+            },
+            // mercedes-w124 (sedan's slot): the solid 80s saloon. Rear drive, a smooth six, heavy and planted; it
+            // won't win a sprint but it shrugs off a shove.
+            "mercedes-w124" => new CarTuning
+            {
+                summary = "Sağlam Alman sedanı: arkadan itişli, ağır ve oturaklı. İtilince kıpırdamaz.",
+                massScale = 1.15f, powerScale = 1.05f, launchScale = 0.95f, gripScale = 1f, steerScale = 0.95f,
+                suspensionScale = 0.95f, centerOfMassOffset = 0f, frontDriveShare = 0f, topSpeedScale = 1f,
+                boostScale = 1f, handbrakeScale = 1.05f, downforceScale = 1f, gearCount = 4, shiftTime = 0.75f,
+                antiRollScale = 1f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.4f,
+                engineSound = EngineSound.Sport, idlePitch = 0.7f, maxPitch = 2.1f, engineVolume = 1f,
+            },
+            // lada-niva (suv's slot): the small 4x4. Light for an off-roader, a weak four and short gearing, permanent
+            // four-wheel drive on long soft springs: slow, tippy, but it pulls itself out of anything.
+            "lada-niva" => new CarTuning
+            {
+                summary = "Küçük dört çeker arazi aracı: güçsüz ama inatçı; yumuşak, yüksek ve kolay yatar.",
+                massScale = 1.1f, powerScale = 0.85f, launchScale = 1.05f, gripScale = 1f, steerScale = 1f,
+                suspensionScale = 0.7f, centerOfMassOffset = 0.1f, frontDriveShare = 0.5f, topSpeedScale = 0.85f,
+                boostScale = 1.1f, handbrakeScale = 1f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.9f,
+                antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.3f,
+                engineSound = EngineSound.Standard, idlePitch = 0.7f, maxPitch = 2f, engineVolume = 1f,
+            },
+            // mitsubishi-l300 (van's slot): the high-roof minibus. Tall, boxy and heavy with a diesel on the rear
+            // wheels: the slowest to turn and the easiest to tip, but a wall to push against.
+            "mitsubishi-l300" => new CarTuning
+            {
+                summary = "Yüksek tavanlı minibüs: ağır, dizel, arkadan itişli. Yavaş döner, virajda yatar, itilmez.",
+                massScale = 1.55f, powerScale = 1.15f, launchScale = 0.85f, gripScale = 0.9f, steerScale = 0.85f,
+                suspensionScale = 0.8f, centerOfMassOffset = 0.14f, frontDriveShare = 0f, topSpeedScale = 0.85f,
+                boostScale = 0.9f, handbrakeScale = 1f, downforceScale = 0.3f, gearCount = 5, shiftTime = 1.1f,
+                antiRollScale = 0.5f, bodyRollPerG = 5.5f, bodyPitchPerG = 2.4f,
+                engineSound = EngineSound.Diesel, idlePitch = 0.7f, maxPitch = 1.8f, engineVolume = 1f,
+            },
             "van" => new CarTuning
             {
                 summary = "En ağırı: sumo tankı. Yavaş döner, yerinden oynamaz.",
@@ -198,7 +281,8 @@ namespace CarParty.EditorTools
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,
                 engineSound = EngineSound.Diesel, idlePitch = 0.65f, maxPitch = 1.7f, engineVolume = 0.95f,
             },
-            _ => new CarTuning(),
+            // A realistic model in a Kenney slot (RealCarFor) with no tuning of its own drives as the slot's model.
+            _ => RealCarFor.FirstOrDefault(kv => kv.Value.file == file).Key is string slot ? TuningFor(slot) : new CarTuning(),
         };
 
         /// <summary>Re-applies <see cref="TuningFor"/> to the existing library without re-fitting the models.</summary>

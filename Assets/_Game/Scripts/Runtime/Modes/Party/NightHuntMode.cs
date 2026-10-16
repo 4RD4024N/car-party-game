@@ -206,7 +206,7 @@ namespace CarParty.Modes
             {
                 if (!library[i].model) continue;
                 if (library[i].model.name == "creature") return i;
-                if (library[i].model.name == "van") van = i;
+                if (library[i].model.name is "van" or "mitsubishi-l300") van = i; // the L300 takes the van's slot
             }
             return van;
         }
