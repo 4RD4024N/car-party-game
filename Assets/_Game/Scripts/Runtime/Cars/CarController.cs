@@ -208,6 +208,9 @@ namespace CarParty.Cars
         /// the dyno's rollers. Only the look: the physics knows nothing of it. 0 elsewhere.
         /// </summary>
         public float StandInTreadSpeed { get; set; }
+        /// <summary>Extra visual body pitch (x, deg) and roll (y, deg) while standing on dyno rollers.</summary>
+        public Vector2 StandInBodyTilt { get; set; }
+        public void KickBodyLean(float pitchImpulse, float rollImpulse = 0f) => leanVelocity += new Vector2(pitchImpulse, rollImpulse);
         public float TopSpeed => topSpeed;
         public float Throttle => InputEnabled ? throttleInput : 0f;
         public bool Handbrake => InputEnabled && handbrakeInput;
@@ -1125,6 +1128,7 @@ namespace CarParty.Cars
             Vector2 target = GroundedWheelCount > 0
                 ? new Vector2(-local.z * pitchPerG * arcadeBodyPitchScale, local.x * rollPerG * arcadeBodyRollScale)
                 : Vector2.zero;
+            target += StandInBodyTilt;
             target = Vector2.ClampMagnitude(target, maxBodyLean);
             // A lightly under-damped spring: the body settles with a hint of sway.
             float omega = 2f * Mathf.PI * 2f;

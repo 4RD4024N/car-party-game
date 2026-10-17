@@ -85,12 +85,15 @@ namespace CarParty.Modes
         {
             public ulong owner = ulong.MaxValue;
             public int power;
-            public float revs, blip, nextPuff;
+            public float revs, blip, nextPuff, nextSpark, misfireFlash;
             public ParticleSystem smoke;
+            public ParticleSystem glow;
             public TextMesh nameLabel;
             public TextMesh hpLabel;
             public Transform barFill;
             public Renderer barRenderer;
+            public Renderer stripLeft;
+            public Renderer stripRight;
         }
         readonly List<Bay> bays = new();
         // Cars whose wheels the hall spins (cleared when they leave it).
@@ -205,6 +208,14 @@ namespace CarParty.Modes
                 Vector3 c = BayCenter(bay, count);
                 ArenaKit.Box(root, "Bay", c + Vector3.up * 0.01f, new Vector3(bayWidth - 0.6f, 0.02f, 6.6f), new Color(0.95f, 0.75f, 0.1f),
                     collider: false, art: "DynoBay");
+
+                // Dynamic LED floor status strips flanking the bay.
+                float stripX = (bayWidth - 0.6f) * 0.5f - 0.12f;
+                var stripL = ArenaKit.Box(root, "BayStripL", c + new Vector3(-stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 5.8f),
+                    new Color(0.16f, 0.72f, 1f), collider: false);
+                var stripR = ArenaKit.Box(root, "BayStripR", c + new Vector3(stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 5.8f),
+                    new Color(0.16f, 0.72f, 1f), collider: false);
+
                 // A roller under each axle, rear then front. The car stands on them, and they follow its own wheelbase
                 // (UpdateBays), so every model's wheels sit right on top of them.
                 for (int axle = -1; axle <= 1; axle += 2)
@@ -236,6 +247,8 @@ namespace CarParty.Modes
                         $"#{bay + 1}", 0.068f, new Color(0.68f, 0.73f, 0.82f)),
                     barFill = fillGo.transform,
                     barRenderer = fillGo.GetComponent<Renderer>(),
+                    stripLeft = stripL.GetComponent<Renderer>(),
+                    stripRight = stripR.GetComponent<Renderer>(),
                 };
                 bays.Add(b);
             }
@@ -264,7 +277,7 @@ namespace CarParty.Modes
         /// <summary>
         /// Each bay's car on its rollers, on every machine from the replicated power: the rollers under its own axles,
         /// the engine revving higher as the power grows (slowly, with a flick of the revs on every key), the wheels and
-        /// rollers turning with it, the cooling fan ramping up, and the giant screen columns updating live.
+        /// rollers turning with it, chassis torque rock, exhaust backfire &amp; roller sparks, and live screen columns.
         /// </summary>
         void UpdateBays(bool mine, GameState state)
         {
@@ -312,10 +325,10 @@ namespace CarParty.Modes
                         b.power = power;
                         b.revs = b.blip = 0f;
                     }
-                    // Each key's horsepower: a quick flick of the revs, settling back.
-                    if (power > b.power) b.blip = Mathf.Min(0.18f, b.blip + 0.07f);
+                    bool gainedPower = power > b.power;
+                    if (gainedPower) b.blip = Mathf.Min(0.22f, b.blip + 0.085f);
                     b.power = power;
-                    b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.3f);
+                    b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.32f);
                     float target = running ? DynoIdleRevs + (DynoTopRevs - DynoIdleRevs) * (1f - Mathf.Exp(-power / RevsPower)) : 0f;
                     b.revs = Mathf.MoveTowards(b.revs, target, dt * RevsClimb);
                     revs = Mathf.Clamp01(b.revs + b.blip);
@@ -327,11 +340,28 @@ namespace CarParty.Modes
                         if (audio) audio.HoldEngine(revs, running ? 0.6f + 2f * b.blip : 0f);
                         tread = running ? Mathf.Max(revs, 0.05f) * TopTreadSpeed : revs * TopTreadSpeed;
                         car.StandInTreadSpeed = tread;
+
+                        // Chassis dyno squat + continuous high-RPM engine torque rock.
+                        float squatPitch = -(revs * 1.9f + b.blip * 8.5f);
+                        float engineRock = Mathf.Sin(Time.time * (18f + revs * 24f) + bay * 1.3f) * (0.25f + revs * 0.95f);
+                        car.StandInBodyTilt = running ? new Vector2(squatPitch, engineRock) : Vector2.zero;
+
+                        if (gainedPower && running)
+                        {
+                            car.KickBodyLean(-24f - revs * 12f, Random.Range(-14f, 14f));
+                            Smoke(b, car, revs, burst: true);
+                            if (revs > 0.22f) EmitBackfire(b, car, revs);
+                        }
+
                         onRollers.Add(car);
                         stillOnRollers.Add(car);
                     }
                     PlaceRollers(bay, car);
-                    if (running) Smoke(b, car, revs);
+                    if (running)
+                    {
+                        Smoke(b, car, revs, burst: false);
+                        EmitHighLoadFx(b, car, revs);
+                    }
                 }
                 else PlaceRollers(bay, null);
 
@@ -385,21 +415,25 @@ namespace CarParty.Modes
                     : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
                     : player ? Color.white : new Color(0.42f, 0.46f, 0.54f);
             }
+            float fillShare = player ? Mathf.Clamp01(power / 750f) : 0.03f;
+            Color barColor = !player ? new Color(0.14f, 0.18f, 0.26f)
+                : fillShare < 0.4f ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
+                : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
+
             if (b.barFill)
             {
-                float fillShare = player ? Mathf.Clamp01(power / 750f) : 0.03f;
                 float height = Mathf.Max(0.08f, fillShare * ColumnBarMaxHeight);
                 float bottomY = 5.38f - ColumnBarMaxHeight * 0.5f;
                 b.barFill.position = c + new Vector3(0f, bottomY + height * 0.5f, 10.72f);
                 b.barFill.localScale = new Vector3(1.20f, height, 0.04f);
-                if (b.barRenderer)
-                {
-                    Color barColor = !player ? new Color(0.14f, 0.18f, 0.26f)
-                        : fillShare < 0.4f ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
-                        : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
-                    b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
-                }
+                if (b.barRenderer) b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
             }
+
+            bool misfiring = Time.time - b.misfireFlash < 0.35f;
+            Color stripColor = misfiring ? new Color(1f, 0.18f, 0.14f) : barColor;
+            var stripMat = ArenaKit.Lit(stripColor);
+            if (b.stripLeft) b.stripLeft.sharedMaterial = stripMat;
+            if (b.stripRight) b.stripRight.sharedMaterial = stripMat;
         }
 
         bool InBay(CarController car, int bay)
@@ -434,23 +468,154 @@ namespace CarParty.Modes
             rollers[bay * 2 + 1].position = new Vector3(front.x, y, front.z);
         }
 
-        /// <summary>Now and then a light puff of tyre smoke off the rear wheels, more often the higher the revs.</summary>
-        void Smoke(Bay b, CarController car, float revs)
+        /// <summary>Progressive tyre smoke off the rear wheels: grows thicker and faster as dyno power and revs climb.</summary>
+        void Smoke(Bay b, CarController car, float revs, bool burst)
         {
-            if (revs < 0.2f || Time.time < b.nextPuff) return;
-            b.nextPuff = Time.time + Random.Range(1.5f, 4f) / (0.4f + revs);
+            if (!burst && (revs < 0.16f || Time.time < b.nextPuff)) return;
+            if (!burst)
+            {
+                float interval = Mathf.Lerp(0.42f, 0.055f, Mathf.InverseLerp(0.16f, 0.9f, revs));
+                b.nextPuff = Time.time + interval * Random.Range(0.75f, 1.25f);
+            }
             if (!b.smoke) b.smoke = CreateSmoke(car);
             if (!b.smoke) return;
+
+            float intensity = Mathf.InverseLerp(0.15f, 0.92f, revs);
+            float alpha = Mathf.Lerp(0.24f, 0.62f, intensity) + (burst ? 0.12f : 0f);
+            float size = Mathf.Lerp(0.42f, 1.05f, intensity) * (burst ? 1.15f : 1f);
+            int count = burst ? Random.Range(3, 6) : Mathf.RoundToInt(Mathf.Lerp(1f, 4f, intensity));
+
             foreach (var wheel in car.Wheels)
             {
                 if (!wheel.anchor || wheel.steers) continue;
                 Vector3 contact = wheel.anchor.position - car.transform.up * (wheel.suspensionLength + car.WheelRadius);
                 var puff = new ParticleSystem.EmitParams
                 {
-                    position = contact + car.transform.forward * -0.3f,
+                    position = contact - car.transform.forward * 0.28f + Vector3.up * 0.08f,
+                    velocity = -car.transform.forward * Random.Range(1.4f, 3.8f + revs * 4f) + Vector3.up * Random.Range(0.4f, 1.2f),
+                    startSize = size * Random.Range(0.85f, 1.2f),
+                    startLifetime = Random.Range(0.9f, 1.6f),
+                    startColor = new Color(0.88f, 0.89f, 0.92f, Mathf.Clamp01(alpha)),
                     applyShapeToPosition = true,
                 };
-                b.smoke.Emit(puff, Random.Range(2, 5));
+                b.smoke.Emit(puff, count);
+            }
+        }
+
+        /// <summary>Twin exhaust afterburn flame pop on throttle blips and high-RPM overrun.</summary>
+        void EmitBackfire(Bay b, CarController car, float revs)
+        {
+            if (!b.glow) b.glow = CreateGlow(car);
+            if (!b.glow) return;
+            Vector3 back = -car.transform.forward;
+            Vector3 rearBase = car.transform.position + back * 2.05f + car.transform.up * 0.42f;
+            int pipes = revs > 0.55f ? 2 : 1;
+            for (int p = 0; p < pipes; p++)
+            {
+                float side = pipes == 2 ? (p == 0 ? -0.45f : 0.45f) : 0.42f;
+                Vector3 pos = rearBase + car.transform.right * side;
+                // Hot cyan-blue inner core
+                var core = new ParticleSystem.EmitParams
+                {
+                    position = pos,
+                    velocity = back * Random.Range(7f, 12f) + Random.insideUnitSphere * 0.7f,
+                    startSize = Random.Range(0.24f, 0.42f),
+                    startLifetime = Random.Range(0.08f, 0.15f),
+                    startColor = new Color(0.35f, 0.82f, 1f, 0.95f),
+                };
+                b.glow.Emit(core, Random.Range(3, 6));
+                // Orange-gold outer flame burst
+                var flame = new ParticleSystem.EmitParams
+                {
+                    position = pos + back * 0.15f,
+                    velocity = back * Random.Range(5f, 10f) + Random.insideUnitSphere * 1.2f,
+                    startSize = Random.Range(0.38f, 0.68f) * (0.7f + revs * 0.5f),
+                    startLifetime = Random.Range(0.14f, 0.26f),
+                    startColor = new Color(1f, Random.Range(0.45f, 0.72f), 0.12f, 0.9f),
+                };
+                b.glow.Emit(flame, Random.Range(5, 10));
+            }
+        }
+
+        /// <summary>Continuous roller friction sparks and occasional redline exhaust crackles at high dyno power.</summary>
+        void EmitHighLoadFx(Bay b, CarController car, float revs)
+        {
+            if (revs < 0.48f || Time.time < b.nextSpark) return;
+            b.nextSpark = Time.time + Mathf.Lerp(0.18f, 0.035f, Mathf.InverseLerp(0.48f, 0.93f, revs));
+            if (!b.glow) b.glow = CreateGlow(car);
+            if (!b.glow) return;
+
+            Vector3 back = -car.transform.forward;
+            foreach (var wheel in car.Wheels)
+            {
+                if (!wheel.anchor || wheel.steers) continue;
+                Vector3 contact = wheel.anchor.position - car.transform.up * (wheel.suspensionLength + car.WheelRadius);
+                var spark = new ParticleSystem.EmitParams
+                {
+                    position = contact + back * 0.18f,
+                    velocity = back * Random.Range(6f, 13f) + Vector3.up * Random.Range(1.2f, 3.6f) + car.transform.right * Random.Range(-1.5f, 1.5f),
+                    startSize = Random.Range(0.08f, 0.16f),
+                    startLifetime = Random.Range(0.18f, 0.38f),
+                    startColor = new Color(1f, Random.Range(0.68f, 0.88f), 0.25f, 1f),
+                };
+                b.glow.Emit(spark, revs > 0.75f ? 3 : 1);
+            }
+
+            if (revs > 0.76f && Random.value < 0.28f)
+                EmitBackfire(b, car, revs);
+        }
+
+        /// <summary>Dark soot cloud + misfire pop + chassis shudder when the player misses a key.</summary>
+        void TriggerLocalMisfire()
+        {
+            var local = NetworkPlayer.Local;
+            if (!local || !local.Car) return;
+            var ordered = NetworkPlayer.All;
+            int bayIndex = -1;
+            for (int i = 0; i < ordered.Count; i++)
+                if (ordered[i] == local) { bayIndex = i; break; }
+            if (bayIndex < 0 || bayIndex >= bays.Count) return;
+
+            var b = bays[bayIndex];
+            var car = local.Car;
+            b.misfireFlash = Time.time;
+            b.blip = 0f;
+            car.KickBodyLean(34f, Random.Range(-28f, 28f));
+            SoundBank.PlayImpact(car.transform.position, 14f);
+
+            if (!b.smoke) b.smoke = CreateSmoke(car);
+            if (b.smoke)
+            {
+                Vector3 exhaustPos = car.transform.position - car.transform.forward * 2.0f + Vector3.up * 0.55f;
+                for (int i = 0; i < 14; i++)
+                {
+                    var soot = new ParticleSystem.EmitParams
+                    {
+                        position = exhaustPos + Random.insideUnitSphere * 0.35f,
+                        velocity = -car.transform.forward * Random.Range(2.5f, 6.5f) + Vector3.up * Random.Range(1.2f, 3.0f) + Random.insideUnitSphere * 1.4f,
+                        startSize = Random.Range(0.85f, 1.55f),
+                        startLifetime = Random.Range(1.1f, 1.9f),
+                        startColor = new Color(0.11f, 0.11f, 0.13f, 0.88f),
+                    };
+                    b.smoke.Emit(soot, 1);
+                }
+            }
+            if (!b.glow) b.glow = CreateGlow(car);
+            if (b.glow)
+            {
+                Vector3 exhaustPos = car.transform.position - car.transform.forward * 2.0f + Vector3.up * 0.45f;
+                for (int i = 0; i < 12; i++)
+                {
+                    var pop = new ParticleSystem.EmitParams
+                    {
+                        position = exhaustPos,
+                        velocity = -car.transform.forward * Random.Range(4f, 9f) + Random.insideUnitSphere * 3f,
+                        startSize = Random.Range(0.22f, 0.48f),
+                        startLifetime = Random.Range(0.12f, 0.25f),
+                        startColor = new Color(1f, 0.32f, 0.12f, 0.9f),
+                    };
+                    b.glow.Emit(pop, 1);
+                }
             }
         }
 
@@ -467,45 +632,76 @@ namespace CarParty.Modes
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.startLifetime = new ParticleSystem.MinMaxCurve(1f, 1.8f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.7f);
-            main.startColor = new Color(0.85f, 0.85f, 0.87f, 0.28f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+            main.startColor = new Color(0.88f, 0.89f, 0.92f, 0.38f);
             main.gravityModifier = -0.08f;
-            main.maxParticles = 60;
+            main.maxParticles = 180;
             var emission = ps.emission;
             emission.enabled = false; // puffs only (Emit)
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Hemisphere;
-            shape.radius = 0.2f;
+            shape.radius = 0.22f;
             shape.rotation = new Vector3(-90f, 0f, 0f);
             var size = ps.sizeOverLifetime;
             size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 2.6f));
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.65f, 1f, 2.7f));
             var colour = ps.colorOverLifetime;
             colour.enabled = true;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
             go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
             ps.Play();
             return ps;
         }
 
-        /// <summary>Wheels back to their own spin for the cars no longer on the rollers (or all of them).</summary>
+        ParticleSystem CreateGlow(CarController car)
+        {
+            var fx = car.GetComponent<CarParty.Fx.CarFx>();
+            var material = fx ? fx.GlowMaterial : null;
+            if (!material || !root) return null;
+            var go = new GameObject("DynoGlow");
+            go.transform.SetParent(root, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.12f, 0.32f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.15f, 0.45f);
+            main.gravityModifier = 0.35f;
+            main.maxParticles = 160;
+            var emission = ps.emission;
+            emission.enabled = false;
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.1f));
+            var colour = ps.colorOverLifetime;
+            colour.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.35f), new GradientAlphaKey(0f, 1f) });
+            colour.color = fade;
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            ps.Play();
+            return ps;
+        }
+
+        /// <summary>Wheels and body tilt back to their own state for the cars no longer on the rollers (or all of them).</summary>
         void ReleaseCars(bool clearAll)
         {
             if (onRollers.Count == 0) return;
             foreach (var car in onRollers)
-                if (car && (clearAll || !stillOnRollers.Contains(car))) car.StandInTreadSpeed = 0f;
+            {
+                if (car && (clearAll || !stillOnRollers.Contains(car)))
+                {
+                    car.StandInTreadSpeed = 0f;
+                    car.StandInBodyTilt = Vector2.zero;
+                }
+            }
             if (clearAll) onRollers.Clear();
             else onRollers.IntersectWith(stillOnRollers);
-        }
-
-        int BayOf(NetworkPlayer player)
-        {
-            var ordered = NetworkPlayer.All;
-            for (int i = 0; i < ordered.Count; i++) if (ordered[i] == player) return i % 8;
-            return 0;
         }
 
         // ================= The local run =================
@@ -576,6 +772,7 @@ namespace CarParty.Modes
             localMisses++;
             flashBad = Time.time;
             CameraShake.Add(0.25f);
+            TriggerLocalMisfire();
             Next();
             if (localMisses >= lives) localDone = true;
             localDeadline = Time.time + localWindow;
