@@ -1337,6 +1337,10 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 655a9483fc4ceeb4c904f82c7f655567, type: 3}
   - key: DynoBay
     model: {fileID: 919132149155446097, guid: 6242c3d3a1e55cc498ecff48048afe62, type: 3}
+  - key: DynoFanRotor
+    model: {fileID: 919132149155446097, guid: b5f28d4289ce43e29a5123bc4567de02, type: 3}
+  - key: DynoFanStand
+    model: {fileID: 919132149155446097, guid: a4e19c3178bf42d1894012ab3456cd01, type: 3}
   - key: DynoFloor
     model: {fileID: 919132149155446097, guid: c01cae233d7b44f46b20a26c1169fd6a, type: 3}
   - key: DynoPost

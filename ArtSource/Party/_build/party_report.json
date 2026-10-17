@@ -1013,6 +1013,108 @@
     ]
    }
   },
+  "DynoFanStand": {
+   "dims": [
+    1.8,
+    1.0,
+    1.6
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.9,
+    -0.5,
+    -0.8
+   ],
+   "tris": 388,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.8498,
+   "target": [
+    1.8,
+    1.0,
+    1.6
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.8,
+     1.0,
+     1.6
+    ],
+    "min": [
+     -0.9,
+     -0.5,
+     -0.8
+    ],
+    "materials": [
+     "M_CityPalette.021"
+    ]
+   }
+  },
+  "DynoFanRotor": {
+   "dims": [
+    1.1,
+    0.24,
+    1.1
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.55,
+    -0.12,
+    -0.55
+   ],
+   "tris": 188,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.0551,
+   "target": [
+    1.1,
+    0.24,
+    1.1
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.1,
+     0.24,
+     1.1
+    ],
+    "min": [
+     -0.55,
+     -0.12,
+     -0.55
+    ],
+    "materials": [
+     "M_CityPalette.022"
+    ]
+   }
+  },
   "StuntFinishPost": {
    "dims": [
     0.8,
@@ -1060,7 +1162,7 @@
      -3.0
     ],
     "materials": [
-     "M_CityPalette.021"
+     "M_CityPalette.023"
     ]
    }
   },
@@ -1111,7 +1213,7 @@
      -0.6
     ],
     "materials": [
-     "M_CityPalette.022"
+     "M_CityPalette.024"
     ]
    }
   },
@@ -1162,7 +1264,7 @@
      -0.6
     ],
     "materials": [
-     "M_CityPalette.023"
+     "M_CityPalette.025"
     ]
    }
   },
@@ -1213,7 +1315,7 @@
      -1.0
     ],
     "materials": [
-     "M_CityPalette.024"
+     "M_CityPalette.026"
     ]
    }
   }

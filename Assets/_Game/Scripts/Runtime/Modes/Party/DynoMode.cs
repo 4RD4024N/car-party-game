@@ -68,10 +68,13 @@ namespace CarParty.Modes
         // ---- Hall ----
         Transform root;
         readonly List<Transform> rollers = new();
+        readonly List<Transform> fanRotors = new();
+        TextMesh screenLeaderLabel;
         const float RollerDiameter = 0.5f, RollerLength = 2.4f;
         /// <summary>The rollers' axles above the floor: the cars stand on them, wheels on top (they have colliders).</summary>
         const float RollerHeight = 0.18f;
         const float RollerAxleOffset = 1.25f; // from the bay's middle, with no car in it
+        const float BayMeterMaxWidth = 4.5f;
 
         /// <summary>One bay's car on the rollers, as every machine shows it.</summary>
         class Bay
@@ -80,6 +83,10 @@ namespace CarParty.Modes
             public int power;
             public float revs, blip, nextPuff;
             public ParticleSystem smoke;
+            public TextMesh nameLabel;
+            public TextMesh hpLabel;
+            public Transform barFill;
+            public Renderer barRenderer;
         }
         readonly Bay[] bays = new Bay[8];
         // Cars whose wheels the hall spins (cleared when they leave it).
@@ -120,6 +127,8 @@ namespace CarParty.Modes
             if (root) Destroy(root.gameObject);
             root = null;
             rollers.Clear();
+            fanRotors.Clear();
+            screenLeaderLabel = null;
             for (int i = 0; i < bays.Length; i++) bays[i] = null;
         }
 
@@ -134,6 +143,11 @@ namespace CarParty.Modes
             // On top of the wall, clear of the DYNO sign on it.
             ArenaKit.Box(root, "Screen", center + new Vector3(0f, 12.1f, 11.6f), new Vector3(width * 0.8f, 4f, 0.2f), new Color(0.1f, 0.6f, 0.95f),
                 collider: false, art: "DynoScreen");
+            ArenaKit.Label(root, "ScreenHeader", center + new Vector3(0f, 13.25f, 11.42f), Quaternion.identity,
+                "DYNO TELEMETRİ   ·   CANLI GÜÇ SIRALAMASI", 0.13f, new Color(0.62f, 0.95f, 1f));
+            screenLeaderLabel = ArenaKit.Label(root, "ScreenLeader", center + new Vector3(0f, 11.85f, 11.42f), Quaternion.identity,
+                "DYNO HAZIR", 0.23f, new Color(1f, 0.89f, 0.48f));
+
             for (int bay = 0; bay < 8; bay++)
             {
                 Vector3 c = BayCenter(bay);
@@ -148,7 +162,33 @@ namespace CarParty.Modes
                     roller.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
                     rollers.Add(roller.transform);
                 }
-                bays[bay] = new Bay();
+
+                // Industrial radiator cooling fan unit in front of each bay.
+                ArenaKit.Box(root, "FanStand", c + new Vector3(0f, 0.8f, 4.3f), new Vector3(1.8f, 1.6f, 1.0f),
+                    new Color(0.23f, 0.24f, 0.27f), collider: false, art: "DynoFanStand");
+                var fanRotor = ArenaKit.Box(root, "FanRotor", c + new Vector3(0f, 0.88f, 4.3f), new Vector3(1.1f, 1.1f, 0.24f),
+                    new Color(0.95f, 0.54f, 0.12f), collider: false, art: "DynoFanRotor");
+                fanRotors.Add(fanRotor.transform);
+
+                // Per-bay live telemetry board on the back wall directly ahead of the car.
+                ArenaKit.Box(root, "BayBoard", c + new Vector3(0f, 2.85f, 11.46f), new Vector3(5.2f, 2.2f, 0.06f),
+                    new Color(0.09f, 0.11f, 0.15f), collider: false);
+                ArenaKit.Box(root, "BayMeterBg", c + new Vector3(0f, 2.08f, 11.42f), new Vector3(BayMeterMaxWidth + 0.16f, 0.34f, 0.06f),
+                    new Color(0.04f, 0.05f, 0.07f), collider: false);
+                var fillGo = ArenaKit.Box(root, "BayMeterFill", c + new Vector3(-BayMeterMaxWidth * 0.5f + 0.04f, 2.08f, 11.39f),
+                    new Vector3(0.08f, 0.24f, 0.06f), new Color(0.16f, 0.72f, 1f), collider: false);
+
+                var b = new Bay
+                {
+                    nameLabel = ArenaKit.Label(root, $"BayName_{bay}", c + new Vector3(0f, 3.45f, 11.38f), Quaternion.identity,
+                        $"BÖLME {bay + 1}", 0.095f, new Color(0.75f, 0.78f, 0.84f)),
+                    hpLabel = ArenaKit.Label(root, $"BayHp_{bay}", c + new Vector3(0f, 2.75f, 11.38f), Quaternion.identity,
+                        "0 HP", 0.15f, Color.white),
+                    barFill = fillGo.transform,
+                    barRenderer = fillGo.GetComponent<Renderer>(),
+                };
+                bays[bay] = b;
+
                 // Side posts between the bays.
                 ArenaKit.Box(root, "Post", c + new Vector3(bayWidth * 0.5f, 1f, 0f), new Vector3(0.3f, 2f, 6f), new Color(0.35f, 0.36f, 0.4f), art: "DynoPost");
             }
@@ -175,7 +215,7 @@ namespace CarParty.Modes
         /// <summary>
         /// Each bay's car on its rollers, on every machine from the replicated power: the rollers under its own axles,
         /// the engine revving higher as the power grows (slowly, with a flick of the revs on every key), the wheels and
-        /// rollers turning with it, and now and then a light puff of tyre smoke.
+        /// rollers turning with it, the cooling fan ramping up, and the wall telemetry updating live.
         /// </summary>
         void UpdateBays(bool mine, GameState state)
         {
@@ -188,28 +228,47 @@ namespace CarParty.Modes
             float dt = Time.deltaTime;
             bool running = state == GameState.Playing;
             stillOnRollers.Clear();
+
+            NetworkPlayer topPlayer = null;
+            int topPower = 0;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (p && p.ModeValue > topPower)
+                {
+                    topPower = p.ModeValue;
+                    topPlayer = p;
+                }
+            }
+            if (screenLeaderLabel)
+            {
+                screenLeaderLabel.text = topPlayer
+                    ? $"LİDER: {topPlayer.DisplayName.ToUpperInvariant()}   ·   {topPower} HP"
+                    : (running ? "TEST BAŞLADI — GAZA BAS!" : "DYNO HAZIR");
+            }
+
             for (int bay = 0; bay < 8; bay++)
             {
                 var b = bays[bay];
                 var player = NetworkPlayer.All.FirstOrDefault(p => p && BayOf(p) == bay);
                 var car = player ? player.Car : null;
                 float tread = 0f;
+                float revs = 0f;
+                int power = player ? player.ModeValue : 0;
                 if (car && car.IsInWorld && InBay(car, bay))
                 {
                     if (b.owner != player.NetworkObjectId)
                     {
                         b.owner = player.NetworkObjectId;
-                        b.power = player.ModeValue;
+                        b.power = power;
                         b.revs = b.blip = 0f;
                     }
-                    int power = player.ModeValue;
                     // Each key's horsepower: a quick flick of the revs, settling back.
                     if (power > b.power) b.blip = Mathf.Min(0.18f, b.blip + 0.07f);
                     b.power = power;
                     b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.3f);
                     float target = running ? DynoIdleRevs + (DynoTopRevs - DynoIdleRevs) * (1f - Mathf.Exp(-power / RevsPower)) : 0f;
                     b.revs = Mathf.MoveTowards(b.revs, target, dt * RevsClimb);
-                    float revs = Mathf.Clamp01(b.revs + b.blip);
+                    revs = Mathf.Clamp01(b.revs + b.blip);
 
                     // Heard (and turning) while running, and on the way back down after it.
                     if (running || revs > 0.01f)
@@ -229,8 +288,58 @@ namespace CarParty.Modes
                 // A roller turns against the tyre on top of it (Self up: the world's -X after its quarter turn).
                 for (int axle = 0; axle < 2; axle++)
                     rollers[bay * 2 + axle].Rotate(Vector3.up, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
+
+                // Cooling fan rotor spins with the bay's revs.
+                if (bay < fanRotors.Count && fanRotors[bay])
+                {
+                    float fanDegPerSec = (player ? 180f : 45f) + revs * 960f;
+                    fanRotors[bay].Rotate(Vector3.forward, fanDegPerSec * dt, Space.Self);
+                }
+
+                UpdateBayTelemetry(bay, b, player, power, revs, topPlayer && player == topPlayer && topPower > 0);
             }
             ReleaseCars(clearAll: false);
+        }
+
+        void UpdateBayTelemetry(int bay, Bay b, NetworkPlayer player, int power, float revs, bool isLeader)
+        {
+            if (b == null) return;
+            Vector3 c = BayCenter(bay);
+            if (b.nameLabel)
+            {
+                if (player)
+                {
+                    b.nameLabel.text = isLeader ? $"★ #1 {player.DisplayName}" : player.DisplayName;
+                    b.nameLabel.color = isLeader ? new Color(1f, 0.88f, 0.35f) : new Color(0.88f, 0.91f, 0.96f);
+                }
+                else
+                {
+                    b.nameLabel.text = $"BÖLME {bay + 1}";
+                    b.nameLabel.color = new Color(0.48f, 0.51f, 0.58f);
+                }
+            }
+            if (b.hpLabel)
+            {
+                int rpm = player ? Mathf.RoundToInt(Mathf.Lerp(900f, 8800f, revs)) : 0;
+                b.hpLabel.text = player ? $"{power} HP  ·  {rpm} RPM" : "BOŞ";
+                b.hpLabel.color = isLeader ? new Color(1f, 0.92f, 0.45f)
+                    : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
+                    : Color.white;
+            }
+            if (b.barFill)
+            {
+                float fillShare = player ? Mathf.Clamp01(power / 750f) : 0.02f;
+                float width = Mathf.Max(0.08f, fillShare * BayMeterMaxWidth);
+                b.barFill.position = c + new Vector3((-BayMeterMaxWidth + width) * 0.5f, 2.08f, 11.39f);
+                b.barFill.localScale = new Vector3(width, 0.24f, 0.06f);
+                if (b.barRenderer)
+                {
+                    Color barColor = fillShare < 0.4f
+                        ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
+                        : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
+                    b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
+                }
+            }
         }
 
         bool InBay(CarController car, int bay)
@@ -448,6 +557,31 @@ namespace CarParty.Modes
             int bars = Mathf.RoundToInt(left * 12f);
             string timer = new string('█', bars) + new string('░', 12 - bars);
             return (text.ToString(), $"{localPower} HP   ·   {hearts}   ·   Seri x{localStreak}\n{timer}");
+        }
+
+        public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
+        {
+            if (!target)
+            {
+                position = default;
+                rotation = Quaternion.identity;
+                fieldOfView = 60f;
+                return false;
+            }
+            int bay = Mathf.Clamp(Mathf.RoundToInt((target.position.x - center.x) / bayWidth + 3.5f), 0, 7);
+            Vector3 anchor = BayCenter(bay);
+            float revs = bays[bay] != null ? Mathf.Clamp01(bays[bay].revs + bays[bay].blip) : 0f;
+            // Angle slightly from the outer edge of the bay toward the hall centre so neighbouring cars, the cooling fan,
+            // and the wall telemetry stay in frame together.
+            float side = bay < 4 ? -1f : 1f;
+            float sway = Mathf.Sin(Time.time * 0.55f) * 0.25f;
+            float vib = revs * revs * 0.032f;
+            Vector3 rumble = new(Mathf.Sin(Time.time * 47f) * vib, Mathf.Cos(Time.time * 61f) * vib, 0f);
+            position = anchor + new Vector3(side * 2.15f + sway, 2.05f - revs * 0.16f, -5.6f + revs * 0.35f) + rumble;
+            Vector3 lookAt = anchor + new Vector3(-side * 0.55f, 1.72f + revs * 0.15f, 3.4f);
+            rotation = Quaternion.LookRotation(lookAt - position, Vector3.up);
+            fieldOfView = 56f + revs * 8f;
+            return true;
         }
 
         // ================= Round (host) =================

@@ -11,7 +11,7 @@ import sys, os, math, json
 import bpy, bmesh
 from mathutils import Vector
 
-ROOT = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 LIB = os.path.join(ROOT, "ArtSource", "Arenas", "_build")
 sys.path.insert(0, LIB)
 import arena_lib as L
@@ -486,6 +486,44 @@ def b_DynoPost():
     return mb
 
 
+def b_DynoFanStand():
+    mb = MB()
+    xs = [-0.90, -0.60, -0.30, 0.0, 0.30, 0.60, 0.90]
+    ys = [-0.50, -0.38, 0.38, 0.50]
+
+    def base_f(i, j, x, y):
+        if j in (0, 2):
+            return (C.YEL if i % 2 == 0 else C.BLK, "hz")
+        return (C.DGRAY, "b")
+    slab(mb, grid(xs, ys, base_f), [-0.80, -0.66], XY, lambda t, k: C.YEL if t == "hz" else C.HUB, bot=C.BLK)
+    for sgn in (-1, 1):
+        x0, x1 = (0.74, 0.90) if sgn > 0 else (-0.90, -0.74)
+        mb.box(x0, x1, -0.26, 0.26, -0.64, 0.14, C.DGRAY, top=C.YEL)
+    shroud = annulus(0.72, 0.58, 16, C.ORANGE, "sh", cx=0.0, cy=0.08)
+    slab(mb, shroud, [-0.42, -0.32, 0.32, 0.42], FRONT(0.0),
+         lambda t, k: C.ORANGE if k in (0, 2) else C.DGRAY, bot=C.ORANGE_D)
+    return mb
+
+
+def b_DynoFanRotor():
+    mb = MB()
+    hub_pts = [(0.18 * math.cos(2 * math.pi * i / 8), 0.18 * math.sin(2 * math.pi * i / 8)) for i in range(8)]
+    slab(mb, [(hub_pts, C.ORANGE, "h")], [-0.12, 0.12], FRONT(0.0), lambda t, k: C.HUB, bot=C.HUB)
+    blades = []
+    hw = 0.055
+    for k in range(8):
+        ang = k * math.pi / 4.0
+        ca, sa = math.cos(ang), math.sin(ang)
+        na, nb = -sa, ca
+
+        def pt(r, w):
+            return (r * ca + w * na, r * sa + w * nb)
+        blades.append(([pt(0.20, -hw), pt(0.45, -hw * 1.15), pt(0.45, hw * 1.15), pt(0.20, hw)], C.STEEL, "bl"))
+        blades.append(([pt(0.45, -hw * 1.15), pt(0.55, -hw), pt(0.55, hw), pt(0.45, hw * 1.15)], C.YEL, "tip"))
+    slab(mb, blades, [-0.05, 0.05], FRONT(0.0), lambda t, k: C.YEL if t == "tip" else C.STEEL_D, bot=C.STEEL_D)
+    return mb
+
+
 def b_StuntFinishPost():
     mb = MB()
     zb = [-2.72 + 0.5 * i for i in range(11)]
@@ -575,6 +613,8 @@ PARTS = [
     ("DynoBay", b_DynoBay, (5.8, 7.0, 0.02)),
     ("DynoRoller", b_DynoRoller, (0.5, 0.5, 2.4)),
     ("DynoPost", b_DynoPost, (0.3, 6.0, 2.0)),
+    ("DynoFanStand", b_DynoFanStand, (1.8, 1.0, 1.6)),
+    ("DynoFanRotor", b_DynoFanRotor, (1.1, 0.24, 1.1)),
     ("StuntFinishPost", b_StuntFinishPost, (0.8, 0.8, 6.0)),
     ("StuntFinishBanner", b_StuntFinishBanner, (15.2, 0.4, 1.2)),
     ("StuntSweeper", b_StuntSweeper, (10.2, 0.9, 1.2)),
