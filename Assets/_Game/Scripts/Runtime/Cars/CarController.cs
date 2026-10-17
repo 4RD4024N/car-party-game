@@ -914,6 +914,7 @@ namespace CarParty.Cars
 
         /// <summary>On a stunt surface (<see cref="StuntSurface"/>: loops, wall rides, banked turns).</summary>
         public bool OnStuntSurface { get; private set; }
+        Vector3 stuntAcceleration;
 
         /// <summary>
         /// Stunt tracks: on a <see cref="StuntSurface"/> gravity pulls toward the track instead of down, so a car fast
@@ -923,6 +924,7 @@ namespace CarParty.Cars
         void StuntSurfaceStep()
         {
             OnStuntSurface = false;
+            stuntAcceleration = Vector3.zero;
             if (StuntSurface.Count == 0) return;
             Vector3 up = transform.up;
             int count = Physics.RaycastNonAlloc(rb.worldCenterOfMass, -up, StuntHits, 2.2f, groundMask, QueryTriggerInteraction.Ignore);
@@ -943,8 +945,8 @@ namespace CarParty.Cars
             float speed = rb.linearVelocity.magnitude;
             float hold = Mathf.Clamp01(Mathf.InverseLerp(stuntMinSpeed * 0.6f, stuntMinSpeed, speed));
             // Take gravity back out (by how well it holds) and pull into the track instead.
-            rb.AddForce(-Physics.gravity * hold, ForceMode.Acceleration);
-            rb.AddForce(-best.normal * (stuntGrip * hold), ForceMode.Acceleration);
+            stuntAcceleration = (-Physics.gravity - best.normal * stuntGrip) * hold;
+            rb.AddForce(stuntAcceleration, ForceMode.Acceleration);
         }
 
         void SimulateStep(float throttle, float steer, bool handbrake, float dt)
@@ -956,7 +958,7 @@ namespace CarParty.Cars
 
             // The boost goes through the drivetrain too: nothing reaches the wheels with the clutch out.
             sim.Step(throttle, steer, handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt, gearbox.DriveFactor,
-                boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor);
+                boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor, stuntAcceleration, OnStuntSurface);
             steerAngle = sim.SteerAngle;
 
             int grounded = 0;

@@ -27,6 +27,7 @@ namespace CarParty.Cameras
         [SerializeField] DrivingCameraMotion motion = new();
 
         Vector3 velocity, heading, smoothedPosition;
+        Vector3 cameraUp = Vector3.up;
         Camera lens;
         CarController targetCar;
         float overviewFov, headingVelocity;
@@ -88,25 +89,29 @@ namespace CarParty.Cameras
             float expectedTravel = targetCar ? targetCar.Velocity.magnitude * dt : 0f;
             if (Vector3.Distance(previousTargetPosition, target.position) > Mathf.Max(15f, expectedTravel * 3f)) Snap();
             previousTargetPosition = target.position;
-            LastFocus = target.position + Vector3.up * lookHeight;
+            StepCameraUp(dt);
+            LastFocus = target.position + cameraUp * lookHeight;
+            Vector3 forward = FlatForward();
             if (targetCar)
-                motion.Step(targetCar.Velocity, Quaternion.LookRotation(FlatForward()), targetCar.Throttle, targetCar.Handbrake, dt);
+                motion.Step(targetCar.Velocity, Quaternion.LookRotation(forward, cameraUp), targetCar.Throttle, targetCar.Handbrake, dt);
             lens.fieldOfView = Mode == CarCameraMode.Overview ? overviewFov
                 : Mode == CarCameraMode.Fixed ? motion.baseFov
                 : motion.Fov;
             if (Mode == CarCameraMode.Overview) return;
             smoothedFocus = Vector3.SmoothDamp(smoothedFocus, LastFocus, ref focusVelocity, 0.08f);
 
-            Vector3 forward = FlatForward();
-            float headingAngle = Mathf.SmoothDampAngle(Mathf.Atan2(heading.x, heading.z) * Mathf.Rad2Deg,
-                Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg, ref headingVelocity,
-                1f / Mathf.Max(0.1f, headingSharpness));
-            heading = Quaternion.Euler(0f, headingAngle, 0f) * Vector3.forward;
+            heading = Vector3.ProjectOnPlane(heading, cameraUp);
+            if (heading.sqrMagnitude < 0.001f) heading = forward;
+            else heading.Normalize();
+            float signedAngle = Vector3.SignedAngle(heading, forward, cameraUp);
+            float stepAngle = Mathf.SmoothDampAngle(0f, signedAngle, ref headingVelocity,
+                1f / Mathf.Max(0.1f, headingSharpness), Mathf.Infinity, dt);
+            heading = (Quaternion.AngleAxis(stepAngle, cameraUp) * heading).normalized;
             if (Mode == CarCameraMode.Hood)
             {
-                // Stay ahead of the cabin; use an upright heading even when the car rolls.
-                transform.position = target.position + forward * (1.8f - Mathf.Clamp(motion.Pushback * 0.06f, -0.06f, 0.12f)) + Vector3.up * 1.35f;
-                transform.rotation = Quaternion.LookRotation(Vector3.Slerp(heading, forward, 0.8f));
+                // Stay ahead of the cabin; follow the stunt surface's up on loops and walls.
+                transform.position = target.position + forward * (1.8f - Mathf.Clamp(motion.Pushback * 0.06f, -0.06f, 0.12f)) + cameraUp * 1.35f;
+                transform.rotation = Quaternion.LookRotation(Vector3.Slerp(heading, forward, 0.8f), cameraUp);
                 smoothedPosition = transform.position;
                 velocity = Vector3.zero;
             }
@@ -117,14 +122,14 @@ namespace CarParty.Cameras
                 smoothedPosition = DesiredPosition();
                 focusVelocity = velocity = Vector3.zero;
                 transform.position = LastFocus + Unblocked(LastFocus, OrbitOffset(smoothedPosition - LastFocus), dt);
-                transform.LookAt(LastFocus);
+                transform.LookAt(LastFocus, cameraUp);
             }
             else
             {
                 smoothedPosition = Vector3.SmoothDamp(smoothedPosition, DesiredPosition(), ref velocity, positionSmoothTime);
                 // Smooth only the car-following motion; mouse orbit applies immediately.
                 transform.position = smoothedFocus + Unblocked(smoothedFocus, OrbitOffset(smoothedPosition - smoothedFocus), dt);
-                transform.LookAt(smoothedFocus);
+                transform.LookAt(smoothedFocus, cameraUp);
             }
             Vector3 feedback = motion.Kick + motion.Vibration(Time.time);
             float feedbackScale = Mode == CarCameraMode.Hood || Mode == CarCameraMode.Fixed ? 0.35f : 1f;
@@ -257,25 +262,48 @@ namespace CarParty.Cameras
 
         void Snap()
         {
-            heading = FlatForward();
             targetCar = target.GetComponent<CarController>();
-            motion.Reset(targetCar ? targetCar.Velocity : Vector3.zero, Quaternion.LookRotation(heading));
+            cameraUp = TargetUp();
+            heading = FlatForward();
+            motion.Reset(targetCar ? targetCar.Velocity : Vector3.zero, Quaternion.LookRotation(heading, cameraUp));
             headingVelocity = 0f;
             previousTargetPosition = target.position;
             focusVelocity = velocity = Vector3.zero;
             clearDistance = float.MaxValue;
             clearVelocity = 0f;
-            LastFocus = target.position + Vector3.up * lookHeight;
+            LastFocus = target.position + cameraUp * lookHeight;
             smoothedFocus = LastFocus;
             smoothedPosition = DesiredPosition();
             transform.position = smoothedFocus + OrbitOffset(smoothedPosition - smoothedFocus);
-            transform.LookAt(LastFocus);
+            transform.LookAt(LastFocus, cameraUp);
+        }
+
+        void StepCameraUp(float dt)
+        {
+            Vector3 desiredUp = TargetUp();
+            if (Vector3.Dot(cameraUp, desiredUp) < -0.99f && target)
+                cameraUp = (cameraUp + target.right * 0.1f).normalized;
+            Vector3 nextUp = Vector3.Slerp(cameraUp, desiredUp, 1f - Mathf.Exp(-8f * dt)).normalized;
+            heading = Quaternion.FromToRotation(cameraUp, nextUp) * heading;
+            cameraUp = nextUp;
+        }
+
+        Vector3 TargetUp()
+        {
+            if (StuntSurface.Count == 0 || !target) return Vector3.up;
+            if (targetCar && targetCar.OnStuntSurface) return target.up;
+            if (Physics.Raycast(target.position + target.up * 0.5f, -target.up, out RaycastHit hit, 2.5f, ~0, QueryTriggerInteraction.Ignore)
+                && hit.collider.GetComponentInParent<StuntSurface>())
+                return target.up;
+            return Vector3.up;
         }
 
         Vector3 FlatForward()
         {
-            Vector3 forward = Vector3.ProjectOnPlane(target.forward, Vector3.up);
-            return forward.sqrMagnitude > 0.01f ? forward.normalized : (heading.sqrMagnitude > 0f ? heading : Vector3.forward);
+            Vector3 forward = Vector3.ProjectOnPlane(target.forward, cameraUp);
+            if (forward.sqrMagnitude > 0.01f) return forward.normalized;
+            Vector3 fallback = Vector3.ProjectOnPlane(heading, cameraUp);
+            return fallback.sqrMagnitude > 0.001f ? fallback.normalized : Vector3.forward;
         }
 
         Vector3 DesiredPosition()
@@ -284,7 +312,7 @@ namespace CarParty.Cameras
             float back = Mode == CarCameraMode.Far ? distance * 1.8f : distance;
             float up = Mode == CarCameraMode.Far ? height * 2.3f : height;
             float pushback = Mode == CarCameraMode.Fixed ? 0f : motion.Pushback;
-            return LastFocus - heading * (back + pushback) + Vector3.up * (up - lookHeight);
+            return LastFocus - heading * (back + pushback) + cameraUp * (up - lookHeight);
         }
 
         /// <summary>
@@ -316,8 +344,8 @@ namespace CarParty.Cameras
 
         Vector3 OrbitOffset(Vector3 offset)
         {
-            offset = Quaternion.AngleAxis(mouseLook.Yaw, Vector3.up) * offset;
-            Vector3 right = Vector3.Cross(Vector3.up, -offset).normalized;
+            offset = Quaternion.AngleAxis(mouseLook.Yaw, cameraUp) * offset;
+            Vector3 right = Vector3.Cross(cameraUp, -offset).normalized;
             offset = Quaternion.AngleAxis(mouseLook.Pitch, right) * offset;
             return offset;
         }

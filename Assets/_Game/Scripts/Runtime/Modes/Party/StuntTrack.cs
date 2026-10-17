@@ -37,6 +37,14 @@ namespace CarParty.Modes
             new(-HalfWidth - RailWidth, RailHeight), new(-HalfWidth, RailHeight),
         };
 
+        // Three convex quads (left rail, bottom slab, right rail) so end caps never span across the road bed.
+        static readonly int[] CapTriangles =
+        {
+            7, 0, 5, 7, 5, 6,
+            0, 1, 4, 0, 4, 5,
+            1, 2, 3, 1, 3, 4,
+        };
+
         static readonly Color[] PieceColors =
         {
             new(0.95f, 0.35f, 0.55f), new(0.25f, 0.75f, 0.95f), new(1f, 0.8f, 0.2f), new(0.5f, 0.9f, 0.4f), new(0.75f, 0.45f, 1f),
@@ -45,6 +53,8 @@ namespace CarParty.Modes
         // Where the next piece starts: a point, a flat heading (pieces start and end on level road, except the kicker).
         Vector3 position;
         Vector3 heading;
+        (Vector3 p, Vector3 f, Vector3 u) lastEndFrame;
+        bool hasLastFrame;
         int pieceCount;
 
         public StuntTrack(string name, Vector3 start, Vector3 direction)
@@ -63,7 +73,17 @@ namespace CarParty.Modes
             return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.forward;
         }
 
-        static float Smooth(float t) => t * t * (3f - 2f * t);
+        static float Smooth(float t)
+        {
+            t = Mathf.Clamp01(t);
+            return t * t * t * (t * (t * 6f - 15f) + 10f);
+        }
+
+        static float SmoothArch(float t)
+        {
+            float s = Mathf.Sin(Mathf.PI * Mathf.Clamp01(t));
+            return s * s;
+        }
 
         // ================= Pieces =================
 
@@ -100,9 +120,17 @@ namespace CarParty.Modes
                 Vector3 p = centre + turn * (p0 - centre) + Vector3.up * (rise * Smooth(t));
                 // Leaning toward the centre: the up tips to the inside of the bend.
                 Vector3 inward = Flat(centre - p);
-                float lean = bank * Mathf.Sin(Mathf.PI * t) * Mathf.Deg2Rad;
+                float lean = bank * SmoothArch(t) * Mathf.Deg2Rad;
                 return (p, Vector3.up * Mathf.Cos(lean) + inward * Mathf.Sin(lean));
-            }, true);
+            }, true, t =>
+            {
+                var turn = Quaternion.AngleAxis(degrees * t, Vector3.up);
+                Vector3 p = centre + turn * (p0 - centre);
+                Vector3 inward = Flat(centre - p);
+                float lean = bank * SmoothArch(t) * Mathf.Deg2Rad;
+                // Pivot about the inside edge so the inner lane stays at road height rather than dipping into a hole.
+                return Vector3.up * (HalfWidth * Mathf.Sin(lean)) + inward * (HalfWidth * (1f - Mathf.Cos(lean)));
+            });
             return this;
         }
 
@@ -112,12 +140,15 @@ namespace CarParty.Modes
             Vector3 p0 = position, f = heading, right = Right;
             Sweep(length, t =>
             {
-                float angle = roll * Mathf.Sin(Mathf.PI * t) * Mathf.Deg2Rad;
-                // The road turns about its far edge, so it climbs onto the wall rather than spinning in place.
+                float angle = roll * SmoothArch(t) * Mathf.Deg2Rad;
                 Vector3 up = Vector3.up * Mathf.Cos(angle) - right * (side * Mathf.Sin(angle));
-                Vector3 lift = Vector3.up * (HalfWidth * Mathf.Sin(angle)) + right * (side * HalfWidth * (1f - Mathf.Cos(angle)));
-                return (p0 + f * (length * t) + lift, up);
-            }, true);
+                return (p0 + f * (length * t), up);
+            }, true, t =>
+            {
+                float angle = roll * SmoothArch(t) * Mathf.Deg2Rad;
+                // The road turns about its far edge, so it climbs onto the wall rather than spinning in place.
+                return Vector3.up * (HalfWidth * Mathf.Sin(angle)) + right * (side * HalfWidth * (1f - Mathf.Cos(angle)));
+            });
             return this;
         }
 
@@ -146,7 +177,8 @@ namespace CarParty.Modes
             Sweep(rampLength, t =>
             {
                 float x = rampLength * t;
-                return (p0 + f * x + Vector3.up * (slope * x * x / (2f * rampLength)), Vector3.up);
+                float y = t > 0f ? slope * x * x / (2f * rampLength) : 0f;
+                return (p0 + f * x + Vector3.up * y, Vector3.up);
             }, false);
             // Over the gap: nothing to drive on.
             Vector3 l0 = position + f * gap - Vector3.up * drop;
@@ -183,17 +215,18 @@ namespace CarParty.Modes
         /// <paramref name="length"/> metres; the piece's end becomes the next one's start, and (if
         /// <paramref name="checkpoint"/>) a checkpoint.
         /// </summary>
-        void Sweep(float length, System.Func<float, (Vector3 point, Vector3 up)> path, bool checkpoint)
+        void Sweep(float length, System.Func<float, (Vector3 point, Vector3 up)> path, bool checkpoint, System.Func<float, Vector3> lift = null)
         {
             int segments = Mathf.Max(2, Mathf.CeilToInt(length / SampleStep));
             var frames = new (Vector3 p, Vector3 f, Vector3 u)[segments + 1];
+            const float e = 1e-3f;
             for (int i = 0; i <= segments; i++)
             {
                 float t = i / (float)segments;
-                var (p, upHint) = path(t);
-                float e = 0.5f / segments;
-                Vector3 ahead = path(Mathf.Min(1f, t + e)).point - path(Mathf.Max(0f, t - e)).point;
-                Vector3 f = ahead.sqrMagnitude > 1e-8f ? ahead.normalized : heading;
+                var (baseP, upHint) = path(t);
+                Vector3 p = lift != null ? baseP + lift(t) : baseP;
+                Vector3 ahead = path(t + e).point - path(t - e).point;
+                Vector3 f = ahead.sqrMagnitude > 1e-10f ? ahead.normalized : heading;
                 Vector3 u = (upHint - f * Vector3.Dot(upHint, f)).normalized;
                 if (u.sqrMagnitude < 0.5f) u = Vector3.up;
                 frames[i] = (p, f, u);
@@ -201,23 +234,35 @@ namespace CarParty.Modes
                 LowestY = Mathf.Min(LowestY, p.y);
             }
 
+            if (hasLastFrame)
+                frames[0] = lastEndFrame;
+
+            var end = frames[segments];
+            position = end.p;
+            heading = Flat(end.f);
+            if (checkpoint)
+            {
+                end.f = heading;
+                end.u = Vector3.up;
+                frames[segments] = end;
+            }
+
             var go = new GameObject($"Piece_{pieceCount}");
             go.transform.SetParent(Root, false);
-            var mesh = BuildMesh(frames);
+            var mesh = BuildMesh(frames, capStart: !hasLastFrame, capEnd: !checkpoint);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = ArenaKit.Lit(PieceColors[pieceCount % PieceColors.Length]);
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.AddComponent<StuntSurface>();
             pieceCount++;
 
-            var end = frames[segments];
-            position = end.p;
-            heading = Flat(end.f);
+            lastEndFrame = end;
+            hasLastFrame = checkpoint;
             if (checkpoint)
                 Checkpoints.Add(new Checkpoint { position = end.p + Vector3.up * 0.6f, rotation = Quaternion.LookRotation(heading) });
         }
 
-        static Mesh BuildMesh((Vector3 p, Vector3 f, Vector3 u)[] frames)
+        static Mesh BuildMesh((Vector3 p, Vector3 f, Vector3 u)[] frames, bool capStart, bool capEnd)
         {
             var vertices = new List<Vector3>();
             var triangles = new List<int>();
@@ -242,17 +287,22 @@ namespace CarParty.Modes
                     triangles.Add(v + 1); triangles.Add(v + 2); triangles.Add(v + 3);
                 }
             }
-            // Caps at both ends (so the gap's edges look solid).
-            foreach (int end in new[] { 0, count - 1 })
+            // Caps at open ends only, decomposed into three convex quads so no triangle crosses the road surface.
+            for (int endIndex = 0; endIndex < 2; endIndex++)
             {
+                if (endIndex == 0 ? !capStart : !capEnd) continue;
+                int end = endIndex == 0 ? 0 : count - 1;
                 var (p, f, u) = frames[end];
                 Vector3 r = Vector3.Cross(u, f);
                 int baseIndex = vertices.Count;
                 foreach (var point in Profile) vertices.Add(p + r * point.x + u * point.y);
-                for (int i = 1; i < Profile.Length - 1; i++)
+                for (int i = 0; i < CapTriangles.Length; i += 3)
                 {
-                    if (end == 0) { triangles.Add(baseIndex); triangles.Add(baseIndex + i); triangles.Add(baseIndex + i + 1); }
-                    else { triangles.Add(baseIndex); triangles.Add(baseIndex + i + 1); triangles.Add(baseIndex + i); }
+                    int a = baseIndex + CapTriangles[i];
+                    int b = baseIndex + CapTriangles[i + 1];
+                    int c = baseIndex + CapTriangles[i + 2];
+                    if (end == 0) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
+                    else { triangles.Add(a); triangles.Add(c); triangles.Add(b); }
                 }
             }
             var mesh = new Mesh { name = "StuntPiece", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };

@@ -116,9 +116,11 @@ namespace CarParty.Cars
         /// boostDrive: extra pull at the driven wheels (N), already eased - through the tyres, so grip and ASR limit it.
         /// </summary>
         public void Step(float throttle, float steerInput, bool handbrake,
-            float topSpeed, float topReverseSpeed, float dt, float driveFactor = 1f, float boostDrive = 0f)
+            float topSpeed, float topReverseSpeed, float dt, float driveFactor = 1f, float boostDrive = 0f,
+            Vector3 stuntAcceleration = default, bool onStuntSurface = false)
         {
-            stepForce = stepTorque = stepTurn = Vector3.zero;
+            stepForce = stuntAcceleration * body.mass;
+            stepTorque = stepTurn = Vector3.zero;
             Vector3 hullUp = body.rotation * Vector3.up;
             Vector3 hullForward = body.rotation * Vector3.forward;
             float forwardSpeed = Vector3.Dot(body.linearVelocity, hullForward);
@@ -198,7 +200,7 @@ namespace CarParty.Cars
                     driven && profile.tractionControl, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer);
             }
             TractionControlActive = SolveTires(dt);
-            ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded);
+            ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded, onStuntSurface);
         }
 
         float RearGripRatio(float forwardSpeed, bool handbrake)
@@ -213,9 +215,9 @@ namespace CarParty.Cars
             return Mathf.Max(0.5f, 1f + roadHold - powerSlide) * Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
         }
 
-        void ApplyArcadeHandling(Vector3 up, Vector3 forward, float forwardSpeed, bool handbrake, int grounded)
+        void ApplyArcadeHandling(Vector3 up, Vector3 forward, float forwardSpeed, bool handbrake, int grounded, bool onStuntSurface)
         {
-            if (grounded < 2 || Vector3.Dot(up, Vector3.up) < 0.6f) return;
+            if (grounded < 2 || (!onStuntSurface && Vector3.Dot(up, Vector3.up) < 0.6f)) return;
             bool frontGrounded = false, rearGrounded = false;
             foreach (var wheel in wheels)
             {
