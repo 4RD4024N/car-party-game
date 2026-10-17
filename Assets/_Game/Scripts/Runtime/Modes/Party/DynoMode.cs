@@ -67,17 +67,18 @@ namespace CarParty.Modes
 
         // ---- Hall ----
         Transform root;
+        int builtBayCount;
         readonly List<Transform> rollers = new();
         readonly List<Transform> fanRotors = new();
         TextMesh qteKeysLabel, qteLeftLabel, qteRightLabel;
         Transform qteTimerFill;
         Renderer qteTimerRenderer;
+        float currentTimerMaxWidth = 7.6f;
         const float RollerDiameter = 0.5f, RollerLength = 2.4f;
         /// <summary>The rollers' axles above the floor: the cars stand on them, wheels on top (they have colliders).</summary>
         const float RollerHeight = 0.18f;
         const float RollerAxleOffset = 1.25f; // from the bay's middle, with no car in it
         const float ColumnBarMaxHeight = 2.15f;
-        const float QteTimerMaxWidth = 8.2f;
 
         /// <summary>One bay's car on the rollers, as every machine shows it.</summary>
         class Bay
@@ -91,7 +92,7 @@ namespace CarParty.Modes
             public Transform barFill;
             public Renderer barRenderer;
         }
-        readonly Bay[] bays = new Bay[8];
+        readonly List<Bay> bays = new();
         // Cars whose wheels the hall spins (cleared when they leave it).
         readonly HashSet<CarController> onRollers = new();
         readonly HashSet<CarController> stillOnRollers = new();
@@ -123,55 +124,85 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildHall();
+        protected override void BuildMap() => BuildHall(ActiveBayCount());
 
         protected override void ClearMap()
         {
             ReleaseCars(clearAll: true);
             if (root) Destroy(root.gameObject);
             root = null;
+            builtBayCount = 0;
             rollers.Clear();
             fanRotors.Clear();
+            bays.Clear();
             qteKeysLabel = qteLeftLabel = qteRightLabel = null;
             qteTimerFill = null;
             qteTimerRenderer = null;
-            for (int i = 0; i < bays.Length; i++) bays[i] = null;
+        }
+
+        static int ActiveBayCount()
+        {
+            int count = NetworkPlayer.All.Count;
+            return Mathf.Clamp(count > 0 ? count : 1, 1, 8);
+        }
+
+        void EnsureHallCount(int count)
+        {
+            if (!MapShown) return;
+            if (!root || builtBayCount != count)
+            {
+                ClearMap();
+                BuildHall(count);
+            }
         }
 
         // ================= Hall (every machine) =================
 
-        void BuildHall()
+        void BuildHall(int count)
         {
+            count = Mathf.Clamp(count, 1, 8);
+            builtBayCount = count;
             root = ArenaKit.Root("DynoHall");
-            float span = bayWidth * 8f;
-            float width = span + 5.2f;
-            float screenWidth = span + 1.6f;
+
+            float columnsSpan = count * bayWidth;
+            float screenWidth = Mathf.Max(columnsSpan + 2.0f, 18.8f);
+            float width = screenWidth + 5.2f;
+            currentTimerMaxWidth = Mathf.Min(7.8f, screenWidth * 0.34f);
 
             ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(width, 1f, 28f), new Color(0.28f, 0.29f, 0.32f), art: "DynoFloor");
             ArenaKit.Box(root, "BackWall", center + new Vector3(0f, 6.2f, 11.5f), new Vector3(width, 12.4f, 1f), new Color(0.16f, 0.17f, 0.2f), art: "DynoWall");
 
-            // Single giant stadium screen flush on the back wall: upper band for local QTE prompts, lower band for all 8 players' vertical bars.
+            // Single giant stadium screen flush on the back wall, centered on the active bays.
             ArenaKit.Box(root, "Screen", center + new Vector3(0f, 6.6f, 10.9f), new Vector3(screenWidth, 8.8f, 0.2f), new Color(0.08f, 0.13f, 0.22f),
                 collider: false, art: "DynoScreen");
 
             // Upper band: QTE key strip + 3D countdown bar + side status readouts (strictly separated so nothing ever overlaps).
+            float sideOffset = screenWidth * 0.33f;
             qteKeysLabel = ArenaKit.Label(root, "QteKeys", center + new Vector3(0f, 9.42f, 10.72f), Quaternion.identity,
                 "HAZIR OL!", 0.145f, Color.white);
-            qteLeftLabel = ArenaKit.Label(root, "QteLeft", center + new Vector3(-screenWidth * 0.31f, 9.10f, 10.72f), Quaternion.identity,
-                "♥ ♥ ♥   ·   SERİ x0", 0.095f, new Color(0.62f, 0.95f, 1f));
-            qteRightLabel = ArenaKit.Label(root, "QteRight", center + new Vector3(screenWidth * 0.31f, 9.10f, 10.72f), Quaternion.identity,
-                "0 HP", 0.095f, new Color(1f, 0.89f, 0.48f));
+            qteLeftLabel = ArenaKit.Label(root, "QteLeft", center + new Vector3(-sideOffset, 9.10f, 10.72f), Quaternion.identity,
+                "♥ ♥ ♥   ·   SERİ x0", 0.086f, new Color(0.62f, 0.95f, 1f));
+            qteRightLabel = ArenaKit.Label(root, "QteRight", center + new Vector3(sideOffset, 9.10f, 10.72f), Quaternion.identity,
+                "0 HP", 0.086f, new Color(1f, 0.89f, 0.48f));
 
-            ArenaKit.Box(root, "QteTimerBg", center + new Vector3(0f, 8.36f, 10.75f), new Vector3(QteTimerMaxWidth + 0.16f, 0.28f, 0.04f),
+            ArenaKit.Box(root, "QteTimerBg", center + new Vector3(0f, 8.36f, 10.75f), new Vector3(currentTimerMaxWidth + 0.16f, 0.28f, 0.04f),
                 new Color(0.04f, 0.05f, 0.08f), collider: false);
-            var qteFillGo = ArenaKit.Box(root, "QteTimerFill", center + new Vector3(0f, 8.36f, 10.72f), new Vector3(QteTimerMaxWidth, 0.18f, 0.04f),
+            var qteFillGo = ArenaKit.Box(root, "QteTimerFill", center + new Vector3(0f, 8.36f, 10.72f), new Vector3(currentTimerMaxWidth, 0.18f, 0.04f),
                 new Color(0.3f, 0.95f, 0.48f), collider: false);
             qteTimerFill = qteFillGo.transform;
             qteTimerRenderer = qteFillGo.GetComponent<Renderer>();
 
-            for (int bay = 0; bay < 8; bay++)
+            // Vertical dividers framing and separating the active player columns on the screen.
+            for (int div = 0; div <= count; div++)
             {
-                Vector3 c = BayCenter(bay);
+                float x = (div - count * 0.5f) * bayWidth;
+                ArenaKit.Box(root, "ColDivider", center + new Vector3(x, 5.5f, 10.76f), new Vector3(0.05f, 4.1f, 0.03f),
+                    new Color(0.14f, 0.24f, 0.38f), collider: false);
+            }
+
+            for (int bay = 0; bay < count; bay++)
+            {
+                Vector3 c = BayCenter(bay, count);
                 ArenaKit.Box(root, "Bay", c + Vector3.up * 0.01f, new Vector3(bayWidth - 0.6f, 0.02f, 6.6f), new Color(0.95f, 0.75f, 0.1f),
                     collider: false, art: "DynoBay");
                 // A roller under each axle, rear then front. The car stands on them, and they follow its own wheelbase
@@ -191,13 +222,6 @@ namespace CarParty.Modes
                     new Color(0.95f, 0.54f, 0.12f), collider: false, art: "DynoFanRotor");
                 fanRotors.Add(fanRotor.transform);
 
-                // Subtle vertical column divider on the giant screen between bays.
-                if (bay < 7)
-                {
-                    ArenaKit.Box(root, "ColDivider", c + new Vector3(bayWidth * 0.5f, 5.5f, 10.76f), new Vector3(0.05f, 4.1f, 0.03f),
-                        new Color(0.14f, 0.24f, 0.38f), collider: false);
-                }
-
                 // Per-bay vertical power bar track and fill inside the lower half of the giant screen.
                 ArenaKit.Box(root, "BayMeterBg", c + new Vector3(0f, 5.38f, 10.75f), new Vector3(1.36f, ColumnBarMaxHeight + 0.14f, 0.04f),
                     new Color(0.04f, 0.06f, 0.10f), collider: false);
@@ -213,11 +237,12 @@ namespace CarParty.Modes
                     barFill = fillGo.transform,
                     barRenderer = fillGo.GetComponent<Renderer>(),
                 };
-                bays[bay] = b;
+                bays.Add(b);
             }
         }
 
-        Vector3 BayCenter(int bay) => center + Vector3.right * ((bay - 3.5f) * bayWidth);
+        Vector3 BayCenter(int bay, int count) => center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
+        Vector3 BayCenter(int bay) => BayCenter(bay, Mathf.Max(1, builtBayCount));
 
         void Update()
         {
@@ -243,19 +268,26 @@ namespace CarParty.Modes
         /// </summary>
         void UpdateBays(bool mine, GameState state)
         {
-            // The hall is up only while the dyno is played on (BuildMap).
-            if (rollers.Count < 16 || !mine)
+            if (!mine)
             {
                 ReleaseCars(clearAll: true);
                 return;
             }
+            int desiredCount = ActiveBayCount();
+            if (builtBayCount != desiredCount || rollers.Count < desiredCount * 2)
+            {
+                EnsureHallCount(desiredCount);
+                if (rollers.Count < desiredCount * 2) return;
+            }
+
             float dt = Time.deltaTime;
             bool running = state == GameState.Playing;
             stillOnRollers.Clear();
 
+            var orderedPlayers = NetworkPlayer.All;
             NetworkPlayer topPlayer = null;
             int topPower = 0;
-            foreach (var p in NetworkPlayer.All)
+            foreach (var p in orderedPlayers)
             {
                 if (p && p.ModeValue > topPower)
                 {
@@ -264,10 +296,10 @@ namespace CarParty.Modes
                 }
             }
 
-            for (int bay = 0; bay < 8; bay++)
+            for (int bay = 0; bay < builtBayCount; bay++)
             {
                 var b = bays[bay];
-                var player = NetworkPlayer.All.FirstOrDefault(p => p && BayOf(p) == bay);
+                var player = bay < orderedPlayers.Count ? orderedPlayers[bay] : null;
                 var car = player ? player.Car : null;
                 float tread = 0f;
                 float revs = 0f;
@@ -630,7 +662,7 @@ namespace CarParty.Modes
         void SetQteTimerBar(float share, Color color)
         {
             if (!qteTimerFill) return;
-            float w = Mathf.Max(0.06f, Mathf.Clamp01(share) * QteTimerMaxWidth);
+            float w = Mathf.Max(0.06f, Mathf.Clamp01(share) * currentTimerMaxWidth);
             qteTimerFill.position = center + new Vector3(0f, 8.36f, 10.72f);
             qteTimerFill.localScale = new Vector3(w, 0.18f, 0.04f);
             if (qteTimerRenderer) qteTimerRenderer.sharedMaterial = ArenaKit.Lit(color);
@@ -638,29 +670,39 @@ namespace CarParty.Modes
 
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
         {
-            // Shared party stage camera: frames all 8 dyno bays side-by-side and the giant LED scoreboard behind them.
+            // Shared party stage camera: frames only the active dyno bays and the centered giant LED screen behind them.
+            int count = Mathf.Max(1, builtBayCount);
             float maxRevs = 0f;
-            for (int i = 0; i < bays.Length; i++)
+            for (int i = 0; i < bays.Count; i++)
                 if (bays[i] != null) maxRevs = Mathf.Max(maxRevs, Mathf.Clamp01(bays[i].revs + bays[i].blip));
 
             float vib = maxRevs * maxRevs * 0.018f;
             Vector3 rumble = new(Mathf.Sin(Time.time * 43f) * vib, Mathf.Cos(Time.time * 57f) * vib, 0f);
-            position = center + new Vector3(0f, 5.8f, -23.5f) + rumble;
-            Vector3 lookAt = center + new Vector3(0f, 5.1f, 8.0f);
+            float dist = Mathf.Lerp(16.2f, 23.5f, Mathf.InverseLerp(1f, 8f, count));
+            float camHeight = Mathf.Lerp(5.3f, 5.8f, Mathf.InverseLerp(1f, 8f, count));
+            position = center + new Vector3(0f, camHeight, -dist) + rumble;
+            Vector3 lookAt = center + new Vector3(0f, 5.15f, 8.2f);
             rotation = Quaternion.LookRotation(lookAt - position, Vector3.up);
-            fieldOfView = 53f;
+            fieldOfView = 52f;
             return true;
         }
 
         // ================= Round (host) =================
 
+        public override void PrepareRound()
+        {
+            EnsureHallCount(ActiveBayCount());
+        }
+
         public override Pose GetSpawnPose(int slot)
         {
+            int count = ActiveBayCount();
+            EnsureHallCount(count);
             int index = 0;
             var all = NetworkPlayer.All;
             for (int i = 0; i < all.Count; i++) if (all[i].Slot == slot) index = i;
-            // Dropped onto the rollers (their tops 0.43 m up), wheels on top of them.
-            Vector3 position = BayCenter(index % 8) + Vector3.up * 1.1f;
+            // Dropped onto the rollers (their tops 0.43 m up), wheels on top of them, centered for the active player count.
+            Vector3 position = BayCenter(Mathf.Clamp(index, 0, count - 1), count) + Vector3.up * 1.1f;
             return new Pose(position, Quaternion.LookRotation(Vector3.forward));
         }
 
