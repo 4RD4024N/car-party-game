@@ -12,6 +12,14 @@ Outer rings start warning after 35 playing seconds, with a four-second collapse 
 
 Validation: all 10 selected PlayMode tests passed in an isolated Unity 6000.3.10f1 project copy: eight focused regressions in `Assets/_Game/Tests/PlayMode/SpleefModeTests.cs`, the existing Spleef trail-collapse test, and the Number Floor regression for the shared networking code. Live visual review, real host/client latency validation, gap-aware bot routing, and arena-size comparisons remain follow-up work. The findings below describe the reviewed baseline rather than claiming every item has been implemented.
 
+## Visual feedback package
+
+Implemented after the user deferred bot work: warning overlays preserve the original blue surface, white bevel and palette material. An amber/red perimeter and growing cracks communicate urgency during the final two seconds. On replicated Gone, collision is disabled immediately while the existing slab falls and tilts for up to 0.75 seconds, then hides. Newly loaded gone tiles do not replay the effect. New rounds restore position, rotation, collision and warning visibility. Nearby warnings/collapses reuse spatial clank/crunch sounds, with distance and rate limits during bulk ring collapse. Warning overlays are created on demand and share one material; no physics debris is spawned.
+
+Validated manually in the already-open Unity editor at `/Users/barankoca/car-party-game`: entered Solo, selected Spleef, observed warnings, falling tiles, elimination/result screens and subsequent round reset. The shader compiled and rendered on Metal. Audio triggers are implemented; no captured audio listening assessment was performed. The Console showed a Netcode SceneEventProgress.SetAsyncOperation NullReferenceException on leaving Play; that shutdown path needs separate investigation. No new batch-mode test environment was used for this package.
+
+Bot route/driver changes are deferred and excluded from this package. Their draft is preserved separately; BotGoal, BotDriver and the Spleef bot implementation remain at the first package's committed behavior.
+
 ## Direction
 
 Keep the central promise: **cut off your friends' escape routes while keeping an escape route for yourself.** Steering, braking, drifting and collisions should create the memorable moments. Build one strong single-floor version before adding powers, multiple layers or random hazards.
@@ -104,11 +112,11 @@ Defer weapons, jumps, multiple floors, random tile types and additional environm
 
 ## Package delivery workflow
 
-Work on branch `codex/spleef-development` in its dedicated managed worktree. Keep the original checkout available for the other developers' scene and asset changes. The starting upstream commit is `4d73a08b92bed2ff45cc4ffcd1a3f16c2af5270e`; `origin/main` was fetched and matched that commit when this branch was prepared.
+Use the already-open Unity project at `/Users/barankoca/car-party-game`, on branch `codex/spleef-live`. Preserve unrelated scene and asset changes in that checkout; stage only this package's reviewed files. Do not open a separate Unity project for validation. The starting upstream commit is `4d73a08b92bed2ff45cc4ffcd1a3f16c2af5270e`; `origin/main` was fetched and matched that commit when this branch was prepared.
 
 1. Package 1: spawn fairness, scoring, shrinking floor, shared warning deadlines and regression tests.
-2. Package 2: gap-aware bot routes, safe fallback targets and tests for changing floor states.
-3. Package 3: tile collapse presentation, audio and camera readability, verified visually.
+2. Package 2: tile warning overlays, cosmetic falling slabs and local collapse audio; visually checked in the open editor.
+3. Deferred: gap-aware bot routes, safe fallback targets and tests for changing floor states. Camera readability remains a separate polish task.
 4. Package 4: arena footprint and pacing trials across player counts and car handling profiles.
 5. Package 5: real host/client timing checks, repeated-round validation and final integration.
 

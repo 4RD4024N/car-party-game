@@ -39,7 +39,6 @@ namespace CarParty.Modes
 
         static readonly Color SolidA = new(0.36f, 0.78f, 0.95f);
         static readonly Color SolidB = new(0.30f, 0.66f, 0.90f);
-        static readonly Color WarnColor = new(1f, 0.35f, 0.12f);
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, int> standingOn = new();
@@ -53,9 +52,7 @@ namespace CarParty.Modes
 
         Transform root;
         GameObject[] cellObjects;
-        Renderer[] cellRenderers;
-        Material[] cellMaterials;
-        byte[] shown;
+        SpleefFloorView floorView;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
         public override string Instructions => "Geçtiğin kareler 2 saniyede çöker! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
@@ -92,6 +89,8 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
+            floorView?.Dispose();
+            floorView = null;
             if (root) Destroy(root.gameObject);
             root = null;
             cellObjects = null; // Update waits for a floor again
@@ -103,9 +102,6 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("SpleefArena");
             cellObjects = new GameObject[CellCount];
-            cellRenderers = new Renderer[CellCount];
-            cellMaterials = new Material[CellCount];
-            shown = new byte[CellCount];
             for (int z = 0; z < cellsPerSide; z++)
             for (int x = 0; x < cellsPerSide; x++)
             {
@@ -113,11 +109,10 @@ namespace CarParty.Modes
                 var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
                     new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), (x + z) % 2 == 0 ? SolidA : SolidB, art: "SpleefCell");
                 cellObjects[i] = cell;
-                cellRenderers[i] = ArenaKit.Look(cell);
-                cellMaterials[i] = cellRenderers[i].sharedMaterial;
             }
             // A rim far below so the fall is seen against something (no collider).
             ArenaKit.Box(root, "Abyss", center - Vector3.up * 60f, new Vector3(Half * 3f, 1f, Half * 3f), new Color(0.08f, 0.1f, 0.18f), collider: false);
+            floorView = new SpleefFloorView(cellObjects);
         }
 
         public Vector3 CellCenter(int index)
@@ -142,24 +137,9 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby && net.CellCount == CellCount;
-            for (int i = 0; i < CellCount; i++)
-            {
-                byte cell = mine ? net.Cell(i) : PartyModeNet.Solid;
-                int state = PartyModeNet.StateOf(cell);
-                bool present = state != PartyModeNet.Gone;
-                if (cellObjects[i].activeSelf != present) cellObjects[i].SetActive(present);
-                if (state == PartyModeNet.Warning)
-                {
-                    // All machines derive urgency from the same deadline, including a late warning update.
-                    double left = net.CellDeadline(i) - net.ServerNow;
-                    float pulse = 0.5f + 0.5f * Mathf.Sin((float)(net.ServerNow * (left < 1 ? 12 : 5)));
-                    var warning = ArenaKit.Lit(Color.Lerp(new Color(1f, 0.72f, 0.16f), WarnColor, Mathf.Round(pulse * 7f) / 7f));
-                    if (cellRenderers[i].sharedMaterial != warning) cellRenderers[i].sharedMaterial = warning;
-                }
-                else if (shown[i] != cell)
-                    cellRenderers[i].sharedMaterial = cellMaterials[i];
-                shown[i] = cell;
-            }
+            var camera = Camera.main;
+            floorView?.Draw(net, mine, mine && gm.State == GameState.Playing,
+                camera ? camera.transform.position : center);
         }
 
         // ================= Round (host) =================
