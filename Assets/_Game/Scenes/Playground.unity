@@ -1337,6 +1337,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 655a9483fc4ceeb4c904f82c7f655567, type: 3}
   - key: DynoBay
     model: {fileID: 919132149155446097, guid: 6242c3d3a1e55cc498ecff48048afe62, type: 3}
+  - key: DynoCabinet
+    model: {fileID: 919132149155446097, guid: d7e41f6401ea65a4bc7345de6789fa04, type: 3}
   - key: DynoFanRotor
     model: {fileID: 919132149155446097, guid: b5f28d4289ce43e29a5123bc4567de02, type: 3}
   - key: DynoFanStand
@@ -1345,10 +1347,14 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: c01cae233d7b44f46b20a26c1169fd6a, type: 3}
   - key: DynoPost
     model: {fileID: 919132149155446097, guid: d8f3612208cf8ed4394799c1ce34b9cb, type: 3}
+  - key: DynoRamp
+    model: {fileID: 919132149155446097, guid: e8f52a7512fb76b5cd8456ef7890ab05, type: 3}
   - key: DynoRoller
     model: {fileID: 919132149155446097, guid: 78007e784a9c686428ad7b5918fdd6ad, type: 3}
   - key: DynoScreen
     model: {fileID: 919132149155446097, guid: bdbb371897d5819429faf73cf9410e39, type: 3}
+  - key: DynoTruss
+    model: {fileID: 919132149155446097, guid: c6f30e5390df54f3ab6234cd5678ef03, type: 3}
   - key: DynoWall
     model: {fileID: 919132149155446097, guid: c334756db9b469c4fbab88228adffff6, type: 3}
   - key: Flag_Blue

@@ -523,6 +523,85 @@ def b_DynoFanRotor():
     return mb
 
 
+def b_DynoTruss():
+    mb = MB()
+    # 4 longitudinal box-truss chords: 4.6 x 1.2 x 1.1
+    for sy in (-1, 1):
+        for sz in (-1, 1):
+            yc = sy * 0.48
+            zc = sz * 0.43
+            mb.box(-2.3, 2.3, yc - 0.12, yc + 0.12, zc - 0.12, zc + 0.12, C.STEEL)
+    # Vertical side struts & horizontal cross-ties (strictly disjoint by >= 0.01m)
+    for x in (-2.18, -1.10, 0.0, 1.10, 2.18):
+        for sy in (-1, 1):
+            yc = sy * 0.48
+            mb.box(x - 0.08, x + 0.08, yc - 0.08, yc + 0.08, -0.30, 0.30, C.STEEL_D)
+        for sz in (-1, 1):
+            zc = sz * 0.43
+            mb.box(x - 0.08, x + 0.08, -0.35, 0.35, zc - 0.08, zc + 0.08, C.STEEL_D)
+    # Yellow hazard gussets on front & back truss faces
+    for x in (-1.64, -0.55, 0.55, 1.64):
+        for sy in (-1, 1):
+            yc = sy * 0.48
+            mb.box(x - 0.14, x + 0.14, yc - 0.06, yc + 0.06, -0.18, 0.18, C.YEL)
+    # Dual cyan LED accent bars on front face
+    for x0, x1 in ((-0.98, -0.12), (0.12, 0.98)):
+        mb.box(x0, x1, -0.56, -0.40, -0.26, -0.12, C.LED)
+    # 2 underslung stadium spotlight cans with glowing lenses
+    for xc in (-1.64, 1.64):
+        mb.box(xc - 0.14, xc + 0.14, -0.14, 0.14, -0.30, -0.05, C.DGRAY)
+        mb.box(xc - 0.34, xc + 0.34, -0.30, 0.30, -0.49, -0.31, C.BLK)
+        mb.box(xc - 0.28, xc + 0.28, -0.24, 0.24, -0.54, -0.50, C.LIGHT, top=C.LIGHT)
+    return mb
+
+
+def b_DynoCabinet():
+    mb = MB()
+    # Heavy base plinth: 1.4 x 4.8 x 2.6
+    mb.box(-0.7, 0.7, -2.4, 2.4, -1.3, -1.12, C.DGRAY)
+    # Red mechanic tool cabinet body
+    mb.box(-0.66, 0.66, -2.32, 1.15, -1.11, 0.08, C.RED, top=TEAM["Red"][1])
+    # Brushed steel workbench top
+    mb.box(-0.7, 0.7, -2.36, 1.20, 0.09, 0.22, C.STEEL, top=C.OFFWHITE)
+    # Drawer fronts on both sides so left & right cabinets both face the stage cleanly
+    for sx in (-1, 1):
+        x0, x1 = (0.67, 0.70) if sx > 0 else (-0.70, -0.67)
+        for yc in (-1.75, -0.60, 0.55):
+            for zc in (-0.92, -0.60, -0.28):
+                mb.box(x0, x1, yc - 0.46, yc + 0.46, zc - 0.11, zc + 0.11, C.STEEL)
+    # Upper dyno telemetry hutch + top beacon bar
+    mb.box(-0.52, 0.52, -2.20, 0.90, 0.23, 1.18, C.DGRAY, top=C.BLK)
+    mb.box(-0.36, 0.36, -1.90, 0.60, 1.19, 1.30, C.YEL, top=C.LIGHT)
+    for sx in (-1, 1):
+        x0, x1 = (0.53, 0.56) if sx > 0 else (-0.56, -0.53)
+        mb.box(x0, x1, -2.02, -0.72, 0.36, 1.05, C.SCREEN)
+        mb.box(x0, x1, -0.52, 0.72, 0.36, 1.05, C.LED)
+    # Twin compressed-air / nitro cylinders on the rear deck
+    for xc, col in ((-0.34, C.ORANGE), (0.34, C.YEL)):
+        mb.box(xc - 0.24, xc + 0.24, 1.48, 2.02, -1.11, 0.88, col)
+        mb.box(xc - 0.10, xc + 0.10, 1.65, 1.85, 0.89, 1.08, C.STEEL)
+    return mb
+
+
+def b_DynoRamp():
+    mb = MB()
+    # 3D dyno bay side safety curbs & steel guide rails: 4.0 x 6.6 x 0.28
+    for sx in (-1, 1):
+        x_out0, x_out1 = (-2.00, -1.64) if sx < 0 else (1.64, 2.00)
+        x_in0, x_in1 = (-1.62, -1.48) if sx < 0 else (1.48, 1.62)
+        x_pad0, x_pad1 = (-1.46, -1.26) if sx < 0 else (1.26, 1.46)
+        for i in range(5):
+            y0 = -3.30 + i * 1.325
+            y1 = y0 + 1.30
+            col = C.YEL if i % 2 == 0 else C.DGRAY
+            mb.box(x_out0, x_out1, y0, y1, -0.14, 0.08, col)
+        mb.box(x_in0, x_in1, -3.15, 3.15, -0.14, 0.14, C.STEEL, top=C.OFFWHITE)
+        for sy in (-1, 1):
+            yc = sy * 2.85
+            mb.box(x_pad0, x_pad1, yc - 0.28, yc + 0.28, -0.14, 0.06, C.RED, top=C.YEL)
+    return mb
+
+
 def b_StuntFinishPost():
     mb = MB()
     zb = [-2.72 + 0.5 * i for i in range(11)]
@@ -614,6 +693,9 @@ PARTS = [
     ("DynoPost", b_DynoPost, (0.3, 6.0, 2.0)),
     ("DynoFanStand", b_DynoFanStand, (1.8, 1.0, 1.6)),
     ("DynoFanRotor", b_DynoFanRotor, (1.1, 0.24, 1.1)),
+    ("DynoTruss", b_DynoTruss, (4.6, 1.2, 1.1)),
+    ("DynoCabinet", b_DynoCabinet, (1.4, 4.8, 2.6)),
+    ("DynoRamp", b_DynoRamp, (4.0, 6.6, 0.28)),
     ("StuntFinishPost", b_StuntFinishPost, (0.8, 0.8, 6.0)),
     ("StuntFinishBanner", b_StuntFinishBanner, (15.2, 0.4, 1.2)),
     ("StuntSweeper", b_StuntSweeper, (10.2, 0.9, 1.2)),
@@ -758,4 +840,6 @@ def main():
     print("PARTY_DONE")
 
 
-main()
+if __name__ == "__main__":
+    main()
+

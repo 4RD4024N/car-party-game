@@ -215,17 +215,37 @@ namespace CarParty.Modes
                     new Color(0.14f, 0.24f, 0.38f), collider: false);
             }
 
+            // Overhead stadium light box-truss rig crowning the giant LED screen.
+            int trussCount = Mathf.Max(count, Mathf.RoundToInt(screenWidth / bayWidth));
+            float trussWidth = screenWidth / trussCount;
+            for (int t = 0; t < trussCount; t++)
+            {
+                float tx = (t - (trussCount - 1) * 0.5f) * trussWidth;
+                ArenaKit.Box(root, "OverheadTruss", center + new Vector3(tx, 11.65f, 10.2f), new Vector3(trussWidth, 1.1f, 1.2f),
+                    new Color(0.6f, 0.63f, 0.66f), collider: false, art: "DynoTruss");
+            }
+
+            // Motorsport dyno telemetry & mechanic tool cabinets flanking the left and right ends of the bay lineup.
+            float cabinetX = columnsSpan * 0.5f + 1.35f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                ArenaKit.Box(root, "DynoCabinet", center + new Vector3(side * cabinetX, 1.3f, 0.8f), new Vector3(1.4f, 2.6f, 4.8f),
+                    new Color(0.9f, 0.24f, 0.2f), collider: false, art: "DynoCabinet");
+            }
+
             for (int bay = 0; bay < count; bay++)
             {
                 Vector3 c = BayCenter(bay, count);
                 ArenaKit.Box(root, "Bay", c + Vector3.up * 0.01f, new Vector3(bayWidth - 0.6f, 0.02f, 6.6f), new Color(0.95f, 0.75f, 0.1f),
                     collider: false, art: "DynoBay");
+                ArenaKit.Box(root, "BayRamp", c + new Vector3(0f, 0.14f, 0f), new Vector3(bayWidth - 0.6f, 0.28f, 6.6f),
+                    new Color(0.7f, 0.72f, 0.75f), collider: false, art: "DynoRamp");
 
-                // Dynamic LED floor status strips flanking the bay.
-                float stripX = (bayWidth - 0.6f) * 0.5f - 0.12f;
-                var stripL = ArenaKit.Box(root, "BayStripL", c + new Vector3(-stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 5.8f),
+                // Dynamic LED floor status strips nestled inside the 3D steel guide rails of each bay.
+                float stripX = (bayWidth - 0.6f) * 0.5f - 0.64f;
+                var stripL = ArenaKit.Box(root, "BayStripL", c + new Vector3(-stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 4.8f),
                     new Color(0.16f, 0.72f, 1f), collider: false);
-                var stripR = ArenaKit.Box(root, "BayStripR", c + new Vector3(stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 5.8f),
+                var stripR = ArenaKit.Box(root, "BayStripR", c + new Vector3(stripX, 0.03f, 0f), new Vector3(0.12f, 0.03f, 4.8f),
                     new Color(0.16f, 0.72f, 1f), collider: false);
 
                 // A roller under each axle, rear then front. The car stands on them, and they follow its own wheelbase
