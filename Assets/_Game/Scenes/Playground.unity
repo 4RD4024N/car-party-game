@@ -1285,6 +1285,7 @@ MonoBehaviour:
   fastestWindow: 0.42
   speedUp: 0.955
   powerPerKey: 12
+  stallSeconds: 2.2
 --- !u!114 &614448288
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1351,8 +1352,14 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: e8f52a7512fb76b5cd8456ef7890ab05, type: 3}
   - key: DynoRoller
     model: {fileID: 919132149155446097, guid: 78007e784a9c686428ad7b5918fdd6ad, type: 3}
+  - key: DynoRoof
+    model: {fileID: 919132149155446097, guid: 605b42b6ba8de4513940a3d98f7c7a64, type: 3}
   - key: DynoScreen
     model: {fileID: 919132149155446097, guid: bdbb371897d5819429faf73cf9410e39, type: 3}
+  - key: DynoServiceBay
+    model: {fileID: 919132149155446097, guid: 8c011a3f2e1d2407bb14dbec40c13467, type: 3}
+  - key: DynoSideWall
+    model: {fileID: 919132149155446097, guid: 9d23a5992b4ba42c7813efad095002ab, type: 3}
   - key: DynoTruss
     model: {fileID: 919132149155446097, guid: c6f30e5390df54f3ab6234cd5678ef03, type: 3}
   - key: DynoWall

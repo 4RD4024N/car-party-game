@@ -602,6 +602,74 @@ def b_DynoRamp():
     return mb
 
 
+def b_DynoSideWall():
+    mb = MB()
+    # Full-height repair shop side wall: 1.2 x 32.0 x 14.0
+    mb.box(-0.42, 0.42, -16.0, 16.0, -7.0, 7.0, C.WALL, top=C.COPING)
+    for sx in (-1, 1):
+        col_x0, col_x1 = (0.44, 0.60) if sx > 0 else (-0.60, -0.44)
+        det_x0, det_x1 = (0.44, 0.54) if sx > 0 else (-0.54, -0.44)
+        # 5 structural steel I-beam columns
+        for yc in (-15.75, -7.88, 0.0, 7.88, 15.75):
+            mb.box(col_x0, col_x1, yc - 0.25, yc + 0.25, -7.0, 7.0, C.STEEL_D)
+        # 4 workshop wall bays between the columns
+        for idx, yc in enumerate((-11.82, -3.94, 3.94, 11.82)):
+            mb.box(det_x0, det_x1, yc - 3.40, yc + 3.40, -6.95, -4.80, C.DGRAY)
+            mb.box(det_x0, det_x1, yc - 3.40, yc + 3.40, -4.76, -4.42, C.YEL)
+            if idx in (0, 3):
+                # Roll-up slatted steel service bay doors
+                mb.box(det_x0, det_x1, yc - 2.90, yc + 2.90, 1.45, 1.85, C.ORANGE)
+                for i in range(6):
+                    z0 = -4.25 + i * 0.94
+                    mb.box(det_x0, det_x1, yc - 2.75, yc + 2.75, z0, z0 + 0.84, C.STEEL)
+            else:
+                # Red mechanic tool pegboard & yellow header bar
+                mb.box(det_x0, det_x1, yc - 2.60, yc + 2.60, -3.80, 0.60, C.RED)
+                mb.box(det_x0, det_x1, yc - 2.70, yc + 2.70, 0.66, 1.02, C.YEL)
+            # Upper clerestory frosted workshop windows
+            mb.box(det_x0, det_x1, yc - 3.20, yc + 3.20, 2.40, 2.72, C.STEEL_D)
+            for dy in (-1.55, 1.55):
+                mb.box(det_x0, det_x1, yc + dy - 1.35, yc + dy + 1.35, 2.80, 5.40, C.LED)
+    return mb
+
+
+def b_DynoRoof():
+    mb = MB()
+    # Industrial garage ceiling & roof deck with steel rafters, HVAC ducts, and glowing LED light banks: 44.0 x 32.0 x 1.2
+    mb.box(-22.0, 22.0, -16.0, 16.0, 0.15, 0.60, C.WALL_B)
+    for yc in (-15.70, -7.85, 0.0, 7.85, 15.70):
+        mb.box(-22.0, 22.0, yc - 0.30, yc + 0.30, -0.60, 0.12, C.STEEL_D)
+    for yc in (-11.78, -3.92, 3.92, 11.78):
+        for xc in (-13.5, 13.5):
+            mb.box(xc - 0.65, xc + 0.65, yc - 3.55, yc + 3.55, -0.46, 0.12, C.STEEL)
+        for xc in (-18.5, -8.5, 0.0, 8.5, 18.5):
+            mb.box(xc - 2.40, xc + 2.40, yc - 0.90, yc + 0.90, -0.22, 0.12, C.DGRAY)
+            mb.box(xc - 2.20, xc + 2.20, yc - 0.68, yc + 0.68, -0.34, -0.24, C.LIGHT, top=C.LIGHT)
+    return mb
+
+
+def b_DynoServiceBay():
+    mb = MB()
+    # 2-post hydraulic car lift + 2-tier racing slick tire rack: 2.2 x 5.6 x 3.8
+    mb.box(-1.10, 1.10, -2.80, 2.80, -1.90, -1.78, C.DGRAY, top=C.WALKWAY)
+    for yc in (-2.35, 0.55):
+        mb.box(-0.55, 0.55, yc - 0.35, yc + 0.35, -1.76, -1.62, C.YEL)
+        mb.box(-0.28, 0.28, yc - 0.24, yc + 0.24, -1.60, 1.68, C.NAVY)
+        mb.box(-0.98, 0.98, yc - 0.18, yc + 0.18, -1.10, -0.82, C.YEL)
+    mb.box(-0.34, 0.34, -2.65, 0.85, 1.70, 1.90, C.YEL, top=C.ORANGE)
+    for yc in (1.12, 2.66):
+        mb.box(-0.48, 0.48, yc - 0.08, yc + 0.08, -1.76, 0.95, C.RED)
+    for zc in (-1.15, -0.05):
+        mb.box(-0.52, 0.52, 1.22, 2.56, zc - 0.07, zc + 0.07, C.YEL)
+    for zc_tire in (-0.62, 0.48):
+        for yc_tire in (1.44, 1.89, 2.34):
+            mb.box(-0.38, 0.38, yc_tire - 0.16, yc_tire + 0.16, zc_tire - 0.36, zc_tire + 0.36, C.BLK)
+            for sx in (-1, 1):
+                x0, x1 = (0.40, 0.44) if sx > 0 else (-0.44, -0.40)
+                mb.box(x0, x1, yc_tire - 0.10, yc_tire + 0.10, zc_tire - 0.20, zc_tire + 0.20, C.GOLD if zc_tire < 0 else C.LED)
+    return mb
+
+
 def b_StuntFinishPost():
     mb = MB()
     zb = [-2.72 + 0.5 * i for i in range(11)]
@@ -696,6 +764,9 @@ PARTS = [
     ("DynoTruss", b_DynoTruss, (4.6, 1.2, 1.1)),
     ("DynoCabinet", b_DynoCabinet, (1.4, 4.8, 2.6)),
     ("DynoRamp", b_DynoRamp, (4.0, 6.6, 0.28)),
+    ("DynoSideWall", b_DynoSideWall, (1.2, 32.0, 14.0)),
+    ("DynoRoof", b_DynoRoof, (44.0, 32.0, 1.2)),
+    ("DynoServiceBay", b_DynoServiceBay, (2.2, 5.6, 3.8)),
     ("StuntFinishPost", b_StuntFinishPost, (0.8, 0.8, 6.0)),
     ("StuntFinishBanner", b_StuntFinishBanner, (15.2, 0.4, 1.2)),
     ("StuntSweeper", b_StuntSweeper, (10.2, 0.9, 1.2)),

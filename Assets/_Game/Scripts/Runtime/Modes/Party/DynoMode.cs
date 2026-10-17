@@ -173,6 +173,14 @@ namespace CarParty.Modes
 
         // ================= Hall (every machine) =================
 
+        static GameObject DisableShadowCasting(GameObject go)
+        {
+            if (!go) return null;
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
         void BuildHall(int count)
         {
             count = Mathf.Clamp(count, 1, 8);
@@ -181,11 +189,45 @@ namespace CarParty.Modes
 
             float columnsSpan = count * bayWidth;
             float screenWidth = Mathf.Max(columnsSpan + 2.0f, 18.8f);
-            float width = screenWidth + 5.2f;
+            float hallWidth = Mathf.Max(columnsSpan + 11.2f, 25.0f);
+            float enclosureWidth = hallWidth + 2.4f;
             currentTimerMaxWidth = Mathf.Min(7.8f, screenWidth * 0.34f);
 
-            ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(width, 1f, 28f), new Color(0.28f, 0.29f, 0.32f), art: "DynoFloor");
-            ArenaKit.Box(root, "BackWall", center + new Vector3(0f, 6.2f, 11.5f), new Vector3(width, 12.4f, 1f), new Color(0.16f, 0.17f, 0.2f), art: "DynoWall");
+            // Enclosed repair station floor, full-width back wall, side workshop walls, and industrial roof deck.
+            ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, -5.0f), new Vector3(enclosureWidth, 1f, 36f),
+                new Color(0.28f, 0.29f, 0.32f), art: "DynoFloor");
+            DisableShadowCasting(ArenaKit.Box(root, "BackWall", center + new Vector3(0f, 7.0f, 11.5f), new Vector3(enclosureWidth, 14.0f, 1f),
+                new Color(0.16f, 0.17f, 0.2f), art: "DynoWall"));
+            DisableShadowCasting(ArenaKit.Box(root, "Roof", center + new Vector3(0f, 13.5f, -6.0f), new Vector3(enclosureWidth, 1.2f, 36f),
+                new Color(0.18f, 0.19f, 0.22f), collider: false, art: "DynoRoof"));
+
+            float sideWallX = hallWidth * 0.5f;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                DisableShadowCasting(ArenaKit.Box(root, "SideWall", center + new Vector3(side * sideWallX, 6.9f, -6.0f),
+                    new Vector3(1.2f, 13.8f, 36f), new Color(0.20f, 0.21f, 0.25f), collider: true, art: "DynoSideWall"));
+
+                // Hydraulic 2-post car lifts & racing slick tire racks lining the left and right repair station walls.
+                float serviceX = side * (sideWallX - 1.85f);
+                ArenaKit.Box(root, "ServiceBayFront", center + new Vector3(serviceX, 1.9f, -4.6f), new Vector3(2.2f, 3.8f, 5.6f),
+                    new Color(0.18f, 0.26f, 0.45f), collider: false, art: "DynoServiceBay");
+                ArenaKit.Box(root, "ServiceBayRear", center + new Vector3(serviceX, 1.9f, 5.4f), new Vector3(2.2f, 3.8f, 5.6f),
+                    new Color(0.18f, 0.26f, 0.45f), collider: false, art: "DynoServiceBay");
+            }
+
+            // Warm indoor workshop ceiling lights so the enclosed garage stays bright and vibrant.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var lightGo = new GameObject($"GarageLight_{side}");
+                lightGo.transform.SetParent(root, false);
+                lightGo.transform.position = center + new Vector3(side * (columnsSpan * 0.3f + 2f), 11.2f, 1.5f);
+                var light = lightGo.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.range = 28f;
+                light.intensity = 1.6f;
+                light.color = new Color(1f, 0.96f, 0.88f);
+                light.shadows = LightShadows.None;
+            }
 
             // Single giant stadium screen flush on the back wall, centered on the active bays.
             ArenaKit.Box(root, "Screen", center + new Vector3(0f, 6.6f, 10.9f), new Vector3(screenWidth, 8.8f, 0.2f), new Color(0.08f, 0.13f, 0.22f),
@@ -215,14 +257,18 @@ namespace CarParty.Modes
                     new Color(0.14f, 0.24f, 0.38f), collider: false);
             }
 
-            // Overhead stadium light box-truss rig crowning the giant LED screen.
-            int trussCount = Mathf.Max(count, Mathf.RoundToInt(screenWidth / bayWidth));
-            float trussWidth = screenWidth / trussCount;
-            for (int t = 0; t < trussCount; t++)
+            // Overhead stadium light box-truss rigs spanning wall-to-wall across the workshop ceiling.
+            float trussSpan = hallWidth - 1.2f;
+            int trussCount = Mathf.Max(4, Mathf.RoundToInt(trussSpan / bayWidth));
+            float trussWidth = trussSpan / trussCount;
+            foreach (float tz in new[] { 2.2f, 10.1f })
             {
-                float tx = (t - (trussCount - 1) * 0.5f) * trussWidth;
-                ArenaKit.Box(root, "OverheadTruss", center + new Vector3(tx, 11.65f, 10.2f), new Vector3(trussWidth, 1.1f, 1.2f),
-                    new Color(0.6f, 0.63f, 0.66f), collider: false, art: "DynoTruss");
+                for (int t = 0; t < trussCount; t++)
+                {
+                    float tx = (t - (trussCount - 1) * 0.5f) * trussWidth;
+                    DisableShadowCasting(ArenaKit.Box(root, "OverheadTruss", center + new Vector3(tx, 11.75f, tz),
+                        new Vector3(trussWidth, 1.1f, 1.2f), new Color(0.6f, 0.63f, 0.66f), collider: false, art: "DynoTruss"));
+                }
             }
 
             // Motorsport dyno telemetry & mechanic tool cabinets flanking the left and right ends of the bay lineup.
