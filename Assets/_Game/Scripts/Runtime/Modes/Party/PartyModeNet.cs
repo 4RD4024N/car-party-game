@@ -31,6 +31,7 @@ namespace CarParty.Modes
         readonly NetworkVariable<ulong> blueCarrier = new(Nobody);
         readonly NetworkVariable<int> trafficSeed = new();
         NetworkList<byte> cells;
+        NetworkList<double> cellDeadlines;
 
         /// <summary>Any machine: the labyrinth's layout changed (a new round's maze).</summary>
         public event Action<int> MazeSeedChanged;
@@ -55,6 +56,7 @@ namespace CarParty.Modes
         {
             Instance = this;
             cells = new NetworkList<byte>();
+            cellDeadlines = new NetworkList<double>();
         }
 
         public override void OnDestroy()
@@ -74,6 +76,9 @@ namespace CarParty.Modes
         void OnMazeSeed(int previous, int current) => MazeSeedChanged?.Invoke(current);
 
         public byte Cell(int index) => cells != null && index >= 0 && index < cells.Count ? cells[index] : (byte)0;
+        /// <summary>Server-clock deadline, 0 for cells without a timed collapse.</summary>
+        public double CellDeadline(int index) => cellDeadlines != null && index >= 0 && index < cellDeadlines.Count ? cellDeadlines[index] : 0;
+        public double ServerNow => IsSpawned ? NetworkManager.ServerTime.Time : 0;
         public static int StateOf(byte cell) => cell & 3;
         public static int LabelOf(byte cell) => (cell >> 2) & 7;
         public static byte MakeCell(int state, int label) => (byte)((state & 3) | ((label & 7) << 2));
@@ -137,7 +142,20 @@ namespace CarParty.Modes
         {
             if (!IsServer) return;
             cells.Clear();
-            for (int i = 0; i < count; i++) cells.Add(Solid);
+            cellDeadlines.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                cells.Add(Solid);
+                cellDeadlines.Add(0);
+            }
+        }
+
+        /// <summary>Host: start a timed warning once; driving over it again cannot postpone collapse.</summary>
+        public void WarnCell(int index, double deadline)
+        {
+            if (!IsServer || index < 0 || index >= cells.Count || StateOf(cells[index]) != Solid) return;
+            cellDeadlines[index] = deadline;
+            SetCell(index, MakeCell(Warning, 0));
         }
 
         public void SetCell(int index, byte value)

@@ -1,0 +1,196 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.Linq;
+using System.Reflection;
+using CarParty.Core;
+using CarParty.Modes;
+using CarParty.Networking;
+using CarParty.Players;
+using NUnit.Framework;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace CarParty.Tests
+{
+    public class SpleefModeTests
+    {
+        GameManager gm;
+        SpleefMode mode;
+        NetworkPlayer[] players;
+        PartyModeNet Net => PartyModeNet.Instance;
+
+        [UnitySetUp]
+        public IEnumerator StartRound()
+        {
+            yield return SceneManager.LoadSceneAsync("Playground");
+            yield return null;
+            SessionManager.Instance.StartSolo(3);
+            yield return WaitFor(() => NetworkPlayer.All.Count == 4 && GameManager.Instance.IsSpawned, "players");
+            gm = GameManager.Instance;
+            gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is SpleefMode));
+            gm.RequestStartMatch();
+            yield return WaitFor(() => gm.State == GameState.Playing, "round", 25f);
+            mode = (SpleefMode)gm.Mode;
+            players = NetworkPlayer.All.OrderBy(p => p.Slot).ToArray();
+            // Exercise rules using explicit Tick calls, without bots or the match loop advancing underneath them.
+            gm.enabled = false;
+            foreach (var p in players)
+            {
+                p.SetInputEnabled(false);
+                var bot = p.GetComponent<BotDriver>();
+                if (bot) bot.enabled = false;
+            }
+            yield return new WaitForSeconds(1.1f); // Spawn teleport grace expires; suspension settles.
+            mode.Tick(0f);
+        }
+
+        [UnityTearDown]
+        public IEnumerator Shutdown()
+        {
+            if (NetworkManager.Singleton && NetworkManager.Singleton.IsListening)
+            {
+                SessionManager.Instance.LeaveRoom();
+                yield return WaitFor(() => !NetworkManager.Singleton.IsListening, "shutdown");
+            }
+            SessionManager.LastError = null;
+        }
+
+        static IEnumerator WaitFor(Func<bool> predicate, string what, float timeout = 6f)
+        {
+            float until = Time.realtimeSinceStartup + timeout;
+            while (!predicate())
+            {
+                if (Time.realtimeSinceStartup > until) Assert.Fail("Timed out: " + what);
+                yield return null;
+            }
+        }
+
+        void FinishRound() => typeof(GameManager).GetMethod("EndRound", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(gm, null);
+
+        static void SetField(object target, string field, object value) =>
+            target.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(target, value);
+
+        [Test]
+        public void FourPlayers_SpawnAroundTheWholeRing()
+        {
+            var spots = players.Select(p => mode.GetSpawnPose(p.Slot).position).ToArray();
+            Assert.AreEqual(4, spots.Select(mode.CellAt).Distinct().Count());
+            Vector3 middle = spots.Aggregate(Vector3.zero, (sum, p) => sum + p) / spots.Length;
+            float radius = Vector3.Distance(spots[0], middle);
+            for (int i = 0; i < spots.Length; i++)
+            {
+                Assert.That(Vector3.Distance(spots[i], middle), Is.EqualTo(radius).Within(0.01f));
+                Assert.That(Vector3.Dot((spots[i] - middle).normalized, (spots[(i + 1) % spots.Length] - middle).normalized), Is.EqualTo(0f).Within(0.01f));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MissingSlot_DoesNotLeaveAnEmptySector()
+        {
+            // A mid-round departure: the room's RemoveBot command is intentionally lobby-only.
+            players[1].NetworkObject.Despawn(destroy: true);
+            yield return WaitFor(() => NetworkPlayer.All.Count == 3, "bot leaves");
+            var spots = NetworkPlayer.All.Select(p => mode.GetSpawnPose(p.Slot).position).ToArray();
+            Assert.AreEqual(3, spots.Select(mode.CellAt).Distinct().Count());
+            var bounds = new Bounds(spots[0], Vector3.zero);
+            foreach (var p in spots) bounds.Encapsulate(p);
+            Assert.Greater(bounds.size.x, 30f, "participants spread to both sides rather than preserving vacant slots");
+            Assert.Greater(bounds.size.z, 30f);
+        }
+
+        [Test]
+        public void TimeoutWithMultipleSurvivors_AwardsNobody()
+        {
+            mode.Tick(150f);
+            Assert.IsTrue(mode.IsRoundOver);
+            FinishRound();
+            Assert.IsEmpty(gm.RoundWinners);
+            Assert.IsTrue(players.All(p => p.Score == 0));
+        }
+
+        [UnityTest]
+        public IEnumerator LastGroundedPlayer_ScoresOnePoint()
+        {
+            foreach (var p in players.Skip(1))
+                p.Teleport(mode.CellCenter(mode.CellAt(p.transform.position)) - Vector3.up * 20f, Quaternion.identity);
+            yield return new WaitForSeconds(1.1f);
+            mode.Tick(0f);
+            Assert.IsTrue(mode.IsRoundOver);
+            FinishRound();
+            Assert.AreEqual(1, players[0].Score);
+            Assert.AreEqual(1, gm.RoundWinners.Count());
+            Assert.IsTrue(players.Skip(1).All(p => p.Score == 0));
+        }
+
+        [UnityTest]
+        public IEnumerator EveryoneFallsTogether_IsADraw()
+        {
+            foreach (var p in players)
+                p.Teleport(p.transform.position - Vector3.up * 20f, Quaternion.identity);
+            yield return new WaitForSeconds(1.1f);
+            mode.Tick(0f);
+            Assert.IsTrue(mode.IsRoundOver);
+            FinishRound();
+            Assert.IsEmpty(gm.RoundWinners);
+            Assert.IsTrue(players.All(p => p.Score == 0));
+        }
+
+        [UnityTest]
+        public IEnumerator LastCarStillInTheAir_IsNotAnEarlyWinner()
+        {
+            foreach (var p in players.Skip(1))
+                p.Teleport(p.transform.position - Vector3.up * 20f, Quaternion.identity);
+            players[0].Teleport(players[0].transform.position + Vector3.right * 250f + Vector3.up * 30f, Quaternion.identity);
+            players[0].Car.Body.useGravity = false;
+            yield return new WaitForSeconds(1.1f);
+            mode.Tick(0f);
+            Assert.IsFalse(mode.IsRoundOver, "the remaining car has no ground and must finish falling");
+            Assert.IsEmpty(mode.EndRound());
+        }
+
+        [UnityTest]
+        public IEnumerator OuterRing_WarnsThenFalls_AndResultsPreserveIt()
+        {
+            SetField(mode, "shrinkWarning", 1f);
+            mode.Tick(35f);
+            Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(0)));
+            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(26)), "next ring remains safe");
+            Assert.That(Net.CellDeadline(0) - Net.ServerNow, Is.InRange(0.9, 1.01));
+            yield return new WaitForSeconds(1.1f);
+            mode.Tick(0f);
+            Assert.AreEqual(PartyModeNet.Gone, PartyModeNet.StateOf(Net.Cell(0)));
+            mode.Tick(8f);
+            Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(26)), "next ring follows on schedule");
+            mode.EndRound();
+            Assert.AreEqual(PartyModeNet.Gone, PartyModeNet.StateOf(Net.Cell(0)), "result screen keeps the final board");
+            mode.BeginRound(players);
+            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(0)));
+            Assert.AreEqual(0, Net.CellDeadline(0));
+            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(26)));
+        }
+
+        [UnityTest]
+        public IEnumerator CampingAndReentry_DoNotExtendTheDeadline()
+        {
+            var player = players[0];
+            int start = mode.CellAt(player.transform.position);
+            yield return new WaitForSeconds(3.1f);
+            mode.Tick(0f);
+            Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(start)));
+            double deadline = Net.CellDeadline(start);
+            Assert.That(deadline - Net.ServerNow, Is.InRange(1.9, 2.01));
+            player.Teleport(mode.CellCenter(start + 1) + Vector3.up * 0.6f, Quaternion.identity);
+            mode.Tick(0f);
+            player.Teleport(mode.CellCenter(start) + Vector3.up * 0.6f, Quaternion.identity);
+            mode.Tick(0f);
+            Assert.AreEqual(deadline, Net.CellDeadline(start));
+            yield return new WaitForSeconds(2.1f);
+            mode.Tick(0f);
+            Assert.AreEqual(PartyModeNet.Gone, PartyModeNet.StateOf(Net.Cell(start)));
+        }
+    }
+}
+#endif

@@ -1,0 +1,115 @@
+# Spleef review and development plan
+
+Review date: 17 October 2026.
+
+Scope: source inspection of SpleefMode, PartyModeNet, ArenaKit, PartyArt, GameMode, GameManager, BotDriver, shared/follow cameras, match audio, Playground scene values, the procedural tile source and its saved render, and PartyModeTests. No live playtest or new test execution was performed. Gameplay pacing and final in-game visual quality need playtest validation. No gameplay code was changed.
+
+## First implementation milestone
+
+The initial implementation now includes evenly distributed participant spawns (including sparse slots), a no-point draw for multiple timeout survivors, no early victory for an unsupported final car, and preserved floor damage during results. New rounds reset the floor and its warning deadlines.
+
+Outer rings start warning after 35 playing seconds, with a four-second collapse warning and an eight-second interval between rings, stopping at a minimum 5×5 central footprint. These timings remain tuning candidates; the original 25×25 board is retained. Warning urgency uses replicated server-clock deadlines and an amber/orange pulse rather than returning to a visually safe state between flashes. The inspector accepts smaller boards for subsequent playtests.
+
+Validation: all 10 selected PlayMode tests passed in an isolated Unity 6000.3.10f1 project copy: eight focused regressions in `Assets/_Game/Tests/PlayMode/SpleefModeTests.cs`, the existing Spleef trail-collapse test, and the Number Floor regression for the shared networking code. Live visual review, real host/client latency validation, gap-aware bot routing, and arena-size comparisons remain follow-up work. The findings below describe the reviewed baseline rather than claiming every item has been implemented.
+
+## Direction
+
+Keep the central promise: **cut off your friends' escape routes while keeping an escape route for yourself.** Steering, braking, drifting and collisions should create the memorable moments. Build one strong single-floor version before adding powers, multiple layers or random hazards.
+
+The current implementation is a functional rules prototype. Its strongest foundations are a simple rule, authoritative shared floor state, replaceable visual assets, integrated elimination/spectating, and one existing collapse regression test. Its largest risks are low encounter density, weak endgame pressure, incomplete bot safety and insufficiently informative collapse feedback.
+
+## Findings
+
+### P0: scoring contradicts the stated rule
+
+SpleefMode.IsRoundOver ends at the 150-second limit. EndRound returns every remaining player; GameManager awards each one a point. Consequently multiple survivors all score, despite the instruction saying the last remaining car wins.
+
+Recommendation: preserve a single-winner competitive rule. Introduce a clearly announced sudden-death phase before the hard deadline. At the hard deadline, multiple survivors draw without points. Keep lone-player practice behavior explicitly separate. Define simultaneous elimination behavior, including two unsupported cars falling toward the elimination threshold; do not accidentally let frame/list order select the winner.
+
+### P0: spawn distribution is uneven
+
+GetSpawnPose divides the ring into at least eight positions. With four consecutive slots 0–3, players occupy 0°, 45°, 90° and 135° before snapping to cells. This gives unequal immediate neighbors and starting space.
+
+Recommendation: assign evenly spaced positions from the current round's ordered participants, supporting sparse slot IDs. Verify unique snapped cells, equal edge clearance and comparable initial escape options. Retain the inward-facing start for immediate interaction, then test it against tangential starts.
+
+### P1: the board permits avoidance without an escalation system
+
+The scene uses 25×25 tiles at 8 metres each: 625 tiles and a 200×200-metre board. Anti-camping limits sitting on one tile; it does not prevent players touring separate fresh areas. There is no scheduled contraction or other endgame pressure.
+
+Recommendation: compare smaller playable footprints using the existing cell size before changing vehicle feel. Try 13×13, 17×17 and the current 25×25 with two and four players. These are experiment values, not validated balance. The current Min(25) inspector constraint must be revised for these trials. Reserve enough space for the least agile vehicle to turn. Once footprint is chosen, test an announced outer-ring collapse starting around 30–40 seconds, repeating around every 8–12 seconds. Tune to actual round data; do not commit all those timings at once.
+
+### P1: solid destinations do not make safe bot routes
+
+PickSolid checks randomly sampled destination tiles, but not the traversed corridor. Spleef supplies no navigation graph, and BotDriver's obstacle rays detect walls rather than absent ground. The fallback target is the arena center even when that cell is gone. Bots drive at a requested 12 m/s regardless of route risk.
+
+Recommendation: use the live grid for route planning. Start with neighboring reachable tiles and short steering-feasible paths. Reject gaps, account for warning deadlines and travel time, discourage tight turns near edges, and select a reachable local fallback. Replan after relevant tile changes. Add aggression/personality only after baseline survival works.
+
+### P1: collapse timing lacks a shared presentation clock
+
+PartyModeNet replicates a cell byte, but no per-tile collapse deadline. Spleef uses host Time.time for destruction and each machine's Time.time for a global warning flash. Warnings therefore show a state, not reliable progress toward disappearance. Remote cars are observed by the host through replicated positions while their physics are owner-simulated, so perceived trail position and local floor loss need latency testing.
+
+Recommendation: represent collapse deadlines in server time with a round/reset generation. Derive visual/audio progress from that clock. Specify handling for late updates and state resets. This improves presentation consistency but does not alone solve differences in observed vehicle positions; validate those separately before considering broader authority changes.
+
+### P1: tile activation semantics need an explicit decision
+
+CellAt reads the vehicle transform's horizontal position. It does not test wheel contact, vehicle footprint, or swept movement between received positions. A car can project onto tiles while airborne, or skip intermediate tiles when its observed position advances several cells.
+
+Recommendation: write down whether the rule follows the car's center or tire contact, and whether jumping should spare tiles. Keep the chosen rule consistent across fast movement, reversing, seams, shared occupancy and airborne motion. If grounded traversal should affect every crossed tile, use bounded swept grid traversal with appropriate contact/height checks and teleport exclusion.
+
+### P2: presentation and result flow undersell the mechanic
+
+The tile render has a useful beveled silhouette, cool upper face, light border and dark underside. Runtime warning replaces the model's palette material with a flat orange material, losing its surface color hierarchy. Gone tiles are disabled instantly, with no Spleef-specific collapse sound or falling fragment. EndRound restores the entire floor immediately, reducing the visual evidence of the final struggle.
+
+Recommendation: preserve the palette and overlay damage/emission or a dedicated state mask. Keep the destroyed floor visible through the result beat, then restore it before spawning the next round. Decorative falling pieces must lose gameplay collision at the authoritative collapse time and use pooled, bounded effects.
+
+### P2: performance should be measured before restructuring
+
+There are 625 tile objects/colliders plus model instances, a full tile scan every Update, repeated warning material assignments and per-tick ToList allocations. Materials from ArenaKit.Lit are cached; this is not a new-material-per-tile-per-frame bug.
+
+Recommendation: profile map creation, reset, steady play and a large simultaneous collapse on target hardware. Then replace list-copy hot paths and redundant presentation updates where measurements justify it. Keep ordinary box colliders. Do not introduce an ECS rewrite or complex rendering architecture without a measured bottleneck.
+
+## Art direction: a collapsing sky game-show arena
+
+Use the existing angular, flat-color party-game style. Make the floor feel like modular breakaway panels suspended above a clearly separated abyss. Retain cool blue/cyan safe surfaces, light edge bevels and dark undersides. The current tile suggests an engineered panel more than natural ice; build on that unless playtesting establishes a reason to change theme.
+
+The visual priority is: own car and nearby opponents, safe route versus hole, time left on a failing tile, arena atmosphere. Keep the playable surface quiet. Put event branding, suspended structures and a few large landmark shapes outside the driving envelope. Test the cool floor against the existing bright sky and warm lighting; strong edge and hole contrast matter more than extra detail.
+
+Tile feedback sequence:
+
+1. Solid: calm surface and readable seams.
+2. Warning onset: sharp activation sound, amber edge and a non-color damage cue.
+3. Approaching collapse: progressively stronger cracks/segmented countdown and restrained motion. Avoid a board-wide strobe; tiles should communicate their own urgency.
+4. Collapse: local snap/clunk, a brief dust/chip effect and a falling visual slab; collision removal stays authoritative.
+5. Hole: empty, unmistakable negative space with sufficient contrast from background scenery.
+
+Use a more elevated, forward-looking chase preset to expose several route choices. Compare with existing Far and Overview modes in actual play before fixing the angle. Avoid large shakes and bloom that hide holes. Keep the alive counter prominent, announce sudden death, and let eliminated players follow the final duel with the existing spectator controls.
+
+## Delivery sequence and acceptance gates
+
+| Stage | Work | Gate before advancing |
+|---|---|---|
+| 1. Rules and fairness | Specify timeout/draw and simultaneous-fall outcomes; fix spawn distribution; decide tile contact semantics; add focused regression coverage. | Two/four-player and sparse-slot starts are fair; timeout, disconnect and simultaneous-fall cases resolve according to the written rule. |
+| 2. Pacing prototype | Expose arena settings; compare footprints and turning room; prototype warned ring contraction; assess car-model advantages. | Human playtests show deliberate cutoffs and recoveries; a provisional median round target is 45–90 seconds, with few hard-timeout draws and tolerable spectator waits. |
+| 3. Multiplayer and bots | Shared tile deadlines/reset generation; latency tests; gap-aware routes, turn-aware speeds and safe fallback. | Two processes agree on cell lifecycle and outcomes; warning time stays usable under the tested latency/jitter conditions; bots do not routinely choose routes through obvious gaps. |
+| 4. Art and camera | One production-quality tile state sequence, readable camera preset, restrained arena landmarks, spatial audio and result beat. | First-time players can identify safe/warning/gone states and explain their elimination; holes remain readable at target resolution, with color vision checks. |
+| 5. Release validation | Profile/reset stress tests, repeated-round and mode-transition checks, full-car-roster playtests and final tuning. | Meets the project's chosen frame-time budget; no stale tiles/effects across rounds; no unresolved scoring or network regressions. |
+
+Suggested tuning matrix: two/four humans, one human with bots, most/least agile car, keyboard/controller, follow/far/overview camera, host/client, representative latency and jitter. Run short paired comparisons rather than a full factorial matrix initially.
+
+Record round duration, first-elimination time, wait after elimination, timeout/draw rate, distance between survivors, remaining floor at end, cause of death, car model and bot/human status. Ask whether players understood why they fell and whether they intentionally blocked someone. These measures decide whether an adjustment improves the mode.
+
+Expand the existing Spleef_CellLeftBehindFalls test with camping's 3-second warning plus 2-second collapse, no deadline extension on re-entry, shared occupancy, spawn distribution, traversal/airborne semantics, scoring, simultaneous falls, disconnects, reset and host/client state agreement. Keep visual and fun assessments in playtests rather than asserting them through implementation-mirroring unit tests.
+
+Defer weapons, jumps, multiple floors, random tile types and additional environments until the single-floor version passes the pacing and readability gates. The first implementation milestone should be fair spawns and explicit scoring, followed immediately by an arena-size playtest.
+
+## Package delivery workflow
+
+Work on branch `codex/spleef-development` in its dedicated managed worktree. Keep the original checkout available for the other developers' scene and asset changes. The starting upstream commit is `4d73a08b92bed2ff45cc4ffcd1a3f16c2af5270e`; `origin/main` was fetched and matched that commit when this branch was prepared.
+
+1. Package 1: spawn fairness, scoring, shrinking floor, shared warning deadlines and regression tests.
+2. Package 2: gap-aware bot routes, safe fallback targets and tests for changing floor states.
+3. Package 3: tile collapse presentation, audio and camera readability, verified visually.
+4. Package 4: arena footprint and pacing trials across player counts and car handling profiles.
+5. Package 5: real host/client timing checks, repeated-round validation and final integration.
+
+Commit each package separately after its relevant checks pass. Stage explicit paths or reviewed hunks; do not include unrelated scene, palette, model or generated meta changes. Hold pushes and main-branch integration until the development series is ready. Before any eventual push, fetch origin again, inspect new commits and overlapping file changes (especially PartyModeNet and README), integrate required upstream changes in this worktree, and rerun affected checks. Never force-push to overwrite another developer's work.

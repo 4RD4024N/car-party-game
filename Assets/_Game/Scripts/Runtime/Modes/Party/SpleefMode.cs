@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Minecraft spleef with cars: a floor of at least 25×25 cells hanging in the sky, each cell two car lengths
+    /// Spleef with cars: a configurable floor hanging in the sky, each cell two car lengths
     /// across. A cell a car has driven off crumbles (it flashes) and is gone two seconds later; one a car sits on too
     /// long goes the same way. Fall through and you are out; the last car on the floor scores.
     /// The host decides the cells (<see cref="PartyModeNet"/>), every machine draws them and takes the gone ones out
@@ -17,7 +17,7 @@ namespace CarParty.Modes
     {
         [Header("Floor")]
         [SerializeField] Vector3 center = new(-500f, 300f, 400f);
-        [SerializeField, Min(25)] int cellsPerSide = 25;
+        [SerializeField, Min(9)] int cellsPerSide = 25;
         [Tooltip("Two car lengths (a car is about 4 m).")]
         [SerializeField] float cellSize = 8f;
         [SerializeField] float cellThickness = 1f;
@@ -29,17 +29,27 @@ namespace CarParty.Modes
         [SerializeField] float campTime = 3f;
         [SerializeField] float fallDepth = 8f;
 
+        [Header("Sudden death")]
+        [Tooltip("Playing seconds before the outermost ring starts collapsing. Countdown does not count.")]
+        [SerializeField, Min(1f)] float firstShrinkAfter = 35f;
+        [SerializeField, Min(1f)] float shrinkInterval = 8f;
+        [Tooltip("Warning time before a closing ring loses collision.")]
+        [SerializeField, Min(1f)] float shrinkWarning = 4f;
+        [SerializeField, Min(3)] int minimumSafeSide = 5;
+
         static readonly Color SolidA = new(0.36f, 0.78f, 0.95f);
         static readonly Color SolidB = new(0.30f, 0.66f, 0.90f);
         static readonly Color WarnColor = new(1f, 0.35f, 0.12f);
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, int> standingOn = new();
-        readonly Dictionary<NetworkPlayer, float> standingSince = new();
-        readonly Dictionary<int, float> crumbleAt = new();
+        readonly Dictionary<NetworkPlayer, double> standingSince = new();
+        readonly Dictionary<int, double> crumbleAt = new();
+        readonly List<int> expiredCells = new();
         readonly Dictionary<NetworkPlayer, Vector3> botTarget = new();
         readonly Dictionary<NetworkPlayer, float> botRethink = new();
         int startingPlayers;
+        int closingRings;
 
         Transform root;
         GameObject[] cellObjects;
@@ -48,13 +58,34 @@ namespace CarParty.Modes
         byte[] shown;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
-        public override string Instructions => "Geçtiğin kareler 2 saniyede çöküyor! Durma, düşme, son kalan kazanır.";
+        public override string Instructions => "Geçtiğin kareler 2 saniyede çöker! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
-        public override string Status => $"Ayakta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn";
+            TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
+        public override string Status
+        {
+            get
+            {
+                string pressure = closingRings < MaximumClosingRings
+                    ? $"   ·   Daralma: {Seconds(Mathf.Max(0f, NextShrinkAt - Elapsed))} sn"
+                    : "   ·   SON ALAN";
+                return $"Ayakta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{pressure}";
+            }
+        }
 
         float Half => cellsPerSide * cellSize * 0.5f;
         int CellCount => cellsPerSide * cellsPerSide;
+        int MaximumClosingRings => Mathf.Max(0, (cellsPerSide - Mathf.Max(3, minimumSafeSide)) / 2);
+        float Elapsed => roundTimeLimit - TimeRemaining;
+        float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
+
+        // Do not award a falling last car a win while another falling car has just crossed the kill plane.
+        bool Supported(NetworkPlayer player)
+        {
+            if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
+            int cell = CellAt(player.transform.position);
+            var net = PartyModeNet.Instance;
+            return cell >= 0 && net && PartyModeNet.StateOf(net.Cell(cell)) != PartyModeNet.Gone;
+        }
 
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildFloor();
@@ -111,7 +142,6 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby && net.CellCount == CellCount;
-            float flash = Mathf.PingPong(Time.time * 6f, 1f);
             for (int i = 0; i < CellCount; i++)
             {
                 byte cell = mine ? net.Cell(i) : PartyModeNet.Solid;
@@ -119,7 +149,13 @@ namespace CarParty.Modes
                 bool present = state != PartyModeNet.Gone;
                 if (cellObjects[i].activeSelf != present) cellObjects[i].SetActive(present);
                 if (state == PartyModeNet.Warning)
-                    cellRenderers[i].sharedMaterial = flash > 0.5f ? ArenaKit.Lit(WarnColor) : cellMaterials[i];
+                {
+                    // All machines derive urgency from the same deadline, including a late warning update.
+                    double left = net.CellDeadline(i) - net.ServerNow;
+                    float pulse = 0.5f + 0.5f * Mathf.Sin((float)(net.ServerNow * (left < 1 ? 12 : 5)));
+                    var warning = ArenaKit.Lit(Color.Lerp(new Color(1f, 0.72f, 0.16f), WarnColor, Mathf.Round(pulse * 7f) / 7f));
+                    if (cellRenderers[i].sharedMaterial != warning) cellRenderers[i].sharedMaterial = warning;
+                }
                 else if (shown[i] != cell)
                     cellRenderers[i].sharedMaterial = cellMaterials[i];
                 shown[i] = cell;
@@ -130,14 +166,17 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
-            // A ring in the middle, everyone a few cells from everyone else.
-            int count = Mathf.Max(1, NetworkPlayer.All.Count);
-            float angle = (slot % Mathf.Max(count, 8)) / (float)Mathf.Max(count, 8) * Mathf.PI * 2f;
-            float radius = cellSize * 3.5f;
-            Vector3 ring = center + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
-            // In the middle of a cell, never astride the seam between two.
-            int cell = CellAt(ring);
-            Vector3 position = (cell >= 0 ? CellCenter(cell) : ring) + Vector3.up * 0.6f;
+            // Rank participants rather than dividing slot IDs: disconnected slots must not leave a gap in the ring.
+            var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
+            int count = Mathf.Max(1, players.Count);
+            int rank = players.FindIndex(p => p.Slot == slot);
+            if (rank < 0) rank = 0;
+            float angle = rank / (float)count * Mathf.PI * 2f;
+            float radius = count == 1 ? 0f : Mathf.Min(3.5f, (cellsPerSide - 3) * 0.5f);
+            int middle = cellsPerSide / 2;
+            int x = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Sin(angle) * radius), 1, cellsPerSide - 2);
+            int z = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Cos(angle) * radius), 1, cellsPerSide - 2);
+            Vector3 position = CellCenter(z * cellsPerSide + x) + Vector3.up * 0.6f;
             return new Pose(position, ArenaKit.Flat(center - position));
         }
 
@@ -147,6 +186,7 @@ namespace CarParty.Modes
             alive.Clear();
             alive.AddRange(players);
             startingPlayers = players.Count;
+            closingRings = 0;
             standingOn.Clear();
             standingSince.Clear();
             crumbleAt.Clear();
@@ -161,15 +201,20 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             var net = PartyModeNet.Instance;
             if (!net) return;
-            float now = Time.time;
-            alive.RemoveAll(p => !p);
+            double now = net.ServerNow;
 
-            foreach (var p in alive.ToList())
+            for (int n = alive.Count - 1; n >= 0; n--)
             {
+                var p = alive[n];
+                if (!p)
+                {
+                    alive.RemoveAt(n);
+                    continue;
+                }
                 if (Fell(p, center.y - fallDepth))
                 {
                     p.SetInWorld(false);
-                    alive.Remove(p);
+                    alive.RemoveAt(n);
                     continue;
                 }
                 int cell = CellAt(p.transform.position);
@@ -190,21 +235,37 @@ namespace CarParty.Modes
                 }
             }
 
-            foreach (var pair in crumbleAt.ToList())
+            while (closingRings < MaximumClosingRings && Elapsed >= NextShrinkAt)
+            {
+                for (int i = 0; i < CellCount; i++)
+                    if (RingOf(i) == closingRings) Crumble(i, now, shrinkWarning);
+                closingRings++;
+            }
+
+            expiredCells.Clear();
+            foreach (var pair in crumbleAt)
             {
                 if (now < pair.Value) continue;
-                crumbleAt.Remove(pair.Key);
+                expiredCells.Add(pair.Key);
                 net.SetCell(pair.Key, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
             }
+            foreach (int i in expiredCells) crumbleAt.Remove(i);
         }
 
-        void Crumble(int index, float now)
+        int RingOf(int index)
+        {
+            int x = index % cellsPerSide, z = index / cellsPerSide;
+            return Mathf.Min(Mathf.Min(x, z), Mathf.Min(cellsPerSide - 1 - x, cellsPerSide - 1 - z));
+        }
+
+        void Crumble(int index, double now, float warning = -1f)
         {
             if (crumbleAt.ContainsKey(index)) return;
             var net = PartyModeNet.Instance;
             if (PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Solid) return;
-            crumbleAt[index] = now + crumbleTime;
-            net.SetCell(index, PartyModeNet.MakeCell(PartyModeNet.Warning, 0));
+            double deadline = now + (warning > 0f ? warning : crumbleTime);
+            crumbleAt[index] = deadline;
+            net.WarnCell(index, deadline);
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -217,10 +278,26 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             crumbleAt.Clear();
-            // The floor comes back whole between rounds, so nobody is put down over a hole next time.
-            var net = PartyModeNet.Instance;
-            if (net) net.ResetCells(CellCount);
-            return new List<NetworkPlayer>(alive.Where(p => p));
+            // Preserve the final board during results. BeginRound restores it before play resumes.
+            // Multiple survivors at the hard deadline draw; an unsupported last car is still falling, not a winner.
+            return alive.Count == 1 && Supported(alive[0]) ? new List<NetworkPlayer> { alive[0] } : new List<NetworkPlayer>();
+        }
+
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing || MaximumClosingRings == 0) return (string.Empty, string.Empty);
+            float elapsed = roundTimeLimit - gm.RoundTimeRemaining;
+            if (elapsed >= firstShrinkAfter - 3f && elapsed < firstShrinkAfter)
+                return ("ZEMİN DARALIYOR!", "Dış kenarlardan uzaklaş");
+            if (elapsed >= firstShrinkAfter)
+            {
+                int ring = Mathf.FloorToInt((elapsed - firstShrinkAfter) / Mathf.Max(1f, shrinkInterval));
+                float since = elapsed - firstShrinkAfter - ring * Mathf.Max(1f, shrinkInterval);
+                if (ring < MaximumClosingRings && since < shrinkWarning)
+                    return ("DIŞ HALKA ÇÖKÜYOR!", $"İçeri ilerle · {Seconds(shrinkWarning - since)} sn");
+            }
+            return (string.Empty, string.Empty);
         }
 
         // Bots: keep moving to a solid cell a few cells away, away from the edges and the gaps.
