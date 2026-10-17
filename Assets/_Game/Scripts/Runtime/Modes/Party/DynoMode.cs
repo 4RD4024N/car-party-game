@@ -33,25 +33,34 @@ namespace CarParty.Modes
         [Tooltip("Each right key multiplies the time for the next by this.")]
         [SerializeField] float speedUp = 0.955f;
         [SerializeField] int powerPerKey = 12;
+        [SerializeField] float stallSeconds = 2.2f;
 
-        /// <summary>The keys, as shown, and the key that answers each (arrows answer the W A S D ones too).</summary>
-        static readonly string[] KeyNames = { "W", "A", "S", "D", "J", "K", "L" };
+        const int DriveKeyCount = 4;
+        const int ShiftKey = 4;
+        const int MaxGear = 6;
+        const int HitsPerGear = 5;
+
+        /// <summary>Ergonomic WASD/Arrow drive keys (0..3) plus SPACE (4) for Redline Gear Upshift.</summary>
+        static readonly string[] KeyNames = { "W", "A", "S", "D", "⇧ SPACE" };
         static readonly Key[][] KeyAnswers =
         {
-            new[] { Key.W, Key.UpArrow }, new[] { Key.A, Key.LeftArrow }, new[] { Key.S, Key.DownArrow },
-            new[] { Key.D, Key.RightArrow }, new[] { Key.J }, new[] { Key.K }, new[] { Key.L },
+            new[] { Key.W, Key.UpArrow },
+            new[] { Key.A, Key.LeftArrow },
+            new[] { Key.S, Key.DownArrow },
+            new[] { Key.D, Key.RightArrow },
+            new[] { Key.Space },
         };
-        static readonly Key[] AllKeys = KeyAnswers.SelectMany(k => k).ToArray();
 
         // ---- Host ----
         class Run
         {
             public int power;
+            public int peak;
             public int misses;
             public bool done;
             // Bots only:
             public float window, nextAt;
-            public int streak;
+            public int streak, gear = 1;
         }
         readonly Dictionary<NetworkPlayer, Run> runs = new();
         bool playing;
@@ -59,10 +68,10 @@ namespace CarParty.Modes
         // ---- Local run (this machine's player) ----
         readonly List<int> queue = new();
         System.Random localRandom;
-        float localWindow, localDeadline;
-        int localPower, localMisses, localStreak;
+        float localWindow, localDeadline, localStallUntil;
+        int localPower, localPeakPower, localMisses, localStreak, localGear = 1, localGearHits;
         bool localActive, localStarted, localDone;
-        float flashGood, flashBad;
+        float flashGood, flashBad, flashShift;
         GameState lastState = GameState.Lobby;
 
         // ---- Hall ----
@@ -85,13 +94,16 @@ namespace CarParty.Modes
         {
             public ulong owner = ulong.MaxValue;
             public int power;
-            public float revs, blip, nextPuff, nextSpark, misfireFlash;
+            public int peakPower;
+            public float revs, blip, nextPuff, nextSpark, misfireFlash, overheatUntil;
             public ParticleSystem smoke;
             public ParticleSystem glow;
             public TextMesh nameLabel;
             public TextMesh hpLabel;
             public Transform barFill;
             public Renderer barRenderer;
+            public Transform peakMarker;
+            public Renderer peakRenderer;
             public Renderer stripLeft;
             public Renderer stripRight;
         }
@@ -112,7 +124,7 @@ namespace CarParty.Modes
         const float KeySlotEm = 2.4f;
 
         public override string DisplayName => "DYNO";
-        public override string Instructions => "Karşıdaki dev ekranda çıkan tuşlara sırayla bas! Doğru tuş gücü artırır, 3 hatada biter.";
+        public override string Instructions => "W A S D ile devir yükselt, SPACE ile vites büyüt! Hararette anlık güç 0'a düşer ama Rekor HP korunur.";
         public override bool ShowNameTags => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
 
@@ -120,8 +132,8 @@ namespace CarParty.Modes
         {
             get
             {
-                var leader = runs.Where(r => r.Key).OrderByDescending(r => r.Value.power).FirstOrDefault();
-                string lead = leader.Key ? $"Lider: {leader.Key.DisplayName} {leader.Value.power} HP" : "Lider yok";
+                var leader = runs.Where(r => r.Key).OrderByDescending(r => r.Value.peak).FirstOrDefault();
+                string lead = leader.Key ? $"Lider: {leader.Key.DisplayName} {leader.Value.peak} HP" : "Lider yok";
                 return $"{lead}   ·   Devam eden: {runs.Values.Count(r => !r.done)}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
@@ -179,18 +191,18 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Screen", center + new Vector3(0f, 6.6f, 10.9f), new Vector3(screenWidth, 8.8f, 0.2f), new Color(0.08f, 0.13f, 0.22f),
                 collider: false, art: "DynoScreen");
 
-            // Upper band: QTE key strip + 3D countdown bar + side status readouts (strictly separated so nothing ever overlaps).
-            float sideOffset = screenWidth * 0.33f;
-            qteKeysLabel = ArenaKit.Label(root, "QteKeys", center + new Vector3(0f, 9.42f, 10.72f), Quaternion.identity,
-                "HAZIR OL!", 0.145f, Color.white);
-            qteLeftLabel = ArenaKit.Label(root, "QteLeft", center + new Vector3(-sideOffset, 9.10f, 10.72f), Quaternion.identity,
-                "♥ ♥ ♥   ·   SERİ x0", 0.086f, new Color(0.62f, 0.95f, 1f));
-            qteRightLabel = ArenaKit.Label(root, "QteRight", center + new Vector3(sideOffset, 9.10f, 10.72f), Quaternion.identity,
-                "0 HP", 0.086f, new Color(1f, 0.89f, 0.48f));
+            // Upper band: 3 strictly separated vertical rows (top status row y=10.18, middle key strip y=9.18, bottom timer bar y=8.24).
+            float sideOffset = screenWidth * 0.25f;
+            qteLeftLabel = ArenaKit.Label(root, "QteLeft", center + new Vector3(-sideOffset, 10.18f, 10.72f), Quaternion.identity,
+                "♥ ♥ ♥   ·   VİTES 1   ·   SERİ x0", 0.076f, new Color(0.62f, 0.95f, 1f));
+            qteRightLabel = ArenaKit.Label(root, "QteRight", center + new Vector3(sideOffset, 10.18f, 10.72f), Quaternion.identity,
+                "ANLIK 0   ·   REKOR 0 HP", 0.074f, new Color(1f, 0.89f, 0.48f));
+            qteKeysLabel = ArenaKit.Label(root, "QteKeys", center + new Vector3(0f, 9.18f, 10.72f), Quaternion.identity,
+                "HAZIR OL!", 0.132f, Color.white);
 
-            ArenaKit.Box(root, "QteTimerBg", center + new Vector3(0f, 8.36f, 10.75f), new Vector3(currentTimerMaxWidth + 0.16f, 0.28f, 0.04f),
+            ArenaKit.Box(root, "QteTimerBg", center + new Vector3(0f, 8.24f, 10.75f), new Vector3(currentTimerMaxWidth + 0.16f, 0.28f, 0.04f),
                 new Color(0.04f, 0.05f, 0.08f), collider: false);
-            var qteFillGo = ArenaKit.Box(root, "QteTimerFill", center + new Vector3(0f, 8.36f, 10.72f), new Vector3(currentTimerMaxWidth, 0.18f, 0.04f),
+            var qteFillGo = ArenaKit.Box(root, "QteTimerFill", center + new Vector3(0f, 8.24f, 10.72f), new Vector3(currentTimerMaxWidth, 0.18f, 0.04f),
                 new Color(0.3f, 0.95f, 0.48f), collider: false);
             qteTimerFill = qteFillGo.transform;
             qteTimerRenderer = qteFillGo.GetComponent<Renderer>();
@@ -233,11 +245,13 @@ namespace CarParty.Modes
                     new Color(0.95f, 0.54f, 0.12f), collider: false, art: "DynoFanRotor");
                 fanRotors.Add(fanRotor.transform);
 
-                // Per-bay vertical power bar track and fill inside the lower half of the giant screen.
+                // Per-bay vertical power bar track, live fill, and golden peak marker line inside the lower half of the giant screen.
                 ArenaKit.Box(root, "BayMeterBg", c + new Vector3(0f, 5.38f, 10.75f), new Vector3(1.36f, ColumnBarMaxHeight + 0.14f, 0.04f),
                     new Color(0.04f, 0.06f, 0.10f), collider: false);
                 var fillGo = ArenaKit.Box(root, "BayMeterFill", c + new Vector3(0f, 4.34f, 10.72f),
                     new Vector3(1.20f, 0.08f, 0.04f), new Color(0.16f, 0.72f, 1f), collider: false);
+                var peakGo = ArenaKit.Box(root, "BayPeakLine", c + new Vector3(0f, 4.34f, 10.70f),
+                    new Vector3(1.32f, 0.06f, 0.05f), new Color(1f, 0.88f, 0.28f), collider: false);
 
                 var b = new Bay
                 {
@@ -247,6 +261,8 @@ namespace CarParty.Modes
                         $"#{bay + 1}", 0.068f, new Color(0.68f, 0.73f, 0.82f)),
                     barFill = fillGo.transform,
                     barRenderer = fillGo.GetComponent<Renderer>(),
+                    peakMarker = peakGo.transform,
+                    peakRenderer = peakGo.GetComponent<Renderer>(),
                     stripLeft = stripL.GetComponent<Renderer>(),
                     stripRight = stripR.GetComponent<Renderer>(),
                 };
@@ -298,15 +314,14 @@ namespace CarParty.Modes
             stillOnRollers.Clear();
 
             var orderedPlayers = NetworkPlayer.All;
-            NetworkPlayer topPlayer = null;
-            int topPower = 0;
-            foreach (var p in orderedPlayers)
+            int topPeakPower = 0;
+            for (int i = 0; i < builtBayCount; i++)
             {
-                if (p && p.ModeValue > topPower)
-                {
-                    topPower = p.ModeValue;
-                    topPlayer = p;
-                }
+                var p = i < orderedPlayers.Count ? orderedPlayers[i] : null;
+                int live = p ? p.ModeValue : 0;
+                if (state == GameState.Countdown) bays[i].peakPower = 0;
+                bays[i].peakPower = Mathf.Max(bays[i].peakPower, live);
+                if (bays[i].peakPower > topPeakPower) topPeakPower = bays[i].peakPower;
             }
 
             for (int bay = 0; bay < builtBayCount; bay++)
@@ -323,22 +338,36 @@ namespace CarParty.Modes
                     {
                         b.owner = player.NetworkObjectId;
                         b.power = power;
+                        b.peakPower = power;
                         b.revs = b.blip = 0f;
                     }
                     bool gainedPower = power > b.power;
+                    bool lostPower = power < b.power;
                     if (gainedPower) b.blip = Mathf.Min(0.22f, b.blip + 0.085f);
+                    if (lostPower)
+                    {
+                        b.blip = 0f;
+                        if (power == 0 && b.power > 0)
+                            b.overheatUntil = Time.time + stallSeconds;
+                    }
                     b.power = power;
                     b.blip = Mathf.MoveTowards(b.blip, 0f, dt * 0.32f);
-                    float target = running ? DynoIdleRevs + (DynoTopRevs - DynoIdleRevs) * (1f - Mathf.Exp(-power / RevsPower)) : 0f;
-                    b.revs = Mathf.MoveTowards(b.revs, target, dt * RevsClimb);
+
+                    bool bayOverheated = Time.time < b.overheatUntil;
+                    float target = !running ? 0f
+                        : bayOverheated ? 0.02f
+                        : DynoIdleRevs + (DynoTopRevs - DynoIdleRevs) * (1f - Mathf.Exp(-power / RevsPower));
+                    float revRate = bayOverheated ? 0.75f : (target < b.revs ? 0.48f : RevsClimb);
+                    b.revs = Mathf.MoveTowards(b.revs, target, dt * revRate);
                     revs = Mathf.Clamp01(b.revs + b.blip);
 
                     // Heard (and turning) while running, and on the way back down after it.
                     if (running || revs > 0.01f)
                     {
                         var audio = car.GetComponent<CarAudio>();
-                        if (audio) audio.HoldEngine(revs, running ? 0.6f + 2f * b.blip : 0f);
-                        tread = running ? Mathf.Max(revs, 0.05f) * TopTreadSpeed : revs * TopTreadSpeed;
+                        float throttleLoad = (!running || bayOverheated) ? 0f : 0.6f + 2f * b.blip;
+                        if (audio) audio.HoldEngine(revs, throttleLoad);
+                        tread = running ? (bayOverheated ? revs * TopTreadSpeed * 0.5f : Mathf.Max(revs, 0.05f) * TopTreadSpeed) : revs * TopTreadSpeed;
                         car.StandInTreadSpeed = tread;
 
                         // Chassis dyno squat + continuous high-RPM engine torque rock.
@@ -369,14 +398,15 @@ namespace CarParty.Modes
                 for (int axle = 0; axle < 2; axle++)
                     rollers[bay * 2 + axle].Rotate(Vector3.up, tread / (RollerDiameter * 0.5f) * Mathf.Rad2Deg * dt, Space.Self);
 
-                // Cooling fan rotor spins with the bay's revs.
+                // Cooling fan rotor spins with the bay's revs, and spins at turbo speed when cooling an overheated engine.
                 if (bay < fanRotors.Count && fanRotors[bay])
                 {
-                    float fanDegPerSec = (player ? 180f : 45f) + revs * 960f;
+                    bool coolingOverheat = Time.time < b.overheatUntil;
+                    float fanDegPerSec = coolingOverheat ? 1480f : (player ? 180f : 45f) + revs * 960f;
                     fanRotors[bay].Rotate(Vector3.forward, fanDegPerSec * dt, Space.Self);
                 }
 
-                UpdateBayTelemetry(bay, b, player, power, revs, topPlayer && player == topPlayer && topPower > 0);
+                UpdateBayTelemetry(bay, b, player, power, revs, topPeakPower > 0 && b.peakPower == topPeakPower);
             }
             ReleaseCars(clearAll: false);
         }
@@ -408,29 +438,43 @@ namespace CarParty.Modes
                     b.nameLabel.color = new Color(0.42f, 0.46f, 0.54f);
                 }
             }
+            int shownPeak = Mathf.Max(b.peakPower, power);
             if (b.hpLabel)
             {
-                b.hpLabel.text = player ? (isLeader ? $"★ {power} HP" : $"{power} HP") : "—";
+                b.hpLabel.text = player ? (isLeader ? $"★ {shownPeak} HP" : $"{shownPeak} HP") : "—";
                 b.hpLabel.color = isLeader ? new Color(1f, 0.92f, 0.45f)
                     : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
                     : player ? Color.white : new Color(0.42f, 0.46f, 0.54f);
             }
             float fillShare = player ? Mathf.Clamp01(power / 750f) : 0.03f;
+            float peakShare = player ? Mathf.Clamp01(shownPeak / 750f) : 0.03f;
             Color barColor = !player ? new Color(0.14f, 0.18f, 0.26f)
                 : fillShare < 0.4f ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
                 : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
 
+            float bottomY = 5.38f - ColumnBarMaxHeight * 0.5f;
             if (b.barFill)
             {
                 float height = Mathf.Max(0.08f, fillShare * ColumnBarMaxHeight);
-                float bottomY = 5.38f - ColumnBarMaxHeight * 0.5f;
                 b.barFill.position = c + new Vector3(0f, bottomY + height * 0.5f, 10.72f);
                 b.barFill.localScale = new Vector3(1.20f, height, 0.04f);
                 if (b.barRenderer) b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
             }
+            if (b.peakMarker)
+            {
+                float peakHeight = Mathf.Max(0.08f, peakShare * ColumnBarMaxHeight);
+                b.peakMarker.position = c + new Vector3(0f, bottomY + peakHeight, 10.70f);
+                Color peakColor = shownPeak > 0
+                    ? (isLeader ? new Color(1f, 0.92f, 0.32f) : new Color(0.95f, 0.78f, 0.25f))
+                    : new Color(0.14f, 0.18f, 0.26f);
+                if (b.peakRenderer) b.peakRenderer.sharedMaterial = ArenaKit.Lit(peakColor);
+            }
 
-            bool misfiring = Time.time - b.misfireFlash < 0.35f;
-            Color stripColor = misfiring ? new Color(1f, 0.18f, 0.14f) : barColor;
+            bool overheated = Time.time < b.overheatUntil;
+            bool misfiring = Time.time - b.misfireFlash < 0.35f || overheated;
+            Color stripColor = overheated
+                ? Color.Lerp(new Color(1f, 0.14f, 0.10f), new Color(1f, 0.58f, 0.12f), 0.5f + 0.5f * Mathf.Sin(Time.time * 18f))
+                : misfiring ? new Color(1f, 0.18f, 0.14f) : barColor;
             var stripMat = ArenaKit.Lit(stripColor);
             if (b.stripLeft) b.stripLeft.sharedMaterial = stripMat;
             if (b.stripRight) b.stripRight.sharedMaterial = stripMat;
@@ -565,37 +609,70 @@ namespace CarParty.Modes
                 EmitBackfire(b, car, revs);
         }
 
-        /// <summary>Dark soot cloud + misfire pop + chassis shudder when the player misses a key.</summary>
-        void TriggerLocalMisfire()
+        int LocalBayIndex()
         {
             var local = NetworkPlayer.Local;
-            if (!local || !local.Car) return;
+            if (!local) return -1;
             var ordered = NetworkPlayer.All;
-            int bayIndex = -1;
             for (int i = 0; i < ordered.Count; i++)
-                if (ordered[i] == local) { bayIndex = i; break; }
-            if (bayIndex < 0 || bayIndex >= bays.Count) return;
+                if (ordered[i] == local) return i < bays.Count ? i : -1;
+            return -1;
+        }
 
+        /// <summary>Transmission RPM dip + heavy chassis squat kick + twin-pipe afterburn on a clean SPACE gear shift.</summary>
+        void TriggerLocalUpshift()
+        {
+            int bayIndex = LocalBayIndex();
+            if (bayIndex < 0) return;
             var b = bays[bayIndex];
-            var car = local.Car;
+            var car = NetworkPlayer.Local ? NetworkPlayer.Local.Car : null;
+            if (!car) return;
+
+            b.revs = Mathf.Max(DynoIdleRevs, b.revs - 0.14f);
+            b.blip = 0.26f;
+            car.KickBodyLean(-36f, Random.Range(-18f, 18f));
+            SoundBank.PlayAt(SoundBank.Backfire, car.transform.position - car.transform.forward * 2f, 0.55f);
+            EmitBackfire(b, car, 0.92f);
+            Smoke(b, car, Mathf.Max(0.55f, b.revs), burst: true);
+        }
+
+        /// <summary>Dark soot cloud + misfire pop + chassis shudder when the player misses a key or overheats.</summary>
+        void TriggerLocalMisfire(bool overheated)
+        {
+            int bayIndex = LocalBayIndex();
+            if (bayIndex < 0) return;
+            var b = bays[bayIndex];
+            var car = NetworkPlayer.Local ? NetworkPlayer.Local.Car : null;
+            if (!car) return;
+
             b.misfireFlash = Time.time;
+            if (overheated)
+            {
+                b.overheatUntil = Time.time + stallSeconds;
+                b.revs = Mathf.Min(b.revs, 0.14f);
+            }
+            else
+            {
+                b.revs = Mathf.Max(DynoIdleRevs, b.revs - 0.12f);
+            }
             b.blip = 0f;
-            car.KickBodyLean(34f, Random.Range(-28f, 28f));
-            SoundBank.PlayImpact(car.transform.position, 14f);
+            car.KickBodyLean(overheated ? 46f : 34f, Random.Range(-28f, 28f));
+            SoundBank.PlayImpact(car.transform.position, overheated ? 20f : 14f);
 
             if (!b.smoke) b.smoke = CreateSmoke(car);
             if (b.smoke)
             {
                 Vector3 exhaustPos = car.transform.position - car.transform.forward * 2.0f + Vector3.up * 0.55f;
-                for (int i = 0; i < 14; i++)
+                int sootCount = overheated ? 26 : 14;
+                for (int i = 0; i < sootCount; i++)
                 {
                     var soot = new ParticleSystem.EmitParams
                     {
                         position = exhaustPos + Random.insideUnitSphere * 0.35f,
-                        velocity = -car.transform.forward * Random.Range(2.5f, 6.5f) + Vector3.up * Random.Range(1.2f, 3.0f) + Random.insideUnitSphere * 1.4f,
-                        startSize = Random.Range(0.85f, 1.55f),
-                        startLifetime = Random.Range(1.1f, 1.9f),
-                        startColor = new Color(0.11f, 0.11f, 0.13f, 0.88f),
+                        velocity = -car.transform.forward * Random.Range(2.5f, 6.5f) + Vector3.up * Random.Range(1.2f, 3.4f) + Random.insideUnitSphere * 1.4f,
+                        startSize = Random.Range(0.85f, overheated ? 1.85f : 1.55f),
+                        startLifetime = Random.Range(1.1f, 2.0f),
+                        startColor = new Color(0.11f, 0.11f, 0.13f, 0.90f),
                     };
                     b.smoke.Emit(soot, 1);
                 }
@@ -604,7 +681,8 @@ namespace CarParty.Modes
             if (b.glow)
             {
                 Vector3 exhaustPos = car.transform.position - car.transform.forward * 2.0f + Vector3.up * 0.45f;
-                for (int i = 0; i < 12; i++)
+                int popCount = overheated ? 20 : 12;
+                for (int i = 0; i < popCount; i++)
                 {
                     var pop = new ParticleSystem.EmitParams
                     {
@@ -706,6 +784,14 @@ namespace CarParty.Modes
 
         // ================= The local run =================
 
+        int NextDriveKey()
+        {
+            int pick = localRandom.Next(DriveKeyCount);
+            if (queue.Count >= 2 && queue[queue.Count - 1] == pick && queue[queue.Count - 2] == pick)
+                pick = (pick + 1 + localRandom.Next(DriveKeyCount - 1)) % DriveKeyCount;
+            return pick;
+        }
+
         void ResetLocal()
         {
             var local = NetworkPlayer.Local;
@@ -713,9 +799,11 @@ namespace CarParty.Modes
             if (!local) return;
             localRandom = new System.Random(System.Environment.TickCount ^ (int)local.NetworkObjectId);
             queue.Clear();
-            for (int i = 0; i < 4; i++) queue.Add(localRandom.Next(KeyNames.Length));
+            for (int i = 0; i < 4; i++) queue.Add(NextDriveKey());
             localWindow = firstWindow;
-            localPower = localMisses = localStreak = 0;
+            localPower = localPeakPower = localMisses = localStreak = localGearHits = 0;
+            localGear = 1;
+            localStallUntil = 0f;
             localStarted = localDone = false;
             slideTime = 0f;
         }
@@ -728,6 +816,15 @@ namespace CarParty.Modes
             {
                 // The first key's clock starts with the round, not the countdown.
                 localStarted = true;
+                localDeadline = Time.time + localWindow;
+            }
+
+            // Engine overheat stall recovery: wait while the front radiator fan cools the engine back down.
+            if ( localStallUntil > 0f )
+            {
+                if (Time.time < localStallUntil) return;
+                localStallUntil = 0f;
+                localMisses = 0;
                 localDeadline = Time.time + localWindow;
             }
 
@@ -755,34 +852,77 @@ namespace CarParty.Modes
 
         void Hit()
         {
+            bool wasShift = queue[0] == ShiftKey;
             localStreak++;
-            localPower += powerPerKey + Mathf.Min(localStreak, 20) * 2;
-            flashGood = Time.time;
-            CameraShake.Add(0.08f);
-            SoundBank.Play2D(SoundBank.Beep, 0.35f);
-            Next();
-            localWindow = Mathf.Max(fastestWindow, localWindow * speedUp);
-            localDeadline = Time.time + localWindow;
-            NetworkPlayer.Local.ReportToMode(localPower, localMisses);
+            if (wasShift)
+            {
+                localGear = Mathf.Min(MaxGear, localGear + 1);
+                localGearHits = 0;
+                localPower += powerPerKey + localGear * 18 + Mathf.Min(localStreak, 20) * 2;
+                flashShift = Time.time;
+                flashGood = Time.time;
+                CameraShake.Add(0.16f);
+                SoundBank.Play2D(SoundBank.PowerUp, 0.45f);
+                TriggerLocalUpshift();
+                Next();
+                localWindow = Mathf.Clamp(localWindow * 1.08f, fastestWindow, firstWindow * 0.88f);
+            }
+            else
+            {
+                localGearHits++;
+                localPower += powerPerKey + (localGear - 1) * 4 + Mathf.Min(localStreak, 20) * 2;
+                flashGood = Time.time;
+                CameraShake.Add(0.08f);
+                SoundBank.Play2D(SoundBank.Beep, 0.35f);
+                Next();
+                localWindow = Mathf.Max(fastestWindow, localWindow * speedUp);
+            }
+            localPeakPower = Mathf.Max(localPeakPower, localPower);
+            localDeadline = Time.time + (queue[0] == ShiftKey ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow);
+            NetworkPlayer.Local.ReportToMode(localPower, Mathf.Min(localMisses, lives - 1));
         }
 
         void Miss()
         {
             localStreak = 0;
+            localGearHits = 0;
             localMisses++;
             flashBad = Time.time;
-            CameraShake.Add(0.25f);
-            TriggerLocalMisfire();
+            bool overheated = localMisses >= lives;
+            CameraShake.Add(overheated ? 0.38f : 0.25f);
+            TriggerLocalMisfire(overheated);
             Next();
-            if (localMisses >= lives) localDone = true;
-            localDeadline = Time.time + localWindow;
-            NetworkPlayer.Local.ReportToMode(localPower, localMisses);
+            if (overheated)
+            {
+                localPower = 0;
+                localGear = 1;
+                for (int i = 0; i < queue.Count; i++)
+                    if (queue[i] == ShiftKey) queue[i] = NextDriveKey();
+                localStallUntil = Time.time + stallSeconds;
+                localWindow = firstWindow;
+                localDeadline = localStallUntil + localWindow;
+            }
+            else
+            {
+                localPower = Mathf.Max(0, localPower - (15 + localGear * 6));
+                localDeadline = Time.time + (queue[0] == ShiftKey ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow);
+            }
+            NetworkPlayer.Local.ReportToMode(localPower, Mathf.Min(localMisses, lives - 1));
         }
 
         void Next()
         {
             queue.RemoveAt(0);
-            queue.Add(localRandom.Next(KeyNames.Length));
+            bool queueShiftAtEnd = localGear < MaxGear && localGearHits >= HitsPerGear && !queue.Contains(ShiftKey);
+            if (queueShiftAtEnd)
+            {
+                localGearHits = 0;
+                queue.Add(ShiftKey);
+            }
+            else
+            {
+                queue.Add(NextDriveKey());
+            }
             // The strip slides one key along: quicker as the keys come quicker.
             slideStart = Time.time;
             slideTime = Mathf.Clamp(localWindow * 0.3f, 0.06f, 0.24f);
@@ -793,47 +933,69 @@ namespace CarParty.Modes
         void UpdateScreenQte(GameState state)
         {
             if (!qteKeysLabel) return;
-            string hearts = new string('♥', Mathf.Max(0, lives - localMisses)) + new string('♡', Mathf.Min(lives, localMisses));
+            int shownMisses = localStallUntil > Time.time ? lives : Mathf.Clamp(localMisses, 0, lives);
+            string hearts = new string('♥', Mathf.Max(0, lives - shownMisses)) + new string('♡', shownMisses);
+            string gearText = localGear >= MaxGear ? $"VİTES {localGear} MAX" : $"VİTES {localGear}";
+            string powerStatus = $"ANLIK {localPower}   ·   REKOR {localPeakPower} HP   ·   {Seconds(TimeRemaining)}s";
 
             if (!localActive || state == GameState.Countdown)
             {
-                qteKeysLabel.transform.position = center + new Vector3(0f, 9.42f, 10.72f);
+                qteKeysLabel.transform.position = center + new Vector3(0f, 9.18f, 10.72f);
                 qteKeysLabel.text = "HAZIR OL!";
                 qteKeysLabel.color = new Color(1f, 0.92f, 0.48f);
-                if (qteLeftLabel) qteLeftLabel.text = $"{hearts}   ·   SERİ x0";
-                if (qteRightLabel) qteRightLabel.text = "0 HP";
+                if (qteLeftLabel) qteLeftLabel.text = $"{hearts}   ·   VİTES 1   ·   SERİ x0";
+                if (qteRightLabel) qteRightLabel.text = "ANLIK 0   ·   REKOR 0 HP";
                 SetQteTimerBar(1f, new Color(0.28f, 0.85f, 1f));
                 return;
             }
 
             if (localDone)
             {
-                qteKeysLabel.transform.position = center + new Vector3(0f, 9.42f, 10.72f);
-                qteKeysLabel.text = $"KOŞUN BİTTİ — {localPower} HP";
+                qteKeysLabel.transform.position = center + new Vector3(0f, 9.18f, 10.72f);
+                qteKeysLabel.text = $"KOŞUN BİTTİ — REKOR {localPeakPower} HP";
                 qteKeysLabel.color = new Color(1f, 0.78f, 0.32f);
                 if (qteLeftLabel) qteLeftLabel.text = $"{hearts}   ·   BİTTİ";
-                if (qteRightLabel) qteRightLabel.text = $"{localPower} HP   ·   {Seconds(TimeRemaining)} sn";
+                if (qteRightLabel) qteRightLabel.text = powerStatus;
                 SetQteTimerBar(0f, new Color(0.35f, 0.38f, 0.44f));
+                return;
+            }
+
+            if (localStallUntil > Time.time)
+            {
+                float coolLeft = Mathf.Clamp01((localStallUntil - Time.time) / Mathf.Max(0.1f, stallSeconds));
+                qteKeysLabel.transform.position = center + new Vector3(0f, 9.18f, 10.72f);
+                qteKeysLabel.text = $"<color=#FF4A3D>MOTOR HARARET! 0 HP</color>  <color=#FFD447>(REKOR {localPeakPower} HP)</color>";
+                qteKeysLabel.color = Color.white;
+                if (qteLeftLabel)
+                {
+                    qteLeftLabel.text = $"♡ ♡ ♡   ·   {gearText}   ·   HARARET!";
+                    qteLeftLabel.color = new Color(1f, 0.35f, 0.28f);
+                }
+                if (qteRightLabel)
+                {
+                    qteRightLabel.text = powerStatus;
+                }
+                SetQteTimerBar(coolLeft, new Color(1f, 0.32f, 0.18f));
                 return;
             }
 
             bool good = Time.time - flashGood < 0.15f;
             bool bad = Time.time - flashBad < 0.3f;
-            string activeHex = bad ? "#FF4A3D" : good ? "#5CFF7A" : "#FFFFFF";
+            bool shifting = queue.Count > 0 && queue[0] == ShiftKey;
+            string activeHex = bad ? "#FF4A3D" : shifting ? "#FFD447" : good ? "#5CFF7A" : "#FFFFFF";
 
             float t = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f;
             float eased = 1f - (1f - t) * (1f - t) * (1f - t);
-            qteKeysLabel.transform.position = center + new Vector3((1f - eased) * 0.55f, 9.42f, 10.72f);
+            qteKeysLabel.transform.position = center + new Vector3((1f - eased) * 0.55f, 9.18f, 10.72f);
 
             if (queue.Count > 0)
             {
                 var sb = new StringBuilder();
                 sb.Append($"<color={activeHex}>[ {KeyNames[queue[0]]} ]</color>");
-                if (queue.Count > 1)
+                for (int i = 1; i < queue.Count; i++)
                 {
-                    sb.Append("<color=#7A8699>");
-                    for (int i = 1; i < queue.Count; i++) sb.Append("   ").Append(KeyNames[queue[i]]);
-                    sb.Append("</color>");
+                    string upcomingHex = queue[i] == ShiftKey ? "#E8B84B" : "#7A8699";
+                    sb.Append($"   <color={upcomingHex}>{KeyNames[queue[i]]}</color>");
                 }
                 qteKeysLabel.text = sb.ToString();
                 qteKeysLabel.color = Color.white;
@@ -841,18 +1003,23 @@ namespace CarParty.Modes
 
             if (qteLeftLabel)
             {
-                qteLeftLabel.text = $"{hearts}   ·   SERİ x{localStreak}";
-                qteLeftLabel.color = bad ? new Color(1f, 0.38f, 0.32f) : new Color(0.62f, 0.95f, 1f);
+                qteLeftLabel.text = $"{hearts}   ·   {gearText}   ·   SERİ x{localStreak}";
+                qteLeftLabel.color = bad ? new Color(1f, 0.38f, 0.32f)
+                    : (shifting || Time.time - flashShift < 0.35f) ? new Color(1f, 0.88f, 0.36f)
+                    : new Color(0.62f, 0.95f, 1f);
             }
             if (qteRightLabel)
             {
-                qteRightLabel.text = $"{localPower} HP   ·   {Seconds(TimeRemaining)} sn";
+                qteRightLabel.text = powerStatus;
             }
 
-            float left = localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, localWindow)) : 1f;
-            Color timerColor = left > 0.5f
-                ? Color.Lerp(new Color(0.95f, 0.82f, 0.2f), new Color(0.3f, 0.95f, 0.48f), (left - 0.5f) * 2f)
-                : Color.Lerp(new Color(1f, 0.28f, 0.22f), new Color(0.95f, 0.82f, 0.2f), left * 2f);
+            float activeWindow = shifting ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow;
+            float left = localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, activeWindow)) : 1f;
+            Color timerColor = shifting
+                ? Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.90f, 0.28f), 0.5f + 0.5f * Mathf.Sin(Time.time * 16f))
+                : left > 0.5f
+                    ? Color.Lerp(new Color(0.95f, 0.82f, 0.2f), new Color(0.3f, 0.95f, 0.48f), (left - 0.5f) * 2f)
+                    : Color.Lerp(new Color(1f, 0.28f, 0.22f), new Color(0.95f, 0.82f, 0.2f), left * 2f);
             SetQteTimerBar(left, timerColor);
         }
 
@@ -860,7 +1027,7 @@ namespace CarParty.Modes
         {
             if (!qteTimerFill) return;
             float w = Mathf.Max(0.06f, Mathf.Clamp01(share) * currentTimerMaxWidth);
-            qteTimerFill.position = center + new Vector3(0f, 8.36f, 10.72f);
+            qteTimerFill.position = center + new Vector3(0f, 8.24f, 10.72f);
             qteTimerFill.localScale = new Vector3(w, 0.18f, 0.04f);
             if (qteTimerRenderer) qteTimerRenderer.sharedMaterial = ArenaKit.Lit(color);
         }
@@ -910,7 +1077,7 @@ namespace CarParty.Modes
             playing = false;
             foreach (var p in players)
             {
-                runs[p] = new Run { window = firstWindow };
+                runs[p] = new Run { window = firstWindow, gear = 1 };
                 p.SetModeValue(0);
             }
         }
@@ -927,9 +1094,10 @@ namespace CarParty.Modes
         public override void OnPlayerReport(NetworkPlayer player, int power, int misses)
         {
             if (!playing || !runs.TryGetValue(player, out var run) || run.done || player.IsBot) return;
-            // Believed, within reason: power only goes up, and not faster than the keys allow.
-            run.power = Mathf.Clamp(power, run.power, run.power + 200);
-            run.misses = Mathf.Clamp(misses, run.misses, lives);
+            // Live power can drop on misfires or reset to 0 on overheat; peak records the best pull of the round.
+            run.power = Mathf.Clamp(power, 0, run.power + 250);
+            run.peak = Mathf.Max(run.peak, run.power);
+            run.misses = Mathf.Clamp(misses, 0, lives);
             run.done = run.misses >= lives;
             player.SetModeValue(run.power);
         }
@@ -939,26 +1107,48 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             if (!playing) return;
             float now = Time.time;
-            // Bots: each key right or wrong by a chance that drops as the keys come quicker.
+            // Bots: climb gears with streaks and reset live power to 0 & Gear 1 on 3 faults while keeping peak power.
             foreach (var pair in runs)
             {
                 var bot = pair.Key;
                 var run = pair.Value;
                 if (!bot || !bot.IsBot || run.done || now < run.nextAt) continue;
-                float chance = Mathf.Lerp(0.6f, 0.97f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window));
+                float chance = Mathf.Lerp(0.64f, 0.96f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window));
                 if (Random.value < chance)
                 {
                     run.streak++;
-                    run.power += powerPerKey + Mathf.Min(run.streak, 20) * 2;
-                    run.window = Mathf.Max(fastestWindow, run.window * speedUp);
+                    if (run.streak % (HitsPerGear + 1) == 0 && run.gear < MaxGear)
+                    {
+                        run.gear++;
+                        run.power += powerPerKey + run.gear * 18 + Mathf.Min(run.streak, 20) * 2;
+                        run.window = Mathf.Clamp(run.window * 1.08f, fastestWindow, firstWindow * 0.88f);
+                    }
+                    else
+                    {
+                        run.power += powerPerKey + (run.gear - 1) * 4 + Mathf.Min(run.streak, 20) * 2;
+                        run.window = Mathf.Max(fastestWindow, run.window * speedUp);
+                    }
+                    run.peak = Mathf.Max(run.peak, run.power);
+                    run.nextAt = now + run.window * Random.Range(0.45f, 0.9f);
                 }
                 else
                 {
                     run.streak = 0;
                     run.misses++;
-                    run.done = run.misses >= lives;
+                    if (run.misses >= lives)
+                    {
+                        run.misses = 0;
+                        run.power = 0;
+                        run.gear = 1;
+                        run.window = firstWindow;
+                        run.nextAt = now + stallSeconds + run.window * 0.6f;
+                    }
+                    else
+                    {
+                        run.power = Mathf.Max(0, run.power - (15 + run.gear * 6));
+                        run.nextAt = now + run.window * Random.Range(0.55f, 0.95f);
+                    }
                 }
-                run.nextAt = now + run.window * Random.Range(0.45f, 0.9f);
                 bot.SetModeValue(run.power);
             }
         }
@@ -968,11 +1158,13 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
-            int best = runs.Count > 0 ? runs.Values.Max(r => r.power) : 0;
+            foreach (var pair in runs)
+                if (pair.Key) pair.Key.SetModeValue(pair.Value.peak);
+            int best = runs.Count > 0 ? runs.Values.Max(r => r.peak) : 0;
             if (best <= 0) return new List<NetworkPlayer>();
-            return runs.Where(r => r.Key && r.Value.power == best).Select(r => r.Key).ToList();
+            return runs.Where(r => r.Key && r.Value.peak == best).Select(r => r.Key).ToList();
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player) => $"Dyno gücün: {player.ModeValue} HP";
+        public override string DescribeForPlayer(NetworkPlayer player) => $"Rekor Dyno gücün: {player.ModeValue} HP";
     }
 }
