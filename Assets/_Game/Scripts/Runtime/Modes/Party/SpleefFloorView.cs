@@ -11,6 +11,7 @@ namespace CarParty.Modes
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly int PulseId = Shader.PropertyToID("_Pulse");
+        static readonly int PreviewId = Shader.PropertyToID("_Preview");
         static readonly int SeedId = Shader.PropertyToID("_Seed");
         readonly GameObject[] cells;
         readonly Collider[] colliders;
@@ -40,11 +41,14 @@ namespace CarParty.Modes
             }
         }
 
-        public void Draw(PartyModeNet net, bool active, bool playing, Vector3 listener)
+        public void Draw(PartyModeNet net, bool active, bool playing, Vector3 listener, int previewRing = -1)
         {
             double now = active ? net.ServerNow : Time.timeAsDouble;
+            int side = Mathf.RoundToInt(Mathf.Sqrt(cells.Length));
             for (int i = 0; i < cells.Length; i++)
             {
+                int x = i % side, z = i / side;
+                bool preview = previewRing >= 0 && Mathf.Min(Mathf.Min(x, z), Mathf.Min(side - 1 - x, side - 1 - z)) == previewRing;
                 byte state = (byte)(active ? PartyModeNet.StateOf(net.Cell(i)) : PartyModeNet.Solid);
                 bool changed = states[i] != state;
                 var cell = cells[i];
@@ -79,10 +83,10 @@ namespace CarParty.Modes
                         cell.transform.SetPositionAndRotation(positions[i], Quaternion.identity);
                     if (!cell.activeSelf) cell.SetActive(true);
                     if (!colliders[i].enabled) colliders[i].enabled = true;
-                    if (state == PartyModeNet.Warning)
+                    if (state == PartyModeNet.Warning || preview)
                     {
                         EnsureWarning(i);
-                        double left = net.CellDeadline(i) - now;
+                        double left = state == PartyModeNet.Warning ? net.CellDeadline(i) - now : 3;
                         float progress = 1f - Mathf.Clamp01((float)left / 2f);
                         float pulse = 0.5f + 0.5f * Mathf.Sin((float)(now * (left < 1 ? 12 : 5)) + i * 0.7f);
                         if (warnings[i])
@@ -91,11 +95,12 @@ namespace CarParty.Modes
                             properties.Clear();
                             properties.SetColor(ColorId, Color.Lerp(new Color(1f, 0.65f, 0.08f), new Color(1f, 0.16f, 0.05f), progress));
                             properties.SetFloat(ProgressId, progress);
+                            properties.SetFloat(PreviewId, state == PartyModeNet.Solid ? 1f : 0f);
                             properties.SetFloat(PulseId, pulse);
                             properties.SetFloat(SeedId, i % 4);
                             warnings[i].SetPropertyBlock(properties);
                         }
-                        if (changed && playing && now >= nextCrack && Near(i, listener))
+                        if (changed && state == PartyModeNet.Warning && playing && now >= nextCrack && Near(i, listener))
                         {
                             SoundBank.PlayAt(SoundBank.Clank, positions[i], 0.22f);
                             nextCrack = now + 0.18;

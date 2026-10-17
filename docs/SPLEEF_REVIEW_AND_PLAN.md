@@ -117,7 +117,20 @@ Use the already-open Unity project at `/Users/barankoca/car-party-game`, on bran
 1. Package 1: spawn fairness, scoring, shrinking floor, shared warning deadlines and regression tests.
 2. Package 2: tile warning overlays, cosmetic falling slabs and local collapse audio; visually checked in the open editor.
 3. Deferred: gap-aware bot routes, safe fallback targets and tests for changing floor states. Camera readability remains a separate polish task.
-4. Package 4: arena footprint and pacing trials across player counts and car handling profiles.
+4. Package 3: player-count arena sizing and per-ring preview/countdown. Higher camera remains deferred at the user’s request; handling-profile pacing trials still need human playtests.
 5. Package 5: real host/client timing checks, repeated-round validation and final integration.
 
 Commit each package separately after its relevant checks pass. Stage explicit paths or reviewed hunks; do not include unrelated scene, palette, model or generated meta changes. Hold pushes and main-branch integration until the development series is ready. Before any eventual push, fetch origin again, inspect new commits and overlapping file changes (especially PartyModeNet and README), integrate required upstream changes in this worktree, and rerun affected checks. Never force-push to overwrite another developer's work.
+
+
+## Package 3: compact arenas and readable contraction
+
+The host now selects the arena before spawning: 1–4 players use 13×13 (104 m), 5–8 use 17×17 (136 m), 9–12 use 21×21, and larger rosters use 25×25. The existing inspector width caps these presets, rounded down to an odd width. Cell size, driving controls, camera and bot behaviour are unchanged. This is initial tuning, not a measured human-playtest result.
+
+The selected width stays fixed throughout a round. Clients derive the width from the host’s replicated cell count, rather than their local roster. Geometry, spawn positions, collision lookup and shrinking rings share that width. Rebuilding disables the old root immediately so its colliders cannot overlap the replacement until deferred destruction.
+
+Every upcoming ring gets a dashed amber preview during the three seconds before contraction starts. Preview tiles remain solid and do not start warning sounds or collapse deadlines. Actual warning tiles retain their continuous edge/crack feedback. The HUD reports the current ring’s collapse countdown during its warning window, then the next contraction countdown; the last ring finishes its warning before “SON ALAN” appears. Central warnings now precede every ring, not just the first.
+
+Validation is performed in the already-open editor. The Spleef regressions include compact-floor bounds, replicated cell count, unchanged fair spawns and a harmless preview / collapse HUD transition. Real separate-client synchronization and human pacing comparisons remain pending.
+
+Validation result: all 10 Spleef PlayMode tests passed in the running Unity editor (2026-10-18 local time), including the two new compact-arena and contraction-HUD regressions. Result XML: `/tmp/spleef-package3-results.xml`. Compilation completed without C# errors. The existing chase-camera view and four-car start were observed during the run. Dashed-ring appearance still needs a manual playtest: screenshot access worked, but coordinate clicks returned Computer Use `noWindowsAvailable`, so the contraction preview was not visually approved in this session. A temporary editor-only test launcher was removed after the run and is excluded from the package.

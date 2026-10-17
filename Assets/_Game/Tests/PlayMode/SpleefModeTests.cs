@@ -87,6 +87,17 @@ namespace CarParty.Tests
             }
         }
 
+        [Test]
+        public void FourPlayerArena_IsCompactAndItsEdgesMatchTheReplicatedFloor()
+        {
+            Assert.AreEqual(13, mode.ArenaSide);
+            Assert.AreEqual(169, Net.CellCount);
+            Assert.AreEqual(0, mode.CellAt(mode.CellCenter(0)));
+            Assert.AreEqual(168, mode.CellAt(mode.CellCenter(168)));
+            Assert.AreEqual(-1, mode.CellAt(mode.CellCenter(0) - Vector3.right * 4.1f));
+            Assert.AreEqual(-1, mode.CellAt(mode.CellCenter(168) + Vector3.forward * 4.1f));
+        }
+
         [UnityTest]
         public IEnumerator MissingSlot_DoesNotLeaveAnEmptySector()
         {
@@ -151,25 +162,38 @@ namespace CarParty.Tests
             Assert.IsEmpty(mode.EndRound());
         }
 
+        [Test]
+        public void ShrinkPreview_DoesNotDamageTiles_AndHudShowsTheCollapseDeadline()
+        {
+            mode.Tick(32f);
+            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(0)));
+            Assert.That(mode.Status, Does.Contain("Daralma: 3 sn"));
+            mode.Tick(3f);
+            Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(0)));
+            Assert.That(mode.Status, Does.Contain("Halka çöküyor: 4 sn"));
+            mode.Tick(4f);
+            Assert.That(mode.Status, Does.Contain("Daralma: 4 sn"));
+        }
+
         [UnityTest]
         public IEnumerator OuterRing_WarnsThenFalls_AndResultsPreserveIt()
         {
             SetField(mode, "shrinkWarning", 1f);
             mode.Tick(35f);
             Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(0)));
-            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(26)), "next ring remains safe");
+            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(mode.ArenaSide + 1)), "next ring remains safe");
             Assert.That(Net.CellDeadline(0) - Net.ServerNow, Is.InRange(0.9, 1.01));
             yield return new WaitForSeconds(1.1f);
             mode.Tick(0f);
             Assert.AreEqual(PartyModeNet.Gone, PartyModeNet.StateOf(Net.Cell(0)));
             mode.Tick(8f);
-            Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(26)), "next ring follows on schedule");
+            Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(mode.ArenaSide + 1)), "next ring follows on schedule");
             mode.EndRound();
             Assert.AreEqual(PartyModeNet.Gone, PartyModeNet.StateOf(Net.Cell(0)), "result screen keeps the final board");
             mode.BeginRound(players);
             Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(0)));
             Assert.AreEqual(0, Net.CellDeadline(0));
-            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(26)));
+            Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(mode.ArenaSide + 1)));
         }
 
         [UnityTest]

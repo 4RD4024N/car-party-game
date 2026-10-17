@@ -17,7 +17,10 @@ namespace CarParty.Modes
     {
         [Header("Floor")]
         [SerializeField] Vector3 center = new(-500f, 300f, 400f);
+        [Tooltip("Maximum arena width; the round uses a smaller floor for smaller rooms.")]
         [SerializeField, Min(9)] int cellsPerSide = 25;
+        int activeSide;
+        public int ArenaSide => activeSide > 0 ? activeSide : cellsPerSide;
         [Tooltip("Two car lengths (a car is about 4 m).")]
         [SerializeField] float cellSize = 8f;
         [SerializeField] float cellThickness = 1f;
@@ -62,16 +65,19 @@ namespace CarParty.Modes
         {
             get
             {
-                string pressure = closingRings < MaximumClosingRings
-                    ? $"   ·   Daralma: {Seconds(Mathf.Max(0f, NextShrinkAt - Elapsed))} sn"
-                    : "   ·   SON ALAN";
+                float collapseLeft = ClosingTimeLeft(Elapsed);
+                string pressure = collapseLeft > 0f
+                    ? $"   ·   Halka çöküyor: {Seconds(collapseLeft)} sn"
+                    : closingRings < MaximumClosingRings
+                        ? $"   ·   Daralma: {Seconds(Mathf.Max(0f, NextShrinkAt - Elapsed))} sn"
+                        : "   ·   SON ALAN";
                 return $"Ayakta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{pressure}";
             }
         }
 
-        float Half => cellsPerSide * cellSize * 0.5f;
-        int CellCount => cellsPerSide * cellsPerSide;
-        int MaximumClosingRings => Mathf.Max(0, (cellsPerSide - Mathf.Max(3, minimumSafeSide)) / 2);
+        float Half => ArenaSide * cellSize * 0.5f;
+        int CellCount => ArenaSide * ArenaSide;
+        int MaximumClosingRings => Mathf.Max(0, (ArenaSide - Mathf.Max(3, minimumSafeSide)) / 2);
         float Elapsed => roundTimeLimit - TimeRemaining;
         float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
 
@@ -87,11 +93,48 @@ namespace CarParty.Modes
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildFloor();
 
+        public override void PrepareRound()
+        {
+            int count = NetworkPlayer.All.Count(p => p);
+            int desired = count <= 4 ? 13 : count <= 8 ? 17 : count <= 12 ? 21 : 25;
+            // Keep the centre on a tile, including when an inspector override is even.
+            SetArenaSide(Mathf.Min(desired, (Mathf.Max(9, cellsPerSide) - 1) | 1));
+        }
+
+        void SetArenaSide(int side)
+        {
+            if (ArenaSide == side) return;
+            bool rebuild = MapShown;
+            if (rebuild) ClearMap();
+            activeSide = side;
+            if (rebuild) BuildFloor();
+        }
+
+        float ClosingTimeLeft(float elapsed)
+        {
+            if (elapsed < firstShrinkAfter || MaximumClosingRings == 0) return 0f;
+            int ring = Mathf.FloorToInt((elapsed - firstShrinkAfter) / Mathf.Max(1f, shrinkInterval));
+            return ring < MaximumClosingRings
+                ? Mathf.Max(0f, firstShrinkAfter + ring * Mathf.Max(1f, shrinkInterval) + shrinkWarning - elapsed) : 0f;
+        }
+
+        int PreviewRing(float elapsed)
+        {
+            int ring = elapsed < firstShrinkAfter ? 0
+                : Mathf.FloorToInt((elapsed - firstShrinkAfter) / Mathf.Max(1f, shrinkInterval)) + 1;
+            float left = firstShrinkAfter + ring * Mathf.Max(1f, shrinkInterval) - elapsed;
+            return ring < MaximumClosingRings && left > 0f && left <= 3f ? ring : -1;
+        }
+
         protected override void ClearMap()
         {
             floorView?.Dispose();
             floorView = null;
-            if (root) Destroy(root.gameObject);
+            if (root)
+            {
+                root.gameObject.SetActive(false);
+                Destroy(root.gameObject);
+            }
             root = null;
             cellObjects = null; // Update waits for a floor again
         }
@@ -102,10 +145,10 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("SpleefArena");
             cellObjects = new GameObject[CellCount];
-            for (int z = 0; z < cellsPerSide; z++)
-            for (int x = 0; x < cellsPerSide; x++)
+            for (int z = 0; z < ArenaSide; z++)
+            for (int x = 0; x < ArenaSide; x++)
             {
-                int i = z * cellsPerSide + x;
+                int i = z * ArenaSide + x;
                 var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
                     new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), (x + z) % 2 == 0 ? SolidA : SolidB, art: "SpleefCell");
                 cellObjects[i] = cell;
@@ -117,7 +160,7 @@ namespace CarParty.Modes
 
         public Vector3 CellCenter(int index)
         {
-            int x = index % cellsPerSide, z = index / cellsPerSide;
+            int x = index % ArenaSide, z = index / ArenaSide;
             return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
         }
 
@@ -127,8 +170,8 @@ namespace CarParty.Modes
             Vector3 local = position - center;
             int x = Mathf.FloorToInt((local.x + Half) / cellSize);
             int z = Mathf.FloorToInt((local.z + Half) / cellSize);
-            if (x < 0 || z < 0 || x >= cellsPerSide || z >= cellsPerSide) return -1;
-            return z * cellsPerSide + x;
+            if (x < 0 || z < 0 || x >= ArenaSide || z >= ArenaSide) return -1;
+            return z * ArenaSide + x;
         }
 
         void Update()
@@ -136,10 +179,20 @@ namespace CarParty.Modes
             if (cellObjects == null) return;
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
-            bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby && net.CellCount == CellCount;
+            bool current = net && gm && gm.IsSpawned && gm.Mode == this &&
+                (gm.State == GameState.Countdown || gm.State == GameState.Playing || gm.State == GameState.RoundEnd || gm.State == GameState.MatchEnd);
+            // The host fixes the width before spawning. Clients follow its replicated cell count,
+            // never their changing local roster (disconnects must not resize a live arena).
+            if (current && net.CellCount > 0 && net.CellCount != CellCount)
+            {
+                int side = Mathf.RoundToInt(Mathf.Sqrt(net.CellCount));
+                if (side >= 9 && side * side == net.CellCount) SetArenaSide(side);
+            }
+            bool mine = current && net.CellCount == CellCount;
             var camera = Camera.main;
             floorView?.Draw(net, mine, mine && gm.State == GameState.Playing,
-                camera ? camera.transform.position : center);
+                camera ? camera.transform.position : center,
+                mine && gm.State == GameState.Playing ? PreviewRing(roundTimeLimit - gm.RoundTimeRemaining) : -1);
         }
 
         // ================= Round (host) =================
@@ -152,11 +205,11 @@ namespace CarParty.Modes
             int rank = players.FindIndex(p => p.Slot == slot);
             if (rank < 0) rank = 0;
             float angle = rank / (float)count * Mathf.PI * 2f;
-            float radius = count == 1 ? 0f : Mathf.Min(3.5f, (cellsPerSide - 3) * 0.5f);
-            int middle = cellsPerSide / 2;
-            int x = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Sin(angle) * radius), 1, cellsPerSide - 2);
-            int z = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Cos(angle) * radius), 1, cellsPerSide - 2);
-            Vector3 position = CellCenter(z * cellsPerSide + x) + Vector3.up * 0.6f;
+            float radius = count == 1 ? 0f : Mathf.Min(3.5f, (ArenaSide - 3) * 0.5f);
+            int middle = ArenaSide / 2;
+            int x = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Sin(angle) * radius), 1, ArenaSide - 2);
+            int z = Mathf.Clamp(middle + Mathf.RoundToInt(Mathf.Cos(angle) * radius), 1, ArenaSide - 2);
+            Vector3 position = CellCenter(z * ArenaSide + x) + Vector3.up * 0.6f;
             return new Pose(position, ArenaKit.Flat(center - position));
         }
 
@@ -234,8 +287,8 @@ namespace CarParty.Modes
 
         int RingOf(int index)
         {
-            int x = index % cellsPerSide, z = index / cellsPerSide;
-            return Mathf.Min(Mathf.Min(x, z), Mathf.Min(cellsPerSide - 1 - x, cellsPerSide - 1 - z));
+            int x = index % ArenaSide, z = index / ArenaSide;
+            return Mathf.Min(Mathf.Min(x, z), Mathf.Min(ArenaSide - 1 - x, ArenaSide - 1 - z));
         }
 
         void Crumble(int index, double now, float warning = -1f)
@@ -268,15 +321,12 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             if (!gm || gm.Mode != this || gm.State != GameState.Playing || MaximumClosingRings == 0) return (string.Empty, string.Empty);
             float elapsed = roundTimeLimit - gm.RoundTimeRemaining;
-            if (elapsed >= firstShrinkAfter - 3f && elapsed < firstShrinkAfter)
-                return ("ZEMİN DARALIYOR!", "Dış kenarlardan uzaklaş");
-            if (elapsed >= firstShrinkAfter)
-            {
-                int ring = Mathf.FloorToInt((elapsed - firstShrinkAfter) / Mathf.Max(1f, shrinkInterval));
-                float since = elapsed - firstShrinkAfter - ring * Mathf.Max(1f, shrinkInterval);
-                if (ring < MaximumClosingRings && since < shrinkWarning)
-                    return ("DIŞ HALKA ÇÖKÜYOR!", $"İçeri ilerle · {Seconds(shrinkWarning - since)} sn");
-            }
+            float left = ClosingTimeLeft(elapsed);
+            if (left > 0f)
+                return ("DIŞ HALKA ÇÖKÜYOR!", $"İçeri ilerle · {Seconds(left)} sn");
+            int preview = PreviewRing(elapsed);
+            if (preview >= 0)
+                return ("ZEMİN DARALIYOR!", $"İşaretli halkadan uzaklaş · {Seconds(firstShrinkAfter + preview * Mathf.Max(1f, shrinkInterval) - elapsed)} sn");
             return (string.Empty, string.Empty);
         }
 
