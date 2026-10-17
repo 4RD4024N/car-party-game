@@ -16,6 +16,8 @@ namespace CarParty.Modes
         {
             public Vector3 position;
             public Quaternion rotation;
+            public int lineIndex;
+            public float minY;
         }
 
         public readonly List<Checkpoint> Checkpoints = new();
@@ -55,6 +57,7 @@ namespace CarParty.Modes
         Vector3 heading;
         (Vector3 p, Vector3 f, Vector3 u) lastEndFrame;
         bool hasLastFrame;
+        float segmentMinY;
         int pieceCount;
 
         public StuntTrack(string name, Vector3 start, Vector3 direction)
@@ -62,7 +65,14 @@ namespace CarParty.Modes
             Root = ArenaKit.Root(name);
             position = start;
             heading = Flat(direction);
-            Checkpoints.Add(new Checkpoint { position = start + Vector3.up * 0.6f, rotation = Quaternion.LookRotation(heading) });
+            segmentMinY = start.y;
+            Checkpoints.Add(new Checkpoint
+            {
+                position = start + Vector3.up * 0.6f,
+                rotation = Quaternion.LookRotation(heading),
+                lineIndex = 0,
+                minY = start.y,
+            });
         }
 
         Vector3 Right => Vector3.Cross(Vector3.up, heading);
@@ -191,9 +201,28 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>The finish: a gate over the last checkpoint.</summary>
+        /// <summary>The finish: a gate over the last checkpoint, plus visual gates on intermediate checkpoints.</summary>
         public StuntTrack Finish()
         {
+            var gateColor = new Color(0.15f, 0.92f, 1f);
+            var stripeColor = new Color(1f, 0.85f, 0.2f);
+            for (int c = 1; c < Checkpoints.Count - 1; c++)
+            {
+                var cp = Checkpoints[c];
+                Vector3 cpPos = cp.position - Vector3.up * 0.6f;
+                Vector3 cpRight = cp.rotation * Vector3.right;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 postPos = cpPos + cpRight * (side * (HalfWidth + 1.05f));
+                    ArenaKit.Box(Root, $"CheckpointPost_{c}", postPos + Vector3.up * 2.4f, new Vector3(0.45f, 4.8f, 0.45f), gateColor,
+                        cp.rotation, collider: false);
+                    ArenaKit.Box(Root, $"CheckpointCap_{c}", postPos + Vector3.up * 5.0f, new Vector3(0.75f, 0.45f, 0.75f), stripeColor,
+                        cp.rotation, collider: false);
+                }
+                ArenaKit.Box(Root, $"CheckpointLine_{c}", cpPos + Vector3.up * 0.02f, new Vector3(HalfWidth * 2f - 0.4f, 0.04f, 0.55f),
+                    gateColor, cp.rotation, collider: false);
+            }
+
             var colour = new Color(0.1f, 0.1f, 0.12f);
             Vector3 p = position;
             for (int side = -1; side <= 1; side += 2)
@@ -232,6 +261,7 @@ namespace CarParty.Modes
                 frames[i] = (p, f, u);
                 Line.Add(p);
                 LowestY = Mathf.Min(LowestY, p.y);
+                segmentMinY = Mathf.Min(segmentMinY, p.y);
             }
 
             if (hasLastFrame)
@@ -259,7 +289,16 @@ namespace CarParty.Modes
             lastEndFrame = end;
             hasLastFrame = checkpoint;
             if (checkpoint)
-                Checkpoints.Add(new Checkpoint { position = end.p + Vector3.up * 0.6f, rotation = Quaternion.LookRotation(heading) });
+            {
+                Checkpoints.Add(new Checkpoint
+                {
+                    position = end.p + Vector3.up * 0.6f,
+                    rotation = Quaternion.LookRotation(heading),
+                    lineIndex = Line.Count - 1,
+                    minY = segmentMinY,
+                });
+                segmentMinY = end.p.y;
+            }
         }
 
         static Mesh BuildMesh((Vector3 p, Vector3 f, Vector3 u)[] frames, bool capStart, bool capEnd)

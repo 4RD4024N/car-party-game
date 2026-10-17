@@ -146,15 +146,17 @@ namespace CarParty.Modes
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld || p.TeleportPending || finished.Contains(p)) continue;
-                int done = reached.GetValueOrDefault(p);
+                int done = Mathf.Clamp(reached.GetValueOrDefault(p), 0, Goal);
+                int next = Mathf.Min(Goal, done + 1);
                 Vector3 position = p.transform.position;
-                if (position.y < track.LowestY - fallBelowTrack)
+                float segmentFloor = Mathf.Min(track.Checkpoints[done].position.y, track.Checkpoints[next].minY) - 0.6f;
+                float killY = Mathf.Max(track.LowestY - fallBelowTrack, segmentFloor - 18f);
+                if (position.y < killY)
                 {
                     BackToCheckpoint(p);
                     continue;
                 }
-                int next = done + 1;
-                if (next > Goal || Vector3.Distance(position, track.Checkpoints[next].position) > checkpointRadius) continue;
+                if (done >= Goal || !ReachedCheckpoint(position, track.Checkpoints[next])) continue;
                 reached[p] = next;
                 p.SetModeValue(next);
                 if (next < Goal) continue;
@@ -165,14 +167,34 @@ namespace CarParty.Modes
             }
         }
 
+        bool ReachedCheckpoint(Vector3 position, StuntTrack.Checkpoint cp)
+        {
+            Vector3 delta = position - cp.position;
+            Vector3 forward = cp.rotation * Vector3.forward;
+            Vector3 right = cp.rotation * Vector3.right;
+            float longitudinal = Mathf.Abs(Vector3.Dot(delta, forward));
+            float lateral = Mathf.Abs(Vector3.Dot(delta, right));
+            float vertical = delta.y;
+            return longitudinal <= checkpointRadius && lateral <= 9.5f && vertical >= -3.5f && vertical <= 11f;
+        }
+
         void BackToCheckpoint(NetworkPlayer player)
         {
             var track = Track;
             int done = Mathf.Clamp(reached.GetValueOrDefault(player), 0, Goal);
             var checkpoint = track.Checkpoints[done];
             // The start grid for those still at the start, so they don't all land on one spot.
-            if (done == 0) PlaceAtSpawn(player);
-            else player.Teleport(checkpoint.position, checkpoint.rotation);
+            if (done == 0)
+            {
+                PlaceAtSpawn(player);
+                return;
+            }
+            int lane = Mathf.Abs(player.Slot) % 4;
+            int row = Mathf.Abs(player.Slot) / 4;
+            Vector3 forward = checkpoint.rotation * Vector3.forward;
+            Vector3 right = checkpoint.rotation * Vector3.right;
+            Vector3 spawnPos = checkpoint.position + right * ((lane - 1.5f) * 2.4f) - forward * (row * 5.5f);
+            player.Teleport(spawnPos, checkpoint.rotation);
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -193,17 +215,28 @@ namespace CarParty.Modes
             return finished.Where(p => p).Take(1).ToList();
         }
 
-        // Bots drive the centre line a few metres ahead of the nearest point on it, flat out.
+        // Bots drive the centre line within their active checkpoint segment, flat out.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var track = Track;
             if (track == null || !roundStarted || finished.Contains(bot)) return BotGoal.None;
             var line = track.Line;
+            int done = Mathf.Clamp(reached.GetValueOrDefault(bot), 0, Goal);
+            int next = Mathf.Min(Goal, done + 1);
+            int startIndex = Mathf.Max(0, track.Checkpoints[done].lineIndex - 2);
+            int endIndex = Mathf.Min(line.Count - 1, track.Checkpoints[next].lineIndex + 4);
+
             Vector3 position = bot.transform.position;
-            int nearest = 0;
+            Vector3 botForward = bot.transform.forward;
+            int nearest = startIndex;
             float best = float.MaxValue;
-            for (int i = 0; i < line.Count; i++)
+            for (int i = startIndex; i <= endIndex; i++)
             {
+                if (i + 1 < line.Count)
+                {
+                    Vector3 segDir = (line[i + 1] - line[i]).normalized;
+                    if (Vector3.Dot(botForward, segDir) < -0.4f) continue;
+                }
                 float d = (line[i] - position).sqrMagnitude;
                 if (d < best)
                 {
@@ -211,8 +244,8 @@ namespace CarParty.Modes
                     nearest = i;
                 }
             }
-            var target = line[Mathf.Min(line.Count - 1, nearest + 7)];
-            return BotGoal.DriveTo(target, 24f, boost: true);
+            var target = line[Mathf.Min(endIndex, nearest + 6)];
+            return BotGoal.DriveTo(target, 34f, boost: true);
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)
