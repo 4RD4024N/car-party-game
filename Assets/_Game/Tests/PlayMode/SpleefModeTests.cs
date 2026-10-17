@@ -197,6 +197,37 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator WarningArtMoves_CollisionWaitsForGone_AndResetRestoresBoth()
+        {
+            int index = mode.CellAt(players[0].transform.position);
+            var cell = GameObject.Find($"Cell_{index % mode.ArenaSide}_{index / mode.ArenaSide}").transform;
+            var panel = GameObject.Find($"CellVisual_{index}").transform;
+            var collider = cell.GetComponent<Collider>();
+            Vector3 original = cell.position;
+            Net.WarnCell(index, Net.ServerNow + 2);
+            yield return new WaitForSeconds(1.7f);
+            Assert.IsTrue(collider.enabled);
+            Assert.AreEqual(original, cell.position, "warning art must not move the physics surface");
+            Assert.That(panel.position.y, Is.LessThan(original.y - 0.1f), "the failing visual panel sinks before collapse");
+            Net.SetCell(index, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
+            yield return null;
+            yield return null;
+            Assert.IsFalse(collider.enabled, "collision stops independently of the falling animation");
+            Assert.IsTrue(panel.gameObject.activeSelf);
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(panel.position.y, Is.LessThan(original.y - 1f));
+            yield return new WaitForSeconds(0.7f);
+            Assert.IsFalse(panel.gameObject.activeSelf);
+            mode.BeginRound(players);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(collider.enabled);
+            Assert.IsTrue(panel.gameObject.activeSelf);
+            Assert.AreEqual(original, panel.position);
+            Assert.That(Quaternion.Angle(Quaternion.identity, panel.rotation), Is.LessThan(0.01f));
+        }
+
+        [UnityTest]
         public IEnumerator CampingAndReentry_DoNotExtendTheDeadline()
         {
             var player = players[0];

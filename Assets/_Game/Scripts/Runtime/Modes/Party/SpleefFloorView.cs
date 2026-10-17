@@ -7,7 +7,7 @@ namespace CarParty.Modes
     /// <summary>Local floor feedback. Collision follows replicated state; the falling slab is cosmetic only.</summary>
     public sealed class SpleefFloorView
     {
-        const float FallDuration = 0.75f;
+        const float FallDuration = 0.9f;
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly int PulseId = Shader.PropertyToID("_Pulse");
@@ -15,6 +15,7 @@ namespace CarParty.Modes
         static readonly int SeedId = Shader.PropertyToID("_Seed");
         readonly GameObject[] cells;
         readonly Collider[] colliders;
+        readonly Transform[] panels;
         readonly Vector3[] positions;
         readonly byte[] states;
         readonly double[] fallingSince;
@@ -27,6 +28,7 @@ namespace CarParty.Modes
         {
             cells = floor;
             colliders = new Collider[floor.Length];
+            panels = new Transform[floor.Length];
             positions = new Vector3[floor.Length];
             states = new byte[floor.Length];
             fallingSince = new double[floor.Length];
@@ -38,6 +40,23 @@ namespace CarParty.Modes
                 colliders[i] = floor[i].GetComponent<Collider>();
                 positions[i] = floor[i].transform.position;
                 fallingSince[i] = double.NegativeInfinity;
+                // Move only the art, in world-sized coordinates. Warning motion must never shake a car's collider.
+                var panel = new GameObject($"CellVisual_{i}").transform;
+                panel.SetParent(floor[i].transform.parent, false);
+                panel.position = positions[i];
+                while (floor[i].transform.childCount > 0)
+                    floor[i].transform.GetChild(0).SetParent(panel, true);
+                var original = floor[i].GetComponent<Renderer>();
+                if (original && original.enabled)
+                {
+                    var surface = new GameObject("PanelSurface");
+                    surface.transform.SetParent(panel, false);
+                    surface.transform.localScale = floor[i].transform.lossyScale;
+                    surface.AddComponent<MeshFilter>().sharedMesh = floor[i].GetComponent<MeshFilter>().sharedMesh;
+                    surface.AddComponent<MeshRenderer>().sharedMaterials = original.sharedMaterials;
+                    original.enabled = false;
+                }
+                panels[i] = panel;
             }
         }
 
@@ -52,6 +71,7 @@ namespace CarParty.Modes
                 byte state = (byte)(active ? PartyModeNet.StateOf(net.Cell(i)) : PartyModeNet.Solid);
                 bool changed = states[i] != state;
                 var cell = cells[i];
+                var panel = panels[i];
                 if (state == PartyModeNet.Gone)
                 {
                     // Disable collision first, independently of how long the visible slab takes to fall away.
@@ -69,18 +89,20 @@ namespace CarParty.Modes
                     }
                     float age = (float)(now - fallingSince[i]);
                     bool visible = age < FallDuration;
-                    if (cell.activeSelf != visible) cell.SetActive(visible);
+                    if (cell.activeSelf) cell.SetActive(false);
+                    if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
                     if (visible)
                     {
                         float t = Mathf.Max(0f, age) / FallDuration;
-                        cell.transform.position = positions[i] + Vector3.down * (2f * t + 12f * t * t);
-                        cell.transform.rotation = Quaternion.Euler(((i % 3) - 1) * 14f * t * t, 0f, ((i % 5) - 2) * 7f * t * t);
+                        panel.position = positions[i] + Vector3.down * (0.25f + 2f * t + 22f * t * t);
+                        panel.rotation = Quaternion.Euler(((i % 3) - 1) * 22f * t * t, 0f, ((i % 5) - 2) * 11f * t * t);
                     }
                 }
                 else
                 {
-                    if (changed || !cell.activeSelf)
-                        cell.transform.SetPositionAndRotation(positions[i], Quaternion.identity);
+                    if (changed || !panel.gameObject.activeSelf)
+                        panel.SetPositionAndRotation(positions[i], Quaternion.identity);
+                    if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
                     if (!cell.activeSelf) cell.SetActive(true);
                     if (!colliders[i].enabled) colliders[i].enabled = true;
                     if (state == PartyModeNet.Warning || preview)
@@ -88,6 +110,16 @@ namespace CarParty.Modes
                         EnsureWarning(i);
                         double left = state == PartyModeNet.Warning ? net.CellDeadline(i) - now : 3;
                         float progress = 1f - Mathf.Clamp01((float)left / 2f);
+                        if (state == PartyModeNet.Warning)
+                        {
+                            float phase = (float)(now % 1000) * 29f + i * 2.4f;
+                            float strength = Mathf.Lerp(0.025f, 0.09f, progress * progress);
+                            panel.position = positions[i] + new Vector3(Mathf.Sin(phase) * strength,
+                                -0.25f * progress * progress + Mathf.Sin(phase * 1.3f) * strength * 0.4f,
+                                Mathf.Cos(phase * 0.83f) * strength);
+                            panel.rotation = Quaternion.Euler(Mathf.Sin(phase * 0.7f) * (0.3f + progress), 0f,
+                                Mathf.Cos(phase * 0.9f) * (0.3f + progress));
+                        }
                         float pulse = 0.5f + 0.5f * Mathf.Sin((float)(now * (left < 1 ? 12 : 5)) + i * 0.7f);
                         if (warnings[i])
                         {
@@ -120,10 +152,11 @@ namespace CarParty.Modes
             var overlay = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(overlay.GetComponent<Collider>());
             overlay.name = "CollapseWarning";
-            overlay.transform.SetParent(cells[index].transform, false);
-            overlay.transform.localPosition = new Vector3(0f, 0.505f, 0f);
+            overlay.transform.SetParent(panels[index], false);
+            Vector3 size = cells[index].transform.lossyScale;
+            overlay.transform.localPosition = new Vector3(0f, size.y * 0.5f + 0.015f, 0f);
             overlay.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            overlay.transform.localScale = Vector3.one * 0.84f;
+            overlay.transform.localScale = new Vector3(size.x * 0.9f, size.z * 0.9f, 1f);
             warnings[index] = overlay.GetComponent<Renderer>();
             warnings[index].sharedMaterial = warningMaterial;
             warnings[index].shadowCastingMode = ShadowCastingMode.Off;

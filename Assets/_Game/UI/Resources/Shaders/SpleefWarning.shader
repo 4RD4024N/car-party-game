@@ -35,13 +35,13 @@ Shader "CarParty/SpleefWarning"
                 output.uv = input.uv;
                 return output;
             }
-            float crack(float2 p, float2 a, float2 b, float amount)
+            float crack(float2 p, float2 a, float2 b, float amount, float stroke)
             {
                 float2 ab = (b - a) * saturate(amount);
                 float h = saturate(dot(p - a, ab) / max(dot(ab, ab), 0.00001));
                 float d = length(p - a - ab * h);
                 float width = max(fwidth(d), 0.0015);
-                return (1 - smoothstep(0.006, 0.006 + width, d)) * step(0.01, amount);
+                return (1 - smoothstep(stroke, stroke + width, d)) * step(0.01, amount);
             }
             half4 frag(Varyings input) : SV_Target
             {
@@ -49,18 +49,29 @@ Shader "CarParty/SpleefWarning"
                 if (_Seed > 1.5) p = 1 - p;
                 if (fmod(_Seed, 2) > 0.5) p = p.yx;
                 float edge = min(min(p.x, 1 - p.x), min(p.y, 1 - p.y));
-                float border = 1 - smoothstep(0.014, 0.024, edge);
-                float damage = crack(p, float2(0,0.43), float2(0.44,0.53), _Progress * 2);
-                damage = max(damage, crack(p, float2(0.44,0.53), float2(1,0.68), _Progress * 2 - 0.5));
-                damage = max(damage, crack(p, float2(0.44,0.53), float2(0.62,0.12), _Progress * 2 - 0.7));
-                damage = max(damage, crack(p, float2(0.44,0.53), float2(0.23,0.87), _Progress * 2 - 1));
+                float border = 1 - smoothstep(0.06, 0.075, edge);
+                float damage = 0, outline = 0;
+                for (int layer = 0; layer < 2; layer++)
+                {
+                    float stroke = layer == 0 ? 0.034 : 0.02;
+                    float lines = crack(p, float2(0,0.43), float2(0.44,0.53), _Progress * 2, stroke);
+                    lines = max(lines, crack(p, float2(0.44,0.53), float2(1,0.68), _Progress * 2 - 0.5, stroke));
+                    lines = max(lines, crack(p, float2(0.44,0.53), float2(0.62,0.12), _Progress * 2 - 0.7, stroke));
+                    lines = max(lines, crack(p, float2(0.44,0.53), float2(0.23,0.87), _Progress * 2 - 1, stroke));
+                    if (layer == 0) outline = lines; else damage = lines;
+                }
                 if (_Preview > 0.5)
                 {
                     float along = min(p.x, 1 - p.x) < min(p.y, 1 - p.y) ? p.y : p.x;
-                    return half4(_Color.rgb, border * step(0.4, frac(along * 8)) * 0.65);
+                    float dashes = step(0.3, frac(along * 5));
+                    float rim = 1 - smoothstep(0.018, 0.026, edge);
+                    return half4(lerp(_Color.rgb, half3(0.12, 0.05, 0.01), rim), border * dashes * 0.95);
                 }
-                float alpha = max(border * (0.65 + 0.3 * _Pulse), damage);
-                return half4(_Color.rgb, alpha * _Color.a);
+                float rim = 1 - smoothstep(0.018, 0.026, edge);
+                float ink = max(rim, outline * (1 - damage));
+                half3 color = lerp(_Color.rgb, half3(0.12, 0.025, 0.01), ink);
+                float alpha = max(0.16 + 0.14 * _Progress, max(border * (0.85 + 0.15 * _Pulse), outline));
+                return half4(color, alpha * _Color.a);
             }
             ENDHLSL
         }

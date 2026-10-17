@@ -143,3 +143,14 @@ Added a static dark-steel frame 12 m beyond the playable edge and 5 m below the 
 All decorative primitives immediately disable their colliders before deferred destruction. Decoration casts no shadows onto the driving surface. Light strips use one owned unlit material and per-renderer colors; there are no additional real-time lights, particles or per-frame scenery animation. Scenery shares the arena root and is rebuilt/removed alongside the selected floor width. The material is disposed with the map. Camera and bot code are unchanged.
 
 Validated in the already-open Unity editor, in a live four-car Spleef round: signs and towers rendered from the existing Follow camera; scenery reported zero enabled colliders and zero unsupported shaders. Compilation passed. The temporary local preview driver was removed after leaving Play mode and is excluded from the commit. This was a presentation/collision smoke check; the ten previously passing rule regressions were not rerun because gameplay rules did not change. Separate-client rendering, target-device profiling, larger-room framing and a fall-through-hole review remain release checks.
+
+
+## Package 5: bold warnings and moving panels
+
+Warning/preview borders are substantially wider (6–7.5% of overlay width versus 1.4–2.4%), with dark outer contours for contrast on the bright blue panels. Crack strokes grow to 2% UV width, with a wider dark outline, and warning tiles receive a restrained warm surface tint. Preview dashes are larger and more opaque. The overlay footprint grows from 84% to 90% of the tile.
+
+Tile art now lives in a separate, world-sized visual transform alongside the stationary collision root. During warning it jitters and tilts, intensifies over the final two seconds, and sinks about 25 cm. Gone disables collision immediately; the art continues down with acceleration and rotation for 0.9 seconds before disappearing. Reset restores both visual pose and collision. The original art materials remain intact; a primitive fallback still renders without the model. The arena owns and removes the new visual roots with the map.
+
+A focused PlayMode regression covers warning sink with unchanged collision position, collider shutdown at Gone, visible fall, hidden slab and the next-round reset. The existing editor was used for the live warning preview; no separate Unity project was opened.
+
+Validation result (2026-10-18): 11/11 Spleef PlayMode tests passed in the open editor, including the new warning-motion / collision / falling / reset regression. Result XML: `/tmp/spleef-feedback-results.xml`. Thick outlined borders were visually checked in the existing Follow camera. C# and warning-shader compilation had no errors. Temporary editor preview/test launchers were removed after use. Separate-client timing and target-device profiling remain pending.
