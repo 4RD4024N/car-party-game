@@ -26,6 +26,7 @@ namespace CarParty.Modes
         public Transform Root { get; }
 
         const float HalfWidth = 6f;
+        const float StripeHalfWidth = 0.35f;
         const float RailHeight = 1f;
         const float RailWidth = 0.6f;
         const float Thickness = 0.7f;
@@ -51,6 +52,8 @@ namespace CarParty.Modes
         {
             new(0.95f, 0.35f, 0.55f), new(0.25f, 0.75f, 0.95f), new(1f, 0.8f, 0.2f), new(0.5f, 0.9f, 0.4f), new(0.75f, 0.45f, 1f),
         };
+
+        static readonly Color StripeColor = new(0.98f, 0.98f, 0.95f);
 
         // Where the next piece starts: a point, a flat heading (pieces start and end on level road, except the kicker).
         Vector3 position;
@@ -182,7 +185,8 @@ namespace CarParty.Modes
         /// <paramref name="drop"/> metres lower that eases back to level.</summary>
         public StuntTrack Jump(float rampLength, float angle, float gap, float drop, float landingLength)
         {
-            Vector3 p0 = position, f = heading;
+            Vector3 p0 = position, f = heading, right = Right;
+            Quaternion rot = Quaternion.LookRotation(f);
             float slope = Mathf.Tan(angle * Mathf.Deg2Rad);
             Sweep(rampLength, t =>
             {
@@ -190,8 +194,20 @@ namespace CarParty.Modes
                 float y = t > 0f ? slope * x * x / (2f * rampLength) : 0f;
                 return (p0 + f * x + Vector3.up * y, Vector3.up);
             }, false);
+
+            Vector3 lip = position;
+            var launchColor = new Color(1f, 0.5f, 0.1f);
+            for (int side = -1; side <= 1; side += 2)
+                ArenaKit.Box(Root, "TakeoffBeacon", lip + right * (side * (HalfWidth + 1.05f)) + Vector3.up * 2.2f,
+                    new Vector3(0.55f, 4.4f, 0.55f), launchColor, rot, collider: false);
+
             // Over the gap: nothing to drive on.
             Vector3 l0 = position + f * gap - Vector3.up * drop;
+            var landColor = new Color(0.2f, 0.95f, 0.55f);
+            for (int side = -1; side <= 1; side += 2)
+                ArenaKit.Box(Root, "LandingBeacon", l0 + right * (side * (HalfWidth + 1.05f)) + Vector3.up * 2.6f,
+                    new Vector3(0.55f, 5.2f, 0.55f), landColor, rot, collider: false);
+
             float landingSlope = Mathf.Tan(angle * 0.6f * Mathf.Deg2Rad);
             Sweep(landingLength, t =>
             {
@@ -201,11 +217,25 @@ namespace CarParty.Modes
             return this;
         }
 
-        /// <summary>The finish: a gate over the last checkpoint, plus visual gates on intermediate checkpoints.</summary>
+        /// <summary>The finish: a gate over the last checkpoint, plus start arch and visual gates on intermediate checkpoints.</summary>
         public StuntTrack Finish()
         {
             var gateColor = new Color(0.15f, 0.92f, 1f);
-            var stripeColor = new Color(1f, 0.85f, 0.2f);
+            var accentColor = new Color(1f, 0.85f, 0.2f);
+            if (Checkpoints.Count > 0)
+            {
+                var start = Checkpoints[0];
+                Vector3 sPos = start.position - Vector3.up * 0.6f + (start.rotation * Vector3.forward) * 28f;
+                Vector3 sRight = start.rotation * Vector3.right;
+                for (int side = -1; side <= 1; side += 2)
+                    ArenaKit.Box(Root, "StartPost", sPos + sRight * (side * (HalfWidth + 1.2f)) + Vector3.up * 3f,
+                        new Vector3(0.7f, 6f, 0.7f), gateColor, start.rotation, collider: false);
+                ArenaKit.Box(Root, "StartBanner", sPos + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.1f, 1.0f, 0.4f),
+                    accentColor, start.rotation, collider: false);
+                ArenaKit.Box(Root, "StartLine", sPos + Vector3.up * 0.02f, new Vector3(HalfWidth * 2f - 0.2f, 0.04f, 0.7f),
+                     Color.white, start.rotation, collider: false);
+            }
+
             for (int c = 1; c < Checkpoints.Count - 1; c++)
             {
                 var cp = Checkpoints[c];
@@ -216,7 +246,7 @@ namespace CarParty.Modes
                     Vector3 postPos = cpPos + cpRight * (side * (HalfWidth + 1.05f));
                     ArenaKit.Box(Root, $"CheckpointPost_{c}", postPos + Vector3.up * 2.4f, new Vector3(0.45f, 4.8f, 0.45f), gateColor,
                         cp.rotation, collider: false);
-                    ArenaKit.Box(Root, $"CheckpointCap_{c}", postPos + Vector3.up * 5.0f, new Vector3(0.75f, 0.45f, 0.75f), stripeColor,
+                    ArenaKit.Box(Root, $"CheckpointCap_{c}", postPos + Vector3.up * 5.0f, new Vector3(0.75f, 0.45f, 0.75f), accentColor,
                         cp.rotation, collider: false);
                 }
                 ArenaKit.Box(Root, $"CheckpointLine_{c}", cpPos + Vector3.up * 0.02f, new Vector3(HalfWidth * 2f - 0.4f, 0.04f, 0.55f),
@@ -277,11 +307,19 @@ namespace CarParty.Modes
                 frames[segments] = end;
             }
 
+            Color baseColor = PieceColors[pieceCount % PieceColors.Length];
+            Color railColor = Color.Lerp(baseColor, new Color(0.1f, 0.12f, 0.16f), 0.42f);
+
             var go = new GameObject($"Piece_{pieceCount}");
             go.transform.SetParent(Root, false);
             var mesh = BuildMesh(frames, capStart: !hasLastFrame, capEnd: !checkpoint);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = ArenaKit.Lit(PieceColors[pieceCount % PieceColors.Length]);
+            go.AddComponent<MeshRenderer>().sharedMaterials = new[]
+            {
+                ArenaKit.Lit(baseColor),
+                ArenaKit.Lit(railColor),
+                ArenaKit.Lit(StripeColor),
+            };
             go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.AddComponent<StuntSurface>();
             pieceCount++;
@@ -304,10 +342,39 @@ namespace CarParty.Modes
         static Mesh BuildMesh((Vector3 p, Vector3 f, Vector3 u)[] frames, bool capStart, bool capEnd)
         {
             var vertices = new List<Vector3>();
-            var triangles = new List<int>();
+            var roadTriangles = new List<int>();
+            var railTriangles = new List<int>();
+            var stripeTriangles = new List<int>();
             int count = frames.Length;
-            // One strip of quads per edge of the profile (its own vertices: hard edges across, smooth along).
-            for (int edge = 0; edge < Profile.Length; edge++)
+
+            // Road top surface split into 3 coplanar strips (left lane, center dashed stripe, right lane) so there is zero Z-fighting or collider step.
+            (float x0, float x1, bool center)[] roadStrips =
+            {
+                (-HalfWidth, -StripeHalfWidth, false),
+                (-StripeHalfWidth, StripeHalfWidth, true),
+                (StripeHalfWidth, HalfWidth, false),
+            };
+            foreach (var (x0, x1, center) in roadStrips)
+            {
+                int baseIndex = vertices.Count;
+                for (int i = 0; i < count; i++)
+                {
+                    var (p, f, u) = frames[i];
+                    Vector3 r = Vector3.Cross(u, f);
+                    vertices.Add(p + r * x0);
+                    vertices.Add(p + r * x1);
+                }
+                for (int i = 0; i < count - 1; i++)
+                {
+                    int v = baseIndex + i * 2;
+                    var target = center && (i / 2) % 2 == 0 ? stripeTriangles : roadTriangles;
+                    target.Add(v); target.Add(v + 2); target.Add(v + 1);
+                    target.Add(v + 1); target.Add(v + 2); target.Add(v + 3);
+                }
+            }
+
+            // Remaining edges of the profile: barriers (edges 1, 2, 6, 7) use railTriangles; outer sides & bottom (3, 4, 5) use roadTriangles.
+            for (int edge = 1; edge < Profile.Length; edge++)
             {
                 Vector2 a = Profile[edge], b = Profile[(edge + 1) % Profile.Length];
                 int baseIndex = vertices.Count;
@@ -318,14 +385,15 @@ namespace CarParty.Modes
                     vertices.Add(p + r * a.x + u * a.y);
                     vertices.Add(p + r * b.x + u * b.y);
                 }
+                var target = edge is 1 or 2 or 6 or 7 ? railTriangles : roadTriangles;
                 for (int i = 0; i < count - 1; i++)
                 {
                     int v = baseIndex + i * 2;
-                    // Faces out of the closed profile (it runs clockwise seen along the road).
-                    triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 1);
-                    triangles.Add(v + 1); triangles.Add(v + 2); triangles.Add(v + 3);
+                    target.Add(v); target.Add(v + 2); target.Add(v + 1);
+                    target.Add(v + 1); target.Add(v + 2); target.Add(v + 3);
                 }
             }
+
             // Caps at open ends only, decomposed into three convex quads so no triangle crosses the road surface.
             for (int endIndex = 0; endIndex < 2; endIndex++)
             {
@@ -340,13 +408,16 @@ namespace CarParty.Modes
                     int a = baseIndex + CapTriangles[i];
                     int b = baseIndex + CapTriangles[i + 1];
                     int c = baseIndex + CapTriangles[i + 2];
-                    if (end == 0) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
-                    else { triangles.Add(a); triangles.Add(c); triangles.Add(b); }
+                    if (end == 0) { roadTriangles.Add(a); roadTriangles.Add(b); roadTriangles.Add(c); }
+                    else { roadTriangles.Add(a); roadTriangles.Add(c); roadTriangles.Add(b); }
                 }
             }
-            var mesh = new Mesh { name = "StuntPiece", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+
+            var mesh = new Mesh { name = "StuntPiece", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, subMeshCount = 3 };
             mesh.SetVertices(vertices);
-            mesh.SetTriangles(triangles, 0);
+            mesh.SetTriangles(roadTriangles, 0);
+            mesh.SetTriangles(railTriangles, 1);
+            mesh.SetTriangles(stripeTriangles, 2);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;

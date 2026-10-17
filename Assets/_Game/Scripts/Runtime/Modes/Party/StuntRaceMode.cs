@@ -250,7 +250,8 @@ namespace CarParty.Modes
 
         public override string DescribeForPlayer(NetworkPlayer player)
         {
-            if (!player.IsInWorld && finished.Count > 0) return "Bitirdin! Diğerlerini izle.";
+            if (!player.IsInWorld && !string.IsNullOrEmpty(player.Badge))
+                return $"{player.Badge} sırada bitirdin! Diğerlerini izle.";
             return $"Kontrol noktası {player.ModeValue}/{Goal}   ·   Düşersen ya da Backspace: son kontrol noktası";
         }
     }
