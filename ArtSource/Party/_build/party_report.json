@@ -774,13 +774,13 @@
     -0.5,
     -5.0
    ],
-   "tris": 716,
+   "tris": 124,
    "nonmanifold_edges": 0,
    "open_edges": 0,
    "dup_faces": 0,
    "uv_bad_faces": 0,
    "materials": 1,
-   "signed_volume": 559.2413,
+   "signed_volume": 553.3934,
    "target": [
     62.0,
     1.0,
@@ -825,7 +825,7 @@
     -0.1,
     -2.0
    ],
-   "tris": 172,
+   "tris": 236,
    "nonmanifold_edges": 0,
    "open_edges": 0,
    "dup_faces": 0,

@@ -1279,7 +1279,7 @@ MonoBehaviour:
   mapScene: 
   mapScenes: []
   center: {x: 0, y: 300, z: 400}
-  bayWidth: 7
+  bayWidth: 4.6
   lives: 3
   firstWindow: 1.6
   fastestWindow: 0.42

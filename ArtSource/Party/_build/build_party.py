@@ -403,7 +403,7 @@ def b_DynoFloor():
 
 def b_DynoWall():
     mb = MB()
-    p = [(-0.45, -5.0, C.COPING), (-0.45, -4.45, C.COPING)]
+    p = [(-0.50, -5.0, C.COPING), (-0.50, -4.45, C.COPING)]
     zb = [-4.38 + 2.19 * i for i in range(5)]
     for i in range(4):
         col = C.WALL if i % 2 == 0 else C.WALL_B
@@ -414,28 +414,27 @@ def b_DynoWall():
             p.append((-0.38, zb[i] + 0.06, col))
         if i < 3:
             p.append((-0.38, zb[i + 1] - 0.06, C.GROOVE))
-    p += [(-0.38, 4.38, C.COPING), (-0.45, 4.45, C.COPING), (-0.45, 4.85, C.COPING), (-0.40, 5.0, None)]
+    p += [(-0.38, 4.38, C.COPING), (-0.50, 4.45, C.COPING), (-0.50, 4.85, C.COPING), (-0.40, 5.0, None)]
     zs = [q[1] for q in p]
     lo = [q[0] for q in p]
     hi = [0.5] * len(p)
     cols = [q[2] for q in p[:-1]]
     prism(mb, zs, lo, hi, cols, [C.WALL_B] * len(cols), [C.WALL_B] * len(cols), C.COPING, C.WALL_B, "X", -31.0, 31.0)
-    s = 6.0 / 7.0
-    cells = text_cells([FONT[c] for c in "DYNO"], s, s, 3.0)
-    slab(mb, [(c, C.ORANGE, "t") for c in cells], [0.0, 0.17], FRONT(-0.33), lambda t, k: C.ORANGE_D, bot=C.ORANGE_D)
     return mb
 
 
 def b_DynoScreen():
     mb = MB()
     xs = [-24.8, -24.45, 24.45, 24.8]
-    zs = [-2.0, -1.65, -1.6, -1.5, -1.45, 1.65, 2.0]
+    zs = [-2.0, -1.65, -1.6, -1.5, -1.45, 0.45, 0.50, 0.58, 0.63, 1.65, 2.0]
 
     def f(i, j, x, y):
-        if i == 1 and j == 2:
+        if i == 1 and j in (2, 6):
             return (C.LED, "s")
         if i == 1 and j == 4:
-            return (C.SCREEN, "s")
+            return (C.NAVY_D, "s")
+        if i == 1 and j == 8:
+            return (C.NAVY, "s")
         return (C.BLK, "s")
     slab(mb, grid(xs, zs, f), [-0.1, 0.06], FRONT(0.0), lambda t, k: C.BLK, bot=C.BLK)
     fx = [-24.8, -24.45, 24.45, 24.8]
