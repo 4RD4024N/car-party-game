@@ -1,0 +1,323 @@
+{
+ "palette_old_pixels_changed": 0,
+ "new_palette_cells": 0,
+ "palette_substitutions": {
+  "#6a4a28": "#6b4a2e",
+  "#7a5a30": "#735233",
+  "#8a6a38": "#8a6a2e",
+  "#3a2e22": "#382b20",
+  "#4a3a2c": "#4d3b2c",
+  "#141012": "#18181a"
+ },
+ "parts": [
+  {
+   "key": "HauntBarnWall",
+   "target": [
+    0.5,
+    10,
+    6.0
+   ],
+   "measured": [
+    0.5,
+    10.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 168,
+   "uv_in_cells": true,
+   "normals_outward_pct": 92.9,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntBarnRoof",
+   "target": [
+    15,
+    21,
+    4
+   ],
+   "measured": [
+    15.0,
+    21.0,
+    4.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    1.19,
+    -0.0
+   ],
+   "tris": 960,
+   "uv_in_cells": true,
+   "normals_outward_pct": 62.3,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntBigCrypt",
+   "target": [
+    12,
+    14,
+    7
+   ],
+   "measured": [
+    12.0,
+    14.0,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 320,
+   "uv_in_cells": true,
+   "normals_outward_pct": 64.8,
+   "void_faces_inside": {
+    "ic": 0,
+    "giris": 0
+   },
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntCulvert",
+   "target": [
+    5,
+    12,
+    4.6
+   ],
+   "measured": [
+    5.0,
+    12.0,
+    4.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 352,
+   "uv_in_cells": true,
+   "normals_outward_pct": 61.4,
+   "void_faces_inside": {
+    "ic": 0
+   },
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntTarp",
+   "target": [
+    7,
+    9,
+    3
+   ],
+   "measured": [
+    7.0,
+    9.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.46
+   ],
+   "tris": 204,
+   "uv_in_cells": true,
+   "normals_outward_pct": 64.7,
+   "void_faces_inside": {
+    "alt": 0
+   },
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntBus",
+   "target": [
+    2.6,
+    11,
+    3.2
+   ],
+   "measured": [
+    2.6,
+    11.0,
+    3.2
+   ],
+   "raw_dev_pct": [
+    1.02,
+    0.0,
+    0.0
+   ],
+   "tris": 270,
+   "uv_in_cells": true,
+   "normals_outward_pct": 73.1,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntWreckPile",
+   "target": [
+    2.4,
+    5,
+    3.4
+   ],
+   "measured": [
+    2.4,
+    5.0,
+    3.4
+   ],
+   "raw_dev_pct": [
+    1.5,
+    1.07,
+    0.0
+   ],
+   "tris": 206,
+   "uv_in_cells": true,
+   "normals_outward_pct": 66.7,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntRuinCorner",
+   "target": [
+    7,
+    7,
+    7
+   ],
+   "measured": [
+    7.0,
+    7.0,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 206,
+   "uv_in_cells": true,
+   "normals_outward_pct": 52.4,
+   "void_faces_inside": {
+    "on": 0
+   },
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntHayWall",
+   "target": [
+    3,
+    10,
+    3
+   ],
+   "measured": [
+    3.0,
+    10.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 76,
+   "uv_in_cells": true,
+   "normals_outward_pct": 93.3,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntBush",
+   "target": [
+    3.5,
+    3.5,
+    1.7
+   ],
+   "measured": [
+    3.5,
+    3.5,
+    1.7
+   ],
+   "raw_dev_pct": [
+    1.15,
+    1.15,
+    1.5
+   ],
+   "tris": 1260,
+   "uv_in_cells": true,
+   "normals_outward_pct": 63.8,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntTallGrass",
+   "target": [
+    6,
+    6,
+    1.8
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    1.8
+   ],
+   "raw_dev_pct": [
+    5.46,
+    8.96,
+    -0.0
+   ],
+   "tris": 510,
+   "uv_in_cells": true,
+   "normals_outward_pct": 49.8,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HauntGraveHole",
+   "target": [
+    2,
+    3.5,
+    0.8
+   ],
+   "measured": [
+    2.0,
+    3.5,
+    0.8
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 108,
+   "uv_in_cells": true,
+   "normals_outward_pct": 59.3,
+   "void_faces_inside": {},
+   "materials": [
+    "M_CityPalette"
+   ]
+  }
+ ]
+}

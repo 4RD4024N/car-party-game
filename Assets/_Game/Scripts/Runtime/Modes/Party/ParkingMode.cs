@@ -1,0 +1,462 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Cars;
+using CarParty.Core;
+using CarParty.Players;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// The parking master: a big car park, rows of bays, parked cars and pillars. Every turn a few free bays light up -
+    /// about one for every two players - and everyone races to park in one: in the bay, straight, stopped for a moment.
+    /// The first car to do it takes the bay and its points; a neat job (straight and centred) earns one more, parking in
+    /// backwards one more again. A bay taken is lost to the rest, so the others shove, steal or race for the next one.
+    /// After a short break new bays light up; the most points at the end of the round wins.
+    /// <para>
+    /// The bays and the parked cars come from one layout, the same on every machine; which bays are lit and who took
+    /// them is the host's (<see cref="PartyModeNet"/> cells: 0 off, 1 lit, 2 + the slot of the car that took it).
+    /// </para>
+    /// </summary>
+    public class ParkingMode : GameMode
+    {
+        [Header("Car park")]
+        [SerializeField] Vector3 center = new(-1200f, 300f, 2400f);
+
+        [Header("Rules")]
+        [Tooltip("Seconds a turn lasts at most (it ends sooner once every lit bay is taken).")]
+        [SerializeField] float turnTime = 30f;
+        [SerializeField] float breakTime = 4f;
+        [Tooltip("Seconds a car must stand still in the bay to take it.")]
+        [SerializeField] float holdTime = 1f;
+
+        const float Half = 64f;
+        const float BayWidth = 3.2f, BayDepth = 6f;
+        const int Lit = 1, TakenBase = 2;
+        const int Parking = 1, Break = 2;
+        const int Points = 3;
+
+        static readonly Color Concrete = new(0.42f, 0.42f, 0.44f);
+        static readonly Color Line = new(0.92f, 0.92f, 0.9f);
+        static readonly Color Pillar = new(0.62f, 0.6f, 0.56f);
+        static readonly Color Barrier = new(0.85f, 0.7f, 0.15f);
+        static readonly Color LitColor = new(0.3f, 1f, 0.45f);
+
+        struct Bay
+        {
+            public Vector3 middle, into, right;
+            public bool blocked; // a parked car stands in it for good
+        }
+
+        readonly List<Bay> bays = new();
+        readonly List<Pose> starts = new();
+        Transform root;
+        readonly List<Material> paint = new();
+
+        // Host
+        readonly PartyMotion motion = new();
+        readonly Dictionary<NetworkPlayer, (int bay, float since)> holding = new();
+        readonly HashSet<NetworkPlayer> parkedThisTurn = new();
+        int turn;
+        float phaseEnds;
+        bool playing;
+
+        // Every machine: the bays' marks as shown.
+        readonly Dictionary<int, (GameObject marks, Material material, byte shown)> shownBays = new();
+
+        public override string DisplayName => "PARK USTASI";
+        public override string Instructions =>
+            "Yanan park yerine ilk sen park et! Düz ve ortada duran +1, geri geri park eden +1 puan alır. Kapılan yer kaybedilir.";
+        public override bool IsRoundOver => TimeRemaining <= 0f;
+
+        public override string Status
+        {
+            get
+            {
+                var net = PartyModeNet.Instance;
+                int free = 0;
+                if (net) for (int i = 0; i < net.CellCount; i++) if (net.Cell(i) == Lit) free++;
+                string phase = net && net.Phase == Break ? $"Yeni park yerleri {Mathf.CeilToInt(net.PhaseRemaining)} sn sonra" : $"Boş yer: {free}";
+                return $"Tur {turn}   ·   {phase}   ·   {Seconds(TimeRemaining)} sn";
+            }
+        }
+
+        protected override bool BuildsMap => true;
+
+        protected override void BuildMap() => BuildCarPark();
+
+        protected override void ClearMap()
+        {
+            foreach (var bay in shownBays.Values)
+            {
+                if (bay.marks) Destroy(bay.marks);
+                if (bay.material) Destroy(bay.material);
+            }
+            shownBays.Clear();
+            foreach (var m in paint) if (m) Destroy(m);
+            paint.Clear();
+            if (root) Destroy(root.gameObject);
+            root = null;
+            bays.Clear();
+            starts.Clear();
+        }
+
+        // ================= The car park (every machine) =================
+
+        void BuildCarPark()
+        {
+            root = ArenaKit.Root("ParkingLot");
+            var random = new System.Random(4321);
+            var flat = new FlatMarks();
+            ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Concrete, art: "ParkFloor");
+
+            // Back-to-back double rows across the park, a row along each side wall.
+            foreach (float rowMiddle in new[] { -38f, -4f, 30f })
+            {
+                for (float x = -46f; x <= 46.1f; x += BayWidth)
+                {
+                    AddBay(flat, new Vector3(x, 0f, rowMiddle - BayDepth * 0.5f), Vector3.forward);
+                    AddBay(flat, new Vector3(x, 0f, rowMiddle + BayDepth * 0.5f), Vector3.back);
+                }
+                for (float x = -44.4f; x <= 44.5f; x += BayWidth * 4f)
+                    ArenaKit.Box(root, "Pillar", center + new Vector3(x, 2f, rowMiddle), new Vector3(0.8f, 4f, 0.8f), Pillar, art: "ParkPillar");
+            }
+            for (float z = -50f; z <= 50.1f; z += BayWidth)
+            {
+                AddBay(flat, new Vector3(-Half + BayDepth * 0.5f + 0.6f, 0f, z), Vector3.left);
+                AddBay(flat, new Vector3(Half - BayDepth * 0.5f - 0.6f, 0f, z), Vector3.right);
+            }
+
+            // Parked cars in about a third of the bays: they never light up, they are in the way.
+            var library = Library;
+            for (int i = 0; i < bays.Count; i++)
+            {
+                if (random.NextDouble() > 0.32 || !library) continue;
+                var bay = bays[i];
+                bay.blocked = true;
+                bays[i] = bay;
+                ParkedCar(library, bay, random);
+            }
+
+            // A barrier all round, booths in the corners, lamps down the aisles.
+            for (int side = 0; side < 4; side++)
+            {
+                var turn = Quaternion.Euler(0f, side * 90f, 0f);
+                ArenaKit.Box(root, "Barrier", center + turn * new Vector3(0f, 0.6f, Half + 0.5f), new Vector3(1f, 1.2f, Half * 2f + 2f), Barrier,
+                    turn * Quaternion.Euler(0f, 90f, 0f), art: "ParkBarrier");
+                ArenaKit.Box(root, "Booth", center + turn * new Vector3(Half - 4f, 1.5f, Half - 4f), new Vector3(3f, 3f, 3f), new Color(0.3f, 0.45f, 0.7f),
+                    turn * Quaternion.Euler(0f, 225f, 0f), art: "ParkBooth");
+            }
+            foreach (float z in new[] { -54f, -21f, 13f, 47f })
+                foreach (float x in new[] { -30f, 0f, 30f })
+                    ArenaKit.Box(root, "Lamp", center + new Vector3(x, 3.5f, z), new Vector3(0.3f, 7f, 0.3f), Pillar, art: "ParkLamp");
+
+            flat.Build(root);
+
+            // Starts: down the middle of the two wide aisles, facing along them.
+            for (int i = 0; i < 16; i++)
+            {
+                float z = i % 2 == 0 ? -21f : 13f;
+                float x = -35f + (i / 2) * 10f;
+                starts.Add(new Pose(center + new Vector3(x, 0.6f, z + (i % 4 < 2 ? -2.5f : 2.5f)), Quaternion.LookRotation(i % 4 < 2 ? Vector3.right : Vector3.left)));
+            }
+        }
+
+        void AddBay(FlatMarks flat, Vector3 local, Vector3 into)
+        {
+            var bay = new Bay { middle = center + local, into = into, right = new Vector3(into.z, 0f, -into.x) };
+            bays.Add(bay);
+            float yaw = Mathf.Atan2(into.x, into.z) * Mathf.Rad2Deg;
+            // The two side lines and a wheel stop at the back.
+            flat.Add(Line, bay.middle + Vector3.up * 0.02f + bay.right * BayWidth * 0.5f, 0.12f, BayDepth, yaw);
+            flat.Add(Line, bay.middle + Vector3.up * 0.02f - bay.right * BayWidth * 0.5f, 0.12f, BayDepth, yaw);
+            var stop = ArenaKit.Box(root, "WheelStop", bay.middle + into * (BayDepth * 0.5f - 0.5f) + Vector3.up * 0.075f, new Vector3(1.8f, 0.15f, 0.25f),
+                Pillar, Quaternion.LookRotation(into), collider: false, art: "ParkWheelStop");
+            stop.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        void ParkedCar(CarModelLibrary library, Bay bay, System.Random random)
+        {
+            int model = library.Selectable(random.Next(library.Count));
+            var car = new GameObject("ParkedCar").transform;
+            car.SetParent(root, false);
+            bool reversed = random.NextDouble() < 0.4;
+            car.SetPositionAndRotation(bay.middle, Quaternion.LookRotation(reversed ? -bay.into : bay.into));
+            var bounds = TrafficCar.Dress(car, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material);
+            if (material) paint.Add(material);
+            var box = car.gameObject.AddComponent<BoxCollider>();
+            box.center = bounds.center;
+            box.size = bounds.size;
+        }
+
+        static CarModelLibrary Library
+        {
+            get
+            {
+                var visuals = FindAnyObjectByType<CarVisuals>();
+                return visuals ? visuals.Library : null;
+            }
+        }
+
+        // Every machine: the lit bays glow green, a taken one in its car's colour, with a beam over a lit one.
+        void Update()
+        {
+            var net = PartyModeNet.Instance;
+            var gm = GameManager.Instance;
+            if (!root) return;
+            bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
+                        && net.CellCount == bays.Count;
+            float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 6f);
+            for (int i = 0; i < bays.Count; i++)
+            {
+                byte cell = mine ? net.Cell(i) : (byte)0;
+                shownBays.TryGetValue(i, out var shown);
+                if (cell == 0)
+                {
+                    if (shown.marks)
+                    {
+                        Destroy(shown.marks);
+                        if (shown.material) Destroy(shown.material);
+                        shownBays.Remove(i);
+                    }
+                    continue;
+                }
+                if (!shown.marks || shown.shown != cell)
+                {
+                    if (shown.marks)
+                    {
+                        Destroy(shown.marks);
+                        if (shown.material) Destroy(shown.material);
+                    }
+                    shown = (BayMarks(i, cell, out var material), material, cell);
+                    shownBays[i] = shown;
+                    if (cell >= TakenBase && NetworkPlayer.Local && NetworkPlayer.Local.Slot == cell - TakenBase)
+                        Audio.SoundBank.Play2D(Audio.SoundBank.Ding, 0.8f);
+                }
+                if (cell == Lit && shown.material) ArenaKit.SetColor(shown.material, new Color(LitColor.r, LitColor.g, LitColor.b, 0.25f * pulse));
+            }
+        }
+
+        GameObject BayMarks(int index, byte cell, out Material beam)
+        {
+            var bay = bays[index];
+            var marks = new GameObject($"Bay_{index}");
+            marks.transform.SetParent(root, false);
+            Color color = cell == Lit ? LitColor : ColorOf(cell - TakenBase);
+            var turn = Quaternion.LookRotation(bay.into);
+            void Bar(Vector3 at, Vector3 size)
+            {
+                var go = ArenaKit.Box(marks.transform, "BayGlow", at, size, color, turn, collider: false);
+                go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            Vector3 m = bay.middle + Vector3.up * 0.04f;
+            Bar(m + bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth));
+            Bar(m - bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth));
+            Bar(m + bay.into * BayDepth * 0.5f, new Vector3(BayWidth, 0.05f, 0.25f));
+            Bar(m - bay.into * BayDepth * 0.5f, new Vector3(BayWidth, 0.05f, 0.25f));
+            beam = null;
+            if (cell == Lit)
+            {
+                beam = ArenaKit.Fade(new Color(LitColor.r, LitColor.g, LitColor.b, 0.25f));
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(go.GetComponent<Collider>());
+                go.name = "BayBeam";
+                go.transform.SetParent(marks.transform, false);
+                go.transform.position = bay.middle + Vector3.up * 12f;
+                go.transform.localScale = new Vector3(2.4f, 12f, 2.4f);
+                var renderer = go.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = beam;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (ArenaKit.Model(marks.transform, "ParkTargetSign") is { } sign)
+                    sign.transform.position = bay.middle + Vector3.up * 3.5f;
+            }
+            return marks;
+        }
+
+        static Color ColorOf(int slot)
+        {
+            var p = NetworkPlayer.All.FirstOrDefault(q => q && q.Slot == slot);
+            return p ? p.Color : Color.white;
+        }
+
+        // ================= Round (host) =================
+
+        public override Pose GetSpawnPose(int slot)
+        {
+            if (starts.Count == 0) return new Pose(center + Vector3.up, Quaternion.identity);
+            var pose = starts[Mathf.Abs(slot) % starts.Count];
+            return new Pose(pose.position, pose.rotation);
+        }
+
+        public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
+        {
+            base.BeginRound(players);
+            motion.Clear();
+            holding.Clear();
+            parkedThisTurn.Clear();
+            turn = 0;
+            playing = false;
+            var net = PartyModeNet.Instance;
+            if (net)
+            {
+                net.ResetCells(bays.Count);
+                for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
+            }
+        }
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            NextTurn();
+        }
+
+        void NextTurn()
+        {
+            var net = PartyModeNet.Instance;
+            if (!net) return;
+            turn++;
+            holding.Clear();
+            parkedThisTurn.Clear();
+            for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
+            // About one bay for every two cars, spread over the park.
+            int count = Mathf.Max(1, (Players.Count(p => p) + 1) / 2);
+            var free = Enumerable.Range(0, bays.Count).Where(i => !bays[i].blocked).OrderBy(_ => Random.value).ToList();
+            var picked = new List<int>();
+            foreach (int i in free)
+            {
+                if (picked.Count >= count) break;
+                if (picked.Any(j => Vector3.Distance(bays[j].middle, bays[i].middle) < 25f)) continue;
+                picked.Add(i);
+            }
+            foreach (int i in picked) net.SetCell(i, Lit);
+            net.SetPhase(Parking, turnTime);
+            phaseEnds = Time.time + turnTime;
+        }
+
+        public override void Tick(float deltaTime)
+        {
+            base.Tick(deltaTime);
+            var net = PartyModeNet.Instance;
+            if (!playing || !net || net.CellCount != bays.Count) return;
+            float now = Time.time;
+            motion.Sample(Players);
+
+            if (net.Phase == Break)
+            {
+                if (now >= phaseEnds && TimeRemaining > breakTime + 6f) NextTurn();
+                return;
+            }
+
+            bool anyLit = false;
+            for (int i = 0; i < bays.Count; i++) if (net.Cell(i) == Lit) anyLit = true;
+            if (!anyLit || now >= phaseEnds)
+            {
+                net.SetPhase(Break, breakTime);
+                phaseEnds = now + breakTime;
+                return;
+            }
+
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld || parkedThisTurn.Contains(p)) continue;
+                int bay = ParkedIn(p, net, out bool neat, out bool backwards);
+                if (bay < 0 || motion.Speed(p) > 0.8f)
+                {
+                    holding.Remove(p);
+                    continue;
+                }
+                if (!holding.TryGetValue(p, out var hold) || hold.bay != bay) holding[p] = hold = (bay, now);
+                if (now - hold.since < holdTime) continue;
+                // Taken.
+                net.SetCell(bay, (byte)Mathf.Min(255, TakenBase + p.Slot));
+                parkedThisTurn.Add(p);
+                holding.Remove(p);
+                p.SetModeValue(p.ModeValue + Points + (neat ? 1 : 0) + (backwards ? 1 : 0));
+                p.PlayHitEverywhere(p.transform.position + Vector3.up, 2f);
+            }
+        }
+
+        /// <summary>The lit bay this car stands in, inside its lines and straight (-1 none).</summary>
+        int ParkedIn(NetworkPlayer p, PartyModeNet net, out bool neat, out bool backwards)
+        {
+            neat = backwards = false;
+            Vector3 position = p.transform.position;
+            Vector3 forward = p.transform.forward;
+            forward.y = 0f;
+            for (int i = 0; i < bays.Count; i++)
+            {
+                if (net.Cell(i) != Lit) continue;
+                var bay = bays[i];
+                Vector3 rel = position - bay.middle;
+                float along = Vector3.Dot(rel, bay.into), across = Vector3.Dot(rel, bay.right);
+                if (Mathf.Abs(across) > 0.75f || Mathf.Abs(along) > 1.2f) continue;
+                float angle = Vector3.Angle(forward, bay.into);
+                float off = Mathf.Min(angle, 180f - angle);
+                if (off > 15f) continue;
+                neat = Mathf.Abs(across) < 0.3f && off < 5f;
+                backwards = angle > 90f;
+                return i;
+            }
+            return -1;
+        }
+
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            motion.Forget(player);
+            holding.Remove(player);
+            parkedThisTurn.Remove(player);
+        }
+
+        public override List<NetworkPlayer> EndRound()
+        {
+            playing = false;
+            var net = PartyModeNet.Instance;
+            if (net) for (int i = 0; i < net.CellCount; i++) net.SetCell(i, 0);
+            var scored = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
+            int best = scored.Count > 0 ? scored.Max(p => p.ModeValue) : 0;
+            return best > 0 ? scored.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
+        }
+
+        // Bots: to the nearest lit bay, in from the aisle in front of it, and stop in it.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            var net = PartyModeNet.Instance;
+            if (!playing || !net || net.CellCount != bays.Count || parkedThisTurn.Contains(bot)) return BotGoal.None;
+            Vector3 position = bot.transform.position;
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < bays.Count; i++)
+            {
+                if (net.Cell(i) != Lit) continue;
+                float d = Vector3.Distance(position, bays[i].middle);
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = i;
+                }
+            }
+            if (best < 0) return BotGoal.None;
+            var bay = bays[best];
+            Vector3 approach = bay.middle - bay.into * 8f;
+            float lateral = Mathf.Abs(Vector3.Dot(position - bay.middle, bay.right));
+            bool lined = Vector3.Dot(position - bay.middle, -bay.into) > 0f && lateral < 1.2f;
+            return lined ? BotGoal.DriveTo(bay.middle, 0f) : BotGoal.DriveTo(approach, 7f);
+        }
+
+        // ================= HUD =================
+
+        public override string DescribeForPlayer(NetworkPlayer player) =>
+            $"Puanın {player.ModeValue}   ·   Yeşil yanan yere park et ve dur   ·   Düz/ortalı +1, geri geri +1";
+
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var net = PartyModeNet.Instance;
+            var gm = GameManager.Instance;
+            if (!local || !net || !gm || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            for (int i = 0; i < net.CellCount; i++)
+                if (net.Cell(i) == TakenBase + local.Slot && net.Phase == Parking) return ("PARK ETTİN!", "Diğerleri yer kapmaya çalışıyor");
+            if (net.Phase == Break) return ($"{Mathf.CeilToInt(net.PhaseRemaining)}", "Yeni park yerleri yanıyor...");
+            return (string.Empty, string.Empty);
+        }
+    }
+}

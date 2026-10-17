@@ -5,9 +5,10 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// What the procedural party modes (labyrinth, collapsing floor, number floor, capture the flag, stunt race) show
-    /// everyone, written by the host and replicated: the labyrinth's seed and the stunt map, a timed phase with a
-    /// picked number, one byte per floor cell, and the two flags. Only one of those modes runs at a time, so they share
+    /// What the procedural party modes (labyrinth, collapsing floor, number floor, capture the flag, stunt race, the
+    /// traffic hunt) show everyone, written by the host and replicated: the labyrinth's seed and the stunt map, a timed
+    /// phase with a picked number, one byte per floor cell, the two flags, and the street traffic (its seed, and where
+    /// every car is, sent often and unreliably). Only one of those modes runs at a time, so they share
     /// it. Lives on GameSystems next to the modes; each mode's client side reads it and draws its world to match.
     /// </summary>
     public class PartyModeNet : NetworkBehaviour
@@ -28,12 +29,18 @@ namespace CarParty.Modes
         readonly NetworkVariable<Vector3> blueFlag = new();
         readonly NetworkVariable<ulong> redCarrier = new(Nobody);
         readonly NetworkVariable<ulong> blueCarrier = new(Nobody);
+        readonly NetworkVariable<int> trafficSeed = new();
         NetworkList<byte> cells;
 
         /// <summary>Any machine: the labyrinth's layout changed (a new round's maze).</summary>
         public event Action<int> MazeSeedChanged;
 
         public int MazeSeed => mazeSeed.Value;
+        /// <summary>This round's street traffic (which cars, in which paint, how many), 0 for none.</summary>
+        public int TrafficSeed => trafficSeed.Value;
+
+        /// <summary>Clients: where the street cars are, as the host sent it (its clock, then the packed cars).</summary>
+        public event Action<double, byte[]> TrafficReceived;
         public int StuntMap => stuntMap.Value;
         public int Phase => phase.Value;
         public int Pick => pick.Value;
@@ -80,6 +87,36 @@ namespace CarParty.Modes
             mazeSeed.Value = seed;
             // The host draws it now: the round's spawns are placed in it straight after.
             if (!IsSpawned) MazeSeedChanged?.Invoke(seed);
+        }
+
+        public void SetTrafficSeed(int seed)
+        {
+            if (IsServer) trafficSeed.Value = seed;
+        }
+
+        /// <summary>Host: where the street cars are now, to everyone else (often; a lost one is replaced by the next).</summary>
+        public void SendTraffic(byte[] cars)
+        {
+            if (IsServer && IsSpawned && NetworkManager.ConnectedClientsIds.Count > 1) TrafficRpc(NetworkManager.ServerTime.Time, cars);
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
+        void TrafficRpc(double time, byte[] cars)
+        {
+            if (cars != null && cars.Length <= 4096) TrafficReceived?.Invoke(time, cars);
+        }
+
+        /// <summary>Host: an explosion everyone sees and hears (a car wrecked in the derby, a mine going off).</summary>
+        public void Boom(Vector3 point, float size)
+        {
+            if (IsServer && IsSpawned) BoomRpc(point, size);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void BoomRpc(Vector3 point, float size)
+        {
+            if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z) || !float.IsFinite(size)) return;
+            PartyFx.Explosion(point, Mathf.Clamp(size, 0.5f, 20f));
         }
 
         public void SetStuntMap(int map)

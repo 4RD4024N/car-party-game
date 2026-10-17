@@ -1,0 +1,184 @@
+using CarParty.Audio;
+using CarParty.Cars;
+using CarParty.Core;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// One car of the traffic hunt's street traffic as every machine shows it: a body from the game's own cars (the
+    /// players pick from the same ones), a kinematic body the players bump into, wheels that roll and steer, a body that
+    /// leans into bends and under braking, and an engine voice while it is near the listener. Where it goes is decided by
+    /// <see cref="TrafficSim"/> (the host's, or the host's sent to a client).
+    /// </summary>
+    public sealed class TrafficCar : MonoBehaviour
+    {
+        const float Wheelbase = 2.6f;
+
+        Rigidbody body;
+        Transform chassis;
+        Transform[] wheels;
+        Quaternion[] wheelRest;
+        float[] wheelRadius;
+        float rolled;
+        Material paint;
+        AudioSource engineSource;
+        EngineSynth engine;
+        float engineLevel;
+        Vector3 lastPosition;
+        float lastYaw;
+        bool placed;
+        float pitch, roll;
+
+        /// <summary>Its speed now (m/s), as it moved.</summary>
+        public float Speed { get; private set; }
+        public int Index { get; private set; }
+
+        /// <summary>The street car a collider belongs to, or null.</summary>
+        public static TrafficCar Of(Collider collider) =>
+            collider && collider.attachedRigidbody ? collider.attachedRigidbody.GetComponent<TrafficCar>() : null;
+
+        /// <summary>
+        /// Puts a bare body of <paramref name="model"/> in <paramref name="color"/> under <paramref name="root"/>, its
+        /// lowest point on the root's ground; returns its box in the root's space (for a collider).
+        /// </summary>
+        public static Bounds Dress(Transform root, CarModelLibrary library, int model, Color color, out Transform[] wheels, out Material material)
+        {
+            var chassis = new GameObject("Chassis").transform;
+            chassis.SetParent(root, false);
+            CarVisuals.SpawnShowBody(library, model, color, chassis, out wheels, out material);
+            var toRoot = root.worldToLocalMatrix;
+            var bounds = new Bounds();
+            bool any = false;
+            foreach (var filter in chassis.GetComponentsInChildren<MeshFilter>())
+            {
+                if (!filter.sharedMesh) continue;
+                var m = toRoot * filter.transform.localToWorldMatrix;
+                var b = filter.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    Vector3 p = m.MultiplyPoint3x4(corner);
+                    if (!any) bounds = new Bounds(p, Vector3.zero);
+                    else bounds.Encapsulate(p);
+                    any = true;
+                }
+            }
+            if (!any) bounds = new Bounds(Vector3.up * 0.7f, new Vector3(1.9f, 1.4f, 4.4f));
+            float lift = -bounds.min.y;
+            chassis.localPosition = Vector3.up * lift;
+            bounds.center += Vector3.up * lift;
+            return bounds;
+        }
+
+        public void Setup(int index, CarModelLibrary library, int model, Color color)
+        {
+            Index = index;
+            var bounds = Dress(transform, library, model, color, out wheels, out paint);
+            chassis = transform.Find("Chassis");
+            wheelRest = new Quaternion[wheels.Length];
+            wheelRadius = new float[wheels.Length];
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                if (!wheels[i]) continue;
+                wheelRest[i] = Quaternion.Inverse(transform.rotation) * wheels[i].rotation;
+                var filter = wheels[i].GetComponentInChildren<MeshFilter>();
+                if (filter && filter.sharedMesh)
+                {
+                    Vector3 extents = Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale);
+                    wheelRadius[i] = Mathf.Max(Mathf.Abs(extents.y), Mathf.Abs(extents.z));
+                }
+                if (wheelRadius[i] < 0.1f) wheelRadius[i] = 0.35f;
+            }
+
+            body = gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            var box = gameObject.AddComponent<BoxCollider>();
+            // From a little off the ground (the kerbs) to the roof.
+            box.center = new Vector3(bounds.center.x, (bounds.max.y + 0.2f) * 0.5f, bounds.center.z);
+            box.size = new Vector3(bounds.size.x, bounds.max.y - 0.2f, bounds.size.z);
+
+            var tuning = library[model].tuning;
+            var voice = new GameObject("Engine");
+            voice.transform.SetParent(transform, false);
+            engineSource = voice.AddComponent<AudioSource>();
+            SoundBank.Configure3D(engineSource);
+            engine = voice.AddComponent<EngineSynth>();
+            engine.SetVoice(tuning.engineSound, 1f, tuning.engineDepth);
+            engineLevel = 0.35f * 0.6f * tuning.engineVolume;
+            SetAudible(false);
+        }
+
+        void OnDestroy()
+        {
+            if (paint) Destroy(paint);
+        }
+
+        public void SetAudible(bool audible)
+        {
+            if (!engine || engine.enabled == audible) return;
+            engine.enabled = audible;
+            engineSource.enabled = audible;
+        }
+
+        public bool Audible => engine && engine.enabled;
+
+        /// <summary>Where it is this physics step (moved there, so what it meets is pushed); the first time, put there.</summary>
+        public void Move(Vector3 position, float yaw)
+        {
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            float dt = Mathf.Max(Time.fixedDeltaTime, 1e-4f);
+            if (!placed || (position - lastPosition).sqrMagnitude > 400f)
+            {
+                body.position = position;
+                body.rotation = rotation;
+                transform.SetPositionAndRotation(position, rotation);
+                placed = true;
+                lastPosition = position;
+                lastYaw = yaw;
+                Speed = 0f;
+                return;
+            }
+            float speed = Vector3.Distance(position, lastPosition) / dt;
+            float accel = (speed - Speed) / dt;
+            float yawRate = Mathf.DeltaAngle(lastYaw, yaw) / dt;
+            Speed = Mathf.Lerp(Speed, speed, 0.5f);
+            body.MovePosition(position);
+            body.MoveRotation(rotation);
+            lastPosition = position;
+            lastYaw = yaw;
+
+            // The body leans like a sprung car: back under acceleration, forward under braking, out of a bend.
+            pitch = Mathf.Lerp(pitch, Mathf.Clamp(-accel * 0.35f, -2.5f, 2.5f), 0.1f);
+            roll = Mathf.Lerp(roll, Mathf.Clamp(yawRate * Mathf.Deg2Rad * Speed * 0.35f, -3f, 3f), 0.1f);
+            steer = Speed > 0.5f ? Mathf.Clamp(Mathf.Atan(Wheelbase * yawRate * Mathf.Deg2Rad / Speed) * Mathf.Rad2Deg, -35f, 35f) : steer;
+            load = Mathf.Clamp01(0.25f + accel * 0.3f);
+        }
+
+        float steer, load;
+
+        void LateUpdate()
+        {
+            if (!placed) return;
+            if (chassis) chassis.localRotation = Quaternion.Euler(pitch, 0f, roll);
+            rolled += Speed * Time.deltaTime;
+            for (int i = 0; i < wheels.Length; i++)
+            {
+                if (!wheels[i]) continue;
+                float turn = Mathf.Repeat(rolled / wheelRadius[i] * Mathf.Rad2Deg, 360f);
+                wheels[i].rotation = transform.rotation * Quaternion.Euler(0f, i < 2 ? steer : 0f, 0f) * Quaternion.Euler(turn, 0f, 0f) * wheelRest[i];
+            }
+            if (Audible)
+            {
+                // A simple gearbox in the voice: the revs climb through each gear and drop at the change.
+                float gearSpan = 7f;
+                float revs = Speed < 0.5f ? 0.08f : 0.22f + 0.6f * Mathf.Repeat(Speed, gearSpan) / gearSpan;
+                engine.Drive(revs, load, engineLevel * GameSettings.CarVolume);
+            }
+        }
+
+        public void Honk() => SoundBank.PlayAt(SoundBank.Horn, transform.position, 0.55f * GameSettings.CarVolume);
+    }
+}

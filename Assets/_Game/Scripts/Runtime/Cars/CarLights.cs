@@ -19,17 +19,34 @@ namespace CarParty.Cars
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly Color White = new(0.88f, 0.94f, 1f);
-        const float BeamIntensity = 2.2f, BeamRange = 24f;
 
         /// <summary>
-        /// Every car's headlight beams, times their usual reach and brightness on this machine: a dark mode (the night
-        /// hunt) throws them further while it is on screen. 1 elsewhere.
+        /// Every car's headlight beams on this machine. A dark mode (the night hunt) swaps in its own while it is on
+        /// screen - a torch-like beam aimed at the road; <see cref="BeamStyle.Default"/> elsewhere.
         /// </summary>
-        public static float BeamScale { get; set; } = 1f;
+        public static BeamStyle Beam { get; set; } = BeamStyle.Default;
 
-        /// <summary>The beams' cone (degrees) on this machine: wider in a dark mode. <see cref="DefaultBeamSpread"/> elsewhere.</summary>
-        public static float BeamSpread { get; set; } = DefaultBeamSpread;
-        public const float DefaultBeamSpread = 48f;
+        /// <summary>
+        /// The rear lamps light up under braking and with the headlights on this machine. A mode turns them off while
+        /// it is on screen where cars must look like the street traffic, whose lamps never light (the traffic hunt).
+        /// </summary>
+        public static bool TailLights { get; set; } = true;
+
+        /// <summary>How a car's headlight beams throw their light.</summary>
+        [System.Serializable]
+        public struct BeamStyle
+        {
+            [Tooltip("Brightness of each beam.")] public float intensity;
+            [Tooltip("Reach (m).")] public float range;
+            [Tooltip("The cone (degrees).")] public float spread;
+            [Tooltip("The bright middle of the cone (degrees): the rest fades to its edge.")] public float innerSpread;
+            [Tooltip("Degrees the beams tip down, onto the road ahead.")] public float pitch;
+            [Tooltip("0-1: how far the beams now and then dip and stutter.")] public float flicker;
+            [Tooltip("A torch's uneven pool (hot middle, a reflector ring) rather than a flat disc.")] public bool torch;
+            [Tooltip("The beams cast shadows: nothing lit behind a wall, long shadows off what they hit.")] public bool shadows;
+
+            public static BeamStyle Default => new() { intensity = 2.2f, range = 24f, spread = 48f, innerSpread = 32f };
+        }
         static readonly Color Red = new(1f, 0.055f, 0.025f);
         static readonly Color Amber = new(1f, 0.48f, 0.025f);
 
@@ -53,6 +70,7 @@ namespace CarParty.Cars
         // Per side (left, right): the body's own rear lens (both brake and signal), or the rig's brake and rear signal lamps.
         Renderer[] rearBrake, rearSignal;
         Light[] beams;
+        Quaternion[] beamAims;
         CarInputState state;
 
         void Awake()
@@ -99,7 +117,7 @@ namespace CarParty.Cars
             bool flash = Mathf.Repeat(Time.time * 1.7f, 1f) < 0.5f;
             bool left = flash && (state.Signal == CarTurnSignal.Left || state.Signal == CarTurnSignal.Hazards);
             bool right = flash && (state.Signal == CarTurnSignal.Right || state.Signal == CarTurnSignal.Hazards);
-            bool tail = braking || state.Headlights;
+            bool tail = TailLights && (braking || state.Headlights);
             float tailIntensity = braking ? 3f : 0.7f;
 
             Set(headlights[0], White, state.Headlights, 2.5f);
@@ -122,14 +140,72 @@ namespace CarParty.Cars
                 }
             }
             if (beams != null)
+            {
+                var style = Beam;
+                float level = style.intensity * Flicker(style.flicker);
                 for (int i = 0; i < beams.Length; i++)
                 {
                     if (!beams[i]) continue;
                     beams[i].enabled = state.Headlights && Working(headlights[i]);
-                    beams[i].range = BeamRange * BeamScale;
-                    beams[i].intensity = BeamIntensity * BeamScale;
-                    beams[i].spotAngle = BeamSpread;
+                    beams[i].range = style.range;
+                    beams[i].intensity = level;
+                    beams[i].spotAngle = style.spread;
+                    beams[i].innerSpotAngle = Mathf.Min(style.innerSpread, style.spread);
+                    beams[i].cookie = style.torch ? TorchCookie : null;
+                    beams[i].shadows = style.shadows ? LightShadows.Soft : LightShadows.None;
+                    beams[i].transform.localRotation = beamAims[i] * Quaternion.Euler(style.pitch, 0f, 0f);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The beams' brightness now (1 steady): mostly steady, now and then a short stutter, like a tired torch. From
+        /// the time and this car alone; only the look, nothing of the game.
+        /// </summary>
+        float Flicker(float amount)
+        {
+            if (amount <= 0f) return 1f;
+            float seed = (GetInstanceID() & 1023) * 0.61f;
+            float spell = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.68f, 0.85f, Mathf.PerlinNoise(Time.time * 0.45f, seed)));
+            float stutter = Mathf.PerlinNoise(Time.time * 22f, seed + 7f);
+            return 1f - amount * spell * stutter;
+        }
+
+        static Texture2D torchCookie;
+
+        /// <summary>
+        /// A torch's pool of light as a spot cookie: a hot middle, a dimmer body, a faint reflector ring, streaks round
+        /// it, and a soft dark rim (black at the border, as a spot cookie must be).
+        /// </summary>
+        static Texture2D TorchCookie
+        {
+            get
+            {
+                if (torchCookie) return torchCookie;
+                const int size = 128;
+                torchCookie = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
+                {
+                    name = "TorchCookie", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
+                };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float u = (x + 0.5f) / size * 2f - 1f, v = (y + 0.5f) / size * 2f - 1f;
+                        float r = Mathf.Sqrt(u * u + v * v);
+                        float hot = Mathf.Exp(-(r / 0.26f) * (r / 0.26f));
+                        float ring = Mathf.Exp(-((r - 0.63f) / 0.05f) * ((r - 0.63f) / 0.05f));
+                        float streaks = Mathf.PerlinNoise(Mathf.Atan2(v, u) * 2.3f + 10f, r * 3f) * 0.3f + 0.75f;
+                        float rim = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.72f, 0.97f, r));
+                        float value = (0.32f + 0.68f * hot + 0.18f * ring) * streaks * rim;
+                        if (x == 0 || y == 0 || x == size - 1 || y == size - 1) value = 0f;
+                        byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(value) * 255f);
+                        pixels[y * size + x] = new Color32(b, b, b, b);
+                    }
+                torchCookie.SetPixels32(pixels);
+                torchCookie.Apply(false, true);
+                return torchCookie;
+            }
         }
 
         void Bind(Transform currentRig)
@@ -167,6 +243,7 @@ namespace CarParty.Cars
             foreach (Transform child in rig)
                 if (child.name == "HeadlightBeam") Destroy(child.gameObject);
             beams = new Light[2];
+            beamAims = new Quaternion[2];
             for (int i = 0; i < beams.Length; i++)
             {
                 if (!headlights[i]) continue;
@@ -176,13 +253,15 @@ namespace CarParty.Cars
                 holder.transform.position = headlights[i].transform.TransformPoint(mesh.bounds.center)
                     + transform.forward * 0.04f;
                 holder.transform.rotation = transform.rotation;
+                beamAims[i] = holder.transform.localRotation;
                 var beam = holder.AddComponent<Light>();
                 beam.type = LightType.Spot;
                 beam.color = White;
-                beam.intensity = BeamIntensity * BeamScale;
-                beam.range = BeamRange * BeamScale;
-                beam.spotAngle = BeamSpread;
+                beam.intensity = Beam.intensity;
+                beam.range = Beam.range;
+                beam.spotAngle = Beam.spread;
                 beam.shadows = LightShadows.None;
+                beam.shadowNearPlane = 0.3f;
                 beam.enabled = false;
                 beams[i] = beam;
             }

@@ -1,0 +1,366 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Core;
+using CarParty.Players;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// The king's car: two teams, Kırmızı and Mavi (sizes set in the room, <see cref="MatchRules.KingRed"/>), each with a
+    /// king - one of its cars, crowned, a different one every round. Any car touching the other team's king catches it
+    /// and wins the round for its team; the rest of each team guards its own king and hunts the other. Each king starts in
+    /// its castle at one end of a courtyard of hedges and walls. When the time runs out with both kings free, nobody
+    /// scores.
+    /// <para>
+    /// Teams and kings are badges, which every machine sees: the crowns over the kings are each machine's own.
+    /// </para>
+    /// </summary>
+    public class KingCarMode : GameMode
+    {
+        public const string RedBadge = "KIRMIZI", BlueBadge = "MAVİ", KingSuffix = " KRAL";
+
+        [Header("Courtyard")]
+        [SerializeField] Vector3 center = new(-2400f, 300f, 1300f);
+
+        [Header("Rules")]
+        [Tooltip("How close (m) a car's hull must come to the enemy king's to catch it: a touch.")]
+        [SerializeField] float catchReach = 0.4f;
+
+        const float HalfX = 60f, HalfZ = 85f;
+        static readonly Color32 Red = new(215, 40, 30, 255), Blue = new(35, 80, 230, 255);
+        static readonly Color Stone = new(0.55f, 0.52f, 0.47f);
+        static readonly Color Grass = new(0.3f, 0.48f, 0.22f);
+        static readonly Color Hedge = new(0.18f, 0.36f, 0.16f);
+        static readonly Color Gold = new(1f, 0.8f, 0.2f);
+
+        Transform root;
+
+        // Host
+        readonly HashSet<NetworkPlayer> red = new();
+        NetworkPlayer redKing, blueKing;
+        int roundNumber;
+        int winner; // 0 none yet, 1 Kırmızı, 2 Mavi
+        bool playing, bothKings;
+
+        // Every machine: the crowns.
+        readonly Dictionary<NetworkPlayer, GameObject> crowns = new();
+
+        public override string DisplayName => "KRAL ARABASI";
+        public override string Instructions => "Kralını koru, karşı takımın kralına dokun! Taçlı araba kraldır; kralı yakalanan takım kaybeder.";
+        public override bool IsRoundOver => TimeRemaining <= 0f || winner != 0 || (playing && bothKings && (!redKing || !blueKing));
+
+        public override string Status => winner switch
+        {
+            1 => "Mavi kral yakalandı! KIRMIZI kazandı",
+            2 => "Kırmızı kral yakalandı! MAVİ kazandı",
+            _ => $"Kralını koru, onlarınkini yakala   ·   {Seconds(TimeRemaining)} sn",
+        };
+
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildCourtyard();
+
+        protected override void ClearMap()
+        {
+            foreach (var crown in crowns.Values) if (crown) Destroy(crown);
+            crowns.Clear();
+            if (root) Destroy(root.gameObject);
+            root = null;
+        }
+
+        // ================= Roles =================
+
+        public static bool IsRed(NetworkPlayer p) => p && p.Badge.StartsWith(RedBadge);
+        public static bool IsBlue(NetworkPlayer p) => p && p.Badge.StartsWith(BlueBadge);
+        public static bool IsKing(NetworkPlayer p) => p && p.Badge.EndsWith(KingSuffix);
+        static bool SameTeam(NetworkPlayer a, NetworkPlayer b) => (IsRed(a) && IsRed(b)) || (IsBlue(a) && IsBlue(b));
+
+        // ================= The courtyard (every machine) =================
+
+        Vector3 At(float x, float z, float y = 0f) => center + new Vector3(x, y, z);
+
+        void BuildCourtyard()
+        {
+            root = ArenaKit.Root("KingCourtyard");
+            ArenaKit.Box(root, "Floor", At(0f, 0f, -0.5f), new Vector3(HalfX * 2f + 4f, 1f, HalfZ * 2f + 4f), Grass, art: "KingFloor");
+            // The outer wall.
+            Wall(At(-HalfX - 0.75f, 0f), HalfZ * 2f + 3f, true);
+            Wall(At(HalfX + 0.75f, 0f), HalfZ * 2f + 3f, true);
+            Wall(At(0f, -HalfZ - 0.75f), HalfX * 2f + 3f, false);
+            Wall(At(0f, HalfZ + 0.75f), HalfX * 2f + 3f, false);
+
+            // A castle at each end: side walls, a front wall with a gate, a tower at each front corner, banners.
+            foreach (float s in new[] { -1f, 1f })
+            {
+                float front = s * (HalfZ - 23f), back = s * HalfZ;
+                Wall(At(-20f, (front + back) * 0.5f), 23f, true);
+                Wall(At(20f, (front + back) * 0.5f), 23f, true);
+                Wall(At(-13.5f, front), 13f, false);
+                Wall(At(13.5f, front), 13f, false);
+                foreach (float x in new[] { -20f, 20f })
+                    ArenaKit.Box(root, "Tower", At(x, front, 6f), new Vector3(6f, 12f, 6f), Stone, art: "KingTower");
+                ArenaKit.Box(root, "Gate", At(0f, front, 7f), new Vector3(14f, 2f, 2f), Stone, Quaternion.LookRotation(new Vector3(0f, 0f, -s)),
+                    collider: false, art: "KingGate");
+                string banner = s < 0f ? "KingBannerRed" : "KingBannerBlue";
+                Color color = s < 0f ? (Color)Red : Blue;
+                foreach (float x in new[] { -10f, 10f })
+                    ArenaKit.Box(root, "Banner", At(x, front - s * 0.9f, 3.5f), new Vector3(2f, 4f, 0.2f), color,
+                        Quaternion.LookRotation(new Vector3(0f, 0f, -s)), collider: false, art: banner);
+                ArenaKit.Box(root, "Throne", At(0f, back - s * 4f, 1.25f), new Vector3(3f, 2.5f, 2f), Gold, Quaternion.LookRotation(new Vector3(0f, 0f, -s)),
+                    art: "KingThrone");
+            }
+
+            // The field between: rows of hedges with gaps, low walls on the flanks, a statue in the middle.
+            foreach (float z in new[] { -30f, 30f })
+                foreach (float x in new[] { -40f, 40f })
+                    HedgeRow(At(x, z), 26f, false);
+            foreach (float z in new[] { -12f, 12f })
+                HedgeRow(At(0f, z), 16f, false);
+            foreach (float x in new[] { -38f, 38f })
+                Wall(At(x, 0f), 22f, true, 2.4f);
+            ArenaKit.Box(root, "Statue", At(0f, 0f, 3f), new Vector3(3f, 6f, 3f), Stone, art: "KingStatue");
+            foreach (var (x, z) in new[] { (-25f, -50f), (25f, -50f), (-25f, 50f), (25f, 50f), (-50f, -12f), (50f, 12f) })
+                ArenaKit.Box(root, "Pillar", At(x, z, 2f), new Vector3(1.4f, 4f, 1.4f), Stone, art: "KingPillar");
+        }
+
+        void Wall(Vector3 middle, float length, bool alongZ, float height = 6f)
+        {
+            var size = new Vector3(1.5f, height, length);
+            var turn = alongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+            ArenaKit.Box(root, "Wall", middle + Vector3.up * height * 0.5f, size, Stone, turn, art: "KingWall");
+        }
+
+        void HedgeRow(Vector3 middle, float length, bool alongZ)
+        {
+            var turn = alongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+            ArenaKit.Box(root, "Hedge", middle + Vector3.up * 1f, new Vector3(1.5f, 2f, length), Hedge, turn, art: "KingHedge");
+        }
+
+        // Every machine: a crown over each king.
+        void Update()
+        {
+            if (!root) return;
+            var gm = GameManager.Instance;
+            bool round = gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
+            foreach (var p in NetworkPlayer.All)
+            {
+                bool want = round && IsKing(p) && p.IsInWorld;
+                crowns.TryGetValue(p, out var crown);
+                if (want && !crown) crowns[p] = Crown(p);
+                else if (!want && crown)
+                {
+                    Destroy(crown);
+                    crowns.Remove(p);
+                }
+                else if (want) crown.transform.localRotation = Quaternion.Euler(0f, Time.time * 90f, 0f);
+            }
+            foreach (var gone in crowns.Keys.Where(k => !k).ToList()) crowns.Remove(gone);
+        }
+
+        static GameObject Crown(NetworkPlayer p)
+        {
+            var crown = new GameObject("KingCrown");
+            crown.transform.SetParent(p.transform, false);
+            crown.transform.localPosition = Vector3.up * 2.4f;
+            if (!ArenaKit.Model(crown.transform, "KingCrown"))
+            {
+                ArenaKit.Cylinder(crown.transform, "CrownBand", crown.transform.position + Vector3.up * 0.25f, 1.2f, 0.5f, Gold);
+                for (int i = 0; i < 5; i++)
+                {
+                    var turn = Quaternion.Euler(0f, i * 72f, 0f);
+                    ArenaKit.Box(crown.transform, "CrownPoint", crown.transform.position + Vector3.up * 0.7f + turn * Vector3.forward * 0.5f,
+                        new Vector3(0.22f, 0.5f, 0.22f), Gold, turn * Quaternion.Euler(45f, 0f, 0f), collider: false);
+                }
+            }
+            foreach (var r in crown.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return crown;
+        }
+
+        // ================= Round (host) =================
+
+        public override void PrepareRound()
+        {
+            var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
+            int size = GameManager.Instance ? GameManager.Instance.Rules.KingRedCount(players.Count) : (players.Count + 1) / 2;
+            red.Clear();
+            foreach (var p in Teams.FirstTeam(players, size)) red.Add(p);
+            var reds = players.Where(p => red.Contains(p)).ToList();
+            var blues = players.Where(p => !red.Contains(p)).ToList();
+            redKing = reds.Count > 0 ? reds[roundNumber % reds.Count] : null;
+            blueKing = blues.Count > 0 ? blues[roundNumber % blues.Count] : null;
+            roundNumber++;
+        }
+
+        public override Pose GetSpawnPose(int slot)
+        {
+            var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
+            bool isRed = player ? red.Contains(player) : slot % 2 == 0;
+            float s = isRed ? -1f : 1f;
+            var facing = Quaternion.LookRotation(new Vector3(0f, 0f, -s));
+            if (player && (player == redKing || player == blueKing))
+                return new Pose(At(0f, s * (HalfZ - 12f), 0.6f), facing);
+            var team = NetworkPlayer.All.Where(p => p && red.Contains(p) == isRed && p != redKing && p != blueKing);
+            int index = player ? Teams.IndexInTeam(team, player) : Mathf.Abs(slot);
+            float x = (index % 6 - 2.5f) * 6f;
+            float z = s * (HalfZ - 30f - (index / 6) * 7f);
+            return new Pose(At(x, z, 0.6f), facing);
+        }
+
+        public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
+        {
+            base.BeginRound(players);
+            winner = 0;
+            playing = false;
+            bothKings = redKing && blueKing;
+            foreach (var p in players)
+            {
+                if (!p) continue;
+                bool isRed = red.Contains(p);
+                bool king = p == redKing || p == blueKing;
+                p.SetBadge((isRed ? RedBadge : BlueBadge) + (king ? KingSuffix : string.Empty));
+                p.SetTeamColor(isRed ? Red : Blue);
+            }
+        }
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            NetworkPlayer.CarsCollided += OnCarsCollided;
+        }
+
+        void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
+
+        void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
+        {
+            var gm = GameManager.Instance;
+            if (!playing || winner != 0 || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
+            Touched(victim, by);
+        }
+
+        // A touch between two cars of different teams: a king touched is caught (the faster of two kings is the catcher).
+        void Touched(NetworkPlayer a, NetworkPlayer b)
+        {
+            if (!a || !b || SameTeam(a, b) || winner != 0) return;
+            bool aKing = a == redKing || a == blueKing, bKing = b == redKing || b == blueKing;
+            if (!aKing && !bKing) return;
+            NetworkPlayer caught = aKing && bKing ? Slower(a, b) : aKing ? a : b;
+            winner = caught == redKing ? 2 : 1;
+            caught.PlayHitEverywhere(caught.transform.position + Vector3.up, 20f);
+        }
+
+        static NetworkPlayer Slower(NetworkPlayer a, NetworkPlayer b)
+        {
+            float sa = a.Car ? Mathf.Abs(a.Car.ForwardSpeed) : 0f, sb = b.Car ? Mathf.Abs(b.Car.ForwardSpeed) : 0f;
+            return sa <= sb ? a : b;
+        }
+
+        static readonly Collider[] Near = new Collider[24];
+
+        public override void Tick(float deltaTime)
+        {
+            base.Tick(deltaTime);
+            if (!playing || winner != 0) return;
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld || p.TeleportPending) continue;
+                if (p.transform.position.y < center.y - 10f) PlaceAtSpawn(p);
+            }
+            // A touch on a king, from the host's own view (the crash reports cover the hard hits).
+            foreach (var king in new[] { redKing, blueKing })
+            {
+                if (!king || !king.IsInWorld) continue;
+                var hull = king.GetComponent<BoxCollider>();
+                if (!hull) continue;
+                var t = hull.transform;
+                Vector3 extents = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * catchReach;
+                int count = Physics.OverlapBoxNonAlloc(t.TransformPoint(hull.center), extents, Near, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                {
+                    var body = Near[i].attachedRigidbody;
+                    var other = body ? body.GetComponent<NetworkPlayer>() : null;
+                    if (other && other != king && other.IsInWorld && !SameTeam(other, king)) Touched(king, other);
+                }
+            }
+        }
+
+        public override void OnRespawnRequested(NetworkPlayer player)
+        {
+            if (!playing || !player.IsInWorld) return;
+            var position = player.transform.position;
+            player.Teleport(new Vector3(position.x, center.y + 0.8f, position.z), ArenaKit.Flat(player.transform.forward));
+        }
+
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            red.Remove(player);
+            if (player == redKing) redKing = null;
+            if (player == blueKing) blueKing = null;
+        }
+
+        public override List<NetworkPlayer> EndRound()
+        {
+            playing = false;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            var all = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
+            // A king who left loses it for its team.
+            if (winner == 0 && bothKings && TimeRemaining > 0f)
+            {
+                if (!redKing && blueKing) winner = 2;
+                else if (!blueKing && redKing) winner = 1;
+            }
+            var winners = winner == 1 ? all.Where(p => red.Contains(p)).ToList()
+                : winner == 2 ? all.Where(p => !red.Contains(p)).ToList()
+                : new List<NetworkPlayer>();
+            foreach (var p in all)
+            {
+                p.SetBadge(string.Empty);
+                p.SetTeamColor();
+            }
+            return winners;
+        }
+
+        // ================= Bots =================
+
+        // A king keeps away from the nearest enemy, inside its own half; half of the guards go for the enemy king, the
+        // other half stay between their king and the enemy closest to it.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (!playing || winner != 0) return BotGoal.None;
+            bool isRed = red.Contains(bot);
+            var ownKing = isRed ? redKing : blueKing;
+            var enemyKing = isRed ? blueKing : redKing;
+            var enemies = Players.Where(p => p && p.IsInWorld && red.Contains(p) != isRed).ToList();
+            Vector3 position = bot.transform.position;
+            if (bot == ownKing)
+            {
+                var near = enemies.OrderBy(e => Vector3.Distance(e.transform.position, position)).FirstOrDefault();
+                if (!near) return BotGoal.None;
+                float s = isRed ? -1f : 1f;
+                Vector3 away = position - near.transform.position;
+                away.y = 0f;
+                Vector3 target = position + away.normalized * 20f;
+                target.x = Mathf.Clamp(target.x, center.x - HalfX + 8f, center.x + HalfX - 8f);
+                target.z = Mathf.Clamp(target.z, s < 0f ? center.z - HalfZ + 8f : center.z, s < 0f ? center.z : center.z + HalfZ - 8f);
+                return Vector3.Distance(near.transform.position, position) < 35f ? BotGoal.DriveTo(target, 16f, boost: true) : BotGoal.None;
+            }
+            var team = Players.Where(p => p && red.Contains(p) == isRed && p != ownKing).OrderBy(p => p.Slot).ToList();
+            bool attacker = team.IndexOf(bot) % 2 == 0;
+            if (attacker && enemyKing && enemyKing.IsInWorld)
+                return BotGoal.DriveTo(enemyKing.transform.position, 25f, boost: Vector3.Distance(enemyKing.transform.position, position) < 30f);
+            if (ownKing)
+            {
+                var threat = enemies.OrderBy(e => Vector3.Distance(e.transform.position, ownKing.transform.position)).FirstOrDefault();
+                if (threat) return BotGoal.DriveTo(Vector3.Lerp(ownKing.transform.position, threat.transform.position, 0.5f), 20f);
+            }
+            return enemyKing ? BotGoal.DriveTo(enemyKing.transform.position, 20f) : BotGoal.None;
+        }
+
+        public override string DescribeForPlayer(NetworkPlayer player)
+        {
+            if (IsKing(player)) return "Sen KRALSIN! Karşı takımdan kimse sana dokunmasın   ·   Sen de onların kralına dokunabilirsin";
+            if (IsRed(player) || IsBlue(player)) return "Taçlı arabalar kral: kendi kralını koru, karşı kralı yakala";
+            return string.Empty;
+        }
+    }
+}

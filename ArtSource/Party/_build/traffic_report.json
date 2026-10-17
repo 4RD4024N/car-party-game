@@ -1,0 +1,469 @@
+{
+ "new_palette_cells": {},
+ "parts": [
+  {
+   "key": "TrafficTowerA",
+   "target": [
+    22,
+    22,
+    42
+   ],
+   "measured": [
+    22.0,
+    22.0,
+    42.0
+   ],
+   "raw_before_fit": [
+    22.0,
+    22.0,
+    42.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1852,
+   "uv_in_cells": true,
+   "normals_outward_pct": 73.2,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficTowerB",
+   "target": [
+    22,
+    22,
+    30
+   ],
+   "measured": [
+    22.0,
+    22.0,
+    30.0
+   ],
+   "raw_before_fit": [
+    22.0,
+    22.0,
+    30.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 716,
+   "uv_in_cells": true,
+   "normals_outward_pct": 78.2,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficOffice",
+   "target": [
+    22,
+    22,
+    20
+   ],
+   "measured": [
+    22.0,
+    22.0,
+    20.0
+   ],
+   "raw_before_fit": [
+    22.0,
+    22.0,
+    20.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 828,
+   "uv_in_cells": true,
+   "normals_outward_pct": 71.9,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficApartment",
+   "target": [
+    10,
+    22,
+    16
+   ],
+   "measured": [
+    10.0,
+    22.0,
+    16.0
+   ],
+   "raw_before_fit": [
+    10.0,
+    22.0,
+    16.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 840,
+   "uv_in_cells": true,
+   "normals_outward_pct": 70.5,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficShop",
+   "target": [
+    10,
+    10,
+    7
+   ],
+   "measured": [
+    10.0,
+    10.0,
+    7.0
+   ],
+   "raw_before_fit": [
+    10.0,
+    10.0,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 890,
+   "uv_in_cells": true,
+   "normals_outward_pct": 64.5,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficPoliceStation",
+   "target": [
+    44,
+    18,
+    12
+   ],
+   "measured": [
+    44.0,
+    18.0,
+    12.0
+   ],
+   "raw_before_fit": [
+    44.0,
+    18.0,
+    12.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 964,
+   "uv_in_cells": true,
+   "normals_outward_pct": 74.3,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficRoofUnit",
+   "target": [
+    3,
+    3,
+    2
+   ],
+   "measured": [
+    3.0,
+    3.0,
+    2.0
+   ],
+   "raw_before_fit": [
+    3.0,
+    3.0,
+    2.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 218,
+   "uv_in_cells": true,
+   "normals_outward_pct": 81.1,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficStreetLamp",
+   "target": [
+    1.6,
+    0.4,
+    7.0
+   ],
+   "measured": [
+    1.6,
+    0.4,
+    7.0
+   ],
+   "raw_before_fit": [
+    1.6,
+    0.4,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 90,
+   "uv_in_cells": true,
+   "normals_outward_pct": 87.8,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficSignal",
+   "target": [
+    0.6,
+    0.6,
+    4.4
+   ],
+   "measured": [
+    0.6,
+    0.6,
+    4.4
+   ],
+   "raw_before_fit": [
+    0.6,
+    0.6,
+    4.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 184,
+   "uv_in_cells": true,
+   "normals_outward_pct": 68.1,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficFence",
+   "target": [
+    0.3,
+    10,
+    1.0
+   ],
+   "measured": [
+    0.3,
+    10.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    0.3,
+    10.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 62,
+   "uv_in_cells": true,
+   "normals_outward_pct": 93.5,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficParkingSign",
+   "target": [
+    3,
+    0.2,
+    1.6
+   ],
+   "measured": [
+    3.0,
+    0.2,
+    1.6
+   ],
+   "raw_before_fit": [
+    3.0,
+    0.2,
+    1.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 116,
+   "uv_in_cells": true,
+   "normals_outward_pct": 77.6,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficWall",
+   "target": [
+    1.0,
+    10,
+    3
+   ],
+   "measured": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "raw_before_fit": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 54,
+   "uv_in_cells": true,
+   "normals_outward_pct": 88.9,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficTree",
+   "target": [
+    5,
+    5,
+    8
+   ],
+   "measured": [
+    5.0,
+    5.0,
+    8.0
+   ],
+   "raw_before_fit": [
+    5.033,
+    5.033,
+    7.736
+   ],
+   "raw_dev_pct": [
+    0.65,
+    0.65,
+    -3.3
+   ],
+   "tris": 628,
+   "uv_in_cells": true,
+   "normals_outward_pct": 77.0,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficHedge",
+   "target": [
+    1.0,
+    21,
+    1.0
+   ],
+   "measured": [
+    1.0,
+    21.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    1.0,
+    21.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 92,
+   "uv_in_cells": true,
+   "normals_outward_pct": 100.0,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficFountain",
+   "target": [
+    7,
+    7,
+    1.0
+   ],
+   "measured": [
+    7.0,
+    7.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    7.0,
+    7.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 360,
+   "uv_in_cells": true,
+   "normals_outward_pct": 90.0,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TrafficBench",
+   "target": [
+    2.0,
+    0.7,
+    0.9
+   ],
+   "measured": [
+    2.0,
+    0.7,
+    0.9
+   ],
+   "raw_before_fit": [
+    2.0,
+    0.7,
+    0.9
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 152,
+   "uv_in_cells": true,
+   "normals_outward_pct": 71.1,
+   "materials": [
+    "M_CityPalette"
+   ]
+  }
+ ]
+}

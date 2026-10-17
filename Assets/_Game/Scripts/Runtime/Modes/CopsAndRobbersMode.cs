@@ -21,7 +21,7 @@ namespace CarParty.Modes
     {
         public const string CopBadge = "POLİS";
         public const string RobberBadge = "HIRSIZ";
-        static readonly Color32 PoliceBlue = new(25, 55, 150, 255);
+        public static readonly Color32 PoliceBlue = new(25, 55, 150, 255);
         static readonly Color32 RobberRed = new(215, 60, 35, 255);
 
         [Header("City")]
@@ -39,6 +39,9 @@ namespace CarParty.Modes
         [Header("Police car")]
         [Tooltip("Car model the cops drive (index in the car library).")]
         [SerializeField] int policeCarModel;
+
+        /// <summary>The police car (its index in the car library), for other modes with police in them.</summary>
+        public int PoliceCarModel => policeCarModel;
 
         [Header("Rules")]
         [SerializeField] int activeLoot = 4;

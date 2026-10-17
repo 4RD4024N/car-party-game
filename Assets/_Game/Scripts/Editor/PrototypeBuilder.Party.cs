@@ -10,7 +10,7 @@ namespace CarParty.EditorTools
 {
     /// <summary>
     /// The party modes whose arenas are built in code (capture the flag, dyno, labyrinth, stunt race, collapsing
-    /// floor, number floor, the night hunt): their components and the shared <see cref="PartyModeNet"/> on GameSystems, added to the
+    /// floor, number floor, the night hunt, the traffic hunt, parking, derby, the king's car, the minefield race): their components and the shared <see cref="PartyModeNet"/> on GameSystems, added to the
     /// GameManager's list. Re-running replaces them.
     /// </summary>
     public static partial class PrototypeBuilder
@@ -25,6 +25,11 @@ namespace CarParty.EditorTools
             (typeof(SpleefMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
             (typeof(NumberFloorMode), new (string, object)[] { ("roundTimeLimit", 300f) }),
             (typeof(NightHuntMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
+            (typeof(TrafficHuntMode), new (string, object)[] { ("roundTimeLimit", 240f) }),
+            (typeof(ParkingMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
+            (typeof(DerbyMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(KingCarMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
+            (typeof(MineRaceMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
         };
 
         static System.Type[] PartyModeTypes => PartyModes.Select(m => m.type).ToArray();

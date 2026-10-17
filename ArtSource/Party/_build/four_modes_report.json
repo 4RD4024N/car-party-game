@@ -1,0 +1,813 @@
+{
+ "palette_old_pixels_changed": 0,
+ "new_palette_cells": 0,
+ "palette_substitutions": {
+  "#8e9094": "#8b8f93",
+  "#7c7e82": "#7a7f86",
+  "#a2a4a8": "#9aa1a9",
+  "#6e7074": "#6b6e66",
+  "#b0afa8": "#b9b8b0",
+  "#c8c7c0": "#c0c0c0",
+  "#f0e6d0": "#f4ecd8",
+  "#6e4a2a": "#6b4a2e",
+  "#a06a3a": "#9a5a3c",
+  "#c8403a": "#d9453a",
+  "#3cff6e": "#4cf26a",
+  "#a8845a": "#b07a45",
+  "#8a6a44": "#8a6a2e",
+  "#be9c70": "#b8a56a",
+  "#4a4846": "#4a4540",
+  "#4a4a4a": "#47494f",
+  "#6a6a6a": "#6b6e66",
+  "#8e8e8e": "#8a8d92",
+  "#aeaeae": "#a6adb8",
+  "#7c838b": "#7c828a",
+  "#2a2a2a": "#2b2b2b",
+  "#6fa84a": "#6ead4d",
+  "#b08a5a": "#c48d55",
+  "#bdb5a2": "#b9b8b0",
+  "#5b9040": "#579940",
+  "#a89f8c": "#9e9c94",
+  "#8a8270": "#8d8770",
+  "#e0b030": "#d9ad33",
+  "#4a4e54": "#4a4d55",
+  "#b58a20": "#c99a12",
+  "#b83a3a": "#a6402f",
+  "#3a66c8": "#3380bf",
+  "#f08a28": "#f2801a",
+  "#f8d040": "#ffd933",
+  "#2f6a32": "#266b33",
+  "#3a7a3a": "#3f7a3a",
+  "#4a8a42": "#4a8442",
+  "#b89868": "#b8a56a",
+  "#8a6e48": "#8e7f4c",
+  "#8a8458": "#8e7f4c",
+  "#c2b280": "#c8b88c",
+  "#7a5a3a": "#7a5a3c",
+  "#e8e4d4": "#eae6dc",
+  "#8e949b": "#8f979f",
+  "#3e8a48": "#38853d",
+  "#2e2a28": "#2d2b29"
+ },
+ "parts": [
+  {
+   "key": "ParkFloor",
+   "target": [
+    132,
+    132,
+    1.0
+   ],
+   "measured": [
+    132.0,
+    132.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 62,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "ParkPillar",
+   "target": [
+    0.8,
+    0.8,
+    4.0
+   ],
+   "measured": [
+    0.8,
+    0.8,
+    4.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 116,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "ParkBarrier",
+   "target": [
+    1.0,
+    10,
+    1.2
+   ],
+   "measured": [
+    1.0,
+    10.0,
+    1.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 48,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "ParkBooth",
+   "target": [
+    3,
+    3,
+    3
+   ],
+   "measured": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 174,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "ParkLamp",
+   "target": [
+    0.3,
+    0.3,
+    7.0
+   ],
+   "measured": [
+    0.3,
+    0.3,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 46,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "ParkWheelStop",
+   "target": [
+    1.8,
+    0.25,
+    0.15
+   ],
+   "measured": [
+    1.8,
+    0.25,
+    0.15
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 70,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "ParkTargetSign",
+   "target": [
+    1.6,
+    1.6,
+    2.4
+   ],
+   "measured": [
+    1.6,
+    1.6,
+    2.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 192,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbyFloor",
+   "target": [
+    130,
+    98,
+    1.0
+   ],
+   "measured": [
+    130.0,
+    98.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 72,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbyBarrier",
+   "target": [
+    1.2,
+    10,
+    2.2
+   ],
+   "measured": [
+    1.2,
+    10.0,
+    2.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 52,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbyTires",
+   "target": [
+    2.0,
+    2.0,
+    1.5
+   ],
+   "measured": [
+    2.0,
+    2.0,
+    1.5
+   ],
+   "raw_dev_pct": [
+    -1.32,
+    -1.82,
+    0.0
+   ],
+   "tris": 576,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbySmoke",
+   "target": [
+    2,
+    2,
+    5
+   ],
+   "measured": [
+    2.0,
+    2.0,
+    5.0
+   ],
+   "raw_dev_pct": [
+    -5.97,
+    -8.47,
+    -4.89
+   ],
+   "tris": 300,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbyStand",
+   "target": [
+    28,
+    10,
+    8
+   ],
+   "measured": [
+    28.0,
+    10.0,
+    8.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 604,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbyLight",
+   "target": [
+    3,
+    3,
+    18
+   ],
+   "measured": [
+    3.0,
+    3.0,
+    18.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.01,
+    0.11
+   ],
+   "tris": 624,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DerbyFlag",
+   "target": [
+    0.8,
+    0.2,
+    5.0
+   ],
+   "measured": [
+    0.8,
+    0.2,
+    5.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 150,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingFloor",
+   "target": [
+    124,
+    174,
+    1.0
+   ],
+   "measured": [
+    124.0,
+    174.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 82,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingWall",
+   "target": [
+    1.5,
+    10,
+    6
+   ],
+   "measured": [
+    1.5,
+    10.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 52,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingTower",
+   "target": [
+    6,
+    6,
+    12
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    12.0
+   ],
+   "raw_dev_pct": [
+    8.33,
+    8.33,
+    0.0
+   ],
+   "tris": 262,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingGate",
+   "target": [
+    14,
+    2,
+    2
+   ],
+   "measured": [
+    14.0,
+    2.0,
+    2.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -2.5,
+    0.0
+   ],
+   "tris": 324,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingBannerRed",
+   "target": [
+    2,
+    0.2,
+    4
+   ],
+   "measured": [
+    2.0,
+    0.2,
+    4.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 62,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingBannerBlue",
+   "target": [
+    2,
+    0.2,
+    4
+   ],
+   "measured": [
+    2.0,
+    0.2,
+    4.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 62,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingThrone",
+   "target": [
+    3,
+    2,
+    2.5
+   ],
+   "measured": [
+    3.0,
+    2.0,
+    2.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 92,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingStatue",
+   "target": [
+    3,
+    3,
+    6
+   ],
+   "measured": [
+    3.0,
+    3.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 147,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingPillar",
+   "target": [
+    1.4,
+    1.4,
+    4
+   ],
+   "measured": [
+    1.4,
+    1.4,
+    4.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 78,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingHedge",
+   "target": [
+    1.5,
+    10,
+    2
+   ],
+   "measured": [
+    1.5,
+    10.0,
+    2.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 92,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "KingCrown",
+   "target": [
+    1.2,
+    1.2,
+    0.8
+   ],
+   "measured": [
+    1.2,
+    1.2,
+    0.8
+   ],
+   "raw_dev_pct": [
+    -2.5,
+    -4.57,
+    0.0
+   ],
+   "tris": 196,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineFloor",
+   "target": [
+    52,
+    570,
+    1.0
+   ],
+   "measured": [
+    52.0,
+    570.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 92,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineWall",
+   "target": [
+    1.2,
+    10,
+    2.0
+   ],
+   "measured": [
+    1.2,
+    10.0,
+    2.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 140,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineSign",
+   "target": [
+    1.4,
+    0.2,
+    3.0
+   ],
+   "measured": [
+    1.4,
+    0.2,
+    3.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    2.5,
+    0.0
+   ],
+   "tris": 80,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineWire",
+   "target": [
+    0.6,
+    10,
+    1.5
+   ],
+   "measured": [
+    0.6,
+    10.0,
+    1.5
+   ],
+   "raw_dev_pct": [
+    4.19,
+    -1.36,
+    -1.39
+   ],
+   "tris": 672,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineStartArch",
+   "target": [
+    45,
+    1.5,
+    1.5
+   ],
+   "measured": [
+    45.0,
+    1.5,
+    1.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 92,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineFinishArch",
+   "target": [
+    45,
+    1.5,
+    1.5
+   ],
+   "measured": [
+    45.0,
+    1.5,
+    1.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 294,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineTracks",
+   "target": [
+    4.4,
+    4.4,
+    0.02
+   ],
+   "measured": [
+    4.4,
+    4.4,
+    0.02
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 468,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineCrater",
+   "target": [
+    4,
+    4,
+    0.4
+   ],
+   "measured": [
+    4.0,
+    4.0,
+    0.4
+   ],
+   "raw_dev_pct": [
+    -1.85,
+    -1.85,
+    0.0
+   ],
+   "tris": 212,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  }
+ ]
+}

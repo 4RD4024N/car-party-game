@@ -895,10 +895,10 @@ namespace CarParty.UI
             var rules = gm.Rules;
             bool cops = Enabled<Modes.CopsAndRobbersMode>(gm), football = Enabled<Modes.FootballMode>(gm),
                 flags = Enabled<Modes.CaptureTheFlagMode>(gm), sumo = Enabled<Modes.SumoMode>(gm),
-                hunt = Enabled<Modes.NightHuntMode>(gm);
+                hunt = Enabled<Modes.NightHuntMode>(gm), traffic = Enabled<Modes.TrafficHuntMode>(gm), kings = Enabled<Modes.KingCarMode>(gm);
             string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:" +
                                $"{rules.BoostPower}:{rules.BoostDelay}:{rules.BoostRefill}:{rules.Creatures}:{rules.MuffleSeconds}:" +
-                               $"{rules.MuffleRefill}:{cops}{football}{flags}{sumo}{hunt}";
+                               $"{rules.MuffleRefill}:{rules.Chasers}:{rules.Traffic}:{rules.KingRed}:{cops}{football}{flags}{sumo}{hunt}{traffic}{kings}";
             if (signature == rulesSignature) return;
             rulesSignature = signature;
             roomRules.Clear();
@@ -945,12 +945,36 @@ namespace CarParty.UI
                     step => EditRules((ref MatchRules r) => r.MuffleRefill = (byte)Mathf.Clamp(r.MuffleRefillValue + step * MatchRules.MuffleRefillStep, MatchRules.MinMuffleRefill, MatchRules.MaxMuffleRefill)),
                     fill == MatchRules.DefaultMuffleRefill, () => EditRules((ref MatchRules r) => r.MuffleRefill = 0)));
             }
+            if (traffic)
+            {
+                roomRules.Add(TeamRow("TRAFİKTE SAKLAMBAÇ", "Polis", "Kaçak", rules.Chasers, rules.ChaserCount(players), players, host,
+                    v => EditRules((ref MatchRules r) => r.Chasers = v)));
+                var density = With(new VisualElement(), "rule-row");
+                density.Add(Text("TRAFİK YOĞUNLUĞU", "rule-title"));
+                var levels = new[] { (MatchRules.TrafficLevel.Light, "Az"), (MatchRules.TrafficLevel.Medium, "Orta"), (MatchRules.TrafficLevel.Heavy, "Yoğun") };
+                if (host)
+                {
+                    var chips = With(new VisualElement(), "chips");
+                    foreach (var (level, label) in levels)
+                    {
+                        var chip = Btn(label, () => EditRules((ref MatchRules r) => r.Traffic = (byte)level), "chip");
+                        chip.EnableInClassList("chip--active", rules.TrafficDensity == level);
+                        chips.Add(chip);
+                    }
+                    density.Add(chips);
+                }
+                else density.Add(Text(levels.First(l => l.Item1 == rules.TrafficDensity).Item2, "rule-value"));
+                roomRules.Add(density);
+            }
             if (cops)
                 roomRules.Add(TeamRow("HIRSIZ POLİS", "Polis", "Hırsız", rules.Cops, rules.CopCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }));
             if (football)
                 roomRules.Add(TeamRow("FUTBOL", "Kırmızı", "Mavi", rules.FootballRed, rules.FootballRedCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.FootballRed = v; GameManager.Instance.SetRules(r); }));
+            if (kings)
+                roomRules.Add(TeamRow("KRAL ARABASI", "Kırmızı", "Mavi", rules.KingRed, rules.KingRedCount(players), players, host,
+                    v => EditRules((ref MatchRules r) => r.KingRed = v)));
             if (flags)
                 roomRules.Add(TeamRow("BAYRAK KAPMA", "Kırmızı", "Mavi", rules.FlagRed, rules.FlagRedCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.FlagRed = v; GameManager.Instance.SetRules(r); }));

@@ -36,6 +36,21 @@ namespace CarParty.Core
         public byte MuffleSeconds;
         /// <summary>Seconds an empty exhaust tank takes to fill again (0: <see cref="DefaultMuffleRefill"/>).</summary>
         public byte MuffleRefill;
+        /// <summary>Police in the traffic hunt (0: one for every three players, at least one).</summary>
+        public byte Chasers;
+        /// <summary>How busy the traffic hunt's streets are (see <see cref="TrafficLevel"/>; 0: medium).</summary>
+        public byte Traffic;
+
+        /// <summary>Kırmızı's players in the king's car (0: half, rounded up).</summary>
+        public byte KingRed;
+
+        /// <summary>The traffic hunt's street traffic the host picks from.</summary>
+        public enum TrafficLevel : byte { Medium = 0, Light = 1, Heavy = 2 }
+
+        public TrafficLevel TrafficDensity => Traffic <= (byte)TrafficLevel.Heavy ? (TrafficLevel)Traffic : TrafficLevel.Medium;
+        /// <summary>Computer-driven cars on the traffic hunt's streets.</summary>
+        public int TrafficCars => TrafficDensity switch { TrafficLevel.Light => 24, TrafficLevel.Heavy => 60, _ => 40 };
+        public int ChaserCount(int players) => TeamSize(Chasers, players, Mathf.Max(1, players / 3));
 
         public const int MinMuffleSeconds = 3, MaxMuffleSeconds = 30, DefaultMuffleSeconds = 10;
         public const int MinMuffleRefill = 5, MaxMuffleRefill = 60, MuffleRefillStep = 5, DefaultMuffleRefill = 20;
@@ -76,6 +91,7 @@ namespace CarParty.Core
         public int FootballRedCount(int players) => TeamSize(FootballRed, players, (players + 1) / 2);
         public int FlagRedCount(int players) => TeamSize(FlagRed, players, (players + 1) / 2);
         public int SumoRedCount(int players) => TeamSize(SumoRed, players, (players + 1) / 2);
+        public int KingRedCount(int players) => TeamSize(KingRed, players, (players + 1) / 2);
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -90,18 +106,22 @@ namespace CarParty.Core
             serializer.SerializeValue(ref Creatures);
             serializer.SerializeValue(ref MuffleSeconds);
             serializer.SerializeValue(ref MuffleRefill);
+            serializer.SerializeValue(ref Chasers);
+            serializer.SerializeValue(ref Traffic);
+            serializer.SerializeValue(ref KingRed);
         }
 
         public bool Equals(MatchRules other) =>
             Cops == other.Cops && FootballRed == other.FootballRed && FlagRed == other.FlagRed
             && SumoTeams == other.SumoTeams && SumoRed == other.SumoRed
             && BoostPower == other.BoostPower && BoostDelay == other.BoostDelay && BoostRefill == other.BoostRefill
-            && Creatures == other.Creatures && MuffleSeconds == other.MuffleSeconds && MuffleRefill == other.MuffleRefill;
+            && Creatures == other.Creatures && MuffleSeconds == other.MuffleSeconds && MuffleRefill == other.MuffleRefill
+            && Chasers == other.Chasers && Traffic == other.Traffic && KingRed == other.KingRed;
 
         public override bool Equals(object obj) => obj is MatchRules other && Equals(other);
 
         public override int GetHashCode() =>
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
-                Creatures, MuffleSeconds, MuffleRefill);
+                Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed);
     }
 }

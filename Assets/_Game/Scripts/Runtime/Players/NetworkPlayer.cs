@@ -332,6 +332,22 @@ namespace CarParty.Players
             ExhaustBanged?.Invoke(this);
         }
 
+        /// <summary>
+        /// Server: give this car away for <paramref name="seconds"/> on every machine (<see cref="RevealedFor"/>) without
+        /// a sound - the traffic hunt's hider who slowed down too long.
+        /// </summary>
+        public void Reveal(float seconds)
+        {
+            if (IsServer) RevealRpc(seconds);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void RevealRpc(float seconds)
+        {
+            if (!float.IsFinite(seconds)) return;
+            revealedUntil = Mathf.Max(revealedUntil, Time.time + Mathf.Clamp(seconds, 0f, 30f));
+        }
+
         /// <summary>Server: this player was caught (the night hunt): a shriek where it happened, the scare for them.</summary>
         public void PlayCaught()
         {

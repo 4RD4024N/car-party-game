@@ -387,6 +387,36 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator TrafficHunt_PoliceAndHiders_StreetCarsAndATouchCatches()
+        {
+            yield return StartSolo(3);
+            var rules = gm.Rules;
+            rules.Chasers = 1;
+            rules.Traffic = (byte)MatchRules.TrafficLevel.Light;
+            gm.SetRules(rules);
+            yield return null;
+            yield return Play<TrafficHuntMode>();
+            var hunters = NetworkPlayer.All.Where(TrafficHuntMode.IsHunter).ToList();
+            var hiders = NetworkPlayer.All.Where(TrafficHuntMode.IsHider).ToList();
+            Assert.AreEqual(1, hunters.Count, "one police car");
+            Assert.AreEqual(3, hiders.Count, "three hiders");
+            Assert.IsFalse(hunters[0].InputEnabled, "the police wait at the station");
+            var street = UnityEngine.Object.FindObjectsByType<TrafficCar>(FindObjectsSortMode.None);
+            Assert.AreEqual(rules.TrafficCars, street.Length, "the street traffic is out");
+            var before = street.Select(c => c.transform.position).ToList();
+            yield return new WaitForSeconds(2f);
+            Assert.IsTrue(street.Where((c, i) => Vector3.Distance(c.transform.position, before[i]) > 3f).Count() > street.Length / 2,
+                "the street cars drive");
+
+            yield return WaitUntil(() => hunters[0].InputEnabled, 20f, "the police let out");
+            var prey = hiders[0];
+            var hunter = hunters[0];
+            hunter.Teleport(prey.transform.position + prey.transform.right * 2.2f, prey.transform.rotation);
+            yield return WaitUntil(() => !prey.IsInWorld, 3f, "caught by a touch");
+            Assert.AreEqual(1, hunter.ModeValue, "the catch counted");
+        }
+
+        [UnityTest]
         public IEnumerator ModeList_PlaysOnlyTheChosenModes()
         {
             yield return StartSolo(1);
