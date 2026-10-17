@@ -56,6 +56,7 @@ namespace CarParty.Modes
         Transform root;
         GameObject[] cellObjects;
         SpleefFloorView floorView;
+        SpleefArenaArt arenaArt;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
         public override string Instructions => "Geçtiğin kareler 2 saniyede çöker! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
@@ -128,6 +129,8 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
+            arenaArt?.Dispose();
+            arenaArt = null;
             floorView?.Dispose();
             floorView = null;
             if (root)
@@ -155,6 +158,7 @@ namespace CarParty.Modes
             }
             // A rim far below so the fall is seen against something (no collider).
             ArenaKit.Box(root, "Abyss", center - Vector3.up * 60f, new Vector3(Half * 3f, 1f, Half * 3f), new Color(0.08f, 0.1f, 0.18f), collider: false);
+            arenaArt = new SpleefArenaArt(root, center, Half);
             floorView = new SpleefFloorView(cellObjects);
         }
 

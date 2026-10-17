@@ -134,3 +134,12 @@ Every upcoming ring gets a dashed amber preview during the three seconds before 
 Validation is performed in the already-open editor. The Spleef regressions include compact-floor bounds, replicated cell count, unchanged fair spawns and a harmless preview / collapse HUD transition. Real separate-client synchronization and human pacing comparisons remain pending.
 
 Validation result: all 10 Spleef PlayMode tests passed in the running Unity editor (2026-10-18 local time), including the two new compact-arena and contraction-HUD regressions. Result XML: `/tmp/spleef-package3-results.xml`. Compilation completed without C# errors. The existing chase-camera view and four-car start were observed during the run. Dashed-ring appearance still needs a manual playtest: screenshot access worked, but coordinate clicks returned Computer Use `noWindowsAvailable`, so the contraction preview was not visually approved in this session. A temporary editor-only test launcher was removed after the run and is excluded from the package.
+
+
+## Package 4: suspended arena scenery
+
+Added a static dark-steel frame 12 m beyond the playable edge and 5 m below the panels, four corner towers with cyan strips / gold beacons, inward-facing mode and sector signs, and a low service-deck outline 58 m beneath the arena. Existing panels and the dark abyss remain intact. The sign silhouettes and corner markers give the arena an identity from the existing chase camera without adding obstacles to the floor.
+
+All decorative primitives immediately disable their colliders before deferred destruction. Decoration casts no shadows onto the driving surface. Light strips use one owned unlit material and per-renderer colors; there are no additional real-time lights, particles or per-frame scenery animation. Scenery shares the arena root and is rebuilt/removed alongside the selected floor width. The material is disposed with the map. Camera and bot code are unchanged.
+
+Validated in the already-open Unity editor, in a live four-car Spleef round: signs and towers rendered from the existing Follow camera; scenery reported zero enabled colliders and zero unsupported shaders. Compilation passed. The temporary local preview driver was removed after leaving Play mode and is excluded from the commit. This was a presentation/collision smoke check; the ten previously passing rule regressions were not rerun because gameplay rules did not change. Separate-client rendering, target-device profiling, larger-room framing and a fall-through-hole review remain release checks.
