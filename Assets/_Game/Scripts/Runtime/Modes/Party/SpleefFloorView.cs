@@ -7,7 +7,7 @@ namespace CarParty.Modes
     /// <summary>Local floor feedback. Collision follows replicated state; the falling slab is cosmetic only.</summary>
     public sealed class SpleefFloorView
     {
-        const float FallDuration = 0.9f;
+        const float FallDuration = 1.8f;
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int ProgressId = Shader.PropertyToID("_Progress");
         static readonly int PulseId = Shader.PropertyToID("_Pulse");
@@ -21,6 +21,8 @@ namespace CarParty.Modes
         readonly double[] fallingSince;
         readonly Renderer[] warnings;
         readonly Material warningMaterial;
+        readonly Material[] materials;
+        readonly Transform root;
         readonly MaterialPropertyBlock properties = new();
         double nextCrack, nextFall;
 
@@ -33,6 +35,8 @@ namespace CarParty.Modes
             states = new byte[floor.Length];
             fallingSince = new double[floor.Length];
             warnings = new Renderer[floor.Length];
+            materials = new Material[floor.Length];
+            root = floor.Length > 0 ? floor[0].transform.parent : null;
             var shader = Resources.Load<Shader>("Shaders/SpleefWarning");
             if (shader) warningMaterial = new Material(shader) { name = "Spleef warning overlay", hideFlags = HideFlags.DontSave };
             for (int i = 0; i < floor.Length; i++)
@@ -57,6 +61,8 @@ namespace CarParty.Modes
                     original.enabled = false;
                 }
                 panels[i] = panel;
+                var look = panel.GetComponentInChildren<Renderer>();
+                materials[i] = look ? look.sharedMaterial : null;
             }
         }
 
@@ -88,18 +94,19 @@ namespace CarParty.Modes
                         }
                     }
                     float age = (float)(now - fallingSince[i]);
-                    bool visible = age < FallDuration;
                     if (cell.activeSelf) cell.SetActive(false);
-                    if (panel.gameObject.activeSelf != visible) panel.gameObject.SetActive(visible);
-                    if (visible)
+                    // The slab itself goes at once; its broken pieces take its place and fall apart.
+                    if (panel.gameObject.activeSelf) panel.gameObject.SetActive(false);
+                    if (changed && age < FallDuration) Shatter(i);
+                    if (falls.TryGetValue(i, out var fall))
                     {
-                        float t = Mathf.Max(0f, age) / FallDuration;
-                        panel.position = positions[i] + Vector3.down * (0.25f + 2f * t + 22f * t * t);
-                        panel.rotation = Quaternion.Euler(((i % 3) - 1) * 22f * t * t, 0f, ((i % 5) - 2) * 11f * t * t);
+                        if (age >= FallDuration) Release(i);
+                        else fall.Draw(Mathf.Max(0f, age));
                     }
                 }
                 else
                 {
+                    if (falls.ContainsKey(i)) Release(i);
                     if (changed || !panel.gameObject.activeSelf)
                         panel.SetPositionAndRotation(positions[i], Quaternion.identity);
                     if (!panel.gameObject.activeSelf) panel.gameObject.SetActive(true);
@@ -146,6 +153,131 @@ namespace CarParty.Modes
 
         bool Near(int cell, Vector3 listener) => (positions[cell] - listener).sqrMagnitude < 32f * 32f;
 
+        // ================= Breaking apart (cosmetic) =================
+
+        // One broken piece: where it sits in the slab, how it goes, and when.
+        struct Piece
+        {
+            public Vector3 offset, size, velocity, spin, hingeAxis;
+            public float delay, hinge;
+        }
+
+        // A cell breaking apart: its pieces, and the transforms (from the pool) that show them.
+        sealed class Fall
+        {
+            const float Gravity = 26f;
+            public Vector3 origin;
+            public Piece[] pieces;
+            public Transform[] views;
+
+            public void Draw(float age)
+            {
+                for (int k = 0; k < pieces.Length; k++)
+                {
+                    ref var p = ref pieces[k];
+                    var view = views[k];
+                    if (!view) continue;
+                    // First the piece sags on its outer edge as the middle gives way, then it drops free and tumbles.
+                    float sag = p.delay > 0f ? Mathf.Clamp01(age / p.delay) : 1f;
+                    float t = Mathf.Max(0f, age - p.delay);
+                    Vector3 at = origin + p.offset + Vector3.down * (0.08f * sag)
+                        + p.velocity * t + 0.5f * Gravity * t * t * Vector3.down;
+                    var turn = Quaternion.AngleAxis(p.hinge * sag * sag, p.hingeAxis) * Quaternion.Euler(p.spin * t);
+                    view.SetPositionAndRotation(at, turn);
+                }
+            }
+        }
+
+        readonly System.Collections.Generic.Dictionary<int, Fall> falls = new();
+        readonly System.Collections.Generic.Stack<Transform> pool = new();
+
+        // The slab cracks into a 3x3 of uneven chunks (the middle first) and a few small bits flung off the break.
+        void Shatter(int index)
+        {
+            if (falls.ContainsKey(index)) Release(index);
+            var random = new System.Random(index * 7919 + 17);
+            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+            Vector3 size = cells[index].transform.lossyScale;
+            float[] xs = { -0.5f, -1f / 6f + R(-0.08f, 0.08f), 1f / 6f + R(-0.08f, 0.08f), 0.5f };
+            float[] zs = { -0.5f, -1f / 6f + R(-0.08f, 0.08f), 1f / 6f + R(-0.08f, 0.08f), 0.5f };
+            const int Bits = 4;
+            var pieces = new Piece[9 + Bits];
+            Vector2 crack = new(R(-0.1f, 0.1f), R(-0.1f, 0.1f));
+            for (int a = 0; a < 3; a++)
+                for (int b = 0; b < 3; b++)
+                {
+                    float cx = (xs[a] + xs[a + 1]) * 0.5f, cz = (zs[b] + zs[b + 1]) * 0.5f;
+                    float h = size.y * R(0.7f, 1f);
+                    var p = new Piece
+                    {
+                        offset = new Vector3(cx * size.x, (size.y - h) * 0.5f, cz * size.z),
+                        size = new Vector3((xs[a + 1] - xs[a]) * size.x - R(0.1f, 0.25f), h, (zs[b + 1] - zs[b]) * size.z - R(0.1f, 0.25f)),
+                    };
+                    Vector2 away = new Vector2(cx, cz) - crack;
+                    Vector3 dir = away.sqrMagnitude > 0.001f ? new Vector3(away.x, 0f, away.y).normalized
+                        : Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
+                    p.hingeAxis = Vector3.Cross(Vector3.up, dir);
+                    p.hinge = -R(12f, 28f); // inner edge down, the break opening in the middle
+                    p.delay = away.magnitude * 0.3f + R(0f, 0.07f);
+                    p.velocity = dir * R(0.3f, 1.4f) + Vector3.up * R(-0.6f, 0.4f);
+                    p.spin = new Vector3(R(-140f, 140f), R(-50f, 50f), R(-140f, 140f));
+                    pieces[a * 3 + b] = p;
+                }
+            for (int k = 9; k < pieces.Length; k++)
+            {
+                float s = R(0.3f, 0.75f);
+                Vector3 dir = Quaternion.Euler(0f, R(0f, 360f), 0f) * Vector3.forward;
+                pieces[k] = new Piece
+                {
+                    offset = new Vector3(crack.x * size.x, size.y * 0.5f - s * 0.5f, crack.y * size.z) + dir * R(0f, 1.2f),
+                    size = new Vector3(s, s * R(0.5f, 1f), s * R(0.6f, 1.2f)),
+                    velocity = dir * R(1.5f, 3.5f) + Vector3.up * R(1.5f, 3.5f),
+                    spin = new Vector3(R(-400f, 400f), R(-400f, 400f), R(-400f, 400f)),
+                    hingeAxis = Vector3.up,
+                };
+            }
+            // From where the shaking slab had sunk to, so the break carries straight on from the warning.
+            var fall = new Fall { origin = panels[index].position, pieces = pieces, views = new Transform[pieces.Length] };
+            for (int k = 0; k < pieces.Length; k++)
+            {
+                var view = Take();
+                view.localScale = pieces[k].size;
+                var renderer = view.GetComponent<Renderer>();
+                if (materials[index]) renderer.sharedMaterial = materials[index];
+                renderer.shadowCastingMode = k < 9 ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                fall.views[k] = view;
+            }
+            fall.Draw(0f);
+            falls[index] = fall;
+        }
+
+        Transform Take()
+        {
+            while (pool.Count > 0)
+            {
+                var pooled = pool.Pop();
+                if (!pooled) continue;
+                pooled.gameObject.SetActive(true);
+                return pooled;
+            }
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Object.DestroyImmediate(go.GetComponent<Collider>());
+            go.name = "CellShard";
+            go.transform.SetParent(root, false);
+            return go.transform;
+        }
+
+        void Release(int index)
+        {
+            if (!falls.Remove(index, out var fall)) return;
+            foreach (var view in fall.views)
+            {
+                if (!view) continue;
+                view.gameObject.SetActive(false);
+                pool.Push(view);
+            }
+        }
+
         void EnsureWarning(int index)
         {
             if (warnings[index] || !warningMaterial) return;
@@ -166,6 +298,9 @@ namespace CarParty.Modes
         public void Dispose()
         {
             if (warningMaterial) Object.Destroy(warningMaterial);
+            foreach (var index in new System.Collections.Generic.List<int>(falls.Keys)) Release(index);
+            foreach (var view in pool) if (view) Object.Destroy(view.gameObject);
+            pool.Clear();
         }
     }
 }

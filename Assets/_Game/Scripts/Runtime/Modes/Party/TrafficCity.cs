@@ -390,7 +390,7 @@ namespace CarParty.Modes
                 // The stall's two side lines.
                 flat.Add(White, at + Vector3.up * 0.03f + stallTurn * Vector3.right * 1.4f, 0.12f, 5f, stallYaw);
                 flat.Add(White, at + Vector3.up * 0.03f - stallTurn * Vector3.right * 1.4f, 0.12f, 5f, stallYaw);
-                if (random.NextDouble() < 0.45) ParkedCar(at, stallYaw + (random.NextDouble() < 0.5 ? 0f : 180f));
+                if (random.NextDouble() < 0.2) ParkedCar(at, stallYaw + (random.NextDouble() < 0.5 ? 0f : 180f));
             }
             // A planted strip between the middle rows, lamps on it.
             flat.Add(Grass, At(0f, -6f, 0.035f), 3f, 26f, yaw);

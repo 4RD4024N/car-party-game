@@ -102,7 +102,8 @@ namespace CarParty.Modes
                 cellObjects[i] = cell;
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
-                cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + Vector3.up * 0.06f, Quaternion.Euler(90f, 0f, 0f), "", 0.09f, Color.white);
+                cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + Vector3.up * 0.06f, Quaternion.Euler(90f, 0f, 0f), "", 0.19f, Color.white);
+                cellLabels[i].fontSize = 128; // the digit fills most of the cell, still crisp
                 flickerOffset[i] = (float)random.NextDouble() * 10f;
             }
             ArenaKit.Box(root, "Abyss", center - Vector3.up * 50f, new Vector3(Half * 4f, 1f, Half * 4f), new Color(0.1f, 0.06f, 0.16f), collider: false);

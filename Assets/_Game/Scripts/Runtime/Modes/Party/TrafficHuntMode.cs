@@ -188,7 +188,7 @@ namespace CarParty.Modes
             StopTraffic();
             if (city != null && PartyModeNet.Instance)
             {
-                int count = GameManager.Instance ? GameManager.Instance.Rules.TrafficCars : 40;
+                int count = GameManager.Instance ? GameManager.Instance.Rules.TrafficCars : 60;
                 int seed = TrafficSim.NewSeed(count);
                 PartyModeNet.Instance.SetTrafficSeed(seed);
                 StartTraffic(seed);

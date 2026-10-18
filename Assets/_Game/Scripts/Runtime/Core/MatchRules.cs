@@ -49,7 +49,7 @@ namespace CarParty.Core
 
         public TrafficLevel TrafficDensity => Traffic <= (byte)TrafficLevel.Heavy ? (TrafficLevel)Traffic : TrafficLevel.Medium;
         /// <summary>Computer-driven cars on the traffic hunt's streets.</summary>
-        public int TrafficCars => TrafficDensity switch { TrafficLevel.Light => 24, TrafficLevel.Heavy => 60, _ => 40 };
+        public int TrafficCars => TrafficDensity switch { TrafficLevel.Light => 36, TrafficLevel.Heavy => 90, _ => 60 };
         public int ChaserCount(int players) => TeamSize(Chasers, players, Mathf.Max(1, players / 3));
 
         public const int MinMuffleSeconds = 3, MaxMuffleSeconds = 30, DefaultMuffleSeconds = 10;
