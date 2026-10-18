@@ -347,11 +347,17 @@ namespace CarParty.Modes
             var team = Players.Where(p => p && red.Contains(p) == isRed && p != ownKing).OrderBy(p => p.Slot).ToList();
             bool attacker = team.IndexOf(bot) % 2 == 0;
             if (attacker && enemyKing && enemyKing.IsInWorld)
-                return BotGoal.DriveTo(enemyKing.transform.position, 25f, boost: Vector3.Distance(enemyKing.transform.position, position) < 30f);
+                return BotGoal.DriveTo(Intercept(bot, enemyKing, 1.5f), 25f, boost: Vector3.Distance(enemyKing.transform.position, position) < 30f);
             if (ownKing)
             {
+                // A guard: between the king and the nearest threat, ramming the threat once it is close to the king.
                 var threat = enemies.OrderBy(e => Vector3.Distance(e.transform.position, ownKing.transform.position)).FirstOrDefault();
-                if (threat) return BotGoal.DriveTo(Vector3.Lerp(ownKing.transform.position, threat.transform.position, 0.5f), 20f);
+                if (threat)
+                {
+                    float near = Vector3.Distance(threat.transform.position, ownKing.transform.position);
+                    if (near < 20f) return BotGoal.DriveTo(Intercept(bot, threat, 1.2f), 26f, boost: true);
+                    return BotGoal.DriveTo(Vector3.Lerp(ownKing.transform.position, threat.transform.position, 0.5f), 20f);
+                }
             }
             return enemyKing ? BotGoal.DriveTo(enemyKing.transform.position, 20f) : BotGoal.None;
         }

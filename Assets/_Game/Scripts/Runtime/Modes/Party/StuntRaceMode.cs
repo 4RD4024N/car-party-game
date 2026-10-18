@@ -216,6 +216,8 @@ namespace CarParty.Modes
         }
 
         // Bots drive the centre line within their active checkpoint segment, flat out.
+        public override bool BotsMindTheEdge => false; // the gaps are jumped
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var track = Track;
@@ -245,7 +247,7 @@ namespace CarParty.Modes
                 }
             }
             var target = line[Mathf.Min(endIndex, nearest + 6)];
-            return BotGoal.DriveTo(target, 34f, boost: true);
+            return BotGoal.DriveTo(target, 34f, boost: true).AvoidingCars();
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)

@@ -1,6 +1,7 @@
 # Car Party Game
 
-Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 4 oyuncu, 7 mini oyun).
+Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fazla 8 oyuncu, 23 mini oyun; boş yerleri
+botlar doldurabilir).
 
 ## Teknik
 - **Motor:** Unity 6000.3.10f1 (Unity 6.3 LTS)
@@ -9,7 +10,8 @@ Arabalarla oynanan, Steam üzerinden online çok oyunculu bir parti oyunu (en fa
 - **Steam App ID:** `480` (Spacewar, Valve'ın herkese açık test uygulaması) — kendi App ID alınınca `steam_appid.txt` ve `SteamBootstrap.AppId` güncellenmeli.
 - **Girdi:** Input System 1.18
 - **Arayüz:** UI Toolkit (kodla kurulur, `Assets/_Game/UI/CarParty.uss` ile stillenir)
-- **Arabalar:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0) — `Assets/_Game/Art/CarKit`
+- **Arabalar:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0) — `Assets/_Game/Art/CarKit`; Blender'da
+  modellenen gerçek arabalar — `Assets/_Game/Art/RealCars`
 
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
@@ -22,10 +24,11 @@ Oyun açılırken ~3,5 sn'lik bir intro oynar (`UI/IntroSequence`): arabalar Gra
 önünden geçer, logo belirir; herhangi bir tuş geçer. Testlerde ve `-batchmode`'da oynamaz.
 
 **Playground** ana sahnedir: açılınca direkt sürersin (rampalar, devrilen kasalar, slalom dubaları, park halindeki arabalar).
-**Esc** ile menü açılır: oda kur, odalar listesi, kodla katıl, **Garaj** (araba modeli ve renk), yerel test.
+**Esc** ile ana menü açılır: **Tek Oyuncu**, **Online Oyna** (oda kur, odalar listesi, kodla katıl, yerel test),
+**Serbest Sürüş**, **Garaj** (araba modeli ve renk), **Ayarlar** (ses, devir sınırı sesi, tam ekran) ve **Çıkış**.
 Odaya girince (kuran da katılan da) herkes **Parti Meydanı** lobisine gelir (Playground'un güneyi, z ≈ −600):
 meydan ve CAR PARTY tabelası, havuz (atlama rampalı), köprülü 8 şeklinde mini pist, rampa parkı (kase, quarter-pipe),
-toplu mini saha ve mini sumo halkası. Maç bitince de buraya dönülür; host bir mini oyun seçip maçı başlatır.
+toplu mini saha ve mini sumo halkası. Maç bitince de buraya dönülür; host mini oyunları seçip maçı başlatır.
 
 `Assets/_Game/Scenes/Arenas/SumoArena.unity` sadece Sumo platformundan oluşan, menüsü hep açık olan sade arenadır
 (Sumo ve Taç Kapma).
@@ -40,23 +43,44 @@ Takip, uzak takip ve kaput kamerasında ileri hız arttıkça FOV yavaşça 60°
 Minigamede elenince otomatik olarak yaşayan bir oyuncuyu (botlar dahil) izlersin. **Q/E** önceki/sonraki oyuncuya geçer; izlenen oyuncu elenir veya ayrılırsa kamera başka birine geçer. Kimse kalmazsa son görüntü korunur. Yeniden doğunca veya yeni tur başlayınca kamera kendi arabana döner. Menü açıkken kamera kontrolleri durur.
 
 ## Mini oyunlar
-Host odada modu seçer ya da **Karışık** der (her tur rastgele, aynı mod üst üste gelmez). İlk **3 puana** ulaşan şampiyon olur.
+Host oda panelindeki **MİNİ OYUNLAR** listesinden maça girecek modları açıp kapatır. Her tur açık modlardan biri
+oynanır: hepsi karışık sırayla birer kez, sonra yeni bir karışık sıra (iki ya da daha çok mod açıkken aynı mod üst üste
+gelmez). İlk **3 puana** ulaşan şampiyon olur. Tur süresi moda göre 75 sn (Dyno) ile 5 dk (Sayı Kapmaca) arasındadır.
+
+Takımlı modlarda takımlar oda ayarındaki boyutlara göre slotlara eşit yayılarak kurulur (aşağıdaki **Oyun ayarları**).
 
 | Mod | Nerede | Kural |
 |---|---|---|
-| **Sumo** | Kuzey duvarının ötesindeki havada duran platform | Rakiplerini platformdan it, ayakta kalan son araba turu alır. |
+| **Sumo** | Kuzey duvarının ötesindeki havada duran platform (her tur 6 adadan biri) | Rakiplerini platformdan it, ayakta kalan son araba turu alır. Oda ayarından **Takım Sumo** açılırsa Kırmızı–Mavi oynanır, son ayakta kalan takım kazanır. |
 | **Taç Kapma** | Aynı platform | Ortadaki halkada **tek başına** kal; 15 saniyeyi ilk dolduran (ya da süre bitince en çok kalan) kazanır. Düşen 1,5 sn sonra geri gelir. |
-| **Futbol** | Güney duvarının ötesindeki duvarlı saha | Çift slotlar KIRMIZI, tek slotlar MAVİ (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
+| **Futbol** | Güney duvarının ötesindeki duvarlı saha | KIRMIZI ve MAVİ takımlar (arabalar takım rengine boyanır). Topu rakibin rengindeki kaleye sok; ilk gol turu kazandırır. |
 | **Yarış** | Her tur 3 pistten biri (aynısı üst üste gelmez), 1 tur, 4 dk: **Kartal Geçidi** (dağ, ~3,4 km, x ≈ −1500), **Anadolu Grand Prix** (~3,2 km, z ≈ 1400), **Ege Sahil Yolu** (~2,8 km, z ≈ −1500) | Kapılardan sırayla geç (sıradaki kapı sarı yanar; iki direğin arasından geçmek yeter). Takılırsan **Backspace** → son kapı. Botlar pistin orta çizgisini izler, 8 sn ilerleyemezse son kapıya döner. |
 | **Bomba** | Playground'un ortası | Bomba kimdeyse ismi üstünde yazar; başka arabaya **yaklaşarak/çarparak** geçir. Fitil 28-38 sn; bombacının arabası daha çevik (daha çok yol tutuşu, keskin dönüş). Süre bitince bombacı patlar ve elenir, son kalan kazanır. |
 | **Savaş Yarışı** | Yarışla aynı pistler (Blur tarzı) | Yolda sıra sıra güçlendirici kutuları var; içinden geçen alır (aynı anda bir tane, arabanın üstünde yazar). **F** ileri, **G** geri kullanır. Roket (düz), Güdümlü (öndekine kilitlenir), Taramalı (2,5 sn otomatik nişan), Mayın ve Yağ (arkaya bırakılır), Şok (etraftakileri savurur), Nitro (anlık hız + dolu boost), Kalkan (6 sn koruma), EMP (öndekinin kontrollerini 4 sn ters çevirir). Kutuların ~%30'u **?** çıkar: içinden ne çıkacağı alınınca belli olur. Geride kalana güçlü güçlendirici çıkma şansı artar. Alınan kutu 8 sn sonra başka bir güçlendiriciyle geri gelir. Kurallar yarışla aynı: kapılardan geçip ilk bitiren kazanır. Botlar da toplar ve kullanır. |
-| **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların yarısı (aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Herkes aynı anda çıkar (polis beklemesi yok); araçların üstünde isim yazmaz. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza **en az 6 m/s ile vurursa** tutuklar (yanında durmak ya da sürtünmek saymaz): çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Dereye, kanala ya da denize düşen araba en yakın sokağa geri konur. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Polisler her 10 sn'de bir, 3 sn boyunca arabalarının üstünde her hırsızı gösteren kırmızı bir ok ve mesafesini görür (NFS Underground 2 gibi). Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
-| **Bayrak Kapma** | Gökyüzünde duvarlı arena (0, 300, 1000) | Çift slotlar KIRMIZI, tek slotlar MAVİ. Rakibin bayrağının üstünden geçerek kap, kendi bayrağın üssündeyken kendi üssüne getir. Taşıyana rakip **çarparsa** bayrak düşer; sahibi üstünden geçerse eve döner, 12 sn yerde kalırsa kendiliğinden döner. 3 bayrak ya da süre sonunda çok olan kazanır. |
-| **Dyno** | Dyno salonu (0, 300, 400) | Arabalar merdanelerde. Ekrana sırayla tuşlar gelir (W A S D / oklar, J K L); doğru tuş gücü artırır (seri bonusu), yanlış tuş ya da geç kalmak bir hak götürür. 3 hata = koşu biter. Tuşlar gittikçe hızlanır. En yüksek güç kazanır. |
+| **Hırsız Polis** | Playground'un doğusundaki şehir (x ≈ 700) | Oyuncuların bir kısmı (oda ayarı; varsayılan yarısı, aşağı yuvarlanır) polis arabasında (lacivert, tepe lambası, siren), diğerleri hırsız; takımlar her tur döner. Herkes aynı anda çıkar (polis beklemesi yok); araçların üstünde isim yazmaz. Hırsızlar altın çantaları toplayıp (en fazla 3) sığınağa ya da yeşil kaçış noktalarına götürür; hırsız başına 3 çanta kasaya girerse hırsızlar kazanır. Polis hırsıza **en az 6 m/s ile vurursa** tutuklar (yanında durmak ya da sürtünmek saymaz): çantalar düşer, hırsız 6 sn sonra sığınaktan döner. Dereye, kanala ya da denize düşen araba en yakın sokağa geri konur. Hırsız başına 2 tutuklama ya da 3 dakika dolarsa polisler kazanır. Polisler her 10 sn'de bir, 3 sn boyunca arabalarının üstünde her hırsızı gösteren kırmızı bir ok ve mesafesini görür (NFS Underground 2 gibi). Backspace: en yakın sokağa (hırsız çantalarını kaybeder). |
+| **Bayrak Kapma** | Gökyüzünde duvarlı arena (0, 300, 1000) | KIRMIZI ve MAVİ takımlar. Rakibin bayrağının üstünden geçerek kap, kendi bayrağın üssündeyken kendi üssüne getir. Taşıyana rakip **çarparsa** bayrak düşer; sahibi üstünden geçerse eve döner, 12 sn yerde kalırsa kendiliğinden döner. 3 bayrak ya da süre sonunda çok olan kazanır. |
+| **Dyno** | Dyno atölyesi (0, 300, 400) | Arabalar yan yana merdanelerde, ortak kamera ve LED dev ekran. Ekrana sırayla **W A S D** gelir: doğru tuş devri ve gücü artırır (seri bonusu), her 5 doğru tuştan sonra gelen **SPACE** vites büyütür (6 vites). Yanlış tuş ya da geç kalmak bir hak götürür ve güç düşürür; 3 hata = **hararet**: anlık güç 0'a, vites 1'e iner, motor 2,2 sn soğur, sonra koşu sürer. Tuşlar gittikçe hızlanır. 75 sn sonunda en yüksek **rekor HP** kazanır. |
 | **Labirent** | (−500, 300, −600) | Her tur yeni labirent, sisli, sabit yükseklikte tepeden kamera (C ile değişmez); duvarlar kameradan yüksek, yan koridor görünmez. Labirent 8 kapalı bölgeden oluşur: hepsi aynı labirentin döndürülmüş/aynalanmış kopyası, her birinin ortada kendi başlangıcı ve dışarıda kendi çıkışı var (8 çıkış). Her oyuncu kendi bölgesinde, kimse kimseyi takip edemez, tüm yollar eşit uzunlukta. İlk çıkan kazanır. |
 | **Akrobasi Yarışı** | Gökyüzü pistleri (x ≈ 1500/2400/3300, y 300) | GTA stunt yarışı / Fall Guys tarzı: duvar sürüşleri, takla atan döngüler, eğimli virajlar, spiral kule, boşluk üstünden atlamalar, dönen engeller. Her tur 3 haritadan biri. Pist yüzeyleri "manyetik": hızlıysan duvarda ve döngüde yapışırsın. Düşersen ya da Backspace: son kontrol noktası. İlk bitiren kazanır. |
 | **Çöken Zemin** | (−500, 300, 400), oyuncu sayısına göre 13×13–25×25 hücre, hücre 8 m | Geçtiğin hücre 2 sn sonra çöker; aynı hücrede 3 sn beklemek de çökmeyi başlatır. 35. saniyeden itibaren her 8 sn'de bir dış halka 4 sn uyarı vererek çöker; ortada en az 5×5 alan kalır. Başlangıçlar oyunculara eşit dağıtılır. Zeminde kalan son araç kazanır; süre sonunda birden fazla kişi kalırsa veya herkes düşerse puansız beraberlik olur. |
 | **Sayı Kapmaca** | (−500, 300, −100), 10×10 hücre, hücre 5 m | Her 10 sn: 4,5 sn boyunca ekranda ve hücrelerde 1-2-3-4 rastgele yanıp söner; sonra bir sayı seçilir ve 4 sn gösterilir, hücrelerdeki sayılar sabitlenir; o sayı yazmayan hücreler 1,5 sn yanıp sönüp yok olur, üstündekiler düşer. Düşen hücreler bir sonraki seçimde geri gelir; seçilen sayıya sahip hücre sayısı her seferinde azalır (40 → 34 → ... → 2). Son kalan kazanır. |
+| **Demolition Derby** | Duvarlı toprak çanak (−1200, 300, 1200) | Herkesin 100 canı var (arabanın üstünde ve HUD'da). Çarpılan araba, çarpanın hızı kadar can kaybeder (tek darbe en fazla 45); çarpan da darbenin dörtte birini yer. Burun kapıdan sağlamdır, duvarlar hasar vermez. Canı biten patlar ve elenir. Son ayakta kalan kazanır; süre bitince en çok canı kalan(lar) kazanır. |
+| **Kral Arabası** | Çitli, duvarlı avlu (−2400, 300, 1300) | KIRMIZI ve MAVİ takımların birer **kralı** var: taçlı araba, her tur başka biri. Krallar avlunun iki ucundaki kalelerinde başlar. Karşı takımın kralına dokunan araba turu takımına kazandırır; geri kalanlar kendi kralını korur, ötekini avlar. Süre bitince iki kral da serbestse kimse puan almaz. |
+| **Mayın Tarlası** | Duvarlı uzun toprak şerit (−2800, 300, 0), 8×100 kare, kare 5 m | Karelerin ~%30'unun altında mayın var. Mayına basan geri ve yukarı fırlar, 1,2 sn stop eder; mayın harcanır, krateri herkese görünür. Güvenle geçilen kareler teker iziyle işaretlenir, arkadakiler öndekinin yolunu izler. Her zaman geçilebilir bir yol vardır. Bitişe ilk giren kazanır; ardından tur en fazla 20 sn daha sürer. Kimse bitiremezse en ileri giden kazanır. |
+| **Gece Avı** | Sisli, lanetli köy (−1400, 300, 0) | Saklananlar köye dağılır; **yaratıklar** (oda ayarı; varsayılan her 4 oyuncuya 1) 12 sn sonra şapelden salınır ve dokundukları saklananı yakalar. Karanlıkta far olmadan uzak görülmez ama far yeri belli eder. Gaz, hız, boost ve korna ses çıkarır; yaratıklar ekranda gürültünün yakınında bir halka görür. **Alt** egzozu kapatır: neredeyse sessiz ama 40 km/s sınırı var ve süresi kısıtlı (oda ayarı; varsayılan 10 sn, 20 sn'de dolar). Süre bitince serbest kalan saklananlar, herkes yakalanırsa yaratıklar kazanır. İsimler görünmez. |
+| **Park Ustası** | Büyük otopark (−1200, 300, 2400) | Her 30 sn'lik dönemde yaklaşık her iki oyuncuya bir boş park yeri yanar. Yerin içinde, düz ve 1 sn durarak ilk park eden yeri ve puanını alır; düz ve ortada park eden +1, geri geri park eden +1 daha alır. Kapılan yer diğerlerine kaybedilir: it, çal ya da sonrakine yarış. 4 sn arayla yeni yerler yanar; tur sonunda en çok puanı olan kazanır. |
+| **Trafikte Saklambaç** | Gökyüzündeki büyük şehir (0, 300, −2000) | Prop hunt, ama herkes araba: kaçaklar aynı model ve renklerdeki onlarca bilgisayar arabasının arasına karışır, isimler görünmez. **Polisler** (oda ayarı; varsayılan her 3 oyuncuya 1) 15 sn sonra çıkar ve dokundukları kaçağı yakalar; masum bir arabaya çarpan polis 4 sn ceza yer. 10 km/s altında ya da aynı yerde 5 sn kalan kaçak, hareket edene kadar polislere duvarların arkasından görünür. Trafik yoğunluğu oda ayarıdır (az 36 / orta 60 / yoğun 90 araba). Süre bitince serbest kaçaklar, herkes yakalanırsa polisler kazanır. |
+| **Boya Savaşı** | Gökyüzünde kenarlıklı kare zemin (−1400, 300, −1400), oyuncu sayısına göre 32×32–48×48 hücre, hücre 3 m | Her oyuncunun bu tura özel bir rengi var (araba da o renge boyanır). Geçtiğin yer senin rengine boyanır; başkasının boyasının üstünden geçerek onu kendi rengine çevirirsin. Havada boya sürülmez. 7 sn'de bir (en fazla 3) **boya bombası** çıkar: içinden geçen, çevresinde 5 hücrelik bir daireyi kendi rengine boyar. 2 dk sonunda en çok alanı boyayan kazanır. Düşen ya da Backspace: başlangıç yerine. |
+| **Kırmızı Işık** | Duvarlı uzun şerit (−2600, 300, −1400), 8 şerit × 360 m | Bitişin üstünde dev bir trafik lambası, arkasında dönen bir "bekçi" var. **Yeşil**de (2–6 sn) bas gaza; **sarı** (1,5 sn) uyarır; **kırmızı**da (2,5–4,5 sn) kıpırdamak yasak: kırmızı başladıktan 0,4 sn sonra hâlâ hareket eden araba ışınla vurulur ve başa döner (1,4 sn bekler). Yol boyunca saman balyaları var. Bitişe ilk giren kazanır, diğerlerine 15 sn verilir; kimse bitiremezse en ileri giden kazanır. |
+| **Drift Kralı** | Gökyüzünde asfalt park (−1400, 300, −2600), ~1,1 km'lik işaretli S pisti | Bu turda bütün arabalar **drift ayarında**: arkadan itişe yakın, kilitli diferansiyel, daha çok güç ve direksiyon açısı; el freniyle (ya da sert virajda) başlayan kayma gaz basılı kaldıkça sürer. Kayarken puan toplanır (hız × açı); kayma kesintisiz sürdükçe çarpan 2,5 sn'de bir artar (x5'e kadar), pistteki 5 sarı **2X bölge**de puan iki katıdır. Bir an düzleşince kombo kaydedilir; çarparsan ya da tam dönersen kombo gider. Puan, arabayı süren makinede sayılır ve host'a bildirilir (host imkansız artışları keser). En çok puan kazanır. |
+| **Tron** | Karanlık ızgaralı kare arena (−2600, 300, −2600), 180 × 180 m | Her araba arkasında kendi renginde bir **ışık duvarı** bırakır. Herhangi bir duvara (rakibinkine, kendi eski izine ya da arenanın kenarına) değen patlar ve elenir; izi de onunla gider. 5 m/s'nin altında 3 sn kalırsan ışığın söner (elenirsin). Son kalan kazanır; süre bitince ayakta kalanların hepsi puan alır. Çarpışmayı host, arabanın iki kare arasındaki yolundan hesaplar (duvarlarda collider yok). |
+
+### Oyun ayarları
+Oda panelindeki **OYUN AYARLARI** (sadece host değiştirir, herkes görür): **boost gücü** (%50–200), **boost bitince
+bekleme** (0–20 sn) ve **dolma hızı** (yavaş / orta / hızlı) her modda geçerlidir. Açık modlara göre ek ayarlar çıkar:
+Hırsız Polis, Futbol, Kral Arabası, Bayrak Kapma, Takım Sumo, Gece Avı ve Trafikte Saklambaç için takım boyutları
+(Otomatik ya da elle, ör. 7 kişide 3'e 4); Gece Avı'nda egzozun kapalı kalabilme süresi (3–30 sn) ve dolma süresi
+(5–60 sn); Trafikte Saklambaç'ta trafik yoğunluğu.
 
 Gökyüzündeki arenalar kodla kurulur (`Modes/Party`); Blender modelleri `Assets/_Game/Art/Party/<Anahtar>.fbx` olarak gelince
 **Car Party → Add Party Modes** onları düz şekillerin yerine takar (çarpışma kutuları aynı kalır).
@@ -64,10 +88,27 @@ Gökyüzündeki arenalar kodla kurulur (`Modes/Party`); Blender modelleri `Asset
 ## Tek oyuncu ve botlar
 Ana menü → **TEK OYUNCU**: kimsenin katılamadığı yerel bir oda 3 botla açılır; mod seç, **Maçı Başlat** (hazır olmak gerekmez).
 Oda panelinde **+ Bot Ekle / − Bot Çıkar** (online odalarda da boş yerleri botlarla doldurur; dolu odaya gerçek oyuncu
-gelince bir bot yer açar). Botlar host'ta sürülür (`BotDriver`): her mod bota hedef verir (`GameMode.GetBotGoal`) —
-sumo/taç kapmada rakibe çarpar, futbolda topun arkasına geçip kaleye sürer, yarışta kapıları takip eder, bombada
-kaçar/kovalar, hırsız-polis'te çanta → sığınak / hırsız kovalama. Şehirde sokak işaretçilerinden kurulan yol grafiğiyle
-(`BotNavGraph`) binaların etrafından dolaşırlar.
+gelince bir bot yer açar). Botlar host'ta sürülür (`BotDriver`): her mod bota hedef verir (`GameMode.GetBotGoal`),
+sürücü oraya gider. Şehirde sokak işaretçilerinden kurulan yol grafiğiyle (`BotNavGraph`) binaların etrafından dolaşırlar.
+
+Sürücünün her modda yaptıkları:
+- **Kenar ve delik:** Gökyüzü arenalarında önündeki zemini yoklar; uçurum kenarı ya da çökmüş hücre görürse frenler ve
+  zemin olan tarafa döner (önünde itilen bir araba varsa durmaz; atlama pistlerinde ve yarışlarda kapalı).
+- **Araba sollama:** Yarış, akrobasi, mayın tarlası, park ve kırmızı ışıkta öndeki arabaların boş bıraktığı tarafa kayar.
+- **Kurtulma:** Sıkışınca geri vites; 7 sn hiçbir yere varamazsa Backspace'e basar (mod nereye koyuyorsa).
+- **Karakter:** Her botun kendi becerisi ve cesareti (`Aggression`) var: kimi temkinli, kimi gözü kara.
+- **Kovalama:** Kovalayan botlar hedefin şimdiki yerine değil, gideceği yere sürer (`GameMode.Intercept`).
+
+Modlara göre: sumo ve taç kapmada rakibe ortadan dışarı doğru vurur; futbolda en yakın top oynar, biri kaleyi
+korur, diğerleri dönen topu bekler; bombacı kaçanın önünü keser, kaçanlar bombacının çizgisinden yana çekilir ve köşeye
+sıkışmaz; hırsızlar polise yakın çanta ve sığınaktan kaçınır, çanta varken polis yaklaşırsa önce eve gider; bayrak
+kapmada biri taşıyıcıyı kovalar, biri onun üssünü keser, biri bayrağı korur; derbide yaralı bot kaçar, diğerleri
+burundan değil yandan vurmaya çalışır; kral arabasında muhafızlar krala yaklaşanı keser; gece avı ve trafikte
+saklambaçta avcılar son ipucuna gider; park ustasında rakibin çok daha yakın olduğu yerden vazgeçer; sayı kapmacada
+dolu kareyi seçmez; çöken zeminde sağlam karelerden rota çizer (uyarı veren ve çökmüş kareye girmez). Yeni modlarda:
+boya savaşında en çok boyanacak yere ve yakın boya bombasına gider; kırmızı ışıkta yeşilde gazlar, sarıda (gözü
+karalar daha geç) durur; drift kralında pistte el freniyle kayıp gazla driftte kalır; Tron'da önündeki yelpazeyi
+yoklayıp en açık yöne döner, cesur olanlar rakibin önünü keser.
 
 ## Oda sistemi
 | Özellik | Nasıl |
@@ -78,12 +119,12 @@ kaçar/kovalar, hırsız-polis'te çanta → sığınak / hırsız kovalama. Şe
 | Kodla katılma | Her odanın 6 haneli kodu var (oda panelinde, **Kopyala** ile). Gizli odalara sadece kodla/davetle girilir. |
 | Steam daveti | Odada **Davet Et** → Steam overlay. |
 | Arkadaş listesinden katılma | Oyun açıkken Steam'de **Spacewar** oynuyor görünürsün. Odadayken arkadaşın Steam arkadaş listesinde sana sağ tıklayıp **Oyuna Katıl** diyebilir (maç sürerken kapalıdır). Arkadaşının da Car Party'yi açmış olması gerekir; kapalıysa Steam gerçek Spacewar'ı başlatır (App 480 kısıtı). |
-| Araba / renk | Menü → **Garaj** veya oda panelinde **Arabanı Seç**: 8 model, 8 renk (+ Otomatik = slot rengi). Seçim kaydedilir. Her modelin kendi sürüşü ve motor sesi var (aşağıda). |
+| Araba / renk | Menü → **Garaj** veya oda panelinde **Arabanı Seç**: 15 model, 8 renk (+ Otomatik = slot rengi). Seçim kaydedilir. Her modelin kendi sürüşü ve motor sesi var (aşağıda). |
 | Hazır / Başlat | Herkes **R** (veya gamepad Y) ile hazır olur, host **F1** / **Maçı Başlat** ile açar. |
 | Oyuncu atma | Host oda panelinde **At** butonu. |
 | Ayrılma | Oda panelinde **Odadan Ayrıl** veya maçta **Esc → Odadan Ayrıl**. Host ayrılırsa oda kapanır. |
 
-Odaya katılma kuralları (host doğrular): oda dolu değil (4), oyun sürümü aynı, maç devam etmiyor.
+Odaya katılma kuralları (host doğrular): oda dolu değil (en fazla 8, botlar dahil), oyun sürümü aynı, maç devam etmiyor.
 Maç sırasında oda Steam'de "katılınamaz" olarak işaretlenir ve listeden düşer.
 
 > App 480 tüm Steamworks geliştiricileriyle paylaşılır; bizim odalarımız `cp_game=carparty` ve sürüm etiketiyle filtrelenir.
@@ -105,6 +146,15 @@ diferansiyel, ABS/ASR). Her model temel arabaya göre farklı sürülür ve fark
 | SUV | Ağır, güçlü, yumuşak süspansiyon | Kalın V8 |
 | Kamyonet | Arkadan itişli, ağır, drift sever | Dizel |
 | Van | En ağırı: sumo tankı, yavaş döner | Dizel |
+| Serçe Mavi | Minicik, arkadan motorlu; hafif ve çevik, itilince uçar | Tiz, cızırtılı |
+| Charger | Muscle car: düzlükte canavar, virajda yüzer, gazda lastik yakar (3 vites) | Derin V8 |
+| Mercedes W124 | Arkadan itişli, ağır ve oturaklı sedan; itilince kıpırdamaz | Sıra altı |
+| Niva | Küçük dört çeker arazi aracı: güçsüz ama inatçı, yüksek, kolay yatar | Dört silindir |
+| Countach | Ortadan motorlu, arkadan itişli; çok hızlı, yere yapışık, gazda kuyruk kayar | Yüksek devirli yarış motoru |
+| Delta Integrale | Dört çeker ralli hatchback; hafif, yapışkan, burnunu hemen kıvırır | Dört silindir |
+| L300 | Yüksek tavanlı minibüs: ağır, arkadan itişli, yavaş döner, virajda yatar | Dizel |
+
+Gece Avı'nın **Yaratık**'ı da kütüphanededir ama garajda seçilemez; o mod avcılara verir.
 
 Ağır araba çarptığında daha sert iter, kendisi daha az savrulur.
 
@@ -114,8 +164,9 @@ sayısıyla değişir, tutuş birden kopunca kısa bir "cık" çalar. Arabayı s
 diğer makinelerde görünen hareketten tahmin kullanılır. Sesler açılışta arka planda üretilir.
 
 Basit otomatik şanzıman (`Cars/Gearbox.cs`): vites ve devir hızdan çıkar, motor sesi her viteste yükselip vites
-atınca düşer. Geçiş süresi modele göre değişir: Formula 0,25 s · Spor Sedan 0,45 · Hatchback 0,55 · Sedan 0,7 ·
-SUV 0,9 · Kamyonet 1,05 · Van 1,2; Fütüristik tek vitesli elektriklidir.
+atınca düşer. Geçiş süresi modele göre değişir: Formula 0,25 s · Spor Sedan 0,45 · Countach 0,5 · Hatchback ve Delta 0,55 ·
+Sedan 0,7 · W124 0,75 · Serçe 0,8 · Charger 0,85 · SUV ve Niva 0,9 · Kamyonet 1,05 · L300 1,1 · Van 1,2;
+Fütüristik tek vitesli elektriklidir.
 
 Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yatar, frende burnunu kırar. Yük araçları
 (SUV, Kamyonet, Van) en çok, Formula neredeyse hiç yatmaz (`bodyRollPerG`, `bodyPitchPerG`, `antiRollScale`).
@@ -129,7 +180,15 @@ Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yat
 | Boost | Shift | A |
 | Başa / son kapıya dön | Backspace | Select |
 | Güçlendirici ileri / geri (Savaş Yarışı) | F veya sol tık / G veya sağ tık | X / LB |
+| Korna | F | LB |
+| Far | H | D-pad ↑ |
+| Sol / sağ sinyal · Dörtlü | J / L · K | D-pad ← / → · D-pad ↓ |
+| Egzozu kapat (Gece Avı, saklananlar) | Alt (basılı tut) | Sol çubuğa bas |
+| Kamera değiştir · Etrafa bak | C · Mouse | — |
+| İzlenen oyuncu (elenince) | Q / E | — |
+| Oda sohbeti | Enter | — |
 | Hazır | R | Y |
+| Maçı başlat (host) | F1 | Start |
 
 ## Test etme
 - **Steam ile:** İki farklı bilgisayar ve **iki farklı Steam hesabı** gerekir (aynı hesap kendi odasına katılamaz).
@@ -155,12 +214,20 @@ Assets/_Game/
     Players/
       NetworkPlayer             Ağ oyuncusu: isim, slot, renk/model, hazır, skor, rozet, ışınlama ve efekt RPC'leri
       NameTag, PlayerProfile    Araba üstü isim etiketi; kayıtlı araba/renk seçimi
-    Core/GameManager            Host otoriteli maç döngüsü ve mod seçimi: Oda → Geri sayım → Tur → Tur sonu → Şampiyon
-    Modes/                      GameMode + Sumo, KingOfTheHill, Football, Race, Bomb (kurallar host'ta)
-    Modes/Party/                Bayrak kapma, Dyno, Labirent, Akrobasi yarışı, Çöken zemin, Sayı kapmaca; arenaları kodla
-                                (ArenaKit, StuntTrack), ortak ağ durumu PartyModeNet, modeller PartyArt
+    Core/GameManager            Host otoriteli maç döngüsü ve mod seçimi: Oda → Yükleme → Geri sayım → Tur → Tur sonu
+                                → Şampiyon; harita sahnelerini (Scenes/Maps) NGO ile yükler/kaldırır
+    Core/MapLinks               Harita sahnesi yüklenince Playground'daki modlara referanslarını bağlar
+    Core/MatchRules             Host'un oda ayarları (takım boyutları, boost, egzoz, trafik)
+    Modes/                      GameMode + Sumo, KingOfTheHill, Football, Race, Bomb, CombatRace, CopsAndRobbers
+                                (kurallar host'ta)
+    Modes/Party/                Bayrak kapma, Dyno, Labirent, Akrobasi yarışı, Çöken zemin, Sayı kapmaca, Derby,
+                                Kral arabası, Mayın tarlası, Gece avı, Park ustası, Trafikte saklambaç, Boya savaşı,
+                                Kırmızı ışık, Drift kralı (DriftRun: drift puanı), Tron; arenaları kodla (ArenaKit,
+                                StuntTrack, TrafficCity), ortak ağ durumu PartyModeNet (hücreler, faz, Tron izi, efektler),
+                                modeller PartyArt
     Cars/
-      CarController             Raycast süspansiyonlu arcade fizik (sahibinin makinesinde simüle edilir)
+      CarController             Raycast süspansiyonlu arcade fizik (sahibinin makinesinde simüle edilir); modun yol
+                                tutuşu ayarı (CarHandling: Normal / Agile = bombacı / Drift = drift kralı)
       CarInput, LocalCarDriver  Yerel kontroller; offline sürüş
       CarVisuals, CarModelLibrary  Kenney gövdeleri, gövde şeridini oyuncu rengine boyama
     Audio/                      Kodla sentezlenen sesler (SoundBank), motor/drift/boost (CarAudio), maç sesleri
@@ -189,4 +256,9 @@ vuruşu uygular. Host'taki istemci araba kopyası objelere hiç değmez, böylec
 1. `GameMode`'dan türeyen bir sınıf yaz (`DisplayName`, `IsRoundOver`, `EndRound` zorunlu; `Status`,
    `DescribeForPlayer`, `OnRespawnRequested` isteğe bağlı). Kurallar host'ta çalışır; oyunculara etki için
    `NetworkPlayer.SetInWorld / Teleport / SetScore / SetBadge / SetModeValue / SetTeamColor` kullan.
-2. `PrototypeBuilder.Playground` içinde `AddMode<YeniMod>(systems, spawnlar, ayarlar...)` ile ekle ve Car Party → Rebuild Everything From Scratch çalıştır.
+   Arena kodla kuruluyorsa `BuildsMap`/`BuildMap`/`ClearMap` (her makinede), ortak durum için `PartyModeNet`
+   (hücreler, faz, Tron izi, `Splash` efektleri); botlar için `GetBotGoal` (`Intercept`, `Aggression`, `BotGoal.Drifting/AvoidingCars`).
+2. Kodla kurulan arenalı modu `PrototypeBuilder.Party` → `PartyModes` listesine ekle (tur süresiyle): editör açıkken
+   otomatik bakım onu Playground'a kendiliğinden ekler; batch'te `-executeMethod CarParty.EditorTools.PrototypeBuilder.AddMissingPartyModes`.
+   Sahneli modlar için `PrototypeBuilder.Playground` içinde `AddMode<YeniMod>(...)` ve Car Party → Rebuild Everything From Scratch.
+3. Oda listesindeki ikon: `ArtSource/UI/mode_icons.py` içine bir çizim ekle → `Assets/_Game/UI/Resources/ModeIcons/<Sınıf>.png`.

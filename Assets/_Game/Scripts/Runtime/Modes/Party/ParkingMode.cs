@@ -423,15 +423,19 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != bays.Count || parkedThisTurn.Contains(bot)) return BotGoal.None;
             Vector3 position = bot.transform.position;
+            // The lit bay it can get to first: near, and not one another car is a lot closer to.
             int best = -1;
-            float bestDistance = float.MaxValue;
+            float bestCost = float.MaxValue;
             for (int i = 0; i < bays.Count; i++)
             {
                 if (net.Cell(i) != Lit) continue;
                 float d = Vector3.Distance(position, bays[i].middle);
-                if (d < bestDistance)
+                float rival = Players.Where(p => p && p != bot && p.IsInWorld && !parkedThisTurn.Contains(p))
+                    .Select(p => Vector3.Distance(p.transform.position, bays[i].middle)).DefaultIfEmpty(float.MaxValue).Min();
+                float cost = d + (rival < d - 6f ? 40f : 0f);
+                if (cost < bestCost)
                 {
-                    bestDistance = d;
+                    bestCost = cost;
                     best = i;
                 }
             }
@@ -440,7 +444,7 @@ namespace CarParty.Modes
             Vector3 approach = bay.middle - bay.into * 8f;
             float lateral = Mathf.Abs(Vector3.Dot(position - bay.middle, bay.right));
             bool lined = Vector3.Dot(position - bay.middle, -bay.into) > 0f && lateral < 1.2f;
-            return lined ? BotGoal.DriveTo(bay.middle, 0f) : BotGoal.DriveTo(approach, 7f);
+            return lined ? BotGoal.DriveTo(bay.middle, 0f) : BotGoal.DriveTo(approach, 7f).AvoidingCars();
         }
 
         // ================= HUD =================

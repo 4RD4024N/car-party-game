@@ -83,6 +83,7 @@ namespace CarParty.Modes
         readonly List<Vector3> hunterSpots = new();    // in the chapel
         readonly List<Vector3> hidingPlaces = new();   // for hiding bots: in the sheds, behind the crypt...
         readonly List<Vector3> patrol = new();         // for hunting bots
+        readonly Dictionary<NetworkPlayer, (Vector3 where, float at)> lastClue = new(); // a hunting bot's last trace of a hider
         readonly List<(Light light, float seed, float level)> lamps = new();
 
         public override string DisplayName => "GECE AVI";
@@ -352,7 +353,14 @@ namespace CarParty.Modes
                         target = h;
                     }
                 }
-                if (target) return BotGoal.DriveTo(target.transform.position, 30f, boost: best < 25f);
+                if (target)
+                {
+                    lastClue[bot] = (target.transform.position, Time.time);
+                    return BotGoal.DriveTo(Intercept(bot, target, 1.2f), 30f, boost: best < 25f);
+                }
+                // Lost it: where it was last heard or seen, for a while, before patrolling again.
+                if (lastClue.TryGetValue(bot, out var clue) && Time.time - clue.at < 8f && Vector3.Distance(clue.where, position) > 6f)
+                    return BotGoal.DriveTo(clue.where, 16f);
                 var spot = patrol[(bot.Slot * 7 + (int)(Time.time / 9f)) % patrol.Count];
                 return BotGoal.DriveTo(spot, 12f);
             }

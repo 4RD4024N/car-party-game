@@ -159,6 +159,68 @@ namespace CarParty.Tests
             Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.8f, "no roll-over");
         }
 
+        // The drift king's setup: kicked out with the handbrake, the slide holds on the throttle (and scores), where the
+        // same car in its own setup grips up again; straightened out, the combo is banked.
+        [UnityTest]
+        public IEnumerator DriftSetup_HoldsAPowerSlide()
+        {
+            var normal = SpawnCar(Origin + new Vector3(-60f, 0.6f, -110f));
+            var drift = SpawnCar(Origin + new Vector3(60f, 0.6f, -110f));
+            drift.SetHandling(CarHandling.Drift);
+            var run = new CarParty.Modes.DriftRun();
+            run.Attach(drift);
+
+            float normalSlip = 0f, driftSlip = 0f, maxSlip = 0f;
+            int samples = 0, step = 0;
+            var trace = new System.Text.StringBuilder();
+            IEnumerator Both(float throttle, float steer, float seconds, bool handbrake, bool measure)
+            {
+                for (float t = 0f; t < seconds; t += Time.fixedDeltaTime)
+                {
+                    normal.SetInput(throttle, steer, handbrake, false);
+                    drift.SetInput(throttle, steer, handbrake, false);
+                    yield return new WaitForFixedUpdate();
+                    run.Step(drift, Time.fixedDeltaTime, false);
+                    if (step++ % 5 == 0) trace.Append($"{Slip(drift):F0}/{drift.Sim.DriftBlend:F1}/{drift.ForwardSpeed:F0} ");
+                    if (!measure) continue;
+                    normalSlip += Slip(normal);
+                    float s = Slip(drift);
+                    driftSlip += s;
+                    maxSlip = Mathf.Max(maxSlip, s);
+                    samples++;
+                }
+            }
+
+            yield return Both(1f, 0f, 2.5f, false, false);
+            yield return Both(1f, 0.8f, 0.35f, true, false);
+            yield return Both(0.9f, 0.35f, 0.3f, false, false);
+            yield return Both(0.9f, 0.35f, 1.2f, false, true);
+            normalSlip /= samples;
+            driftSlip /= samples;
+            Debug.Log($"[SimCarPhysicsTests] power slide: drift setup {driftSlip:F1}° (max {maxSlip:F1}°), own setup {normalSlip:F1}°, combo {run.Combo:F0} | slip/blend/speed: {trace}");
+            Assert.Greater(driftSlip, 12f, "the drift setup holds the slide on the throttle");
+            Assert.Greater(driftSlip, normalSlip + 5f, "more than the car's own setup does");
+            Assert.Greater(drift.Sim.DriftBlend, 0.5f, "still loose at the rear");
+            Assert.Greater(run.Combo, 0f, "the slide scores");
+            Assert.Greater(Vector3.Dot(drift.transform.up, Vector3.up), 0.8f, "no roll-over");
+
+            yield return Both(0.6f, 0f, 2.5f, false, false);
+            Assert.Less(Slip(drift), 10f, "straightens up off the steering");
+            Assert.Greater(run.Banked, 0f, "and the combo is banked");
+            Assert.AreEqual(0f, run.Combo);
+            run.Detach();
+            AssertFinite(drift);
+        }
+
+        static float Slip(CarController car)
+        {
+            Vector3 v = car.Body.linearVelocity;
+            v.y = 0f;
+            Vector3 forward = car.transform.forward;
+            forward.y = 0f;
+            return v.magnitude > 1f ? Vector3.Angle(forward, v) : 0f;
+        }
+
         [UnityTest]
         public IEnumerator ArcadeInputs_RespondQuicklyAndDriftGripRecovers()
         {

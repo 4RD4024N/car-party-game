@@ -804,6 +804,10 @@ GameObject:
   - component: {fileID: 614448293}
   - component: {fileID: 614448292}
   - component: {fileID: 614448291}
+  - component: {fileID: 614448299}
+  - component: {fileID: 614448298}
+  - component: {fileID: 614448297}
+  - component: {fileID: 614448296}
   m_Layer: 0
   m_Name: GameSystems
   m_TagString: Untagged
@@ -844,6 +848,10 @@ MonoBehaviour:
   - {fileID: 614448293}
   - {fileID: 614448292}
   - {fileID: 614448291}
+  - {fileID: 614448299}
+  - {fileID: 614448298}
+  - {fileID: 614448297}
+  - {fileID: 614448296}
   lobbySpawnPoints: []
   lobbyScene: Map_Lobby
   pointsToWin: 3
@@ -1232,6 +1240,10 @@ MonoBehaviour:
   crumbleTime: 2
   campTime: 3
   fallDepth: 8
+  firstShrinkAfter: 35
+  shrinkInterval: 8
+  shrinkWarning: 4
+  minimumSafeSide: 5
 --- !u!114 &614448285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1691,6 +1703,101 @@ MonoBehaviour:
   sameSpot: 12
   revealHold: 2.5
   respawnCooldown: 5
+--- !u!114 &614448296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614448248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b2e4af7869764648ba1de980743cd37, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.TronMode
+  roundTimeLimit: 150
+  spawnPoints: []
+  mapScene: 
+  mapScenes: []
+  center: {x: -2600, y: 300, z: -2600}
+  half: 90
+  wallHeight: 1.8
+  pointSpacing: 2
+  tailBehind: 2.3
+  noseAhead: 2.1
+  slowSpeed: 5
+  slowSeconds: 3
+--- !u!114 &614448297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614448248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 666773b45e3c3e248b07fb6352e698cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.DriftMode
+  roundTimeLimit: 150
+  spawnPoints: []
+  mapScene: 
+  mapScenes: []
+  center: {x: -1400, y: 300, z: -2600}
+  halfSize: {x: 152, y: 118}
+  courseWidth: 18
+  zoneRadius: 9
+--- !u!114 &614448298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614448248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b1c940ae87645648ba7777953eadeee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.RedLightMode
+  roundTimeLimit: 150
+  spawnPoints: []
+  mapScene: 
+  mapScenes: []
+  center: {x: -2600, y: 300, z: -1400}
+  lanes: 8
+  laneWidth: 5
+  length: 360
+  greenSeconds: {x: 2.2, y: 6}
+  amberSeconds: 1.5
+  redSeconds: {x: 2.5, y: 4.5}
+  grace: 0.4
+  stillSpeed: 1.6
+  caughtStall: 1.4
+  afterFirst: 15
+--- !u!114 &614448299
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614448248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d9cc518f628ac564da4a558359b92e50, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.PaintMode
+  roundTimeLimit: 120
+  spawnPoints: []
+  mapScene: 
+  mapScenes: []
+  center: {x: -1400, y: 300, z: -1400}
+  cellsPerSide: 48
+  cellSize: 3
+  brush: 2.6
+  bombEvery: 7
+  maxBombs: 3
+  bombRadius: 5
+  fallDepth: 8
 --- !u!1 &710504052
 GameObject:
   m_ObjectHideFlags: 0
@@ -1866,6 +1973,7 @@ MonoBehaviour:
     driftAngleLimit: 40
     driftYawAssist: 1.8
     sidewaysStability: 3.2
+    powerDriftHold: 0
     stabilityControl: 0
     espYawGain: 0.8
     espThrottleShare: 0.5

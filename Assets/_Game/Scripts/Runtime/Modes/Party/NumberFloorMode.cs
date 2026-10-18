@@ -328,7 +328,10 @@ namespace CarParty.Modes
                 for (int i = 0; i < CellCount; i++)
                 {
                     if (labels[i] != picked) continue;
-                    float d = Vector3.Distance(CellCenter(i), position);
+                    // A cell another car already sits on is worth less: it will be crowded (and shoved off).
+                    Vector3 c = CellCenter(i);
+                    bool taken = alive.Any(p => p && p != bot && (p.transform.position - c).sqrMagnitude < cellSize * cellSize * 0.3f);
+                    float d = Vector3.Distance(c, position) + (taken ? cellSize * 2f : 0f);
                     if (d < bestDistance)
                     {
                         bestDistance = d;

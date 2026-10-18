@@ -10,8 +10,9 @@ namespace CarParty.EditorTools
 {
     /// <summary>
     /// The party modes whose arenas are built in code (capture the flag, dyno, labyrinth, stunt race, collapsing
-    /// floor, number floor, the night hunt, the traffic hunt, parking, derby, the king's car, the minefield race): their components and the shared <see cref="PartyModeNet"/> on GameSystems, added to the
-    /// GameManager's list. Re-running replaces them.
+    /// floor, number floor, the night hunt, the traffic hunt, parking, derby, the king's car, the minefield race, the
+    /// paint war, the red light, the drift king, Tron): their components and the shared <see cref="PartyModeNet"/> on
+    /// GameSystems, added to the GameManager's list. Re-running replaces them.
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -30,6 +31,10 @@ namespace CarParty.EditorTools
             (typeof(DerbyMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
             (typeof(KingCarMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
             (typeof(MineRaceMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
+            (typeof(PaintMode), new (string, object)[] { ("roundTimeLimit", 120f) }),
+            (typeof(RedLightMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(DriftMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(TronMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
         };
 
         static System.Type[] PartyModeTypes => PartyModes.Select(m => m.type).ToArray();
@@ -144,6 +149,20 @@ namespace CarParty.EditorTools
             so.FindProperty("palette").objectReferenceValue = PaletteMaterial();
             so.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log($"[CarParty] Party art: {(entries.Count == 0 ? "no models yet (plain shapes)" : string.Join(", ", entries.Select(e => e.key)))}");
+        }
+
+        /// <summary>
+        /// Batch mode (and the menu): the party modes the Playground lacks added with their settings, the ones there kept
+        /// as they are - what the editor's upkeep does by itself when it is open.
+        /// </summary>
+        [MenuItem("Car Party/Add Missing Party Modes", priority = 3)]
+        public static void AddMissingPartyModes()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
+            if (!EnsurePartyModesAndArt(scene)) return;
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
         }
 
         /// <summary>Batch mode: the party modes and the city's kerb and gap fixes, in one go.</summary>

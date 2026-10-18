@@ -495,8 +495,14 @@ namespace CarParty.Core
         void SwapMapScene(string scene)
         {
             if (sceneSwap != null) StopCoroutine(sceneSwap);
+            sceneSwap = null;
+            if (SessionEnding) return;
             sceneSwap = StartCoroutine(SwapMapSceneRoutine(scene));
         }
+
+        // The session is closing: no scene event may start then (Unity hands NGO no AsyncOperation while Play is being
+        // left, and NGO's SceneEventProgress.SetAsyncOperation throws on it).
+        bool SessionEnding => !NetworkManager || NetworkManager.ShutdownInProgress || !NetworkManager.IsListening;
 
         IEnumerator SwapMapSceneRoutine(string scene)
         {
@@ -506,16 +512,17 @@ namespace CarParty.Core
                 var old = UnityEngine.SceneManagement.SceneManager.GetSceneByName(loadedScene);
                 float until = Time.time + 15f;
                 // One scene event at a time: wait for a turn, then for the scene to be gone.
-                while (old.isLoaded && scenes.UnloadScene(old) != SceneEventProgressStatus.Started && Time.time < until) yield return null;
-                while (old.isLoaded && Time.time < until) yield return null;
+                while (!SessionEnding && old.isLoaded && scenes.UnloadScene(old) != SceneEventProgressStatus.Started && Time.time < until)
+                    yield return null;
+                while (!SessionEnding && old.isLoaded && Time.time < until) yield return null;
                 loadedScene = null;
             }
             if (scenes != null && !string.IsNullOrEmpty(scene) && loadedScene != scene)
             {
                 float until = Time.time + 15f;
-                while (scenes.LoadScene(scene, UnityEngine.SceneManagement.LoadSceneMode.Additive) != SceneEventProgressStatus.Started
+                while (!SessionEnding && scenes.LoadScene(scene, UnityEngine.SceneManagement.LoadSceneMode.Additive) != SceneEventProgressStatus.Started
                        && Time.time < until) yield return null;
-                loadedScene = scene;
+                if (!SessionEnding) loadedScene = scene;
             }
             sceneSwap = null;
         }
@@ -555,7 +562,8 @@ namespace CarParty.Core
 
         void OnPlayerDespawned(NetworkPlayer player)
         {
-            if (!IsServer || State == GameState.Lobby) return;
+            // The session closing (leaving the room, quitting, leaving Play) despawns every car: nobody left the match.
+            if (!IsServer || State == GameState.Lobby || SessionEnding) return;
             if (State != GameState.Loading) Mode.OnPlayerLeft(player);
             // Fewer players than needed mid-match: abandon back to the room.
             if (Players.Count(p => p != player) < minPlayersToStart) ReturnToLobby();

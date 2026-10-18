@@ -379,14 +379,26 @@ namespace CarParty.Modes
             var own = team == RedTeam ? redFlag : blueFlag;
             var enemy = team == RedTeam ? blueFlag : redFlag;
             if (enemy.carrier == bot) return BotGoal.DriveTo(BaseOf(team), 20f, boost: true);
+            string enemyTeam = team == RedTeam ? BlueTeam : RedTeam;
+            var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team && p != enemy.carrier).ToList();
             if (own.carrier)
             {
-                var chasers = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team && p != enemy.carrier)
-                    .OrderBy(p => Vector3.Distance(p.transform.position, own.carrier.transform.position));
-                if (chasers.FirstOrDefault() == bot) return BotGoal.DriveTo(own.carrier.transform.position, 30f, boost: true);
+                // The nearest runs the carrier down where it is going; the next cuts it off at its base.
+                var chasers = mates.OrderBy(p => Vector3.Distance(p.transform.position, own.carrier.transform.position)).ToList();
+                if (chasers.FirstOrDefault() == bot) return BotGoal.DriveTo(Intercept(bot, own.carrier, 1.5f), 30f, boost: true);
+                if (chasers.Count > 1 && chasers[1] == bot) return BotGoal.DriveTo(BaseOf(enemyTeam), 24f, boost: true);
             }
             if (!own.atHome && !own.carrier) return BotGoal.DriveTo(own.position, 15f);
             if (enemy.carrier) return BotGoal.DriveTo(BaseOf(team), 12f); // escort home
+            // With three or more, the one nearest home guards the flag against whoever comes for it.
+            if (mates.Count >= 3 && mates.OrderBy(p => Flat(p.transform.position - BaseOf(team)).sqrMagnitude).First() == bot)
+            {
+                var raider = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam)
+                    .OrderBy(p => Flat(p.transform.position - own.position).sqrMagnitude).FirstOrDefault();
+                if (raider && Flat(raider.transform.position - own.position).magnitude < 45f)
+                    return BotGoal.DriveTo(Intercept(bot, raider, 1.2f), 26f, boost: true);
+                return BotGoal.DriveTo(own.position + Flat(center - own.position).normalized * 10f, 0f);
+            }
             return BotGoal.DriveTo(enemy.position, 18f, boost: true);
         }
 

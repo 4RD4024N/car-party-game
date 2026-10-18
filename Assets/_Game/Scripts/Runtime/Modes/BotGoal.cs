@@ -12,10 +12,30 @@ namespace CarParty.Modes
         public bool Boost;
         /// <summary>Drive with the exhaust shut (quiet, held to 40 km/h) where the mode allows it.</summary>
         public bool Muffle;
+        /// <summary>Slide through the bends: kick the rear out with the handbrake, hold it on the throttle (the drift king).</summary>
+        public bool Drift;
+        /// <summary>Steer round the cars in the way instead of into them (racing, parking, the red light).</summary>
+        public bool AvoidCars;
 
         public static BotGoal None => default;
 
         public static BotGoal DriveTo(Vector3 target, float speed, bool boost = false, bool muffle = false) =>
             new() { Active = true, Target = target, Speed = speed, Boost = boost, Muffle = muffle };
+
+        /// <summary>This goal, driven sideways through the bends.</summary>
+        public BotGoal Drifting()
+        {
+            var goal = this;
+            goal.Drift = true;
+            return goal;
+        }
+
+        /// <summary>This goal, keeping clear of the other cars on the way.</summary>
+        public BotGoal AvoidingCars()
+        {
+            var goal = this;
+            goal.AvoidCars = true;
+            return goal;
+        }
     }
 }

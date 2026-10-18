@@ -244,12 +244,40 @@ namespace CarParty.Modes
         {
             if (!playing || !alive.Contains(bot)) return BotGoal.None;
             float mine = hp.GetValueOrDefault(bot);
+            Vector3 position = bot.transform.position;
+            // Wounded with a car coming at it: out of the way, toward open ground.
+            var hunter = NearestOpponent(bot, p => alive.Contains(p));
+            if (mine < 30f && hunter)
+            {
+                Vector3 from = position - hunter.transform.position;
+                from.y = 0f;
+                Vector3 coming = hunter.Car ? hunter.Car.Velocity : Vector3.zero;
+                coming.y = 0f;
+                if (from.magnitude < 18f && Vector3.Dot(coming, from) > 0f)
+                {
+                    Vector3 sidestep = Vector3.Cross(Vector3.up, coming.normalized) * (Vector3.Dot(from, Vector3.Cross(Vector3.up, coming)) >= 0f ? 1f : -1f);
+                    Vector3 flee = position + (from.normalized + sidestep) * 15f;
+                    Vector3 local = flee - center;
+                    flee = center + new Vector3(Mathf.Clamp(local.x, -radius.x * 0.75f, radius.x * 0.75f), 0f, Mathf.Clamp(local.z, -radius.y * 0.75f, radius.y * 0.75f));
+                    return BotGoal.DriveTo(flee, 24f, boost: true);
+                }
+            }
             var target = mine < 35f
                 ? alive.Where(p => p != bot).OrderBy(p => hp.GetValueOrDefault(p)).FirstOrDefault()
-                : NearestOpponent(bot, p => alive.Contains(p));
+                : hunter;
             if (!target) return BotGoal.DriveTo(center, 8f);
-            float d = Vector3.Distance(target.transform.position, bot.transform.position);
-            return BotGoal.DriveTo(target.transform.position + target.transform.forward * 2f, 25f, boost: d < 25f);
+            Vector3 meet = Intercept(bot, target, 1.2f);
+            float d = Vector3.Distance(meet, position);
+            // A nose is stronger than a door: in front of it or behind it, swing round to its side first (the bold
+            // ones go straight in).
+            Vector3 toUs = position - target.transform.position;
+            toUs.y = 0f;
+            if (d > 10f && Aggression(bot) < 0.7f && Mathf.Abs(Vector3.Dot(toUs.normalized, target.transform.forward)) > 0.75f)
+            {
+                Vector3 flank = target.transform.right * (Vector3.Dot(toUs, target.transform.right) >= 0f ? 1f : -1f);
+                return BotGoal.DriveTo(meet + flank * 9f, 22f);
+            }
+            return BotGoal.DriveTo(meet, 26f, boost: d < 25f);
         }
 
         public override string DescribeForPlayer(NetworkPlayer player) =>

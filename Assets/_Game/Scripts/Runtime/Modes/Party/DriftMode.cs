@@ -1,0 +1,558 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Cars;
+using CarParty.Core;
+using CarParty.Players;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// The drift king: a big asphalt park in the sky with a winding marked course, every car in a drift setup for the
+    /// round (<see cref="CarHandling.Drift"/>: rear-biased, more power and lock, a slide held on the throttle). Points
+    /// come while the car slides - more the faster and the wider the angle - into a combo whose multiplier grows the
+    /// longer the slide is chained (up to x5), twice as fast in the glowing drift zones at the corners. A combo is kept
+    /// once the car straightens up for a moment; a crash or a spin loses it. The most points at the end wins.
+    /// <para>
+    /// The points are counted where the car is simulated (<see cref="DriftRun"/>): each player's own machine, which
+    /// reports them to the host (<see cref="NetworkPlayer.ReportToMode"/>, checked for plausible growth); the host counts
+    /// its bots.
+    /// </para>
+    /// </summary>
+    public class DriftMode : GameMode
+    {
+        [Header("Park")]
+        [SerializeField] Vector3 center = new(-1400f, 300f, -2600f);
+        [SerializeField] Vector2 halfSize = new(152f, 118f);
+        [SerializeField] float courseWidth = 18f;
+        [SerializeField] float zoneRadius = 9f;
+
+        // The course's middle line through these (a closed Catmull-Rom curve), from the park's middle; driven in order.
+        static readonly Vector2[] Controls =
+        {
+            new(-118f, -80f), new(-20f, -88f), new(70f, -84f), new(118f, -62f), new(128f, -22f), new(104f, 4f), new(66f, 0f),
+            new(34f, -26f), new(2f, -34f), new(-22f, -12f), new(-14f, 26f), new(26f, 40f), new(70f, 40f), new(112f, 56f),
+            new(118f, 88f), new(80f, 98f), new(-10f, 94f), new(-70f, 96f), new(-118f, 78f), new(-126f, 44f), new(-110f, 12f),
+            new(-126f, -22f), new(-134f, -52f),
+        };
+
+        static readonly Color Tarmac = new(0.16f, 0.16f, 0.18f);
+        static readonly Color CourseTarmac = new(0.24f, 0.24f, 0.27f);
+        static readonly Color Line = new(0.92f, 0.92f, 0.9f);
+        static readonly Color CurbRed = new(0.85f, 0.15f, 0.12f);
+        static readonly Color ZoneColor = new(1f, 0.72f, 0.1f);
+        static readonly Color TyreWall = new(0.08f, 0.08f, 0.09f);
+
+        // The course (every machine alike): samples of the middle line, their distance along it, the zones.
+        List<Vector3> course;
+        List<float> along;
+        float courseLength;
+        readonly List<Vector3> zones = new();
+
+        // Host
+        readonly Dictionary<NetworkPlayer, DriftRun> botRuns = new();
+        readonly Dictionary<NetworkPlayer, (int banked, int combo, float at)> reports = new();
+        readonly Dictionary<NetworkPlayer, int> botCursor = new();
+        bool playing;
+
+        // Every machine: this player's own run.
+        readonly DriftRun localRun = new();
+        CarController localCar;
+        float nextReport;
+
+        Transform root;
+
+        public Vector3 Center => center;
+
+        public override string DisplayName => "DRİFT KRALI";
+        public override string Instructions =>
+            "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; bölgelerde 2 kat. Çarpar ya da dönersen kombo gider.";
+        public override bool IsRoundOver => TimeRemaining <= 0f;
+
+        public override string Status
+        {
+            get
+            {
+                var leader = (Players ?? new List<NetworkPlayer>()).Where(p => p).OrderByDescending(p => p.ModeValue).FirstOrDefault();
+                string lead = leader && leader.ModeValue > 0 ? $"Lider: {leader.DisplayName} {Points(leader.ModeValue)}" : "Drift zamanı!";
+                return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
+            }
+        }
+
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildPark();
+
+        protected override void ClearMap()
+        {
+            if (root) Destroy(root.gameObject);
+            root = null;
+        }
+
+        // ================= The course (every machine) =================
+
+        void EnsureCourse()
+        {
+            if (course != null) return;
+            course = new List<Vector3>();
+            int n = Controls.Length;
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 p0 = Controls[(i - 1 + n) % n], p1 = Controls[i], p2 = Controls[(i + 1) % n], p3 = Controls[(i + 2) % n];
+                int steps = Mathf.Max(4, Mathf.RoundToInt(Vector2.Distance(p1, p2) / 3f));
+                for (int s = 0; s < steps; s++)
+                {
+                    Vector2 p = CatmullRom(p0, p1, p2, p3, s / (float)steps);
+                    course.Add(center + new Vector3(p.x, 0f, p.y));
+                }
+            }
+            along = new List<float> { 0f };
+            for (int i = 1; i < course.Count; i++) along.Add(along[i - 1] + Vector3.Distance(course[i - 1], course[i]));
+            courseLength = along[along.Count - 1] + Vector3.Distance(course[course.Count - 1], course[0]);
+
+            // A drift zone on the outside of each of the tightest bends (not two on one bend).
+            var bends = new List<(int index, float turn)>();
+            for (int i = 0; i < course.Count; i++) bends.Add((i, Turn(i, 6)));
+            foreach (var (index, turn) in bends.OrderByDescending(b => b.turn))
+            {
+                if (zones.Count >= 5 || turn < 25f) break;
+                Vector3 outside = -Inward(index);
+                Vector3 at = course[index] + outside * (courseWidth * 0.5f - zoneRadius * 0.4f);
+                if (zones.Any(z => Vector3.Distance(z, at) < 60f)) continue;
+                zones.Add(at);
+            }
+        }
+
+        static Vector2 CatmullRom(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
+        {
+            float t2 = t * t, t3 = t2 * t;
+            return 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3);
+        }
+
+        Vector3 Direction(int i) => (course[(i + 1) % course.Count] - course[i]).normalized;
+
+        // How far the line turns over the samples either side of i (degrees).
+        float Turn(int i, int span)
+        {
+            int n = course.Count;
+            return Vector3.Angle(course[i] - course[(i - span + n) % n], course[(i + span) % n] - course[i]);
+        }
+
+        // Toward the inside of the bend at sample i (sideways, flat).
+        Vector3 Inward(int i)
+        {
+            int n = course.Count;
+            Vector3 a = Direction((i - 4 + n) % n), b = Direction((i + 4) % n);
+            Vector3 right = Vector3.Cross(Vector3.up, Direction(i));
+            return Vector3.Dot(b - a, right) >= 0f ? right : -right;
+        }
+
+        /// <summary>The point <paramref name="distance"/> metres along the course and its heading.</summary>
+        Pose PointAlong(float distance)
+        {
+            distance = Mathf.Repeat(distance, courseLength);
+            int found = along.BinarySearch(distance);
+            int i = found >= 0 ? found : Mathf.Max(0, ~found - 1);
+            int next = (i + 1) % course.Count;
+            float span = Mathf.Max(0.01f, (next == 0 ? courseLength : along[next]) - along[i]);
+            Vector3 p = Vector3.Lerp(course[i], course[next], (distance - along[i]) / span);
+            return new Pose(p, ArenaKit.Flat(course[next] - course[i]));
+        }
+
+        int Nearest(Vector3 position, int from = -1, int window = 0)
+        {
+            int best = 0;
+            float bestDistance = float.MaxValue;
+            int n = course.Count;
+            int count = from < 0 ? n : window;
+            for (int k = 0; k < count; k++)
+            {
+                int i = from < 0 ? k : (from + k) % n;
+                float d = (course[i] - position).sqrMagnitude;
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        public bool InZone(Vector3 position)
+        {
+            foreach (var z in zones)
+                if (new Vector2(position.x - z.x, position.z - z.z).sqrMagnitude < zoneRadius * zoneRadius) return true;
+            return false;
+        }
+
+        void BuildPark()
+        {
+            EnsureCourse();
+            root = ArenaKit.Root("DriftPark");
+            ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(halfSize.x * 2f, 1f, halfSize.y * 2f), Tarmac);
+
+            var marks = new FlatMarks();
+            int n = course.Count;
+            float half = courseWidth * 0.5f;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a = course[i], b = course[(i + 1) % n];
+                Vector3 mid = (a + b) * 0.5f;
+                float yaw = Mathf.Atan2(b.x - a.x, b.z - a.z) * Mathf.Rad2Deg;
+                float length = Vector3.Distance(a, b) + 0.6f;
+                Vector3 right = Vector3.Cross(Vector3.up, (b - a).normalized);
+                marks.Add(CourseTarmac, mid + Vector3.up * 0.01f, courseWidth, length, yaw);
+                // Kerbs, red and white, on the inside of the bends; a white line along every edge.
+                bool bend = Turn(i, 5) > 14f;
+                Vector3 inward = Inward(i);
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Vector3 edge = mid + right * side * half;
+                    bool inside = Vector3.Dot(right * side, inward) > 0f;
+                    if (bend && inside)
+                        marks.Add(i % 2 == 0 ? CurbRed : Line, edge + right * side * 0.4f + Vector3.up * 0.03f, 1.6f, length, yaw);
+                    else
+                        marks.Add(Line, edge + Vector3.up * 0.02f, 0.35f, length, yaw);
+                }
+            }
+            // The start line across the course, chequered.
+            var start = PointAlong(StartDistance);
+            Vector3 startRight = start.rotation * Vector3.right;
+            for (int k = 0; k < 12; k++)
+                for (int row = 0; row < 2; row++)
+                    marks.Add((k + row) % 2 == 0 ? Color.white : Color.black,
+                        start.position + startRight * ((k + 0.5f) * courseWidth / 12f - half) + start.rotation * Vector3.forward * (row * 1.2f) + Vector3.up * 0.03f,
+                        courseWidth / 12f, 1.2f, start.rotation.eulerAngles.y);
+            // The zones: a ring of yellow dashes, a glowing post at the outside.
+            foreach (var zone in zones)
+            {
+                for (int k = 0; k < 24; k++)
+                {
+                    float a = k * Mathf.PI * 2f / 24f;
+                    Vector3 p = zone + new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a)) * zoneRadius + Vector3.up * 0.04f;
+                    marks.Add(ZoneColor, p, 0.5f, 1.6f, a * Mathf.Rad2Deg + 90f);
+                }
+                int near = Nearest(zone);
+                Vector3 outside = (zone - course[near]);
+                outside.y = 0f;
+                Vector3 post = course[near] + outside.normalized * (half + 6f);
+                ArenaKit.Cylinder(root, "ZonePost", post + Vector3.up * 3f, 0.7f, 6f, new Color(0.2f, 0.2f, 0.22f));
+                var light = ArenaKit.Cylinder(root, "ZoneLight", post + Vector3.up * 6.6f, 1.8f, 1.2f, ZoneColor);
+                light.GetComponent<Renderer>().sharedMaterial = ArenaKit.Fade(ZoneColor);
+                ArenaKit.Label(root, "ZoneLabel", post + Vector3.up * 8.6f, ArenaKit.Flat(post - zone), "2X", 0.8f, ZoneColor);
+            }
+            marks.Build(root);
+
+            // Tyre walls round the park; cones in rows outside the course for colour (they stop nothing).
+            for (int s = 0; s < 4; s++)
+            {
+                bool alongX = s % 2 == 0;
+                float sign = s < 2 ? 1f : -1f;
+                Vector3 mid = center + (alongX ? new Vector3(0f, 0.7f, sign * (halfSize.y + 0.8f)) : new Vector3(sign * (halfSize.x + 0.8f), 0.7f, 0f));
+                Vector3 size = alongX ? new Vector3(halfSize.x * 2f + 3.2f, 1.4f, 1.6f) : new Vector3(1.6f, 1.4f, halfSize.y * 2f);
+                ArenaKit.Box(root, "TyreWall", mid, size, TyreWall);
+            }
+            var random = new System.Random(77);
+            for (int k = 0; k < 60; k++)
+            {
+                int i = random.Next(n);
+                Vector3 right = Vector3.Cross(Vector3.up, Direction(i));
+                Vector3 p = course[i] + right * ((random.Next(2) == 0 ? -1f : 1f) * (half + 3f + (float)random.NextDouble() * 4f));
+                if (Mathf.Abs(p.x - center.x) > halfSize.x - 3f || Mathf.Abs(p.z - center.z) > halfSize.y - 3f) continue;
+                if (course.Any(c => (c - p).sqrMagnitude < (half + 2f) * (half + 2f))) continue;
+                ArenaKit.Cylinder(root, "Cone", p + Vector3.up * 0.4f, 0.5f, 0.8f, new Color(1f, 0.45f, 0.1f));
+            }
+        }
+
+        const float StartDistance = 120f;
+
+        // ================= Round (host) =================
+
+        public override Pose GetSpawnPose(int slot)
+        {
+            EnsureCourse();
+            int i = Mathf.Abs(slot);
+            var at = PointAlong(StartDistance - 6f - (i / 2) * 9f);
+            Vector3 right = at.rotation * Vector3.right;
+            return new Pose(at.position + right * ((i % 2 == 0 ? -1f : 1f) * courseWidth * 0.22f) + Vector3.up * 0.6f, at.rotation);
+        }
+
+        public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
+        {
+            base.BeginRound(players);
+            EnsureCourse();
+            playing = false;
+            foreach (var run in botRuns.Values) run.Detach();
+            botRuns.Clear();
+            reports.Clear();
+            botCursor.Clear();
+            foreach (var p in players)
+            {
+                if (!p) continue;
+                p.SetHandling(CarHandling.Drift);
+                if (p.IsBot && p.Car)
+                {
+                    var run = new DriftRun();
+                    run.Attach(p.Car);
+                    botRuns[p] = run;
+                }
+            }
+        }
+
+        public override void OnPlayingStarted() => playing = true;
+
+        public override void Tick(float deltaTime)
+        {
+            base.Tick(deltaTime);
+            if (!playing) return;
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld) continue;
+                if (p.transform.position.y < center.y - 10f && !p.TeleportPending)
+                {
+                    PlaceAtSpawn(p);
+                    continue;
+                }
+                if (!botRuns.TryGetValue(p, out var run) || !p.Car) continue;
+                run.Step(p.Car, deltaTime, InZone(p.transform.position));
+                p.SetModeValue((int)(run.Banked + run.Combo));
+            }
+        }
+
+        /// <summary>Host: a player's machine reports its banked points and the combo going now.</summary>
+        public override void OnPlayerReport(NetworkPlayer player, int banked, int combo)
+        {
+            if (!playing || player.IsBot) return;
+            float now = Time.time;
+            reports.TryGetValue(player, out var last);
+            // Nothing like a real drift scores faster than this: a report claiming more is held to it.
+            float since = last.at > 0f ? now - last.at : 1f;
+            float cap = DriftRun.MaxRate * Mathf.Clamp(since, 0.05f, 2f) + 50f;
+            int kept = Mathf.Clamp(banked, last.banked, last.banked + (int)cap + Mathf.Max(0, last.combo));
+            int live = Mathf.Clamp(combo, 0, (int)(DriftRun.MaxRate * 30f));
+            reports[player] = (kept, live, now);
+            player.SetModeValue(kept + live); // the drift going now shows too (and goes again if it is lost)
+        }
+
+        public override void OnRespawnRequested(NetworkPlayer player)
+        {
+            if (!playing || !player.IsInWorld) return;
+            EnsureCourse();
+            var at = PointAlong(along[Nearest(player.transform.position)]);
+            player.Teleport(at.position + Vector3.up * 0.6f, at.rotation);
+        }
+
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            if (botRuns.TryGetValue(player, out var run)) run.Detach();
+            botRuns.Remove(player);
+            reports.Remove(player);
+        }
+
+        public override List<NetworkPlayer> EndRound()
+        {
+            playing = false;
+            var totals = new Dictionary<NetworkPlayer, int>();
+            foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
+            {
+                // The drift going at the bell counts too.
+                int total = botRuns.TryGetValue(p, out var run) ? (int)(run.Banked + run.Combo)
+                    : reports.TryGetValue(p, out var report) ? report.banked + report.combo : p.ModeValue;
+                totals[p] = total;
+                p.SetModeValue(total);
+            }
+            foreach (var r in botRuns.Values) r.Detach();
+            botRuns.Clear();
+            int best = totals.Count > 0 ? totals.Values.Max() : 0;
+            return best > 0 ? totals.Where(t => t.Value == best).Select(t => t.Key).ToList() : new List<NetworkPlayer>();
+        }
+
+        // ================= This machine's own run =================
+
+        void Update()
+        {
+            var gm = GameManager.Instance;
+            var local = NetworkPlayer.Local;
+            bool playingHere = gm && gm.IsSpawned && gm.Mode == this && gm.State == GameState.Playing && local && local.IsInWorld && local.Car;
+            if (!playingHere)
+            {
+                if (gm && gm.State != GameState.Playing && gm.State != GameState.RoundEnd) ResetLocal();
+                return;
+            }
+            if (localCar != local.Car)
+            {
+                ResetLocal();
+                localCar = local.Car;
+                localRun.Attach(localCar);
+            }
+            EnsureCourse();
+            localRun.Step(localCar, Time.deltaTime, InZone(localCar.transform.position));
+            if (Time.time >= nextReport)
+            {
+                nextReport = Time.time + 0.3f;
+                local.ReportToMode((int)localRun.Banked, (int)localRun.Combo);
+            }
+        }
+
+        void ResetLocal()
+        {
+            if (localCar) localRun.Detach();
+            localCar = null;
+            localRun.Reset();
+        }
+
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return base.CenterText(local);
+            float now = Time.time;
+            if (localRun.Combo > 0f)
+                return ($"<color=#FFD24A>{Points((int)localRun.Combo)}</color>",
+                    $"DRİFT  x{localRun.Chain}{(localRun.InZone ? "   ·   <color=#FFB020>2X BÖLGE</color>" : string.Empty)}");
+            if (now - localRun.LostAt < 1.5f) return ("<color=#FF4A3A>KOMBO GİTTİ!</color>", localRun.LostBySpin ? "Döndün" : "Çarptın");
+            if (now - localRun.BankedAt < 1.5f) return ($"<color=#5CFF7A>+{Points((int)localRun.LastBanked)}</color>", "Kombo kaydedildi");
+            float left = gm.RoundTimeRemaining;
+            if (left <= 10f && left > 0f) return ($"SON {Mathf.CeilToInt(left)} SANİYE!", "Bir drift daha!");
+            return base.CenterText(local);
+        }
+
+        public override string DescribeForPlayer(NetworkPlayer player)
+        {
+            int mine = player == NetworkPlayer.Local ? Mathf.Max(player.ModeValue, (int)(localRun.Banked + localRun.Combo)) : player.ModeValue;
+            int place = 1 + NetworkPlayer.All.Count(p => p && p != player && p.ModeValue > mine);
+            return $"Puan: {Points(mine)}   ·   {place}. sıradasın";
+        }
+
+        /// <summary>Points with a dot every three digits (12.400).</summary>
+        static string Points(int value)
+        {
+            string digits = Mathf.Abs(value).ToString();
+            var text = new System.Text.StringBuilder();
+            for (int i = 0; i < digits.Length; i++)
+            {
+                if (i > 0 && (digits.Length - i) % 3 == 0) text.Append('.');
+                text.Append(digits[i]);
+            }
+            return (value < 0 ? "-" : string.Empty) + text;
+        }
+
+        // ================= Bots (host) =================
+
+        // Bots: round the course, slower into the bends, sliding through them.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (!playing || course == null) return BotGoal.None;
+            Vector3 position = bot.transform.position;
+            int cursor = botCursor.TryGetValue(bot, out int c) && (course[c] - position).sqrMagnitude < 40f * 40f
+                ? Nearest(position, c, 20) : Nearest(position);
+            botCursor[bot] = cursor;
+            float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
+            float here = along[cursor];
+            var target = PointAlong(here + Mathf.Clamp(speed * 0.8f, 12f, 24f));
+            float turn = Turn((cursor + Mathf.RoundToInt(Mathf.Clamp(speed, 8f, 24f) / 3f)) % course.Count, 6);
+            float wanted = Mathf.Lerp(26f, 14f, Mathf.InverseLerp(10f, 60f, turn)) * Mathf.Lerp(0.9f, 1.1f, Aggression(bot));
+            return BotGoal.DriveTo(target.position, wanted, boost: turn < 8f).Drifting();
+        }
+
+        public override bool BotsMindTheEdge => false; // walled all round
+    }
+
+    /// <summary>
+    /// One car's drift scoring for the drift king, counted where the car is simulated: while it slides (fast enough, at
+    /// an angle, wheels down) points flow into the combo; the multiplier grows every couple of seconds the slide is
+    /// chained; straight for a moment, the combo is banked; a crash (or a spin past sideways) loses it.
+    /// </summary>
+    public sealed class DriftRun
+    {
+        /// <summary>The most points a second any drift can make (the host holds reports to it).</summary>
+        public const float MaxRate = 45f * 6f * 5f * 2f;
+        const float MinSpeed = 7f, MinAngle = 12f, SpinAngle = 110f, BankAfter = 1.1f, ChainStep = 2.5f;
+
+        public float Banked { get; private set; }
+        public float Combo { get; private set; }
+        public float LastBanked { get; private set; }
+        public float BankedAt { get; private set; } = -10f;
+        public float LostAt { get; private set; } = -10f;
+        public bool LostBySpin { get; private set; }
+        public bool InZone { get; private set; }
+        /// <summary>The combo's multiplier: x1, and one more for every 2.5 s the slide is chained, up to x5.</summary>
+        public int Chain => 1 + Mathf.Min(4, (int)(chainTime / ChainStep));
+
+        float chainTime, gapTime;
+        CarController attached;
+
+        public void Attach(CarController car)
+        {
+            Detach();
+            attached = car;
+            if (car) car.Bumped += OnBumped;
+        }
+
+        public void Detach()
+        {
+            if (attached) attached.Bumped -= OnBumped;
+            attached = null;
+        }
+
+        public void Reset()
+        {
+            Banked = Combo = LastBanked = chainTime = gapTime = 0f;
+            BankedAt = LostAt = -10f;
+        }
+
+        void OnBumped(CarController other, float impact)
+        {
+            if (impact > 4.5f) Lose(false);
+        }
+
+        public void Step(CarController car, float dt, bool inZone)
+        {
+            InZone = inZone;
+            Vector3 velocity = car.Velocity;
+            velocity.y = 0f;
+            float speed = velocity.magnitude;
+            Vector3 forward = car.transform.forward;
+            forward.y = 0f;
+            float angle = speed > 1f && forward.sqrMagnitude > 0.01f ? Vector3.Angle(forward, velocity) : 0f;
+            if (Combo > 0f && angle > SpinAngle && speed > 4f)
+            {
+                Lose(true);
+                return;
+            }
+            bool sliding = car.IsInWorld && speed > MinSpeed && angle > MinAngle && angle < SpinAngle && car.GroundedWheelCount >= 2;
+            if (sliding)
+            {
+                gapTime = 0f;
+                chainTime += dt;
+                float rate = Mathf.Min(speed, 45f) * Mathf.Sin(Mathf.Min(angle, 90f) * Mathf.Deg2Rad) * 6f;
+                Combo += rate * Chain * (inZone ? 2f : 1f) * dt;
+            }
+            else if (Combo > 0f)
+            {
+                gapTime += dt;
+                if (gapTime > BankAfter) Bank();
+            }
+            else
+            {
+                chainTime = 0f;
+            }
+        }
+
+        void Bank()
+        {
+            LastBanked = Combo;
+            BankedAt = Time.time;
+            Banked += Combo;
+            Combo = chainTime = gapTime = 0f;
+        }
+
+        void Lose(bool spin)
+        {
+            if (Combo > 0f)
+            {
+                LostAt = Time.time;
+                LostBySpin = spin;
+            }
+            Combo = chainTime = gapTime = 0f;
+        }
+    }
+}

@@ -68,8 +68,8 @@ namespace CarParty.Players
         /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
         readonly NetworkVariable<sbyte> modelOverride = new(-1);
         readonly NetworkVariable<bool> isBot = new();
-        /// <summary>Mode's handling help for this car (the bomb carrier); applied where the car is simulated.</summary>
-        readonly NetworkVariable<bool> handlingBoost = new();
+        /// <summary>Mode's handling setup for this car (the bomb carrier's help, the drift king's setup); applied where the car is simulated.</summary>
+        readonly NetworkVariable<CarHandling> handling = new();
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
@@ -180,7 +180,7 @@ namespace CarParty.Players
             colorIndex.OnValueChanged += OnLookChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
-            handlingBoost.OnValueChanged += OnHandlingBoostChanged;
+            handling.OnValueChanged += OnHandlingChanged;
 
             if (IsServer && pendingBot != null)
             {
@@ -202,7 +202,7 @@ namespace CarParty.Players
             ApplyLook();
             car.SetInWorld(inWorld.Value);
             car.InputEnabled = inputEnabled.Value;
-            car.SetHandlingBoost(handlingBoost.Value);
+            car.SetHandling(handling.Value);
             if (IsOwner && !bot) Local = this;
             // Clients: pass through host-simulated prop proxies (see NetworkProp) - every collider of the car, the bump
             // stops under the wheels too: left on the default layer they struck the ball's kinematic proxy and flipped
@@ -242,7 +242,7 @@ namespace CarParty.Players
             colorIndex.OnValueChanged -= OnLookChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
-            handlingBoost.OnValueChanged -= OnHandlingBoostChanged;
+            handling.OnValueChanged -= OnHandlingChanged;
             car.Bumped -= OnBumped;
             car.RemoteBumped -= OnRemoteBumped;
             car.RemotePushed -= OnRemotePushed;
@@ -607,7 +607,7 @@ namespace CarParty.Players
 
         void OnInputEnabledChanged(bool previous, bool current) => car.InputEnabled = current;
 
-        void OnHandlingBoostChanged(bool previous, bool current) => car.SetHandlingBoost(current);
+        void OnHandlingChanged(CarHandling previous, CarHandling current) => car.SetHandling(current);
 
         // A new model's chassis brings new bump stops: the host's copy of a client's car leaves the props alone with them too.
         void OnChassisChanged()
@@ -887,14 +887,18 @@ namespace CarParty.Players
         }
 
         /// <summary>Server: the mode's handling help on this car (easier to drive and turn), or back to normal.</summary>
-        public void SetHandlingBoost(bool value)
+        public void SetHandlingBoost(bool value) => SetHandling(value ? CarHandling.Agile : CarHandling.Normal);
+
+        /// <summary>Server: the mode's handling setup on this car for the round (<see cref="CarHandling"/>).</summary>
+        public void SetHandling(CarHandling value)
         {
             if (!IsServer) return;
-            if (handlingBoost.Value != value) handlingBoost.Value = value;
-            car.SetHandlingBoost(value);
+            if (handling.Value != value) handling.Value = value;
+            car.SetHandling(value);
         }
 
-        public bool HasHandlingBoost => handlingBoost.Value;
+        public bool HasHandlingBoost => handling.Value == CarHandling.Agile;
+        public CarHandling Handling => handling.Value;
 
         public void SetInputEnabled(bool value)
         {

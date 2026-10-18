@@ -356,7 +356,7 @@ namespace CarParty.Modes
             }
             Vector3 aim = CellMiddle(target * columns + best);
             if (target == rows - 1) aim += Vector3.forward * 20f;
-            return BotGoal.DriveTo(aim, 11f);
+            return BotGoal.DriveTo(aim, 11f).AvoidingCars();
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)

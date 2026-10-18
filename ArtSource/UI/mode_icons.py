@@ -292,7 +292,108 @@ def night_hunt():
     save(img, 'NightHuntMode')
 
 
+def paint():
+    img, d = tile((235, 235, 240, 255), (255, 255, 255, 255))
+    # Splats of four paints and a car leaving a stripe of its own.
+    for (x, y, r, c) in ((30, 30, 17, RED), (72, 28, 14, BLUE), (26, 74, 13, YELLOW), (74, 72, 18, GREEN)):
+        d.ellipse(P(x - r, y - r, x + r, y + r), fill=c)
+        for k in range(6):
+            a = k * math.pi / 3 + r
+            d.ellipse(P(x + math.cos(a) * (r + 4) - 3, y + math.sin(a) * (r + 4) - 3, x + math.cos(a) * (r + 4) + 3, y + math.sin(a) * (r + 4) + 3), fill=c)
+    d.line(P(12, 52, 64, 52), fill=ORANGE, width=int(u(12)))
+    car(d, 70, 52, 90, 24, INK, WHITE)
+    save(img, 'PaintMode')
+
+
+def red_light():
+    img, d = tile((30, 30, 36, 255), (70, 70, 84, 255))
+    d.rounded_rectangle(P(32, 8, 68, 92), radius=u(10), fill=INK)
+    for k, (c, lit) in enumerate(((RED, True), (YELLOW, False), (GREEN, False))):
+        y = 22 + k * 28
+        col = c if lit else tuple(int(v * 0.3) for v in c[:3]) + (255,)
+        if lit:
+            soft(img, lambda o, y=y: o.ellipse(P(26, y - 18, 74, y + 18), fill=(255, 60, 50, 90)))
+        d.ellipse(P(39, y - 11, 61, y + 11), fill=col)
+    save(img, 'RedLightMode')
+
+
+def drift():
+    img, d = tile((40, 40, 48, 255), (90, 90, 104, 255))
+    # Smoke behind, tyre marks curving round, the car sideways.
+    for k, (x, y, r) in enumerate(((22, 70, 14), (34, 80, 11), (14, 54, 9))):
+        soft(img, lambda o, x=x, y=y, r=r: o.ellipse(P(x - r, y - r, x + r, y + r), fill=(230, 230, 240, 110)))
+    d.arc(P(18, 18, 98, 98), start=150, end=260, fill=(20, 20, 24, 255), width=int(u(4)))
+    d.arc(P(28, 28, 88, 88), start=150, end=260, fill=(20, 20, 24, 255), width=int(u(4)))
+    car(d, 56, 40, 125, 30, ORANGE, INK)
+    text(d, (74, 80), 'x5', 18, YELLOW)
+    save(img, 'DriftMode')
+
+
+def tron():
+    img, d = tile((10, 14, 30, 255), (30, 40, 80, 255))
+    for t in range(14, 90, 12):
+        d.line(P(t, 6, t, 94), fill=(30, 80, 120, 255), width=int(u(0.8)))
+        d.line(P(6, t, 94, t), fill=(30, 80, 120, 255), width=int(u(0.8)))
+    cyan, pink = (60, 230, 255, 255), (255, 70, 200, 255)
+    d.line(P(12, 80, 12, 30, 50, 30, 50, 60, 70, 60), fill=cyan, width=int(u(5)), joint='curve')
+    d.line(P(90, 20, 90, 44, 64, 44, 64, 16, 30, 16), fill=pink, width=int(u(5)), joint='curve')
+    car(d, 76, 60, 90, 16, cyan, INK)
+    car(d, 24, 16, 270, 16, pink, INK)
+    save(img, 'TronMode')
+
+
+def traffic_hunt():
+    img, d = tile((60, 110, 160, 255), (120, 170, 220, 255))
+    for (x, y, a, c) in ((22, 30, 90, WHITE), (78, 30, 270, (255, 220, 120, 255)), (22, 70, 90, (190, 220, 255, 255)), (78, 70, 270, WHITE)):
+        car(d, x, y, a, 22, c)
+    d.ellipse(P(32, 32, 68, 68), outline=WHITE, width=int(u(6)))
+    d.line(P(62, 62, 84, 84), fill=WHITE, width=int(u(8)))
+    text(d, (50, 50), '?', 22, WHITE)
+    save(img, 'TrafficHuntMode')
+
+
+def parking():
+    img, d = tile((40, 90, 200, 255), (110, 160, 255, 255))
+    d.rounded_rectangle(P(16, 14, 84, 86), radius=u(12), outline=WHITE, width=int(u(6)))
+    text(d, (50, 52), 'P', 58, WHITE)
+    save(img, 'ParkingMode')
+
+
+def derby():
+    img, d = tile((120, 70, 40, 255), (190, 130, 80, 255))
+    car(d, 32, 56, 60, 30, WHITE)
+    car(d, 68, 44, 240, 30, INK, WHITE)
+    for k in range(8):
+        a = k * math.pi / 4
+        d.line(P(50 + math.cos(a) * 6, 50 + math.sin(a) * 6, 50 + math.cos(a) * 16, 50 + math.sin(a) * 16), fill=YELLOW, width=int(u(3.5)))
+    d.ellipse(P(45, 45, 55, 55), fill=ORANGE)
+    save(img, 'DerbyMode')
+
+
+def king_car():
+    img, d = tile((150, 40, 60, 255), (220, 100, 120, 255))
+    d.polygon(P(26, 44, 22, 18, 38, 30, 50, 12, 62, 30, 78, 18, 74, 44), fill=YELLOW)
+    car(d, 50, 68, 0, 34, WHITE)
+    save(img, 'KingCarMode')
+
+
+def mine_race():
+    img, d = tile((110, 90, 60, 255), (170, 150, 110, 255))
+    for r in range(4):
+        for c in range(4):
+            x, y = 12 + c * 20, 12 + r * 20
+            d.rectangle(P(x, y, x + 18, y + 18), outline=(80, 64, 40, 255), width=int(u(1.5)))
+    d.ellipse(P(30, 34, 70, 74), fill=INK)
+    d.rectangle(P(46, 26, 54, 36), fill=INK)
+    for k in range(8):
+        a = k * math.pi / 4
+        d.line(P(50 + math.cos(a) * 20, 54 + math.sin(a) * 20, 50 + math.cos(a) * 26, 54 + math.sin(a) * 26), fill=INK, width=int(u(4)))
+    d.ellipse(P(40, 42, 48, 50), fill=RED)
+    save(img, 'MineRaceMode')
+
+
 if __name__ == '__main__':
-    for draw in (race, combat_race, sumo, bomb, king, football, cops, flags, dyno, labyrinth, number_floor, spleef, stunt, night_hunt):
+    for draw in (race, combat_race, sumo, bomb, king, football, cops, flags, dyno, labyrinth, number_floor, spleef, stunt, night_hunt,
+                 paint, red_light, drift, tron, traffic_hunt, parking, derby, king_car, mine_race):
         draw()
     print('mode icons in', os.path.normpath(OUT))

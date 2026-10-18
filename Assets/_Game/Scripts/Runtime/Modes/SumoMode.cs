@@ -129,11 +129,25 @@ namespace CarParty.Modes
             bool botRed = IsRed(bot);
             var target = NearestOpponent(bot, p => alive.Contains(p) && (!TeamPlay || IsRed(p) != botRed));
             if (!target) return BotGoal.DriveTo(SafeSpot(position), 0f);
-            Vector3 toTarget = Flat(target.transform.position - position);
-            float distance = toTarget.magnitude;
-            if (distance > 8f && !FloorAt(position + toTarget.normalized * 7f)) return BotGoal.DriveTo(SafeSpot(position), 12f);
-            return BotGoal.DriveTo(target.transform.position, 28f, boost: distance < 18f);
+            // Where it will be, and the way out from the middle through it: hit it from the middle's side so the shove
+            // drives it toward the drop, not along the edge or back into the middle.
+            Vector3 meet = Intercept(bot, target, 1.2f);
+            Vector3 outward = Flat(meet - ArenaMiddle);
+            Vector3 toMeet = Flat(meet - position);
+            float distance = toMeet.magnitude;
+            outward = outward.sqrMagnitude > 1f ? outward.normalized : toMeet.normalized;
+            // On the wrong side of it (between it and the drop, or level with it): round to its inside first - but
+            // the reckless ones ram straight in.
+            if (distance > 9f && Aggression(bot) < 0.75f && Vector3.Dot(-toMeet.normalized, -outward) < 0.2f)
+            {
+                Vector3 inside = meet - outward * 9f;
+                if (FloorAt(inside)) return BotGoal.DriveTo(inside, 16f);
+            }
+            if (distance > 8f && !FloorAt(position + toMeet.normalized * 7f)) return BotGoal.DriveTo(SafeSpot(position), 12f);
+            return BotGoal.DriveTo(meet + outward * 2f, 28f, boost: distance < 18f);
         }
+
+        Vector3 ArenaMiddle => arena != null && arena.center ? arena.center.position : SpawnCenter;
 
         // Solid, fixed ground under a point (props and cars don't count).
         bool FloorAt(Vector3 point)

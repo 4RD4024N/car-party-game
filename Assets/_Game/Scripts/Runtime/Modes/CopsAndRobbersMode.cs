@@ -122,24 +122,32 @@ namespace CarParty.Modes
             if (robber != null)
             {
                 if (robber.jailedUntil >= 0f) return BotGoal.None;
-                if (robber.carried < maxCarried && lootMask != 0)
+                // Every place is weighed by how close it is and how close the nearest cop is to it: a bag or a hideout
+                // beside a cop is worth a detour. With bags on board and a cop close, home first.
+                var threat = cops.Where(c => c && c.IsInWorld).OrderBy(c => Horizontal(c.transform.position, position)).FirstOrDefault();
+                float danger = threat ? Horizontal(threat.transform.position, position) : float.MaxValue;
+                float Cost(Vector3 at) => Horizontal(at, position) + (threat ? Mathf.Max(0f, 45f - Horizontal(at, threat.transform.position)) * 2.5f : 0f);
+                bool homeFirst = robber.carried > 0 && danger < 30f;
+                if (robber.carried < maxCarried && lootMask != 0 && !homeFirst)
                 {
                     var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1 << i)) != 0)
-                        .OrderBy(i => Horizontal(lootPoints[i].position, position)).First();
+                        .OrderBy(i => Cost(lootPoints[i].position)).First();
                     return BotGoal.DriveTo(lootPoints[bag].position, 18f, boost: true);
                 }
                 if (robber.carried > 0 && dropZones.Length > 0)
                 {
-                    var zone = dropZones.OrderBy(z => Horizontal(z.position, position)).First();
-                    return BotGoal.DriveTo(zone.position, 14f, boost: true);
+                    var zone = dropZones.OrderBy(z => Cost(z.position)).First();
+                    return BotGoal.DriveTo(zone.position, 16f, boost: true);
                 }
+                if (threat && danger < 30f && dropZones.Length > 0)
+                    return BotGoal.DriveTo(dropZones.OrderByDescending(z => Horizontal(z.position, threat.transform.position)).First().position, 20f, boost: true);
                 return BotGoal.None;
             }
             if (!cops.Contains(bot) || !playing) return BotGoal.None;
             float now = Time.time;
             var target = robbers.Where(r => r.jailedUntil < 0f && now >= r.protectedUntil && r.player.IsInWorld)
                 .OrderBy(r => Horizontal(r.player.transform.position, position)).FirstOrDefault();
-            return target != null ? BotGoal.DriveTo(target.player.transform.position, 30f, boost: true) : BotGoal.None;
+            return target != null ? BotGoal.DriveTo(Intercept(bot, target.player, 1.5f), 30f, boost: true) : BotGoal.None;
         }
         public override string Instructions =>
             "Hırsızlar: altın çantaları topla, sığınağa ya da yeşil kaçış noktalarına götür. Polisler: hırsızlara hızla vurup tutukla!";

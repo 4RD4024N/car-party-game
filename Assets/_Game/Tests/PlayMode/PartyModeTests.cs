@@ -96,6 +96,31 @@ namespace CarParty.Tests
             Assert.AreEqual(PartyModeNet.Gone, PartyModeNet.StateOf(PartyModeNet.Instance.Cell(start)), "and is gone two seconds later");
         }
 
+        // Closing the room mid-match despawns every car; that is no player leaving, so the room's park must not be
+        // loaded back into a session that is going (leaving Play then threw in NGO's SceneEventProgress).
+        [UnityTest]
+        public IEnumerator LeavingMidMatch_StartsNoSceneEvent()
+        {
+            yield return StartMode<SpleefMode>();
+            var scenes = NetworkManager.Singleton.SceneManager;
+            int started = 0;
+            void Count(SceneEvent e)
+            {
+                if (e.SceneEventType is SceneEventType.Load or SceneEventType.Unload) started++;
+            }
+            scenes.OnSceneEvent += Count;
+            try
+            {
+                SessionManager.Instance.LeaveRoom();
+                yield return WaitUntil(() => !NetworkManager.Singleton.IsListening, 5f, "shutdown");
+            }
+            finally
+            {
+                scenes.OnSceneEvent -= Count;
+            }
+            Assert.AreEqual(0, started, "no scene loads or unloads while the session closes");
+        }
+
         [UnityTest]
         public IEnumerator NumberFloor_PicksANumberAndMarksCells()
         {

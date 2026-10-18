@@ -52,9 +52,19 @@ namespace CarParty.Modes
             Vector3 offset = bot.transform.position - center;
             offset.y = 0f;
             float distance = offset.magnitude;
-            if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 20f : 8f);
+            // A rival in the ring: hit it where it is heading, from the middle's side (out of the ring with it), on the
+            // way in too; alone in the ring, sit on the middle.
             var rival = NearestOpponent(bot, InHill);
-            return rival ? BotGoal.DriveTo(rival.transform.position, 18f, boost: true) : BotGoal.DriveTo(center, 0f);
+            if (rival && distance < 35f)
+            {
+                Vector3 meet = Intercept(bot, rival, 1f);
+                Vector3 outward = meet - center;
+                outward.y = 0f;
+                outward = outward.sqrMagnitude > 0.5f ? outward.normalized : bot.transform.forward;
+                return BotGoal.DriveTo(meet + outward * 1.5f, distance > hillRadius ? 22f : 18f, boost: true);
+            }
+            if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 20f : 8f);
+            return BotGoal.DriveTo(center, 0f);
         }
         public override string Instructions => "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.";
 

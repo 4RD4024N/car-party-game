@@ -1,0 +1,413 @@
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Audio;
+using CarParty.Core;
+using CarParty.Players;
+using UnityEngine;
+
+namespace CarParty.Modes
+{
+    /// <summary>
+    /// Red light, green light with cars: a long walled strip in the sky, a giant traffic light over the finish and a
+    /// watcher beyond it. On green everyone races for the finish; amber warns that red is coming; on red nobody may
+    /// move. A car still moving once red has properly started (a short grace for braking and for the network) is struck
+    /// by a beam and sent back to the start. Hay bales on the way make you steer. The first car over the finish scores;
+    /// the others get a little longer to come in, and if nobody makes it the one furthest along wins.
+    /// <para>
+    /// The light is the host's (<see cref="PartyModeNet.SetPhase"/>); whether a car moved is judged on the host from
+    /// the speed it sees (the owner's own for its cars, the replicated motion for the others).
+    /// </para>
+    /// </summary>
+    public class RedLightMode : GameMode
+    {
+        [Header("Strip")]
+        [SerializeField] Vector3 center = new(-2600f, 300f, -1400f);
+        [SerializeField] int lanes = 8;
+        [SerializeField] float laneWidth = 5f;
+        [SerializeField] float length = 360f;
+
+        [Header("Light")]
+        [SerializeField] Vector2 greenSeconds = new(2.2f, 6f);
+        [SerializeField] float amberSeconds = 1.5f;
+        [SerializeField] Vector2 redSeconds = new(2.5f, 4.5f);
+        [Tooltip("Seconds into red before moving counts (braking, the network's delay).")]
+        [SerializeField] float grace = 0.4f;
+        [Tooltip("Moving faster than this on red (m/s) for a moment is caught.")]
+        [SerializeField] float stillSpeed = 1.6f;
+        [SerializeField] float caughtStall = 1.4f;
+        [Tooltip("Seconds the others get to finish once the first car is in.")]
+        [SerializeField] float afterFirst = 15f;
+
+        public const int Idle = 0, Green = 1, Amber = 2, Red = 3;
+
+        static readonly Color Asphalt = new(0.2f, 0.2f, 0.23f);
+        static readonly Color Paint = new(0.93f, 0.93f, 0.9f);
+        static readonly Color Wall = new(0.84f, 0.3f, 0.42f);
+        static readonly Color Straw = new(0.86f, 0.72f, 0.36f);
+        static readonly Color Housing = new(0.12f, 0.12f, 0.14f);
+        static readonly Color GreenLamp = new(0.25f, 1f, 0.4f);
+        static readonly Color AmberLamp = new(1f, 0.78f, 0.15f);
+        static readonly Color RedLamp = new(1f, 0.18f, 0.12f);
+
+        float HalfWidth => lanes * laneWidth * 0.5f;
+        float HalfLength => length * 0.5f;
+
+        // Host
+        readonly List<NetworkPlayer> finished = new();
+        readonly Dictionary<NetworkPlayer, float> movingFor = new();
+        readonly Dictionary<NetworkPlayer, float> stalledUntil = new();
+        readonly Dictionary<NetworkPlayer, int> caughtCount = new();
+        float phaseEndsAt, phaseStartedAt;
+        int phase;
+        bool playing;
+
+        // Every machine
+        Transform root, head;
+        Material[] lamps;
+        Material railMaterial, eyeMaterial;
+        int shownPhase = -1;
+        float headYaw;
+
+        /// <summary>A point just past the finish line, in the middle.</summary>
+        public Vector3 FinishPoint => center + new Vector3(0f, 0f, HalfLength + 8f);
+
+        public override string DisplayName => "KIRMIZI IŞIK";
+        public override string Instructions =>
+            "Yeşilde bas gaza, sarıda yavaşla, kırmızıda KIPIRDAMA! Kırmızıda hareket eden başa döner. Bitişe ilk varan kazanır.";
+
+        public override bool IsRoundOver
+        {
+            get
+            {
+                if (TimeRemaining <= 0f) return true;
+                if (!playing) return false;
+                var racing = (Players ?? new List<NetworkPlayer>()).Where(p => p && p.IsInWorld).ToList();
+                return racing.Count > 0 && racing.All(finished.Contains);
+            }
+        }
+
+        public override string Status
+        {
+            get
+            {
+                var leader = (Players ?? new List<NetworkPlayer>()).Where(p => p).OrderByDescending(p => p.ModeValue).FirstOrDefault();
+                string lead = finished.Count > 0 ? $"{finished[0].DisplayName} bitirdi!" : leader ? $"Önde: {leader.DisplayName} %{leader.ModeValue}" : string.Empty;
+                return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
+            }
+        }
+
+        protected override bool BuildsMap => true;
+        protected override void BuildMap() => BuildStrip();
+
+        protected override void ClearMap()
+        {
+            if (root) Destroy(root.gameObject);
+            if (lamps != null) foreach (var m in lamps) if (m) Destroy(m);
+            if (railMaterial) Destroy(railMaterial);
+            if (eyeMaterial) Destroy(eyeMaterial);
+            root = head = null;
+            lamps = null;
+            shownPhase = -1;
+        }
+
+        // ================= The strip (every machine) =================
+
+        float LaneX(int lane) => (lane + 0.5f) * laneWidth - HalfWidth;
+
+        void BuildStrip()
+        {
+            root = ArenaKit.Root("RedLightStrip");
+            float total = length + 70f;
+            ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, 5f), new Vector3(HalfWidth * 2f + 2f, 1f, total), Asphalt);
+            var marks = new FlatMarks();
+            for (int lane = 1; lane < lanes; lane++)
+                for (float z = -HalfLength; z < HalfLength; z += 10f)
+                    marks.Add(Paint, center + new Vector3(lane * laneWidth - HalfWidth, 0.02f, z + 2.5f), 0.18f, 5f);
+            marks.Add(Paint, center + new Vector3(0f, 0.02f, -HalfLength), HalfWidth * 2f, 0.8f);
+            for (int k = 0; k < lanes * 2; k++)
+                for (int row = 0; row < 2; row++)
+                    marks.Add((k + row) % 2 == 0 ? Color.white : Color.black,
+                        center + new Vector3((k + 0.5f) * laneWidth * 0.5f - HalfWidth, 0.03f, HalfLength + (row + 0.5f) * 1.25f), laneWidth * 0.5f, 1.25f);
+            // A painted mark every quarter of the way.
+            for (int q = 1; q < 4; q++)
+                marks.Add(new Color(0.95f, 0.8f, 0.2f), center + new Vector3(0f, 0.025f, -HalfLength + q * length / 4f), HalfWidth * 2f, 0.4f);
+            marks.Build(root);
+
+            // Walls the whole way, a light rail on each that shows the light from anywhere on the strip.
+            railMaterial = ArenaKit.Fade(GreenLamp);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                ArenaKit.Box(root, "Wall", center + new Vector3(s * (HalfWidth + 0.6f), 1.2f, 5f), new Vector3(1.2f, 2.4f, total), Wall);
+                var rail = ArenaKit.Box(root, "LightRail", center + new Vector3(s * (HalfWidth + 0.6f), 2.55f, 5f), new Vector3(0.7f, 0.3f, total), Color.white, collider: false);
+                rail.GetComponent<Renderer>().sharedMaterial = railMaterial;
+            }
+            ArenaKit.Box(root, "EndWall", center + new Vector3(0f, 1.2f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall);
+            ArenaKit.Box(root, "EndWall", center + new Vector3(0f, 1.2f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall);
+
+            // Hay bales on the way: the same on every machine.
+            var random = new System.Random(5309);
+            for (int i = 0; i < 22; i++)
+            {
+                float x = ((float)random.NextDouble() * 2f - 1f) * (HalfWidth - 4f);
+                float z = -HalfLength + 40f + (float)random.NextDouble() * (length - 70f);
+                var bale = ArenaKit.Cylinder(root, "HayBale", center + new Vector3(x, 1.1f, z), 2.2f, 2.6f, Straw, collider: true);
+                bale.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+
+            // The light over the finish: a gantry, a housing facing the cars, three lamps.
+            float gz = HalfLength + 2f;
+            foreach (float s in new[] { -1f, 1f })
+                ArenaKit.Box(root, "GantryPost", center + new Vector3(s * (HalfWidth + 1.5f), 6f, gz), new Vector3(1.2f, 12f, 1.2f), Housing);
+            ArenaKit.Box(root, "Gantry", center + new Vector3(0f, 12.5f, gz), new Vector3(HalfWidth * 2f + 5f, 1.2f, 1.2f), Housing, collider: false);
+            ArenaKit.Box(root, "LightHousing", center + new Vector3(0f, 19f, gz), new Vector3(5f, 13f, 2f), Housing, collider: false);
+            lamps = new Material[3];
+            Color[] off = { RedLamp, AmberLamp, GreenLamp };
+            for (int k = 0; k < 3; k++)
+            {
+                lamps[k] = ArenaKit.Fade(off[k]);
+                var lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                DestroyImmediate(lamp.GetComponent<Collider>());
+                lamp.name = "Lamp";
+                lamp.transform.SetParent(root, false);
+                lamp.transform.position = center + new Vector3(0f, 23f - k * 4f, gz - 1.1f);
+                lamp.transform.localScale = new Vector3(3.2f, 3.2f, 1.2f);
+                var renderer = lamp.GetComponent<Renderer>();
+                renderer.sharedMaterial = lamps[k];
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // The watcher beyond the finish: it turns its back on green and looks down the strip on red.
+            Vector3 foot = center + new Vector3(0f, 0f, HalfLength + 70f);
+            ArenaKit.Box(root, "WatcherStand", foot + Vector3.up * 1f, new Vector3(16f, 2f, 16f), Housing);
+            ArenaKit.Cylinder(root, "WatcherBody", foot + Vector3.up * 10f, 7f, 16f, new Color(0.95f, 0.55f, 0.15f));
+            ArenaKit.Cylinder(root, "WatcherCollar", foot + Vector3.up * 17.6f, 8f, 1f, new Color(0.98f, 0.85f, 0.25f));
+            head = new GameObject("WatcherHead").transform;
+            head.SetParent(root, false);
+            head.position = foot + Vector3.up * 22f;
+            var skull = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(skull.GetComponent<Collider>());
+            skull.transform.SetParent(head, false);
+            skull.transform.localScale = Vector3.one * 8f;
+            skull.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.98f, 0.86f, 0.74f));
+            var hair = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(hair.GetComponent<Collider>());
+            hair.transform.SetParent(head, false);
+            hair.transform.localPosition = new Vector3(0f, 1.4f, 0.9f);
+            hair.transform.localScale = new Vector3(8.4f, 6.4f, 7.6f);
+            hair.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.1f, 0.08f, 0.07f));
+            eyeMaterial = ArenaKit.Fade(RedLamp);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                DestroyImmediate(eye.GetComponent<Collider>());
+                eye.transform.SetParent(head, false);
+                // The face looks down -Z (at the cars) when the head is turned round to them.
+                eye.transform.localPosition = new Vector3(s * 1.6f, 0.3f, -3.7f);
+                eye.transform.localScale = new Vector3(1.4f, 1.6f, 0.6f);
+                eye.GetComponent<Renderer>().sharedMaterial = eyeMaterial;
+            }
+            headYaw = 180f;
+            head.rotation = Quaternion.Euler(0f, headYaw, 0f);
+        }
+
+        // Every machine: the lamps, the rails and the watcher follow the host's light; a sound as it changes.
+        void Update()
+        {
+            if (!root) return;
+            var net = PartyModeNet.Instance;
+            var gm = GameManager.Instance;
+            bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
+            int now = mine && gm.State == GameState.Playing ? net.Phase : Idle;
+            if (now != shownPhase)
+            {
+                if (shownPhase >= 0 && mine)
+                {
+                    if (now == Green) SoundBank.Play2D(SoundBank.Go, 0.7f);
+                    else if (now == Amber) SoundBank.Play2D(SoundBank.Beep, 0.8f);
+                    else if (now == Red) SoundBank.Play2D(SoundBank.Siren, 0.45f);
+                }
+                shownPhase = now;
+                ArenaKit.SetColor(lamps[0], Lamp(RedLamp, now == Red));
+                ArenaKit.SetColor(lamps[1], Lamp(AmberLamp, now == Amber));
+                ArenaKit.SetColor(lamps[2], Lamp(GreenLamp, now == Green || now == Idle));
+                ArenaKit.SetColor(railMaterial, now == Red ? RedLamp : now == Amber ? AmberLamp : GreenLamp);
+                ArenaKit.SetColor(eyeMaterial, new Color(RedLamp.r, RedLamp.g, RedLamp.b, now == Red ? 1f : 0.15f));
+            }
+            // Its back to the cars on green, its face on amber (turning) and red.
+            float wantYaw = now is Amber or Red ? 0f : 180f;
+            headYaw = Mathf.MoveTowards(headYaw, wantYaw, (now == Amber ? 220f : 360f) * Time.deltaTime);
+            if (head) head.rotation = Quaternion.Euler(0f, headYaw, 0f);
+        }
+
+        static Color Lamp(Color color, bool on) => on ? color : new Color(color.r * 0.25f, color.g * 0.25f, color.b * 0.25f, 0.9f);
+
+        // ================= Round (host) =================
+
+        public override Pose GetSpawnPose(int slot)
+        {
+            int i = Mathf.Abs(slot);
+            float x = LaneX(i % lanes);
+            float z = -HalfLength - 6f - (i / lanes) * 7f;
+            return new Pose(center + new Vector3(x, 0.6f, z), Quaternion.identity);
+        }
+
+        public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
+        {
+            base.BeginRound(players);
+            finished.Clear();
+            movingFor.Clear();
+            stalledUntil.Clear();
+            caughtCount.Clear();
+            playing = false;
+            SetLight(Idle, 0f);
+        }
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            SetLight(Green, Random.Range(greenSeconds.y * 0.8f, greenSeconds.y * 1.2f)); // a good long first run
+        }
+
+        void SetLight(int value, float seconds)
+        {
+            phase = value;
+            phaseStartedAt = Time.time;
+            phaseEndsAt = Time.time + seconds;
+            var net = PartyModeNet.Instance;
+            if (net) net.SetPhase(value, seconds);
+        }
+
+        public override void Tick(float deltaTime)
+        {
+            base.Tick(deltaTime);
+            if (!playing) return;
+            float now = Time.time;
+            if (now >= phaseEndsAt)
+            {
+                if (phase == Green) SetLight(Amber, amberSeconds);
+                else if (phase == Amber) SetLight(Red, Random.Range(redSeconds.x, redSeconds.y));
+                else SetLight(Green, Random.Range(greenSeconds.x, greenSeconds.y));
+            }
+            bool watching = phase == Red && now - phaseStartedAt >= grace;
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld) continue;
+                if (stalledUntil.TryGetValue(p, out float until))
+                {
+                    if (now < until) continue;
+                    stalledUntil.Remove(p);
+                    p.SetInputEnabled(true);
+                }
+                if (p.TeleportPending || finished.Contains(p)) continue;
+                Vector3 local = p.transform.position - center;
+                if (local.y < -10f)
+                {
+                    SendBack(p, false);
+                    continue;
+                }
+                if (local.z > HalfLength)
+                {
+                    finished.Add(p);
+                    p.SetModeValue(100);
+                    if (finished.Count == 1) TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
+                    continue;
+                }
+                p.SetModeValue(Mathf.Clamp(Mathf.FloorToInt((local.z + HalfLength) * 100f / length), 0, 99));
+
+                if (!watching)
+                {
+                    movingFor[p] = 0f;
+                    continue;
+                }
+                Vector3 velocity = p.Car ? p.Car.Velocity : Vector3.zero;
+                velocity.y = 0f;
+                float moving = movingFor.GetValueOrDefault(p);
+                moving = velocity.magnitude > stillSpeed ? moving + deltaTime : Mathf.Max(0f, moving - deltaTime * 2f);
+                movingFor[p] = moving;
+                if (moving > 0.15f) SendBack(p, true);
+            }
+        }
+
+        // Caught moving on red (a beam strikes the car) or off the strip: back to the start, held there a moment.
+        void SendBack(NetworkPlayer p, bool caught)
+        {
+            var net = PartyModeNet.Instance;
+            if (caught && net) net.Splash(PartyModeNet.SplashZap, p.transform.position, 3f);
+            caughtCount[p] = caughtCount.GetValueOrDefault(p) + (caught ? 1 : 0);
+            movingFor[p] = 0f;
+            PlaceAtSpawn(p);
+            p.SetModeValue(0);
+            p.SetInputEnabled(false);
+            stalledUntil[p] = Time.time + caughtStall;
+        }
+
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            finished.Remove(player);
+            movingFor.Remove(player);
+            stalledUntil.Remove(player);
+            caughtCount.Remove(player);
+        }
+
+        public override List<NetworkPlayer> EndRound()
+        {
+            playing = false;
+            foreach (var p in stalledUntil.Keys.Where(p => p)) p.SetInputEnabled(true);
+            stalledUntil.Clear();
+            SetLight(Idle, 0f);
+            if (finished.Count > 0) return new List<NetworkPlayer> { finished[0] };
+            var all = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
+            int best = all.Count > 0 ? all.Max(p => p.ModeValue) : 0;
+            return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
+        }
+
+        // ================= HUD (every machine) =================
+
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var net = PartyModeNet.Instance;
+            var gm = GameManager.Instance;
+            if (!net || !gm || gm.Mode != this || gm.State != GameState.Playing) return base.CenterText(local);
+            if (local && local.ModeValue >= 100) return ("BİTİRDİN!", string.Empty);
+            return net.Phase switch
+            {
+                Green => ("<color=#40FF66>YEŞİL IŞIK</color>", "Bas gaza!"),
+                Amber => ("<color=#FFC828>DİKKAT!</color>", "Kırmızı geliyor, yavaşla!"),
+                Red => ("<color=#FF3B30>KIRMIZI IŞIK</color>", $"KIPIRDAMA!   {net.PhaseRemaining:0.0} sn"),
+                _ => base.CenterText(local),
+            };
+        }
+
+        public override string DescribeForPlayer(NetworkPlayer player) =>
+            player.ModeValue >= 100 ? "Bitirdin!" : $"Yol: %{player.ModeValue}   ·   Kırmızıda kıpırdarsan başa dönersin!";
+
+        // ================= Bots (host) =================
+
+        readonly Dictionary<NetworkPlayer, float> botReaction = new();
+        int botReactionPhase = -1;
+        float botReactionAt;
+
+        // Bots: race up their lane on green (the bolder ones faster), and stop on amber - after a reaction time that is
+        // longer for the reckless ones, who now and then are still rolling when red comes.
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            if (!playing || finished.Contains(bot)) return BotGoal.None;
+            if (botReactionPhase != phase)
+            {
+                botReactionPhase = phase;
+                botReactionAt = Time.time;
+                botReaction.Clear();
+            }
+            float boldness = Aggression(bot);
+            if (!botReaction.TryGetValue(bot, out float reaction))
+                botReaction[bot] = reaction = Random.Range(0.1f, 0.25f) + boldness * Random.Range(0.15f, 0.6f);
+            Vector3 position = bot.transform.position;
+            bool go = phase == Green || (phase == Amber && Time.time - botReactionAt < reaction);
+            if (!go) return BotGoal.DriveTo(position + bot.transform.forward * 0.5f, 0f);
+            Vector3 local = position - center;
+            float x = Mathf.Clamp(local.x, -HalfWidth + 3f, HalfWidth - 3f);
+            Vector3 ahead = center + new Vector3(x, 0f, Mathf.Min(local.z + 35f, HalfLength + 20f));
+            return BotGoal.DriveTo(ahead, Mathf.Lerp(15f, 27f, boldness), boost: boldness > 0.6f && phase == Green).AvoidingCars();
+        }
+    }
+}

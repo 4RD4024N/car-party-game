@@ -127,8 +127,10 @@ namespace CarParty.Cars
 
             UpdateSteering(steerInput, forwardSpeed, topSpeed, dt);
             bool initiateDrift = handbrake && Mathf.Abs(forwardSpeed) > 5f && Mathf.Abs(steerInput) > 0.15f;
-            driftBlend = Mathf.MoveTowards(driftBlend, initiateDrift ? 1f : 0f,
-                dt / (initiateDrift ? 0.12f : Mathf.Max(0.1f, profile.driftRecoveryTime)));
+            bool powerHold = !initiateDrift && PowerSlideHeld(throttle, forwardSpeed, hullUp, hullForward);
+            float driftTarget = initiateDrift ? 1f : powerHold ? profile.powerDriftHold : 0f;
+            float driftTime = initiateDrift ? 0.12f : powerHold ? 0.2f : Mathf.Max(0.1f, profile.driftRecoveryTime);
+            driftBlend = Mathf.MoveTowards(driftBlend, driftTarget, dt / driftTime);
 
             // --- Pedals: gas against the way it's rolling brakes. With no pedal, once it's slowed to a crawl a
             // light hold brake keeps it standing (on a slope too) until a pedal is touched again. ---
@@ -203,6 +205,18 @@ namespace CarParty.Cars
             ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded, onStuntSurface);
         }
 
+        /// <summary>
+        /// With <see cref="SimCarProfile.powerDriftHold"/>: the car is sliding (more than a corner's own slip angle;
+        /// a little less keeps a slide that is already going) on the throttle, at speed.
+        /// </summary>
+        bool PowerSlideHeld(float throttle, float forwardSpeed, Vector3 up, Vector3 forward)
+        {
+            if (profile.powerDriftHold <= 0f || throttle < 0.3f || forwardSpeed < 6f || GroundedCount < 2) return false;
+            Vector3 right = Vector3.Cross(up, forward).normalized;
+            float slip = Mathf.Atan2(Mathf.Abs(Vector3.Dot(body.linearVelocity, right)), forwardSpeed) * Mathf.Rad2Deg;
+            return slip > (driftBlend > 0.3f ? 8f : 13f);
+        }
+
         float RearGripRatio(float forwardSpeed, bool handbrake)
         {
             if (handbrake) return Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
@@ -239,8 +253,18 @@ namespace CarParty.Cars
                     Mathf.InverseLerp(profile.driftAngleLimit, profile.driftAngleLimit + 20f, slip));
                 driftYaw = Mathf.Lerp(driftYaw, Mathf.Sign(sideSpeed) * 0.5f, beyondLimit);
                 float error = driftYaw - Vector3.Dot(body.angularVelocity, up);
-                body.AddTorque(up * Mathf.Clamp(error * profile.driftYawAssist, -2.5f, 2.5f) * driftBlend,
+                body.AddTorque(up * Mathf.Clamp(error * profile.driftYawAssist, -profile.driftYawLimit, profile.driftYawLimit) * driftBlend,
                     ForceMode.Acceleration);
+                // Arcade drift help (the drift setup): the slide keeps its speed on the throttle and carries round.
+                float sliding = Mathf.Clamp01((slip - 6f) / 20f) * driftBlend;
+                Vector3 slideTravel = Vector3.ProjectOnPlane(body.linearVelocity, up);
+                if (sliding > 0f && slideTravel.sqrMagnitude > 9f)
+                {
+                    if (profile.driftMomentum > 0f && easedThrottle > 0.1f)
+                        body.AddForce(slideTravel.normalized * profile.driftMomentum * easedThrottle * sliding, ForceMode.Acceleration);
+                    if (profile.driftCarve > 0f)
+                        body.AddForce(-right * Mathf.Sign(sideSpeed) * profile.driftCarve * sliding, ForceMode.Acceleration);
+                }
             }
             if (handbrake) return;
             float stabilize = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 12f, slip)) * (1f - driftBlend);

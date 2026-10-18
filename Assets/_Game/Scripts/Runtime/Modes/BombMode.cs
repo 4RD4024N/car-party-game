@@ -116,15 +116,36 @@ namespace CarParty.Modes
             if (bot == carrier)
             {
                 var target = NearestOpponent(bot, alive.Contains);
-                return target ? BotGoal.DriveTo(target.transform.position, 30f, boost: true) : BotGoal.None;
+                return target ? BotGoal.DriveTo(Intercept(bot, target, 1.4f), 30f, boost: true) : BotGoal.None;
             }
+            // The others: the best of eight headings - away from the carrier, off the line it is driving down when it
+            // is close (a sidestep, not a straight run it will catch), and not far from the middle (no corners).
             Vector3 center = SpawnCenter;
-            Vector3 away = bot.transform.position - carrier.transform.position;
-            Vector3 out_ = bot.transform.position - center;
-            away.y = out_.y = 0f;
-            Vector3 heading = (away.normalized + out_.normalized * 0.6f).normalized;
-            if (heading.sqrMagnitude < 0.01f) heading = Vector3.forward;
-            return BotGoal.DriveTo(center + heading * 22f, 22f, boost: away.magnitude < 10f);
+            Vector3 position = bot.transform.position;
+            Vector3 away = position - carrier.transform.position;
+            away.y = 0f;
+            float danger = away.magnitude;
+            away = danger > 0.1f ? away / danger : Vector3.forward;
+            Vector3 chasing = carrier.Car ? carrier.Car.Velocity : carrier.transform.forward;
+            chasing.y = 0f;
+            chasing = chasing.sqrMagnitude > 0.5f ? chasing.normalized : carrier.transform.forward;
+            Vector3 best = position + away * 20f;
+            float bestScore = float.MinValue;
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 d = Quaternion.Euler(0f, k * 45f, 0f) * Vector3.forward;
+                Vector3 spot = position + d * 20f;
+                Vector3 fromMiddle = spot - center;
+                fromMiddle.y = 0f;
+                float score = Vector3.Dot(d, away) * 2f - fromMiddle.magnitude * 0.06f
+                              - (danger < 15f ? Mathf.Max(0f, Vector3.Dot(d, chasing)) * 1.5f : 0f);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = spot;
+                }
+            }
+            return BotGoal.DriveTo(best, danger < 25f ? 26f : 16f, boost: danger < 12f);
         }
 
         public override List<NetworkPlayer> EndRound()

@@ -111,8 +111,19 @@ namespace CarParty.Cars
         [Tooltip("Maximum drift angle before yaw assistance starts straightening the car (degrees).")]
         public float driftAngleLimit = 40f;
         public float driftYawAssist = 1.8f;
+        [Tooltip("The most turning acceleration the drift's yaw help may use (rad/s²): how firmly the steering holds the angle.")]
+        public float driftYawLimit = 2.5f;
         [Tooltip("Gentle lateral slide correction outside handbrake drifts (1/s).")]
         public float sidewaysStability = 3.2f;
+        [Tooltip("A slide (from the handbrake, or a corner taken hard) held under throttle keeps this much of the drift's " +
+                 "loose rear, until the throttle comes off or the car straightens (0: the handbrake alone drifts).")]
+        [Range(0f, 1f)] public float powerDriftHold;
+        [Tooltip("Arcade help in a slide on the throttle (m/s²): a push along the way the car is going, against the speed a " +
+                 "sideways tyre scrubs off, so a held drift keeps going (0: none).")]
+        public float driftMomentum;
+        [Tooltip("Arcade help in a slide (m/s²): the travel bent toward where the nose points, so a drift carries the car " +
+                 "round the bend instead of sliding wide (0: none).")]
+        public float driftCarve;
 
         [Header("Stability control (ESP)")]
         public bool stabilityControl;

@@ -90,6 +90,8 @@ namespace CarParty.Modes
 
         public override BotNavGraph Navigation => city?.Navigation;
 
+        readonly Dictionary<NetworkPlayer, (Vector3 where, float at)> lastSeen = new(); // a police bot's last sight of a hider
+
         protected override bool BuildsMap => true;
 
         protected override void BuildMap()
@@ -379,7 +381,14 @@ namespace CarParty.Modes
                 if (!released) return BotGoal.None;
                 var target = hiding.Where(h => h && h.IsInWorld && h.RevealedFor > 0f)
                     .OrderBy(h => Vector3.Distance(h.transform.position, position)).FirstOrDefault();
-                if (target) return BotGoal.DriveTo(target.transform.position, 25f, boost: Vector3.Distance(target.transform.position, position) < 40f);
+                if (target)
+                {
+                    lastSeen[bot] = (target.transform.position, Time.time);
+                    return BotGoal.DriveTo(Intercept(bot, target, 1.5f), 25f, boost: Vector3.Distance(target.transform.position, position) < 40f);
+                }
+                // Where the last one showed up, for a while: it cannot have gone far.
+                if (lastSeen.TryGetValue(bot, out var seen) && Time.time - seen.at < 7f && Vector3.Distance(seen.where, position) > 8f)
+                    return BotGoal.DriveTo(seen.where, 18f);
                 return BotGoal.DriveTo(nodes[(bot.Slot * 11 + (int)(Time.time / 10f) * 7) % nodes.Count], 12f);
             }
             if (!IsHider(bot)) return BotGoal.None;

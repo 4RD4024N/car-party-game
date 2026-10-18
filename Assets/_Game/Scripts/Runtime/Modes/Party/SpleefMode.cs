@@ -48,7 +48,6 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, double> standingSince = new();
         readonly Dictionary<int, double> crumbleAt = new();
         readonly List<int> expiredCells = new();
-        readonly Dictionary<NetworkPlayer, Vector3> botTarget = new();
         readonly Dictionary<NetworkPlayer, float> botRethink = new();
         int startingPlayers;
         int closingRings;
@@ -227,7 +226,7 @@ namespace CarParty.Modes
             standingOn.Clear();
             standingSince.Clear();
             crumbleAt.Clear();
-            botTarget.Clear();
+            botRoutes.Clear();
             botRethink.Clear();
             var net = PartyModeNet.Instance;
             if (net) net.ResetCells(CellCount);
@@ -334,45 +333,78 @@ namespace CarParty.Modes
             return (string.Empty, string.Empty);
         }
 
-        // Bots: keep moving to a solid cell a few cells away, away from the edges and the gaps.
+        // Bots: a route over solid ground - breadth-first over the cells, never through a warning or gone one - to a
+        // solid cell a few cells away, the middle preferred and the other cars avoided; the next cells of it are the
+        // way. Replanned every second or so, and at once when the way ahead starts to crumble.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
             if (!net || !alive.Contains(bot)) return BotGoal.None;
-            float now = Time.time;
-            botTarget.TryGetValue(bot, out Vector3 target);
-            int targetCell = CellAt(target);
-            bool stale = !botTarget.ContainsKey(bot) || now > botRethink.GetValueOrDefault(bot)
-                         || targetCell < 0 || PartyModeNet.StateOf(net.Cell(targetCell)) != PartyModeNet.Solid
-                         || Vector3.Distance(Flat(bot.transform.position), Flat(target)) < cellSize;
-            if (stale)
+            int here = CellAt(bot.transform.position);
+            if (here < 0) return BotGoal.DriveTo(center, 8f);
+            // The cells already driven over are crumbling behind it: off the route first, then is the rest still good?
+            botRoutes.TryGetValue(bot, out var route);
+            int at = route != null ? route.IndexOf(here) : -1;
+            if (at >= 0) route.RemoveRange(0, at + 1);
+            bool broken = route == null || route.Count == 0 || Time.time > botRethink.GetValueOrDefault(bot)
+                          || route.Any(i => PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid);
+            if (broken)
             {
-                target = PickSolid(bot.transform.position, net);
-                botTarget[bot] = target;
-                botRethink[bot] = now + Random.Range(1.2f, 2.2f);
+                route = PlanRoute(here, net, bot);
+                botRoutes[bot] = route;
+                botRethink[bot] = Time.time + Random.Range(0.8f, 1.4f);
             }
-            return BotGoal.DriveTo(target, 12f);
+            if (route.Count == 0) return BotGoal.DriveTo(CellCenter(here), 4f); // boxed in: keep rolling on the spot
+            Vector3 next = CellCenter(route[Mathf.Min(1, route.Count - 1)]);
+            return BotGoal.DriveTo(next, route.Count > 2 ? 12f : 9f);
         }
 
-        Vector3 PickSolid(Vector3 from, PartyModeNet net)
+        readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
+
+        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot)
         {
-            Vector3 best = center;
+            int n = CellCount;
+            var from = new int[n];
+            var depth = new int[n];
+            for (int i = 0; i < n; i++) depth[i] = -1;
+            var queue = new Queue<int>();
+            queue.Enqueue(start);
+            depth[start] = 0;
+            from[start] = -1;
+            int goal = -1;
             float bestScore = float.MinValue;
-            for (int tries = 0; tries < 24; tries++)
+            var others = alive.Where(p => p && p != bot).Select(p => p.transform.position).ToList();
+            while (queue.Count > 0)
             {
-                int i = Random.Range(0, CellCount);
-                if (PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid) continue;
-                Vector3 c = CellCenter(i);
-                float distance = Vector3.Distance(Flat(c), Flat(from));
-                if (distance < cellSize * 1.5f || distance > cellSize * 7f) continue;
-                float score = -Vector3.Distance(Flat(c), Flat(center)) * 0.3f + Random.value * 10f;
-                if (score > bestScore)
+                int c = queue.Dequeue();
+                if (depth[c] >= 3)
                 {
-                    bestScore = score;
-                    best = c;
+                    Vector3 middle = CellCenter(c);
+                    float score = -Vector3.Distance(Flat(middle), Flat(center)) * 0.3f - depth[c] * 0.5f + Random.value * 6f;
+                    foreach (var o in others) score -= Mathf.Max(0f, 16f - Vector3.Distance(Flat(o), Flat(middle))) * 0.4f;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        goal = c;
+                    }
+                }
+                if (depth[c] >= 9) continue;
+                int x = c % ArenaSide, z = c / ArenaSide;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (nx < 0 || nz < 0 || nx >= ArenaSide || nz >= ArenaSide) continue;
+                    int next = nz * ArenaSide + nx;
+                    if (depth[next] >= 0 || PartyModeNet.StateOf(net.Cell(next)) != PartyModeNet.Solid) continue;
+                    depth[next] = depth[c] + 1;
+                    from[next] = c;
+                    queue.Enqueue(next);
                 }
             }
-            return best;
+            var route = new List<int>();
+            for (int c = goal; c >= 0 && c != start; c = from[c]) route.Add(c);
+            route.Reverse();
+            return route;
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

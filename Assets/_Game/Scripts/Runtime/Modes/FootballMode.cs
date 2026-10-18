@@ -76,9 +76,30 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!ball) return BotGoal.None;
-            float side = TeamOf(bot) == RedTeam ? 1f : -1f;
+            string team = TeamOf(bot);
+            float side = team == RedTeam ? 1f : -1f;
             Vector3 goal = field.TransformPoint(new Vector3(side * (goalLine + 1f), 0f, 0f));
-            Vector3 b = ball.position;
+            Vector3 ownGoal = field.TransformPoint(new Vector3(-side * goalLine, 0f, 0f));
+            // Where the ball is going, not where it is.
+            Vector3 rolling = ball.linearVelocity;
+            rolling.y = 0f;
+            Vector3 b = ball.position + rolling * 0.35f;
+            // Roles: the team's nearest to the ball plays it; of the rest, the one nearest its own goal guards it
+            // (between the ball and the goal), the others wait behind the ball to one side for a rebound.
+            var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team).ToList();
+            var striker = mates.OrderBy(p => (p.transform.position - b).sqrMagnitude).FirstOrDefault();
+            if (mates.Count > 1 && striker != bot)
+            {
+                var keeper = mates.Where(p => p != striker).OrderBy(p => (p.transform.position - ownGoal).sqrMagnitude).First();
+                Vector3 fromGoal = b - ownGoal;
+                fromGoal.y = 0f;
+                if (keeper == bot)
+                    return BotGoal.DriveTo(ownGoal + fromGoal.normalized * Mathf.Min(10f, fromGoal.magnitude * 0.4f), 16f);
+                Vector3 attack = goal - b;
+                attack.y = 0f;
+                Vector3 aside = Vector3.Cross(Vector3.up, attack.normalized) * (bot.Slot % 2 == 0 ? 1f : -1f);
+                return BotGoal.DriveTo(b - attack.normalized * 10f + aside * 8f, 14f);
+            }
             Vector3 toGoal = goal - b;
             toGoal.y = 0f;
             Vector3 dir = toGoal.normalized;

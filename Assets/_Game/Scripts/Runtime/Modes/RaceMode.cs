@@ -174,6 +174,9 @@ namespace CarParty.Modes
 
         // ================= Bots (host) =================
 
+        // The tracks run on the ground between rails; a probe for drops would brake for every bend over a slope.
+        public override bool BotsMindTheEdge => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var gates = GatesOf(track);
@@ -224,7 +227,7 @@ namespace CarParty.Modes
             Vector3 to = Flat(path[(cursor + span) % n] - path[(cursor + span - 1) % n]);
             float turn = Vector3.Angle(from, to);
             float wanted = Mathf.Lerp(32f, 10f, Mathf.InverseLerp(15f, 120f, turn));
-            return BotGoal.DriveTo(target, wanted, boost: turn < 20f);
+            return BotGoal.DriveTo(target, wanted, boost: turn < 20f).AvoidingCars();
         }
 
         // The closest path point between the last gate passed and the next one (before the start: the grid's stretch).

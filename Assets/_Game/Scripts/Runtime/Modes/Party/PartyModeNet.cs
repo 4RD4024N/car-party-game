@@ -5,12 +5,39 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// What the procedural party modes (labyrinth, collapsing floor, number floor, capture the flag, stunt race, the
-    /// traffic hunt) show everyone, written by the host and replicated: the labyrinth's seed and the stunt map, a timed
-    /// phase with a picked number, one byte per floor cell, the two flags, and the street traffic (its seed, and where
-    /// every car is, sent often and unreliably). Only one of those modes runs at a time, so they share
-    /// it. Lives on GameSystems next to the modes; each mode's client side reads it and draws its world to match.
+    /// One point of a light trail (Tron): whose (the car's slot), where (decimetres from the arena's middle), and
+    /// whether a new run of the trail starts here (not joined to that owner's point before).
     /// </summary>
+    public struct TrailPoint : IEquatable<TrailPoint>, INetworkSerializeByMemcpy
+    {
+        public byte Owner;
+        public bool Break;
+        public short X, Z;
+
+        public Vector3 Local => new(X * 0.1f, 0f, Z * 0.1f);
+
+        public static TrailPoint At(int owner, Vector3 local, bool newRun) => new()
+        {
+            Owner = (byte)Mathf.Clamp(owner, 0, 255),
+            Break = newRun,
+            X = (short)Mathf.Clamp(Mathf.RoundToInt(local.x * 10f), short.MinValue, short.MaxValue),
+            Z = (short)Mathf.Clamp(Mathf.RoundToInt(local.z * 10f), short.MinValue, short.MaxValue),
+        };
+
+        public bool Equals(TrailPoint other) => Owner == other.Owner && Break == other.Break && X == other.X && Z == other.Z;
+        public override bool Equals(object obj) => obj is TrailPoint other && Equals(other);
+        public override int GetHashCode() => (Owner << 24) ^ (X << 12) ^ Z ^ (Break ? 1 << 30 : 0);
+    }
+
+    /// <summary>
+    /// What the procedural party modes (labyrinth, collapsing floor, number floor, capture the flag, stunt race, the
+    /// traffic hunt, the paint war, the red light, Tron) show everyone, written by the host and replicated: the
+    /// labyrinth's seed and the stunt map, a timed phase with a picked number, one byte per floor cell, the two flags,
+    /// the light trails, and the street traffic (its seed, and where every car is, sent often and unreliably). Only one
+    /// of those modes runs at a time, so they share it. Lives on GameSystems next to the modes; each mode's client side
+    /// reads it and draws its world to match.
+    /// </summary>
+    [GenerateSerializationForType(typeof(TrailPoint))]
     public class PartyModeNet : NetworkBehaviour
     {
         public const ulong Nobody = ulong.MaxValue;
@@ -32,6 +59,13 @@ namespace CarParty.Modes
         readonly NetworkVariable<int> trafficSeed = new();
         NetworkList<byte> cells;
         NetworkList<double> cellDeadlines;
+        NetworkList<TrailPoint> trail;
+
+        /// <summary>The kinds of <see cref="Splash"/>: a zap of light (caught at the red light), a burst of paint.</summary>
+        public const byte SplashZap = 0, SplashPaint = 1;
+
+        /// <summary>Any machine: a <see cref="Splash"/> came in (its kind, where, how big, a colour index).</summary>
+        public static event Action<byte, Vector3, float, int> Splashed;
 
         /// <summary>Any machine: the labyrinth's layout changed (a new round's maze).</summary>
         public event Action<int> MazeSeedChanged;
@@ -57,6 +91,7 @@ namespace CarParty.Modes
             Instance = this;
             cells = new NetworkList<byte>();
             cellDeadlines = new NetworkList<double>();
+            trail = new NetworkList<TrailPoint>();
         }
 
         public override void OnDestroy()
@@ -76,6 +111,8 @@ namespace CarParty.Modes
         void OnMazeSeed(int previous, int current) => MazeSeedChanged?.Invoke(current);
 
         public byte Cell(int index) => cells != null && index >= 0 && index < cells.Count ? cells[index] : (byte)0;
+        public int TrailCount => trail != null ? trail.Count : 0;
+        public TrailPoint Trail(int index) => trail[index];
         /// <summary>Server-clock deadline, 0 for cells without a timed collapse.</summary>
         public double CellDeadline(int index) => cellDeadlines != null && index >= 0 && index < cellDeadlines.Count ? cellDeadlines[index] : 0;
         public double ServerNow => IsSpawned ? NetworkManager.ServerTime.Time : 0;
@@ -109,6 +146,33 @@ namespace CarParty.Modes
         void TrafficRpc(double time, byte[] cars)
         {
             if (cars != null && cars.Length <= 4096) TrafficReceived?.Invoke(time, cars);
+        }
+
+        /// <summary>Host: the light trails start over (a new round).</summary>
+        public void ClearTrail()
+        {
+            if (IsServer) trail.Clear();
+        }
+
+        /// <summary>Host: one more point of a light trail.</summary>
+        public void AddTrailPoint(TrailPoint point)
+        {
+            if (IsServer) trail.Add(point);
+        }
+
+        /// <summary>Host: an effect everyone sees and hears at <paramref name="point"/> (see <see cref="SplashZap"/>).</summary>
+        public void Splash(byte kind, Vector3 point, float size, int color = 0)
+        {
+            if (IsServer && IsSpawned) SplashRpc(kind, point, size, color);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void SplashRpc(byte kind, Vector3 point, float size, int color)
+        {
+            if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z) || !float.IsFinite(size)) return;
+            size = Mathf.Clamp(size, 0.2f, 30f);
+            PartyFx.Splash(kind, point, size, color);
+            Splashed?.Invoke(kind, point, size, color);
         }
 
         /// <summary>Host: an explosion everyone sees and hears (a car wrecked in the derby, a mine going off).</summary>

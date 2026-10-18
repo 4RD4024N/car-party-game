@@ -140,6 +140,34 @@ namespace CarParty.Modes
         /// <summary>Host: road graph for bots in an arena with buildings in the way; null = drive straight at targets.</summary>
         public virtual BotNavGraph Navigation => null;
 
+        /// <summary>
+        /// Host, for bots: the arena has drops a bot must not drive off (a floor in the sky, the holes in it), so
+        /// <see cref="BotDriver"/> looks at the ground ahead; false where the gaps are there to be jumped (the stunt race).
+        /// </summary>
+        public virtual bool BotsMindTheEdge => true;
+
+        /// <summary>
+        /// Host, for bots: where to drive to meet <paramref name="target"/> - ahead of it by its speed and the time to
+        /// get there (at most <paramref name="maxLead"/> seconds) - not where it is now, which it will have left.
+        /// </summary>
+        protected static Vector3 Intercept(NetworkPlayer bot, NetworkPlayer target, float maxLead = 1.6f)
+        {
+            Vector3 to = target.transform.position - bot.transform.position;
+            to.y = 0f;
+            Vector3 velocity = target.Car ? target.Car.Velocity : Vector3.zero;
+            velocity.y = 0f;
+            float own = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
+            float lead = Mathf.Clamp(to.magnitude / Mathf.Max(8f, own + 4f), 0f, maxLead);
+            return target.transform.position + velocity * lead;
+        }
+
+        /// <summary>Host, for bots: this bot's temper, 0 careful .. 1 reckless (each bot its own, see <see cref="BotDriver"/>).</summary>
+        protected static float Aggression(NetworkPlayer bot)
+        {
+            var driver = bot ? bot.GetComponent<BotDriver>() : null;
+            return driver ? driver.Aggression : 0.5f;
+        }
+
         /// <summary>Host, for bots: the closest other player still in play, or null.</summary>
         protected NetworkPlayer NearestOpponent(NetworkPlayer bot, System.Func<NetworkPlayer, bool> filter = null)
         {

@@ -4,6 +4,20 @@ using UnityEngine;
 
 namespace CarParty.Cars
 {
+    /// <summary>A mode's handling setup for a car this round, on top of its model's own (see <see cref="CarController.SetHandling"/>).</summary>
+    public enum CarHandling : byte
+    {
+        /// <summary>The model as it drives.</summary>
+        Normal,
+        /// <summary>The bomb carrier's help: more grip, a sharper and quicker turn, a little more pull.</summary>
+        Agile,
+        /// <summary>
+        /// The drift king's setup: rear-biased drive, a locked differential, more power and steering lock, the
+        /// helpers that pull a slide straight turned down, and a power slide that holds while the throttle is in.
+        /// </summary>
+        Drift,
+    }
+
     /// <summary>
     /// Car built on a single Rigidbody with raycast suspension. By default it drives on <see cref="SimCarPhysics"/>
     /// (slip-based tyres solved in substeps, eased single-ratio motor, differentials, ABS/ASR); with
@@ -503,21 +517,63 @@ namespace CarParty.Cars
             TuningChanged?.Invoke();
         }
 
-        /// <summary>A mode's handling help (the bomb carrier): more grip, a sharper and quicker turn, a little more pull.</summary>
-        public bool HandlingBoost { get; private set; }
+        /// <summary>The mode's handling setup on this car (see <see cref="CarHandling"/>).</summary>
+        public CarHandling Handling { get; private set; }
 
-        public void SetHandlingBoost(bool value)
+        /// <summary>A mode's handling help (the bomb carrier): more grip, a sharper and quicker turn, a little more pull.</summary>
+        public bool HandlingBoost => Handling == CarHandling.Agile;
+
+        public void SetHandlingBoost(bool value) => SetHandling(value ? CarHandling.Agile : CarHandling.Normal);
+
+        public void SetHandling(CarHandling value)
         {
-            if (HandlingBoost == value) return;
-            HandlingBoost = value;
+            if (Handling == value) return;
+            Handling = value;
             if (awake) ConfigureSim();
         }
+
+        /// <summary>The drift setup's extra steering lock, for catching a slide with opposite lock.</summary>
+        const float DriftSteerLockScale = 1.4f;
 
         void ConfigureSim()
         {
             if (sim == null) return;
             var profile = tuning != null ? tuning.Apply(simProfile) : simProfile.Clone();
-            if (HandlingBoost)
+            sim.MaxSteerAngle = Handling == CarHandling.Drift ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
+            if (Handling == CarHandling.Drift)
+            {
+                // Rear-biased (a front-driven car keeps a little pull at the front so it still goes), a near-locked
+                // differential so both rear tyres spin up together, more power to hold a slide.
+                profile.frontDriveShare = Mathf.Min(profile.frontDriveShare, 0.15f);
+                profile.lsdLock = Mathf.Max(profile.lsdLock, 0.85f);
+                profile.power *= 1.3f;
+                profile.maxDrivePerKg *= 1.15f;
+                profile.tractionControl = false;
+                profile.stabilityControl = false;
+                // The front bites, the rear lets go: under power at any speed, and further on the handbrake.
+                profile.steeredWheelGrip *= 1.15f;
+                profile.highSpeedRearGrip = 0f;
+                profile.throttleOversteer = Mathf.Max(profile.throttleOversteer, 0.45f);
+                profile.driftRearGrip = Mathf.Min(profile.driftRearGrip, 0.66f);
+                profile.driftRecoveryTime = Mathf.Max(profile.driftRecoveryTime, 1.2f);
+                profile.powerDriftHold = 0.85f;
+                // The steering holds the angle: a firm yaw help in the slide (the wheel sets how fast the car turns),
+                // straightening it past 45° so a held slide does not become a spin.
+                profile.driftAngleLimit = 45f;
+                profile.driftYawAssist = Mathf.Max(profile.driftYawAssist, 6f);
+                profile.driftYawLimit = 9f;
+                // Arcade help: a held slide keeps its speed and carries the car round instead of scrubbing to a stop.
+                profile.driftMomentum = 7f;
+                profile.driftCarve = 4f;
+                // The helpers that pull a sliding car straight, turned well down; more lock at speed.
+                profile.sidewaysStability *= 0.3f;
+                profile.yawAssist *= 0.55f;
+                profile.corneringAssist *= 0.4f;
+                profile.steerLateralAccel *= 1.3f;
+                profile.highSpeedSteerShare = Mathf.Min(1f, profile.highSpeedSteerShare * 1.35f);
+                profile.steerInRate *= 1.2f;
+            }
+            if (Handling == CarHandling.Agile)
             {
                 profile.tireFriction *= 1.25f;
                 profile.steeredWheelGrip *= 1.1f;
