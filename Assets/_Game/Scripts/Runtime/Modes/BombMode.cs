@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Core;
 using CarParty.Players;
 using UnityEngine;
 
@@ -10,13 +11,15 @@ namespace CarParty.Modes
     /// When the fuse runs out the carrier explodes and is out; a new bomb goes to a random survivor.
     /// The carrier's car handles better (more grip, a sharper turn) so it can catch someone.
     /// The last car standing scores.
+    /// A pass is a touch seen on the host (the carrier's hull, a little enlarged) or a crash between the two reported by
+    /// either car's own machine: a guest sees its hit first, and the host sees the guest's car a little in the past.
     /// </summary>
     public class BombMode : GameMode
     {
         [Tooltip("Seconds a new bomb's fuse lasts (random in this range).")]
         [SerializeField] Vector2 fuseSeconds = new(28f, 38f);
-        [Tooltip("Car centres closer than this count as touching.")]
-        [SerializeField] float passDistance = 3.8f;
+        [Tooltip("How far beyond the carrier's hull another car counts as touching it (on the host's view).")]
+        [SerializeField] float passReach = 0.6f;
         [Tooltip("The new carrier cannot hand the bomb straight back for this long.")]
         [SerializeField] float passCooldown = 1f;
         [SerializeField] float fallHeight = -5f;
@@ -26,6 +29,7 @@ namespace CarParty.Modes
         float fuse;
         float lastPassTime;
         int startingPlayers;
+        bool playing;
 
         public override string DisplayName => "BOMBA";
         public override string Instructions => "Bombayı başkasına çarparak geçir! Süre bitince bomba kimdeyse patlar.";
@@ -44,6 +48,25 @@ namespace CarParty.Modes
             alive.AddRange(players);
             startingPlayers = players.Count;
             carrier = null;
+        }
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            NetworkPlayer.CarsCollided += OnCarsCollided;
+        }
+
+        void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
+
+        // A crash reported between the carrier and another car passes the bomb, however soft.
+        void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
+        {
+            var gm = GameManager.Instance;
+            if (!playing || !carrier || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
+            if (Time.time - lastPassTime < passCooldown) return;
+            if (victim == carrier && alive.Contains(by)) Pass(by);
+            else if (by == carrier && alive.Contains(victim)) Pass(victim);
         }
 
         public override void Tick(float deltaTime)
@@ -65,13 +88,36 @@ namespace CarParty.Modes
             }
 
             if (Time.time - lastPassTime < passCooldown) return;
-            foreach (var other in alive)
+            var touched = Touching(carrier);
+            if (touched) Pass(touched);
+        }
+
+        static readonly Collider[] Near = new Collider[24];
+
+        // The nearest other live car within reach of the carrier's hull, on the host's view.
+        NetworkPlayer Touching(NetworkPlayer from)
+        {
+            var hull = from.GetComponent<BoxCollider>();
+            if (!hull) return null;
+            var t = hull.transform;
+            Vector3 middle = t.TransformPoint(hull.center);
+            Vector3 extents = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * passReach;
+            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+            NetworkPlayer nearest = null;
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
             {
-                if (other == carrier) continue;
-                if (Vector3.Distance(other.transform.position, carrier.transform.position) > passDistance) continue;
-                Pass(other);
-                break;
+                var body = Near[i].attachedRigidbody;
+                var p = body ? body.GetComponent<NetworkPlayer>() : null;
+                if (!p || p == from || !alive.Contains(p) || !p.IsInWorld) continue;
+                float d = (p.transform.position - middle).sqrMagnitude;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = p;
+                }
             }
+            return nearest;
         }
 
         void GiveBomb(NetworkPlayer player)
@@ -150,6 +196,8 @@ namespace CarParty.Modes
 
         public override List<NetworkPlayer> EndRound()
         {
+            playing = false;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
             if (carrier)
             {
                 carrier.SetBadge(string.Empty);

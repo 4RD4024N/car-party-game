@@ -7,31 +7,39 @@ using UnityEngine;
 namespace CarParty.Networking
 {
     /// <summary>
-    /// What <see cref="CarNetworkTransform"/> and <see cref="PropNetworkTransform"/> add on a proxy, on top of the
-    /// replicated path NGO interpolates (which shows the object where its owner had it a little while ago):
+    /// Where <see cref="CarNetworkTransform"/> and <see cref="PropNetworkTransform"/> show a proxy: where its owner has
+    /// it now, not where NGO's interpolation shows it (a buffer of ticks plus lerp smoothing behind, which no formula
+    /// here could match: a car length at speed).
     /// <list type="bullet">
-    /// <item>A lead by the path's own movement over that lag (and its yaw), so every machine shows the object about
-    /// where it really is now. Over a fraction of a second the guess is off by about half the acceleration times the
-    /// lag squared: some centimetres.</item>
+    /// <item>Each state the owner sends is kept with its tick. The velocity comes from two states over the ticks
+    /// between them (the owner's own clock: no network jitter in it), and the position now is the newest state
+    /// carried on by its age: how long since the owner sent it, measured against the least delayed state seen
+    /// plus the trip from the owner.</item>
+    /// <item>What is shown moves with that velocity and only its error is smoothed away: steady driving adds no lag,
+    /// a late or early packet no jerk.</item>
     /// <item>Predictions: a push felt here (a crash, a touch) runs ahead of the network, then blends back into the
     /// path once that carries the push itself.</item>
     /// </list>
     /// </summary>
     public sealed class ProxyLead
     {
-        public const float MaxLead = 0.4f;   // s: never lead by more (a terrible connection: show it late instead)
-        const float MaxLeadSpeed = 80f;      // m/s the replicated path may claim for the lead
+        public const float MaxLead = 0.4f;   // s: never extrapolate further (a terrible connection: show it late instead)
+        const float MaxLeadSpeed = 80f;      // m/s the states may claim
         const float MaxLeadTurn = 45f;       // degrees of yaw led at most
-        const float VelocitySmoothing = 0.3f;
+        const float StateSmoothing = 0.5f;   // of each new velocity measured between two states
+        const float MaxStateGap = 0.25f;     // s between two states for a velocity from them (longer: it stood still)
+        const float ClockDrift = 0.01f;      // per state: how fast the least-delay estimate creeps up to a slower link
+        const float Correction = 0.1f;       // s: an error between shown and extrapolated dies away this fast
+        const float Snap = 4f;               // m off: show it there at once
         const float GripTime = 0.6f;         // s: a predicted slide dies away as tyres or rolling would stop it
         const float FadeTime = 0.25f;        // s: a prediction blends back into the path once that carries it
         const float MaxOffset = 6f;          // m
-        const float Jump = 10f;              // m in one step of the replicated path: a teleport, not a speed
+        const float Jump = 10f;              // m between two states: a teleport, not a speed
         const int MaxPending = 64;
         const float RttRefresh = 0.5f;       // s between reads of the connection's round trip
 
-        // A velocity change the owner got (or will get) that the replicated path does not show yet. Each moves the
-        // proxy until its time is up; from then on the path carries it.
+        // A velocity change the owner got (or will get) that the states do not show yet. Each moves the proxy until
+        // its time is up; from then on the states carry it.
         struct Pending
         {
             public Vector3 Velocity;
@@ -40,28 +48,50 @@ namespace CarParty.Networking
 
         readonly List<Pending> pending = new();
         Vector3 offset;
-        bool hasLast;
-        Vector3 lastTarget;
-        float lastYaw;
-        Vector3 velocity;
-        float yawRate;
+
+        // The newest state from the owner.
+        bool hasState;
+        Vector3 statePosition;
+        float stateYaw;
+        int stateTick;
+        float tickDelta = 0.02f;
+        Vector3 stateVelocity;
+        float stateYawRate;
+        // Local realtime minus the owner's tick time, for the least delayed state (the link's floor).
+        bool hasClock;
+        double clockOffset;
+        float lastAge;
+
+        // What is shown.
+        bool hasShown;
+        Vector3 shown;
+        float shownYaw;
+
         float roundTrip = 0.1f, nextRttRead;
 
-        /// <summary>The replicated path's velocity (it carries none: positions only).</summary>
-        public Vector3 PathVelocity => velocity;
+        /// <summary>The owner's velocity, from its states.</summary>
+        public Vector3 PathVelocity => stateVelocity;
 
-        /// <summary>Nothing to add: the path stands still and no prediction runs.</summary>
-        public bool Idle => offset == Vector3.zero && pending.Count == 0 && velocity.sqrMagnitude < 1e-4f;
+        /// <summary>Where the newest state has it (where the owner really was, a moment ago).</summary>
+        public Vector3 StatePosition => statePosition;
+
+        /// <summary>A state has come in (the proxy can be shown from the states).</summary>
+        public bool HasState => hasState;
+
+        /// <summary>Nothing to add: the states stand still and no prediction runs.</summary>
+        public bool Idle => offset == Vector3.zero && pending.Count == 0 && stateVelocity.sqrMagnitude < 1e-4f
+                            && Mathf.Abs(stateYawRate) < 0.01f;
 
         public void Reset()
         {
-            offset = velocity = Vector3.zero;
-            yawRate = 0f;
+            offset = stateVelocity = Vector3.zero;
+            stateYawRate = 0f;
             pending.Clear();
-            hasLast = false;
+            hasState = hasClock = hasShown = false;
+            lastAge = 0f;
         }
 
-        /// <summary>A velocity change the replicated path will show in <paramref name="lag"/> seconds.</summary>
+        /// <summary>A velocity change the states will show in <paramref name="lag"/> seconds.</summary>
         public void Predict(Vector3 velocityChange, float lag)
         {
             if (pending.Count >= MaxPending || !float.IsFinite(velocityChange.x) || !float.IsFinite(velocityChange.z)) return;
@@ -70,32 +100,106 @@ namespace CarParty.Networking
         }
 
         /// <summary>
-        /// One step (<paramref name="dt"/>) of the path, now at <paramref name="target"/> with yaw
-        /// <paramref name="yaw"/>: the move to show on top of it, and the yaw to turn ahead (degrees).
+        /// A state came in from the owner (<see cref="NetworkTransform"/>'s OnNetworkTransformStateUpdated). Only the
+        /// axes it carries changed; the others are as before (<paramref name="current"/>, <paramref name="currentYaw"/>
+        /// for the first).
         /// </summary>
-        public Vector3 Step(Vector3 target, float yaw, float dt, float lead, out float yawLead)
+        public void Receive(NetworkTransform.NetworkTransformState state, Vector3 current, float currentYaw, float tick)
         {
-            yawLead = 0f;
-            if (dt <= 0f || !float.IsFinite(target.x) || !float.IsFinite(target.y) || !float.IsFinite(target.z))
-                return Vector3.zero;
+            if (tick > 0f) tickDelta = tick;
+            int stateNumber = state.GetNetworkTick();
+            if (hasState && stateNumber <= stateTick && !state.IsTeleportingNextFrame) return; // late: a newer one is in
 
-            if (!hasLast || (target - lastTarget).sqrMagnitude > Jump * Jump)
+            Vector3 position = hasState ? statePosition : current;
+            if (state.HasPositionChange)
             {
-                Reset();
-                hasLast = true;
+                Vector3 sent = state.GetPosition();
+                if (state.HasPositionX) position.x = sent.x;
+                if (state.HasPositionY) position.y = sent.y;
+                if (state.HasPositionZ) position.z = sent.z;
+            }
+            float yaw = hasState ? stateYaw : currentYaw;
+            if (state.HasRotAngleY || state.QuaternionSync && state.HasRotAngleChange) yaw = state.GetRotation().eulerAngles.y;
+            if (!Finite(position) || !float.IsFinite(yaw)) return;
+
+            bool teleport = !hasState || state.IsTeleportingNextFrame || (position - statePosition).sqrMagnitude > Jump * Jump;
+            if (teleport)
+            {
+                stateVelocity = Vector3.zero;
+                stateYawRate = 0f;
+                hasShown = hasClock = false;
             }
             else
             {
-                Vector3 step = Vector3.ClampMagnitude((target - lastTarget) / dt, MaxLeadSpeed);
-                velocity = Vector3.Lerp(velocity, step, VelocitySmoothing);
-                yawRate = Mathf.Lerp(yawRate, Mathf.DeltaAngle(lastYaw, yaw) / dt, VelocitySmoothing);
+                float span = (stateNumber - stateTick) * tickDelta;
+                if (span > 0f && span <= MaxStateGap)
+                {
+                    Vector3 velocity = Vector3.ClampMagnitude((position - statePosition) / span, MaxLeadSpeed);
+                    stateVelocity = Vector3.Lerp(stateVelocity, velocity, StateSmoothing);
+                    stateYawRate = Mathf.Lerp(stateYawRate, Mathf.DeltaAngle(stateYaw, yaw) / span, StateSmoothing);
+                }
+                else
+                {
+                    // Moving again after standing (no states while it stood): from rest.
+                    stateVelocity = Vector3.zero;
+                    stateYawRate = 0f;
+                }
             }
-            lastTarget = target;
-            lastYaw = yaw;
 
+            double gap = Time.realtimeSinceStartupAsDouble - stateNumber * (double)tickDelta;
+            if (!hasClock || gap < clockOffset) clockOffset = gap;
+            else clockOffset += (gap - clockOffset) * ClockDrift;
+            hasClock = true;
+
+            hasState = true;
+            statePosition = position;
+            stateYaw = yaw;
+            stateTick = stateNumber;
+        }
+
+        /// <summary>
+        /// Where the owner has the object now, by the newest state: false before any. <paramref name="trip"/>: the
+        /// trip from the owner (<see cref="OneWayFromOwner"/>).
+        /// </summary>
+        public bool Extrapolate(float trip, out Vector3 position, out float yaw)
+        {
+            position = statePosition;
+            yaw = stateYaw;
+            if (!hasState) return false;
+            double sentAt = stateTick * (double)tickDelta + clockOffset;
+            // Since the least delayed state, plus that state's own trip and half a tick (when in its tick it was sent).
+            lastAge = Mathf.Clamp((float)(Time.realtimeSinceStartupAsDouble - sentAt) + trip + tickDelta * 0.5f, 0f, MaxLead);
+            position = statePosition + stateVelocity * lastAge;
+            yaw = stateYaw + Mathf.Clamp(stateYawRate * lastAge, -MaxLeadTurn, MaxLeadTurn);
+            return true;
+        }
+
+        /// <summary>
+        /// One step (<paramref name="dt"/>) toward <paramref name="goal"/> (from <see cref="Extrapolate"/>, cleared of
+        /// walls): what to show, with the predictions on top.
+        /// </summary>
+        public Vector3 Show(Vector3 goal, float goalYaw, float dt, out float yaw)
+        {
             StepPredictions(dt);
-            yawLead = Mathf.Clamp(yawRate * lead, -MaxLeadTurn, MaxLeadTurn);
-            return velocity * lead + offset;
+            goal += offset;
+            if (!hasShown || (goal - shown).sqrMagnitude > Snap * Snap)
+            {
+                shown = goal;
+                shownYaw = goalYaw;
+                hasShown = true;
+            }
+            else
+            {
+                // Along with the owner, then the error away.
+                shown += stateVelocity * dt;
+                shownYaw += stateYawRate * dt;
+                float k = 1f - Mathf.Exp(-dt / Correction);
+                shown = Vector3.Lerp(shown, goal, k);
+                shownYaw = Mathf.LerpAngle(shownYaw, goalYaw, k);
+                shownYaw = Mathf.Repeat(shownYaw, 360f);
+            }
+            yaw = shownYaw;
+            return shown;
         }
 
         void StepPredictions(float dt)
@@ -116,7 +220,7 @@ namespace CarParty.Networking
                 pending[i] = p;
             }
             offset += push * dt;
-            // Still being pushed: the gap is real, keep it. Done: the led path carries the push now, blend into it.
+            // Still being pushed: the gap is real, keep it. Done: the states carry the push now, blend into them.
             if (pending.Count == 0)
             {
                 offset *= Mathf.Exp(-dt / FadeTime);
@@ -124,6 +228,8 @@ namespace CarParty.Networking
             }
             offset = Vector3.ClampMagnitude(offset, MaxOffset);
         }
+
+        static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
 
         /// <summary>Seconds, this machine to the host (a client) or the host to <paramref name="owner"/>'s client.</summary>
         public float RoundTrip(NetworkBehaviour owner)
@@ -144,25 +250,26 @@ namespace CarParty.Networking
 
         /// <summary>
         /// The trip between this machine and the owner's: half a round trip to or from the host; another client's
-        /// object goes through the host (its owner's link taken as like this one's).
+        /// object goes through the host (its owner's link taken as like this one's, and a tick waiting there).
         /// </summary>
         public float OneWayFromOwner(NetworkBehaviour owner)
         {
             float rtt = RoundTrip(owner);
-            return owner.IsServer || owner.IsOwnedByServer ? rtt * 0.5f : rtt;
+            return owner.IsServer || owner.IsOwnedByServer ? rtt * 0.5f : rtt + tickDelta;
         }
 
         /// <summary>
-        /// Seconds between where this machine's NGO shows <paramref name="transform"/> and where its owner has it
-        /// now: the trip from the owner and the interpolation buffer, whichever is longer.
+        /// Seconds between the owner's newest state and now as extrapolated here (before any state: the trip and
+        /// NGO's buffer, as a guess).
         /// </summary>
         public float ViewLag(NetworkTransform transform)
         {
+            if (hasState) return lastAge;
             var network = transform.NetworkManager;
             if (!network || !network.IsListening) return 0f;
             float tick = network.ServerTime.FixedDeltaTime;
             int ticks = Mathf.Max(1, network.NetworkTimeSystem.TickLatency + NetworkTransform.InterpolationBufferTickOffset);
-            if (!transform.IsServer && !transform.IsOwnedByServer) ticks++; // NGO buffers another client's object one tick more
+            if (!transform.IsServer && !transform.IsOwnedByServer) ticks++;
             return Mathf.Clamp(Mathf.Max(ticks * tick, OneWayFromOwner(transform) + tick), 0f, MaxLead);
         }
 

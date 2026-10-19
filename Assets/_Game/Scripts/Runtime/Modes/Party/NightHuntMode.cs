@@ -42,13 +42,14 @@ namespace CarParty.Modes
         [SerializeField] float respawnCooldown = 5f;
 
         [Header("Night")]
-        [SerializeField] Color fogColor = new(0.045f, 0.055f, 0.07f);
-        [SerializeField] float fogDensity = 0.035f;
-        [SerializeField] Color ambient = new(0.025f, 0.028f, 0.038f);
+        [Tooltip("A grey mist, not a black one: the dark shapes of houses and cars stand out against it.")]
+        [SerializeField] Color fogColor = new(0.2f, 0.21f, 0.23f);
+        [SerializeField] float fogDensity = 0.028f;
+        [SerializeField] Color ambient = new(0.07f, 0.075f, 0.085f);
         [Tooltip("The hunters' eyes: a red-tinted, thinner night.")]
-        [SerializeField] Color hunterFogColor = new(0.08f, 0.02f, 0.025f);
-        [SerializeField] float hunterFogDensity = 0.022f;
-        [SerializeField] Color hunterAmbient = new(0.09f, 0.03f, 0.035f);
+        [SerializeField] Color hunterFogColor = new(0.17f, 0.1f, 0.11f);
+        [SerializeField] float hunterFogDensity = 0.02f;
+        [SerializeField] Color hunterAmbient = new(0.12f, 0.06f, 0.065f);
         [Tooltip("The headlights in the dark: like a torch, a pool of light on the road just ahead and little round it.")]
         [SerializeField] CarLights.BeamStyle beam = new()
         {

@@ -125,6 +125,16 @@ namespace CarParty.Core
         public bool CanStartMatch => State == GameState.Lobby && Players.Count >= minPlayersToStart && AllPlayersReady && EnabledModeCount > 0;
 
         public NetworkPlayer MatchWinner => FindPlayer(matchWinnerId.Value);
+        /// <summary>At the match's end: everyone on the top score (one player, or a whole team that won together).</summary>
+        public List<NetworkPlayer> MatchChampions
+        {
+            get
+            {
+                if (matchWinnerId.Value == NoPlayer || Players.Count == 0) return new List<NetworkPlayer>();
+                int best = Players.Max(p => p.Score);
+                return Players.Where(p => p && p.Score == best).ToList();
+            }
+        }
         public IEnumerable<NetworkPlayer> RoundWinners
         {
             get
@@ -251,6 +261,13 @@ namespace CarParty.Core
             matchWinnerId.Value = NoPlayer;
             playlist.Clear();
             StartRound();
+        }
+
+        /// <summary>Host only, mid-match (the pause menu): the match is over, everyone back to the room.</summary>
+        public void RequestEndMatch()
+        {
+            if (!IsServer || State == GameState.Lobby) return;
+            ReturnToLobby();
         }
 
         /// <summary>Host only, in the room: mode <paramref name="index"/> in or out of the match's list.</summary>
@@ -405,7 +422,9 @@ namespace CarParty.Core
             var standings = Players.Select(p => (player: p, score: p.Score)).ToList();
             int best = standings.Count > 0 ? standings.Max(s => s.score) : 0;
             var leaders = standings.Where(s => s.score == best).ToList();
-            matchWinnerId.Value = best >= pointsToWin && leaders.Count == 1 ? leaders[0].player.NetworkObjectId : NoPlayer;
+            // A team's round win scores for all of its players, so they reach the target together: then they are all
+            // champions (MatchChampions), not a tie to play on from.
+            matchWinnerId.Value = best >= pointsToWin && leaders.Count > 0 ? leaders[0].player.NetworkObjectId : NoPlayer;
 
             SetState(GameState.RoundEnd, roundEndDuration);
         }

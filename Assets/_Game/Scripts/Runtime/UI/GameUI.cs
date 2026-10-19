@@ -63,6 +63,7 @@ namespace CarParty.UI
 
         // Settings in the pause menu and the room
         VisualElement pauseButtons, pauseSettings, roomSettings;
+        Button pauseLeaveButton;
         Button roomSettingsButton;
 
         // Room chat
@@ -1113,7 +1114,15 @@ namespace CarParty.UI
             pauseButtons = new VisualElement();
             pauseButtons.Add(Btn("Devam (Esc)", () => menuOpen = false, "btn-primary"));
             pauseButtons.Add(Btn("Ayarlar", () => ShowPauseSettings(true)));
-            pauseButtons.Add(Btn("Odadan Ayrıl", () => SessionManager.Instance.LeaveRoom(), "btn-danger"));
+            // The host ends the match for everyone (back to the room); a guest can only leave.
+            pauseLeaveButton = Btn("Odadan Ayrıl", () =>
+            {
+                var session = SessionManager.Instance;
+                var gm = GameManager.Instance;
+                if (session && session.IsHost && gm && gm.IsSpawned) gm.RequestEndMatch();
+                else if (session) session.LeaveRoom();
+            }, "btn-danger");
+            pauseButtons.Add(pauseLeaveButton);
             pausePanel.Add(pauseButtons);
 
             // The settings tab: the volumes (each player's car too) and the limiter's sound, mid-match.
@@ -1221,9 +1230,10 @@ namespace CarParty.UI
 
         void RefreshResults(GameManager gm)
         {
-            var champion = gm.MatchWinner;
-            SetText(resultsTitle, champion ? $"{champion.DisplayName} ŞAMPİYON!" : "MAÇ BİTTİ");
-            if (champion) resultsTitle.style.color = champion.Color;
+            var champions = gm.MatchChampions;
+            SetText(resultsTitle, champions.Count > 0
+                ? $"{string.Join(" & ", champions.Select(c => c.DisplayName))} ŞAMPİYON!" : "MAÇ BİTTİ");
+            if (champions.Count > 0) resultsTitle.style.color = champions[0].Color;
             SetText(resultsFooter, $"Odaya dönülüyor... {Mathf.CeilToInt(gm.StateTimeRemaining)}");
 
             var ranked = gm.Players.OrderByDescending(p => p.Score).ToList();
@@ -1505,6 +1515,8 @@ namespace CarParty.UI
             Show(roomPanel, view == View.Room && menuOpen);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);
+            if (pauseLeaveButton != null)
+                pauseLeaveButton.text = session && session.IsHost ? "Oyunu Sonlandır ve Lobiye Dön" : "Odadan Ayrıl";
             if (!menuOpen && pauseSettingsOpen) ShowPauseSettings(false);
             RefreshChat();
 
