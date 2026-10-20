@@ -27,6 +27,23 @@ namespace CarParty.Modes
         [SerializeField] DynoHallView hall;
         [SerializeField] bool bakedPlayerLayouts;
 
+        [Header("Dyno Camera")]
+        [Tooltip("Camera offset relative to the player's bay center in gameplay focus.")]
+        [SerializeField] Vector3 focusOffset = new(-1.8f, 1.95f, -4.8f);
+        [Tooltip("LookAt offset relative to the player's bay center in gameplay focus.")]
+        [SerializeField] Vector3 focusLookAtOffset = new(0.1f, 2.0f, 3.5f);
+        [Tooltip("Bias towards framing the top middle screen (0 = bay forward, 1 = direct screen).")]
+        [Range(0f, 1f)]
+        [SerializeField] float screenLookAtWeight = 0.55f;
+        [Tooltip("Field of view when focused on the player's bay.")]
+        [SerializeField] float focusFov = 54f;
+        [Tooltip("Field of view at the wide start of the intro sweep.")]
+        [SerializeField] float sweepFov = 62f;
+        [Tooltip("Duration in seconds of the opening cinematic sweep across cars.")]
+        [SerializeField] float cinematicSweepDuration = 3.0f;
+
+        float cameraIntroTime;
+
         public override int PickMapChoice() => bakedPlayerLayouts
             ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
 
@@ -225,6 +242,7 @@ namespace CarParty.Modes
             }
         }
 
+        Vector3 ScreenCenter => center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 6.2f, 7.1f));
         Vector3 QtePosition => center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 9.18f, 10.72f));
         Vector3 TimerPosition => center + (hall && hall.IsModular ? hall.TimerPosition : new Vector3(0f, 8.24f, 10.72f));
 
@@ -241,9 +259,17 @@ namespace CarParty.Modes
             if (state != lastState)
             {
                 // A new run with every round of this mode (its countdown, or straight into play for a late look).
-                if (state == GameState.Countdown || (state == GameState.Playing && lastState != GameState.Countdown)) ResetLocal();
+                if (state == GameState.Countdown || (state == GameState.Playing && lastState != GameState.Countdown))
+                {
+                    ResetLocal();
+                    cameraIntroTime = 0f;
+                }
                 if (state is not (GameState.Countdown or GameState.Playing)) localActive = false;
                 lastState = state;
+            }
+            if (state is GameState.Countdown or GameState.Playing)
+            {
+                cameraIntroTime += Time.deltaTime;
             }
             if (state == GameState.Playing && localActive) PlayLocal();
             if (mine) UpdateScreenQte(state);
@@ -754,6 +780,7 @@ namespace CarParty.Modes
 
         void ResetLocal()
         {
+            cameraIntroTime = 0f;
             var local = NetworkPlayer.Local;
             localActive = local;
             if (!local) return;
@@ -888,8 +915,13 @@ namespace CarParty.Modes
             slideTime = Mathf.Clamp(localWindow * 0.3f, 0.06f, 0.24f);
         }
 
+        [Header("UI")]
+        [Tooltip("Show 2D HUD center overlay text on screen. Disabled by default to keep the camera view clean.")]
+        [SerializeField] bool showCenterHudText = false;
+
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {
+            if (!showCenterHudText) return (string.Empty, string.Empty);
             // Personal inputs stay readable when the shared camera includes eight physical screens.
             if (!hall || !hall.IsModular || !local || !localActive) return (string.Empty, string.Empty);
             if (localDone) return ("KOŞUN BİTTİ", $"REKOR {localPeakPower} HP");
@@ -903,6 +935,18 @@ namespace CarParty.Modes
         void UpdateScreenQte(GameState state)
         {
             if (!qteKeysLabel) return;
+            if (qteLeftLabel)
+            {
+                var p = qteLeftLabel.transform.position;
+                p.x = center.x;
+                qteLeftLabel.transform.position = p;
+            }
+            if (qteRightLabel)
+            {
+                var p = qteRightLabel.transform.position;
+                p.x = center.x;
+                qteRightLabel.transform.position = p;
+            }
             int shownMisses = localStallUntil > Time.time ? lives : Mathf.Clamp(localMisses, 0, lives);
             string hearts = new string('♥', Mathf.Max(0, lives - shownMisses)) + new string('♡', shownMisses);
             string gearText = localGear >= MaxGear ? $"VİTES {localGear} MAX" : $"VİTES {localGear}";
@@ -1004,22 +1048,75 @@ namespace CarParty.Modes
 
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
         {
-            // Shared party stage camera: frames only the active dyno bays and the centered giant LED screen behind them.
             int count = Mathf.Max(1, builtBayCount);
+
+            // Determine target bay: local player or target car or middle bay
+            int targetBay = LocalBayIndex();
+            if (targetBay < 0 && target != null)
+            {
+                float bestDist = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    float d = Mathf.Abs(target.position.x - BayCenter(i, count).x);
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        targetBay = i;
+                    }
+                }
+            }
+            if (targetBay < 0 || targetBay >= count) targetBay = count / 2;
+
+            Vector3 targetBayCenter = BayCenter(targetBay, count);
+
+            // Focused personal camera pose (close behind and slightly left, framing car, scoreboard, and QTE)
+            Vector3 focusPos = targetBayCenter + focusOffset;
+            Vector3 directLookAt = targetBayCenter + focusLookAtOffset;
+            Vector3 focusLookAt = Vector3.Lerp(directLookAt, ScreenCenter, screenLookAtWeight);
+
+            // Wide establishing sweep pose across cars
+            int sweepBay = (targetBay < count / 2) ? (count - 1) : 0;
+            Vector3 sweepBayCenter = BayCenter(sweepBay, count);
+            float sideDir = sweepBay == 0 ? -1f : 1f;
+            Vector3 sweepPos = sweepBayCenter + (count > 1
+                ? new Vector3(sideDir * 3.0f, 2.2f, -6.8f)
+                : new Vector3(-4.5f, 2.6f, -9.0f));
+            Vector3 sweepLookAt = center + new Vector3(0f, 1.8f, 1.5f);
+
+            // Midpoint crane curve waypoint
+            Vector3 midPos = Vector3.Lerp(sweepPos, focusPos, 0.45f) + new Vector3(0f, 0.8f, -1.5f);
+            Vector3 midLookAt = Vector3.Lerp(sweepLookAt, focusLookAt, 0.45f);
+
+            // Calculate progress (0 during countdown start -> 1 at gameplay / round start)
+            var gm = GameManager.Instance;
+            float t;
+            if (gm != null && gm.State == GameState.Countdown)
+            {
+                float countdownTotal = 3f;
+                t = Mathf.Clamp01(1f - (gm.StateTimeRemaining / countdownTotal));
+            }
+            else
+            {
+                t = Mathf.Clamp01(cameraIntroTime / Mathf.Max(0.1f, cinematicSweepDuration));
+            }
+
+            float ease = Mathf.SmoothStep(0f, 1f, t);
+            float u = 1f - ease;
+
+            Vector3 currentPos = u * u * sweepPos + 2f * u * ease * midPos + ease * ease * focusPos;
+            Vector3 currentLookAt = u * u * sweepLookAt + 2f * u * ease * midLookAt + ease * ease * focusLookAt;
+            fieldOfView = Mathf.Lerp(sweepFov, focusFov, ease);
+
+            // Engine vibration / rumble from high revs
             float maxRevs = 0f;
             for (int i = 0; i < bays.Count; i++)
                 if (bays[i] != null) maxRevs = Mathf.Max(maxRevs, Mathf.Clamp01(bays[i].revs + bays[i].blip));
 
             float vib = maxRevs * maxRevs * 0.018f;
-            Vector3 rumble = new(Mathf.Sin(Time.time * 43f) * vib, Mathf.Cos(Time.time * 57f) * vib, 0f);
-            fieldOfView = 48f;
-            float width = hall ? hall.BuildingWidth : count * bayWidth + 8f;
-            float aspect = Mathf.Max(.5f, (float)Screen.width / Mathf.Max(1, Screen.height));
-            float horizontalTan = Mathf.Tan(fieldOfView * .5f * Mathf.Deg2Rad) * aspect;
-            float dist = Mathf.Max(17f, width * .56f / horizontalTan);
-            position = center + new Vector3(-dist * .35f, 5f + dist * .08f, -dist - 3f) + rumble;
-            Vector3 lookAt = center + new Vector3(0f, 2.4f, .5f);
-            rotation = Quaternion.LookRotation(lookAt - position, Vector3.up);
+            Vector3 rumble = new Vector3(Mathf.Sin(Time.time * 43f) * vib, Mathf.Cos(Time.time * 57f) * vib, 0f) * Mathf.Lerp(0.2f, 1f, ease);
+
+            position = currentPos + rumble;
+            rotation = Quaternion.LookRotation(currentLookAt - position, Vector3.up);
             return true;
         }
 

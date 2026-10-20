@@ -67,7 +67,7 @@ namespace CarParty.Tests
             Assert.Greater(LightmapSettings.lightProbes.count,0);
             Assert.AreEqual(count,hall.ActiveCount);
             Assert.AreEqual(count,hall.StructureSlices.Count(s=>s.gameObject.activeSelf));
-            Assert.IsFalse(string.IsNullOrEmpty(mode.CenterText(NetworkPlayer.Local).main),"The personal QTE remains legible at eight bays");
+            Assert.IsTrue(string.IsNullOrEmpty(mode.CenterText(NetworkPlayer.Local).main),"Center HUD text is hidden while using the in-world overhead display");
             for(int i=0;i<count;i++)
             {
                 var p=NetworkPlayer.All[i];
