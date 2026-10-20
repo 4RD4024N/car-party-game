@@ -1,0 +1,1108 @@
+{
+  "source": "WarmWorkshop_05.blend",
+  "bayWidth": 4.6,
+  "endWidth": 4,
+  "depth": 16,
+  "modules": [
+    {
+      "name": "Structure_01",
+      "vertices": 15336,
+      "triangles": 7812,
+      "materials": [
+        "WS_Brick 0.001",
+        "WS_Brick 1.001",
+        "WS_Brick 2.001",
+        "WS_Brick 3.001",
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Daylight glazing",
+        "WS_Mortar.001",
+        "WS_Rubber.001",
+        "WS_Warm concrete.001",
+        "WS_Warm ivory.001",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "RoofOccluder_01",
+      "vertices": 7128,
+      "triangles": 3564,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Charcoal steel.001",
+        "WS_Galvanized roof underside"
+      ],
+      "shadowOnly": true
+    },
+    {
+      "name": "Station_01",
+      "vertices": 24442,
+      "triangles": 11700,
+      "materials": [
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Faded rubber transfers",
+        "WS_Fine scratch",
+        "WS_Minor fastener oxidation",
+        "WS_Mustard safety paint.001",
+        "WS_Oak worktop.001",
+        "WS_Old oil residue",
+        "WS_Oxide red enamel.001",
+        "WS_Paint edge wear",
+        "WS_Rubber.001",
+        "WS_Screen dark.001",
+        "WS_Settled workshop dust",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "FanRotor",
+      "vertices": 1440,
+      "triangles": 740,
+      "materials": [
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Roller",
+      "vertices": 2064,
+      "triangles": 1052,
+      "materials": [
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Structure_02",
+      "vertices": 15356,
+      "triangles": 7822,
+      "materials": [
+        "WS_Brick 0.001",
+        "WS_Brick 1.001",
+        "WS_Brick 2.001",
+        "WS_Brick 3.001",
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Daylight glazing",
+        "WS_Hairline crack",
+        "WS_Mortar.001",
+        "WS_Rubber.001",
+        "WS_Warm concrete.001",
+        "WS_Warm ivory.001",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "RoofOccluder_02",
+      "vertices": 7128,
+      "triangles": 3564,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Charcoal steel.001",
+        "WS_Galvanized roof underside"
+      ],
+      "shadowOnly": true
+    },
+    {
+      "name": "Station_02",
+      "vertices": 22934,
+      "triangles": 10924,
+      "materials": [
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Faded rubber transfers",
+        "WS_Fine scratch",
+        "WS_Minor fastener oxidation",
+        "WS_Mustard safety paint.001",
+        "WS_Oak worktop.001",
+        "WS_Old oil residue",
+        "WS_Oxide red enamel.001",
+        "WS_Paint edge wear",
+        "WS_Rubber.001",
+        "WS_Screen dark.001",
+        "WS_Settled workshop dust",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Structure_03",
+      "vertices": 15336,
+      "triangles": 7812,
+      "materials": [
+        "WS_Brick 0.001",
+        "WS_Brick 1.001",
+        "WS_Brick 2.001",
+        "WS_Brick 3.001",
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Daylight glazing",
+        "WS_Mortar.001",
+        "WS_Rubber.001",
+        "WS_Warm concrete.001",
+        "WS_Warm ivory.001",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "RoofOccluder_03",
+      "vertices": 7128,
+      "triangles": 3564,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Charcoal steel.001",
+        "WS_Galvanized roof underside"
+      ],
+      "shadowOnly": true
+    },
+    {
+      "name": "Station_03",
+      "vertices": 24022,
+      "triangles": 11520,
+      "materials": [
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Faded rubber transfers",
+        "WS_Fine scratch",
+        "WS_Minor fastener oxidation",
+        "WS_Mustard safety paint.001",
+        "WS_Oak worktop.001",
+        "WS_Old oil residue",
+        "WS_Oxide red enamel.001",
+        "WS_Paint edge wear",
+        "WS_Rubber.001",
+        "WS_Screen dark.001",
+        "WS_Settled workshop dust",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Structure_04",
+      "vertices": 15336,
+      "triangles": 7812,
+      "materials": [
+        "WS_Brick 0.001",
+        "WS_Brick 1.001",
+        "WS_Brick 2.001",
+        "WS_Brick 3.001",
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Daylight glazing",
+        "WS_Mortar.001",
+        "WS_Rubber.001",
+        "WS_Warm concrete.001",
+        "WS_Warm ivory.001",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "RoofOccluder_04",
+      "vertices": 7128,
+      "triangles": 3564,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Charcoal steel.001",
+        "WS_Galvanized roof underside"
+      ],
+      "shadowOnly": true
+    },
+    {
+      "name": "Station_04",
+      "vertices": 22794,
+      "triangles": 10864,
+      "materials": [
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Faded rubber transfers",
+        "WS_Fine scratch",
+        "WS_Minor fastener oxidation",
+        "WS_Mustard safety paint.001",
+        "WS_Oak worktop.001",
+        "WS_Old oil residue",
+        "WS_Oxide red enamel.001",
+        "WS_Paint edge wear",
+        "WS_Rubber.001",
+        "WS_Screen dark.001",
+        "WS_Settled workshop dust",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Office_End",
+      "vertices": 41410,
+      "triangles": 19870,
+      "materials": [
+        "WS_Aged notice paper",
+        "WS_Aged warm plaster",
+        "WS_Brick 0.001",
+        "WS_Brick 1.001",
+        "WS_Brick 2.001",
+        "WS_Brick 3.001",
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Faded olive grey dado",
+        "WS_Hairline crack",
+        "WS_Mortar.001",
+        "WS_Mustard safety paint.001",
+        "WS_Oak worktop.001",
+        "WS_Office clear glazing",
+        "WS_Oxide red enamel.001",
+        "WS_Rubber.001",
+        "WS_Telemetry mint.001",
+        "WS_Warm concrete.001",
+        "WS_Warm ivory.001",
+        "WS_Warm lamp.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Office_End_Occluder",
+      "vertices": 1512,
+      "triangles": 756,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Charcoal steel.001",
+        "WS_Galvanized roof underside"
+      ],
+      "shadowOnly": true
+    },
+    {
+      "name": "Storage_End",
+      "vertices": 48936,
+      "triangles": 23678,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Brick 0.001",
+        "WS_Brick 1.001",
+        "WS_Brick 2.001",
+        "WS_Brick 3.001",
+        "WS_Brushed aluminium.001",
+        "WS_Charcoal steel.001",
+        "WS_Faded olive grey dado",
+        "WS_Hairline crack",
+        "WS_Mortar.001",
+        "WS_Mustard safety paint.001",
+        "WS_Oxide red enamel.001",
+        "WS_Oxidized galvanized duct",
+        "WS_Rubber.001",
+        "WS_Warm concrete.001",
+        "WS_Warm ivory.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Storage_End_Occluder",
+      "vertices": 1512,
+      "triangles": 756,
+      "materials": [
+        "WS_Aged warm plaster",
+        "WS_Charcoal steel.001",
+        "WS_Galvanized roof underside"
+      ],
+      "shadowOnly": true
+    },
+    {
+      "name": "BoundaryRear",
+      "vertices": 648,
+      "triangles": 324,
+      "materials": [
+        "WS_Charcoal steel.001",
+        "WS_Mustard safety paint.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "BoundaryFront",
+      "vertices": 648,
+      "triangles": 324,
+      "materials": [
+        "WS_Charcoal steel.001",
+        "WS_Mustard safety paint.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Sign",
+      "vertices": 19522,
+      "triangles": 7852,
+      "materials": [
+        "WS_Charcoal steel.001",
+        "WS_Mustard safety paint.001",
+        "WS_Warm ivory.001"
+      ],
+      "shadowOnly": false
+    },
+    {
+      "name": "Conduit",
+      "vertices": 432,
+      "triangles": 216,
+      "materials": [
+        "WS_Oak worktop.001"
+      ],
+      "shadowOnly": false
+    }
+  ],
+  "materials": [
+    {
+      "name": "WS_Aged notice paper",
+      "color": [
+        0.5600000023841858,
+        0.5,
+        0.3700000047683716,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.949999988079071,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Aged warm plaster",
+      "color": [
+        0.38999998569488525,
+        0.3499999940395355,
+        0.2800000011920929,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.9100000262260437,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Brick 0.001",
+      "color": [
+        0.3499999940395355,
+        0.11999999731779099,
+        0.06499999761581421,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8500000238418579,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "workshop_clay_albedo_v1.png",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Brick 1.001",
+      "color": [
+        0.4300000071525574,
+        0.17000000178813934,
+        0.09000000357627869,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8500000238418579,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "workshop_clay_albedo_v1.png",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Brick 2.001",
+      "color": [
+        0.2800000011920929,
+        0.08500000089406967,
+        0.04500000178813934,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8500000238418579,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "workshop_clay_albedo_v1.png",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Brick 3.001",
+      "color": [
+        0.38999998569488525,
+        0.14000000059604645,
+        0.07000000029802322,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8500000238418579,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "workshop_clay_albedo_v1.png",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Brushed aluminium.001",
+      "color": [
+        0.41999998688697815,
+        0.46000000834465027,
+        0.44999998807907104,
+        1.0
+      ],
+      "metallic": 0.75,
+      "roughness": 0.3400000035762787,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Charcoal steel.001",
+      "color": [
+        0.04500000178813934,
+        0.054999999701976776,
+        0.05700000002980232,
+        1.0
+      ],
+      "metallic": 0.6499999761581421,
+      "roughness": 0.3199999928474426,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Daylight glazing",
+      "color": [
+        0.3400000035762787,
+        0.550000011920929,
+        0.6399999856948853,
+        1.0
+      ],
+      "metallic": 0.05000000074505806,
+      "roughness": 0.2199999988079071,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.23999999463558197,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Faded olive grey dado",
+      "color": [
+        0.14000000059604645,
+        0.1599999964237213,
+        0.14499999582767487,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.800000011920929,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Faded rubber transfers",
+      "color": [
+        0.02500000037252903,
+        0.027000000700354576,
+        0.023000000044703484,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8500000238418579,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.38,
+      "vertexAlpha": true,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Fine scratch",
+      "color": [
+        0.20000000298023224,
+        0.1899999976158142,
+        0.15000000596046448,
+        1.0
+      ],
+      "metallic": 0.10000000149011612,
+      "roughness": 0.6499999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Galvanized roof underside",
+      "color": [
+        0.1899999976158142,
+        0.2199999988079071,
+        0.23000000417232513,
+        1.0
+      ],
+      "metallic": 0.3499999940395355,
+      "roughness": 0.7200000286102295,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Hairline crack",
+      "color": [
+        0.11999999731779099,
+        0.11500000208616257,
+        0.10000000149011612,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8999999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Minor fastener oxidation",
+      "color": [
+        0.20000000298023224,
+        0.06499999761581421,
+        0.02199999988079071,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8999999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.52,
+      "vertexAlpha": true,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Mortar.001",
+      "color": [
+        0.2199999988079071,
+        0.18000000715255737,
+        0.14000000059604645,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8999999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Mustard safety paint.001",
+      "color": [
+        0.8799999952316284,
+        0.47999998927116394,
+        0.054999999701976776,
+        1.0
+      ],
+      "metallic": 0.15000000596046448,
+      "roughness": 0.5,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Oak worktop.001",
+      "color": [
+        0.3100000023841858,
+        0.1599999964237213,
+        0.06499999761581421,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.6000000238418579,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Office clear glazing",
+      "color": [
+        0.2800000011920929,
+        0.41999998688697815,
+        0.3799999952316284,
+        1.0
+      ],
+      "metallic": 0.05000000074505806,
+      "roughness": 0.18000000715255737,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.12999999523162842,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Old oil residue",
+      "color": [
+        0.02500000037252903,
+        0.01899999938905239,
+        0.012000000104308128,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.3499999940395355,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.68,
+      "vertexAlpha": true,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Oxide red enamel.001",
+      "color": [
+        0.3799999952316284,
+        0.054999999701976776,
+        0.03500000014901161,
+        1.0
+      ],
+      "metallic": 0.07999999821186066,
+      "roughness": 0.36000001430511475,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "workshop_red_paint_albedo_v1.png",
+      "tileSize": 1.1,
+      "bump": 0.003,
+      "roughMin": 0.35,
+      "roughMax": 0.62
+    },
+    {
+      "name": "WS_Oxidized galvanized duct",
+      "color": [
+        0.2800000011920929,
+        0.3100000023841858,
+        0.30000001192092896,
+        1.0
+      ],
+      "metallic": 0.4000000059604645,
+      "roughness": 0.5699999928474426,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Paint edge wear",
+      "color": [
+        0.2800000011920929,
+        0.2800000011920929,
+        0.25,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.6499999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.65,
+      "vertexAlpha": true,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Rubber.001",
+      "color": [
+        0.017999999225139618,
+        0.02199999988079071,
+        0.02199999988079071,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8999999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Screen dark.001",
+      "color": [
+        0.00800000037997961,
+        0.02199999988079071,
+        0.026000000536441803,
+        1.0
+      ],
+      "metallic": 0.15000000596046448,
+      "roughness": 0.25,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Settled workshop dust",
+      "color": [
+        0.1599999964237213,
+        0.11999999731779099,
+        0.07500000298023224,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.949999988079071,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 0.32,
+      "vertexAlpha": true,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Telemetry mint.001",
+      "color": [
+        0.15000000596046448,
+        0.75,
+        0.6800000071525574,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "emissionColor": [
+        0.15000000596046448,
+        0.75,
+        0.6800000071525574,
+        1.0
+      ],
+      "emission": 1.5,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Warm concrete.001",
+      "color": [
+        0.25,
+        0.23999999463558197,
+        0.20999999344348907,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8299999833106995,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "workshop_concrete_albedo_v1.png",
+      "tileSize": 3.0,
+      "bump": 0.018,
+      "roughMin": 0.65,
+      "roughMax": 0.92
+    },
+    {
+      "name": "WS_Warm ivory.001",
+      "color": [
+        0.699999988079071,
+        0.6100000143051147,
+        0.4399999976158142,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.6499999761581421,
+      "emissionColor": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "emission": 0.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    },
+    {
+      "name": "WS_Warm lamp.001",
+      "color": [
+        1.0,
+        0.6200000047683716,
+        0.25,
+        1.0
+      ],
+      "metallic": 0.0,
+      "roughness": 0.5,
+      "emissionColor": [
+        1.0,
+        0.6200000047683716,
+        0.25,
+        1.0
+      ],
+      "emission": 4.0,
+      "alpha": 1.0,
+      "vertexAlpha": false,
+      "texture": "",
+      "tileSize": 0.85,
+      "bump": 0.008,
+      "roughMin": 0.72,
+      "roughMax": 0.98
+    }
+  ],
+  "unassigned": []
+}

@@ -16,6 +16,22 @@ namespace CarParty.Modes
         static Material fadeTemplate;
         static Font font;
 
+#if UNITY_EDITOR
+        /// <summary>Art source for scene builders running before PartyArt.Awake.</summary>
+        public static PartyArt EditorArt { get; set; }
+#endif
+
+        static PartyArt Art
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (!Application.isPlaying && EditorArt) return EditorArt;
+#endif
+                return PartyArt.Instance;
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache()
         {
@@ -83,7 +99,7 @@ namespace CarParty.Modes
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            if (!collider) RemoveCollider(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
             go.transform.SetPositionAndRotation(center, rotation ?? Quaternion.identity);
             go.transform.localScale = size;
@@ -98,7 +114,7 @@ namespace CarParty.Modes
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             go.name = name;
-            if (!collider) Object.Destroy(go.GetComponent<Collider>());
+            if (!collider) RemoveCollider(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
             go.transform.position = center;
             go.transform.localScale = new Vector3(diameter, height * 0.5f, diameter);
@@ -127,7 +143,8 @@ namespace CarParty.Modes
         /// </summary>
         public static bool Dress(GameObject shape, string key)
         {
-            var art = PartyArt.Instance ? PartyArt.Instance.Get(key) : null;
+            var source = Art;
+            var art = source ? source.Get(key) : null;
             var own = shape.GetComponent<MeshFilter>();
             var renderer = shape.GetComponent<Renderer>();
             if (!art || !own || !own.sharedMesh || !renderer) return false;
@@ -187,7 +204,8 @@ namespace CarParty.Modes
         /// <summary>A whole modelled piece (a flag) at its own size under <paramref name="parent"/>, or null without a model.</summary>
         public static GameObject Model(Transform parent, string key)
         {
-            var art = PartyArt.Instance ? PartyArt.Instance.Get(key) : null;
+            var source = Art;
+            var art = source ? source.Get(key) : null;
             if (!art) return null;
             var model = Object.Instantiate(art, parent, false);
             model.name = key;
@@ -199,8 +217,9 @@ namespace CarParty.Modes
         // A model is only looks: no colliders of its own, the palette on every part.
         static void Prepare(GameObject model)
         {
-            foreach (var c in model.GetComponentsInChildren<Collider>()) Object.Destroy(c);
-            var palette = PartyArt.Instance ? PartyArt.Instance.Palette : null;
+            foreach (var c in model.GetComponentsInChildren<Collider>()) RemoveCollider(c);
+            var source = Art;
+            var palette = source ? source.Palette : null;
             if (!palette) return;
             foreach (var r in model.GetComponentsInChildren<Renderer>())
             {
@@ -208,6 +227,18 @@ namespace CarParty.Modes
                 for (int i = 0; i < materials.Length; i++) materials[i] = palette;
                 r.sharedMaterials = materials;
             }
+        }
+
+        static void RemoveCollider(Collider collider)
+        {
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+            {
+                Object.DestroyImmediate(collider);
+                return;
+            }
+#endif
+            Object.Destroy(collider);
         }
 
         /// <summary>Big text in the world (a number on a cell, a sign), drawn like the name tags.</summary>

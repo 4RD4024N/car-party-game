@@ -48,7 +48,7 @@ namespace CarParty.Modes
         string SceneFor(int choice) => mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(choice, 0, mapScenes.Length - 1)] : mapScene;
 
         /// <summary>Host, before a round: which of its maps it is played on (another than last time where it can).</summary>
-        public int PickMapChoice()
+        public virtual int PickMapChoice()
         {
             if (mapScenes.Length <= 1) return 0;
             bool skipLast = lastMapChoice >= 0 && lastMapChoice < mapScenes.Length;

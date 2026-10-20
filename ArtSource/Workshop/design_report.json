@@ -1,0 +1,52 @@
+{
+  "scene": "Workshop_04_Design",
+  "capacity": 4,
+  "bay_width_m": 4.6,
+  "building_width_m": 26.4,
+  "depth_m": 16,
+  "objects": 1159,
+  "mesh_triangles": 64174,
+  "unity_integrated": true,
+  "windows_lighting_v2": true,
+  "unity_baked": true,
+  "wear_v3": true,
+  "wear_objects": 253,
+  "texture_v4": true,
+  "textured_meshes": 61,
+  "albedo_files": [
+    "workshop_clay_albedo_v1.png",
+    "workshop_red_paint_albedo_v1.png",
+    "workshop_concrete_albedo_v1.png"
+  ],
+  "unity_scene": "Assets/_Game/Scenes/Maps/Map_Dyno.unity",
+  "unity_player_counts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "unity_pipeline": "URP / CarParty Workshop Lit",
+  "unity_mesh_modules": 22,
+  "unity_lighting": "Per-player GPU lightmaps + shadowmasks + light probes + baked closed-room reflection",
+  "source_blend_modified": false,
+  "current_source": "WarmWorkshop_05.blend",
+  "previous_source": "WarmWorkshop_04.blend",
+  "architecture_v5": true,
+  "shadow_only_source_objects": 146,
+  "new_architecture_source_saved": true,
+  "unity_baked_layouts": [
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_01.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_02.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_03.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_04.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_05.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_06.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_07.unity",
+    "Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_08.unity"
+  ],
+  "unity_bake_backend": "Progressive GPU (Apple M2)"
+}

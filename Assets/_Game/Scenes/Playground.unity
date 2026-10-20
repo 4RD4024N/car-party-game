@@ -878,7 +878,7 @@ MonoBehaviour:
   mapScene: Map_Ground
   mapScenes: []
   fuseSeconds: {x: 28, y: 38}
-  passDistance: 3.8
+  passReach: 0.6
   passCooldown: 1
   fallHeight: -5
 --- !u!114 &614448251
@@ -1304,10 +1304,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.DynoMode
   roundTimeLimit: 75
   spawnPoints: []
-  mapScene: 
-  mapScenes: []
+  mapScene: Map_Dyno
+  mapScenes:
+  - Map_Dyno_01
+  - Map_Dyno_02
+  - Map_Dyno_03
+  - Map_Dyno_04
+  - Map_Dyno_05
+  - Map_Dyno_06
+  - Map_Dyno_07
+  - Map_Dyno_08
   center: {x: 0, y: 300, z: 400}
   bayWidth: 4.6
+  hall: {fileID: 0}
+  bakedPlayerLayouts: 1
   lives: 3
   firstWindow: 1.6
   fastestWindow: 0.42
@@ -1972,8 +1982,11 @@ MonoBehaviour:
     driftRecoveryTime: 0.65
     driftAngleLimit: 40
     driftYawAssist: 1.8
+    driftYawLimit: 2.5
     sidewaysStability: 3.2
     powerDriftHold: 0
+    driftMomentum: 0
+    driftCarve: 0
     stabilityControl: 0
     espYawGain: 0.8
     espThrottleShare: 0.5
