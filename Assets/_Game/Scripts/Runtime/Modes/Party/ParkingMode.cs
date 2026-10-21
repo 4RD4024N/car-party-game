@@ -23,6 +23,8 @@ namespace CarParty.Modes
         [Header("Car park")]
         [SerializeField] Vector3 center = new(-1200f, 300f, 2400f);
 
+        [SerializeField] ParkingHallView hall;
+
         [Header("Rules")]
         [Tooltip("Seconds a turn lasts at most (it ends sooner once every lit bay is taken).")]
         [SerializeField] float turnTime = 30f;
@@ -81,7 +83,7 @@ namespace CarParty.Modes
             }
         }
 
-        protected override bool BuildsMap => true;
+        protected override bool BuildsMap => string.IsNullOrEmpty(MapScene);
 
         protected override void BuildMap() => BuildCarPark();
 
@@ -102,6 +104,25 @@ namespace CarParty.Modes
         }
 
         // ================= The car park (every machine) =================
+
+        void BindMall()
+        {
+            if (!hall || root) return;
+            bays.Clear(); starts.Clear(); shownBays.Clear();
+            root = new GameObject("ParkingRoundMarks").transform;
+            root.SetParent(hall.transform, false);
+            foreach (var point in hall.Bays)
+            {
+                Vector3 into = hall.transform.TransformDirection(point.into).normalized;
+                bays.Add(new Bay { middle = hall.transform.TransformPoint(point.position), into = into,
+                    right = new Vector3(into.z, 0, -into.x) });
+            }
+            foreach (var start in hall.Starts)
+                starts.Add(new Pose(hall.transform.TransformPoint(start.position),
+                    Quaternion.LookRotation(hall.transform.TransformDirection(start.forward))));
+        }
+
+        public override void PrepareRound() => BindMall();
 
         void BuildCarPark()
         {
@@ -203,13 +224,20 @@ namespace CarParty.Modes
         {
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
-            if (!root) return;
+            BindMall();
+            if (!root)
+            {
+                foreach (var shown in shownBays.Values) if (shown.material) Destroy(shown.material);
+                shownBays.Clear();
+                return;
+            }
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == bays.Count;
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 6f);
             for (int i = 0; i < bays.Count; i++)
             {
                 byte cell = mine ? net.Cell(i) : (byte)0;
+                if (hall) hall.ShowState(i, cell);
                 shownBays.TryGetValue(i, out var shown);
                 if (cell == 0)
                 {
@@ -255,7 +283,7 @@ namespace CarParty.Modes
             Bar(m + bay.into * BayDepth * 0.5f, new Vector3(BayWidth, 0.05f, 0.25f));
             Bar(m - bay.into * BayDepth * 0.5f, new Vector3(BayWidth, 0.05f, 0.25f));
             beam = null;
-            if (cell == Lit)
+            if (cell == Lit && !hall)
             {
                 beam = ArenaKit.Fade(new Color(LitColor.r, LitColor.g, LitColor.b, 0.25f));
                 var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -283,6 +311,7 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
+            BindMall();
             if (starts.Count == 0) return new Pose(center + Vector3.up, Quaternion.identity);
             var pose = starts[Mathf.Abs(slot) % starts.Count];
             return new Pose(pose.position, pose.rotation);
@@ -290,6 +319,7 @@ namespace CarParty.Modes
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
+            BindMall();
             base.BeginRound(players);
             motion.Clear();
             holding.Clear();

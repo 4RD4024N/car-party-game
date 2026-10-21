@@ -1,0 +1,80 @@
+{
+  "car": "Mercedes W124",
+  "asset_scale": 1,
+  "width": 1.899999976158142,
+  "length": 4.767999649047852,
+  "height": 1.4270000457763672,
+  "bay_width": 3.2,
+  "bay_depth": 6,
+  "side_clearance_each": 0.650000011920929,
+  "front_rear_clearance_each": 0.6160001754760742,
+  "aisle_clear_width": 8,
+  "two_cars_remaining_width": 4.200000047683716,
+  "ceiling_underside": 5.85,
+  "beam_underside": 5.45,
+  "bay_indicator_underside": 3.1,
+  "car_to_indicator_vertical_gap": 1.672999954223633,
+  "parked_world_bounds": [
+    [
+      -0.949999988079071,
+      -20.38399887084961,
+      0.0
+    ],
+    [
+      0.949999988079071,
+      -15.615999221801758,
+      1.4270000457763672
+    ]
+  ],
+  "limitations": "Static mesh envelope only. Door opening, turning circle, physics colliders and gameplay chase-camera collision are not tested.",
+  "wheel_bounds": {
+    "wheel-front-right": [
+      [
+        -0.8600000143051147,
+        -19.831998825073242,
+        0.0
+      ],
+      [
+        -0.6470000147819519,
+        -19.19999885559082,
+        0.6320000290870667
+      ]
+    ],
+    "wheel-front-left": [
+      [
+        0.6470000147819519,
+        -19.831998825073242,
+        0.0
+      ],
+      [
+        0.8600000143051147,
+        -19.19999885559082,
+        0.6320000290870667
+      ]
+    ],
+    "wheel-back-right": [
+      [
+        -0.8600000143051147,
+        -17.031999588012695,
+        0.0
+      ],
+      [
+        -0.6470000147819519,
+        -16.399999618530273,
+        0.6320000290870667
+      ]
+    ],
+    "wheel-back-left": [
+      [
+        0.6470000147819519,
+        -17.031999588012695,
+        0.0
+      ],
+      [
+        0.8600000143051147,
+        -16.399999618530273,
+        0.6320000290870667
+      ]
+    ]
+  }
+}
