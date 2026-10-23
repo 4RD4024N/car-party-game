@@ -1,1 +1,2503 @@
-{"set": {"unprefixed": [], "n_objects": 135, "tris_total": 29745, "dup_suffix_names": ["MK_ARENA_CENTER.001", "MK_ARENA_CENTER.002", "MK_ARENA_CENTER.003", "MK_ARENA_CENTER.004", "MK_ARENA_CENTER.005", "MK_HILL.001", "MK_HILL.004", "MK_SPAWN_1.001", "MK_SPAWN_1.002", "MK_SPAWN_1.003", "MK_SPAWN_1.004", "MK_SPAWN_1.005", "MK_SPAWN_2.001", "MK_SPAWN_2.002", "MK_SPAWN_2.003", "MK_SPAWN_2.004", "MK_SPAWN_2.005", "MK_SPAWN_3.001", "MK_SPAWN_3.002", "MK_SPAWN_3.003", "MK_SPAWN_3.004", "MK_SPAWN_3.005", "MK_SPAWN_4.001", "MK_SPAWN_4.002", "MK_SPAWN_4.003", "MK_SPAWN_4.004", "MK_SPAWN_4.005"]}, "arenas": {"dohyo": {"root_loc": [0.0, 0.0, 0.0], "root_ok": true, "n_children": 13, "tris": 4291, "bad_scale_rot": [], "road_zmin": 0.0, "road_min_nz": 1.0, "max_slope_deg": 0.02, "play_area_raster": 1015.0, "play_area_analytic": 1016.2, "narrow_lost_area_r3.0": [], "narrow_lost_area_r2.75": [], "gaps": {}, "gap_violations": [], "height_jumps_at_walls": 0, "height_jumps_bare_steps": 0, "rim_max_h": 0.08, "edge_samples": 128, "edge_hits": {}, "rot": [], "env": {"DECO_dohyo_env_islets": {"min_horiz_dist": 12.72, "verts_in_forbidden_height_band": 0}, "DECO_dohyo_env_frames": {"min_horiz_dist": 16.9, "verts_in_forbidden_height_band": 0}, "DECO_dohyo_env_clouds": {"min_horiz_dist": 8.15, "verts_in_forbidden_height_band": 0}}, "env_ok": true, "island": {"DECO_dohyo_island": {"max_outside_footprint": 0.42, "z_top": -0.05, "depth": 17.0}}, "fall_column_samples": 256, "fall_column_hits": {}, "markers": {"MK_ARENA_CENTER": {"local": [0.0, 0.0, 0.0], "surface_z": 0.0, "above_surface": 0.0, "scale": [1.0, 1.0, 1.0], "facing_dot": null}, "MK_HILL": {"local": [0.0, 0.0, 0.0], "surface_z": 0.0, "above_surface": 0.0, "scale": [4.5, 1.0, 1.0], "facing_dot": null}, "MK_SPAWN_1": {"local": [7.778, 7.778, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_2": {"local": [-7.778, 7.778, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_3": {"local": [-7.778, -7.778, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_4": {"local": [7.778, -7.778, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}}, "spawn_min_dist": 15.56, "brk_count": 0, "brk_origin_bad": [], "non_prefixed_in_arena": []}, "hexagon": {"root_loc": [150.0, 0.0, 0.0], "root_ok": true, "n_children": 20, "tris": 4715, "bad_scale_rot": [], "road_zmin": -0.0, "road_min_nz": 0.971, "max_slope_deg": 13.828, "play_area_raster": 1256.0, "play_area_analytic": 1257.5, "narrow_lost_area_r3.0": [0.8, 0.8, 0.8, 0.8], "narrow_lost_area_r2.75": [0.5, 0.5, 0.2, 0.2], "gaps": {"SOLID_hexagon_bumper_1": {"to_edge": 6.11, "to_nearest_obstacle": 11.82}, "SOLID_hexagon_bumper_2": {"to_edge": 6.102, "to_nearest_obstacle": 11.8}, "SOLID_hexagon_bumper_3": {"to_edge": 6.102, "to_nearest_obstacle": 11.819}, "SOLID_hexagon_bumper_4": {"to_edge": 6.11, "to_nearest_obstacle": 11.825}, "SOLID_hexagon_bumper_5": {"to_edge": 6.102, "to_nearest_obstacle": 11.819}, "SOLID_hexagon_bumper_6": {"to_edge": 6.102, "to_nearest_obstacle": 11.8}}, "gap_violations": [], "height_jumps_at_walls": 0, "height_jumps_bare_steps": 0, "rim_max_h": 0.08, "edge_samples": 136, "edge_hits": {}, "rot": [], "env": {"DECO_hexagon_env_islets": {"min_horiz_dist": 14.27, "verts_in_forbidden_height_band": 0}, "DECO_hexagon_env_frames": {"min_horiz_dist": 17.14, "verts_in_forbidden_height_band": 0}, "DECO_hexagon_env_clouds": {"min_horiz_dist": 9.48, "verts_in_forbidden_height_band": 0}}, "env_ok": true, "island": {"DECO_hexagon_island": {"max_outside_footprint": 0.35, "z_top": -0.05, "depth": 15.0}}, "fall_column_samples": 192, "fall_column_hits": {}, "markers": {"MK_ARENA_CENTER.001": {"local": [0.0, 0.0, 0.0], "surface_z": 0.6, "above_surface": -0.6, "scale": [1.0, 1.0, 1.0], "facing_dot": null}, "MK_HILL.001": {"local": [0.0, 0.0, 0.6], "surface_z": 0.6, "above_surface": -0.0, "scale": [4.5, 1.0, 1.0], "facing_dot": null}, "MK_SPAWN_1.001": {"local": [-11.258, -6.5, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_2.001": {"local": [11.258, -6.5, 0.3], "surface_z": -0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_3.001": {"local": [-11.258, 6.5, 0.3], "surface_z": -0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_4.001": {"local": [11.258, 6.5, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}}, "spawn_min_dist": 13.0, "brk_count": 0, "brk_origin_bad": [], "non_prefixed_in_arena": []}, "cross": {"root_loc": [300.0, 0.0, 0.0], "root_ok": true, "n_children": 25, "tris": 5526, "bad_scale_rot": [], "road_zmin": 0.0, "road_min_nz": 1.0, "max_slope_deg": 0.0, "play_area_raster": 1092.0, "play_area_analytic": 1088.0, "narrow_lost_area_r3.0": [5.2, 5.2, 5.2, 5.2], "narrow_lost_area_r2.75": [3.2, 3.2, 3.2, 3.2], "gaps": {}, "gap_violations": [], "height_jumps_at_walls": 0, "height_jumps_bare_steps": 0, "rim_max_h": 0.08, "edge_samples": 304, "edge_hits": {}, "rot": [{"name": "ROT_35_sweeper", "origin_local": [0.0, 0.0, 0.0], "bbox_centre_off_axis": [0.0, 0.0], "z_clear": 0.3, "height": 1.0, "max_radius": 8.02}], "env": {"DECO_cross_env_islets": {"min_horiz_dist": 12.99, "verts_in_forbidden_height_band": 0}, "DECO_cross_env_frames": {"min_horiz_dist": 19.3, "verts_in_forbidden_height_band": 0}, "DECO_cross_env_clouds": {"min_horiz_dist": 9.76, "verts_in_forbidden_height_band": 0}}, "env_ok": true, "island": {"DECO_cross_island": {"max_outside_footprint": 0.35, "z_top": -0.05, "depth": 14.0}}, "fall_column_samples": 368, "fall_column_hits": {}, "markers": {"MK_ARENA_CENTER.002": {"local": [0.0, 0.0, 0.0], "surface_z": 0.0, "above_surface": 0.0, "scale": [1.0, 1.0, 1.0], "facing_dot": null}, "MK_SPAWN_1.002": {"local": [14.0, 0.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_2.002": {"local": [0.0, 14.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_3.002": {"local": [-14.0, 0.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_4.002": {"local": [0.0, -14.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}}, "spawn_min_dist": 19.8, "brk_count": 12, "brk_origin_bad": [], "non_prefixed_in_arena": []}, "donut": {"root_loc": [450.0, 0.0, 0.0], "root_ok": true, "n_children": 22, "tris": 5448, "bad_scale_rot": [], "road_zmin": 0.0, "road_min_nz": 1.0, "max_slope_deg": 0.02, "play_area_raster": 1593.0, "play_area_analytic": 1590.9, "narrow_lost_area_r3.0": [0.2, 0.2, 0.2, 0.2], "narrow_lost_area_r2.75": [], "gaps": {"SOLID_donut_wall_1": {"to_edge": 6.022, "to_nearest_obstacle": 33.2}, "SOLID_donut_wall_2": {"to_edge": 6.022, "to_nearest_obstacle": 33.2}}, "gap_violations": [], "height_jumps_at_walls": 0, "height_jumps_bare_steps": 0, "rim_max_h": 0.08, "edge_samples": 256, "edge_hits": {}, "rot": [], "env": {"DECO_donut_env_islets": {"min_horiz_dist": 12.71, "verts_in_forbidden_height_band": 0}, "DECO_donut_env_frames": {"min_horiz_dist": 16.81, "verts_in_forbidden_height_band": 0}, "DECO_donut_env_clouds": {"min_horiz_dist": 11.95, "verts_in_forbidden_height_band": 0}}, "env_ok": true, "island": {"DECO_donut_island": {"max_outside_footprint": 0.45, "z_top": -0.05, "depth": 14.0}}, "fall_column_samples": 512, "fall_column_hits": {}, "markers": {"MK_ARENA_CENTER.003": {"local": [0.0, 0.0, 0.0], "surface_z": null, "above_surface": null, "scale": [1.0, 1.0, 1.0], "facing_dot": null}, "MK_SPAWN_1.003": {"local": [-11.314, -11.314, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_2.003": {"local": [11.314, -11.314, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_3.003": {"local": [-11.314, 11.314, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_4.003": {"local": [11.314, 11.314, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}}, "spawn_min_dist": 22.63, "brk_count": 8, "brk_origin_bad": [], "non_prefixed_in_arena": []}, "tiers": {"root_loc": [600.0, 0.0, 0.0], "root_ok": true, "n_children": 30, "tris": 4985, "bad_scale_rot": [], "road_zmin": 0.0, "road_min_nz": 0.9744, "max_slope_deg": 13.0, "play_area_raster": 1600.0, "play_area_analytic": 1600.0, "narrow_lost_area_r3.0": [2.0, 2.0, 2.0, 2.0], "narrow_lost_area_r2.75": [1.5, 1.5, 1.5, 1.5], "gaps": {"SOLID_tiers_block_1": {"to_edge": 0.0, "to_nearest_obstacle": 34.0}, "SOLID_tiers_block_2": {"to_edge": 0.0, "to_nearest_obstacle": 34.0}, "SOLID_tiers_block_3": {"to_edge": 0.0, "to_nearest_obstacle": 34.0}, "SOLID_tiers_block_4": {"to_edge": 0.0, "to_nearest_obstacle": 34.0}}, "gap_violations": [], "height_jumps_at_walls": 232, "height_jumps_bare_steps": 0, "rim_max_h": 0.08, "edge_samples": 160, "edge_hits": {"SOLID_tiers_block_1": 10, "SOLID_tiers_block_3": 10, "SOLID_tiers_block_2": 10, "SOLID_tiers_block_4": 10}, "rot": [], "env": {"DECO_tiers_env_islets": {"min_horiz_dist": 13.02, "verts_in_forbidden_height_band": 0}, "DECO_tiers_env_frames": {"min_horiz_dist": 19.37, "verts_in_forbidden_height_band": 0}, "DECO_tiers_env_clouds": {"min_horiz_dist": 11.77, "verts_in_forbidden_height_band": 0}, "DECO_tiers_env_columns": {"min_horiz_dist": 17.86, "verts_in_forbidden_height_band": 0}}, "env_ok": true, "island": {"DECO_tiers_island": {"max_outside_footprint": 0.35, "z_top": -0.05, "depth": 14.0}}, "fall_column_samples": 320, "fall_column_hits": {}, "markers": {"MK_ARENA_CENTER.004": {"local": [0.0, 0.0, 0.0], "surface_z": 2.5, "above_surface": -2.5, "scale": [1.0, 1.0, 1.0], "facing_dot": null}, "MK_HILL.004": {"local": [0.0, 0.0, 2.5], "surface_z": 2.5, "above_surface": 0.0, "scale": [4.5, 1.0, 1.0], "facing_dot": null}, "MK_SPAWN_1.004": {"local": [-14.0, -14.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_2.004": {"local": [14.0, -14.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_3.004": {"local": [-14.0, 14.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_4.004": {"local": [14.0, 14.0, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}}, "spawn_min_dist": 28.0, "brk_count": 8, "brk_origin_bad": [], "non_prefixed_in_arena": []}, "islands": {"root_loc": [750.0, 0.0, 0.0], "root_ok": true, "n_children": 19, "tris": 4780, "bad_scale_rot": [], "road_zmin": 0.0, "road_min_nz": 0.9902, "max_slope_deg": 8.043, "play_area_raster": 906.5, "play_area_analytic": 907.6, "narrow_lost_area_r3.0": [0.2, 0.2, 0.2, 0.2], "narrow_lost_area_r2.75": [1.0, 0.2, 0.2, 0.2], "gaps": {}, "gap_violations": [], "height_jumps_at_walls": 0, "height_jumps_bare_steps": 0, "rim_max_h": 0.08, "edge_samples": 240, "edge_hits": {}, "rot": [], "env": {"DECO_islands_env_islets": {"min_horiz_dist": 12.79, "verts_in_forbidden_height_band": 0}, "DECO_islands_env_frames": {"min_horiz_dist": 17.04, "verts_in_forbidden_height_band": 0}, "DECO_islands_env_clouds": {"min_horiz_dist": 11.5, "verts_in_forbidden_height_band": 0}}, "env_ok": true, "island": {"DECO_islands_island": {"max_outside_footprint": 0.41, "z_top": -0.02, "depth": 14.0}}, "fall_column_samples": 714, "fall_column_hits": {}, "markers": {"MK_ARENA_CENTER.005": {"local": [0.0, 0.0, 0.0], "surface_z": null, "above_surface": null, "scale": [1.0, 1.0, 1.0], "facing_dot": null}, "MK_SPAWN_1.005": {"local": [-18.1, -3.291, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_2.005": {"local": [-11.9, -14.03, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_3.005": {"local": [18.1, -3.291, 0.3], "surface_z": -0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}, "MK_SPAWN_4.005": {"local": [11.9, -14.03, 0.3], "surface_z": 0.0, "above_surface": 0.3, "scale": [1.0, 1.0, 1.0], "facing_dot": 1.0}}, "spawn_min_dist": 12.4, "brk_count": 5, "brk_origin_bad": [], "non_prefixed_in_arena": []}}}
+{
+ "set": {
+  "unprefixed": [],
+  "n_objects": 162,
+  "tris_total": 31149,
+  "dup_suffix_names": [
+   "MK_ARENA_CENTER.001",
+   "MK_ARENA_CENTER.002",
+   "MK_ARENA_CENTER.003",
+   "MK_ARENA_CENTER.004",
+   "MK_ARENA_CENTER.005",
+   "MK_HILL.001",
+   "MK_HILL.004",
+   "MK_SPAWN_1.001",
+   "MK_SPAWN_1.002",
+   "MK_SPAWN_1.003",
+   "MK_SPAWN_1.004",
+   "MK_SPAWN_1.005",
+   "MK_SPAWN_2.001",
+   "MK_SPAWN_2.002",
+   "MK_SPAWN_2.003",
+   "MK_SPAWN_2.004",
+   "MK_SPAWN_2.005",
+   "MK_SPAWN_3.001",
+   "MK_SPAWN_3.002",
+   "MK_SPAWN_3.003",
+   "MK_SPAWN_3.004",
+   "MK_SPAWN_3.005",
+   "MK_SPAWN_4.001",
+   "MK_SPAWN_4.002",
+   "MK_SPAWN_4.003",
+   "MK_SPAWN_4.004",
+   "MK_SPAWN_4.005",
+   "MK_SPAWN_5.001",
+   "MK_SPAWN_5.002",
+   "MK_SPAWN_5.003",
+   "MK_SPAWN_5.004",
+   "MK_SPAWN_5.005",
+   "MK_SPAWN_6.001",
+   "MK_SPAWN_6.002",
+   "MK_SPAWN_6.003",
+   "MK_SPAWN_6.004",
+   "MK_SPAWN_6.005",
+   "MK_SPAWN_7.001",
+   "MK_SPAWN_7.002",
+   "MK_SPAWN_7.003",
+   "MK_SPAWN_7.004",
+   "MK_SPAWN_7.005",
+   "MK_SPAWN_8.001",
+   "MK_SPAWN_8.002",
+   "MK_SPAWN_8.003",
+   "MK_SPAWN_8.004",
+   "MK_SPAWN_8.005"
+  ]
+ },
+ "arenas": {
+  "dohyo": {
+   "root_loc": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "root_ok": true,
+   "n_children": 17,
+   "tris": 4291,
+   "bad_scale_rot": [],
+   "road_zmin": 0.0,
+   "road_min_nz": 1.0,
+   "max_slope_deg": 0.02,
+   "play_area_raster": 1317.0,
+   "play_area_analytic": 1318.1,
+   "narrow_lost_area_r3.0": [],
+   "narrow_lost_area_r2.75": [],
+   "gaps": {},
+   "gap_violations": [],
+   "height_jumps_at_walls": 0,
+   "height_jumps_bare_steps": 0,
+   "rim_max_h": 0.08,
+   "edge_samples": 192,
+   "edge_hits": {},
+   "rot": [],
+   "env": {
+    "DECO_dohyo_env_islets": {
+     "min_horiz_dist": 12.67,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_dohyo_env_frames": {
+     "min_horiz_dist": 16.84,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_dohyo_env_clouds": {
+     "min_horiz_dist": 9.0,
+     "verts_in_forbidden_height_band": 0
+    }
+   },
+   "env_ok": true,
+   "island": {
+    "DECO_dohyo_island": {
+     "max_outside_footprint": 0.31,
+     "z_top": -0.05,
+     "depth": 17.0
+    }
+   },
+   "fall_column_samples": 256,
+   "fall_column_hits": {},
+   "markers": {
+    "MK_ARENA_CENTER": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.0,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_HILL": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.0,
+     "scale": [
+      6.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_SPAWN_1": {
+     "local": [
+      8.839,
+      8.839,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_2": {
+     "local": [
+      -8.839,
+      -8.839,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_3": {
+     "local": [
+      -8.839,
+      8.839,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_4": {
+     "local": [
+      8.839,
+      -8.839,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_5": {
+     "local": [
+      0.0,
+      12.5,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_6": {
+     "local": [
+      -0.0,
+      -12.5,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_7": {
+     "local": [
+      -12.5,
+      0.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_8": {
+     "local": [
+      12.5,
+      -0.0,
+      0.3
+     ],
+     "surface_z": -0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    }
+   },
+   "spawn_min_dist": 9.57,
+   "spawn8": {
+    "count": 8,
+    "count_ok": true,
+    "pair_min": 5.545,
+    "pair_min_which": "2-6",
+    "per_spawn": {
+     "1": {
+      "edge": 5.34,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 45.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "2": {
+      "edge": 5.34,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 225.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "3": {
+      "edge": 5.34,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 135.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "4": {
+      "edge": 5.34,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 315.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "5": {
+      "edge": 5.339,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 90.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "6": {
+      "edge": 5.339,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 270.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "7": {
+      "edge": 5.339,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 180.0,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "8": {
+      "edge": 5.339,
+      "obst": null,
+      "obst_name": null,
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_dohyo_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 360.0,
+      "facing_dot": 1.0,
+      "ok": true
+     }
+    },
+    "edge_min": 5.339,
+    "obst_min": null,
+    "centroid_12": 0.0,
+    "centroid_14": 0.0,
+    "centroid_18": 0.0,
+    "angle_dev": {
+     "1": 0.0,
+     "2": 0.0,
+     "3": 0.0,
+     "4": 0.0,
+     "5": 0.0,
+     "6": 0.0,
+     "7": 0.0,
+     "8": 0.0
+    },
+    "order_ok": true,
+    "all_spawns_ok": true,
+    "hill": [
+     {
+      "name": "MK_HILL",
+      "scale": [
+       6.0,
+       1.0,
+       1.0
+      ],
+      "world_scale_x": 6.0,
+      "rot": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "hill_ok": true
+   },
+   "spawn_min_footprint_gap": 5.545,
+   "area8": {
+    "area": 1318.5,
+    "per_player": 164.8,
+    "ok": true
+   },
+   "bounds": {
+    "max_abs_dx": 46.14,
+    "obj": "DECO_dohyo_env_clouds",
+    "ok": true
+   },
+   "brk_count": 0,
+   "brk_origin_bad": [],
+   "non_prefixed_in_arena": []
+  },
+  "hexagon": {
+   "root_loc": [
+    150.0,
+    0.0,
+    0.0
+   ],
+   "root_ok": true,
+   "n_children": 24,
+   "tris": 4857,
+   "bad_scale_rot": [],
+   "road_zmin": -0.0,
+   "road_min_nz": 0.971,
+   "max_slope_deg": 13.828,
+   "play_area_raster": 1756.0,
+   "play_area_analytic": 1756.3,
+   "narrow_lost_area_r3.0": [
+    1.5,
+    1.5,
+    1.5,
+    1.5
+   ],
+   "narrow_lost_area_r2.75": [
+    1.5,
+    1.5,
+    1.5,
+    1.5
+   ],
+   "gaps": {
+    "SOLID_hexagon_bumper_1": {
+     "to_edge": 0.021,
+     "to_nearest_obstacle": 19.536
+    },
+    "SOLID_hexagon_bumper_2": {
+     "to_edge": 0.0,
+     "to_nearest_obstacle": 19.541
+    },
+    "SOLID_hexagon_bumper_3": {
+     "to_edge": 0.021,
+     "to_nearest_obstacle": 19.536
+    },
+    "SOLID_hexagon_bumper_4": {
+     "to_edge": 0.021,
+     "to_nearest_obstacle": 19.517
+    },
+    "SOLID_hexagon_bumper_5": {
+     "to_edge": 0.0,
+     "to_nearest_obstacle": 19.536
+    },
+    "SOLID_hexagon_bumper_6": {
+     "to_edge": 0.021,
+     "to_nearest_obstacle": 19.517
+    }
+   },
+   "gap_violations": [],
+   "height_jumps_at_walls": 0,
+   "height_jumps_bare_steps": 0,
+   "rim_max_h": 0.08,
+   "edge_samples": 160,
+   "edge_hits": {
+    "SOLID_hexagon_bumper_1": 4,
+    "SOLID_hexagon_bumper_2": 2,
+    "SOLID_hexagon_bumper_3": 4,
+    "SOLID_hexagon_bumper_4": 4,
+    "SOLID_hexagon_bumper_5": 2,
+    "SOLID_hexagon_bumper_6": 4
+   },
+   "rot": [],
+   "env": {
+    "DECO_hexagon_env_islets": {
+     "min_horiz_dist": 14.7,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_hexagon_env_frames": {
+     "min_horiz_dist": 17.11,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_hexagon_env_clouds": {
+     "min_horiz_dist": 9.89,
+     "verts_in_forbidden_height_band": 0
+    }
+   },
+   "env_ok": true,
+   "island": {
+    "DECO_hexagon_island": {
+     "max_outside_footprint": 0.32,
+     "z_top": -0.05,
+     "depth": 15.0
+    }
+   },
+   "fall_column_samples": 216,
+   "fall_column_hits": {},
+   "markers": {
+    "MK_ARENA_CENTER.001": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": 0.6,
+     "above_surface": -0.6,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_HILL.001": {
+     "local": [
+      0.0,
+      0.0,
+      0.6
+     ],
+     "surface_z": 0.6,
+     "above_surface": -0.0,
+     "scale": [
+      6.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_SPAWN_1.001": {
+     "local": [
+      7.85,
+      15.079,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_2.001": {
+     "local": [
+      -7.85,
+      -15.079,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_3.001": {
+     "local": [
+      -11.485,
+      12.534,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_4.001": {
+     "local": [
+      11.485,
+      -12.534,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_5.001": {
+     "local": [
+      -5.112,
+      16.213,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_6.001": {
+     "local": [
+      5.112,
+      -16.213,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_7.001": {
+     "local": [
+      -16.597,
+      -3.679,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_8.001": {
+     "local": [
+      16.597,
+      3.679,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    }
+   },
+   "spawn_min_dist": 7.36,
+   "spawn8": {
+    "count": 8,
+    "count_ok": true,
+    "pair_min": 4.086,
+    "pair_min_which": "4-6",
+    "per_spawn": {
+     "1": {
+      "edge": 4.624,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 62.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "2": {
+      "edge": 4.624,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 242.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "3": {
+      "edge": 3.493,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 132.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "4": {
+      "edge": 3.493,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 312.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "5": {
+      "edge": 3.493,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 107.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "6": {
+      "edge": 3.493,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 287.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "7": {
+      "edge": 3.493,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 192.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "8": {
+      "edge": 3.493,
+      "obst": 4.058,
+      "obst_name": "ROAD_hexagon_hill",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_hexagon_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 12.5,
+      "facing_dot": 1.0,
+      "ok": true
+     }
+    },
+    "edge_min": 3.493,
+    "obst_min": 4.058,
+    "centroid_12": 0.0,
+    "centroid_14": 0.0,
+    "centroid_18": 0.0,
+    "angle_dev": {
+     "1": 10.0,
+     "2": 10.0,
+     "3": 10.0,
+     "4": 10.0,
+     "5": 10.0,
+     "6": 10.0,
+     "7": 5.0,
+     "8": 5.0
+    },
+    "order_ok": true,
+    "all_spawns_ok": true,
+    "hill": [
+     {
+      "name": "MK_HILL.001",
+      "scale": [
+       6.0,
+       1.0,
+       1.0
+      ],
+      "world_scale_x": 6.0,
+      "rot": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "hill_ok": true
+   },
+   "spawn_min_footprint_gap": 4.086,
+   "area8": {
+    "area": 1755.5,
+    "per_player": 219.4,
+    "ok": true
+   },
+   "bounds": {
+    "max_abs_dx": 54.48,
+    "obj": "DECO_hexagon_env_clouds",
+    "ok": true
+   },
+   "brk_count": 0,
+   "brk_origin_bad": [],
+   "non_prefixed_in_arena": []
+  },
+  "cross": {
+   "root_loc": [
+    300.0,
+    0.0,
+    0.0
+   ],
+   "root_ok": true,
+   "n_children": 29,
+   "tris": 5618,
+   "bad_scale_rot": [],
+   "road_zmin": 0.0,
+   "road_min_nz": 1.0,
+   "max_slope_deg": 0.0,
+   "play_area_raster": 1420.0,
+   "play_area_analytic": 1416.0,
+   "narrow_lost_area_r3.0": [
+    5.2,
+    5.2,
+    5.2,
+    5.2
+   ],
+   "narrow_lost_area_r2.75": [
+    3.2,
+    3.2,
+    3.2,
+    3.2
+   ],
+   "gaps": {},
+   "gap_violations": [],
+   "height_jumps_at_walls": 0,
+   "height_jumps_bare_steps": 0,
+   "rim_max_h": 0.08,
+   "edge_samples": 244,
+   "edge_hits": {},
+   "rot": [
+    {
+     "name": "ROT_35_sweeper",
+     "origin_local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "bbox_centre_off_axis": [
+      0.0,
+      0.0
+     ],
+     "z_clear": 0.3,
+     "height": 1.0,
+     "max_radius": 8.82
+    }
+   ],
+   "env": {
+    "DECO_cross_env_islets": {
+     "min_horiz_dist": 12.96,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_cross_env_frames": {
+     "min_horiz_dist": 18.99,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_cross_env_clouds": {
+     "min_horiz_dist": 9.2,
+     "verts_in_forbidden_height_band": 0
+    }
+   },
+   "env_ok": true,
+   "island": {
+    "DECO_cross_island": {
+     "max_outside_footprint": 0.28,
+     "z_top": -0.05,
+     "depth": 14.0
+    }
+   },
+   "fall_column_samples": 384,
+   "fall_column_hits": {},
+   "markers": {
+    "MK_ARENA_CENTER.002": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.0,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_SPAWN_1.002": {
+     "local": [
+      22.0,
+      1.75,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_2.002": {
+     "local": [
+      -22.0,
+      -1.75,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_3.002": {
+     "local": [
+      -1.75,
+      22.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_4.002": {
+     "local": [
+      1.75,
+      -22.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_5.002": {
+     "local": [
+      1.75,
+      13.3,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_6.002": {
+     "local": [
+      -1.75,
+      -13.3,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_7.002": {
+     "local": [
+      -13.3,
+      1.75,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_8.002": {
+     "local": [
+      13.3,
+      -1.75,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    }
+   },
+   "spawn_min_dist": 9.38,
+   "spawn8": {
+    "count": 8,
+    "count_ok": true,
+    "pair_min": 3.763,
+    "pair_min_which": "1-8",
+    "per_spawn": {
+     "1": {
+      "edge": 3.321,
+      "obst": 3.893,
+      "obst_name": "BRK_barrel_1",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 4.55,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "2": {
+      "edge": 3.321,
+      "obst": 3.893,
+      "obst_name": "BRK_barrel_3",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 184.55,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "3": {
+      "edge": 3.321,
+      "obst": 3.893,
+      "obst_name": "BRK_barrel_2",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 94.55,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "4": {
+      "edge": 3.321,
+      "obst": 3.893,
+      "obst_name": "BRK_barrel_4",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 274.55,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "5": {
+      "edge": 3.32,
+      "obst": 5.131,
+      "obst_name": "ROT_35_sweeper",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 82.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "6": {
+      "edge": 3.32,
+      "obst": 5.131,
+      "obst_name": "ROT_35_sweeper",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 262.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "7": {
+      "edge": 3.32,
+      "obst": 6.515,
+      "obst_name": "BRK_cone_2",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 172.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "8": {
+      "edge": 3.32,
+      "obst": 6.515,
+      "obst_name": "BRK_cone_4",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_cross_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 352.5,
+      "facing_dot": 1.0,
+      "ok": true
+     }
+    },
+    "edge_min": 3.32,
+    "obst_min": 3.893,
+    "centroid_12": 0.0,
+    "centroid_14": 0.0,
+    "centroid_18": 0.0,
+    "order_ok": true,
+    "nose_line_hits": [],
+    "all_spawns_ok": true,
+    "hill": [],
+    "hill_ok": true
+   },
+   "spawn_min_footprint_gap": 3.763,
+   "area8": {
+    "area": 1416.0,
+    "per_player": 177.0,
+    "ok": true
+   },
+   "bounds": {
+    "max_abs_dx": 59.97,
+    "obj": "DECO_cross_env_clouds",
+    "ok": true
+   },
+   "brk_count": 12,
+   "brk_origin_bad": [],
+   "non_prefixed_in_arena": []
+  },
+  "donut": {
+   "root_loc": [
+    450.0,
+    0.0,
+    0.0
+   ],
+   "root_ok": true,
+   "n_children": 26,
+   "tris": 5448,
+   "bad_scale_rot": [],
+   "road_zmin": 0.0,
+   "road_min_nz": 1.0,
+   "max_slope_deg": 0.02,
+   "play_area_raster": 1593.0,
+   "play_area_analytic": 1590.9,
+   "narrow_lost_area_r3.0": [
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "narrow_lost_area_r2.75": [],
+   "gaps": {
+    "SOLID_donut_wall_1": {
+     "to_edge": 6.022,
+     "to_nearest_obstacle": 33.2
+    },
+    "SOLID_donut_wall_2": {
+     "to_edge": 6.022,
+     "to_nearest_obstacle": 33.2
+    }
+   },
+   "gap_violations": [],
+   "height_jumps_at_walls": 0,
+   "height_jumps_bare_steps": 0,
+   "rim_max_h": 0.08,
+   "edge_samples": 256,
+   "edge_hits": {},
+   "rot": [],
+   "env": {
+    "DECO_donut_env_islets": {
+     "min_horiz_dist": 12.71,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_donut_env_frames": {
+     "min_horiz_dist": 16.81,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_donut_env_clouds": {
+     "min_horiz_dist": 12.35,
+     "verts_in_forbidden_height_band": 0
+    }
+   },
+   "env_ok": true,
+   "island": {
+    "DECO_donut_island": {
+     "max_outside_footprint": 0.45,
+     "z_top": -0.05,
+     "depth": 14.0
+    }
+   },
+   "fall_column_samples": 512,
+   "fall_column_hits": {},
+   "markers": {
+    "MK_ARENA_CENTER.003": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": null,
+     "above_surface": null,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_SPAWN_1.003": {
+     "local": [
+      13.786,
+      8.121,
+      0.3
+     ],
+     "surface_z": -0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_2.003": {
+     "local": [
+      -13.786,
+      -8.121,
+      0.3
+     ],
+     "surface_z": -0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_3.003": {
+     "local": [
+      -6.123,
+      14.782,
+      0.3
+     ],
+     "surface_z": -0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_4.003": {
+     "local": [
+      6.123,
+      -14.782,
+      0.3
+     ],
+     "surface_z": -0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_5.003": {
+     "local": [
+      6.123,
+      14.782,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_6.003": {
+     "local": [
+      -6.123,
+      -14.782,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_7.003": {
+     "local": [
+      -13.786,
+      8.121,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_8.003": {
+     "local": [
+      13.786,
+      -8.121,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    }
+   },
+   "spawn_min_dist": 10.15,
+   "spawn8": {
+    "count": 8,
+    "count_ok": true,
+    "pair_min": 6.417,
+    "pair_min_which": "1-5",
+    "per_spawn": {
+     "1": {
+      "edge": 5.248,
+      "obst": 4.74,
+      "obst_name": "SOLID_donut_wall_1",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 30.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "2": {
+      "edge": 5.248,
+      "obst": 4.74,
+      "obst_name": "SOLID_donut_wall_2",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 210.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "3": {
+      "edge": 5.24,
+      "obst": 3.747,
+      "obst_name": "BRK_barrel_5",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 112.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "4": {
+      "edge": 5.24,
+      "obst": 3.747,
+      "obst_name": "BRK_barrel_6",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 292.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "5": {
+      "edge": 5.24,
+      "obst": 3.747,
+      "obst_name": "BRK_barrel_5",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 67.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "6": {
+      "edge": 5.24,
+      "obst": 3.747,
+      "obst_name": "BRK_barrel_6",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 247.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "7": {
+      "edge": 5.248,
+      "obst": 4.74,
+      "obst_name": "SOLID_donut_wall_2",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 149.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "8": {
+      "edge": 5.248,
+      "obst": 4.74,
+      "obst_name": "SOLID_donut_wall_1",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_donut_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 329.5,
+      "facing_dot": 1.0,
+      "ok": true
+     }
+    },
+    "edge_min": 5.24,
+    "obst_min": 3.747,
+    "centroid_12": 0.0,
+    "centroid_14": 0.0,
+    "centroid_18": 0.0,
+    "angle_dev": {
+     "1": 8.0,
+     "2": 8.0,
+     "3": 0.0,
+     "4": 0.0,
+     "5": 0.0,
+     "6": 0.0,
+     "7": 8.0,
+     "8": 8.0
+    },
+    "order_ok": true,
+    "all_spawns_ok": true,
+    "hill": [],
+    "hill_ok": true
+   },
+   "spawn_min_footprint_gap": 6.417,
+   "area8": {
+    "area": 1591.1,
+    "per_player": 198.9,
+    "ok": true
+   },
+   "bounds": {
+    "max_abs_dx": 54.08,
+    "obj": "DECO_donut_env_clouds",
+    "ok": true
+   },
+   "brk_count": 8,
+   "brk_origin_bad": [],
+   "non_prefixed_in_arena": []
+  },
+  "tiers": {
+   "root_loc": [
+    600.0,
+    0.0,
+    0.0
+   ],
+   "root_ok": true,
+   "n_children": 34,
+   "tris": 5049,
+   "bad_scale_rot": [],
+   "road_zmin": 0.0,
+   "road_min_nz": 0.9744,
+   "max_slope_deg": 13.0,
+   "play_area_raster": 2116.0,
+   "play_area_analytic": 2116.0,
+   "narrow_lost_area_r3.0": [
+    2.0,
+    2.0,
+    2.0,
+    2.0
+   ],
+   "narrow_lost_area_r2.75": [
+    1.5,
+    1.5,
+    1.5,
+    1.5
+   ],
+   "gaps": {
+    "SOLID_tiers_block_1": {
+     "to_edge": 0.0,
+     "to_nearest_obstacle": 40.0
+    },
+    "SOLID_tiers_block_2": {
+     "to_edge": 0.0,
+     "to_nearest_obstacle": 40.0
+    },
+    "SOLID_tiers_block_3": {
+     "to_edge": 0.0,
+     "to_nearest_obstacle": 40.0
+    },
+    "SOLID_tiers_block_4": {
+     "to_edge": 0.002,
+     "to_nearest_obstacle": 40.0
+    }
+   },
+   "gap_violations": [],
+   "height_jumps_at_walls": 232,
+   "height_jumps_bare_steps": 0,
+   "rim_max_h": 0.08,
+   "edge_samples": 200,
+   "edge_hits": {
+    "SOLID_tiers_block_1": 12,
+    "SOLID_tiers_block_3": 13,
+    "SOLID_tiers_block_2": 11,
+    "SOLID_tiers_block_4": 11
+   },
+   "rot": [],
+   "env": {
+    "DECO_tiers_env_islets": {
+     "min_horiz_dist": 13.01,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_tiers_env_frames": {
+     "min_horiz_dist": 19.91,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_tiers_env_clouds": {
+     "min_horiz_dist": 12.05,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_tiers_env_columns": {
+     "min_horiz_dist": 18.1,
+     "verts_in_forbidden_height_band": 0
+    }
+   },
+   "env_ok": true,
+   "island": {
+    "DECO_tiers_island": {
+     "max_outside_footprint": 0.35,
+     "z_top": -0.05,
+     "depth": 14.0
+    }
+   },
+   "fall_column_samples": 320,
+   "fall_column_hits": {},
+   "markers": {
+    "MK_ARENA_CENTER.004": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": 2.5,
+     "above_surface": -2.5,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_HILL.004": {
+     "local": [
+      0.0,
+      0.0,
+      2.5
+     ],
+     "surface_z": 2.5,
+     "above_surface": 0.0,
+     "scale": [
+      6.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_SPAWN_1.004": {
+     "local": [
+      16.024,
+      10.209,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_2.004": {
+     "local": [
+      -16.024,
+      -10.209,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_3.004": {
+     "local": [
+      -10.209,
+      16.024,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_4.004": {
+     "local": [
+      10.209,
+      -16.024,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_5.004": {
+     "local": [
+      10.209,
+      16.024,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_6.004": {
+     "local": [
+      -10.209,
+      -16.024,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_7.004": {
+     "local": [
+      -16.024,
+      10.209,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_8.004": {
+     "local": [
+      16.024,
+      -10.209,
+      0.3
+     ],
+     "surface_z": -0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    }
+   },
+   "spawn_min_dist": 8.22,
+   "spawn8": {
+    "count": 8,
+    "count_ok": true,
+    "pair_min": 4.951,
+    "pair_min_which": "1-5",
+    "per_spawn": {
+     "1": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 32.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "2": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 212.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "3": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 122.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "4": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 302.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "5": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 57.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "6": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 237.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "7": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 147.5,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "8": {
+      "edge": 4.192,
+      "obst": 3.884,
+      "obst_name": "ROAD_tiers_ramps",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_tiers_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 327.5,
+      "facing_dot": 1.0,
+      "ok": true
+     }
+    },
+    "edge_min": 4.192,
+    "obst_min": 3.884,
+    "centroid_12": 0.0,
+    "centroid_14": 0.0,
+    "centroid_18": 0.0,
+    "angle_dev": {
+     "1": 10.0,
+     "2": 10.0,
+     "3": 10.0,
+     "4": 10.0,
+     "5": 10.0,
+     "6": 10.0,
+     "7": 10.0,
+     "8": 10.0
+    },
+    "order_ok": true,
+    "all_spawns_ok": true,
+    "hill": [
+     {
+      "name": "MK_HILL.004",
+      "scale": [
+       6.0,
+       1.0,
+       1.0
+      ],
+      "world_scale_x": 6.0,
+      "rot": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "hill_ok": true
+   },
+   "spawn_min_footprint_gap": 4.951,
+   "area8": {
+    "area": 1740.0,
+    "per_player": 217.5,
+    "ok": true
+   },
+   "bounds": {
+    "max_abs_dx": 62.26,
+    "obj": "DECO_tiers_env_clouds",
+    "ok": true
+   },
+   "brk_count": 8,
+   "brk_origin_bad": [],
+   "non_prefixed_in_arena": []
+  },
+  "islands": {
+   "root_loc": [
+    750.0,
+    0.0,
+    0.0
+   ],
+   "root_ok": true,
+   "n_children": 26,
+   "tris": 5886,
+   "bad_scale_rot": [],
+   "road_zmin": 0.0,
+   "road_min_nz": 0.9902,
+   "max_slope_deg": 8.043,
+   "play_area_raster": 1938.0,
+   "play_area_analytic": 1934.3,
+   "narrow_lost_area_r3.0": [
+    0.2,
+    0.2,
+    0.2,
+    0.2
+   ],
+   "narrow_lost_area_r2.75": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "gaps": {},
+   "gap_violations": [],
+   "height_jumps_at_walls": 0,
+   "height_jumps_bare_steps": 0,
+   "rim_max_h": 0.08,
+   "edge_samples": 528,
+   "edge_hits": {},
+   "rot": [],
+   "env": {
+    "DECO_islands_env_islets": {
+     "min_horiz_dist": 13.29,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_islands_env_frames": {
+     "min_horiz_dist": 22.8,
+     "verts_in_forbidden_height_band": 0
+    },
+    "DECO_islands_env_clouds": {
+     "min_horiz_dist": 10.23,
+     "verts_in_forbidden_height_band": 0
+    }
+   },
+   "env_ok": true,
+   "island": {
+    "DECO_islands_island": {
+     "max_outside_footprint": 0.44,
+     "z_top": -0.02,
+     "depth": 14.0
+    }
+   },
+   "fall_column_samples": 1024,
+   "fall_column_hits": {},
+   "markers": {
+    "MK_ARENA_CENTER.005": {
+     "local": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "surface_z": null,
+     "above_surface": null,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": null
+    },
+    "MK_SPAWN_1.005": {
+     "local": [
+      24.788,
+      6.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_2.005": {
+     "local": [
+      -24.788,
+      -6.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_3.005": {
+     "local": [
+      -6.0,
+      24.788,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_4.005": {
+     "local": [
+      6.0,
+      -24.788,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_5.005": {
+     "local": [
+      24.788,
+      -6.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_6.005": {
+     "local": [
+      -24.788,
+      6.0,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_7.005": {
+     "local": [
+      6.0,
+      24.788,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    },
+    "MK_SPAWN_8.005": {
+     "local": [
+      -6.0,
+      -24.788,
+      0.3
+     ],
+     "surface_z": 0.0,
+     "above_surface": 0.3,
+     "scale": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "facing_dot": 1.0
+    }
+   },
+   "spawn_min_dist": 12.0,
+   "spawn8": {
+    "count": 8,
+    "count_ok": true,
+    "pair_min": 8.638,
+    "pair_min_which": "3-7",
+    "per_spawn": {
+     "1": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_13",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 13.61,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "2": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_15",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 193.61,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "3": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_14",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 103.61,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "4": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_16",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 283.61,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "5": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_13",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 346.39,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "6": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_15",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.02,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 166.39,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "7": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_14",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 76.39,
+      "facing_dot": 1.0,
+      "ok": true
+     },
+     "8": {
+      "edge": 3.203,
+      "obst": 5.214,
+      "obst_name": "BRK_cone_16",
+      "floor_hits": 5,
+      "floor_dz": 0.0,
+      "floor_max_slope_deg": 0.0,
+      "floor_objs": [
+       "ROAD_islands_floor"
+      ],
+      "above_floor": 0.3,
+      "angle": 256.39,
+      "facing_dot": 1.0,
+      "ok": true
+     }
+    },
+    "edge_min": 3.203,
+    "obst_min": 5.214,
+    "centroid_12": 0.0,
+    "centroid_14": 0.0,
+    "centroid_18": 0.0,
+    "order_ok": true,
+    "all_spawns_ok": true,
+    "hill": [],
+    "hill_ok": true
+   },
+   "spawn_min_footprint_gap": 8.638,
+   "area8": {
+    "area": 1931.3,
+    "per_player": 241.4,
+    "ok": true
+   },
+   "bounds": {
+    "max_abs_dx": 66.88,
+    "obj": "DECO_islands_env_clouds",
+    "ok": true
+   },
+   "brk_count": 8,
+   "brk_origin_bad": [],
+   "non_prefixed_in_arena": []
+  }
+ },
+ "summary": {
+  "dohyo": {
+   "spawns_ok": true,
+   "pair_min": 5.545,
+   "edge_min": 5.339,
+   "obst_min": null,
+   "area_pp": 164.8,
+   "area_ok": true,
+   "hill_ok": true,
+   "bounds_ok": true,
+   "env_ok": true,
+   "gap_violations": [],
+   "tris": 4291
+  },
+  "hexagon": {
+   "spawns_ok": true,
+   "pair_min": 4.086,
+   "edge_min": 3.493,
+   "obst_min": 4.058,
+   "area_pp": 219.4,
+   "area_ok": true,
+   "hill_ok": true,
+   "bounds_ok": true,
+   "env_ok": true,
+   "gap_violations": [],
+   "tris": 4857
+  },
+  "cross": {
+   "spawns_ok": true,
+   "pair_min": 3.763,
+   "edge_min": 3.32,
+   "obst_min": 3.893,
+   "area_pp": 177.0,
+   "area_ok": true,
+   "hill_ok": true,
+   "bounds_ok": true,
+   "env_ok": true,
+   "gap_violations": [],
+   "tris": 5618
+  },
+  "donut": {
+   "spawns_ok": true,
+   "pair_min": 6.417,
+   "edge_min": 5.24,
+   "obst_min": 3.747,
+   "area_pp": 198.9,
+   "area_ok": true,
+   "hill_ok": true,
+   "bounds_ok": true,
+   "env_ok": true,
+   "gap_violations": [],
+   "tris": 5448
+  },
+  "tiers": {
+   "spawns_ok": true,
+   "pair_min": 4.951,
+   "edge_min": 4.192,
+   "obst_min": 3.884,
+   "area_pp": 217.5,
+   "area_ok": true,
+   "hill_ok": true,
+   "bounds_ok": true,
+   "env_ok": true,
+   "gap_violations": [],
+   "tris": 5049
+  },
+  "islands": {
+   "spawns_ok": true,
+   "pair_min": 8.638,
+   "edge_min": 3.203,
+   "obst_min": 5.214,
+   "area_pp": 241.4,
+   "area_ok": true,
+   "hill_ok": true,
+   "bounds_ok": true,
+   "env_ok": true,
+   "gap_violations": [],
+   "tris": 5886
+  }
+ },
+ "fbx_readback": {
+  "n": 162,
+  "hills": {
+   "MK_HILL": {
+    "world_scale_x": 6.0,
+    "parent": "ARENA_01_dohyo",
+    "parent_world_scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "MK_HILL.001": {
+    "world_scale_x": 6.0,
+    "parent": "ARENA_02_hexagon",
+    "parent_world_scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   },
+   "MK_HILL.004": {
+    "world_scale_x": 6.0,
+    "parent": "ARENA_05_tiers",
+    "parent_world_scale": [
+     1.0,
+     1.0,
+     1.0
+    ]
+   }
+  },
+  "roots": {
+   "ARENA_01_dohyo": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "ARENA_02_hexagon": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "ARENA_03_cross": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "ARENA_04_donut": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "ARENA_05_tiers": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "ARENA_06_islands": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "spawn_counts": {
+   "ARENA_01_dohyo": 8,
+   "ARENA_02_hexagon": 8,
+   "ARENA_03_cross": 8,
+   "ARENA_04_donut": 8,
+   "ARENA_05_tiers": 8,
+   "ARENA_06_islands": 8
+  }
+ }
+}

@@ -251,45 +251,63 @@ def column_piece(mb, rnd, cx, cy, cz, r, h, cols):
     mb.face(rings[-1], cols[1], hint=UP)
     mb.face(rings[0], cols[1], hint=(0, 0, -1))
 
-def add_env(root, tag, rmax, th, rnd):
+ENV_LIM = 72.0   # everything (decor included) stays within +-75 m of the arena root; 3 m spare
+
+def add_env(root, tag, rmax, th, rnd, lim=ENV_LIM):
     names = []
     R = rmax + 16.0
     mb = MB()
+    Ri = min(R, lim - 3.6)
     for k in range(6):
         a = math.radians(60 * k + 15)
-        islet(mb, rnd, R * math.cos(a), R * math.sin(a), th.get("islet_z", -9.0), 3.4, th, people=14, palms=3 if th.get("palms") else 0)
+        islet(mb, rnd, Ri * math.cos(a), Ri * math.sin(a), th.get("islet_z", -9.0), 3.4, th, people=14, palms=3 if th.get("palms") else 0)
     names.append(mb.build("DECO_%s_env_islets" % tag, parent=root).name)
     mb = MB()
+    Rf = min(R + 4, lim - 3.5)
     for k in range(4):
         a = math.radians(30 + 90 * k)
-        light_frame(mb, (R + 4) * math.cos(a), (R + 4) * math.sin(a), 18.0, a + math.pi / 2, th)
+        light_frame(mb, Rf * math.cos(a), Rf * math.sin(a), 18.0, a + math.pi / 2, th)
     names.append(mb.build("DECO_%s_env_frames" % tag, parent=root).name)
     mb = MB()
     for k in range(8):
         a = rnd.uniform(0, 2 * math.pi)
         rr = R + rnd.uniform(-2, 10)
-        cloud(mb, rnd, rr * math.cos(a), rr * math.sin(a), rnd.uniform(-15, -11), rnd.uniform(3.5, 6), th["cloud"])
+        s = rnd.uniform(3.5, 6)
+        rr = min(rr, lim - 1.7 * s)
+        cloud(mb, rnd, rr * math.cos(a), rr * math.sin(a), rnd.uniform(-15, -11), s, th["cloud"])
     for k in range(4):
         a = rnd.uniform(0, 2 * math.pi)
         rr = R + rnd.uniform(0, 12)
-        cloud(mb, rnd, rr * math.cos(a), rr * math.sin(a), rnd.uniform(22, 27), rnd.uniform(4, 7), th["cloud"])
+        s = rnd.uniform(4, 7)
+        rr = min(rr, lim - 1.7 * s)
+        cloud(mb, rnd, rr * math.cos(a), rr * math.sin(a), rnd.uniform(22, 27), s, th["cloud"])
     names.append(mb.build("DECO_%s_env_clouds" % tag, parent=root).name)
     if th.get("columns"):
         mb = MB()
         for k in range(8):
             a = math.radians(45 * k + 10)
-            rr = R + rnd.uniform(-1, 6)
+            rr = min(R + rnd.uniform(-1, 6), lim - 1.3)
             column_piece(mb, rnd, rr * math.cos(a), rr * math.sin(a), rnd.uniform(16, 22), rnd.uniform(0.8, 1.2), rnd.uniform(3, 6), th["columns"])
         names.append(mb.build("DECO_%s_env_columns" % tag, parent=root).name)
     return names
 
-def markers(root, nn, spawns, hill=None, center_z=0.0):
+# Spawn numbering: player i gets MK_SPAWN_i, so 1-2, 1-4 and 1-8 must each be symmetric.
+SPAWN_TAB = [0, 180, 90, 270, 45, 225, 135, 315]
+
+def ring_spawns(r, theta, z=0.3, shifts=None):
+    out = []
+    for i, a in enumerate(SPAWN_TAB):
+        d = math.radians(theta + a + (shifts[i] if shifts else 0.0))
+        out.append((r * math.cos(d), r * math.sin(d), z))
+    return out
+
+def markers(root, nn, spawns, hill=None, center_z=0.0, hill_r=6.0):
     suf = "" if nn == 1 else ".%03d" % (nn - 1)
     mk("MK_ARENA_CENTER" + suf, (0, 0, center_z), parent=root)
     for i, (x, y, z) in enumerate(spawns, 1):
         mk("MK_SPAWN_%d%s" % (i, suf), (x, y, z), face_dir_deg(-x, -y), parent=root)
     if hill:
-        mk("MK_HILL" + suf, hill, 0.0, (4.5, 1, 1), parent=root)
+        mk("MK_HILL" + suf, hill, 0.0, (hill_r, 1, 1), parent=root)
 
 def theme(**kw):
     t = dict(shirts=["d91f1f", "1f47b8", "f5cc1a", "1a8c40", "f2801a", "f2f2ed", "1f66d9", "5a4a7a"], skins=["f6c9a8", "c66a3d", "9a5a3c", "734d29"],

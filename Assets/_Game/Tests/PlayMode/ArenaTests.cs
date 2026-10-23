@@ -41,8 +41,8 @@ namespace CarParty.Tests
             var car = OfflineCar();
             foreach (var arena in arenas)
             {
-                // Drawn for four at first, for eight since (ArtSource/Arenas/SUMO_8P_BLENDER_PROMPT.md).
-                Assert.That(arena.spawns.Length, Is.EqualTo(4).Or.EqualTo(8), $"{arena.name}: four or eight starts");
+                // Drawn for eight (ArtSource/Arenas/SUMO_8P_BLENDER_PROMPT.md).
+                Assert.AreEqual(8, arena.spawns.Length, $"{arena.name}: eight starts");
                 // Eight cars: the four marks, then the starts found between them.
                 var starts = new System.Collections.Generic.List<Vector3>();
                 for (int i = 0; i < 8; i++)

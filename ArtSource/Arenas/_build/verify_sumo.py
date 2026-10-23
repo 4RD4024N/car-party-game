@@ -5,6 +5,8 @@ import bpy, numpy as np
 from mathutils import Vector, kdtree
 from mathutils.bvhtree import BVHTree
 import verify_lib as V
+import importlib, verify_sumo8 as S8
+importlib.reload(S8)
 
 META = json.load(open(r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Arenas\_build\sumo_meta.json"))
 bpy.context.view_layer.update()
@@ -300,7 +302,13 @@ for m in META:
                           "above_surface": (round(lz - hz[2].z, 3) if hz else None), "scale": [round(c, 3) for c in o.scale], "facing_dot": dot}
     R["markers"] = mk
     sp = [Vector(s) for s in m["spawns"]]
-    R["spawn_min_dist"] = round(min((sp[i] - sp[j]).length for i in range(4) for j in range(i + 1, 4)), 2)
+    NS = len(sp)
+    R["spawn_min_dist"] = round(min((sp[i] - sp[j]).length for i in range(NS) for j in range(i + 1, NS)), 2)
+    # --- 8-player checks (footprint based)
+    R["spawn8"] = S8.check(m, objs, ox, road_t, bedges)
+    R["spawn_min_footprint_gap"] = R["spawn8"]["pair_min"]
+    R["area8"] = S8.play_area(m, objs, ox)
+    R["bounds"] = S8.bounds(objs, ox, root)
     # --- BRK
     brk = {}
     for o in objs:
@@ -311,4 +319,8 @@ for m in META:
     R["brk_origin_bad"] = [k for k, v in brk.items() if abs(v["zmin"]) > 1e-3 or abs(v["centre_off"][0]) > 0.02 or abs(v["centre_off"][1]) > 0.02]
     R["non_prefixed_in_arena"] = [o.name for o in objs if not o.name.startswith(V.PREFIXES)]
     OUT["arenas"][name] = R
+OUT["summary"] = {k: {"spawns_ok": a["spawn8"]["all_spawns_ok"], "pair_min": a["spawn8"]["pair_min"], "edge_min": a["spawn8"]["edge_min"],
+    "obst_min": a["spawn8"]["obst_min"], "area_pp": a["area8"]["per_player"], "area_ok": a["area8"]["ok"], "hill_ok": a["spawn8"]["hill_ok"],
+    "bounds_ok": a["bounds"]["ok"], "env_ok": a["env_ok"], "gap_violations": a["gap_violations"], "tris": a["tris"]} for k, a in OUT["arenas"].items()}
+json.dump(OUT, open(r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Arenas\_build\vsumo_last.json", "w"), indent=1)
 print("VJSON " + json.dumps(OUT))

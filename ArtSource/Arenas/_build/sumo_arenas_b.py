@@ -4,7 +4,7 @@ import arena_lib as L
 from arena_lib import MB, mk, offset_path, face_dir_deg
 import sumo_lib as S
 from sumo_lib import *
-from sumo_arenas_a import new_meta
+from sumo_arenas_a import new_meta, HILL_R
 
 # ------------------------------------------------------------ 04 DONUT
 def a04(nn, root, ctx):
@@ -59,28 +59,34 @@ def a04(nn, root, ctx):
                shirts=["d91f1f", "1f47b8", "f2f2ed", "f5cc1a", "4aa58e", "f2801a"], cloud=["f2f2ed", "ededeb"])
     meta["env"] += add_env(root, tag, RO, th, ctx["rnd"])
 
-    for k in range(4):
-        a = math.radians(22.5 + 90 * k)
+    # cones sit in the angular gaps between spawns (49/131/229/311 deg)
+    for a_deg in (49.0, 131.0, 229.0, 311.0):
+        a = math.radians(a_deg)
         meta["brk"].append(make_brk(root, ctx, "cone", (20 * math.cos(a), 20 * math.sin(a), 0.0)))
     for (x, y, c) in ((0, 13, "1f47b8"), (0, -13, "d91f1f")):
         meta["brk"].append(make_brk(root, ctx, "barrel", (x, y, 0.0), c))
     for (x, y) in ((13, 0), (-13, 0)):
         meta["brk"].append(make_brk(root, ctx, "crate", (x, y, 0.0)))
-    sp = 16 * math.cos(math.pi / 4)
-    spawns = [(-sp, -sp, 0.3), (sp, -sp, 0.3), (-sp, sp, 0.3), (sp, sp, 0.3)]
+    # 8 spawns on r=16; theta 22.5, the four next to the walls (0/180 deg) pushed 8 deg away from them
+    TH, RS, SH = 22.5, 16.0, [8, 8, 0, 0, 0, 0, -8, -8]
+    spawns = ring_spawns(RS, TH, 0.3, SH)
     markers(root, nn, spawns)
-    meta.update(spawns=spawns, hill=None, rmax=RO, top=1.0)
+    meta.update(spawns=spawns, hill=None, hill_r=None, rmax=RO, top=1.0, layout="ring", theta=TH, ring_r=RS, shifts=SH)
     return meta
 
 # ------------------------------------------------------------ 05 TIERS
+TIERS_H = 23.0   # floor half size (was 20); ramps, deck and slopes keep their size
+
 def a05(nn, root, ctx):
     tag = "tiers"
+    H = TIERS_H
+    tl = 2 * H / 10
     meta = new_meta(nn, tag)
     mb = MB()
     for ix in range(10):
         for iy in range(10):
-            x0, y0 = -20 + 4 * ix, -20 + 4 * iy
-            mb.face([(x0, y0, 0), (x0 + 4, y0, 0), (x0 + 4, y0 + 4, 0), (x0, y0 + 4, 0)], ("eae6dc", "d9c79e")[(ix + iy) % 2], hint=UP)
+            x0, y0 = -H + tl * ix, -H + tl * iy
+            mb.face([(x0, y0, 0), (x0 + tl, y0, 0), (x0 + tl, y0 + tl, 0), (x0, y0 + tl, 0)], ("eae6dc", "d9c79e")[(ix + iy) % 2], hint=UP)
     meta["road"].append(mb.build("ROAD_tiers_floor", parent=root).name)
 
     mb = MB()
@@ -131,15 +137,15 @@ def a05(nn, root, ctx):
         for (v0, v1) in ((-8.0, -4.0), (4.0, 8.0)):
             P = [rot2((8.0, v0), k), rot2((8.0, v1), k)]
             rim_from(mb, P, offset_path(P, 0.6), False, z0=2.5)
-        for (v0, v1) in ((-20.0, -4.5), (4.5, 20.0)):
-            P = [rot2((20.0, v0), k), rot2((20.0, v1), k)]
+        for (v0, v1) in ((-H, -4.5), (4.5, H)):
+            P = [rot2((H, v0), k), rot2((H, v1), k)]
             rim_from(mb, P, offset_path(P, 0.6), False, z0=0.0)
     meta["solid"].append(mb.build("SOLID_tiers_rim", parent=root).name)
 
     for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)), 1):
         mb = MB()
-        xa, xb = sorted((sx * 17.0, sx * 20.0))
-        ya, yb = sorted((sy * 17.0, sy * 20.0))
+        xa, xb = sorted((sx * (H - 3.0), sx * H))
+        ya, yb = sorted((sy * (H - 3.0), sy * H))
         cbox(mb, xa, xb, ya, yb, 0, 1.2, "9e9c94", top_color="d9c79e", ch=0.2)
         nm = mb.build("SOLID_tiers_block_%d" % k, parent=root).name
         meta["solid"].append(nm)
@@ -147,33 +153,44 @@ def a05(nn, root, ctx):
         meta["flush_ok"].append(nm)
 
     mb = MB()
-    band_faces(mb, 4.25, 4.75, 64, lambda i: GOLD, z=2.51)
-    crown(mb, 0, 0, 2.51, 1.5)
+    band_faces(mb, HILL_R - 0.25, HILL_R + 0.25, 64, lambda i: GOLD, z=2.51)
+    crown(mb, 0, 0, 2.51, 2.0)
     meta["deco"].append(mb.build("DECO_tiers_decals", parent=root).name)
 
     mb = MB()
     rr = lambda z, s=20.0: ringz(rect(s, s), z)
-    loft_out(mb, [ringz(rect(20, 20), -0.05), ringz(rect(20, 20), -1.0), ringz(rect(16, 16), -5), ringz(rect(10, 10), -10), ringz(rect(5, 5), -14)],
+    q = H / 20.0
+    loft_out(mb, [ringz(rect(H, H), -0.05), ringz(rect(H, H), -1.0), ringz(rect(16 * q, 16 * q), -5), ringz(rect(10 * q, 10 * q), -10), ringz(rect(5 * q, 5 * q), -14)],
              ["8d8478", "9e9c94", "8d8478", "6e4330"], cap_bottom="6e4330")
-    mb.face(ringz(rect(20, 20), -0.06), "8d8478", hint=(0, 0, -1))
+    mb.face(ringz(rect(H, H), -0.06), "8d8478", hint=(0, 0, -1))
     meta["island"].append(mb.build("DECO_tiers_island", parent=root).name)
 
     th = theme(rock=["8d8478", "9e9c94", "6e4330"], top="d9c79e", post="9e9c94", bar="d9ad33", banner="a6402f",
                columns=["eae6dc", "d9c79e"], shirts=["a6402f", "d9ad33", "eae6dc", "1f66d9", "4aa58e", "f2f2ed"])
-    meta["env"] += add_env(root, tag, 28.3, th, ctx["rnd"])
+    meta["env"] += add_env(root, tag, H * math.sqrt(2), th, ctx["rnd"])
 
-    for (x, y) in ((9, 17), (-9, 17), (9, -17), (-9, -17)):
+    # props flank each ramp foot (beyond the ramp end, either side of the rim gap)
+    for k in range(4):
+        x, y = rot2((21.5, 6.0), k)
         meta["brk"].append(make_brk(root, ctx, "cone", (x, y, 0.0)))
-    for (x, y, c) in ((17, 9, "d91f1f"), (-17, 9, "1f47b8"), (17, -9, "f5cc1a"), (-17, -9, "1a8c40")):
+    for k, c in enumerate(("d91f1f", "1f47b8", "f5cc1a", "1a8c40")):
+        x, y = rot2((21.5, -6.0), k)
         meta["brk"].append(make_brk(root, ctx, "barrel", (x, y, 0.0), c))
-    spawns = [(-14, -14, 0.3), (14, -14, 0.3), (-14, 14, 0.3), (14, 14, 0.3)]
-    markers(root, nn, spawns, hill=(0, 0, 2.5))
-    meta.update(spawns=spawns, hill=(0, 0, 2.5), rmax=28.3, top=2.5)
+    # ring r=19 on the lower floor; theta 22.5 keeps every spawn off the ramp axes and each one is
+    # pushed 10 deg further toward its diagonal so the ramp foot stays >= 3.5 m away
+    TH, RS, SH = 22.5, 19.0, [10, 10, 10, 10, -10, -10, -10, -10]
+    spawns = ring_spawns(RS, TH, 0.3, SH)
+    markers(root, nn, spawns, hill=(0, 0, 2.5), hill_r=HILL_R)
+    meta.update(spawns=spawns, hill=(0, 0, 2.5), hill_r=HILL_R, rmax=H * math.sqrt(2), top=2.5, layout="ring", theta=TH, ring_r=RS, shifts=SH, half=H)
     return meta
 
 # ------------------------------------------------------------ 06 ISLANDS
-RIS = 8.0
+# 3 islets cannot hold point-symmetric spawn pairs (opposite of an islet is always a bridge), so the set
+# is now 4 islets on the axes joined by 4 bridges. Bridge span (rim to rim) is kept at the old value.
+RIS = 11.0
 DEL = math.asin(3.5 / RIS)
+OLD_RIS = 8.0
+SPAN = 30.0 - 2 * OLD_RIS * math.cos(math.asin(3.5 / OLD_RIS))   # 15.62 m, unchanged
 
 def _dd(a, phi):
     return (a - phi + math.pi) % (2 * math.pi) - math.pi
@@ -198,10 +215,10 @@ def in_arc(a, dirs):
 def a06(nn, root, ctx):
     tag = "islands"
     meta = new_meta(nn, tag)
-    D = 30.0
-    Rc = D / math.sqrt(3)
-    C = {"A": (0.0, Rc), "B": (-D / 2, -Rc / 2), "C": (D / 2, -Rc / 2)}
-    pairs = [("A", "B"), ("A", "C"), ("B", "C")]
+    D = SPAN + 2 * RIS * math.cos(DEL)
+    Rc = D / math.sqrt(2)
+    C = {"E": (Rc, 0.0), "N": (0.0, Rc), "W": (-Rc, 0.0), "S": (0.0, -Rc)}
+    pairs = [("E", "N"), ("N", "W"), ("W", "S"), ("S", "E")]
     dirs = {k: [] for k in C}
     for a, b in pairs:
         dirs[a].append(math.atan2(C[b][1] - C[a][1], C[b][0] - C[a][0]))
@@ -209,6 +226,7 @@ def a06(nn, root, ctx):
     angs = {k: island_angles(dirs[k]) for k in C}
     def rimpt(k, a, r=RIS):
         return (C[k][0] + r * math.cos(a), C[k][1] + r * math.sin(a))
+    RIN = 5.0 * RIS / OLD_RIS
 
     mb = MB()
     for k in C:
@@ -216,7 +234,7 @@ def a06(nn, root, ctx):
         n = len(al)
         for i in range(n):
             a0, a1 = al[i], al[(i + 1) % n]
-            p0i, p1i = rimpt(k, a0, 5.0), rimpt(k, a1, 5.0)
+            p0i, p1i = rimpt(k, a0, RIN), rimpt(k, a1, RIN)
             p0o, p1o = rimpt(k, a0), rimpt(k, a1)
             c1 = "e6d3a8" if i % 2 == 0 else "f3e3a0"
             c2 = "f3e3a0" if i % 2 == 0 else "e6d3a8"
@@ -254,13 +272,14 @@ def a06(nn, root, ctx):
     meta["road"].append(mb.build("ROAD_islands_bridges", parent=root).name)
 
     mb = MB()
+    t0 = RIS * math.cos(DEL) + 1.81
     for a, b in pairs:
         dx, dy = C[b][0] - C[a][0], C[b][1] - C[a][1]
         ang = math.atan2(dy, dx)
         ux, uy = math.cos(ang), math.sin(ang)
         nx, ny = -uy, ux
-        t = 9.0
-        while t <= 21.01:
+        t = t0
+        while t <= D - t0 + 0.01:
             cx, cy = C[a][0] + ux * t, C[a][1] + uy * t
             w, hw = 0.4, 3.35
             mb.face([(cx - ux * w + nx * hw, cy - uy * w + ny * hw, 0.01), (cx + ux * w + nx * hw, cy + uy * w + ny * hw, 0.01),
@@ -275,7 +294,7 @@ def a06(nn, root, ctx):
             a0, a1 = al[i], al[(i + 1) % n]
             if in_arc(a0, dirs[k]) and in_arc(a1, dirs[k]):
                 continue
-            q = [rimpt(k, a0, 6.2), rimpt(k, a1, 6.2), rimpt(k, a1, 6.5), rimpt(k, a0, 6.5)]
+            q = [rimpt(k, a0, RIS - 1.8), rimpt(k, a1, RIS - 1.8), rimpt(k, a1, RIS - 1.5), rimpt(k, a0, RIS - 1.5)]
             mb.face([(x, y, 0.01) for x, y in q], "4aa58e", hint=UP)
     meta["deco"].append(mb.build("DECO_islands_decals", parent=root).name)
 
@@ -288,35 +307,39 @@ def a06(nn, root, ctx):
     meta["solid"].append(mb.build("SOLID_islands_rim", parent=root).name)
 
     mb = MB()
+    q = RIS / OLD_RIS
     for k in C:
         cx, cy = C[k]
-        rings = [ringz(circle(12, r, cx, cy), z) for r, z in ((7.9, -0.05), (7.9, -0.8), (6.0, -4), (3.5, -9), (1.5, -14))]
+        rings = [ringz(circle(12, r, cx, cy), z) for r, z in ((RIS - 0.1, -0.05), (RIS - 0.1, -0.8), (6.0 * q, -4), (3.5 * q, -9), (1.5 * q, -14))]
         loft_out(mb, rings, ["9a5a3c", "6e4330", "8d8478", "6e4330"], cap_bottom="6e4330")
         mb.face(rings[0], "9a5a3c", hint=(0, 0, -1))
     for a, b in pairs:
         ang = math.atan2(C[b][1] - C[a][1], C[b][0] - C[a][0])
         mx, my = (C[a][0] + C[b][0]) / 2, (C[a][1] + C[b][1]) / 2
-        obox(mb, mx, my, ang, 7.5, 3.3, -0.8, -0.02, "734d29")
+        obox(mb, mx, my, ang, SPAN / 2 - 0.3, 3.3, -0.8, -0.02, "734d29")
     meta["island"].append(mb.build("DECO_islands_island", parent=root).name)
 
+    RMAX = Rc + RIS
     th = theme(rock=["9a5a3c", "6e4330", "8d8478"], top="f3e3a0", post="4aa58e", bar="f2801a", banner="f6c9a8", palms=True, islet_z=-16.0,
                cloud=["f2f2ed", "ededeb"])
-    meta["env"] += add_env(root, tag, 25.5, th, ctx["rnd"])
+    meta["env"] += add_env(root, tag, RMAX, th, ctx["rnd"])
 
-    A_, B_, C_ = C["A"], C["B"], C["C"]
-    meta["brk"].append(make_brk(root, ctx, "crate", (A_[0] - 5.0, A_[1], 0.0)))
-    meta["brk"].append(make_brk(root, ctx, "barrel", (A_[0] + 5.0, A_[1], 0.0), "1f66d9"))
-    meta["brk"].append(make_brk(root, ctx, "barrier", (A_[0], A_[1] + 5.2, 0.0)))
-    meta["brk"].append(make_brk(root, ctx, "cone", (B_[0] + 2.0, B_[1] + 2.5, 0.0)))
-    meta["brk"].append(make_brk(root, ctx, "cone", (C_[0] - 2.0, C_[1] + 2.5, 0.0)))
+    # one prop on the outer side of every islet, a cone on the inner side
+    for k, (kind, col) in zip(("E", "N", "W", "S"), (("crate", None), ("barrel", "1f66d9"), ("barrier", None), ("barrel", "d91f1f"))):
+        cx, cy = C[k]
+        ux, uy = cx / Rc, cy / Rc
+        loc = (cx + ux * 7.0, cy + uy * 7.0, 0.0)
+        meta["brk"].append(make_brk(root, ctx, kind, loc, col) if col else make_brk(root, ctx, kind, loc))
+        meta["brk"].append(make_brk(root, ctx, "cone", (cx - ux * 7.0, cy - uy * 7.0, 0.0)))
 
-    sp = []
-    for (cx, cy) in (B_, C_):
-        pass
-    def sp_pt(c, deg):
-        return (c[0] + 6.2 * math.cos(math.radians(deg)), c[1] + 6.2 * math.sin(math.radians(deg)), 0.3)
-    spawns = [sp_pt(B_, 120), sp_pt(B_, 300), sp_pt(C_, 60), sp_pt(C_, 240)]
+    # two cars per islet, either side of the dome (lateral +-6 m, 1 m toward the centre)
+    def sp_pt(k, side):
+        cx, cy = C[k]
+        ux, uy = cx / Rc, cy / Rc
+        px, py = -uy, ux
+        return (cx - ux * 1.0 + px * side * 6.0, cy - uy * 1.0 + py * side * 6.0, 0.3)
+    spawns = [sp_pt("E", 1), sp_pt("W", 1), sp_pt("N", 1), sp_pt("S", 1), sp_pt("E", -1), sp_pt("W", -1), sp_pt("N", -1), sp_pt("S", -1)]
     markers(root, nn, spawns)
-    meta.update(spawns=spawns, hill=None, rmax=25.5, top=0.3, centers=C, bridge_pairs=pairs)
+    meta.update(spawns=spawns, hill=None, hill_r=None, rmax=RMAX, top=0.3, bridge_pairs=pairs, layout="islands", islet_r=RIS, bridge_span=SPAN)
     meta["centers"] = {k: list(v) for k, v in C.items()}
     return meta

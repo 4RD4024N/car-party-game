@@ -1,1 +1,207 @@
-{"res": [1600, 900], "views": [{"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_01_dohyo_top.png", "loc": [0.0, 0, 150], "ortho": 42.0, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_01_dohyo_3q.png", "loc": [-25.3, -52.9, 39.1], "target": [0.0, 0, -2], "lens": 26}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_02_hexagon_top.png", "loc": [150.0, 0, 150], "ortho": 50.0, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_02_hexagon_3q.png", "loc": [122.5, -57.49999999999999, 42.5], "target": [150.0, 0, -2], "lens": 26}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_03_cross_top.png", "loc": [300.0, 0, 150], "ortho": 60.0, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_03_cross_3q.png", "loc": [269.75, -63.24999999999999, 46.75], "target": [300.0, 0, -2], "lens": 26}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_04_donut_top.png", "loc": [450.0, 0, 150], "ortho": 54.0, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_04_donut_3q.png", "loc": [421.4, -59.8, 44.199999999999996], "target": [450.0, 0, -2], "lens": 26}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_05_tiers_top.png", "loc": [600.0, 0, 150], "ortho": 62.6, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_05_tiers_3q.png", "loc": [569.035, -64.74499999999999, 47.855], "target": [600.0, 0, -2], "lens": 26}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_06_islands_top.png", "loc": [750.0, 0, 150], "ortho": 57.0, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_06_islands_3q.png", "loc": [720.575, -61.525, 45.475], "target": [750.0, 0, -2], "lens": 26}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_all_top.png", "loc": [375, 0, 200], "ortho": 830, "rotz": 0, "hide_sub": ["_env_"]}, {"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_all_3q.png", "loc": [375, -430, 250], "target": [375, 0, -5], "lens": 32, "hide_sub": ["_env_"]}]}
+{
+"res": [
+1600,
+900
+],
+"overlay": true,
+"views": [
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_01_dohyo_top.png",
+"loc": [
+0.0,
+0,
+150
+],
+"ortho": 87.1,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+],
+"overlay": true
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_01_dohyo_3q.png",
+"loc": [
+-27.55,
+-58.1,
+42.800000000000004
+],
+"target": [
+0.0,
+0,
+-2
+],
+"lens": 26
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_02_hexagon_top.png",
+"loc": [
+150.0,
+0,
+150
+],
+"ortho": 106.7,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+],
+"overlay": true
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_02_hexagon_3q.png",
+"loc": [
+116.4,
+-70.2,
+51.6
+],
+"target": [
+150.0,
+0,
+-2
+],
+"lens": 26
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_03_cross_top.png",
+"loc": [
+300.0,
+0,
+150
+],
+"ortho": 118.3,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+],
+"overlay": true
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_03_cross_3q.png",
+"loc": [
+262.81207524552104,
+-77.37584950895794,
+56.8187996428785
+],
+"target": [
+300.0,
+0,
+-2
+],
+"lens": 26
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_04_donut_top.png",
+"loc": [
+450.0,
+0,
+150
+],
+"ortho": 99.2,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+],
+"overlay": true
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_04_donut_3q.png",
+"loc": [
+418.71,
+-65.58,
+48.24
+],
+"target": [
+450.0,
+0,
+-2
+],
+"lens": 26
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_05_tiers_top.png",
+"loc": [
+600.0,
+0,
+150
+],
+"ortho": 129.9,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+],
+"overlay": true
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_05_tiers_3q.png",
+"loc": [
+559.2203968719607,
+-84.55920625607861,
+62.0430590953299
+],
+"target": [
+600.0,
+0,
+-2
+],
+"lens": 26
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_06_islands_top.png",
+"loc": [
+750.0,
+0,
+150
+],
+"ortho": 145.0,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+],
+"overlay": true
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_06_islands_3q.png",
+"loc": [
+704.5336513688727,
+-93.93269726225452,
+68.86014346345783
+],
+"target": [
+750.0,
+0,
+-2
+],
+"lens": 26
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_all_top.png",
+"loc": [
+375,
+0,
+200
+],
+"ortho": 830,
+"rotz": 0,
+"hide_sub": [
+"_env_"
+]
+},
+{
+"out": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\Arenas\\Sumo_all_3q.png",
+"loc": [
+375,
+-430,
+250
+],
+"target": [
+375,
+0,
+-5
+],
+"lens": 32,
+"hide_sub": [
+"_env_"
+]
+}
+]
+}

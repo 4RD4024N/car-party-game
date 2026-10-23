@@ -1,0 +1,72 @@
+{
+ "n": 162,
+ "hills": {
+  "MK_HILL": {
+   "world_scale_x": 6.0,
+   "parent": "ARENA_01_dohyo",
+   "parent_world_scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "MK_HILL.001": {
+   "world_scale_x": 6.0,
+   "parent": "ARENA_02_hexagon",
+   "parent_world_scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  "MK_HILL.004": {
+   "world_scale_x": 6.0,
+   "parent": "ARENA_05_tiers",
+   "parent_world_scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "roots": {
+  "ARENA_01_dohyo": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "ARENA_02_hexagon": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "ARENA_03_cross": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "ARENA_04_donut": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "ARENA_05_tiers": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "ARENA_06_islands": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "spawn_counts": {
+  "ARENA_01_dohyo": 8,
+  "ARENA_02_hexagon": 8,
+  "ARENA_03_cross": 8,
+  "ARENA_04_donut": 8,
+  "ARENA_05_tiers": 8,
+  "ARENA_06_islands": 8
+ }
+}
