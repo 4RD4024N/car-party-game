@@ -287,8 +287,9 @@ namespace CarParty.Modes
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
-                float d = Vector3.Distance(p.transform.position, point);
-                float share = p == victim ? 1f : Mathf.Clamp01(1f - d / 7f);
+                // From its body, not its middle: a car beside the mine is caught by the flank nearest it.
+                float d = Blasts.BodyDistance(p, point);
+                float share = p == victim ? 1f : Mathf.Clamp01(1f - d / 6f);
                 if (share <= 0f) continue;
                 // Felt where it meets the hull: under the nose it tips the nose up, beside a flank it throws the car aside.
                 Blasts.Strike(p, point, 6f * share, 9f * share, Mathf.Lerp(1f, 0.15f, share));

@@ -109,6 +109,106 @@ namespace CarParty.Cars
             // shared chassis it was built with).
             if (Application.isPlaying) GetComponent<CarController>().SetChassis(ChassisOf(entry));
             BindWheels();
+            // Its shape to collide with: the roof and the lines of this very model, whatever model it is.
+            if (Application.isPlaying) GetComponent<CarController>().SetHullShape(OutlineOf(entry));
+        }
+
+        // Each model's outline, worked out once (every car with that model shares it).
+        static readonly Dictionary<(Object model, float scale, Vector3 position), Vector3[]> Outlines = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetOutlines() => Outlines.Clear();
+
+        /// <summary>
+        /// The body's rough outline in car space, for its collider (<see cref="CarController.SetHullShape"/>): the
+        /// outermost points of its meshes - wheels and lamp shells left out - in a hundred-odd directions all round, after
+        /// a thin protrusion (a mirror, an aerial) is trimmed back to the body and the whole pulled in a few centimetres.
+        /// Measured on the model itself, so a new model fits by itself.
+        /// </summary>
+        Vector3[] OutlineOf(CarModelLibrary.Entry entry)
+        {
+            if (!body || !entry.model) return null;
+            var key = ((Object)entry.model, entry.scale, entry.localPosition);
+            if (Outlines.TryGetValue(key, out var cached)) return cached;
+
+            var wheelRoots = new List<Transform>();
+            foreach (string node in entry.wheelNodes)
+            {
+                var wheel = FindDeep(body, node);
+                if (wheel) wheelRoots.Add(wheel);
+            }
+            var lampRig = body.Find(LampRigName);
+            var points = new List<Vector3>();
+            foreach (var filter in body.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = filter.sharedMesh;
+                if (!mesh || !mesh.isReadable) continue;
+                if (lampRig && filter.transform.IsChildOf(lampRig)) continue;
+                if (wheelRoots.Exists(w => filter.transform.IsChildOf(w))) continue;
+                Matrix4x4 toCar = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                foreach (var v in mesh.vertices) points.Add(toCar.MultiplyPoint3x4(v));
+            }
+            var outline = Outline(points);
+            Outlines[key] = outline;
+            return outline;
+        }
+
+        const float OutlineInset = 0.04f;
+
+        static Vector3[] Outline(List<Vector3> points)
+        {
+            if (points.Count < 8) return null;
+            Vector3 min = points[0], max = points[0];
+            foreach (var p in points)
+            {
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+            }
+            Vector3 middle = (min + max) * 0.5f;
+            // How far the body reaches each way, a thin sticking-out part left out (it holds few of the points).
+            float Reach(System.Func<Vector3, float> along, float share)
+            {
+                var values = new List<float>(points.Count);
+                foreach (var p in points) values.Add(along(p));
+                values.Sort();
+                return values[Mathf.Clamp(Mathf.RoundToInt(share * (values.Count - 1)), 0, values.Count - 1)];
+            }
+            float halfWidth = Reach(p => Mathf.Abs(p.x - middle.x), 0.985f) - OutlineInset;
+            float front = Reach(p => p.z, 0.998f) - OutlineInset, back = Reach(p => p.z, 0.002f) + OutlineInset;
+            float top = Reach(p => p.y, 0.995f) - OutlineInset;
+            var trimmed = new Vector3[points.Count];
+            for (int i = 0; i < points.Count; i++)
+            {
+                var p = points[i];
+                trimmed[i] = new Vector3(middle.x + Mathf.Clamp(p.x - middle.x, -halfWidth, halfWidth), Mathf.Min(p.y, top),
+                    Mathf.Clamp(p.z, back, front));
+            }
+
+            // The outermost point toward each of a set of directions spread over a sphere: the corners of the shape.
+            const int Directions = 120;
+            var picked = new HashSet<int>();
+            float golden = Mathf.PI * (3f - Mathf.Sqrt(5f));
+            for (int d = 0; d < Directions; d++)
+            {
+                float y = 1f - 2f * (d + 0.5f) / Directions, r = Mathf.Sqrt(1f - y * y), a = golden * d;
+                var direction = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+                int best = 0;
+                float bestDot = float.MinValue;
+                for (int i = 0; i < trimmed.Length; i++)
+                {
+                    float dot = Vector3.Dot(trimmed[i], direction);
+                    if (dot > bestDot)
+                    {
+                        bestDot = dot;
+                        best = i;
+                    }
+                }
+                picked.Add(best);
+            }
+            var outline = new Vector3[picked.Count];
+            int n = 0;
+            foreach (int i in picked) outline[n++] = trimmed[i];
+            return outline.Length >= 4 ? outline : null;
         }
 
         static CarController.Chassis? ChassisOf(CarModelLibrary.Entry entry)

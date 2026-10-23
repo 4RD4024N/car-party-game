@@ -304,11 +304,10 @@ namespace CarParty.Modes
             foreach (var king in new[] { redKing, blueKing })
             {
                 if (!king || !king.IsInWorld) continue;
-                var hull = king.GetComponent<BoxCollider>();
-                if (!hull) continue;
-                var t = hull.transform;
-                Vector3 extents = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * catchReach;
-                int count = Physics.OverlapBoxNonAlloc(t.TransformPoint(hull.center), extents, Near, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+                if (!king.Car) continue;
+                // The king's whole body (roof and all), a little grown.
+                var (middle, extents, rotation) = king.Car.BodyBox(catchReach);
+                int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
                 {
                     var body = Near[i].attachedRigidbody;

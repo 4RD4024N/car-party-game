@@ -11,12 +11,16 @@ namespace CarParty.Modes
     /// </summary>
     public static class Blasts
     {
-        /// <summary>The point of the car's hull nearest <paramref name="from"/>; its middle without a hull.</summary>
-        public static Vector3 HullPoint(NetworkPlayer car, Vector3 from)
-        {
-            var hull = car.GetComponent<BoxCollider>();
-            return hull && hull.enabled ? hull.ClosestPoint(from) : car.transform.position;
-        }
+        /// <summary>
+        /// The point of the car's body nearest <paramref name="from"/> - its shape, roof and all
+        /// (<see cref="Cars.CarController.ClosestBodyPoint"/>); its middle without a car.
+        /// </summary>
+        public static Vector3 HullPoint(NetworkPlayer car, Vector3 from) =>
+            car.Car ? car.Car.ClosestBodyPoint(from) : car.transform.position;
+
+        /// <summary>How far <paramref name="point"/> is from the car's body (its middle without a car).</summary>
+        public static float BodyDistance(NetworkPlayer car, Vector3 point) =>
+            car.Car ? car.Car.BodyDistance(point) : Vector3.Distance(car.transform.position, point);
 
         /// <summary>
         /// Strike <paramref name="car"/> from a blast at <paramref name="blast"/>: <paramref name="push"/> m/s away from

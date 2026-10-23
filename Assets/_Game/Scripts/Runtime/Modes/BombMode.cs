@@ -139,12 +139,10 @@ namespace CarParty.Modes
         // it a hit (either one driving into the other), on the host's view.
         NetworkPlayer Touching(NetworkPlayer from)
         {
-            var hull = from.GetComponent<BoxCollider>();
-            if (!hull) return null;
-            var t = hull.transform;
-            Vector3 middle = t.TransformPoint(hull.center);
-            Vector3 extents = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * passReach;
-            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+            if (!from.Car) return null;
+            // The whole body (roof and all), a little grown: a touch anywhere on it passes the bomb.
+            var (middle, extents, rotation) = from.Car.BodyBox(passReach);
+            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
             Vector3 fromVelocity = from.Car ? from.Car.Velocity : Vector3.zero;
             NetworkPlayer nearest = null;
             float best = float.MaxValue;
@@ -229,8 +227,8 @@ namespace CarParty.Modes
         {
             Vector3 here = player.transform.position;
             here.y = Mathf.Max(here.y, center.y) + 0.8f;
-            var hull = player.GetComponent<BoxCollider>();
-            Vector3 extents = hull ? Vector3.Scale(hull.size * 0.5f, hull.transform.lossyScale) : new Vector3(1f, 0.7f, 2.2f);
+            // Room for the whole body, roof included.
+            Vector3 extents = player.Car ? player.Car.BodyBox().halfExtents : new Vector3(1f, 0.7f, 2.2f);
             Vector3 lift = Vector3.up * (extents.y + 0.2f);
             Vector3 right = facing * Vector3.right, forward = facing * Vector3.forward;
             foreach (var offset in new[] { Vector3.zero, right * 4f, -right * 4f, -forward * 5f, forward * 5f })

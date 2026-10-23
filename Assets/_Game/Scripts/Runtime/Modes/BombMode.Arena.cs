@@ -471,9 +471,10 @@ namespace CarParty.Modes
                 foreach (var p in alive)
                 {
                     if (!p || !p.IsInWorld) continue;
-                    Vector3 off = p.transform.position - landsOn;
+                    // Any part of its body under the container (a long car's nose too).
+                    Vector3 off = Blasts.HullPoint(p, landsOn) - landsOn;
                     off.y = 0f;
-                    if (off.magnitude < DropRadius) Blasts.Strike(p, landsOn, 9f, 6f, 0.4f);
+                    if (off.magnitude < DropRadius - 1f) Blasts.Strike(p, landsOn, 9f, 6f, 0.4f);
                 }
             }
             if (!crane.Due) return;

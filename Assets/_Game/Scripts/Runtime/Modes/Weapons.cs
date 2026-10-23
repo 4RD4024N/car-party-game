@@ -175,6 +175,14 @@ namespace CarParty.Modes
         public const float ShockRadius = 16f;
         public const float ShieldTime = 6f;
         public const float PickupRadius = 2.8f, PickupRespawn = 8f;
+        /// <summary>
+        /// What strikes a car, measured from its body (its shape, roof and nose: <see cref="Blasts.BodyDistance"/>) rather
+        /// than its middle: a box taken, a rocket's hit, a mine, the slick, the smoke, the splash and the shockwave reach
+        /// this far (m) past the body. About the old reaches from the middle for an everyday car; a van is met at its
+        /// roof and a long car at its nose.
+        /// </summary>
+        public const float PickupReach = 0.9f, ProjectileReach = 0.5f, MineReach = 1.2f, OilReach = OilRadius - 1.2f,
+            SmokeReach = SmokeRadius - 1.5f, SplashReach = 4f, ShockReach = ShockRadius - 2f;
         /// <summary>Share of boxes that hide what they hold ("?"): you learn it when you take it.</summary>
         public const float MysteryChance = 0.3f;
         public const float EmpTime = 4f, EmpRange = 80f, EmpCone = 40f;

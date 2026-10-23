@@ -16,16 +16,16 @@ namespace CarParty.Networking
     {
         readonly ProxyLead lead = new();
         Rigidbody body;
-        BoxCollider hull;
+        CarController car;
 
         protected override void Awake()
         {
             base.Awake();
             body = GetComponent<Rigidbody>();
-            hull = GetComponent<BoxCollider>();
+            car = GetComponent<CarController>();
             // A crash with this proxy is worked out from its owner's speed, not from the shown movement (which also
             // catches up on errors: a car seen a little behind would hit as if it were faster than it is).
-            if (TryGetComponent(out CarController car)) car.ProxyPathVelocity = () => lead.LeadVelocity;
+            if (car) car.ProxyPathVelocity = () => lead.LeadVelocity;
         }
 
         /// <summary>Proxy: seconds between the owner's newest state and where it is shown here (now).</summary>
@@ -69,12 +69,14 @@ namespace CarParty.Networking
 
             // From where the owner really was (the newest state) to now: stopped by a wall in between.
             Vector3 from = lead.StatePosition;
-            if (hull)
+            if (car)
             {
+                // The whole body swept, roof and all (a van under a low ceiling stops at it).
+                Bounds shape = car.BodyBounds;
                 Vector3 scale = transform.lossyScale;
                 Quaternion facing = Quaternion.Euler(0f, goalYaw, 0f);
-                goal = from + ProxyLead.Clear(from + facing * Vector3.Scale(hull.center, scale),
-                    Vector3.Scale(hull.size * 0.5f, scale) * 0.9f, facing, 0f, goal - from);
+                goal = from + ProxyLead.Clear(from + facing * Vector3.Scale(shape.center, scale),
+                    Vector3.Scale(shape.extents, scale) * 0.9f, facing, 0f, goal - from);
             }
 
             Vector3 position = lead.Show(goal, goalYaw, Time.fixedDeltaTime, out float yaw);

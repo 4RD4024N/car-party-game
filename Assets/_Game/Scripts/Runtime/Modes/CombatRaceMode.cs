@@ -161,7 +161,7 @@ namespace CarParty.Modes
                 foreach (var p in Players)
                 {
                     if (!p || !p.IsInWorld || Held(p) != WeaponType.None) continue;
-                    if ((p.transform.position + Vector3.up * 0.7f - box.position).sqrMagnitude > Weapons.PickupRadius * Weapons.PickupRadius) continue;
+                    if (Blasts.BodyDistance(p, box.position) > Weapons.PickupReach) continue;
                     ranks ??= Ranks();
                     // A box showing its power-up gives exactly that. A "?" box decides only now - and the further back
                     // the car that takes it, the likelier it holds one of the strong ones (the catch-up).
@@ -459,7 +459,8 @@ namespace CarParty.Modes
                     continue;
                 }
 
-                Vector3 point = struck ? CombatRaceNet.AimPoint(struck) : hitWorld ? hitPoint : shot.position;
+                // Struck: where the rocket met the body.
+                Vector3 point = struck ? Blasts.HullPoint(struck, shot.position) : hitWorld ? hitPoint : shot.position;
                 if (LogShots)
                     Debug.Log($"[CombatRace] {shot.kind} {(struck ? "hit " + struck.DisplayName : hitWorld ? "hit the world" : "spent")} " +
                               $"after {shot.age:F2} s, {Vector3.Distance(point, shot.start):F0} m");
@@ -482,9 +483,12 @@ namespace CarParty.Modes
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld || (p == owner && age < 0.6f) || Ghosted(p)) continue;
+                // Where the flight passes the body closest: the point of the flight nearest the car's middle, then the
+                // point of the flight nearest the body there (a long car is met at its nose, a tall one at its roof).
                 Vector3 c = CombatRaceNet.AimPoint(p);
                 float along = Mathf.Clamp(Vector3.Dot(c - from, dir), 0f, length);
-                if ((from + dir * along - c).sqrMagnitude > Weapons.ProjectileHitRadius * Weapons.ProjectileHitRadius) continue;
+                along = Mathf.Clamp(Vector3.Dot(Blasts.HullPoint(p, from + dir * along) - from, dir), 0f, length);
+                if (Blasts.BodyDistance(p, from + dir * along) > Weapons.ProjectileReach) continue;
                 if (along < bestAlong)
                 {
                     best = p;
@@ -503,7 +507,7 @@ namespace CarParty.Modes
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
-                float share = p == struck ? 1f : 1f - Vector3.Distance(CombatRaceNet.AimPoint(p), point) / Weapons.SplashRadius;
+                float share = p == struck ? 1f : 1f - Blasts.BodyDistance(p, point) / Weapons.SplashReach;
                 if (share <= 0f) continue;
                 share *= strength;
                 if (Untouchable(p)) continue;
@@ -531,13 +535,13 @@ namespace CarParty.Modes
                     continue;
                 }
                 if (mine && drop.age < Weapons.MineArm) continue;
-                float radius = drop.kind == WeaponType.FakeBox ? Weapons.PickupRadius : mine ? Weapons.MineRadius
-                    : smoke ? Weapons.SmokeRadius : Weapons.OilRadius;
+                // Met by the body (its nose, its flank, its roof in the smoke), not by its middle.
+                float reach = drop.kind == WeaponType.FakeBox ? Weapons.PickupReach : mine ? Weapons.MineReach
+                    : smoke ? Weapons.SmokeReach : Weapons.OilReach;
                 foreach (var p in Players)
                 {
                     if (!p || !p.IsInWorld) continue;
-                    bool inside = Flat(p.transform.position - drop.position).sqrMagnitude <= radius * radius
-                                  && Mathf.Abs(p.transform.position.y - drop.position.y) <= 3f;
+                    bool inside = Blasts.BodyDistance(p, drop.position) <= reach;
                     // Its owner is spared until it has left it once; back in, it is fair game.
                     if (p == drop.owner && !drop.ownerClear)
                     {
@@ -607,10 +611,9 @@ namespace CarParty.Modes
             foreach (var p in Players)
             {
                 if (!p || p == source || !p.IsInWorld || Untouchable(p)) continue;
-                Vector3 away = Flat(p.transform.position - centre);
-                float d = away.magnitude;
-                if (d > Weapons.ShockRadius) continue;
-                float share = 1f - d / Weapons.ShockRadius;
+                float d = Blasts.BodyDistance(p, centre);
+                if (d > Weapons.ShockReach) continue;
+                float share = 1f - d / Weapons.ShockReach;
                 Blasts.Strike(p, centre, 14f * share, 4f * share, Mathf.Lerp(1f, 0.85f, share));
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 8f * share);
             }

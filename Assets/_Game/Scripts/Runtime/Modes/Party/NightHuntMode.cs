@@ -296,12 +296,10 @@ namespace CarParty.Modes
         List<NetworkPlayer> Touching(NetworkPlayer hunter)
         {
             var found = new List<NetworkPlayer>();
-            var hull = hunter.GetComponent<BoxCollider>();
-            if (!hull) return found;
-            var t = hull.transform;
-            Vector3 middle = t.TransformPoint(hull.center);
-            Vector3 extents = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * catchReach;
-            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+            if (!hunter.Car) return found;
+            // The hunter's whole body (the van's tall roof too), a little grown.
+            var (middle, extents, rotation) = hunter.Car.BodyBox(catchReach);
+            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var body = Near[i].attachedRigidbody;

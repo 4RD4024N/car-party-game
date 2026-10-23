@@ -346,12 +346,10 @@ namespace CarParty.Modes
         {
             hiders = new List<NetworkPlayer>();
             traffic = false;
-            var hull = hunter.GetComponent<BoxCollider>();
-            if (!hull) return;
-            var t = hull.transform;
-            Vector3 middle = t.TransformPoint(hull.center);
-            Vector3 extents = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * catchReach;
-            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, t.rotation, ~0, QueryTriggerInteraction.Ignore);
+            if (!hunter.Car) return;
+            // The hunter's whole body (roof and all), a little grown.
+            var (middle, extents, rotation) = hunter.Car.BodyBox(catchReach);
+            int count = Physics.OverlapBoxNonAlloc(middle, extents, Near, rotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 if (TrafficCar.Of(Near[i])) traffic = true;

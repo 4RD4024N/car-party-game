@@ -70,6 +70,8 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> isBot = new();
         /// <summary>Mode's handling setup for this car (the bomb carrier's help, the drift king's setup); applied where the car is simulated.</summary>
         readonly NetworkVariable<CarHandling> handling = new();
+        // Host: the car's crash damage by zone (front, rear, left, right; a byte each, 0 .. 255 = whole), the derby's.
+        readonly NetworkVariable<uint> wear = new();
         // Host: this player's round trip to it in ms (0: the host itself, or a bot), for the room's player list.
         readonly NetworkVariable<ushort> ping = new();
         float pingRefreshAt;
@@ -186,6 +188,7 @@ namespace CarParty.Players
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
+            wear.OnValueChanged += OnWearChanged;
 
             if (IsServer && pendingBot != null)
             {
@@ -208,6 +211,7 @@ namespace CarParty.Players
             car.SetInWorld(inWorld.Value);
             car.InputEnabled = inputEnabled.Value;
             car.SetHandling(handling.Value);
+            OnWearChanged(0, wear.Value);
             if (IsOwner && !bot) Local = this;
             // Clients: pass through host-simulated prop proxies (see NetworkProp) - every collider of the car, the bump
             // stops under the wheels too: left on the default layer they struck the ball's kinematic proxy and flipped
@@ -248,6 +252,7 @@ namespace CarParty.Players
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
+            wear.OnValueChanged -= OnWearChanged;
             car.Bumped -= OnBumped;
             car.RemoteBumped -= OnRemoteBumped;
             car.RemotePushed -= OnRemotePushed;
@@ -673,6 +678,30 @@ namespace CarParty.Players
 
         void OnHandlingChanged(CarHandling previous, CarHandling current) => car.SetHandling(current);
 
+        void OnWearChanged(uint previous, uint current)
+        {
+            var w = WearOf(current);
+            car.SetWear(w.x, w.y, w.z, w.w);
+        }
+
+        static Vector4 WearOf(uint packed) => new((packed & 0xFF) / 255f, ((packed >> 8) & 0xFF) / 255f,
+            ((packed >> 16) & 0xFF) / 255f, ((packed >> 24) & 0xFF) / 255f);
+
+        /// <summary>The car's crash damage by zone, 0 .. 1: front (the engine), rear, left, right (the derby's; 0 elsewhere).</summary>
+        public Vector4 Wear => WearOf(wear.Value);
+
+        /// <summary>
+        /// Server: the car's crash damage by zone, 0 .. 1 each (none: repaired). The car that took it drives the worse
+        /// for it on its own machine (<see cref="CarController.SetWear"/>).
+        /// </summary>
+        public void SetWear(float front = 0f, float rear = 0f, float left = 0f, float right = 0f)
+        {
+            if (!IsServer) return;
+            static uint Byte(float v) => (uint)Mathf.RoundToInt(Mathf.Clamp01(float.IsFinite(v) ? v : 0f) * 255f);
+            uint packed = Byte(front) | Byte(rear) << 8 | Byte(left) << 16 | Byte(right) << 24;
+            if (packed != wear.Value) wear.Value = packed;
+        }
+
         // A new model's chassis brings new bump stops: the host's copy of a client's car leaves the props alone with them too.
         void OnChassisChanged()
         {
@@ -822,8 +851,6 @@ namespace CarParty.Players
         const float PropProbeMargin = 0.25f;
         static readonly Collider[] PropHits = new Collider[16];
         readonly Dictionary<NetworkProp, float> propCooldown = new();
-        BoxCollider hull;
-
         /// <summary>
         /// A client's own car drives through the host's props (see <see cref="NetworkProp"/>). Here it notices the
         /// ones it touches - the ball above all - and tells the host how it hit them, from its own up-to-date view, so
@@ -834,13 +861,11 @@ namespace CarParty.Players
         {
             if (IsSpawned && IsOwner) SendPushes();
             if (!IsSpawned || !IsOwner || IsServer || IsBot || !car.IsInWorld || NetworkProp.All.Count == 0) return;
-            if (!hull) hull = GetComponent<BoxCollider>();
-            if (!hull) return;
 
-            var t = hull.transform;
-            Vector3 center = t.TransformPoint(hull.center);
-            Vector3 half = Vector3.Scale(hull.size * 0.5f, t.lossyScale) + Vector3.one * PropProbeMargin;
-            int count = Physics.OverlapBoxNonAlloc(center, half, PropHits, t.rotation, 1 << NetworkProp.PropLayer, QueryTriggerInteraction.Ignore);
+            // The whole body - the hull box and the shape round the model, roof and all: the ball meets the bonnet of a
+            // low car and the windscreen of a van.
+            var (center, half, rotation) = car.BodyBox(PropProbeMargin);
+            int count = Physics.OverlapBoxNonAlloc(center, half, PropHits, rotation, 1 << NetworkProp.PropLayer, QueryTriggerInteraction.Ignore);
             if (count == 0) return;
 
             float now = Time.time;
@@ -853,14 +878,21 @@ namespace CarParty.Players
                 if (!prop || !prop.IsSpawned) continue;
                 if (propCooldown.TryGetValue(prop, out float until) && now < until) continue;
 
-                // Which way the prop leaves the car: out of the hull if they overlap, else from the nearest point.
+                // Which way the prop leaves the car: out of the body where they overlap deepest, else from its nearest point.
                 Vector3 propCenter = hit.bounds.center;
-                Vector3 normal;
-                if (Physics.ComputePenetration(hit, hit.transform.position, hit.transform.rotation,
-                        hull, t.position, t.rotation, out Vector3 direction, out _))
-                    normal = direction;
-                else
-                    normal = propCenter - hull.ClosestPoint(propCenter);
+                Vector3 normal = Vector3.zero;
+                float deepest = 0f;
+                foreach (var part in car.BodyColliders)
+                {
+                    if (!part || !part.enabled) continue;
+                    if (Physics.ComputePenetration(hit, hit.transform.position, hit.transform.rotation,
+                            part, part.transform.position, part.transform.rotation, out Vector3 direction, out float depth) && depth > deepest)
+                    {
+                        deepest = depth;
+                        normal = direction;
+                    }
+                }
+                if (deepest <= 0f) normal = propCenter - car.ClosestBodyPoint(propCenter);
                 if (normal.sqrMagnitude < 1e-4f) normal = propCenter - center;
                 if (normal.sqrMagnitude < 1e-4f) continue;
                 normal.Normalize();
@@ -868,7 +900,7 @@ namespace CarParty.Players
                 float closing = Vector3.Dot(carVelocity - prop.Velocity, normal);
                 if (closing < 0.6f) continue;
                 propCooldown[prop] = now + wait;
-                Vector3 point = hull.ClosestPoint(propCenter);
+                Vector3 point = car.ClosestBodyPoint(propCenter);
                 PushPropRpc(prop.NetworkObject, normal, point, carVelocity, closing);
                 // Shown at once on this machine; the host's answer replaces it a trip later.
                 prop.PredictPush(normal, carVelocity, car.Body.mass, closing, RoundTrip() * 0.5f);

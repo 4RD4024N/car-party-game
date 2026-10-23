@@ -253,7 +253,8 @@ namespace CarParty.Modes
                 }
                 foreach (var p in Players)
                 {
-                    if (!p || !p.IsInWorld || Flat(p.transform.position - flag.position).magnitude > grabRadius) continue;
+                    // Its body reaching the flag (the nose of a long car, the side of a wide one), not its middle.
+                    if (!p || !p.IsInWorld || Flat(Blasts.HullPoint(p, flag.position) - flag.position).magnitude > grabRadius - 1.5f) continue;
                     if (TeamOf(p) == flag.team)
                     {
                         if (!flag.atHome) ReturnHome(flag);
@@ -355,8 +356,8 @@ namespace CarParty.Modes
             var t = player.transform;
             var facing = ArenaKit.Flat(Mathf.Abs(t.forward.y) < 0.9f ? t.forward : t.forward.y > 0f ? -t.up : t.up);
             Vector3 spot = new(t.position.x, center.y + 0.8f, t.position.z);
-            var hull = player.GetComponent<BoxCollider>();
-            Vector3 extents = hull ? Vector3.Scale(hull.size * 0.5f, hull.transform.lossyScale) : new Vector3(1f, 0.7f, 2.2f);
+            // Room for the whole body, roof included.
+            Vector3 extents = player.Car ? player.Car.BodyBox().halfExtents : new Vector3(1f, 0.7f, 2.2f);
             int count = Physics.OverlapBoxNonAlloc(spot + Vector3.up * (extents.y + 0.2f), extents, ResetHits, facing, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
                 if (!ResetHits[i].attachedRigidbody)

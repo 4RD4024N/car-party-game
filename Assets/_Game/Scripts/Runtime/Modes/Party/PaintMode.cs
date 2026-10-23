@@ -373,7 +373,7 @@ namespace CarParty.Modes
                 if (!p.Car || p.Car.GroundedWheelCount == 0) continue; // in the air: no paint
                 Vector3 position = p.transform.position;
                 PaintDisc(net, position, brush, paint);
-                CollectBombs(net, position, paint);
+                CollectBombs(net, p, position, paint);
             }
             if (Time.time >= nextBombAt)
             {
@@ -410,13 +410,14 @@ namespace CarParty.Modes
             }
         }
 
-        void CollectBombs(PartyModeNet net, Vector3 position, int paint)
+        void CollectBombs(PartyModeNet net, NetworkPlayer player, Vector3 position, int paint)
         {
             for (int n = bombs.Count - 1; n >= 0; n--)
             {
                 int i = bombs[n];
-                Vector3 d = CellCenter(i) - position;
-                if (d.x * d.x + d.z * d.z > 3.2f * 3.2f) continue;
+                // Taken by the body driving through it (its nose, its flank), not only by its middle.
+                Vector3 at = CellCenter(i) + Vector3.up * 1.6f;
+                if (player ? Blasts.BodyDistance(player, at) > 1.4f : Flat(at - position).sqrMagnitude > 3.2f * 3.2f) continue;
                 bombs.RemoveAt(n);
                 net.SetCell(i, (byte)(net.Cell(i) & PaintMask));
                 PaintDisc(net, CellCenter(i), bombRadius * cellSize, paint);

@@ -125,7 +125,7 @@ namespace CarParty.Cars
         [SerializeField] float roofFriction = 0.7f;
 
         [Header("Bumping")]
-        [SerializeField] float bumpMultiplier = 0.6f;
+        [Tooltip("Upward kick with a crash, per m/s of the speed the crash gave the car along the contact.")]
         [SerializeField] float bumpLift = 0.25f;
         [SerializeField] float minBumpSpeed = 3f;
         const float MaxBumpImpact = 60f; // m/s: no real crash closes faster (a peer's bad numbers stop here)
@@ -297,6 +297,7 @@ namespace CarParty.Cars
                 rb.centerOfMass = centerOfMass;
             }
             colliders = GetComponentsInChildren<Collider>();
+            RefreshBody();
             propertyBlock = new MaterialPropertyBlock();
             boostAmount = boostCapacity;
             CaptureDefaultChassis();
@@ -310,6 +311,7 @@ namespace CarParty.Cars
 
             awake = true;
             if (pendingChassis.HasValue) ApplyChassis(pendingChassis.Value);
+            if (hullPoints != null) ApplyHullShape();
             if (tuning != null) ApplyTuning(tuning);
         }
 
@@ -366,6 +368,150 @@ namespace CarParty.Cars
             ApplyChassis(target);
         }
 
+        // ================= Body shape (per model) =================
+
+        const string HullShapeName = "HullShape";
+        Vector3[] hullPoints;
+        Mesh hullMesh;
+
+        /// <summary>
+        /// The car's rough shape over the hull box - its roof, bonnet and the slope of its screens, so a tall van is tall
+        /// to hit too: a convex collider round <paramref name="points"/> (car space: the body's outline, see CarVisuals),
+        /// cut off at the hull box's bottom so the ground clearance stays the box's. Null: the box alone. Every machine
+        /// sets the same from the same model, so a proxy collides with the shape its owner drives.
+        /// </summary>
+        public void SetHullShape(Vector3[] points)
+        {
+            hullPoints = points != null && points.Length >= 4 ? points : null;
+            if (awake) ApplyHullShape();
+        }
+
+        void ApplyHullShape()
+        {
+            var shape = transform.Find(HullShapeName);
+            if (hullPoints == null)
+            {
+                if (shape)
+                {
+                    shape.gameObject.SetActive(false);
+                    Destroy(shape.gameObject);
+                }
+                RefreshColliders();
+                return;
+            }
+            var box = GetComponent<BoxCollider>();
+            float bottom = box ? box.center.y - box.size.y * 0.5f : 0.3f;
+            var points = new Vector3[hullPoints.Length];
+            for (int i = 0; i < points.Length; i++)
+                points[i] = new Vector3(hullPoints[i].x, Mathf.Max(hullPoints[i].y, bottom), hullPoints[i].z);
+            if (!shape)
+            {
+                shape = new GameObject(HullShapeName).transform;
+                shape.SetParent(transform, false);
+                shape.gameObject.layer = gameObject.layer;
+            }
+            if (!shape.TryGetComponent(out MeshCollider collider)) collider = shape.gameObject.AddComponent<MeshCollider>();
+            if (!hullMesh) hullMesh = new Mesh { name = HullShapeName };
+            hullMesh.Clear();
+            hullMesh.SetVertices(points);
+            // Any triangles: the convex shape is cooked from the points alone.
+            var triangles = new int[(points.Length - 2) * 3];
+            for (int i = 0; i < points.Length - 2; i++)
+            {
+                triangles[i * 3 + 1] = i + 1;
+                triangles[i * 3 + 2] = i + 2;
+            }
+            hullMesh.SetTriangles(triangles, 0);
+            collider.sharedMesh = null;
+            collider.convex = true;
+            collider.sharedMesh = hullMesh;
+            if (box) collider.sharedMaterial = box.sharedMaterial;
+            RefreshColliders();
+        }
+
+        void OnDestroy()
+        {
+            if (hullMesh) Destroy(hullMesh);
+        }
+
+        // The body's colliders again (a shape came or went), on or off with the car in the world.
+        void RefreshColliders()
+        {
+            colliders = System.Array.FindAll(GetComponentsInChildren<Collider>(), c => c.gameObject.activeSelf);
+            foreach (var c in colliders) c.enabled = IsInWorld;
+            RefreshBody();
+        }
+
+        // ================= The body, for everything that asks where the car is =================
+
+        readonly List<Collider> bodyColliders = new();
+        Bounds bodyBounds = new(new Vector3(0f, 0.65f, 0f), new Vector3(1.8f, 0.7f, 4f));
+
+        /// <summary>
+        /// The colliders the body is made of - the hull box and the shape round the model (<see cref="SetHullShape"/>),
+        /// not the bump stops under the wheels: what a mine, a rocket, a catch or the ball meets.
+        /// </summary>
+        public IReadOnlyList<Collider> BodyColliders => bodyColliders;
+
+        /// <summary>The whole body in car space: the hull box and its shape together, roof and all.</summary>
+        public Bounds BodyBounds => bodyBounds;
+
+        void RefreshBody()
+        {
+            bodyColliders.Clear();
+            var box = GetComponent<BoxCollider>();
+            if (box)
+            {
+                bodyColliders.Add(box);
+                bodyBounds = new Bounds(box.center, box.size);
+            }
+            var shape = transform.Find(HullShapeName);
+            if (shape && shape.gameObject.activeSelf && shape.TryGetComponent(out MeshCollider mesh) && mesh.sharedMesh)
+            {
+                bodyColliders.Add(mesh);
+                if (box) bodyBounds.Encapsulate(mesh.sharedMesh.bounds);
+                else bodyBounds = mesh.sharedMesh.bounds;
+            }
+        }
+
+        /// <summary>
+        /// The point of the body nearest <paramref name="point"/> (world space; the point itself when it is inside): where
+        /// a blast meets the car, how far a mine or a rocket is from it. Out of the world: the nearest point of
+        /// <see cref="BodyBounds"/>.
+        /// </summary>
+        public Vector3 ClosestBodyPoint(Vector3 point)
+        {
+            Vector3 best = point;
+            float bestDistance = float.MaxValue;
+            foreach (var c in bodyColliders)
+            {
+                if (!c || !c.enabled) continue;
+                Vector3 q = c.ClosestPoint(point);
+                float d = (q - point).sqrMagnitude;
+                if (d >= bestDistance) continue;
+                bestDistance = d;
+                best = q;
+            }
+            if (bestDistance < float.MaxValue) return best;
+            Vector3 local = transform.InverseTransformPoint(point);
+            return transform.TransformPoint(Vector3.Max(bodyBounds.min, Vector3.Min(bodyBounds.max, local)));
+        }
+
+        /// <summary>How far <paramref name="point"/> is from the body's surface (0 inside it).</summary>
+        public float BodyDistance(Vector3 point) => Vector3.Distance(point, ClosestBodyPoint(point));
+
+        /// <summary>
+        /// The body's box in the world, turned with the car and grown by <paramref name="margin"/> on every side: for the
+        /// overlap tests (a catch, a pass, a free spot for a reset), roof included.
+        /// </summary>
+        public (Vector3 center, Vector3 halfExtents, Quaternion rotation) BodyBox(float margin = 0f)
+        {
+            Vector3 scale = transform.lossyScale;
+            return (transform.TransformPoint(bodyBounds.center),
+                Vector3.Scale(bodyBounds.extents, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z))) + Vector3.one * margin,
+                transform.rotation);
+        }
+
         bool SameChassis(Chassis a, Chassis b)
         {
             if (a.anchors == null || b.anchors == null || a.anchors.Length != b.anchors.Length) return false;
@@ -390,6 +536,9 @@ namespace CarParty.Cars
                 box.center = chassis.hullCenter;
                 box.size = chassis.hullSize;
             }
+            // The body's shape is cut off at the hull's new bottom (and made before the physics setup below, which gives
+            // every body collider the frictionless material).
+            if (hullPoints != null) ApplyHullShape();
             wheelRadius = chassis.wheelRadius;
 
             if (useSimPhysics)
@@ -407,6 +556,7 @@ namespace CarParty.Cars
             }
             colliders = System.Array.FindAll(GetComponentsInChildren<Collider>(), c => c.gameObject.activeSelf);
             foreach (var c in colliders) c.enabled = IsInWorld;
+            RefreshBody();
             foreach (var wheel in wheels) wheel.suspensionLength = restLength;
             ChassisChanged?.Invoke();
         }
@@ -790,8 +940,33 @@ namespace CarParty.Cars
             else muffleAmount = Mathf.Min(muffleSeconds, muffleAmount + muffleSeconds / muffleRefillSeconds * dt);
         }
 
-        // Top speed now: the shut exhaust holds the car down; another car's slipstream lets it run a little past it.
-        float SpeedLimit => IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed * (1f + DraftTopSpeed * Draft);
+        // Top speed now: the shut exhaust holds the car down; another car's slipstream lets it run a little past it; a
+        // battered engine (Wear) holds it lower.
+        float SpeedLimit => (IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed * (1f + DraftTopSpeed * Draft)) * WearTopSpeed;
+
+        // ================= Wear (crash damage by zone: the demolition derby) =================
+
+        /// <summary>
+        /// The car's crash damage by zone, 0 .. 1 each: x the front (the engine), y the rear, z the left, w the right.
+        /// Zero everywhere but the derby (see <see cref="SetWear"/>).
+        /// </summary>
+        public Vector4 Wear { get; private set; }
+
+        /// <summary>
+        /// Where simulated, the car drives as battered as it is: a smashed front (the engine) has less power and a lower
+        /// top speed, a smashed rear (the drive behind it) less power, a smashed side pulls the car toward it (a bent
+        /// axle) the faster it goes.
+        /// </summary>
+        public void SetWear(float front, float rear, float left, float right)
+        {
+            static float Clean(float v) => float.IsFinite(v) ? Mathf.Clamp01(v) : 0f;
+            Wear = new Vector4(Clean(front), Clean(rear), Clean(left), Clean(right));
+        }
+
+        float WearPower => Mathf.Clamp(1f - 0.55f * Wear.x - 0.35f * Wear.y, 0.15f, 1f);
+        float WearTopSpeed => Mathf.Clamp(1f - 0.35f * Wear.x - 0.15f * Wear.y, 0.4f, 1f);
+        // The steering pull (right +), from the side hurt more, growing with speed up to 50 km/h.
+        float WearPull => (Wear.w - Wear.z) * 0.28f * Mathf.Clamp01(Mathf.Abs(ForwardSpeed) / 14f);
 
         // ================= Slipstream =================
 
@@ -959,6 +1134,12 @@ namespace CarParty.Cars
             StepDraft(dt);
             float throttle = InputEnabled ? throttleInput : 0f;
             float steer = InputEnabled ? steerInput : 0f;
+            // Crash damage (the derby's wear): a weaker engine, a steering pull.
+            if (Wear != Vector4.zero)
+            {
+                throttle *= WearPower;
+                steer = Mathf.Clamp(steer + WearPull, -1f, 1f);
+            }
             bool handbrake = InputEnabled && handbrakeInput;
             gearbox.Step(ForwardSpeed, throttle, dt);
 
@@ -1339,6 +1520,13 @@ namespace CarParty.Cars
                 }
             }
 
+            else
+            {
+                // Both cars simulated here: each leaves the crash as two real cars do (momentum kept, most of the energy
+                // lost to the crumple), worked out by each from the speeds before the step, so the two agree.
+                ShareMomentum(other, normal);
+            }
+
             if (!ShoveFrom(other, point, normal, out Shove mine)) return;
             ApplyShove(other, mine, point);
         }
@@ -1438,25 +1626,22 @@ namespace CarParty.Cars
         bool ShoveFrom(CarController other, Vector3 point, Vector3 normal, out Shove shove)
         {
             shove = default;
-            // Push this car away along the contact, by how fast the two cars were closing on each other across it:
-            // the rammer keeps its momentum and the victim goes flying, a gentle nudge between two cars racing side by
-            // side stays a nudge, and a glancing swipe along the flank barely shoves at all.
+            // How fast the two were closing across the contact: a crash at all (a gentle nudge between two cars racing
+            // side by side is none), and who drove into whom (the crash credit, the damage).
             Vector3 closing = other.lastVelocity - lastVelocity;
             closing.y = 0f;
             float impact = Vector3.Dot(closing, normal);
             if (!float.IsFinite(impact) || impact < minBumpSpeed) return false;
             impact = Mathf.Min(impact, MaxBumpImpact);
 
-            // Who drove into whom: the shove goes to the car that was hit, by the other's share of the closing speed.
-            // A rammer hitting a car at rest gets no shove of its own (the physics already stops it), the car it hit gets
-            // all of it; two cars meeting head on share it.
             float intoMe = Mathf.Max(0f, Vector3.Dot(other.lastVelocity, normal));
             float intoThem = Mathf.Max(0f, -Vector3.Dot(lastVelocity, normal));
-            float share = intoMe + intoThem > 0.01f ? intoMe / (intoMe + intoThem) : 0.5f;
 
-            // A heavier rammer shoves harder, a heavier victim budges less.
+            // Along the contact the car leaves as two real cars do (ShareMomentum, from momentum and the crash's
+            // restitution): not the rammer's whole energy handed on. This is the speed that gave it along the contact,
+            // all the rest of the shove follows from: a little lift, and the spin of an off-centre hit.
+            float gained = Mathf.Max(0f, NormalSpeedAfter(other, normal) - Vector3.Dot(lastVelocity, normal));
             float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
-            float push = impact * share * bumpMultiplier * weight;
 
             // The rub along the contact drags this car a little the other car's way.
             Vector3 rub = (closing - normal * impact) * (bumpDrag * weight);
@@ -1465,11 +1650,13 @@ namespace CarParty.Cars
             // on the bumper turns it rather than sending it into a top.
             Vector3 lever = point - rb.worldCenterOfMass;
             lever.y = 0f;
-            float yaw = Vector3.Cross(lever, normal * push + rub).y * bumpSpin;
+            float yaw = Vector3.Cross(lever, normal * gained + rub).y * bumpSpin;
 
             shove = new Shove
             {
-                Push = (normal + Vector3.up * bumpLift) * push + rub,
+                // The momentum along the contact is not in here: ShareMomentum sets it where the car is simulated, and
+                // a report to another machine adds it (OnCollisionEnter).
+                Push = Vector3.up * (bumpLift * gained) + rub,
                 Yaw = Mathf.Clamp(yaw, -3f, 3f),
                 Impact = impact,
                 IntoMe = intoMe,
@@ -1522,18 +1709,26 @@ namespace CarParty.Cars
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
         }
 
-        const float CarRestitution = 0.1f; // the car body's bounciness
+        /// <summary>
+        /// How much of their closing speed two cars bounce apart with (the coefficient of restitution), by that speed:
+        /// crash tests put it near 0.5 for a parking-speed bump, about 0.1 by 40 km/h and lower above; the rest of the
+        /// energy goes into crumpled metal, heat and noise. So, two cars of the same weight: one rammed at speed takes
+        /// about a quarter to a third of the rammer's energy, the rammer keeps about a fifth, and half is gone.
+        /// </summary>
+        public static float CrashRestitution(float closingSpeed) => Mathf.Clamp(0.5f * Mathf.Exp(-closingSpeed / 7f), 0.05f, 0.5f);
 
         /// <summary>
         /// This car's speed along <paramref name="normal"/> (flat, pointing into this car) after a collision between
-        /// the two real masses, from the velocities before the physics step.
+        /// the two real masses, from the velocities before the physics step: momentum kept, the bounce
+        /// <see cref="CrashRestitution"/>.
         /// </summary>
         float NormalSpeedAfter(CarController other, Vector3 normal)
         {
             float mine = rb.mass, theirs = Mathf.Max(1f, other.rb.mass);
             float v1 = Vector3.Dot(lastVelocity, normal), v2 = Vector3.Dot(other.lastVelocity, normal);
-            if (v2 - v1 <= 0f) return v1; // not closing: no exchange
-            return (mine * v1 + theirs * v2 + theirs * CarRestitution * (v2 - v1)) / (mine + theirs);
+            float closingSpeed = v2 - v1;
+            if (closingSpeed <= 0f) return v1; // not closing: no exchange
+            return (mine * v1 + theirs * v2 + theirs * CrashRestitution(closingSpeed) * closingSpeed) / (mine + theirs);
         }
 
         // Replaces what the solver left along the contact (it treated the proxy as an immovable body). Not added on
