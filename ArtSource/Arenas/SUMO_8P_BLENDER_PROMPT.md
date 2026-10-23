@@ -73,7 +73,7 @@ Her adanın oynanabilir zemini 8 araba için yetecek kadar büyüsün.
 İşaretler `MK_SPAWN_1` … `MK_SPAWN_8` adıyla adanın kökü altında olsun. `markers()` yardımcısı istenen sayıda işaret
 yazabiliyor.
 
-**Sıra (en önemli kural).** Unity işaretleri ada göre sıralayıp oyuncu i'ye `MK_SPAWN_i`'yi veriyor: 4 kişilik odada
+**Sıra (en önemli kural).** Unity işaretleri adlarına göre sıralayıp oyuncu i'ye `MK_SPAWN_i`'yi veriyor: 4 kişilik odada
 yalnızca 1–4, 2 kişilikte 1–2 kullanılıyor. Bu yüzden numaralar halka boyunca sırayla gitmesin. Her oyuncu sayısında
 dizilim simetrik olacak şekilde şu açılarla numarala (açı, adanın kendi dönüşüne göre bir başlangıç açısı θ'dan
 ölçülür):
@@ -110,6 +110,11 @@ serbest; halkayı engellerden, duvarlardan ve tamponlardan uzak kalacak şekilde
     - **Kol yeterince genişse:** İkisini çapraz diz, yani biri kol ekseninin bir yanına, öbürü öbür yanına kaysın.
       Yanal kayma, iki izdüşüm kolun uzunluğu boyunca üst üste binmeyecek kadar olsun; böylece dıştakinin önünde
       içteki değil, boş zemin olur.
+    - **Kaymalar merkeze göre 180° dönel simetrik olsun.** +X kolundaki dış araba +Y yanına kaydıysa, −X kolundaki dış
+      araba −Y yanına kaysın. +Y kolundaki dış araba −X yanına kaydıysa, −Y kolundaki +X yanına kaysın. İçtekiler de
+      aynı kurala uysun.
+    - **Neden:** Aynı yana kayarlarsa 1–2'nin ve 1–4'ün ağırlık merkezi kayma kadar (2–3 m) kayar ve aşağıdaki ≤ 2 m
+      simetri kontrolü düşer. O kontrol cross'ta düşerse ilk bakacağın yer bu.
     - **Değilse:** Kolu bunun için genişletebilirsin. Ya da dıştakini birkaç derece (10–20°) içe döndür; burnu
       içtekinin arkasına değil yanından geçen bir çizgiye baksın.
 - **islands:** Halka kuralı yok. Her işaret bir adacığın düz kısmında olsun; işaretler adacıklara olabildiğince eşit
@@ -120,10 +125,14 @@ serbest; halkayı engellerden, duvarlardan ve tamponlardan uzak kalacak şekilde
 **Simetri ölçüsü** (cross ve islands için, doğrulamada da bu kullanılır): 1–2'nin ve 1–4'ün ağırlık merkezi (XY
 ortalaması), ada merkezine **≤ 2 m** uzakta olsun.
 
-**Mesafeler** — hepsi **araba izdüşümünden** ölçülür, yani işaret noktasından değil, işaretin yönündeki
-2.2 × 4.6 m'lik dikdörtgenin en yakın noktasından. İşaret merkezleri için ayrı bir kural yok.
+**Araba izdüşümü:** İşaret, arabanın XY merkezidir (Unity arabanın pivotunu işarete koyar; pivot, gövdenin ortasından
+en fazla 0.15 m uzakta). İzdüşüm, işaret merkezli ve işaretin yönünde **2.2 × 5.2 m**'lik dikdörtgendir. Bu boyut, oyunun
+en büyük modelini (2.1 × 5.16 m) kapsar.
+
+**Mesafeler** — hepsi **araba izdüşümünden** ölçülür, yani işaret noktasından değil, bu dikdörtgenin en yakın
+noktasından. İşaret merkezleri için ayrı bir kural yok.
 - Herhangi iki arabanın izdüşümleri arası **≥ 3.5 m** (cross'ta arka arkaya duranlar için bu, merkezler arası
-  ≥ 8.1 m demek).
+  ≥ 8.7 m demek).
 - Her izdüşüm en yakın kenardan (düşüş, delik, adacık kenarı) **≥ 3 m** uzakta (araba merkeze baktığı için en yakın
   nokta arka tampondur).
 - Engellerden, rampalardan, kırılabilirlerden, dönen koldan ve tepenin eteğinden **≥ 3.5 m** uzakta.
