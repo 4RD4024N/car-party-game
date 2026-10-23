@@ -46,7 +46,7 @@ namespace CarParty.EditorTools
         enum Kind { BaseColor, Detail, Normal, MetallicSmoothness }
 
         [Serializable] class Json { public SetJson[] sets; public PaletteJson[] palette; }
-        [Serializable] class SetJson { public string key; public float tileMeters; }
+        [Serializable] class SetJson { public string key; public float tileMeters; public bool directional; }
         [Serializable] class PaletteJson { public string hex; public string surface; public string use; }
 
         static bool due = true;
@@ -296,13 +296,19 @@ namespace CarParty.EditorTools
             return cells;
         }
 
-        // Each surface's scale: 1 / the metres a tile of it covers.
+        // A surface whose pattern must stay in line from tile to tile: one that reads one way up (bricks, planks), or a
+        // grid of joints or studs (panels, the tread plate).
+        static readonly HashSet<string> GridPatterns = new(StringComparer.OrdinalIgnoreCase) { "ConcretePanels", "MetalTread" };
+        static bool Patterned(SetJson set) => set.directional || GridPatterns.Contains(set.key);
+
+        // Each surface's scale: 1 / the metres a tile of it covers (R); whether its tiling may be broken up by shifted
+        // variants (G: not a surface with a pattern to keep in line, bricks or planks).
         static Texture2D Scales(List<SetJson> sets)
         {
             var scales = new Texture2D(Mathf.Max(1, sets.Count), 1, TextureFormat.RGBAFloat, false, true)
                 { name = "SurfaceScales", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             for (int i = 0; i < sets.Count; i++)
-                scales.SetPixel(i, 0, new Color(1f / Mathf.Max(0.1f, sets[i].tileMeters), 0f, 0f, 1f));
+                scales.SetPixel(i, 0, new Color(1f / Mathf.Max(0.1f, sets[i].tileMeters), Patterned(sets[i]) ? 0f : 1f, 0f, 1f));
             scales.Apply(false, false);
             return scales;
         }

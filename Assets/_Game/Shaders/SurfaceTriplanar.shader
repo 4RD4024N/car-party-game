@@ -18,6 +18,8 @@ Shader "CarParty/Surface Triplanar"
         _NormalStrength("Relief strength", Range(0,3)) = 1.5
         _DetailContrast("Detail contrast (over the flat colour)", Range(0,6)) = 3
         _BaseContrast("Own colour contrast", Range(0,3)) = 1.6
+        _TileBreak("Break up the tiling (0 off)", Range(0,1)) = 1
+        _MacroShade("Slow shade over many tiles", Range(0,0.5)) = 0.16
         _SurfaceObjectSpace("Follow the object (moving objects)", Float) = 0
         [NoScaleOffset] _SurfaceIds("Palette cell surfaces", 2D) = "black" {}
         [NoScaleOffset] _SurfaceParams("Surface scales", 2D) = "black" {}
@@ -43,31 +45,76 @@ Shader "CarParty/Surface Triplanar"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _BaseColor, _EmissionColor;
             float _Metallic, _Smoothness, _SurfaceIndex, _SurfaceUse, _SurfaceStrength, _NormalStrength, _SurfaceObjectSpace;
-            float _DetailContrast, _BaseContrast;
+            float _DetailContrast, _BaseContrast, _TileBreak, _MacroShade;
         CBUFFER_END
 
         struct SurfaceResult { half3 albedo; half metallic; half smoothness; float3 normalWS; };
 
-        // One projection's taps: colour (its own, or the detail times the flat colour), metallic/smoothness, and the
-        // relief as a tangent normal (x along u, y along v).
-        void Tap(float2 uv, float index, bool asDetail, half3 flat, out half3 color, out half2 ms, out half3 tn)
+        // A smooth value noise (0 .. 1) on a plane: which variant of a surface a spot shows, and its slow shade.
+        float SurfaceHash(float2 p)
+        {
+            float3 q = frac(p.xyx * .1031);
+            q += dot(q, q.yzx + 33.33);
+            return frac((q.x + q.y) * q.z);
+        }
+
+        float SurfaceNoise(float2 p)
+        {
+            float2 i = floor(p), f = frac(p), u = f * f * (3 - 2 * f);
+            return lerp(lerp(SurfaceHash(i), SurfaceHash(i + float2(1, 0)), u.x),
+                        lerp(SurfaceHash(i + float2(0, 1)), SurfaceHash(i + float2(1, 1)), u.x), u.y);
+        }
+
+        // One read of the maps at uv: colour (its own, or the detail times the flat colour), metallic/smoothness, and
+        // the relief (x along u, y along v). The gradients are the unshifted uv's, so a variant's offset never jumps the
+        // mip level (no seam where two variants meet).
+        void TapAt(float2 uv, float2 dx, float2 dy, float index, bool asDetail, half3 flat, out half3 color, out half4 m, out half2 n)
         {
             // The maps were made calm (a detail of ±6%): drawn stronger here, around their own average so the flat
             // colour (or the surface's own colour) stays what it was.
             if (asDetail)
             {
-                half d = SAMPLE_TEXTURE2D_ARRAY(_SurfaceDetail, sampler_SurfaceAlbedo, uv, index).r;
+                half d = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceDetail, sampler_SurfaceAlbedo, uv, index, dx, dy).r;
                 color = flat * max(0, 1 + (d - .5) * 2 * _DetailContrast);
             }
             else
             {
-                half3 own = SAMPLE_TEXTURE2D_ARRAY(_SurfaceAlbedo, sampler_SurfaceAlbedo, uv, index).rgb;
+                half3 own = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceAlbedo, sampler_SurfaceAlbedo, uv, index, dx, dy).rgb;
                 half3 average = SAMPLE_TEXTURE2D_ARRAY_LOD(_SurfaceAlbedo, sampler_SurfaceAlbedo, uv, index, 10).rgb;
                 color = max(0, average + (own - average) * _BaseContrast);
             }
-            half4 m = SAMPLE_TEXTURE2D_ARRAY(_SurfaceMask, sampler_SurfaceAlbedo, uv, index);
+            m = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceMask, sampler_SurfaceAlbedo, uv, index, dx, dy);
+            n = SAMPLE_TEXTURE2D_ARRAY_GRAD(_SurfaceNormal, sampler_SurfaceAlbedo, uv, index, dx, dy).rg * 2 - 1;
+        }
+
+        // One projection's taps, the tiling broken up: every few tiles the spot shows the surface shifted another way,
+        // two of those shifts blended softly where they meet, so the same crack or stain never lines up tile after tile
+        // (Quilez's "texture repetition"). Not on a surface with a pattern to keep in line (bricks, planks: vary off).
+        void Tap(float2 uv, float2 dx, float2 dy, float index, bool asDetail, bool vary, half3 flat, out half3 color, out half2 ms, out half3 tn)
+        {
+            float blend = 0;
+            float2 offA = 0, offB = 0;
+            if (vary)
+            {
+                float k = SurfaceNoise(uv * .27) * 7;
+                float i = floor(k);
+                blend = frac(k);
+                offA = sin(float2(3, 7) * i);
+                offB = sin(float2(3, 7) * (i + 1));
+            }
+            half4 m; half2 n;
+            TapAt(uv + offA, dx, dy, index, asDetail, flat, color, m, n);
+            if (vary)
+            {
+                half3 colorB; half4 mB; half2 nB;
+                TapAt(uv + offB, dx, dy, index, asDetail, flat, colorB, mB, nB);
+                // The seam follows the pictures a little (the darker one wins at the edge), not a soft straight wipe.
+                float t = smoothstep(.2, .8, blend - .1 * dot(color - colorB, half3(1, 1, 1)));
+                color = lerp(color, colorB, t);
+                m = lerp(m, mB, t);
+                n = lerp(n, nB, t);
+            }
             ms = half2(m.r, m.a);
-            half2 n = SAMPLE_TEXTURE2D_ARRAY(_SurfaceNormal, sampler_SurfaceAlbedo, uv, index).rg * 2 - 1;
             n *= _NormalStrength * _SurfaceStrength;
             tn = half3(n, sqrt(saturate(1 - dot(n, n))));
         }
@@ -88,7 +135,9 @@ Shader "CarParty/Surface Triplanar"
                 asDetail = id.g > .5;
             }
             if (index < 0 || _SurfaceStrength <= 0) return r;
-            float scale = LOAD_TEXTURE2D(_SurfaceParams, int2((int)index, 0)).r;
+            float4 set = LOAD_TEXTURE2D(_SurfaceParams, int2((int)index, 0));
+            float scale = set.r;
+            bool vary = set.g > .5 && _TileBreak > .5; // the surface's pattern may shift (not bricks or planks)
 
             // In the world (still things: a floor of many pieces meets without a seam), or along the object's own axes
             // (moving things: the surface goes with them).
@@ -109,26 +158,33 @@ Shader "CarParty/Surface Triplanar"
             float3 s = float3(n.x < 0 ? -1 : 1, n.y < 0 ? -1 : 1, n.z < 0 ? -1 : 1);
 
             // Walls read upright (v up, the bricks' rows level), mirrored on the far side so they never read backwards.
+            // The three projections' coordinates and their gradients first, out of any branch.
+            float2 uvX = float2(p.z * s.x, p.y), uvY = float2(p.x * s.y, p.z), uvZ = float2(-p.x * s.z, p.y);
+            float2 dxX = ddx(uvX), dyX = ddy(uvX), dxY = ddx(uvY), dyY = ddy(uvY), dxZ = ddx(uvZ), dyZ = ddy(uvZ);
             half3 color = 0, tnSum = 0; half2 ms = 0;
             half3 c; half2 m; half3 t;
             if (w.x > .01)
             {
-                Tap(float2(p.z * s.x, p.y), index, asDetail, flat, c, m, t);
+                Tap(uvX, dxX, dyX, index, asDetail, vary, flat, c, m, t);
                 color += c * w.x; ms += m * w.x;
                 tnSum += half3(t.z * s.x, t.y, t.x * s.x) * w.x;
             }
             if (w.y > .01)
             {
-                Tap(float2(p.x * s.y, p.z), index, asDetail, flat, c, m, t);
+                Tap(uvY, dxY, dyY, index, asDetail, vary, flat, c, m, t);
                 color += c * w.y; ms += m * w.y;
                 tnSum += half3(t.x * s.y, t.z * s.y, t.y) * w.y;
             }
             if (w.z > .01)
             {
-                Tap(float2(-p.x * s.z, p.y), index, asDetail, flat, c, m, t);
+                Tap(uvZ, dxZ, dyZ, index, asDetail, vary, flat, c, m, t);
                 color += c * w.z; ms += m * w.z;
                 tnSum += half3(-t.x * s.z, t.y, t.z * s.z) * w.z;
             }
+            // A slow shade over many tiles (a slanted plane, so walls and floors both get it): a big floor is never
+            // one even tone repeated.
+            float macro = SurfaceNoise(float2(p.x + p.y * .37, p.z - p.y * .53) * .11);
+            color *= 1 + (macro - .5) * 2 * _MacroShade;
             float3 frameNormal = normalize((float3)tnSum + n * 1e-4);
             float3 bumped = frameNormal.x * ax + frameNormal.y * ay + frameNormal.z * az;
 
