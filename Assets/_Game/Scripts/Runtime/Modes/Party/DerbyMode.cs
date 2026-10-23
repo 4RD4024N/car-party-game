@@ -8,17 +8,22 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Demolition derby: everyone in a walled dirt bowl, every car with 100 points of health. A crash costs the car hit
-    /// health by how hard the other car drove into it, and the car that hit a little by how hard it hit (a nose is
-    /// stronger than a door); walls cost nothing. At 0 the car blows up and is out. The last car running scores; when the
-    /// time is up, the standing car that dealt the most does.
+    /// Demolition derby: everyone in a walled dirt bowl, and no health bar - the damage is where the car was hit. Each
+    /// car has four zones: the front (its engine), the rear, the left and the right side. A crash damages the zone of the
+    /// car hit that faced the other car, by how hard the other car drove into it, and the car that hit a little at its
+    /// own front (a nose is stronger than a door, so the sides take more); walls cost nothing. The damage drives: a
+    /// smashed front has less power and a lower top speed, a smashed rear less power, a smashed side pulls the car
+    /// toward it (<see cref="CarController.SetWear"/>). The engine wrecked (its zone full) or the whole body worn through
+    /// (<see cref="BodyMax"/> over all four) and the car blows up and is out: ram with care, hit flanks and tails. The
+    /// last car running scores; when the time is up, the standing car that dealt the most does.
     /// <para>
-    /// Points are the damage a car deals, and a bonus (and some health back) for each car it wrecks. A car that deals
-    /// nothing for <see cref="IdleGrace"/> seconds overheats and slowly loses health (never below 1), so hiding by the
-    /// wall does not win; the last <see cref="SuddenDeath"/> seconds every hit does double damage.
+    /// Points are the damage a car deals, and a bonus (and some of its engine mended) for each car it wrecks. A car that
+    /// deals nothing for <see cref="IdleGrace"/> seconds overheats: its engine wears, but never through, so hiding by
+    /// the wall does not win; the last <see cref="SuddenDeath"/> seconds every hit does double damage.
     /// </para>
     /// <para>
-    /// Health is the host's, shown over every car (its badge) and in the HUD (<see cref="NetworkPlayer.ModeValue"/>).
+    /// The damage is the host's: by zone on every car (<see cref="NetworkPlayer.SetWear"/>), what of the car still holds
+    /// over it (its badge) and in the HUD (<see cref="NetworkPlayer.ModeValue"/>).
     /// Each crash comes in from the machine of every car in it (<see cref="NetworkPlayer.CarsCollided"/>): each report
     /// is only that car's own damage.
     /// </para>
@@ -36,8 +41,7 @@ namespace CarParty.Modes
         [SerializeField] Vector2 radius = new(50f, 34f);
 
         [Header("Rules")]
-        [SerializeField] int health = 100;
-        [Tooltip("Health per m/s the other car drove into this one, over the first few.")]
+        [Tooltip("Damage (to a zone, of 100) per m/s the other car drove into this one, over the first few.")]
         [SerializeField] float damagePerSpeed = 3.2f;
         [Tooltip("Share of that the car that hits takes itself.")]
         [SerializeField] float ownShare = 0.25f;
@@ -50,13 +54,21 @@ namespace CarParty.Modes
         public const float IdleGrace = 15f;
         /// <summary>Seconds at the end of the round in which every hit counts double.</summary>
         public const float SuddenDeath = 20f;
-        const float IdleDrain = 1.5f;     // health per second while overheated
+        const float IdleDrain = 1.5f;     // engine damage per second while overheated
         const float IdleHit = 5f;         // the least damage dealt that counts as having hit someone
         const float WreckBonus = 25f;     // points for wrecking a car
-        const float WreckRepair = 15f;    // health back for wrecking a car
+        const float WreckRepair = 15f;    // engine damage mended for wrecking a car
         const string HotTag = " · ISINIYOR";
-        // ModeValue carries both: health plus points times this (health never reaches it).
+        // ModeValue carries both: what of the car holds (0 .. 100) plus points times this.
         const int PointsUnit = 1000;
+
+        // The zones of a car, and how much each is worth: a full zone (ZoneMax) is wrecked; the front is the engine.
+        const int Front = 0, Rear = 1, Left = 2, Right = 3;
+        const float ZoneMax = 100f;
+        /// <summary>All four zones together worn this far wrecks a car too, however its engine is.</summary>
+        public const float BodyMax = 260f;
+        // How hard a hit lands on each zone: the nose has its crumple zone, a door is thin.
+        static readonly float[] ZoneWeakness = { 0.85f, 1f, 1.2f, 1.2f };
 
         static readonly Color Dirt = new(0.36f, 0.27f, 0.18f);
         static readonly Color Concrete = new(0.55f, 0.55f, 0.55f);
@@ -66,7 +78,8 @@ namespace CarParty.Modes
         readonly List<Material> paint = new();
 
         readonly List<NetworkPlayer> alive = new();
-        readonly Dictionary<NetworkPlayer, float> hp = new();
+        // Host: each car's damage by zone (Front, Rear, Left, Right; 0 .. ZoneMax).
+        readonly Dictionary<NetworkPlayer, float[]> zones = new();
         readonly Dictionary<(NetworkPlayer, NetworkPlayer), float> lastCrash = new();
         // Host: points this round (damage dealt and wreck bonuses), when each car last dealt a real hit, and what its
         // badge last showed.
@@ -97,12 +110,45 @@ namespace CarParty.Modes
         }
 
         bool Overheated(NetworkPlayer p) => playing && Time.time - lastDealt.GetValueOrDefault(p, Time.time) > IdleGrace;
+
+        /// <summary>
+        /// Host: what of the car still holds, 100 .. 0 (wrecked): the engine's zone or the whole body, whichever is
+        /// worse off. A car with no damage record (not in the round) holds nothing.
+        /// </summary>
+        float Integrity(NetworkPlayer p)
+        {
+            if (!p || !zones.TryGetValue(p, out var z)) return 0f;
+            float body = (z[Front] + z[Rear] + z[Left] + z[Right]) / BodyMax * ZoneMax;
+            return Mathf.Clamp(ZoneMax - Mathf.Max(z[Front], body), 0f, ZoneMax);
+        }
+
+        /// <summary>
+        /// The zone of <paramref name="car"/> facing <paramref name="toward"/> (world): the front or the rear when it
+        /// lies more along the car than across it (measured against the body's own length and width), else a side.
+        /// </summary>
+        static int ZoneFacing(NetworkPlayer car, Vector3 toward)
+        {
+            Bounds body = car.Car ? car.Car.BodyBounds : new Bounds(new Vector3(0f, 0.6f, 0f), new Vector3(1.8f, 1.2f, 4.4f));
+            Vector3 local = car.transform.InverseTransformPoint(toward) - body.center;
+            float along = local.z / Mathf.Max(0.5f, body.extents.z), across = local.x / Mathf.Max(0.5f, body.extents.x);
+            if (Mathf.Abs(along) >= Mathf.Abs(across)) return along >= 0f ? Front : Rear;
+            return across >= 0f ? Right : Left;
+        }
+
+        /// <summary>Host: <paramref name="amount"/> of damage on a zone of the car (capped at the zone's full); what it took.</summary>
+        float Damage(NetworkPlayer p, int zone, float amount)
+        {
+            if (!zones.TryGetValue(p, out var z) || amount <= 0f) return 0f;
+            float taken = Mathf.Min(amount, ZoneMax - z[zone]);
+            z[zone] += taken;
+            return taken;
+        }
         int Points(NetworkPlayer p) => Mathf.FloorToInt(points.GetValueOrDefault(p));
 
         public override string DisplayName => "DEMOLITION DERBY";
         public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.DerbyTeams && !GameManager.Instance.IsFinalRound
-            ? "Takım derby: rakip takımı hurdaya çevir, takım arkadaşına çarpmak can götürmez! Arabası çalışan son takım kazanır."
-            : "Çarp, ez, hurdaya çevir! Son ayakta kalan kazanır; süre biterse en çok hasar veren. Çarpmayanın motoru ısınır.";
+            ? "Takım derby: rakip takımı hurdaya çevir, takım arkadaşına çarpmak hasar vermez! Motorunu koru, yandan ve arkadan vur. Arabası çalışan son takım kazanır."
+            : "Çarp, ez, hurdaya çevir! Hasar vurulan yere gelir: önden yiyen motor gücünü kaybeder, yandan yiyen o tarafa çeker. Motoru giden elenir. Son ayakta kalan kazanır.";
         public override bool IsRoundOver => TimeRemaining <= 0f
             || (TeamPlay ? RedAlive == 0 || BlueAlive == 0 : starting > 1 ? alive.Count <= 1 : alive.Count == 0);
 
@@ -244,7 +290,7 @@ namespace CarParty.Modes
             base.BeginRound(players);
             alive.Clear();
             alive.AddRange(players.Where(p => p));
-            hp.Clear();
+            zones.Clear();
             lastCrash.Clear();
             points.Clear();
             lastDealt.Clear();
@@ -256,7 +302,7 @@ namespace CarParty.Modes
             everyone.AddRange(alive);
             foreach (var p in alive)
             {
-                hp[p] = health;
+                zones[p] = new float[4];
                 if (TeamPlay) p.SetTeamColor(IsRed(p) ? RedPaint : BluePaint);
                 Show(p);
             }
@@ -276,31 +322,33 @@ namespace CarParty.Modes
         {
             var gm = GameManager.Instance;
             if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
-            if (!victim || !by || !alive.Contains(victim) || !hp.ContainsKey(victim)) return;
+            if (!victim || !by || !alive.Contains(victim) || !zones.ContainsKey(victim)) return;
             if (!Opponents(victim, by)) return; // a team-mate's bump does no harm
             var key = (victim, by);
             if (lastCrash.TryGetValue(key, out float at) && Time.time - at < SameCrash) return;
             lastCrash[key] = Time.time;
             float damage = Mathf.Max(0f, byInto - FreeSpeed) * damagePerSpeed + Mathf.Max(0f, victimInto - FreeSpeed) * damagePerSpeed * ownShare;
             if (damage < 1f) return;
-            // Sudden death: twice the damage, and twice the most one hit may take.
+            // Sudden death: twice the damage, and twice the most one hit may take. It lands on the zone facing the other
+            // car - its body's nearest point to this one: a head-on hit is two engines, a T-bone a door.
             bool doubled = TimeRemaining <= SuddenDeath;
-            float taken = Mathf.Min(hp[victim], Mathf.Min(damage, maxHit) * (doubled ? 2f : 1f));
-            hp[victim] -= taken;
+            Vector3 from = by.Car ? by.Car.ClosestBodyPoint(victim.transform.position) : by.transform.position;
+            int zone = ZoneFacing(victim, from);
+            float taken = Damage(victim, zone, Mathf.Min(damage, maxHit) * (doubled ? 2f : 1f) * ZoneWeakness[zone]);
             // The one who did it gets the credit: the damage as points, a real hit cools its engine, a wreck pays more.
-            bool credited = by != victim && alive.Contains(by) && hp.ContainsKey(by);
+            bool credited = by != victim && alive.Contains(by) && zones.ContainsKey(by);
             if (credited)
             {
                 points[by] = points.GetValueOrDefault(by) + taken;
                 if (taken >= IdleHit) lastDealt[by] = Time.time;
             }
-            if (hp[victim] <= 0f)
+            if (Integrity(victim) <= 0f)
             {
                 Wreck(victim);
                 if (credited)
                 {
                     points[by] += WreckBonus;
-                    hp[by] = Mathf.Min(health, hp[by] + WreckRepair);
+                    zones[by][Front] = Mathf.Max(0f, zones[by][Front] - WreckRepair);
                 }
             }
             else Show(victim);
@@ -308,15 +356,18 @@ namespace CarParty.Modes
             if (by && damage >= 10f) by.PlayHitEverywhere(by.transform.position + Vector3.up, 2f);
         }
 
-        // Health and points to every machine (the HUD value), health over the car (and whether it is overheating).
+        // The damage to every machine: by zone on the car (it drives the worse for it), what of it still holds and the
+        // points (the HUD value), what holds over the car (and whether it is overheating).
         void Show(NetworkPlayer p)
         {
-            int value = Mathf.CeilToInt(hp.GetValueOrDefault(p));
+            if (zones.TryGetValue(p, out var z))
+                p.SetWear(z[Front] / ZoneMax, z[Rear] / ZoneMax, z[Left] / ZoneMax, z[Right] / ZoneMax);
+            int value = Mathf.CeilToInt(Integrity(p));
             bool hot = Overheated(p);
             p.SetModeValue(Mathf.Clamp(value, 0, PointsUnit - 1) + Points(p) * PointsUnit);
             if (shown.TryGetValue(p, out var last) && last.value == value && last.hot == hot) return;
             shown[p] = (value, hot);
-            p.SetBadge(hot ? $"CAN {value}{HotTag}" : $"CAN {value}");
+            p.SetBadge(hot ? $"SAĞLAM %{value}{HotTag}" : $"SAĞLAM %{value}");
         }
 
         void Wreck(NetworkPlayer p)
@@ -340,8 +391,8 @@ namespace CarParty.Modes
                     Wreck(p);
                     continue;
                 }
-                // Overheated: a little health lost every second, down to 1 (it never wrecks a car on its own).
-                if (Overheated(p) && hp.TryGetValue(p, out float left) && left > 1f) hp[p] = Mathf.Max(1f, left - IdleDrain * deltaTime);
+                // Overheated: the engine wears a little every second, never through (it never wrecks a car on its own).
+                if (Overheated(p) && Integrity(p) > 2f) Damage(p, Front, IdleDrain * deltaTime);
                 Show(p);
             }
         }
@@ -351,7 +402,7 @@ namespace CarParty.Modes
             // Flipped over or wedged: back on its wheels a few metres in from where it is (out of the corner it was
             // stuck in, still inside the wall), at a price.
             if (!playing || !alive.Contains(player)) return;
-            hp[player] = Mathf.Max(1f, hp[player] - 10f);
+            if (Integrity(player) > 11f) Damage(player, Front, 10f);
             Show(player);
             Vector3 local = player.transform.position - center;
             local.y = 0f;
@@ -364,7 +415,7 @@ namespace CarParty.Modes
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             alive.Remove(player);
-            hp.Remove(player);
+            zones.Remove(player);
             points.Remove(player);
             lastDealt.Remove(player);
             shown.Remove(player);
@@ -397,14 +448,14 @@ namespace CarParty.Modes
                 red = null;
                 return teamWinners;
             }
-            // The last one running; at the whistle, of those still running, the most points, then the most health.
+            // The last one running; at the whistle, of those still running, the most points, then the soundest.
             var winners = standing;
             if (standing.Count > 1)
             {
                 int most = standing.Max(Points);
                 winners = standing.Where(p => Points(p) == most).ToList();
-                float best = winners.Max(p => hp.GetValueOrDefault(p));
-                winners = winners.Where(p => hp.GetValueOrDefault(p) >= best - 0.5f).ToList();
+                float best = winners.Max(Integrity);
+                winners = winners.Where(p => Integrity(p) >= best - 0.5f).ToList();
                 verdict = most > 0 ? $"Süre doldu: en çok hasar veren kazandı ({most} P)" : "Süre doldu: en sağlam araba kazandı";
             }
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p)) p.SetBadge(string.Empty);
@@ -416,7 +467,7 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || !alive.Contains(bot)) return BotGoal.None;
-            float mine = hp.GetValueOrDefault(bot);
+            float mine = Integrity(bot);
             Vector3 position = bot.transform.position;
             // Wounded with a car coming at it: out of the way, toward open ground.
             var hunter = NearestOpponent(bot, p => alive.Contains(p) && Opponents(bot, p));
@@ -436,20 +487,33 @@ namespace CarParty.Modes
                 }
             }
             var target = mine < 35f
-                ? alive.Where(p => Opponents(bot, p)).OrderBy(p => hp.GetValueOrDefault(p)).FirstOrDefault()
+                ? alive.Where(p => Opponents(bot, p)).OrderBy(Integrity).FirstOrDefault()
                 : hunter;
-            var finish = alive.Where(p => p && Opponents(bot, p) && p.IsInWorld && hp.GetValueOrDefault(p) <= 25f
+            var finish = alive.Where(p => p && Opponents(bot, p) && p.IsInWorld && Integrity(p) <= 25f
                                           && Vector3.Distance(p.transform.position, position) < 28f)
-                .OrderBy(p => hp.GetValueOrDefault(p)).FirstOrDefault();
+                .OrderBy(Integrity).FirstOrDefault();
             if (finish) target = finish;
             if (!target) return BotGoal.DriveTo(center, 8f);
             Vector3 meet = Intercept(bot, target, 1.2f);
             float d = Vector3.Distance(meet, position);
-            // A nose is stronger than a door: in front of it or behind it, swing round to its side first (the bold
-            // ones go straight in).
             Vector3 toUs = position - target.transform.position;
             toUs.y = 0f;
-            if (d > 10f && Aggression(bot) < 0.7f && Mathf.Abs(Vector3.Dot(toUs.normalized, target.transform.forward)) > 0.75f)
+            // Its engine hurt (a head-on hit would cost the most there): never nose to nose. A car coming at it head on is
+            // let past to the side; any target is taken from the side or behind, never from in front of it.
+            float engine = zones.TryGetValue(bot, out var own) ? own[Front] : 0f;
+            bool guardEngine = engine >= 40f;
+            if (guardEngine && target.Car && toUs.magnitude < 20f && Vector3.Dot(target.transform.forward, toUs.normalized) > 0.7f
+                && Vector3.Dot(target.Car.Velocity, toUs.normalized) > 4f)
+            {
+                Vector3 aside = Vector3.Cross(Vector3.up, toUs.normalized) * (Vector3.Dot(bot.transform.right, Vector3.Cross(Vector3.up, toUs)) >= 0f ? 1f : -1f);
+                Vector3 dodge = position + aside * 12f;
+                Vector3 inside = dodge - center;
+                dodge = center + new Vector3(Mathf.Clamp(inside.x, -radius.x * 0.75f, radius.x * 0.75f), 0f, Mathf.Clamp(inside.z, -radius.y * 0.75f, radius.y * 0.75f));
+                return BotGoal.DriveTo(dodge, 22f, boost: true);
+            }
+            // A nose is stronger than a door: in front of it or behind it, swing round to its side first (the bold
+            // ones go straight in, unless their own engine is hurt).
+            if (d > 10f && (Aggression(bot) < 0.7f || guardEngine) && Mathf.Abs(Vector3.Dot(toUs.normalized, target.transform.forward)) > 0.75f)
             {
                 Vector3 flank = target.transform.right * (Vector3.Dot(toUs, target.transform.right) >= 0f ? 1f : -1f);
                 return BotGoal.DriveTo(meet + flank * 9f, 22f);
@@ -462,16 +526,21 @@ namespace CarParty.Modes
         static int HealthOf(NetworkPlayer p) => p.ModeValue % PointsUnit;
         static int PointsOf(NetworkPlayer p) => p.ModeValue / PointsUnit;
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.IsInWorld ? $"Canın {HealthOf(player)}   ·   Puanın {PointsOf(player)}   ·   Burnunla vur, yan ve arkadan yeme   ·   Takıldıysan R (-10 can)"
-                : $"Hurdaya döndün! Puanın {PointsOf(player)}. Diğerlerini izle.";
+        public override string DescribeForPlayer(NetworkPlayer player)
+        {
+            if (!player.IsInWorld) return $"Hurdaya döndün! Puanın {PointsOf(player)}. Diğerlerini izle.";
+            var w = player.Wear;
+            static string Pct(float v) => $"%{Mathf.RoundToInt(v * 100f)}";
+            return $"Sağlam %{HealthOf(player)}   ·   Hasar: motor {Pct(w.x)}, arka {Pct(w.y)}, sol {Pct(w.z)}, sağ {Pct(w.w)}   ·   " +
+                   $"Puanın {PointsOf(player)}   ·   Motorunu koru, yandan ve arkadan vur   ·   Takıldıysan R (motora hasar)";
+        }
 
         // Overheating (for the car's own driver), and sudden death: announced for its first seconds, then a small line.
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {
             var gm = GameManager.Instance;
             if (!gm || gm.Mode != this || gm.State != GameState.Playing || !local) return (string.Empty, string.Empty);
-            if (local.IsInWorld && local.Badge.EndsWith(HotTag)) return ("MOTOR ISINIYOR!", "Birine çarp, yoksa can erir");
+            if (local.IsInWorld && local.Badge.EndsWith(HotTag)) return ("MOTOR ISINIYOR!", "Birine çarp, yoksa motor yıpranır");
             float left = gm.RoundTimeRemaining;
             if (left <= 0f || left > SuddenDeath) return (string.Empty, string.Empty);
             return (left > SuddenDeath - 3f ? "ANİ ÖLÜM!" : string.Empty, "Her çarpma iki kat hasar");

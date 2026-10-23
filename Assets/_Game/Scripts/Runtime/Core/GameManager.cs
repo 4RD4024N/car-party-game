@@ -495,6 +495,7 @@ namespace CarParty.Core
                 p.SetTeamColor();
                 p.SetModelOverride(sameCar);
                 p.SetHandlingBoost(false); // the round's handling: normal, or the twist's drift physics
+                p.SetWear(); // the derby's crash damage repaired
                 PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
                 if (plays) playing.Add(p);
@@ -695,6 +696,7 @@ namespace CarParty.Core
                 p.SetTeamColor();
                 p.SetModelOverride();
                 p.SetHandlingBoost(false);
+                p.SetWear();
             }
             SetInputEnabled(true);
             SetState(GameState.Lobby, 0f);
