@@ -1,0 +1,121 @@
+00:00.015  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Party\_build\build_remaining_modes.py:713: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w.use_nodes = True
+C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Party\_build\build_remaining_modes.py:725: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+00:01.797  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightFloor.png'
+00:02.656  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightWall.png'
+00:03.625  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightHayBale.png'
+00:04.453  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightGantryPost.png'
+00:05.312  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightGantry.png'
+00:06.203  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightHousing.png'
+00:07.219  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightStand.png'
+00:08.156  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightWatcherBody.png'
+00:09.015  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_RedLightWatcherHead.png'
+00:09.859  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_PaintRim.png'
+00:11.015  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_PaintPot.png'
+00:11.812  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_DriftFloor.png'
+00:12.672  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_DriftTyreWall.png'
+00:13.531  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_DriftCone.png'
+00:14.375  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_DriftZonePost.png'
+00:15.250  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_TronEdgeWall.png'
+00:16.047  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_StuntTakeoffBeacon.png'
+00:16.875  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_StuntLandingBeacon.png'
+00:17.703  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_StuntStartPost.png'
+00:18.547  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_StuntStartBanner.png'
+00:19.344  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_StuntCheckpointPost.png'
+00:20.203  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\remaining_MineArchPost.png'
+BUILT RedLightFloor
+BUILT RedLightWall
+BUILT RedLightHayBale
+BUILT RedLightGantryPost
+BUILT RedLightGantry
+BUILT RedLightHousing
+BUILT RedLightStand
+BUILT RedLightWatcherBody
+BUILT RedLightWatcherHead
+BUILT PaintRim
+BUILT PaintPot
+BUILT DriftFloor
+BUILT DriftTyreWall
+BUILT DriftCone
+BUILT DriftZonePost
+BUILT TronEdgeWall
+BUILT StuntTakeoffBeacon
+BUILT StuntLandingBeacon
+BUILT StuntStartPost
+BUILT StuntStartBanner
+BUILT StuntCheckpointPost
+BUILT MineArchPost
+Info: Saved as "RemainingModes.blend"
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightFloor.fbx'
+export finished in 0.0045 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightWall.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightHayBale.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightGantryPost.fbx'
+export finished in 0.0037 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightGantry.fbx'
+export finished in 0.0030 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightHousing.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightStand.fbx'
+export finished in 0.0043 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightWatcherBody.fbx'
+export finished in 0.0050 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\RedLightWatcherHead.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\PaintRim.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\PaintPot.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\DriftFloor.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\DriftTyreWall.fbx'
+export finished in 0.0035 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\DriftCone.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\DriftZonePost.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\TronEdgeWall.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\StuntTakeoffBeacon.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\StuntLandingBeacon.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\StuntStartPost.fbx'
+export finished in 0.0031 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\StuntStartBanner.fbx'
+export finished in 0.0035 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\StuntCheckpointPost.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\MineArchPost.fbx'
+export finished in 0.0043 sec.
+REPORT_WRITTEN C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Party\_build\remaining_modes_report.json
+RENDERS_DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

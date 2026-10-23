@@ -1,0 +1,1045 @@
+{
+ "count": 34,
+ "palette_cells_added": {},
+ "palette_note": "Palet dolu (bos hucre yok); renkler en yakin mevcut hucreye oturtuldu, palet degismedi.",
+ "snapped_colors": {
+  "#9E2E24": "#A82A22",
+  "#83201A": "#7A2024",
+  "#24579A": "#2F5E9E",
+  "#24497B": "#1A4F8C",
+  "#337342": "#3F7A3A",
+  "#315F2D": "#3B5A35",
+  "#D9731A": "#C9661A",
+  "#9C4F14": "#8A4A22",
+  "#80858C": "#7C828A",
+  "#60656B": "#62666C",
+  "#BFB333": "#D9AD33",
+  "#A98627": "#A38D3E",
+  "#E8502A": "#E63C32",
+  "#FFF2BF": "#FFE9A8"
+ },
+ "parts": [
+  {
+   "key": "BombFloor",
+   "target": [
+    144,
+    144,
+    1.0
+   ],
+   "measured": [
+    144.0,
+    144.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    144.0,
+    144.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 246,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombWall",
+   "target": [
+    1.5,
+    10,
+    3.2
+   ],
+   "measured": [
+    1.5,
+    10.0,
+    3.2
+   ],
+   "raw_before_fit": [
+    1.5,
+    10.0,
+    3.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 72,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombPlaza",
+   "target": [
+    24,
+    24,
+    1.2
+   ],
+   "measured": [
+    24.0,
+    24.0,
+    1.2
+   ],
+   "raw_before_fit": [
+    24.0,
+    24.0,
+    1.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 288,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombRamp",
+   "target": [
+    8,
+    10,
+    0.5
+   ],
+   "measured": [
+    8.0,
+    10.0,
+    0.5
+   ],
+   "raw_before_fit": [
+    8.0,
+    10.0,
+    0.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 32,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombKicker",
+   "target": [
+    6,
+    10,
+    0.5
+   ],
+   "measured": [
+    6.0,
+    10.0,
+    0.5
+   ],
+   "raw_before_fit": [
+    6.0,
+    10.0,
+    0.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 94,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombPedestal",
+   "target": [
+    6,
+    6,
+    1.5
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    1.5
+   ],
+   "raw_before_fit": [
+    6.0,
+    6.0,
+    1.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 266,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombGiant",
+   "target": [
+    6,
+    6,
+    6
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    6.0
+   ],
+   "raw_before_fit": [
+    5.96,
+    5.96,
+    6.0
+   ],
+   "raw_dev_pct": [
+    -0.67,
+    -0.67,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1292,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombContainerRed",
+   "target": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "measured": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 1838,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombContainerBlue",
+   "target": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "measured": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 1838,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombContainerGreen",
+   "target": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "measured": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 1838,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombContainerOrange",
+   "target": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "measured": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 1838,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombContainerGrey",
+   "target": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "measured": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 1838,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombContainerYellow",
+   "target": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "measured": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.45,
+    12.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 1838,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombPallet",
+   "target": [
+    2.2,
+    2.2,
+    1.2
+   ],
+   "measured": [
+    2.2,
+    2.2,
+    1.2
+   ],
+   "raw_before_fit": [
+    2.2,
+    2.2,
+    1.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 496,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombRack",
+   "target": [
+    1.6,
+    12,
+    3.5
+   ],
+   "measured": [
+    1.6,
+    12.0,
+    3.5
+   ],
+   "raw_before_fit": [
+    1.6,
+    12.0,
+    3.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1368,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombConveyor",
+   "target": [
+    1.8,
+    8,
+    1.0
+   ],
+   "measured": [
+    1.8,
+    8.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    1.8,
+    8.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 312,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombBoiler",
+   "target": [
+    4,
+    4,
+    6
+   ],
+   "measured": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw_before_fit": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 996,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombChimney",
+   "target": [
+    1,
+    1,
+    6
+   ],
+   "measured": [
+    1.0,
+    1.0,
+    6.0
+   ],
+   "raw_before_fit": [
+    1.0,
+    1.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 368,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombShedRoof",
+   "target": [
+    27,
+    25,
+    0.4
+   ],
+   "measured": [
+    27.0,
+    25.0,
+    0.4
+   ],
+   "raw_before_fit": [
+    27.0,
+    25.0,
+    0.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 428,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombShedPillar",
+   "target": [
+    0.8,
+    0.8,
+    7
+   ],
+   "measured": [
+    0.8,
+    0.8,
+    7.0
+   ],
+   "raw_before_fit": [
+    0.8,
+    0.8,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 258,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombShedWall",
+   "target": [
+    0.6,
+    10,
+    7
+   ],
+   "measured": [
+    0.6,
+    10.0,
+    7.0
+   ],
+   "raw_before_fit": [
+    0.6,
+    10.0,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 516,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombBarrelRed",
+   "target": [
+    1.1,
+    1.1,
+    1.6
+   ],
+   "measured": [
+    1.1,
+    1.1,
+    1.6
+   ],
+   "raw_before_fit": [
+    1.1,
+    1.1,
+    1.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 606,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombBarrelYellow",
+   "target": [
+    1.1,
+    1.1,
+    1.6
+   ],
+   "measured": [
+    1.1,
+    1.1,
+    1.6
+   ],
+   "raw_before_fit": [
+    1.1,
+    1.1,
+    1.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 592,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombTanker",
+   "target": [
+    14,
+    3.1,
+    4.4
+   ],
+   "measured": [
+    14.0,
+    3.1,
+    4.4
+   ],
+   "raw_before_fit": [
+    14.0,
+    3.1,
+    4.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1712,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "long_axis": "X"
+  },
+  {
+   "key": "BombJersey",
+   "target": [
+    0.8,
+    6,
+    1.0
+   ],
+   "measured": [
+    0.8,
+    6.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    0.8,
+    6.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 260,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombCrane",
+   "target": [
+    34,
+    4,
+    23.2
+   ],
+   "measured": [
+    34.0,
+    4.0,
+    23.2
+   ],
+   "raw_before_fit": [
+    34.0,
+    4.0,
+    23.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1812,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "tower_axis_from_pivot_x": -8.0
+  },
+  {
+   "key": "BombBridgeDeck",
+   "target": [
+    9,
+    20,
+    0.5
+   ],
+   "measured": [
+    9.0,
+    20.0,
+    0.5
+   ],
+   "raw_before_fit": [
+    9.0,
+    20.0,
+    0.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 100,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombBridgePillar",
+   "target": [
+    0.9,
+    0.9,
+    3.7
+   ],
+   "measured": [
+    0.9,
+    0.9,
+    3.7
+   ],
+   "raw_before_fit": [
+    0.9,
+    0.9,
+    3.7
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 196,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombBridgeRail",
+   "target": [
+    0.25,
+    20,
+    0.9
+   ],
+   "measured": [
+    0.25,
+    20.0,
+    0.9
+   ],
+   "raw_before_fit": [
+    0.25,
+    20.0,
+    0.9
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 296,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombTyre",
+   "target": [
+    2.2,
+    2.2,
+    0.6
+   ],
+   "measured": [
+    2.2,
+    2.2,
+    0.6
+   ],
+   "raw_before_fit": [
+    2.2,
+    2.2,
+    0.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 440,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombLightMast",
+   "target": [
+    0.7,
+    0.7,
+    16
+   ],
+   "measured": [
+    0.7,
+    0.7,
+    16.0
+   ],
+   "raw_before_fit": [
+    0.7,
+    0.7,
+    16.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1716,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombLightHead",
+   "target": [
+    4,
+    0.6,
+    1.6
+   ],
+   "measured": [
+    4.0,
+    0.6,
+    1.6
+   ],
+   "raw_before_fit": [
+    4.0,
+    0.6,
+    1.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 636,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "BombCarried",
+   "target": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "measured": [
+    1.1,
+    1.1,
+    1.1
+   ],
+   "raw_before_fit": [
+    5.96,
+    5.96,
+    6.0
+   ],
+   "raw_dev_pct": [
+    441.82,
+    441.82,
+    445.45
+   ],
+   "within_1pct": true,
+   "tris": 444,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "HazardBoulder",
+   "target": [
+    3.4,
+    3.4,
+    3.4
+   ],
+   "measured": [
+    3.4,
+    3.4,
+    3.4
+   ],
+   "raw_before_fit": [
+    3.527,
+    3.587,
+    3.526
+   ],
+   "raw_dev_pct": [
+    3.75,
+    5.5,
+    3.72
+   ],
+   "within_1pct": true,
+   "tris": 320,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  }
+ ]
+}

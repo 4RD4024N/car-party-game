@@ -1,0 +1,686 @@
+{
+ "count": 22,
+ "palette_cells_added": {},
+ "palette_note": "Palet dolu (bos hucre yok); renkler en yakin mevcut hucreye oturtuldu, palet degismedi.",
+ "snapped_colors": {
+  "#E6C35A": "#E8C547",
+  "#963028": "#9E402E",
+  "#B0AFA8": "#B9B8B0",
+  "#C2B280": "#C8B88C",
+  "#8A8458": "#8E7F4C"
+ },
+ "parts": [
+  {
+   "key": "RedLightFloor",
+   "target": [
+    42,
+    430,
+    1.0
+   ],
+   "measured": [
+    42.0,
+    430.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    42.0,
+    430.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 72,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightWall",
+   "target": [
+    1.2,
+    10,
+    2.4
+   ],
+   "measured": [
+    1.2,
+    10.0,
+    2.4
+   ],
+   "raw_before_fit": [
+    1.2,
+    10.0,
+    2.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 60,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightHayBale",
+   "target": [
+    2.2,
+    2.2,
+    2.6
+   ],
+   "measured": [
+    2.2,
+    2.2,
+    2.6
+   ],
+   "raw_before_fit": [
+    2.2,
+    2.2,
+    2.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 376,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightGantryPost",
+   "target": [
+    1.2,
+    1.2,
+    12
+   ],
+   "measured": [
+    1.2,
+    1.2,
+    12.0
+   ],
+   "raw_before_fit": [
+    1.2,
+    1.2,
+    12.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 212,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightGantry",
+   "target": [
+    1.2,
+    10,
+    1.2
+   ],
+   "measured": [
+    1.2,
+    10.0,
+    1.2
+   ],
+   "raw_before_fit": [
+    1.2,
+    10.0,
+    1.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 76,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightHousing",
+   "target": [
+    5,
+    2,
+    13
+   ],
+   "measured": [
+    5.0,
+    2.0,
+    13.0
+   ],
+   "raw_before_fit": [
+    5.0,
+    2.0,
+    13.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 818,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightStand",
+   "target": [
+    16,
+    16,
+    2
+   ],
+   "measured": [
+    16.0,
+    16.0,
+    2.0
+   ],
+   "raw_before_fit": [
+    16.0,
+    16.0,
+    2.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 706,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightWatcherBody",
+   "target": [
+    7,
+    7,
+    16
+   ],
+   "measured": [
+    7.0,
+    7.0,
+    16.0
+   ],
+   "raw_before_fit": [
+    7.0,
+    7.0,
+    16.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 984,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "RedLightWatcherHead",
+   "target": [
+    8,
+    8,
+    8
+   ],
+   "measured": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "raw_before_fit": [
+    8.0,
+    8.0,
+    8.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1478,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ],
+   "eye_sockets": [
+    [
+     -1.54,
+     -3.4,
+     0.41
+    ],
+    [
+     1.54,
+     -3.4,
+     0.41
+    ]
+   ]
+  },
+  {
+   "key": "PaintRim",
+   "target": [
+    1.2,
+    10,
+    1.4
+   ],
+   "measured": [
+    1.2,
+    10.0,
+    1.4
+   ],
+   "raw_before_fit": [
+    1.2,
+    10.0,
+    1.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 108,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "PaintPot",
+   "target": [
+    4,
+    4,
+    4
+   ],
+   "measured": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "raw_before_fit": [
+    4.0,
+    4.0,
+    4.015
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.37
+   ],
+   "within_1pct": true,
+   "tris": 762,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DriftFloor",
+   "target": [
+    304,
+    236,
+    1.0
+   ],
+   "measured": [
+    304.0,
+    236.0,
+    1.0
+   ],
+   "raw_before_fit": [
+    304.0,
+    236.0,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 168,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DriftTyreWall",
+   "target": [
+    1.6,
+    10,
+    1.4
+   ],
+   "measured": [
+    1.6,
+    10.0,
+    1.4
+   ],
+   "raw_before_fit": [
+    1.6,
+    10.0,
+    1.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "within_1pct": true,
+   "tris": 140,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DriftCone",
+   "target": [
+    0.5,
+    0.5,
+    0.8
+   ],
+   "measured": [
+    0.5,
+    0.5,
+    0.8
+   ],
+   "raw_before_fit": [
+    0.5,
+    0.5,
+    0.8
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 156,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "DriftZonePost",
+   "target": [
+    0.7,
+    0.7,
+    6
+   ],
+   "measured": [
+    0.7,
+    0.7,
+    6.0
+   ],
+   "raw_before_fit": [
+    0.7,
+    0.7,
+    6.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 228,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "TronEdgeWall",
+   "target": [
+    1,
+    10,
+    3
+   ],
+   "measured": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "raw_before_fit": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 108,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "StuntTakeoffBeacon",
+   "target": [
+    0.55,
+    0.55,
+    4.4
+   ],
+   "measured": [
+    0.55,
+    0.55,
+    4.4
+   ],
+   "raw_before_fit": [
+    0.55,
+    0.55,
+    4.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 268,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "StuntLandingBeacon",
+   "target": [
+    0.55,
+    0.55,
+    5.2
+   ],
+   "measured": [
+    0.55,
+    0.55,
+    5.2
+   ],
+   "raw_before_fit": [
+    0.55,
+    0.55,
+    5.198
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.04
+   ],
+   "within_1pct": true,
+   "tris": 440,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "StuntStartPost",
+   "target": [
+    0.7,
+    0.7,
+    6
+   ],
+   "measured": [
+    0.7,
+    0.7,
+    6.0
+   ],
+   "raw_before_fit": [
+    0.7,
+    0.7,
+    6.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 110,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "StuntStartBanner",
+   "target": [
+    15.1,
+    0.4,
+    1.0
+   ],
+   "measured": [
+    15.1,
+    0.4,
+    1.0
+   ],
+   "raw_before_fit": [
+    15.1,
+    0.4,
+    1.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 212,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "StuntCheckpointPost",
+   "target": [
+    0.45,
+    0.45,
+    4.8
+   ],
+   "measured": [
+    0.45,
+    0.45,
+    4.8
+   ],
+   "raw_before_fit": [
+    0.45,
+    0.45,
+    4.8
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 104,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  },
+  {
+   "key": "MineArchPost",
+   "target": [
+    1.5,
+    1.5,
+    8
+   ],
+   "measured": [
+    1.5,
+    1.5,
+    8.0
+   ],
+   "raw_before_fit": [
+    1.5,
+    1.5,
+    8.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "within_1pct": true,
+   "tris": 1698,
+   "tris_ok": true,
+   "uv_in_cells": true,
+   "materials": [
+    "M_CityPalette"
+   ]
+  }
+ ]
+}

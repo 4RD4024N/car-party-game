@@ -1,0 +1,181 @@
+00:00.016  color_management | Using OCIO=D:\Steam\steamapps\common\Blender\5.2\datafiles\colormanagement\config.ocio
+C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Party\_build\build_bomb_factory.py:1022: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  w.use_nodes = True
+C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Party\_build\build_bomb_factory.py:1034: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+00:02.110  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombFloor.png'
+00:03.032  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombWall.png'
+00:03.954  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombPlaza.png'
+00:04.766  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombRamp.png'
+00:05.625  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombKicker.png'
+00:06.563  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombPedestal.png'
+00:07.516  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombGiant.png'
+00:08.422  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombContainerRed.png'
+00:09.297  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombContainerBlue.png'
+00:10.172  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombContainerGreen.png'
+00:11.079  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombContainerOrange.png'
+00:11.954  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombContainerGrey.png'
+00:12.860  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombContainerYellow.png'
+00:13.844  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombPallet.png'
+00:14.797  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombRack.png'
+00:15.625  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombConveyor.png'
+00:16.594  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombBoiler.png'
+00:17.422  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombChimney.png'
+00:18.266  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombShedRoof.png'
+00:19.125  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombShedPillar.png'
+00:20.063  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombShedWall.png'
+00:20.954  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombBarrelRed.png'
+00:21.829  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombBarrelYellow.png'
+00:22.641  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombTanker.png'
+00:23.391  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombJersey.png'
+00:24.141  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombCrane.png'
+00:24.844  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombBridgeDeck.png'
+00:25.625  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombBridgePillar.png'
+00:26.375  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombBridgeRail.png'
+00:27.204  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombTyre.png'
+00:28.000  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombLightMast.png'
+00:28.844  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombLightHead.png'
+00:29.704  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_BombCarried.png'
+00:30.719  render           | Saved: 'C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Renders\bomb_HazardBoulder.png'
+BUILT BombFloor
+BUILT BombWall
+BUILT BombPlaza
+BUILT BombRamp
+BUILT BombKicker
+BUILT BombPedestal
+BUILT BombGiant
+BUILT BombContainerRed
+BUILT BombContainerBlue
+BUILT BombContainerGreen
+BUILT BombContainerOrange
+BUILT BombContainerGrey
+BUILT BombContainerYellow
+BUILT BombPallet
+BUILT BombRack
+BUILT BombConveyor
+BUILT BombBoiler
+BUILT BombChimney
+BUILT BombShedRoof
+BUILT BombShedPillar
+BUILT BombShedWall
+BUILT BombBarrelRed
+BUILT BombBarrelYellow
+BUILT BombTanker
+BUILT BombJersey
+BUILT BombCrane
+BUILT BombBridgeDeck
+BUILT BombBridgePillar
+BUILT BombBridgeRail
+BUILT BombTyre
+BUILT BombLightMast
+BUILT BombLightHead
+BUILT BombCarried
+BUILT HazardBoulder
+Info: Saved as "BombFactory.blend"
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombFloor.fbx'
+export finished in 0.0074 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombWall.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombPlaza.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombRamp.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombKicker.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombPedestal.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombGiant.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombContainerRed.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombContainerBlue.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombContainerGreen.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombContainerOrange.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombContainerGrey.fbx'
+export finished in 0.0044 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombContainerYellow.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombPallet.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombRack.fbx'
+export finished in 0.0048 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombConveyor.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombBoiler.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombChimney.fbx'
+export finished in 0.0038 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombShedRoof.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombShedPillar.fbx'
+export finished in 0.0033 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombShedWall.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombBarrelRed.fbx'
+export finished in 0.0039 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombBarrelYellow.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombTanker.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombJersey.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombCrane.fbx'
+export finished in 0.0042 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombBridgeDeck.fbx'
+export finished in 0.0031 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombBridgePillar.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombBridgeRail.fbx'
+export finished in 0.0032 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombTyre.fbx'
+export finished in 0.0040 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombLightMast.fbx'
+export finished in 0.0041 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombLightHead.fbx'
+export finished in 0.0034 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\BombCarried.fbx'
+export finished in 0.0036 sec.
+
+FBX export starting... 'C:\\Users\\arda0\\OneDrive\\Masaüstü\\car-party-game\\Assets\\_Game\\Art\\Party\\HazardBoulder.fbx'
+export finished in 0.0038 sec.
+REPORT_WRITTEN C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Party\_build\bomb_factory_report.json
+RENDERS_DONE
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit
