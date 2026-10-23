@@ -1,0 +1,37 @@
+{
+ "palette_new_cells": {
+  "ff73b3": [
+   9,
+   13
+  ]
+ },
+ "fit": {
+  "Icon_Teleport": {
+   "fit_scale": 1.0
+  },
+  "Icon_Leader": {
+   "fit_scale": 1.0
+  },
+  "Icon_Hook": {
+   "fit_scale": 1.0
+  },
+  "Icon_Ghost": {
+   "fit_scale": 1.0
+  },
+  "Icon_Smoke": {
+   "fit_scale": 1.0
+  },
+  "Icon_FakeBox": {
+   "fit_scale": 1.0
+  },
+  "Icon_Jump": {
+   "fit_scale": 1.0
+  },
+  "Icon_BoostThief": {
+   "fit_scale": 1.0
+  },
+  "Icon_Mirror": {
+   "fit_scale": 1.0
+  }
+ }
+}

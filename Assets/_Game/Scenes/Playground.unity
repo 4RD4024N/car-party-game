@@ -858,6 +858,7 @@ MonoBehaviour:
   minPlayersToStart: 1
   lobbyRespawnHeight: -11
   countdownDuration: 3
+  introDuration: 3.5
   roundEndDuration: 3.5
   matchEndDuration: 8
   mapLoadTimeout: 30
@@ -881,6 +882,9 @@ MonoBehaviour:
   fuseSeconds: {x: 28, y: 38}
   passReach: 0.6
   passCooldown: 1
+  passBackCooldown: 3.5
+  passMinClosing: 2.5
+  resetCooldown: 8
   fallHeight: -5
 --- !u!114 &614448251
 MonoBehaviour:
@@ -932,6 +936,8 @@ MonoBehaviour:
   goalHalfWidth: 7
   goalHeight: 6
   ballOutHeight: -6
+  goalsToWin: 2
+  kickoffPause: 2.5
 --- !u!114 &614448253
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1083,6 +1089,15 @@ MonoBehaviour:
   - {fileID: 919132149155446097, guid: c9756afb099041c4981dd55c6e89c389, type: 3}
   - {fileID: 919132149155446097, guid: e795d5d63cf6528429b076f915425808, type: 3}
   - {fileID: 919132149155446097, guid: 212a8a34777836d4db9a3ad0e3fd53ab, type: 3}
+  - {fileID: 919132149155446097, guid: 16a3db92b0bdb3c4a8a490496ea8563f, type: 3}
+  - {fileID: 919132149155446097, guid: 7a6b68e6941885241924efb3f9d1c80d, type: 3}
+  - {fileID: 919132149155446097, guid: 4b45404725b2faa419a86eab9b880d68, type: 3}
+  - {fileID: 919132149155446097, guid: 28e0fd7ed348b7f418a44ccf08f5ca23, type: 3}
+  - {fileID: 919132149155446097, guid: 30314b622e2ab304ab404e696f8e0e56, type: 3}
+  - {fileID: 919132149155446097, guid: 5574f3a9951850a4f8657cd43ca4967c, type: 3}
+  - {fileID: 919132149155446097, guid: d0bb06bcf334df24cbfd7377f2054c5e, type: 3}
+  - {fileID: 919132149155446097, guid: e03c265932bfd6747b66272635484f31, type: 3}
+  - {fileID: 919132149155446097, guid: e298d0a219816184abd7af48f816036b, type: 3}
   mysteryIconModel: {fileID: 919132149155446097, guid: 5c9507450e4df7d47a3dd65fd2a79ade, type: 3}
   rocketModel: {fileID: 919132149155446097, guid: 132ddc6cbbbe0284cbbe988c5c3eec47, type: 3}
   homingModel: {fileID: 919132149155446097, guid: 3f1417d385639124bb294d8e82e9f2de, type: 3}
@@ -1139,6 +1154,7 @@ MonoBehaviour:
   jailTime: 6
   protectTime: 3
   respawnCooldown: 4
+  resetCopReach: 25
   trackerInterval: 10
   trackerDuration: 3
 --- !u!114 &614448281
@@ -1177,6 +1193,11 @@ MonoBehaviour:
   headStart: 12
   catchReach: 0.45
   respawnCooldown: 5
+  resetHunterReach: 30
+  bellTolls:
+  - 45
+  - 20
+  bellHold: 2.5
   fogColor: {r: 0.2, g: 0.21, b: 0.23, a: 1}
   fogDensity: 0.028
   ambient: {r: 0.07, g: 0.075, b: 0.085, a: 1}
@@ -1215,6 +1236,9 @@ MonoBehaviour:
   shuffleTime: 4.5
   revealTime: 4
   vanishTime: 1.5
+  quickerEachTime: 0.25
+  shortestShuffle: 2.5
+  shortestReveal: 2.5
   firstSafeCells: 40
   safeCellsLessEachTime: 6
   fewestSafeCells: 2
@@ -1239,6 +1263,7 @@ MonoBehaviour:
   cellSize: 8
   cellThickness: 1
   crumbleTime: 2
+  finalCrumbleShare: 0.6
   campTime: 3
   fallDepth: 8
   firstShrinkAfter: 35
@@ -1265,6 +1290,8 @@ MonoBehaviour:
   mapSpacing: 900
   checkpointRadius: 10
   fallBelowTrack: 30
+  afterFirst: 20
+  respawnRunway: 26
 --- !u!114 &614448286
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1291,6 +1318,8 @@ MonoBehaviour:
   fogColor: {r: 0.52, g: 0.55, b: 0.6, a: 1}
   fogStart: 6
   fogEnd: 24
+  exitHintAt: 0.35
+  wayHintAt: 0.65
 --- !u!114 &614448287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1357,6 +1386,7 @@ MonoBehaviour:
   dropRamSpeed: 5
   dropReturnTime: 12
   regrabDelay: 1.5
+  resetCooldown: 6
 --- !u!114 &614448289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1834,6 +1864,13 @@ MonoBehaviour:
   sameSpot: 12
   revealHold: 2.5
   respawnCooldown: 5
+  penaltyGrace: 3
+  resetHunterReach: 25
+  radioPings:
+  - 30
+  - 20
+  - 10
+  radioPingHold: 1.8
 --- !u!114 &614448296
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1858,6 +1895,10 @@ MonoBehaviour:
   noseAhead: 2.1
   slowSpeed: 5
   slowSeconds: 3
+  trailLife: 15
+  shrinkAfter: 30
+  shrinkTime: 60
+  minHalf: 25
 --- !u!114 &614448297
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1903,6 +1944,8 @@ MonoBehaviour:
   redSeconds: {x: 2.5, y: 4.5}
   grace: 0.4
   stillSpeed: 1.6
+  creepDistance: 1.8
+  fakeOutChance: 0.25
   caughtStall: 1.4
   afterFirst: 15
 --- !u!114 &614448299
@@ -1928,6 +1971,7 @@ MonoBehaviour:
   bombEvery: 7
   maxBombs: 3
   bombRadius: 5
+  finaleSeconds: 20
   fallDepth: 8
 --- !u!1 &710504052
 GameObject:
@@ -2117,6 +2161,7 @@ MonoBehaviour:
   simAirUprightStrength: 3
   kerbMaxLift: 1.6
   kerbContactHeight: 0.55
+  kerbStepHeight: 0.42
   stuntGrip: 22
   stuntMinSpeed: 9
   wheels:

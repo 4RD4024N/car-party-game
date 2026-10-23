@@ -64,7 +64,7 @@ namespace CarParty.EditorTools
                     {
                         if (!SelfImports.Remove(path)) carsDue = carNews = true;
                     }
-                    else if (path.Contains("/Art/Party/")) playgroundDue = true;
+                    else if (path.Contains("/Art/Party/") || path.Contains("/Art/Weapons/")) playgroundDue = true;
                 }
             }
         }
@@ -139,15 +139,18 @@ namespace CarParty.EditorTools
             // A map back in the Playground, or a map of several (islands, tracks) still in one scene.
             bool mapsInside = MapScenes.Any(m => m.roots.Any(roots.Contains)) || SplitMapsDue();
             bool artChanged = PartyArtOutOfDate(text);
-            if (!modesMissing && !mapsInside && !artChanged) return;
+            // A combat race model (an icon, a mount) in Art/Weapons the scene does not have yet.
+            bool weaponsChanged = WeaponModelsOutOfDate(text);
+            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged) return;
 
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
             {
-                if (modesMissing || artChanged)
+                if (modesMissing || artChanged || weaponsChanged)
                 {
                     var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
-                    EnsurePartyModesAndArt(scene);
+                    if (modesMissing || artChanged) EnsurePartyModesAndArt(scene);
+                    if (weaponsChanged) RewireCombatRace();
                     EditorSceneManager.MarkSceneDirty(scene);
                     EditorSceneManager.SaveScene(scene);
                 }

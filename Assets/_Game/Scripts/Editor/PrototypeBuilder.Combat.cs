@@ -19,7 +19,11 @@ namespace CarParty.EditorTools
 
         /// <summary>Model files for <see cref="CombatRaceNet"/>'s icons, in <see cref="WeaponType"/> order.</summary>
         static readonly string[] WeaponIconModels =
-            { "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp" };
+            {
+                "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp",
+                // The later power-ups (ArtSource/Weapons/NEW_ICONS_BLENDER_PROMPT.md); a missing one is built from shapes.
+                "Icon_Teleport", "Icon_Leader", "Icon_Hook", "Icon_Ghost", "Icon_Smoke", "Icon_FakeBox", "Icon_Jump", "Icon_BoostThief", "Icon_Mirror",
+            };
 
         /// <summary>Adds (or rebuilds) the combat race in the Playground, on the same tracks and laps as the race.</summary>
         public static void AddCombatRaceToPlayground()
@@ -77,6 +81,25 @@ namespace CarParty.EditorTools
         static int CountWeaponModels() =>
             WeaponIconModels.Concat(WeaponMountModels).Concat(new[] { "Icon_Mystery", "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" })
                 .Count(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{WeaponsFolder}/{n}.fbx"));
+
+        /// <summary>
+        /// The Playground's combat race lacks a model that is in Art/Weapons now (a new icon, a new mount): its file is not
+        /// referenced in the scene.
+        /// </summary>
+        static bool WeaponModelsOutOfDate(string sceneText) =>
+            sceneText.Contains("CombatRaceNet") && WeaponIconModels.Concat(WeaponMountModels)
+                .Select(n => AssetDatabase.AssetPathToGUID($"{WeaponsFolder}/{n}.fbx"))
+                .Any(guid => !string.IsNullOrEmpty(guid) && !sceneText.Contains(guid));
+
+        /// <summary>Every model in Art/Weapons onto the open Playground's combat race, the mode itself left as it is set up.</summary>
+        static void RewireCombatRace()
+        {
+            var net = Object.FindFirstObjectByType<CombatRaceNet>();
+            if (!net) return;
+            AssignWeaponModels(net);
+            EditorUtility.SetDirty(net);
+            Debug.Log($"[CarParty] Combat race models updated ({CountWeaponModels()} of {WeaponIconModels.Length + WeaponMountModels.Length + 8}).");
+        }
 
         static void AssignWeaponModels(CombatRaceNet net)
         {

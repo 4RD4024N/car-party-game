@@ -1438,7 +1438,109 @@ namespace CarParty.Modes
             var symbol = mystery ? Model(mysteryIconModel, "Icon")
                 : icon >= 0 && icon < iconModels.Length ? Model(iconModels[icon], "Icon") : null;
             if (!symbol && mystery) symbol = QuestionMark();
+            if (!symbol && !mystery) symbol = BuiltIcon(view.type);
             if (symbol) symbol.transform.SetParent(view.spin, false);
+        }
+
+        // ---------- Icons built from shapes (a power-up with no icon model) ----------
+
+        /// <summary>
+        /// A power-up's icon made of a few glowing shapes in its colour, about the size of the modelled ones (inside a
+        /// 0.8 m box), readable from every side as the box turns: two arrows trading places, a crown, a hook, a ghost, a
+        /// cloud, a box with a "!", an arrow up, a magnet, a framed mirror. Null for a type with none.
+        /// </summary>
+        GameObject BuiltIcon(WeaponType type)
+        {
+            Color color = Weapons.Color(type);
+            Color dark = new(0.08f, 0.08f, 0.1f);
+            var icon = new GameObject("Icon");
+            icon.transform.SetParent(Root, false);
+            void Part(PrimitiveType shape, Color c, Vector3 at, Vector3 size, float spin = 0f, bool glow = true, Vector3 turn = default)
+            {
+                var part = Shape(shape, "Part", c, size, 0f, glow);
+                part.transform.SetParent(icon.transform, false);
+                part.transform.localPosition = at;
+                part.transform.localRotation = Quaternion.Euler(turn.x, turn.y, turn.z + spin);
+            }
+            // An arrow along +X (turned by spin about the view axis): a shaft and a head (a square on its corner).
+            void Arrow(Vector3 at, float spin, float length)
+            {
+                var q = Quaternion.Euler(0f, 0f, spin);
+                Part(PrimitiveType.Cube, color, at + q * new Vector3(-0.08f, 0f, 0f), new Vector3(length, 0.1f, 0.1f), spin);
+                Part(PrimitiveType.Cube, color, at + q * new Vector3(length * 0.5f - 0.06f, 0f, 0f), new Vector3(0.22f, 0.22f, 0.1f), spin + 45f);
+            }
+            switch (type)
+            {
+                case WeaponType.Teleport: // two arrows, each the other's way: places traded
+                    Arrow(new Vector3(0f, 0.15f, 0f), 0f, 0.5f);
+                    Arrow(new Vector3(0f, -0.15f, 0f), 180f, 0.5f);
+                    break;
+                case WeaponType.Leader: // a crown: the leader is the target
+                    Part(PrimitiveType.Cube, color, new Vector3(0f, -0.12f, 0f), new Vector3(0.6f, 0.16f, 0.2f));
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        Part(PrimitiveType.Cube, color, new Vector3(k * 0.22f, 0.04f, 0f), new Vector3(0.16f, 0.16f, 0.18f), 45f);
+                        Part(PrimitiveType.Sphere, Color.white, new Vector3(k * 0.22f, 0.2f, 0f), Vector3.one * 0.09f);
+                    }
+                    break;
+                case WeaponType.Hook: // a hook on a ring
+                    Part(PrimitiveType.Cylinder, color, new Vector3(0.14f, 0.08f, 0f), new Vector3(0.08f, 0.2f, 0.08f));
+                    Part(PrimitiveType.Sphere, color, new Vector3(0.14f, 0.32f, 0f), Vector3.one * 0.14f);
+                    for (int k = 0; k <= 6; k++)
+                    {
+                        float a = Mathf.PI * k / 6f; // round the bottom from the shank (right) to the point (left)
+                        Part(PrimitiveType.Cube, color, new Vector3(Mathf.Cos(a) * 0.14f, -0.12f - Mathf.Sin(a) * 0.14f, 0f),
+                            new Vector3(0.09f, 0.09f, 0.09f), -a * Mathf.Rad2Deg);
+                    }
+                    Part(PrimitiveType.Cube, color, new Vector3(-0.17f, -0.02f, 0f), new Vector3(0.07f, 0.16f, 0.07f), -25f);
+                    break;
+                case WeaponType.Ghost: // a little sheet ghost with dark eyes, front and back
+                    Part(PrimitiveType.Sphere, color, new Vector3(0f, 0.08f, 0f), new Vector3(0.46f, 0.46f, 0.4f));
+                    Part(PrimitiveType.Cylinder, color, new Vector3(0f, -0.1f, 0f), new Vector3(0.46f, 0.12f, 0.4f));
+                    for (int k = -1; k <= 1; k++)
+                        Part(PrimitiveType.Sphere, color, new Vector3(k * 0.15f, -0.24f, 0f), new Vector3(0.16f, 0.14f, 0.16f));
+                    foreach (float side in new[] { 1f, -1f })
+                        for (int e = -1; e <= 1; e += 2)
+                            Part(PrimitiveType.Sphere, dark, new Vector3(e * 0.09f, 0.12f, side * 0.18f), new Vector3(0.08f, 0.11f, 0.06f), glow: false);
+                    break;
+                case WeaponType.Smoke: // a cloud of puffs
+                    Part(PrimitiveType.Sphere, color, new Vector3(-0.16f, -0.06f, 0f), Vector3.one * 0.3f);
+                    Part(PrimitiveType.Sphere, color, new Vector3(0.04f, 0.08f, 0f), Vector3.one * 0.38f);
+                    Part(PrimitiveType.Sphere, color, new Vector3(0.2f, -0.06f, 0f), Vector3.one * 0.28f);
+                    Part(PrimitiveType.Sphere, Color.Lerp(color, Color.white, 0.4f), new Vector3(0f, -0.12f, 0.06f), new Vector3(0.5f, 0.18f, 0.3f));
+                    break;
+                case WeaponType.FakeBox: // a small box with a warning "!" on its faces
+                    Part(PrimitiveType.Cube, color, Vector3.zero, Vector3.one * 0.42f, glow: false, turn: new Vector3(0f, 0f, 0f));
+                    foreach (float side in new[] { 1f, -1f })
+                    {
+                        Part(PrimitiveType.Cube, Color.white, new Vector3(0f, 0.05f, side * 0.22f), new Vector3(0.07f, 0.2f, 0.02f));
+                        Part(PrimitiveType.Cube, Color.white, new Vector3(0f, -0.12f, side * 0.22f), new Vector3(0.07f, 0.07f, 0.02f));
+                    }
+                    break;
+                case WeaponType.Jump: // an arrow up off a springboard
+                    Arrow(new Vector3(0f, 0.04f, 0f), 90f, 0.45f);
+                    Part(PrimitiveType.Cube, color, new Vector3(0f, -0.28f, 0f), new Vector3(0.5f, 0.06f, 0.22f));
+                    Part(PrimitiveType.Cube, Color.white, new Vector3(0f, -0.21f, 0f), new Vector3(0.3f, 0.04f, 0.16f), 8f);
+                    break;
+                case WeaponType.BoostThief: // a horseshoe magnet, its poles tipped white
+                    Part(PrimitiveType.Cube, color, new Vector3(0f, -0.2f, 0f), new Vector3(0.48f, 0.14f, 0.16f));
+                    foreach (float x in new[] { -0.17f, 0.17f })
+                    {
+                        Part(PrimitiveType.Cube, color, new Vector3(x, 0.02f, 0f), new Vector3(0.14f, 0.32f, 0.16f));
+                        Part(PrimitiveType.Cube, Color.white, new Vector3(x, 0.23f, 0f), new Vector3(0.15f, 0.1f, 0.17f));
+                    }
+                    break;
+                case WeaponType.Mirror: // a round mirror in a frame, a shine across it
+                    Part(PrimitiveType.Cylinder, new Color(1f, 0.8f, 0.3f), Vector3.zero, new Vector3(0.62f, 0.02f, 0.62f), glow: false, turn: new Vector3(90f, 0f, 0f));
+                    Part(PrimitiveType.Cylinder, color, Vector3.zero, new Vector3(0.52f, 0.03f, 0.52f), turn: new Vector3(90f, 0f, 0f));
+                    foreach (float side in new[] { 1f, -1f })
+                        Part(PrimitiveType.Cube, Color.white, new Vector3(0.04f, 0.04f, side * 0.035f), new Vector3(0.06f, 0.36f, 0.01f), -35f);
+                    break;
+                default:
+                    Destroy(icon);
+                    return null;
+            }
+            return icon;
         }
 
         /// <summary>A stand-in "?" (until its model comes): big bold text, facing both ways.</summary>

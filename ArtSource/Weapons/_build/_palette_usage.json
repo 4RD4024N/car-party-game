@@ -1,0 +1,26 @@
+{
+ "files": 211,
+ "errors": [],
+ "used_cells": 255,
+ "unused": [
+  [
+   9,
+   13
+  ]
+ ],
+ "rare": {
+  "14,9": [
+   "Assets\\_Game\\Art\\Party\\MazeBlock.fbx",
+   "Assets\\_Game\\Art\\Party\\MazeWall.fbx"
+  ],
+  "0,8": [
+   "Assets\\_Game\\Art\\Party\\MazeFloor.fbx"
+  ],
+  "7,9": [
+   "Assets\\_Game\\Art\\Party\\SpleefCell.fbx"
+  ],
+  "13,11": [
+   "Assets\\_Game\\Art\\Props\\LootBag.fbx"
+  ]
+ }
+}
