@@ -165,6 +165,8 @@ namespace CarParty.Tests
             // moved between by the arrow keys while driving.
             SessionManager.Instance.HostLocal();
             yield return WaitUntil(() => NetworkPlayer.Local && GameManager.Instance.IsSpawned, 5f, "room");
+            // The room's panel shows once its park (a scene of its own) is in.
+            yield return WaitUntil(() => FindButton("Arabanı Seç") != null, 15f, "the room's garage button");
             yield return Press("Arabanı Seç");
             yield return Press("▶");
             var focusable = Root.Query<Button>().ToList().Where(b => b.focusable).Select(b => b.text).ToList();

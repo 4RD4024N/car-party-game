@@ -13,6 +13,26 @@ namespace CarParty.Tests
 {
     public class DynoSceneTests
     {
+        /// <summary>
+        /// The workshop's baked probes are loaded and light its floor. Unity 6.3's LightmapSettings.lightProbes holds only
+        /// the active scene's probes (the Playground has none), so an additive map's are read from its own scene.
+        /// </summary>
+        public static void AssertProbesLight(Scene scene,DynoHallView hall)
+        {
+            var probes=LightProbes.GetInstantiatedLightProbesForScene(scene);
+            Assert.IsNotNull(probes,"the workshop's baked light probes");
+            Assert.Greater(probes.count,0);
+            LightProbes.GetInterpolatedProbe(hall.transform.position+Vector3.up,null,out var light);
+            Assert.Greater(Sh(light),0f,"the probes light the floor");
+        }
+
+        static float Sh(UnityEngine.Rendering.SphericalHarmonicsL2 sh)
+        {
+            var colors=new Color[1];
+            sh.Evaluate(new[]{Vector3.up},colors);
+            return colors[0].r+colors[0].g+colors[0].b;
+        }
+
         [UnityTest]
         public IEnumerator DynoBakedLayouts_LoadLightingForEveryPlayerCount()
         {
@@ -29,8 +49,7 @@ namespace CarParty.Tests
                 Assert.AreEqual(count,hall.ActiveCount);
                 Assert.IsTrue(MapLinks.IsReady(name));
                 Assert.Greater(LightmapSettings.lightmaps.Length,0);
-                Assert.IsNotNull(LightmapSettings.lightProbes);
-                Assert.Greater(LightmapSettings.lightProbes.count,0);
+                AssertProbesLight(scene,hall);
                 Assert.IsNotNull(hall.WorkshopReflection.texture);
                 Assert.IsTrue(hall.GetComponentsInChildren<MeshRenderer>().Any(r=>r.lightmapIndex>=0&&r.lightmapIndex<LightmapSettings.lightmaps.Length));
                 hall.Configure(8); // A baked room can never grow beyond its baked capacity.

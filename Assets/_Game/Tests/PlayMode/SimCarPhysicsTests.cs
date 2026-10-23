@@ -28,8 +28,12 @@ namespace CarParty.Tests
             var ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
             ground.name = "TestGround";
             ground.transform.position = Origin + Vector3.down * 0.5f;
-            ground.transform.localScale = new Vector3(300f, 1f, 300f);
+            // Long enough (z) for two rows of every model (ModelSpot).
+            ground.transform.localScale = new Vector3(300f, 1f, 600f);
         }
+
+        /// <summary>Where the every-model tests stand model i: nine to a row 30 m apart, the next row 150 m further back.</summary>
+        static Vector3 ModelSpot(int i, float z) => Origin + new Vector3(-120f + i % 9 * 30f, 0.6f, z - i / 9 * 150f);
 
         static CarController SpawnCar(Vector3 position, float yaw = 0f)
         {
@@ -329,7 +333,7 @@ namespace CarParty.Tests
         {
             int count = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath).GetComponent<CarVisuals>().Library.Count;
             var cars = Enumerable.Range(0, count)
-                .Select(i => SpawnModel(i, Origin + new Vector3(-120f + i * 30f, 0.6f, -120f))).ToArray();
+                .Select(i => SpawnModel(i, ModelSpot(i, -120f))).ToArray();
             for (float t = 0f; t < 2f; t += Time.fixedDeltaTime)
             {
                 foreach (var car in cars) car.SetInput(0f, 0f, false, false);
@@ -622,7 +626,7 @@ namespace CarParty.Tests
         {
             int count = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath).GetComponent<CarVisuals>().Library.Count;
             var cars = Enumerable.Range(0, count)
-                .Select(i => SpawnModel(i, Origin + new Vector3(-120f + i * 30f, 0.6f, 100f), 30f)).ToArray();
+                .Select(i => SpawnModel(i, ModelSpot(i, 100f), 30f)).ToArray();
             yield return new WaitForSeconds(2f);
 
             foreach (var car in cars)

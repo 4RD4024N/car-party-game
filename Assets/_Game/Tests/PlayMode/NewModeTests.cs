@@ -82,7 +82,8 @@ namespace CarParty.Tests
             Assert.AreEqual(RedLightMode.Green, net.Phase, "it starts on green");
             Vector3 start = player.transform.position;
             player.Teleport(start + new Vector3(0f, 0f, 60f), Quaternion.identity);
-            yield return Wait.Until(() => net.Phase == RedLightMode.Red, 14f, "red");
+            // At worst a long first green, amber, a faked green and amber again: ~16 s.
+            yield return Wait.Until(() => net.Phase == RedLightMode.Red, 20f, "red");
             yield return new WaitForSeconds(0.6f);
             Assert.IsTrue(player.InputEnabled, "standing still on red is fine");
             player.Knock(player.transform.forward * 9f, 0f);
@@ -242,12 +243,13 @@ namespace CarParty.Tests
 
     static class Wait
     {
+        // In game time, as the modes count theirs: a slow frame (a busy machine) doesn't eat into the wait.
         public static IEnumerator Until(Func<bool> condition, float timeout, string what)
         {
-            float end = Time.realtimeSinceStartup + timeout;
+            float end = Time.time + timeout;
             while (!condition())
             {
-                if (Time.realtimeSinceStartup > end) Assert.Fail($"Timed out waiting for {what}");
+                if (Time.time > end) Assert.Fail($"Timed out waiting for {what}");
                 yield return null;
             }
         }

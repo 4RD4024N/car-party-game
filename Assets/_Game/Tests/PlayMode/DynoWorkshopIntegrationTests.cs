@@ -63,8 +63,7 @@ namespace CarParty.Tests
             Assert.AreEqual($"Map_Dyno_{count:00}",hall.gameObject.scene.name,"The host selects lighting baked for the actual player count");
             Assert.AreEqual(count,hall.BakedPlayerCount);
             Assert.Greater(LightmapSettings.lightmaps.Length,0);
-            Assert.IsNotNull(LightmapSettings.lightProbes);
-            Assert.Greater(LightmapSettings.lightProbes.count,0);
+            DynoSceneTests.AssertProbesLight(hall.gameObject.scene,hall);
             Assert.AreEqual(count,hall.ActiveCount);
             Assert.AreEqual(count,hall.StructureSlices.Count(s=>s.gameObject.activeSelf));
             Assert.IsTrue(string.IsNullOrEmpty(mode.CenterText(NetworkPlayer.Local).main),"Center HUD text is hidden while using the in-world overhead display");
