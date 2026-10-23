@@ -18,7 +18,9 @@ namespace CarParty.Audio
             if (state == GameState.Countdown)
             {
                 int second = Mathf.CeilToInt(gm.StateTimeRemaining);
-                if (second != lastCountdownSecond && second > 0) SoundBank.Play2D(SoundBank.Beep, 0.8f);
+                // Only 3-2-1: before them the mode's card is up (it has its own sound).
+                if (second != lastCountdownSecond && second > 0 && second <= Mathf.CeilToInt(gm.CountdownSeconds))
+                    SoundBank.Play2D(SoundBank.Beep, 0.8f);
                 lastCountdownSecond = second;
             }
             else

@@ -1,5 +1,6 @@
 using System;
 using CarParty.Cars;
+using CarParty.Core;
 using UnityEngine;
 
 namespace CarParty.Cameras
@@ -22,6 +23,7 @@ namespace CarParty.Cameras
                 if (hit.distance <= 0f) continue; // Started inside it (the car's own body): not a wall.
                 var body = hit.collider.attachedRigidbody;
                 if (body && body.GetComponent<CarController>()) continue;
+                if (hit.collider.GetComponent<CameraPassThrough>()) continue; // unseen: nothing to keep the view clear of
                 clear = Mathf.Min(clear, hit.distance - Radius);
             }
             return Mathf.Clamp(clear, Mathf.Min(minimum, wanted), wanted);
@@ -45,8 +47,11 @@ namespace CarParty.Cameras
             if (delta.sqrMagnitude > 0.01f)
             {
                 idleTime = yawVelocity = pitchVelocity = 0f;
-                Yaw = Mathf.DeltaAngle(0f, Yaw + delta.x * sensitivity);
-                Pitch = Mathf.Clamp(Pitch - delta.y * sensitivity, -30f, 55f);
+                // The player's sensitivity and up-down choice (the settings page).
+                float turn = sensitivity * GraphicsOptions.LookSensitivity.Value;
+                float vertical = GraphicsOptions.InvertLook.Value > 0f ? -1f : 1f;
+                Yaw = Mathf.DeltaAngle(0f, Yaw + delta.x * turn);
+                Pitch = Mathf.Clamp(Pitch - delta.y * turn * vertical, -30f, 55f);
                 return;
             }
             idleTime += dt;
@@ -72,6 +77,8 @@ namespace CarParty.Cameras
         public float speedVibration = 0.012f;
 
         public float Fov { get; private set; } = 60f;
+        /// <summary>The player's chosen field of view at rest (the settings page; 60 is the game's own).</summary>
+        public float RestFov => baseFov + (GraphicsOptions.FieldOfView.Value - 60f);
         public float Pushback { get; private set; }
         public Vector3 Kick { get; private set; }
         public float SpeedRatio { get; private set; }
@@ -84,7 +91,7 @@ namespace CarParty.Cameras
             previousVelocity = velocity;
             previousSpeed = Vector3.ProjectOnPlane(velocity, Vector3.up).magnitude;
             SpeedRatio = Mathf.InverseLerp(10f, Mathf.Max(11f, fullFovSpeed), Mathf.Max(0f, Vector3.Dot(heading * Vector3.forward, velocity)));
-            Fov = baseFov;
+            Fov = RestFov;
             Pushback = fovVelocity = pushVelocity = acceleration = impactCooldown = speedRatioVelocity = 0f;
             Kick = kickVelocity = Vector3.zero;
             wasBraking = false;
@@ -102,7 +109,7 @@ namespace CarParty.Cameras
             bool reversing = forwardSpeed < -0.4f || (throttle < -0.05f && forwardSpeed < 0.5f);
             float desiredSpeedRatio = Mathf.InverseLerp(10f, Mathf.Max(11f, fullFovSpeed), Mathf.Max(0f, forwardSpeed));
             SpeedRatio = Mathf.SmoothDamp(SpeedRatio, desiredSpeedRatio, ref speedRatioVelocity, 0.45f, Mathf.Infinity, dt);
-            float desiredFov = Mathf.Lerp(baseFov, maxFov, Mathf.SmoothStep(0f, 1f, SpeedRatio));
+            float desiredFov = Mathf.Lerp(RestFov, RestFov + (maxFov - baseFov), Mathf.SmoothStep(0f, 1f, SpeedRatio));
             Fov = Mathf.SmoothDamp(Fov, desiredFov, ref fovVelocity, fovSmoothTime, Mathf.Infinity, dt);
 
             float drive = Mathf.Clamp01(Mathf.Max(0f, acceleration) / 16f + Mathf.Max(0f, throttle) * 0.15f);

@@ -11,6 +11,12 @@ namespace CarParty.Audio
     ///   skid   - sliding outright (from 1.8: locked, a big drift): a rough, chattering roar, lower.
     /// Louder as the wheel is pressed harder and as more wheels join in; quick to come in, slower to die away. A tyre
     /// letting go all at once gives a short chirp first. The sound comes from the sliding wheel (<see cref="Place"/>).
+    /// <para>
+    /// Like the engine, never quite steady: each layer's pitch drifts slowly on its own and its loudness flutters, and
+    /// now and then the tyre grabs (a short dip and a catch in the note) or lets go (a surge) - a rough patch of
+    /// road, the load shifting - at random moments, drawn per car, so a long drift doesn't loop and two cars sliding
+    /// side by side don't sound alike.
+    /// </para>
     /// </summary>
     public class TireSoundMixer
     {
@@ -20,6 +26,9 @@ namespace CarParty.Audio
         float scrubLevel, squealLevel, skidLevel;
         float slip, rub;
         float clock, grippedAt = -10f, chirpedAt = -10f;
+        // The unevenness: this car's own noise seeds, and the grab or let-go playing now (its depth, start, length).
+        readonly float seed = Random.Range(0f, 1000f);
+        float nextEvent, eventAt = -10f, eventLength = 0.1f, eventDepth;
 
         public float ScrubLevel => scrubLevel;
         public float SquealLevel => squealLevel;
@@ -109,9 +118,51 @@ namespace CarParty.Audio
             float gain = Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0f, load)), 0.6f, 1.35f) * (0.75f + 0.25f * Mathf.Clamp01((sliding - 1) / 2f)) * volume;
             float pitchBase = heavy ? 0.78f : 1f;
             float rubbing = Mathf.Clamp01(rub / 15f);
-            Set(scrub, scrubLevel * 0.6f * gain, pitchBase * (0.85f + 0.3f * rubbing));
-            Set(squeal, squealLevel * 1f * gain, pitchBase * (0.88f + 0.12f * Mathf.Clamp01((slip - 1f) / 2f) + 0.22f * rubbing));
-            Set(skid, skidLevel * 0.95f * gain, pitchBase * (0.8f + 0.3f * Mathf.Clamp01(rub / 20f)));
+            float grab = Grab();
+            Set(scrub, scrubLevel * 0.6f * gain * Flutter(0, 0.18f, grab),
+                pitchBase * (0.85f + 0.3f * rubbing) * Drift(0, 0.03f, grab));
+            Set(squeal, squealLevel * 1f * gain * Flutter(1, 0.25f, grab),
+                pitchBase * (0.88f + 0.12f * Mathf.Clamp01((slip - 1f) / 2f) + 0.22f * rubbing) * Drift(1, 0.04f, grab));
+            Set(skid, skidLevel * 0.95f * gain * Flutter(2, 0.22f, grab),
+                pitchBase * (0.8f + 0.3f * Mathf.Clamp01(rub / 20f)) * Drift(2, 0.035f, grab));
+        }
+
+        // A smooth random value -1..1, this car's own, for a layer (each layer its own row of the noise).
+        float Noise(int layer, float rate, float offset = 0f) =>
+            (Mathf.PerlinNoise(seed + layer * 37.1f + offset, clock * rate) - 0.5f) * 2f;
+
+        // The layer's pitch: a slow wander and a quicker waver, bent by a grab (down) or a let-go (up).
+        float Drift(int layer, float depth, float grab) =>
+            1f + depth * (0.7f * Noise(layer, 0.35f) + 0.3f * Noise(layer, 2.3f, 11f)) + 0.05f * grab;
+
+        // The layer's loudness: flutter at a few hertz, its depth wandering too, and the grab or let-go.
+        float Flutter(int layer, float depth, float grab)
+        {
+            float deep = depth * (0.6f + 0.4f * Noise(layer, 0.5f, 23f));
+            return Mathf.Max(0.2f, 1f + deep * (0.6f * Noise(layer, 4.5f, 51f) + 0.4f * Noise(layer, 9f, 77f)) + 0.45f * grab);
+        }
+
+        // Now and then while the tyres sing: a grab (the note dips and catches, -1) or a let-go (a surge, +1), shaped
+        // as a quick rise and a slower fall; nothing between.
+        float Grab()
+        {
+            if (Loudness < 0.05f)
+            {
+                nextEvent = clock + Random.Range(0.2f, 0.9f);
+                return 0f;
+            }
+            if (clock >= nextEvent)
+            {
+                eventAt = clock;
+                eventLength = Random.Range(0.06f, 0.22f);
+                eventDepth = Random.value < 0.6f ? -Random.Range(0.4f, 1f) : Random.Range(0.3f, 0.8f);
+                // Rough road comes in clusters: sometimes another one right after.
+                nextEvent = clock + (Random.value < 0.3f ? Random.Range(0.08f, 0.2f) : Random.Range(0.35f, 1.4f));
+            }
+            float age = (clock - eventAt) / eventLength;
+            if (age < 0f || age > 1f) return 0f;
+            float shape = age < 0.25f ? age / 0.25f : 1f - (age - 0.25f) / 0.75f;
+            return eventDepth * shape * shape;
         }
 
         public void Silence()

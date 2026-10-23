@@ -7,15 +7,17 @@ namespace CarParty.Audio
     /// The tyre loops for <see cref="TireSoundMixer"/>, ported from Muavin Sim's ProceduralAudio. Matched to recordings
     /// of real tyres (spectrum, pitch wander, loudness flutter): a squeal is a noisy tone, not a hiss - nearly all of
     /// it between 600 and 1500 Hz - with one strong howl and a weak octave, its pitch wandering slowly and jittering,
-    /// its loudness fluttering deeply. Each loop is 2 s and seamless: every steady rate a whole number of cycles over
-    /// it (<see cref="Whole"/>), everything random filtered round it (<see cref="CircularLowPass"/>).
+    /// its loudness fluttering deeply. Each loop is seamless: every steady rate a whole number of cycles over it
+    /// (<see cref="Whole"/>), everything random filtered round it (<see cref="CircularLowPass"/>). The loops are of
+    /// different lengths that never line up (3.3, 4.3 and 3.7 s), so layered in a long drift their pattern does not
+    /// come round again for a minute; <see cref="TireSoundMixer"/> stirs them further as they play.
     /// The samples are worked out on a background thread at start-up (hundreds of ms of filtering); the clips are
     /// made from them on the main thread once ready.
     /// </summary>
     public static class TireAudioSynth
     {
         public const int SampleRate = 44100;
-        const float TireLoopSeconds = 2f;
+        const float ScrubSeconds = 3.3f, SquealSeconds = 4.3f, SkidSeconds = 3.7f;
 
         static Task<float[][]> pending;
         static float[][] samples; // scrub, squeal, skid, chirp
@@ -96,7 +98,7 @@ namespace CarParty.Audio
             for (int i = 0; i < data.Length; i++) data[i] -= low[i];
         }
 
-        static float Whole(float hz) => Mathf.Round(hz * TireLoopSeconds) / TireLoopSeconds;
+        static float Whole(float hz, float seconds) => Mathf.Max(1f, Mathf.Round(hz * seconds)) / seconds;
 
         // Noise between lowHz and highHz with steep sides (each edge three filters deep): the band a howl spreads over.
         static float[] NarrowNoise(int length, float lowHz, float highHz, System.Random random)
@@ -131,12 +133,12 @@ namespace CarParty.Audio
         // noise, fluttering.
         static float[] TireSqueal(int seed)
         {
-            int length = Mathf.RoundToInt(TireLoopSeconds * SampleRate);
+            int length = Mathf.RoundToInt(SquealSeconds * SampleRate);
             var random = new System.Random(seed);
             float[] jitter = Wander(length, 6f, random), jitter2 = Wander(length, 6f, random);
             float[] hiss = NarrowNoise(length, 700f, 1400f, random);
             float[] flutter = Wander(length, 22f, random);
-            float tone = Whole(1000f), second = Whole(1220f), slow = Whole(0.5f), beat = Whole(6.5f);
+            float tone = Whole(1000f, SquealSeconds), second = Whole(1220f, SquealSeconds), slow = Whole(0.5f, SquealSeconds), beat = Whole(6.5f, SquealSeconds);
             float[] samples = new float[length];
             for (int i = 0; i < length; i++)
             {
@@ -155,12 +157,12 @@ namespace CarParty.Audio
         // chattering deeper and faster.
         static float[] TireSkid(int seed)
         {
-            int length = Mathf.RoundToInt(TireLoopSeconds * SampleRate);
+            int length = Mathf.RoundToInt(SkidSeconds * SampleRate);
             var random = new System.Random(seed);
             float[] jitter = Wander(length, 8f, random);
             float[] roar = NarrowNoise(length, 480f, 1100f, random);
             float[] flutter = Wander(length, 28f, random);
-            float tone = Whole(730f), slow = Whole(1f), beat = Whole(5.5f), chatter = Whole(20.5f);
+            float tone = Whole(730f, SkidSeconds), slow = Whole(1f, SkidSeconds), beat = Whole(5.5f, SkidSeconds), chatter = Whole(20.5f, SkidSeconds);
             float[] samples = new float[length];
             for (int i = 0; i < length; i++)
             {
@@ -177,12 +179,12 @@ namespace CarParty.Audio
         // At the edge of the grip: no howl yet - a grainy rush in the same band, a faint whine in it, breathing.
         static float[] TireScrub(int seed)
         {
-            int length = Mathf.RoundToInt(TireLoopSeconds * SampleRate);
+            int length = Mathf.RoundToInt(ScrubSeconds * SampleRate);
             var random = new System.Random(seed);
             float[] grain = NarrowNoise(length, 420f, 1300f, random);
             float[] jitter = Wander(length, 5f, random);
             float[] swell = Wander(length, 10f, random);
-            float tone = Whole(880f), breath = Whole(3.5f);
+            float tone = Whole(880f, ScrubSeconds), breath = Whole(3.5f, ScrubSeconds);
             float[] samples = new float[length];
             for (int i = 0; i < length; i++)
             {

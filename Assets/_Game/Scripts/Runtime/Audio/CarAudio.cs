@@ -59,8 +59,16 @@ namespace CarParty.Audio
             car = GetComponent<CarController>();
             var engineObject = new GameObject("Engine");
             engineObject.transform.SetParent(transform, false);
-            SoundBank.Configure3D(engineObject.AddComponent<AudioSource>());
+            engineSource = engineObject.AddComponent<AudioSource>();
+            SoundBank.Configure3D(engineSource);
+            // Engines fall off like real sound (half as loud at twice the distance), not in a straight line to 90 m:
+            // with eight cars on the grid, the linear fall-off kept every one of them about as loud as your own.
+            engineSource.rolloffMode = AudioRolloffMode.Logarithmic;
+            engineSource.maxDistance = 150f;
             engine = engineObject.AddComponent<EngineSynth>();
+            // After the synth, so it filters the engine's note: far engines lose their top and sit behind yours.
+            distanceFilter = engineObject.AddComponent<AudioLowPassFilter>();
+            distanceFilter.cutoffFrequency = 22000f;
             tires = new TireSoundMixer(transform);
             lastYaw = transform.eulerAngles.y;
             car.TuningChanged += ApplyTuning;
@@ -89,6 +97,76 @@ namespace CarParty.Audio
         void OnDestroy()
         {
             if (car) car.TuningChanged -= ApplyTuning;
+        }
+
+        // ================= The mix of all the engines (this machine) =================
+
+        // The car the camera follows is heard up front; the others make room for it. Only the few closest others are
+        // heard in full, and the more of them there are close by, the more each one is turned down, so a pack reads as
+        // a crowd behind your engine, not a wall of notes in it.
+        const float FocusMinDistance = 14f;   // the followed car: full out to past the chase camera
+        const float OtherMinDistance = 4f;    // the others: half as loud at 8 m, a quarter at 16 m...
+        const float OtherShare = 0.7f;        // the others' level beside the followed car's
+        const int AudibleOthers = 4;          // more others than this: the furthest fade out
+        const float NearFilter = 15f, FarFilter = 70f, FarCutoff = 1400f; // far engines muffled (m, m, Hz)
+
+        static readonly System.Collections.Generic.List<CarAudio> Everyone = new();
+        static readonly System.Collections.Generic.List<CarAudio> Ranked = new();
+        static int mixedFrame = -1;
+        static Transform listener;
+        static Cameras.ChaseCamera chase;
+
+        AudioSource engineSource;
+        AudioLowPassFilter distanceFilter;
+        float mixTarget = 1f, mixLevel = 1f;
+        bool focused;
+
+        void OnEnable() => Everyone.Add(this);
+        void OnDisable() => Everyone.Remove(this);
+
+        // Once a frame, for every car: is it the one followed, and how far down the others' ranking is it.
+        static void Mix()
+        {
+            if (mixedFrame == Time.frameCount) return;
+            mixedFrame = Time.frameCount;
+            if (!listener)
+            {
+                var found = FindAnyObjectByType<AudioListener>();
+                listener = found ? found.transform : null;
+            }
+            if (!chase) chase = FindAnyObjectByType<Cameras.ChaseCamera>();
+            Transform followed = chase ? chase.Target : null;
+            if (!followed && NetworkPlayer.Local) followed = NetworkPlayer.Local.transform;
+            Vector3 ear = listener ? listener.position : Vector3.zero;
+
+            Ranked.Clear();
+            foreach (var a in Everyone)
+            {
+                if (!a || !a.car) continue;
+                a.focused = followed && a.transform == followed;
+                if (!a.focused && a.car.IsInWorld) Ranked.Add(a);
+            }
+            Ranked.Sort((x, y) => (x.transform.position - ear).sqrMagnitude.CompareTo((y.transform.position - ear).sqrMagnitude));
+            // A crowd: each heard other a little quieter the more of them there are (four: each at 70%).
+            int heard = Mathf.Min(Ranked.Count, AudibleOthers);
+            float crowd = 1f / (1f + 0.15f * Mathf.Max(0, heard - 1));
+            for (int i = 0; i < Ranked.Count; i++) Ranked[i].mixTarget = i < AudibleOthers ? OtherShare * crowd : 0f;
+            foreach (var a in Everyone)
+                if (a && a.focused) a.mixTarget = 1f;
+        }
+
+        // This car's share of the mix (eased, so a car dropping out of the closest few fades rather than cuts), and the
+        // distance filter.
+        float EngineMix(float dt)
+        {
+            Mix();
+            mixLevel = Mathf.MoveTowards(mixLevel, mixTarget, dt * 1.5f);
+            engineSource.minDistance = focused ? FocusMinDistance : OtherMinDistance;
+            float distance = listener ? Vector3.Distance(listener.position, transform.position) : 0f;
+            float far = focused ? 0f : Mathf.InverseLerp(NearFilter, FarFilter, distance);
+            // Down in equal steps of pitch (octaves), not of Hz.
+            distanceFilter.cutoffFrequency = 22000f * Mathf.Pow(FarCutoff / 22000f, far);
+            return mixLevel;
         }
 
         void ApplyTuning()
@@ -136,12 +214,13 @@ namespace CarParty.Audio
 
         void UpdateEngine(float dt)
         {
+            float mix = EngineMix(dt);
             if (Time.time < heldUntil)
             {
                 load = Mathf.MoveTowards(load, heldLoad, dt * 6f);
                 engine.Limiter = false;
                 engine.Boosting = false;
-                engine.Drive(heldRevs, load, engineVolume * engineLoudness * 0.6f * volumeScale);
+                engine.Drive(heldRevs, load, engineVolume * engineLoudness * 0.6f * volumeScale * mix);
                 return;
             }
             var gearbox = car.Gearbox;
@@ -195,7 +274,7 @@ namespace CarParty.Audio
 
             // A shut exhaust (the night hunt's Alt): the engine a murmur, on every machine alike.
             float muffle = car.IsMuffled ? MuffledEngine : 1f;
-            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale * muffle);
+            engine.Drive(revs, load, engineVolume * engineLoudness * 0.6f * volumeScale * muffle * mix);
         }
 
         void UpdateTires(float dt)

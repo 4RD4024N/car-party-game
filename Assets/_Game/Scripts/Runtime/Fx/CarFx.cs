@@ -43,6 +43,7 @@ namespace CarParty.Fx
         void Awake()
         {
             car = GetComponent<CarController>();
+            glowMaterial = Brighter(glowMaterial, 2.4f);
             flame = CreateSystem("BoostFlame", glowMaterial, transform, new Vector3(0f, 0.6f, -1.85f));
             ConfigureFlame(flame);
             smoke = CreateSystem("TyreSmoke", smokeMaterial, null, Vector3.zero);
@@ -56,6 +57,7 @@ namespace CarParty.Fx
         {
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
+            if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
             foreach (var trail in skidMarks.Values)
                 if (trail) Destroy(trail.gameObject, SkidMarkLifetime);
         }
@@ -101,7 +103,8 @@ namespace CarParty.Fx
                 cloud.velocity = Random.insideUnitSphere * 4f + Vector3.up * 2f;
                 smoke.Emit(cloud, 1);
             }
-            SoundBank.PlayAt(SoundBank.Explosion, position, 1f);
+            // The bomb's own blast, heard across the arena: full out to 15 m, still a boom on the far side.
+            SoundBank.PlayBig(SoundBank.BombBlast, position, 1f, 15f, 220f);
         }
 
         // ================= Continuous effects =================
@@ -186,6 +189,23 @@ namespace CarParty.Fx
                 new[] { new GradientAlphaKey(0.55f, 0f), new GradientAlphaKey(0.4f, 0.7f), new GradientAlphaKey(0f, 1f) });
             trail.colorGradient = gradient;
             return trail;
+        }
+
+        // The flames, sparks and lamps glow past full brightness (HDR), so the bloom catches them: a copy of the shared
+        // material made brighter (the asset itself is left as it is).
+        static readonly int GlowBaseColorId = Shader.PropertyToID("_BaseColor"), GlowColorId = Shader.PropertyToID("_Color");
+
+        static Material Brighter(Material source, float brightness)
+        {
+            if (!source) return source;
+            var copy = new Material(source) { name = source.name + " (glow)" };
+            foreach (int id in new[] { GlowBaseColorId, GlowColorId })
+            {
+                if (!copy.HasProperty(id)) continue;
+                var c = copy.GetColor(id);
+                copy.SetColor(id, new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a));
+            }
+            return copy;
         }
 
         // ================= Particle setup =================

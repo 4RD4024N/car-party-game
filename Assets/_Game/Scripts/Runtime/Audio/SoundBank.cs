@@ -13,7 +13,7 @@ namespace CarParty.Audio
         const int Rate = 44100;
 
         static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
-        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap, backfire, scare;
+        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap, backfire, scare, bombTick, alarm, gust, bombBlast, fanfare, cardIn;
 
         public static AudioClip Skid => skid ? skid : skid = Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
         public static AudioClip Bump => bump ? bump : bump = Build("Bump", 0.55f, BumpSample());
@@ -52,6 +52,46 @@ namespace CarParty.Audio
         }
         public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.6f, ExplosionSample);
         public static AudioClip Beep => beep ? beep : beep = Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
+        /// <summary>A bomb's timer in its last seconds: a hard click and a short, piercing beep.</summary>
+        public static AudioClip BombTick => bombTick ? bombTick : bombTick = Build("BombTick", 0.11f, BombTickSample);
+        /// <summary>
+        /// The bomb going off (bomb mode): a sharp crack, the fireball's roar closing down from bright to dull, a deep
+        /// thump that drops in pitch, debris rattling down, a long rolling rumble and a faint echo off the far walls.
+        /// </summary>
+        public static AudioClip BombBlast => bombBlast ? bombBlast : bombBlast = Build("BombBlast", 3.4f, BombBlastSample());
+
+        /// <summary>
+        /// A 3D one-shot heard far (an explosion): full out to <paramref name="near"/> m, then falling off like real
+        /// sound (half as loud at twice the distance) - not the short, straight fall-off of <see cref="PlayAt"/>.
+        /// </summary>
+        public static void PlayBig(AudioClip clip, Vector3 position, float volume, float near, float far)
+        {
+            if (!clip) return;
+            var go = new GameObject("OneShot_" + clip.name);
+            go.transform.position = position;
+            var source = go.AddComponent<AudioSource>();
+            Configure3D(source);
+            source.rolloffMode = AudioRolloffMode.Logarithmic;
+            source.minDistance = near;
+            source.maxDistance = far;
+            source.dopplerLevel = 0f;
+            source.clip = clip;
+            source.volume = volume * GameSettings.EffectsVolume;
+            source.pitch = UnityEngine.Random.Range(0.94f, 1.04f);
+            source.Play();
+            UnityEngine.Object.Destroy(go, clip.length / source.pitch + 0.1f); // pitched down it plays longer
+        }
+
+        /// <summary>The match's champion: a short brass fanfare - three rising notes and a long one held over a drum roll.</summary>
+        public static AudioClip Fanfare => fanfare ? fanfare : fanfare = Build("Fanfare", 2.4f, FanfareSample());
+
+        /// <summary>The mode's card coming up before a round: a quick rising swoosh and a bright hit.</summary>
+        public static AudioClip CardIn => cardIn ? cardIn : cardIn = Build("CardIn", 0.9f, CardInSample());
+
+        /// <summary>An arena hazard coming: a two-tone klaxon, three times.</summary>
+        public static AudioClip Alarm => alarm ? alarm : alarm = Build("Alarm", 1.5f, AlarmSample);
+        /// <summary>A gust over the arena: a rush of wind swelling up and dying away.</summary>
+        public static AudioClip Gust => gust ? gust : gust = Build("Gust", 5.5f, GustSample());
         public static AudioClip Go => go ? go : go = Build("Go", 0.5f, t => Tone(t, 990f, 0.5f));
         public static AudioClip Horn => horn ? horn : horn = Build("Horn", 1.1f, HornSample);
         public static AudioClip Siren => siren ? siren : siren = Build("Siren", 1f, SirenSample);
@@ -313,6 +353,136 @@ namespace CarParty.Audio
             explosionLow += (Noise() - explosionLow) * Mathf.Lerp(0.5f, 0.04f, Mathf.Clamp01(t * 2f));
             float rumble = Mathf.Sin(2f * Mathf.PI * 45f * t) * Mathf.Exp(-t * 3f) * 0.5f;
             return (explosionLow * 1.8f + rumble) * Mathf.Exp(-t * 2.2f) * Attack(t, 0.005f);
+        }
+
+        static float BombTickSample(float t)
+        {
+            float click = Mathf.Sin(2f * Mathf.PI * 3400f * t) * Mathf.Exp(-t * 400f) * 0.6f;
+            // Two tones a little apart: harsh, and heard through the engines.
+            float beep = (Mathf.Sin(2f * Mathf.PI * 2100f * t) + 0.6f * Mathf.Sin(2f * Mathf.PI * 2230f * t)) * 0.3f;
+            return (click + beep * Release(t, 0.11f, 0.03f)) * Attack(t, 0.001f);
+        }
+
+        // Built layer by layer, sample by sample; the filters keep their state from one sample to the next.
+        static Func<float, float> BombBlastSample()
+        {
+            var random = new System.Random(2718);
+            float Noise() => (float)(random.NextDouble() * 2.0 - 1.0);
+            float roarLow = 0f, roarLower = 0f, rumbleLow = 0f, rumbleLower = 0f, debrisLow = 0f, grain = 0f;
+            // The echo: the crack, roar and thump again a quarter second on, dull and quiet (a ring buffer).
+            const int EchoDelay = (int)(Rate * 0.27f);
+            var echo = new float[EchoDelay];
+            int echoAt = 0;
+            float echoLow = 0f;
+            return t =>
+            {
+                // The crack: a hard, bright snap of noise in the first few milliseconds.
+                float crack = Noise() * Mathf.Exp(-t * 160f) * 1.4f;
+
+                // The roar: noise through a low-pass closing from wide open to dull as the fireball rolls out.
+                float open = Mathf.Lerp(0.55f, 0.03f, Mathf.Clamp01(t / 0.9f));
+                roarLow += (Noise() - roarLow) * open;
+                roarLower += (roarLow - roarLower) * 0.004f;
+                float roar = (roarLow - roarLower) * Mathf.Exp(-t * 2.6f) * 2.2f;
+
+                // The thump: a deep body dropping from 85 to 32 Hz, and a sub under it.
+                float thumpHz = Mathf.Lerp(85f, 32f, Mathf.Clamp01(t / 0.6f));
+                float thump = Mathf.Sin(2f * Mathf.PI * thumpHz * t) * Mathf.Exp(-t * 3.2f) * 1.1f
+                              + Mathf.Sin(2f * Mathf.PI * 38f * t) * Mathf.Exp(-t * 2.2f) * 0.6f;
+
+                // Debris: grit and bits coming down - scattered clicks through a band, thinning out after the first second.
+                float hail = Mathf.Clamp01((t - 0.12f) / 0.1f) * Mathf.Exp(-t * 1.6f);
+                if (random.NextDouble() < 0.0018 * hail) grain = (float)(0.4 + random.NextDouble() * 0.8);
+                grain *= 0.992f;
+                float n = Noise();
+                debrisLow += (n - debrisLow) * 0.35f;
+                float debris = (n - debrisLow) * grain * 0.9f;
+
+                // The rumble: dark noise rolling on, swelling a little and dying slowly.
+                rumbleLow += (Noise() - rumbleLow) * 0.02f;
+                rumbleLower += (rumbleLow - rumbleLower) * 0.002f;
+                float roll = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * 1.7f * t) * Mathf.Sin(2f * Mathf.PI * 0.6f * t + 1f);
+                float rumble = (rumbleLow - rumbleLower) * Mathf.Clamp01(t / 0.25f) * Mathf.Exp(-t * 0.9f) * 3.2f * roll;
+
+                float dry = crack + roar + thump;
+                float wet = echo[echoAt];
+                echoLow += (wet - echoLow) * 0.08f;
+                echo[echoAt] = dry;
+                echoAt = (echoAt + 1) % EchoDelay;
+
+                float mix = dry + debris + rumble + echoLow * 0.28f;
+                return SoftClip(mix * 0.85f) * Attack(t, 0.0008f) * Release(t, 3.4f, 0.4f);
+            };
+        }
+
+        // Brass: a sawtooth and its fifth through a low-pass that opens as the note swells; a snare roll under it.
+        static Func<float, float> FanfareSample()
+        {
+            var random = new System.Random(1999);
+            (float at, float length, float hz)[] notes = { (0f, 0.16f, 392f), (0.18f, 0.16f, 494f), (0.36f, 0.16f, 587f), (0.56f, 1.7f, 784f) };
+            float low = 0f, drum = 0f;
+            return t =>
+            {
+                float v = 0f;
+                foreach (var (at, length, hz) in notes)
+                {
+                    float u = t - at;
+                    if (u < 0f || u > length + 0.25f) continue;
+                    float swell = Mathf.Clamp01(u / 0.04f) * Mathf.Clamp01((length + 0.25f - u) / 0.25f);
+                    float vibrato = 1f + (u > 0.3f ? 0.006f * Mathf.Sin(2f * Mathf.PI * 5.5f * u) : 0f);
+                    float saw = Mathf.Repeat(hz * vibrato * u, 1f) * 2f - 1f;
+                    float fifth = Mathf.Repeat(hz * 1.5f * vibrato * u, 1f) * 2f - 1f;
+                    v += (saw * 0.6f + fifth * 0.25f) * swell;
+                }
+                low += (v - low) * 0.25f;
+                // The snare roll: quick noise hits, rising, stopping on the long note.
+                float roll = t < 0.56f ? 0f : Mathf.Clamp01((2.2f - t) / 1.6f);
+                if (Mathf.Repeat(t * 22f, 1f) < 0.05f) drum = (float)(random.NextDouble() * 2.0 - 1.0) * roll;
+                drum *= 0.995f;
+                return SoftClip(low * 0.55f + drum * 0.25f) * Attack(t, 0.005f) * Release(t, 2.4f, 0.3f);
+            };
+        }
+
+        // A rising, opening noise swoosh into a bright two-tone hit.
+        static Func<float, float> CardInSample()
+        {
+            var random = new System.Random(77);
+            float low = 0f;
+            return t =>
+            {
+                float rise = Mathf.Clamp01(t / 0.35f);
+                low += ((float)(random.NextDouble() * 2.0 - 1.0) - low) * Mathf.Lerp(0.03f, 0.4f, rise);
+                float swoosh = low * rise * Mathf.Clamp01((0.42f - t) / 0.08f) * 0.6f;
+                float u = t - 0.35f;
+                float hit = u < 0f ? 0f : (Mathf.Sin(2f * Mathf.PI * 880f * u) + 0.6f * Mathf.Sin(2f * Mathf.PI * 1320f * u)) * Mathf.Exp(-u * 6f) * 0.35f;
+                return SoftClip(swoosh + hit) * Release(t, 0.9f, 0.1f);
+            };
+        }
+
+        static float AlarmSample(float t)
+        {
+            float cycle = Mathf.Repeat(t, 0.5f);
+            float f = cycle < 0.25f ? 520f : 400f;
+            float w = 2f * Mathf.PI * f * t;
+            float tone = Mathf.Sin(w) + 0.35f * Mathf.Sin(3f * w) + 0.15f * Mathf.Sin(5f * w);
+            float gap = Mathf.Clamp01(Mathf.Min(cycle, 0.5f - cycle) / 0.01f);
+            return tone * 0.3f * gap * Attack(t, 0.01f) * Release(t, 1.5f, 0.1f);
+        }
+
+        // Noise through a filter that opens as the wind swells (a whistle in the gusts), its loudness wavering.
+        static Func<float, float> GustSample()
+        {
+            float low = 0f, lower = 0f;
+            var random = new System.Random(606);
+            return t =>
+            {
+                float swell = Mathf.Sin(Mathf.Clamp01(t / 5.5f) * Mathf.PI);
+                float n = (float)(random.NextDouble() * 2.0 - 1.0);
+                low += (n - low) * Mathf.Lerp(0.02f, 0.12f, swell);
+                lower += (low - lower) * 0.004f;
+                float waver = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 0.9f * t) * Mathf.Sin(2f * Mathf.PI * 2.3f * t + 1f);
+                return (low - lower) * 3.2f * swell * waver;
+            };
         }
 
         static float Tone(float t, float frequency, float length) =>

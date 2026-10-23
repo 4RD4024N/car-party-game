@@ -35,6 +35,8 @@ namespace CarParty.Cameras
         Vector3 focusVelocity, smoothedFocus;
         float clearDistance = float.MaxValue, clearVelocity;
         bool looking;
+        /// <summary>B or the gamepad's right stick pressed in, held: the view turned round to what is behind.</summary>
+        bool lookingBack;
         CursorLockMode savedLock;
         bool savedVisible;
         NetworkPlayer spectatedPlayer;
@@ -68,6 +70,7 @@ namespace CarParty.Cameras
             overviewFov = lens.fieldOfView;
             offlineTarget = target;
             if (!GetComponent<SharedCamera>()) gameObject.AddComponent<SharedCamera>();
+            if (!GetComponent<SlipstreamStreaks>()) gameObject.AddComponent<SlipstreamStreaks>();
         }
 
         void Start() { if (target) Snap(); }
@@ -95,7 +98,7 @@ namespace CarParty.Cameras
             if (targetCar)
                 motion.Step(targetCar.Velocity, Quaternion.LookRotation(forward, cameraUp), targetCar.Throttle, targetCar.Handbrake, dt);
             lens.fieldOfView = Mode == CarCameraMode.Overview ? overviewFov
-                : Mode == CarCameraMode.Fixed ? motion.baseFov
+                : Mode == CarCameraMode.Fixed ? motion.RestFov
                 : motion.Fov;
             if (Mode == CarCameraMode.Overview) return;
             smoothedFocus = Vector3.SmoothDamp(smoothedFocus, LastFocus, ref focusVelocity, 0.08f);
@@ -111,7 +114,8 @@ namespace CarParty.Cameras
             {
                 // Stay ahead of the cabin; follow the stunt surface's up on loops and walls.
                 transform.position = target.position + forward * (1.8f - Mathf.Clamp(motion.Pushback * 0.06f, -0.06f, 0.12f)) + cameraUp * 1.35f;
-                transform.rotation = Quaternion.LookRotation(Vector3.Slerp(heading, forward, 0.8f), cameraUp);
+                Vector3 look = Vector3.Slerp(heading, forward, 0.8f);
+                transform.rotation = Quaternion.LookRotation(lookingBack ? -look : look, cameraUp);
                 smoothedPosition = transform.position;
                 velocity = Vector3.zero;
             }
@@ -144,6 +148,14 @@ namespace CarParty.Cameras
         {
             var gm = GameManager.Instance;
             ModeOverride = false;
+            // A staged shot (the podium) comes before anything else.
+            if (CameraDirector.Active)
+            {
+                transform.SetPositionAndRotation(CameraDirector.Position + CameraShake.Offset * 0.3f, CameraDirector.Rotation);
+                lens.fieldOfView = CameraDirector.FieldOfView;
+                wasOverridden = true;
+                return true;
+            }
             if (target && gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode
                 && gm.Mode.CameraPose(target, out Vector3 position, out Quaternion rotation, out float fov))
             {
@@ -219,6 +231,7 @@ namespace CarParty.Cameras
 
         void ReadControls()
         {
+            lookingBack = false;
             if (InputBlocked || CarInput.Blocked || !Application.isFocused)
             {
                 ReleaseMouse();
@@ -230,7 +243,10 @@ namespace CarParty.Cameras
                 if (keyboard.cKey.wasPressedThisFrame && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
                 if (keyboard.qKey.wasPressedThisFrame) CycleSpectator(-1);
                 if (keyboard.eKey.wasPressedThisFrame) CycleSpectator(1);
+                lookingBack = keyboard.bKey.isPressed;
             }
+            if (Gamepad.current != null && Gamepad.current.rightStickButton.isPressed) lookingBack = true;
+            if (ModeOverride) lookingBack = false;
             var mouse = Mouse.current;
             if (!target || mouse == null)
             {
@@ -344,7 +360,7 @@ namespace CarParty.Cameras
 
         Vector3 OrbitOffset(Vector3 offset)
         {
-            offset = Quaternion.AngleAxis(mouseLook.Yaw, cameraUp) * offset;
+            offset = Quaternion.AngleAxis(mouseLook.Yaw + (lookingBack ? 180f : 0f), cameraUp) * offset;
             Vector3 right = Vector3.Cross(cameraUp, -offset).normalized;
             offset = Quaternion.AngleAxis(mouseLook.Pitch, right) * offset;
             return offset;

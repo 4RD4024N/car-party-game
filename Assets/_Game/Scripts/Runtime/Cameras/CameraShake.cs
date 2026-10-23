@@ -31,7 +31,7 @@ namespace CarParty.Cameras
                 if (lastFrame == Time.frameCount) return offset;
                 lastFrame = Time.frameCount;
                 trauma = Mathf.Max(0f, trauma - Decay * Time.deltaTime);
-                float strength = trauma * trauma * MaxOffset;
+                float strength = trauma * trauma * MaxOffset * Core.GraphicsOptions.Shake.Value; // the player's choice (0: off)
                 float t = Time.time * 22f;
                 offset = new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f,
                     Mathf.PerlinNoise(t, t) - 0.5f) * (2f * strength);
