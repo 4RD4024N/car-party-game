@@ -66,6 +66,8 @@ namespace CarParty.Tests
             Assert.AreEqual(player.transform, UnityEngine.Object.FindFirstObjectByType<ChaseCamera>().Target,
                 "camera follows the networked car");
 
+            // The props are in the room's park, a scene of its own loaded once the room is up.
+            yield return WaitUntil(() => UnityEngine.Object.FindObjectsByType<NetworkProp>(FindObjectsSortMode.None).Length > 0, 20f, "the park's props");
             var props = UnityEngine.Object.FindObjectsByType<NetworkProp>(FindObjectsSortMode.None);
             Assert.Greater(props.Length, 0);
             Assert.IsTrue(props.All(p => p.IsSpawned), "props are shared over the network");
@@ -81,11 +83,14 @@ namespace CarParty.Tests
 
             var gm = GameManager.Instance;
             var player = NetworkPlayer.Local;
+            // One mode (sumo, on its island), not the shuffled list: some modes move the cars on as the countdown starts.
+            gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is CarParty.Modes.SumoMode));
             player.ToggleReady();
             yield return WaitUntil(() => player.IsReady, 2f, "ready");
             gm.RequestStartMatch();
 
-            Assert.AreEqual(GameState.Countdown, gm.State);
+            // The round's map loads first (its own scene, behind the loading screen), then the countdown.
+            yield return WaitUntil(() => gm.State == GameState.Countdown, 30f, "countdown");
             Assert.Less(Vector3.Distance(player.transform.position, gm.GetArenaSpawnPose(0).position), 1.5f,
                 "round starts on the arena platform");
 

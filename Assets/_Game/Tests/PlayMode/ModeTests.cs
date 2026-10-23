@@ -93,6 +93,10 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Football_GoalWinsRoundForScoringTeam()
         {
+            // A round of one goal (the room's setting; the mode's own takes two).
+            var rules = gm.Rules;
+            rules.Goals = 1;
+            gm.SetRules(rules);
             yield return StartMode<FootballMode>();
             Assert.AreEqual(FootballMode.RedTeam, player.Badge, "slot 0 plays for Kırmızı");
 
@@ -131,7 +135,8 @@ namespace CarParty.Tests
             var hill = ((KingOfTheHillMode)gm.Mode).Hill;
             player.Teleport(hill.position + Vector3.up * 0.6f, Quaternion.identity);
             yield return new WaitForSeconds(2.2f);
-            Assert.AreEqual("KRAL", player.Badge);
+            // The king's badge carries its time in the ring ("KRAL 2/15").
+            StringAssert.StartsWith("KRAL", player.Badge);
             Assert.GreaterOrEqual(player.ModeValue, 1);
         }
 

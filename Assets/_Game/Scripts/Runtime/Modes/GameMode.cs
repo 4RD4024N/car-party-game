@@ -45,8 +45,9 @@ namespace CarParty.Modes
             return !string.IsNullOrEmpty(scene) ? scene : BuildsMap ? "code:" + GetType().Name : string.Empty;
         }
 
-        // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields.
-        string SceneFor(int choice) => BuildsMap ? string.Empty
+        // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields -
+        // unless it builds onto one (the dyno's stations in its baked workshop).
+        string SceneFor(int choice) => BuildsMap && !BuildsOverScene ? string.Empty
             : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(choice, 0, mapScenes.Length - 1)] : mapScene;
 
         /// <summary>Host, before a round: which of its maps it is played on (another than last time where it can).</summary>
@@ -65,6 +66,12 @@ namespace CarParty.Modes
 
         /// <summary>This mode builds its own arena in code when its map is shown (<see cref="BuildMap"/>).</summary>
         protected virtual bool BuildsMap => false;
+
+        /// <summary>
+        /// What <see cref="BuildMap"/> builds goes into this mode's map scene (loaded first), not instead of it: the scene
+        /// is still loaded although the mode builds in code.
+        /// </summary>
+        protected virtual bool BuildsOverScene => false;
 
         /// <summary>
         /// A map scene is set in the fields (mapScene / mapScenes), whatever <see cref="BuildsMap"/> says - for a mode that

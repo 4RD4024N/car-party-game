@@ -178,6 +178,8 @@ namespace CarParty.Modes
 
         // ShowMap may precede the additive scene load. Binding is retried until MapLinks supplies it.
         protected override bool BuildsMap => true;
+        // The stations go into the baked workshop scene (one per room size), which still loads.
+        protected override bool BuildsOverScene => true;
         protected override void BuildMap() => EnsureHallCount(ActiveBayCount());
 
         protected override void ClearMap()
