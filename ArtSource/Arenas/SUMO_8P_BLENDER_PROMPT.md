@@ -85,27 +85,45 @@ dizilim simetrik olacak şekilde şu açılarla numarala (açı, adanın kendi d
 Böylece 2 oyuncu karşı karşıya, 4 oyuncu artı biçiminde, 8 oyuncu eşit aralıklı başlıyor. Hangi açıyla başladığın (θ)
 serbest; halkayı engellerden, duvarlardan ve tamponlardan uzak kalacak şekilde döndürebilirsin.
 
-**Yön:** Her işaret adanın merkezine baksın.
+**Yön:** Her işaret adanın merkezine baksın (cross'taki dış işaretler hariç, aşağıya bak).
 
 **Yerleşim, adaya göre:**
-- **dohyo, hexagon, tiers:** Tek halka, eşit aralıklı (yukarıdaki tablo). θ'yı hexagon'da tamponlardan, tiers'ta
-  rampalardan uzak kalacak şekilde seç. Bugünkü rampalar eksenler boyunca; 45° kaydırılmış bir θ hepsini rampaların
-  arasına koyar.
+- **dohyo, tiers:** Tek halka, eşit aralıklı (yukarıdaki tablo).
+  - Tiers'ta θ'yı rampalardan uzak kalacak şekilde seç. Bugünkü rampalar eksenler boyunca; 45° kaydırılmış bir θ
+    hepsini rampaların arasına koyar.
   - Tiers'ta işaretler alt katta olsun, rampaların ağzına ve ayağına değil.
+- **hexagon:** Tek halka, ama θ tek başına yetmez. 6 tampon 60° arayla, 8 işaret 45° arayla duruyor; hangi θ seçilirse
+  seçilsin işaretlerden biri bir tampona en fazla 7.5° uzak kalır (13 m yarıçapta ~1.7 m). Şunları serbestçe birleştir:
+  - Başlangıç halkasını tampon halkasından belirgin biçimde farklı bir yarıçapa koy (tamponların içinde ya da dışında).
+  - Açıları tablodakinden en fazla ±10° kaydır; sıra kuralı geçerli kalsın.
+  - Tamponları yeniden dağıt (sayı 6 kalsın, hexagon'un altıgen düzeni bozulmasın).
 - **donut:** Tek halka, halkanın düz kısmının üstünde (deliğe ya da duvarlara değil). Duvarlara denk gelmesin diye θ'yı
   ayarla. Eşit aralık tutmuyorsa açıları en fazla ±10° kaydırabilirsin; sıra kuralı geçerli kalsın.
 - **cross:** Eşit 45°'lik halka haçta tutmaz: köşegendeki 4 işaret kolların arasındaki boşluğa düşer. Bunun yerine
-  **kol başına 2 işaret** koy: 1–4 kolların eksenlerinde dıştaki konumda (1: +X, 2: −X, 3: +Y, 4: −Y), 5–8 aynı kollarda
-  içerideki ikinci konumda (5: +Y, 6: −Y, 7: −X, 8: +X; ya da kollar yeterince genişse aynı uzaklıkta yan yana).
-  Böylece 2 ve 4 kişide yine simetrik.
+  **kol başına 2 işaret** koy:
+  - **Hangi kola:** 1–4 kolların dış konumunda (1: +X, 2: −X, 3: +Y, 4: −Y), 5–8 aynı kolların ikinci konumunda
+    (5: +Y, 6: −Y, 7: −X, 8: +X). Böylece 2 ve 4 kişide yine simetrik.
+  - **6 oyuncu:** 1–6 kullanılınca X kollarında birer, Y kollarında ikişer araba olur. Bu bilinçli bir seçim; özette
+    belirt.
+  - **Arka arkaya dizme.** Aynı kolun iki arabası tam arka arkaya durursa ikisi de merkeze baktığı için dıştakinin
+    burnu içtekinin arkasına gelir; Sumo'da bu, içtekinin ilk saniyede arkadan itilmesi demek.
+    - **Kol yeterince genişse:** İkisini çapraz diz, yani biri kol ekseninin bir yanına, öbürü öbür yanına kaysın.
+      Yanal kayma, iki izdüşüm kolun uzunluğu boyunca üst üste binmeyecek kadar olsun; böylece dıştakinin önünde
+      içteki değil, boş zemin olur.
+    - **Değilse:** Kolu bunun için genişletebilirsin. Ya da dıştakini birkaç derece (10–20°) içe döndür; burnu
+      içtekinin arkasına değil yanından geçen bir çizgiye baksın.
 - **islands:** Halka kuralı yok. Her işaret bir adacığın düz kısmında olsun; işaretler adacıklara olabildiğince eşit
   dağılsın (en az 2 adacığa).
   - 1–2 farklı adacıklarda ve merkeze göre karşı karşıya olsun.
-  - 1–4 en az 2 adacığa yayılsın, merkeze göre kabaca simetrik olsun.
+  - 1–4 en az 2 adacığa yayılsın, merkeze göre simetrik olsun.
+
+**Simetri ölçüsü** (cross ve islands için, doğrulamada da bu kullanılır): 1–2'nin ve 1–4'ün ağırlık merkezi (XY
+ortalaması), ada merkezine **≤ 2 m** uzakta olsun.
 
 **Mesafeler** — hepsi **araba izdüşümünden** ölçülür, yani işaret noktasından değil, işaretin yönündeki
-2.2 × 4.6 m'lik dikdörtgenin en yakın noktasından:
-- Komşu iki arabanın izdüşümleri arası **≥ 3.5 m** (işaret merkezleri arası ise **≥ 8 m**).
+2.2 × 4.6 m'lik dikdörtgenin en yakın noktasından. İşaret merkezleri için ayrı bir kural yok.
+- Herhangi iki arabanın izdüşümleri arası **≥ 3.5 m** (cross'ta arka arkaya duranlar için bu, merkezler arası
+  ≥ 8.1 m demek).
 - Her izdüşüm en yakın kenardan (düşüş, delik, adacık kenarı) **≥ 3 m** uzakta (araba merkeze baktığı için en yakın
   nokta arka tampondur).
 - Engellerden, rampalardan, kırılabilirlerden, dönen koldan ve tepenin eteğinden **≥ 3.5 m** uzakta.
@@ -130,7 +148,7 @@ Halka (`MK_HILL`) yalnızca halkası olan adalarda var: dohyo, hexagon, tiers.
   açık, varsayılan ayarlar). Her `MK_HILL*` boşluğunun dünya ölçeğini (`matrix_world.to_scale().x`) ve kökünün dünya
   ölçeğini raporla.
   - Kökler 1.0, halka 6.0 (±0.01) olmalı.
-  - 100 ya da 0.01 katı görürsen dışa aktarmayı düzeltmeden bitirme.
+  - 100 ya da 0.01 katı görürsen dur. Dışa aktarım ayarlarına dokunmadan, bulduğun değerlerle raporla.
 - **Meta:** `sumo_meta.json`'a her ada için `hill_r` alanını yaz (halkası olmayanlarda `null`).
 
 ### 4. Çevre süsleri
@@ -167,13 +185,20 @@ yüksekliği ona göre.
 
 ## Kontrol (bitirmeden önce)
 
-1. **`verify_sumo.py`'yi güncelle ve çalıştır.** Sonuç `vsumo_last.json`'a yazılsın; bir kontrol tutmazsa bitirme.
-   - **Mevcut kontroller:** `spawn_min_dist` 8 işaretin tümüne bakacak.
+1. **`verify_sumo.py`'yi güncelle ve çalıştır.** Sonuç `vsumo_last.json`'a yazılsın.
+   - **Tutmayan kontrol:** Düzeltip yeniden çalıştır. Makul birkaç denemeden sonra hâlâ düzeltemiyorsan dur ve hangi
+     kontrolün, hangi adada, neden tutmadığını raporla; dönmeye devam etme.
+   - **Mevcut kontroller:** `spawn_min_dist` yerine 8 işaretin tüm çiftleri arasındaki en kısa izdüşüm mesafesine
+     baksın.
    - **Yeni kontroller:**
-     - **İşaret sayısı ve sırası:** Her adada tam 8 işaret; dohyo, hexagon, tiers ve donut'ta 1–8'in açıları
-       tablodakine ±10° uysun; cross ve islands'ta 1–2 ile 1–4 merkeze göre simetrik.
-     - **Mesafeler:** Her izdüşüm için kenara, engele, kırılabilire, dönen kola ve tepe eteğine en kısa mesafe; komşu
-       izdüşümler arası mesafe.
+     - **İşaret sayısı ve sırası:**
+       - Her adada tam 8 işaret.
+       - dohyo, hexagon, tiers ve donut'ta 1–8'in açıları tablodakine ±10° uysun.
+       - cross ve islands'ta 1–2'nin ve 1–4'ün ağırlık merkezi ada merkezine ≤ 2 m.
+     - **Mesafeler:** Her izdüşüm için kenara, engele, kırılabilire, dönen kola ve tepe eteğine en kısa mesafe; her
+       iki izdüşüm arası mesafe.
+     - **Cross'ta arka arkaya:** Dış arabanın burnundan ileri doğru (5 m) çizilen çizgi, aynı koldaki içteki arabanın
+       izdüşümüne değmesin.
      - **Zemin:** İzdüşümün dört köşesi ve merkezi için aşağı ray at. Beşi de bir `ROAD_` nesnesine çarpsın (`DECO_` yok
        sayılır; farklı `ROAD_` nesneleri olabilir), çarpma yükseklikleri birbirinden en fazla ±5 cm farklı olsun.
      - **Halka:** `MK_HILL` ölçeği ve 3. bölümdeki geri içe aktarma sonucu.
@@ -185,7 +210,8 @@ yüksekliği ona göre.
 3. **Kısa özet yaz.** Her ada için:
    - eski ve yeni yarıçap,
    - zemin alanı (oyuncu başına),
-   - başlangıç düzeni ve seçtiğin θ,
+   - başlangıç düzeni ve seçtiğin θ (hexagon'da halka yarıçapı, açı kaymaları ve tampon yerleri; cross'ta çapraz mı
+     döndürülmüş mü dizdiğin ve 6 oyunculu dağılım),
    - en kısa izdüşüm aralığı ve kenar mesafesi,
    - halka yarıçapı (geri içe aktarmadaki değeriyle),
    - üçgen sayısı,
