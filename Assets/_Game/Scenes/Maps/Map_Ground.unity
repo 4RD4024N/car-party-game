@@ -7108,7 +7108,11 @@ MonoBehaviour:
     driftRecoveryTime: 0.65
     driftAngleLimit: 40
     driftYawAssist: 1.8
+    driftYawLimit: 2.5
     sidewaysStability: 3.2
+    powerDriftHold: 0
+    driftMomentum: 0
+    driftCarve: 0
     stabilityControl: 0
     espYawGain: 0.8
     espThrottleShare: 0.5
@@ -7118,6 +7122,7 @@ MonoBehaviour:
   simAirUprightStrength: 3
   kerbMaxLift: 1.6
   kerbContactHeight: 0.55
+  kerbStepHeight: 0.42
   stuntGrip: 22
   stuntMinSpeed: 9
   wheels:
@@ -7164,7 +7169,6 @@ MonoBehaviour:
   airUprightStrength: 6
   autoFlipDelay: 3
   roofFriction: 0.7
-  bumpMultiplier: 0.6
   bumpLift: 0.25
   minBumpSpeed: 3
   bumpSpin: 0.08
@@ -7892,7 +7896,11 @@ MonoBehaviour:
     driftRecoveryTime: 0.65
     driftAngleLimit: 40
     driftYawAssist: 1.8
+    driftYawLimit: 2.5
     sidewaysStability: 3.2
+    powerDriftHold: 0
+    driftMomentum: 0
+    driftCarve: 0
     stabilityControl: 0
     espYawGain: 0.8
     espThrottleShare: 0.5
@@ -7902,6 +7910,7 @@ MonoBehaviour:
   simAirUprightStrength: 3
   kerbMaxLift: 1.6
   kerbContactHeight: 0.55
+  kerbStepHeight: 0.42
   stuntGrip: 22
   stuntMinSpeed: 9
   wheels:
@@ -7948,7 +7957,6 @@ MonoBehaviour:
   airUprightStrength: 6
   autoFlipDelay: 3
   roofFriction: 0.7
-  bumpMultiplier: 0.6
   bumpLift: 0.25
   minBumpSpeed: 3
   bumpSpin: 0.08

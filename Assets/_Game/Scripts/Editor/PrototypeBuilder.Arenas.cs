@@ -184,5 +184,54 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Sumo arenas: " + string.Join(", ", report));
             return set;
         }
+
+        /// <summary>
+        /// The sumo islands made again from the model (a new SumoArenas.fbx: islands redrawn, more starts, a bigger
+        /// ring): built into the Playground as at first and the modes pointed at them, then split off into their scenes
+        /// again (each island's scene made afresh). The project upkeep runs it when the model and the scenes disagree
+        /// (<see cref="SumoMapsOutOfDate"/>).
+        /// </summary>
+        [MenuItem("Car Party/Rebuild Sumo Islands From Model", priority = 4)]
+        public static void RebuildSumoMaps()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
+            foreach (var old in scene.GetRootGameObjects().Where(r => r.name == "SumoArenas").ToList())
+                Object.DestroyImmediate(old);
+            var arenas = BuildSumoArenas(PlaygroundArenaTop);
+            var sumo = Object.FindFirstObjectByType<SumoMode>();
+            if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
+            var hill = Object.FindFirstObjectByType<KingOfTheHillMode>();
+            if (hill) Configure(hill, System.Array.Empty<Transform>(), ("arenas", arenas));
+            SaveWithNetworkIds(scene, PlaygroundScenePath);
+            SplitMapsIntoScenes();
+        }
+
+        /// <summary>
+        /// The model's islands differ from their scenes: an island with no scene, or one whose number of starts
+        /// (MK_SPAWN_) or ring size (MK_HILL's scale) is not what its scene holds.
+        /// </summary>
+        static bool SumoMapsOutOfDate()
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(SumoModelPath);
+            if (!model) return false;
+            foreach (Transform arena in model.transform)
+            {
+                if (!arena.name.StartsWith("ARENA_")) continue;
+                string path = $"{MapsFolder}/Map_Sumo_{PartName(arena.name)}.unity";
+                if (!System.IO.File.Exists(path)) return true;
+                string text = System.IO.File.ReadAllText(path);
+                int starts = System.Text.RegularExpressions.Regex.Matches(text, @"
+  m_Name: MK_SPAWN_").Count;
+                if (starts != FindAllPrefixed(arena, "MK_SPAWN_").Length) return true;
+                var ring = FindPrefixed(arena, "MK_HILL");
+                var radius = System.Text.RegularExpressions.Regex.Match(text, @"hillRadius: ([-0-9.eE]+)");
+                if (ring && radius.Success
+                    && Mathf.Abs(float.Parse(radius.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
+                                 - Mathf.Abs(ring.lossyScale.x)) > 0.05f)
+                    return true;
+            }
+            return false;
+        }
     }
 }

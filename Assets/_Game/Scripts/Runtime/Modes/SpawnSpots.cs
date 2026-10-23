@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CarParty.Cars;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -7,8 +8,8 @@ namespace CarParty.Modes
     /// Start spots for more cars than an arena or a track has marks (an eight-player room on arenas drawn for four).
     /// The marks come first; every further spot is found near one of them: turned about the arena's middle onto the
     /// same ring (half-way to the next mark) when there is a middle, else behind the mark (a grid's next row), in
-    /// front of it or beside it. A spot counts only with solid ground under it, nothing built in the way, and room
-    /// from every mark and spot before it.
+    /// front of it or beside it. A spot counts only with solid ground under all four wheels, nothing built in the way,
+    /// and room from every mark and spot before it; failing that, the first with ground under it (crowded or not).
     /// </summary>
     public static class SpawnSpots
     {
@@ -16,6 +17,8 @@ namespace CarParty.Modes
         const float RowSpacing = 7f;               // m between grid rows
         const float SideSpacing = 4.5f;            // m between cars side by side
         static readonly Vector3 CarHalfSize = new(1.1f, 0.55f, 2.3f);
+        static readonly Vector2 WheelCorner = new(1.05f, 1.75f); // a wheel's place (across, along) from the car's middle
+        const float LevelTolerance = 0.3f;         // m the four wheels' ground may differ by
         static readonly Collider[] Overlaps = new Collider[16];
         static readonly RaycastHit[] Hits = new RaycastHit[8];
 
@@ -49,32 +52,40 @@ namespace CarParty.Modes
             if (!mark) return new Pose(Vector3.up * 2f, Quaternion.identity);
             Vector3 origin = mark.position;
             Quaternion facing = Flat(mark.forward);
-            Pose first = default;
-            bool any = false;
+            Pose first = default, floored = default;
+            bool any = false, anyFloored = false;
             foreach (var (position, rotation) in Candidates(origin, facing, layer, marks, middle))
             {
-                var pose = new Pose(position + Vector3.up * lift, rotation);
                 if (!any)
                 {
-                    first = pose;
+                    first = new Pose(position + Vector3.up * lift, rotation);
                     any = true;
                 }
-                if (!Roomy(position, taken)) continue;
-                if (!Grounded(position, origin.y, out float ground) || Blocked(position, rotation, ground)) continue;
-                return new Pose(new Vector3(position.x, ground + lift, position.z), rotation);
+                if (!Grounded(position, rotation, origin.y, out float ground) || Blocked(position, rotation, ground)) continue;
+                var pose = new Pose(new Vector3(position.x, ground + lift, position.z), rotation);
+                if (Roomy(position, taken)) return pose;
+                if (!anyFloored)
+                {
+                    floored = pose;
+                    anyFloored = true;
+                }
             }
-            return first;
+            return anyFloored ? floored : first;
         }
 
         static IEnumerable<(Vector3, Quaternion)> Candidates(Vector3 origin, Quaternion facing, int layer, int marks, Vector3? middle)
         {
             if (middle.HasValue)
             {
-                // On the marks' ring, between this mark and the next; then the same, a little nearer the middle.
+                // On the marks' ring, half-way to the next mark, else a little to either side of that (half-way may be
+                // just where a ramp or a wall is: an island's features often lie between its marks); then the same a
+                // little nearer the middle.
                 Vector3 centre = middle.Value;
-                Quaternion turn = Quaternion.AngleAxis(180f / marks * layer, Vector3.up);
-                foreach (float pull in new[] { 1f, 0.8f, 0.6f })
+                float halfWay = 180f / marks * layer;
+                foreach (float pull in new[] { 1f, 0.9f, 0.8f, 0.7f, 0.6f })
+                foreach (float share in new[] { 1f, 0.7f, 1.3f, 0.5f, 1.5f })
                 {
+                    Quaternion turn = Quaternion.AngleAxis(halfWay * share, Vector3.up);
                     Vector3 position = centre + turn * (origin - centre) * pull;
                     position.y = origin.y;
                     yield return (position, turn * facing);
@@ -104,8 +115,22 @@ namespace CarParty.Modes
             return true;
         }
 
-        // Solid ground (nothing with a body) under the spot, near the mark's height.
-        static bool Grounded(Vector3 position, float markY, out float ground)
+        // Solid ground under all four wheels, level enough (not a wheel over an edge, a hole or a kerb); ground: the
+        // middle's.
+        static bool Grounded(Vector3 position, Quaternion rotation, float markY, out float ground)
+        {
+            if (!GroundAt(position, markY, out ground)) return false;
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = new Vector3(i % 2 == 0 ? -WheelCorner.x : WheelCorner.x, 0f, i < 2 ? -WheelCorner.y : WheelCorner.y);
+                if (!GroundAt(position + rotation * corner, markY, out float under) || Mathf.Abs(under - ground) > LevelTolerance)
+                    return false;
+            }
+            return true;
+        }
+
+        // Solid ground (nothing with a body) under a point, near the mark's height.
+        static bool GroundAt(Vector3 position, float markY, out float ground)
         {
             ground = markY;
             int count = Physics.RaycastNonAlloc(position + Vector3.up * 4f, Vector3.down, Hits, 9f, ~0, QueryTriggerInteraction.Ignore);
@@ -124,13 +149,17 @@ namespace CarParty.Modes
             return best < float.MaxValue;
         }
 
-        // Anything built where the car would stand (walls, buildings, a lamp post); cars and props move away.
+        // Anything where the car would stand: walls, buildings, a lamp post, and loose props too (a car set down on a
+        // crate or a barrel stays on it); only another car moves away (and the starts keep apart anyway).
         static bool Blocked(Vector3 position, Quaternion rotation, float ground)
         {
             Vector3 centre = new(position.x, ground + CarHalfSize.y + 0.35f, position.z);
             int count = Physics.OverlapBoxNonAlloc(centre, CarHalfSize, Overlaps, rotation, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
-                if (!Overlaps[i].attachedRigidbody) return true;
+            {
+                var body = Overlaps[i].attachedRigidbody;
+                if (!body || !body.GetComponent<CarController>()) return true;
+            }
             return false;
         }
 

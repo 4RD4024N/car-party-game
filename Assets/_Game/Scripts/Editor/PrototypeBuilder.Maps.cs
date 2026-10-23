@@ -313,8 +313,10 @@ namespace CarParty.EditorTools
         static string PathOf(Transform t) => t.parent ? PathOf(t.parent) + "/" + t.name : t.name;
 
         /// <summary>Every scene in Scenes/Maps.</summary>
+        // Not a bake's preview scene (Maps/ParkingPreview): a tool's, not a map of the game.
         static IEnumerable<string> MapScenePaths() =>
-            AssetDatabase.FindAssets("t:Scene", new[] { MapsFolder }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p);
+            AssetDatabase.FindAssets("t:Scene", new[] { MapsFolder }).Select(AssetDatabase.GUIDToAssetPath)
+                .Where(p => !p.Contains("Preview/")).OrderBy(p => p);
 
         /// <summary>The build list: every map scene in, the ones gone out.</summary>
         static void AddMapScenesToBuild()

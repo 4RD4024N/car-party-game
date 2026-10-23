@@ -41,7 +41,8 @@ namespace CarParty.Tests
             var car = OfflineCar();
             foreach (var arena in arenas)
             {
-                Assert.AreEqual(4, arena.spawns.Length, $"{arena.name}: four starts");
+                // Drawn for four at first, for eight since (ArtSource/Arenas/SUMO_8P_BLENDER_PROMPT.md).
+                Assert.That(arena.spawns.Length, Is.EqualTo(4).Or.EqualTo(8), $"{arena.name}: four or eight starts");
                 // Eight cars: the four marks, then the starts found between them.
                 var starts = new System.Collections.Generic.List<Vector3>();
                 for (int i = 0; i < 8; i++)
@@ -52,7 +53,9 @@ namespace CarParty.Tests
                     starts.Add(pose.position);
                     car.Teleport(pose.position, pose.rotation);
                     yield return new WaitForSeconds(1f);
-                    Assert.AreEqual(4, car.GroundedWheelCount, $"{arena.name} start {i + 1}: on four wheels");
+                    Vector3 local = pose.position - (arena.center ? arena.center.position : Vector3.zero);
+                    Assert.AreEqual(4, car.GroundedWheelCount,
+                        $"{arena.name} start {i + 1} (at {local}, facing {pose.rotation.eulerAngles.y:0}°, now {car.transform.position - pose.position}): on four wheels");
                     Assert.Greater(car.transform.position.y, arena.FloorY - 1f, $"{arena.name} start {i + 1}: didn't fall");
                 }
             }

@@ -1813,7 +1813,6 @@ MonoBehaviour:
   mapScenes: []
   center: {x: -1200, y: 300, z: 1200}
   radius: {x: 50, y: 34}
-  health: 100
   damagePerSpeed: 3.2
   ownShare: 0.25
   maxHit: 45
@@ -2208,7 +2207,6 @@ MonoBehaviour:
   airUprightStrength: 6
   autoFlipDelay: 3
   roofFriction: 0.7
-  bumpMultiplier: 0.6
   bumpLift: 0.25
   minBumpSpeed: 3
   bumpSpin: 0.08

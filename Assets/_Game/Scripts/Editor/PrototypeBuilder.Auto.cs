@@ -20,6 +20,8 @@ namespace CarParty.EditorTools
     /// <item>A fixed map in the Playground (after it was rebuilt from scratch, or one newly made a scene of its own:
     /// the room's park, the menu's ground), or sumo's islands / the race tracks still in one scene: split off into
     /// scenes (<see cref="SplitMapsIntoScenes"/>).</item>
+    /// <item>The sumo islands' model (Art/Arenas/SumoArenas.fbx) with other starts or another ring than their scenes:
+    /// the islands built again and split off (<see cref="RebuildSumoMaps"/>).</item>
     /// <item>Code changed during Play mode compiles once play stops, not in the middle of it (a reload mid-play
     /// leaves the running game broken).</item>
     /// </list>
@@ -64,7 +66,7 @@ namespace CarParty.EditorTools
                     {
                         if (!SelfImports.Remove(path)) carsDue = carNews = true;
                     }
-                    else if (path.Contains("/Art/Party/") || path.Contains("/Art/Weapons/")) playgroundDue = true;
+                    else if (path.Contains("/Art/Party/") || path.Contains("/Art/Weapons/") || path.EndsWith(SumoModelPath)) playgroundDue = true;
                 }
             }
         }
@@ -141,7 +143,9 @@ namespace CarParty.EditorTools
             bool artChanged = PartyArtOutOfDate(text);
             // A combat race model (an icon, a mount) in Art/Weapons the scene does not have yet.
             bool weaponsChanged = WeaponModelsOutOfDate(text);
-            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged) return;
+            // The sumo islands' model redrawn (more starts, a bigger ring) since their scenes were made.
+            bool sumoChanged = !mapsInside && SumoMapsOutOfDate();
+            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged && !sumoChanged) return;
 
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
@@ -155,6 +159,7 @@ namespace CarParty.EditorTools
                     EditorSceneManager.SaveScene(scene);
                 }
                 if (mapsInside) SplitMapsIntoScenes();
+                if (sumoChanged) RebuildSumoMaps();
             }
             finally
             {
