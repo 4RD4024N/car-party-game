@@ -4,12 +4,12 @@ Car Party adlı Unity araba parti oyununda **Sumo** ve **Taç Kapma** modları a
 rakibi platformdan it; Taç Kapma: ortadaki halkada tek başına kal). Oda 8 kişiye kadar çıkıyor, ama adalar 4 oyuncu için
 çizilmiş:
 
-- Her adada yalnızca 4 başlangıç işareti var. Oyun 5.–8. arabayı o anda kendisi yerleştiriyor ve bunlar bazen kenara ya da
-  bir engelin dibine düşüyor (bir testte 5. ve 8. araba iki tekeri boşta başlıyor).
+- Her adada yalnızca 4 başlangıç işareti var. Oyun 5.–8. arabanın yerini o anda kendisi buluyor.
 - Küçük adalar 8 araba için dar.
 
 Bu 6 adayı 8 oyuncuya göre elden geçir: **her adanın kimliğini koru**, yeterince büyüt, 8 başlangıç işareti koy, Taç
-Kapma halkasını büyüt ve FBX'i yeniden dışa aktar. Unity tarafı işaretleri modelden kendisi okuyor, kod yazma.
+Kapma halkasını büyüt ve FBX'i yeniden dışa aktar. Blender betiklerini değiştireceksin; **Unity kodu yazma**. Unity,
+işaretleri ve halkayı modelden kendisi okuyor ve yeni FBX gelince adaları kendisi yeniden kuruyor.
 
 ## Önce mevcut sistemi incele
 
@@ -37,44 +37,114 @@ Bugünkü durum (`sumo_meta.json`):
 | 02 hexagon | 22 m | 13 m | 6 tampon engel, ortada tepe ve halka. |
 | 03 cross | 27 m | 14 m | Haç biçimi, dönen süpürücü kol, kırılabilir dubalar, variller, sandıklar. |
 | 04 donut | 23.9 m | 16 m | Ortası boş halka, 2 duvar, kırılabilirler. |
-| 05 tiers | 28.3 m | 19.8 m | Katlı, rampalar, ortada yüksek tepe ve halka. |
+| 05 tiers | 28.3 m | 19.8 m | Katlı, rampalar (eksenler boyunca), ortada yüksek tepe ve halka. |
 | 06 islands | 25.5 m | 18.4 m | Aralarında boşluk olan adacıklar. |
 
 ## Ne yapılacak
 
-1. **Büyüt, kimliği koru.** Her adanın oynanan zemini 8 araba için yetecek kadar büyüsün.
-   - **Hedef:** Oynanabilir zemin oyuncu başına en az **150 m²** olsun (8 oyuncuda en az ~1200 m²). Örneğin düz dohyo
-     için yarıçap ≈ 20–21 m.
-   - **Yöntem:** Bunu adanın planını (yarıçap, kol uzunluğu, adacık konumları) büyüterek yap.
-   - **Ölçeklenmeyecekler:** Araba ölçekli parçalar (tamponlar, dubalar, variller, sandıklar, duvar kalınlığı, rim
-     yüksekliği, rampa eğimi) **büyümesin**; sadece yerleri yayılsın.
-   - **Gerekirse sayı artır:** Engel, kırılabilir ya da tampon sayısını orantılı artırabilirsin (ör. hexagon'da 6 tampon
-     kalabilir; cross'ta kol başına dubalar artabilir).
-   - **Dönen kol:** Cross'taki süpürücü kol (`ROT_35_sweeper`) yeni kol boyuna uzasın.
-   - **Kenar:** Kenardan düşme hissi aynı kalsın. Rim ve kenar profili aynı.
-2. **Tam 8 başlangıç işareti** (`MK_SPAWN_1` … `MK_SPAWN_8`, adanın kökü altında; `markers()` yardımcısı bunu yapıyor,
-   8'e genişlet).
-   - **Yerleşim:** Bir halka üzerinde eşit aralıklı olsun, her biri adanın merkezine baksın.
-   - **Aralık:**
-     - Komşu iki işaret arası **≥ 8 m**.
-     - Her işaret, en yakın kenardan (düşüş, delik, adacık kenarı) **≥ 5 m** uzakta.
-     - Engellerden, rampalardan ve kırılabilirlerden **≥ 3.5 m** uzakta.
-   - **Zemin:** İşaretin altında **düz** zemin olsun (eğim < 3°); arabanın 4 tekeri de aynı düz yüzeye bassın (araba
-     ~2 × 4.4 m).
-   - **Donut:** İşaretler halkanın üstünde, deliğe değil.
-   - **Islands:** İşaretler adacıkların ortasında, en az 2 adacığa dağılmış olsun.
-   - **Tiers:** İşaretler alt katta olsun; rampaların ağzına koyma.
-3. **Taç Kapma halkası** (`MK_HILL`, yalnızca halkası olan adalarda: dohyo, hexagon, tiers).
-   - **Boyut:** Halka yarıçapı 4.5 m'den **6 m**'ye çıksın (8 araba sığsın, yine de dar kalsın). Zemindeki halka çizimi
-     ya da decal'i ve hexagon'daki tepe tabanı (`hill_base_r`) buna göre büyüsün.
-   - **Unity halkayı nereden okuyor:** Halka yarıçapını `MK_HILL` boşluğunun **X ölçeğinden** okuyor. `sumo_lib.markers()`
-     bunu şu an `(4.5, 1, 1)` olarak sabit yazıyor. Ona bir `hill_r` parametresi ekle; ölçek `(hill_r, 1, 1)` olsun, dönüş
-     yok. FBX'te bu ölçeğin korunduğunu dışa aktarımdan sonra kontrol et.
-   - **Meta:** `sumo_meta.json`'a her ada için `hill_r` alanını yaz (halkası olmayanlarda `null`).
-4. **Çevre süsleri** (`_env_islets`, `_env_frames`, `_env_clouds`) adanın yeni boyuna göre dışarı kaysın. `verify_sumo.py`'deki
-   "oynanan alandan en az 6 m" kuralı korunsun.
-5. **Merkez işareti** `MK_ARENA_CENTER` ve zemin yüksekliği aynı kalsın. Unity, zemin yüksekliğini merkez işaretinden
-   okuyor; düşme yüksekliği ona göre.
+### 1. Büyüt, kimliği koru
+
+Her adanın oynanabilir zemini 8 araba için yetecek kadar büyüsün.
+
+- **Hedef:** Oynanabilir zemin oyuncu başına en az **150 m²** olsun (8 oyuncuda en az ~1200 m²). Örneğin düz dohyo
+  için yarıçap ≈ 20–21 m.
+- **Oynanabilir zemin tanımı:** `ROAD_` nesnelerinin yukarı bakan yüzleri (normalin dikeyle açısı < 15°), XY
+  izdüşüm alanlarının toplamı.
+  - Tiers'ta üst kat (deck) sayılır, rampalar sayılmaz (13° eğimli bölümler 15°'nin altında kalsa bile rampa
+    yüzlerini ayrıca hariç tut).
+  - `DECO_` ve `SOLID_` sayılmaz.
+- **Yöntem:** Bunu adanın planını (yarıçap, kol uzunluğu, adacık boyutları) büyüterek yap.
+- **Ölçeklenmeyecekler** (yerleri yayılabilir, kendileri büyümez):
+  - Araba ölçekli parçalar: tamponlar, dubalar, variller, sandıklar.
+  - Duvar kalınlığı, rim yüksekliği ve kenar profili, rampa eğimi.
+  - **Islands'taki adacıklar arası boşlukların genişliği.** Arabalar bu boşlukların üstünden atlıyor; boşluk büyürse
+    atlanamaz. Adacıklar büyüsün, aralarındaki boşluk aynı kalsın.
+- **Segment sayısı:** `circle()` ve benzeri çağrılardaki segment sayıları **aynı kalsın**. Yarıçap büyüyünce artırma;
+  hem low-poly görünüm hem üçgen sınırı bunu gerektiriyor.
+- **Gerekirse sayı artır:** Engel, kırılabilir ya da tampon sayısını orantılı artırabilirsin (ör. hexagon'da 6 tampon
+  kalabilir; cross'ta kol başına dubalar artabilir).
+- **Dönen kol:** Cross'taki süpürücü kol (`ROT_35_sweeper`) yeni kol boyuna uzasın. Kolun dışa aktarılan
+  (başlangıç) konumu hiçbir başlangıç işaretinin üstünden geçmesin: kol ile her işaretin araba izdüşümü arasında
+  ≥ 3.5 m olsun.
+- **Kenar:** Kenardan düşme hissi aynı kalsın.
+
+### 2. Tam 8 başlangıç işareti
+
+İşaretler `MK_SPAWN_1` … `MK_SPAWN_8` adıyla adanın kökü altında olsun. `markers()` yardımcısı istenen sayıda işaret
+yazabiliyor.
+
+**Sıra (en önemli kural).** Unity işaretleri ada göre sıralayıp oyuncu i'ye `MK_SPAWN_i`'yi veriyor: 4 kişilik odada
+yalnızca 1–4, 2 kişilikte 1–2 kullanılıyor. Bu yüzden numaralar halka boyunca sırayla gitmesin. Her oyuncu sayısında
+dizilim simetrik olacak şekilde şu açılarla numarala (açı, adanın kendi dönüşüne göre bir başlangıç açısı θ'dan
+ölçülür):
+
+| İşaret | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Açı | θ+0° | θ+180° | θ+90° | θ+270° | θ+45° | θ+225° | θ+135° | θ+315° |
+
+Böylece 2 oyuncu karşı karşıya, 4 oyuncu artı biçiminde, 8 oyuncu eşit aralıklı başlıyor. Hangi açıyla başladığın (θ)
+serbest; halkayı engellerden, duvarlardan ve tamponlardan uzak kalacak şekilde döndürebilirsin.
+
+**Yön:** Her işaret adanın merkezine baksın.
+
+**Yerleşim, adaya göre:**
+- **dohyo, hexagon, tiers:** Tek halka, eşit aralıklı (yukarıdaki tablo). θ'yı hexagon'da tamponlardan, tiers'ta
+  rampalardan uzak kalacak şekilde seç. Bugünkü rampalar eksenler boyunca; 45° kaydırılmış bir θ hepsini rampaların
+  arasına koyar.
+  - Tiers'ta işaretler alt katta olsun, rampaların ağzına ve ayağına değil.
+- **donut:** Tek halka, halkanın düz kısmının üstünde (deliğe ya da duvarlara değil). Duvarlara denk gelmesin diye θ'yı
+  ayarla. Eşit aralık tutmuyorsa açıları en fazla ±10° kaydırabilirsin; sıra kuralı geçerli kalsın.
+- **cross:** Eşit 45°'lik halka haçta tutmaz: köşegendeki 4 işaret kolların arasındaki boşluğa düşer. Bunun yerine
+  **kol başına 2 işaret** koy: 1–4 kolların eksenlerinde dıştaki konumda (1: +X, 2: −X, 3: +Y, 4: −Y), 5–8 aynı kollarda
+  içerideki ikinci konumda (5: +Y, 6: −Y, 7: −X, 8: +X; ya da kollar yeterince genişse aynı uzaklıkta yan yana).
+  Böylece 2 ve 4 kişide yine simetrik.
+- **islands:** Halka kuralı yok. Her işaret bir adacığın düz kısmında olsun; işaretler adacıklara olabildiğince eşit
+  dağılsın (en az 2 adacığa).
+  - 1–2 farklı adacıklarda ve merkeze göre karşı karşıya olsun.
+  - 1–4 en az 2 adacığa yayılsın, merkeze göre kabaca simetrik olsun.
+
+**Mesafeler** — hepsi **araba izdüşümünden** ölçülür, yani işaret noktasından değil, işaretin yönündeki
+2.2 × 4.6 m'lik dikdörtgenin en yakın noktasından:
+- Komşu iki arabanın izdüşümleri arası **≥ 3.5 m** (işaret merkezleri arası ise **≥ 8 m**).
+- Her izdüşüm en yakın kenardan (düşüş, delik, adacık kenarı) **≥ 3 m** uzakta (araba merkeze baktığı için en yakın
+  nokta arka tampondur).
+- Engellerden, rampalardan, kırılabilirlerden, dönen koldan ve tepenin eteğinden **≥ 3.5 m** uzakta.
+
+**Zemin:** İşaretin altındaki izdüşüm tamamen **düz** zemin olsun (eğim < 3°). Tepe eteği ve rampa eğimi de buna dahil.
+
+### 3. Taç Kapma halkası
+
+Halka (`MK_HILL`) yalnızca halkası olan adalarda var: dohyo, hexagon, tiers.
+
+- **Boyut:** Halka yarıçapı 4.5 m'den **6 m**'ye çıksın (8 araba sığsın, yine de dar kalsın). Zemindeki halka çizimi
+  ya da decal'i ve hexagon'daki tepe tabanı (`hill_base_r`) buna göre büyüsün.
+  - Hexagon'da tepe tabanı büyüyünce eteği başlangıç işaretlerine yaklaşır. 2. bölümdeki "tepe eteğinden 3.5 m" ve
+    "eğim < 3°" kuralları buraya da uygulanır.
+- **Unity halkayı nereden okuyor:** Halka yarıçapını `MK_HILL` boşluğunun **X ölçeğinden** okuyor. Unity'deki değer,
+  sahneye yerleştirilmiş kopyanın `lossyScale.x`'i; kökler ölçeksiz olduğu için bu, boşluğun kendi ölçeğine eşit.
+  - Bugün `sumo_lib.markers()` bunu `(4.5, 1, 1)` olarak sabit yazıyor ve mevcut `export_fbx.py` ayarlarıyla
+    (`apply_unit_scale=True`, `apply_scale_options='FBX_SCALE_ALL'`) Unity'ye tam 4.5 olarak geliyor.
+  - `markers()`'a bir `hill_r` parametresi ekle; ölçek `(hill_r, 1, 1)` olsun, dönüş yok.
+  - **Dışa aktarım ayarlarını değiştirme.**
+- **Ölçeği şöyle kontrol et:** Dışa aktardıktan sonra FBX'i boş bir Blender sahnesine geri içe aktar (`apply_unit_scale`
+  açık, varsayılan ayarlar). Her `MK_HILL*` boşluğunun dünya ölçeğini (`matrix_world.to_scale().x`) ve kökünün dünya
+  ölçeğini raporla.
+  - Kökler 1.0, halka 6.0 (±0.01) olmalı.
+  - 100 ya da 0.01 katı görürsen dışa aktarmayı düzeltmeden bitirme.
+- **Meta:** `sumo_meta.json`'a her ada için `hill_r` alanını yaz (halkası olmayanlarda `null`).
+
+### 4. Çevre süsleri
+
+Çevre süsleri (`_env_islets`, `_env_frames`, `_env_clouds`) adanın yeni boyuna göre dışarı kaysın.
+
+- `verify_sumo.py`'deki "oynanan alandan en az 6 m" kuralı korunsun.
+- **Süsler dahil her şey adanın kökünden X'te ±75 m içinde kalsın.** Adalar 150 m arayla duruyor; komşu adanın
+  süsleriyle çakışmasın.
+
+### 5. Merkez işareti
+
+`MK_ARENA_CENTER` ve zemin yüksekliği aynı kalsın. Unity, zemin yüksekliğini merkez işaretinden okuyor; düşme
+yüksekliği ona göre.
 
 ## Kurallar
 
@@ -90,30 +160,34 @@ Bugünkü durum (`sumo_meta.json`):
   - `DECO_` görsel,
   - `ROT_` dönen,
   - `BRK_` kırılabilir prop.
-- **Konum:** Adaların kök konumları (X'te 150 m aralık) aynı kalsın. Büyüyen ada 150 m'ye sığmalı (yarıçap < 60 m).
+- **Konum:** Adaların kök konumları (X'te 150 m aralık) aynı kalsın.
 - **Üçgen sayısı:** Ada başına mevcutların en fazla **1.6 katı**.
-- **Dışa aktarım:** `export_fbx.py` ile aynı ayarlarla `Assets/_Game/Art/Arenas/SumoArenas.fbx`'in **üstüne yaz**. Kaynağı
-  `ArtSource/Arenas/SumoArenas.blend` olarak kaydet. **.meta dosyası yazma.**
+- **Dışa aktarım:** `export_fbx.py` ile, aynı ayarlarla `Assets/_Game/Art/Arenas/SumoArenas.fbx`'in **üstüne yaz**.
+  Kaynağı `ArtSource/Arenas/SumoArenas.blend` olarak kaydet. **.meta dosyası yazma.**
 
 ## Kontrol (bitirmeden önce)
 
-1. **`verify_sumo.py`'yi 8 başlangıca göre güncelle ve çalıştır.**
+1. **`verify_sumo.py`'yi güncelle ve çalıştır.** Sonuç `vsumo_last.json`'a yazılsın; bir kontrol tutmazsa bitirme.
    - **Mevcut kontroller:** `spawn_min_dist` 8 işaretin tümüne bakacak.
    - **Yeni kontroller:**
-     - Her işaret için kenara, engele ve kırılabilire en kısa mesafe.
-     - İşaretin etrafında araba izdüşümünün (2.2 × 4.6 m, işaretin yönünde) dört köşesinin altına aşağı ray atılıp
-       dördünün de aynı `ROAD_` yüzeyine, aynı yükseklikte (±5 cm) çarpması.
-     - Halka yarıçapı.
-     - Oyuncu başına zemin alanı.
-   - Sonuç `vsumo_last.json`'a.
+     - **İşaret sayısı ve sırası:** Her adada tam 8 işaret; dohyo, hexagon, tiers ve donut'ta 1–8'in açıları
+       tablodakine ±10° uysun; cross ve islands'ta 1–2 ile 1–4 merkeze göre simetrik.
+     - **Mesafeler:** Her izdüşüm için kenara, engele, kırılabilire, dönen kola ve tepe eteğine en kısa mesafe; komşu
+       izdüşümler arası mesafe.
+     - **Zemin:** İzdüşümün dört köşesi ve merkezi için aşağı ray at. Beşi de bir `ROAD_` nesnesine çarpsın (`DECO_` yok
+       sayılır; farklı `ROAD_` nesneleri olabilir), çarpma yükseklikleri birbirinden en fazla ±5 cm farklı olsun.
+     - **Halka:** `MK_HILL` ölçeği ve 3. bölümdeki geri içe aktarma sonucu.
+     - **Alan:** Oyuncu başına oynanabilir zemin (1. bölümdeki tanım).
+     - **Sınır:** Her adanın her nesnesi (süsler dahil) kökten X'te ±75 m içinde.
 2. **Önizleme:** `render_views.py` ile `ArtSource/Renders/Arenas/` altına her adanın tepe ve 3/4 görünüşünü yeniden al.
-   Tepe görünüşünde 8 başlangıç işaretini ve halkayı belirgin renkle göster (yalnızca render için, modelde değil).
+   Tepe görünüşünde 8 araba izdüşümünü numaralarıyla ve halkayı belirgin renkle göster (yalnızca render için,
+   modelde değil).
 3. **Kısa özet yaz.** Her ada için:
    - eski ve yeni yarıçap,
    - zemin alanı (oyuncu başına),
-   - başlangıç halkası,
-   - en kısa işaret aralığı ve kenar mesafesi,
-   - halka yarıçapı,
+   - başlangıç düzeni ve seçtiğin θ,
+   - en kısa izdüşüm aralığı ve kenar mesafesi,
+   - halka yarıçapı (geri içe aktarmadaki değeriyle),
    - üçgen sayısı,
    - kimliği korumak için verdiğin kararlar.
 
@@ -122,4 +196,5 @@ Bugünkü durum (`sumo_meta.json`):
 - Unity sahnelerine, prefab'lara, `.cs` dosyalarına ve `.meta` dosyalarına dokunma.
 - Palete yeni renk ekleme.
 - Adaların temasını değiştirme (dohyo yine dohyo, donut yine donut).
-- Araba ölçekli parçaları büyütme.
+- Araba ölçekli parçaları, adacıklar arası boşlukları ve segment sayılarını büyütme.
+- Dışa aktarma ayarlarını değiştirme.
