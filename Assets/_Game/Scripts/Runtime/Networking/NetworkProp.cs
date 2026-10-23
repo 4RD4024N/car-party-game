@@ -69,6 +69,7 @@ namespace CarParty.Networking
             body = GetComponent<Rigidbody>();
             colliders = GetComponentsInChildren<Collider>(true);
             lead = GetComponent<PropNetworkTransform>();
+            Fx.SurfaceLibrary.AttachToObject(gameObject); // pushed about: its surfaces go with it
         }
 
         public override void OnNetworkSpawn()

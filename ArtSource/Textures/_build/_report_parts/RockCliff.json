@@ -1,0 +1,55 @@
+{
+ "key": "RockCliff",
+ "resolution": 1024,
+ "tileMeters": 6.0,
+ "directional": true,
+ "device": "OPTIX",
+ "nodes": 161,
+ "seam_basecolor": 0.645,
+ "seam_normal": 0.953,
+ "detail_mean": 0.5,
+ "detail_p1": 0.4471,
+ "detail_p99": 0.5608,
+ "detail_rgb_equal": true,
+ "basecolor_mean_srgb": [
+  0.559,
+  0.523,
+  0.471
+ ],
+ "basecolor_luma_dev": 0.094,
+ "basecolor_luma_dev_raw": 0.094,
+ "basecolor_compress": 1.0,
+ "normal_mean": [
+  0.5,
+  0.494,
+  1.0
+ ],
+ "normal_16bit": true,
+ "metallic": 0.0,
+ "metallic_mean": 0.0,
+ "smoothness": 0.2,
+ "smoothness_mean": 0.2,
+ "alpha_saved": true,
+ "bump_distance": 0.005,
+ "depth_m": 0.03,
+ "bake_seconds": 1.8,
+ "files": [
+  "RockCliff/RockCliff_BaseColor.png",
+  "RockCliff/RockCliff_Detail.png",
+  "RockCliff/RockCliff_Normal.png",
+  "RockCliff/RockCliff_MetallicSmoothness.png"
+ ],
+ "why": null,
+ "checks": {
+  "seam": true,
+  "detail": true,
+  "smoothness": true,
+  "normal": true
+ },
+ "preview_seconds": 5.5,
+ "previews": [
+  "ArtSource/Renders/surface_RockCliff.png",
+  "ArtSource/Renders/surface_RockCliff_close.png"
+ ],
+ "seconds": 8.0
+}

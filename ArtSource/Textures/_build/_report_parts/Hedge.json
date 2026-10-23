@@ -1,0 +1,55 @@
+{
+ "key": "Hedge",
+ "resolution": 1024,
+ "tileMeters": 3.0,
+ "directional": false,
+ "device": "OPTIX",
+ "nodes": 64,
+ "seam_basecolor": 1.203,
+ "seam_normal": 1.164,
+ "detail_mean": 0.5,
+ "detail_p1": 0.4588,
+ "detail_p99": 0.5608,
+ "detail_rgb_equal": true,
+ "basecolor_mean_srgb": [
+  0.254,
+  0.4,
+  0.21
+ ],
+ "basecolor_luma_dev": 0.124,
+ "basecolor_luma_dev_raw": 0.124,
+ "basecolor_compress": 1.0,
+ "normal_mean": [
+  0.5,
+  0.5,
+  0.995
+ ],
+ "normal_16bit": true,
+ "metallic": 0.0,
+ "metallic_mean": 0.0,
+ "smoothness": 0.1,
+ "smoothness_mean": 0.1,
+ "alpha_saved": true,
+ "bump_distance": 0.01,
+ "depth_m": 0.03,
+ "bake_seconds": 1.3,
+ "files": [
+  "Hedge/Hedge_BaseColor.png",
+  "Hedge/Hedge_Detail.png",
+  "Hedge/Hedge_Normal.png",
+  "Hedge/Hedge_MetallicSmoothness.png"
+ ],
+ "why": null,
+ "checks": {
+  "seam": true,
+  "detail": true,
+  "smoothness": true,
+  "normal": true
+ },
+ "preview_seconds": 5.4,
+ "previews": [
+  "ArtSource/Renders/surface_Hedge.png",
+  "ArtSource/Renders/surface_Hedge_close.png"
+ ],
+ "seconds": 7.5
+}

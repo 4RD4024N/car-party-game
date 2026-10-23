@@ -1,0 +1,28 @@
+{
+ "colors": 429,
+ "by_surface": {
+  "TronFloor": 3,
+  "PaintedMetal": 59,
+  "null": 82,
+  "Rubber": 4,
+  "Plastic": 34,
+  "Plaster": 50,
+  "Grass": 19,
+  "Dirt": 12,
+  "Asphalt": 11,
+  "Hedge": 23,
+  "WoodPlanks": 40,
+  "Concrete": 46,
+  "MetalCorrugated": 4,
+  "AsphaltWorn": 6,
+  "Stone": 11,
+  "Ice": 4,
+  "Hay": 8,
+  "RockCliff": 5,
+  "ConcretePanels": 2,
+  "BrickWall": 3,
+  "Gravel": 1,
+  "Sand": 2
+ },
+ "conflicts": 32
+}

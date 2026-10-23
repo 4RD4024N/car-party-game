@@ -1,0 +1,1270 @@
+{
+ "generated": "2026-10-23 16:06",
+ "sets": [
+  {
+   "key": "Asphalt",
+   "resolution": 2048,
+   "tileMeters": 4.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 173,
+   "seam_basecolor": 0.91,
+   "seam_normal": 0.875,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4392,
+   "detail_p99": 0.5529,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.252,
+    0.251,
+    0.248
+   ],
+   "basecolor_luma_dev": 0.083,
+   "basecolor_luma_dev_raw": 0.083,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.15,
+   "smoothness_mean": 0.15,
+   "alpha_saved": true,
+   "bump_distance": 0.00125,
+   "depth_m": 0.005,
+   "bake_seconds": 4.5,
+   "files": [
+    "Asphalt/Asphalt_BaseColor.png",
+    "Asphalt/Asphalt_Detail.png",
+    "Asphalt/Asphalt_Normal.png",
+    "Asphalt/Asphalt_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.8,
+   "previews": [
+    "ArtSource/Renders/surface_Asphalt.png",
+    "ArtSource/Renders/surface_Asphalt_close.png"
+   ],
+   "seconds": 14.0
+  },
+  {
+   "key": "AsphaltWorn",
+   "resolution": 2048,
+   "tileMeters": 4.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 194,
+   "seam_basecolor": 1.023,
+   "seam_normal": 1.0,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4392,
+   "detail_p99": 0.5412,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.376,
+    0.374,
+    0.366
+   ],
+   "basecolor_luma_dev": 0.126,
+   "basecolor_luma_dev_raw": 0.172,
+   "basecolor_compress": 0.757,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.2,
+   "smoothness_mean": 0.2,
+   "alpha_saved": true,
+   "bump_distance": 0.00125,
+   "depth_m": 0.005,
+   "bake_seconds": 4.7,
+   "files": [
+    "AsphaltWorn/AsphaltWorn_BaseColor.png",
+    "AsphaltWorn/AsphaltWorn_Detail.png",
+    "AsphaltWorn/AsphaltWorn_Normal.png",
+    "AsphaltWorn/AsphaltWorn_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.7,
+   "previews": [
+    "ArtSource/Renders/surface_AsphaltWorn.png",
+    "ArtSource/Renders/surface_AsphaltWorn_close.png"
+   ],
+   "seconds": 14.8
+  },
+  {
+   "key": "Concrete",
+   "resolution": 2048,
+   "tileMeters": 3.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 95,
+   "seam_basecolor": 0.961,
+   "seam_normal": 1.034,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4745,
+   "detail_p99": 0.5294,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.732,
+    0.727,
+    0.673
+   ],
+   "basecolor_luma_dev": 0.025,
+   "basecolor_luma_dev_raw": 0.025,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.25,
+   "smoothness_mean": 0.25,
+   "alpha_saved": true,
+   "bump_distance": 0.0005,
+   "depth_m": 0.0015,
+   "bake_seconds": 3.0,
+   "files": [
+    "Concrete/Concrete_BaseColor.png",
+    "Concrete/Concrete_Detail.png",
+    "Concrete/Concrete_Normal.png",
+    "Concrete/Concrete_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_Concrete.png",
+    "ArtSource/Renders/surface_Concrete_close.png"
+   ],
+   "seconds": 12.8
+  },
+  {
+   "key": "ConcretePanels",
+   "resolution": 1024,
+   "tileMeters": 2.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 111,
+   "seam_basecolor": 1.207,
+   "seam_normal": 0.902,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4392,
+   "detail_p99": 0.5098,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.683,
+    0.677,
+    0.648
+   ],
+   "basecolor_luma_dev": 0.304,
+   "basecolor_luma_dev_raw": 0.304,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.997
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.25,
+   "smoothness_mean": 0.25,
+   "alpha_saved": true,
+   "bump_distance": 0.004,
+   "depth_m": 0.008,
+   "bake_seconds": 1.4,
+   "files": [
+    "ConcretePanels/ConcretePanels_BaseColor.png",
+    "ConcretePanels/ConcretePanels_Detail.png",
+    "ConcretePanels/ConcretePanels_Normal.png",
+    "ConcretePanels/ConcretePanels_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.2,
+   "previews": [
+    "ArtSource/Renders/surface_ConcretePanels.png",
+    "ArtSource/Renders/surface_ConcretePanels_close.png"
+   ],
+   "seconds": 7.5
+  },
+  {
+   "key": "Grass",
+   "resolution": 2048,
+   "tileMeters": 4.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 90,
+   "seam_basecolor": 1.106,
+   "seam_normal": 1.156,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4667,
+   "detail_p99": 0.5373,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.378,
+    0.519,
+    0.255
+   ],
+   "basecolor_luma_dev": 0.034,
+   "basecolor_luma_dev_raw": 0.034,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.1,
+   "smoothness_mean": 0.1,
+   "alpha_saved": true,
+   "bump_distance": 0.0015,
+   "depth_m": 0.006,
+   "bake_seconds": 3.2,
+   "files": [
+    "Grass/Grass_BaseColor.png",
+    "Grass/Grass_Detail.png",
+    "Grass/Grass_Normal.png",
+    "Grass/Grass_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.4,
+   "previews": [
+    "ArtSource/Renders/surface_Grass.png",
+    "ArtSource/Renders/surface_Grass_close.png"
+   ],
+   "seconds": 12.3
+  },
+  {
+   "key": "GrassPitch",
+   "resolution": 2048,
+   "tileMeters": 4.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 42,
+   "seam_basecolor": 0.985,
+   "seam_normal": 1.127,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4824,
+   "detail_p99": 0.5176,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.329,
+    0.527,
+    0.25
+   ],
+   "basecolor_luma_dev": 0.018,
+   "basecolor_luma_dev_raw": 0.018,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.15,
+   "smoothness_mean": 0.15,
+   "alpha_saved": true,
+   "bump_distance": 0.00075,
+   "depth_m": 0.003,
+   "bake_seconds": 2.7,
+   "files": [
+    "GrassPitch/GrassPitch_BaseColor.png",
+    "GrassPitch/GrassPitch_Detail.png",
+    "GrassPitch/GrassPitch_Normal.png",
+    "GrassPitch/GrassPitch_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 6.2,
+   "previews": [
+    "ArtSource/Renders/surface_GrassPitch.png",
+    "ArtSource/Renders/surface_GrassPitch_close.png"
+   ],
+   "seconds": 12.2
+  },
+  {
+   "key": "Dirt",
+   "resolution": 2048,
+   "tileMeters": 4.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 156,
+   "seam_basecolor": 1.098,
+   "seam_normal": 0.991,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4667,
+   "detail_p99": 0.5333,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.509,
+    0.407,
+    0.308
+   ],
+   "basecolor_luma_dev": 0.034,
+   "basecolor_luma_dev_raw": 0.034,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.1,
+   "smoothness_mean": 0.1,
+   "alpha_saved": true,
+   "bump_distance": 0.0015,
+   "depth_m": 0.006,
+   "bake_seconds": 4.6,
+   "files": [
+    "Dirt/Dirt_BaseColor.png",
+    "Dirt/Dirt_Detail.png",
+    "Dirt/Dirt_Normal.png",
+    "Dirt/Dirt_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.7,
+   "previews": [
+    "ArtSource/Renders/surface_Dirt.png",
+    "ArtSource/Renders/surface_Dirt_close.png"
+   ],
+   "seconds": 14.5
+  },
+  {
+   "key": "Sand",
+   "resolution": 2048,
+   "tileMeters": 3.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 115,
+   "seam_basecolor": 1.158,
+   "seam_normal": 1.087,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4824,
+   "detail_p99": 0.5216,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.802,
+    0.748,
+    0.556
+   ],
+   "basecolor_luma_dev": 0.018,
+   "basecolor_luma_dev_raw": 0.018,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.1,
+   "smoothness_mean": 0.1,
+   "alpha_saved": true,
+   "bump_distance": 0.0013333333333333333,
+   "depth_m": 0.004,
+   "bake_seconds": 3.6,
+   "files": [
+    "Sand/Sand_BaseColor.png",
+    "Sand/Sand_Detail.png",
+    "Sand/Sand_Normal.png",
+    "Sand/Sand_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.8,
+   "previews": [
+    "ArtSource/Renders/surface_Sand.png",
+    "ArtSource/Renders/surface_Sand_close.png"
+   ],
+   "seconds": 13.6
+  },
+  {
+   "key": "Gravel",
+   "resolution": 1024,
+   "tileMeters": 2.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 63,
+   "seam_basecolor": 0.976,
+   "seam_normal": 0.842,
+   "detail_mean": 0.4999,
+   "detail_p1": 0.4392,
+   "detail_p99": 0.549,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.534,
+    0.511,
+    0.476
+   ],
+   "basecolor_luma_dev": 0.26,
+   "basecolor_luma_dev_raw": 0.26,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.991
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.15,
+   "smoothness_mean": 0.15,
+   "alpha_saved": true,
+   "bump_distance": 0.004,
+   "depth_m": 0.008,
+   "bake_seconds": 1.4,
+   "files": [
+    "Gravel/Gravel_BaseColor.png",
+    "Gravel/Gravel_Detail.png",
+    "Gravel/Gravel_Normal.png",
+    "Gravel/Gravel_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_Gravel.png",
+    "ArtSource/Renders/surface_Gravel_close.png"
+   ],
+   "seconds": 7.8
+  },
+  {
+   "key": "RockCliff",
+   "resolution": 1024,
+   "tileMeters": 6.0,
+   "directional": true,
+   "device": "OPTIX",
+   "nodes": 161,
+   "seam_basecolor": 0.645,
+   "seam_normal": 0.953,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4471,
+   "detail_p99": 0.5608,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.559,
+    0.523,
+    0.471
+   ],
+   "basecolor_luma_dev": 0.094,
+   "basecolor_luma_dev_raw": 0.094,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.494,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.2,
+   "smoothness_mean": 0.2,
+   "alpha_saved": true,
+   "bump_distance": 0.005,
+   "depth_m": 0.03,
+   "bake_seconds": 1.8,
+   "files": [
+    "RockCliff/RockCliff_BaseColor.png",
+    "RockCliff/RockCliff_Detail.png",
+    "RockCliff/RockCliff_Normal.png",
+    "RockCliff/RockCliff_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_RockCliff.png",
+    "ArtSource/Renders/surface_RockCliff_close.png"
+   ],
+   "seconds": 8.0
+  },
+  {
+   "key": "BrickWall",
+   "resolution": 1024,
+   "tileMeters": 2.0,
+   "directional": true,
+   "device": "OPTIX",
+   "nodes": 98,
+   "seam_basecolor": 0.212,
+   "seam_normal": 0.131,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4863,
+   "detail_p99": 0.5608,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.6,
+    0.362,
+    0.284
+   ],
+   "basecolor_luma_dev": 0.762,
+   "basecolor_luma_dev_raw": 0.762,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.982
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.15,
+   "smoothness_mean": 0.15,
+   "alpha_saved": true,
+   "bump_distance": 0.004,
+   "depth_m": 0.008,
+   "bake_seconds": 1.3,
+   "files": [
+    "BrickWall/BrickWall_BaseColor.png",
+    "BrickWall/BrickWall_Detail.png",
+    "BrickWall/BrickWall_Normal.png",
+    "BrickWall/BrickWall_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.4,
+   "previews": [
+    "ArtSource/Renders/surface_BrickWall.png",
+    "ArtSource/Renders/surface_BrickWall_close.png"
+   ],
+   "seconds": 7.8
+  },
+  {
+   "key": "Plaster",
+   "resolution": 1024,
+   "tileMeters": 3.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 72,
+   "seam_basecolor": 0.889,
+   "seam_normal": 0.999,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4863,
+   "detail_p99": 0.5137,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.839,
+    0.811,
+    0.75
+   ],
+   "basecolor_luma_dev": 0.013,
+   "basecolor_luma_dev_raw": 0.013,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.2,
+   "smoothness_mean": 0.2,
+   "alpha_saved": true,
+   "bump_distance": 0.0005,
+   "depth_m": 0.0015,
+   "bake_seconds": 1.3,
+   "files": [
+    "Plaster/Plaster_BaseColor.png",
+    "Plaster/Plaster_Detail.png",
+    "Plaster/Plaster_Normal.png",
+    "Plaster/Plaster_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_Plaster.png",
+    "ArtSource/Renders/surface_Plaster_close.png"
+   ],
+   "seconds": 7.9
+  },
+  {
+   "key": "MetalCorrugated",
+   "resolution": 1024,
+   "tileMeters": 2.0,
+   "directional": true,
+   "device": "OPTIX",
+   "nodes": 108,
+   "seam_basecolor": 0.76,
+   "seam_normal": 1.434,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4667,
+   "detail_p99": 0.5333,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.625,
+    0.642,
+    0.656
+   ],
+   "basecolor_luma_dev": 0.03,
+   "basecolor_luma_dev_raw": 0.03,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.988
+   ],
+   "normal_16bit": true,
+   "metallic": 1.0,
+   "metallic_mean": 0.999,
+   "smoothness": 0.45,
+   "smoothness_mean": 0.45,
+   "alpha_saved": true,
+   "bump_distance": 0.0075,
+   "depth_m": 0.015,
+   "bake_seconds": 1.7,
+   "files": [
+    "MetalCorrugated/MetalCorrugated_BaseColor.png",
+    "MetalCorrugated/MetalCorrugated_Detail.png",
+    "MetalCorrugated/MetalCorrugated_Normal.png",
+    "MetalCorrugated/MetalCorrugated_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.7,
+   "previews": [
+    "ArtSource/Renders/surface_MetalCorrugated.png",
+    "ArtSource/Renders/surface_MetalCorrugated_close.png"
+   ],
+   "seconds": 8.5
+  },
+  {
+   "key": "MetalTread",
+   "resolution": 1024,
+   "tileMeters": 1.5,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 84,
+   "seam_basecolor": 0.695,
+   "seam_normal": 0.117,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4667,
+   "detail_p99": 0.5412,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.554,
+    0.569,
+    0.587
+   ],
+   "basecolor_luma_dev": 0.035,
+   "basecolor_luma_dev_raw": 0.035,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.997
+   ],
+   "normal_16bit": true,
+   "metallic": 1.0,
+   "metallic_mean": 1.0,
+   "smoothness": 0.5,
+   "smoothness_mean": 0.5,
+   "alpha_saved": true,
+   "bump_distance": 0.0013333333333333333,
+   "depth_m": 0.002,
+   "bake_seconds": 1.3,
+   "files": [
+    "MetalTread/MetalTread_BaseColor.png",
+    "MetalTread/MetalTread_Detail.png",
+    "MetalTread/MetalTread_Normal.png",
+    "MetalTread/MetalTread_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_MetalTread.png",
+    "ArtSource/Renders/surface_MetalTread_close.png"
+   ],
+   "seconds": 8.0
+  },
+  {
+   "key": "PaintedMetal",
+   "resolution": 1024,
+   "tileMeters": 2.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 74,
+   "seam_basecolor": 0.852,
+   "seam_normal": 1.014,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4863,
+   "detail_p99": 0.5137,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.603,
+    0.599,
+    0.587
+   ],
+   "basecolor_luma_dev": 0.012,
+   "basecolor_luma_dev_raw": 0.012,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.6,
+   "metallic_mean": 0.6,
+   "smoothness": 0.55,
+   "smoothness_mean": 0.55,
+   "alpha_saved": true,
+   "bump_distance": 0.00025,
+   "depth_m": 0.0005,
+   "bake_seconds": 1.3,
+   "files": [
+    "PaintedMetal/PaintedMetal_BaseColor.png",
+    "PaintedMetal/PaintedMetal_Detail.png",
+    "PaintedMetal/PaintedMetal_Normal.png",
+    "PaintedMetal/PaintedMetal_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_PaintedMetal.png",
+    "ArtSource/Renders/surface_PaintedMetal_close.png"
+   ],
+   "seconds": 7.9
+  },
+  {
+   "key": "Rubber",
+   "resolution": 1024,
+   "tileMeters": 1.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 42,
+   "seam_basecolor": 1.261,
+   "seam_normal": 1.036,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4745,
+   "detail_p99": 0.5333,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.187,
+    0.184,
+    0.179
+   ],
+   "basecolor_luma_dev": 0.034,
+   "basecolor_luma_dev_raw": 0.034,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.3,
+   "smoothness_mean": 0.3,
+   "alpha_saved": true,
+   "bump_distance": 0.001,
+   "depth_m": 0.001,
+   "bake_seconds": 1.3,
+   "files": [
+    "Rubber/Rubber_BaseColor.png",
+    "Rubber/Rubber_Detail.png",
+    "Rubber/Rubber_Normal.png",
+    "Rubber/Rubber_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.6,
+   "previews": [
+    "ArtSource/Renders/surface_Rubber.png",
+    "ArtSource/Renders/surface_Rubber_close.png"
+   ],
+   "seconds": 7.8
+  },
+  {
+   "key": "WoodPlanks",
+   "resolution": 1024,
+   "tileMeters": 2.0,
+   "directional": true,
+   "device": "OPTIX",
+   "nodes": 86,
+   "seam_basecolor": 0.612,
+   "seam_normal": 0.514,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4392,
+   "detail_p99": 0.5137,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.615,
+    0.445,
+    0.282
+   ],
+   "basecolor_luma_dev": 0.635,
+   "basecolor_luma_dev_raw": 0.635,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.991
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.25,
+   "smoothness_mean": 0.25,
+   "alpha_saved": true,
+   "bump_distance": 0.0035,
+   "depth_m": 0.007,
+   "bake_seconds": 1.3,
+   "files": [
+    "WoodPlanks/WoodPlanks_BaseColor.png",
+    "WoodPlanks/WoodPlanks_Detail.png",
+    "WoodPlanks/WoodPlanks_Normal.png",
+    "WoodPlanks/WoodPlanks_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_WoodPlanks.png",
+    "ArtSource/Renders/surface_WoodPlanks_close.png"
+   ],
+   "seconds": 7.7
+  },
+  {
+   "key": "Hay",
+   "resolution": 1024,
+   "tileMeters": 1.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 70,
+   "seam_basecolor": 1.373,
+   "seam_normal": 1.16,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4471,
+   "detail_p99": 0.5569,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.734,
+    0.632,
+    0.367
+   ],
+   "basecolor_luma_dev": 0.051,
+   "basecolor_luma_dev_raw": 0.051,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.1,
+   "smoothness_mean": 0.1,
+   "alpha_saved": true,
+   "bump_distance": 0.004,
+   "depth_m": 0.004,
+   "bake_seconds": 1.4,
+   "files": [
+    "Hay/Hay_BaseColor.png",
+    "Hay/Hay_Detail.png",
+    "Hay/Hay_Normal.png",
+    "Hay/Hay_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.7,
+   "previews": [
+    "ArtSource/Renders/surface_Hay.png",
+    "ArtSource/Renders/surface_Hay_close.png"
+   ],
+   "seconds": 8.2
+  },
+  {
+   "key": "Hedge",
+   "resolution": 1024,
+   "tileMeters": 3.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 64,
+   "seam_basecolor": 1.203,
+   "seam_normal": 1.164,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4588,
+   "detail_p99": 0.5608,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.254,
+    0.4,
+    0.21
+   ],
+   "basecolor_luma_dev": 0.124,
+   "basecolor_luma_dev_raw": 0.124,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.995
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.1,
+   "smoothness_mean": 0.1,
+   "alpha_saved": true,
+   "bump_distance": 0.01,
+   "depth_m": 0.03,
+   "bake_seconds": 1.3,
+   "files": [
+    "Hedge/Hedge_BaseColor.png",
+    "Hedge/Hedge_Detail.png",
+    "Hedge/Hedge_Normal.png",
+    "Hedge/Hedge_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.4,
+   "previews": [
+    "ArtSource/Renders/surface_Hedge.png",
+    "ArtSource/Renders/surface_Hedge_close.png"
+   ],
+   "seconds": 7.5
+  },
+  {
+   "key": "Plastic",
+   "resolution": 1024,
+   "tileMeters": 1.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 42,
+   "seam_basecolor": 0.923,
+   "seam_normal": 1.067,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4941,
+   "detail_p99": 0.5059,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.792,
+    0.767,
+    0.751
+   ],
+   "basecolor_luma_dev": 0.005,
+   "basecolor_luma_dev_raw": 0.005,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.65,
+   "smoothness_mean": 0.65,
+   "alpha_saved": true,
+   "bump_distance": 0.0002,
+   "depth_m": 0.0002,
+   "bake_seconds": 1.3,
+   "files": [
+    "Plastic/Plastic_BaseColor.png",
+    "Plastic/Plastic_Detail.png",
+    "Plastic/Plastic_Normal.png",
+    "Plastic/Plastic_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.5,
+   "previews": [
+    "ArtSource/Renders/surface_Plastic.png",
+    "ArtSource/Renders/surface_Plastic_close.png"
+   ],
+   "seconds": 7.8
+  },
+  {
+   "key": "TronFloor",
+   "resolution": 2048,
+   "tileMeters": 4.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 42,
+   "seam_basecolor": 0.418,
+   "seam_normal": 0.967,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4667,
+   "detail_p99": 0.5333,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.092,
+    0.093,
+    0.102
+   ],
+   "basecolor_luma_dev": 0.043,
+   "basecolor_luma_dev_raw": 0.043,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.3,
+   "metallic_mean": 0.298,
+   "smoothness": 0.75,
+   "smoothness_mean": 0.75,
+   "alpha_saved": true,
+   "bump_distance": 5e-05,
+   "depth_m": 0.0002,
+   "bake_seconds": 2.7,
+   "files": [
+    "TronFloor/TronFloor_BaseColor.png",
+    "TronFloor/TronFloor_Detail.png",
+    "TronFloor/TronFloor_Normal.png",
+    "TronFloor/TronFloor_MetallicSmoothness.png"
+   ],
+   "why": null,
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.8,
+   "previews": [
+    "ArtSource/Renders/surface_TronFloor.png",
+    "ArtSource/Renders/surface_TronFloor_close.png"
+   ],
+   "seconds": 11.4
+  },
+  {
+   "key": "Ice",
+   "resolution": 1024,
+   "tileMeters": 3.0,
+   "directional": false,
+   "device": "OPTIX",
+   "nodes": 144,
+   "seam_basecolor": 0.978,
+   "seam_normal": 0.865,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4824,
+   "detail_p99": 0.5216,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.73,
+    0.868,
+    0.923
+   ],
+   "basecolor_luma_dev": 0.02,
+   "basecolor_luma_dev_raw": 0.02,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.8,
+   "smoothness_mean": 0.8,
+   "alpha_saved": true,
+   "bump_distance": 0.0003333333333333333,
+   "depth_m": 0.001,
+   "bake_seconds": 1.7,
+   "files": [
+    "Ice/Ice_BaseColor.png",
+    "Ice/Ice_Detail.png",
+    "Ice/Ice_Normal.png",
+    "Ice/Ice_MetallicSmoothness.png"
+   ],
+   "why": "Spleef zemin bloklari (SpleefMode.SolidA/B) ve build_party ICE/ICE_FRAME; buz yuzeyi listede yoktu",
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.6,
+   "previews": [
+    "ArtSource/Renders/surface_Ice.png",
+    "ArtSource/Renders/surface_Ice_close.png"
+   ],
+   "seconds": 8.5
+  },
+  {
+   "key": "Stone",
+   "resolution": 1024,
+   "tileMeters": 3.0,
+   "directional": true,
+   "device": "OPTIX",
+   "nodes": 88,
+   "seam_basecolor": 0.472,
+   "seam_normal": 0.616,
+   "detail_mean": 0.5,
+   "detail_p1": 0.4392,
+   "detail_p99": 0.5255,
+   "detail_rgb_equal": true,
+   "basecolor_mean_srgb": [
+    0.532,
+    0.507,
+    0.457
+   ],
+   "basecolor_luma_dev": 0.311,
+   "basecolor_luma_dev_raw": 0.311,
+   "basecolor_compress": 1.0,
+   "normal_mean": [
+    0.5,
+    0.5,
+    0.996
+   ],
+   "normal_16bit": true,
+   "metallic": 0.0,
+   "metallic_mean": 0.0,
+   "smoothness": 0.2,
+   "smoothness_mean": 0.2,
+   "alpha_saved": true,
+   "bump_distance": 0.004,
+   "depth_m": 0.012,
+   "bake_seconds": 1.4,
+   "files": [
+    "Stone/Stone_BaseColor.png",
+    "Stone/Stone_Detail.png",
+    "Stone/Stone_Normal.png",
+    "Stone/Stone_MetallicSmoothness.png"
+   ],
+   "why": "Kesme tas duvar/zemin: KingCarMode.Stone, LabyrinthMode zemini, build_four_modes ve build_hideouts stone renkleri",
+   "checks": {
+    "seam": true,
+    "detail": true,
+    "smoothness": true,
+    "normal": true
+   },
+   "preview_seconds": 5.6,
+   "previews": [
+    "ArtSource/Renders/surface_Stone.png",
+    "ArtSource/Renders/surface_Stone_close.png"
+   ],
+   "seconds": 8.1
+  }
+ ]
+}

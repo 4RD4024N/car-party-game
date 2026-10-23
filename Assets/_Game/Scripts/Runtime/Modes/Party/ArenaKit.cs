@@ -39,11 +39,21 @@ namespace CarParty.Modes
             fadeTemplate = null;
         }
 
-        /// <summary>An opaque lit material of this colour (shared).</summary>
+        /// <summary>
+        /// An opaque lit material of this colour (shared): with its surface on it (asphalt, painted metal...) where the
+        /// colour has one (<see cref="Fx.SurfaceLibrary"/>), else plain.
+        /// </summary>
         public static Material Lit(Color color)
         {
             Color32 key = color;
             if (lit.TryGetValue(key, out var material) && material) return material;
+            var library = Fx.SurfaceLibrary.Instance;
+            material = library ? library.TryCreate(color, 0.25f) : null;
+            if (material)
+            {
+                lit[key] = material;
+                return material;
+            }
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             material = new Material(shader) { name = $"Arena_{key.r:X2}{key.g:X2}{key.b:X2}" };
             material.SetColor(BaseColorId, color);

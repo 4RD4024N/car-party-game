@@ -1,0 +1,220 @@
+#050508 | build_remaining_modes.py:40:"t_blk": "#050508", "t_navy": "#14123A", "t_navy2": "#1E2E52", "t_navy3": "#16223A", "cyan": "#22E6FF",
+#141012 | build_hideouts.py:55:"hole": "#141012", "soil": "#4A3A2C", "soil_d": "#3A2E22", "conc": "#7A7C74", "conc_d": "#5E605A",
+#14123A | build_remaining_modes.py:40:"t_blk": "#050508", "t_navy": "#14123A", "t_navy2": "#1E2E52", "t_navy3": "#16223A", "cyan": "#22E6FF",
+#16223A | build_party.py:30:ICE = "#5CC8F2"; ICE_FRAME = "#BFEAFA"; WHITE = "#F2F2ED"; NAVY = "#1E2E52"; NAVY_D = "#16223A" || build_remaining_modes.py:40:"t_blk": "#050508", "t_navy": "#14123A", "t_navy2": "#1E2E52", "t_navy3": "#16223A", "cyan": "#22E6FF",
+#18181A | build_bomb_factory.py:60:"tyre": "#2B2B2B", "tyre_t": "#33373D", "rim": "#18181A", || build_remaining_modes.py:33:"blk": "#1F1F24", "blk2": "#2A2A2E", "hole": "#18181A", "frame": "#3A3C41",
+#1A4F8C | build_party.py:44:SCREEN = "#1A4F8C"; LED = "#9FF3FF"
+#1C1C1E | build_remaining_modes.py:35:"orange": "#F2801A", "yellow": "#F5CC1A", "skin": "#F6C9A8", "hair": "#1C1C1E", "hair2": "#2A2826", "blush": "
+#1C56AA | build_party.py:49:TEAM = {"Red": ("#E63C32", "#A82A22"), "Blue": ("#2878F0", "#1C56AA")}
+#1E2E52 | build_party.py:30:ICE = "#5CC8F2"; ICE_FRAME = "#BFEAFA"; WHITE = "#F2F2ED"; NAVY = "#1E2E52"; NAVY_D = "#16223A" || build_remaining_modes.py:40:"t_blk": "#050508", "t_navy": "#14123A", "t_navy2": "#1E2E52", "t_navy3": "#16223A", "cyan": "#22E6FF",
+#1F1F24 | build_bomb_factory.py:47:"asph": "#2B2B30", "asph_p": "#33373D", "oil": "#1F1F24", "mh": "#4A4F57", || build_bomb_factory.py:58:"bomb": "#1F1F24", "bomb2": "#2A2A2E", "bomb_m": "#5A5F66", "bomb_l": "#9AA1A9", || build_party.py:39:YEL = "#F2C230"; BLK = "#1F1F24"; RAMP_SIDE = "#2A2A2E" (+2)
+#1F66D9 | build_remaining_modes.py:37:"silver": "#C9CDD2", "silver_l": "#E6E6EA", "p_red": "#E61A1A", "p_blue": "#1F66D9", "p_yel": "#FFD933", "p_gr
+#22E6FF | build_remaining_modes.py:40:"t_blk": "#050508", "t_navy": "#14123A", "t_navy2": "#1E2E52", "t_navy3": "#16223A", "cyan": "#22E6FF",
+#232428 | build_party.py:42:WALL = "#34363C"; WALL_B = "#2C2E33"; GROOVE = "#232428"; COPING = "#4A4D55"
+#24579A | build_bomb_factory.py:63:CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yell
+#24608F | build_remaining_modes.py:41:"s_cyan": "#33F2FF", "s_cyan_d": "#24608F", "green": "#2E9E45", "green_l": "#59FF73",
+#2878F0 | build_party.py:49:TEAM = {"Red": ("#E63C32", "#A82A22"), "Blue": ("#2878F0", "#1C56AA")}
+#2A2826 | build_hideouts.py:53:"char": "#2A2826", "soot": "#3A3836", "brick": "#7A3E30", "straw": "#B8A56A", "straw_d": "#8E7F4C", || build_remaining_modes.py:35:"orange": "#F2801A", "yellow": "#F5CC1A", "skin": "#F6C9A8", "hair": "#1C1C1E", "hair2": "#2A2826", "blush": "
+#2A2A2A | build_four_modes.py:30:"khaki": "#8A8458", "sand": "#C2B280", "green2": "#3E8A48", "black": "#2A2A2A", "bone": "#E8E4D4", "burnt": "#
+#2A2A2E | build_bomb_factory.py:58:"bomb": "#1F1F24", "bomb2": "#2A2A2E", "bomb_m": "#5A5F66", "bomb_l": "#9AA1A9", || build_party.py:39:YEL = "#F2C230"; BLK = "#1F1F24"; RAMP_SIDE = "#2A2A2E" || build_remaining_modes.py:33:"blk": "#1F1F24", "blk2": "#2A2A2E", "hole": "#18181A", "frame": "#3A3C41",
+#2A3A47 | build_four_modes.py:23:"gray_m": "#9AA1A9", "gray_l": "#C9CDD2", "metal": "#7C838B", "glass": "#3B4F60", "door": "#2A3A47", "roof": " || build_traffic.py:27:"glass": "#3B4F60", "glassb": "#46657D", "lobby": "#5F8FAE", "door": "#2A3A47",
+#2A5FA8 | build_bomb_factory.py:55:"blue": "#2A5FA8", "wood": "#B07A45", "wood_l": "#C48D55", "wood_d": "#8A6A2E", || build_traffic.py:35:"wood": "#B07A45", "wood_l": "#C48D55", "park_blue": "#2A5FA8",
+#2B2B2B | build_bomb_factory.py:50:"hz_y": "#F2C230", "hz_k": "#2B2B2B", || build_bomb_factory.py:60:"tyre": "#2B2B2B", "tyre_t": "#33373D", "rim": "#18181A", || build_four_modes.py:22:"conc_d": "#8E8D86", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "white": "#EFEFEA", "cream": "#F0E6D0", "gray_d": " (+3)
+#2B2B30 | build_bomb_factory.py:47:"asph": "#2B2B30", "asph_p": "#33373D", "oil": "#1F1F24", "mh": "#4A4F57", || build_remaining_modes.py:29:"asph": "#4A4D55", "asph_p": "#55555E", "asph_d": "#2B2B30", "asph_dp": "#33373D", "skid": "#1F1F24",
+#2B2D33 | build_party.py:40:HUB = "#2B2D33"
+#2C2E33 | build_party.py:42:WALL = "#34363C"; WALL_B = "#2C2E33"; GROOVE = "#232428"; COPING = "#4A4D55"
+#2E2A28 | build_four_modes.py:30:"khaki": "#8A8458", "sand": "#C2B280", "green2": "#3E8A48", "black": "#2A2A2A", "bone": "#E8E4D4", "burnt": "#
+#2E2C2A | build_bomb_factory.py:61:"crane": "#F5CC1A", "upright": "#E8502A", "belt": "#2E2C2A", "cont_dk": "#33373D", || build_four_modes.py:25:"wood_d": "#6E4A2A", "lamp": "#FFE9A8", "tire": "#2E2C2A", "tire_l": "#4A4846", "dirt": "#A8845A", "dirt_d": " || build_hideouts.py:57:"tire": "#2E2C2A", "steel": "#4A5560", "olive": "#4E5E48", "leaf1": "#7A5A30", "leaf2": "#6A4A28", "leaf3": "#
+#2E3A40 | build_hideouts.py:56:"metal": "#5C6068", "glass": "#2E3A40", "burnt": "#4A4034", "tarp": "#56603A", "tarp2": "#6A6640",
+#2E7DFF | build_traffic.py:30:"blue": "#2F5E9E", "blue_l": "#8FB4D9", "beacon": "#2E7DFF",
+#2E9E45 | build_party.py:35:EXIT = "#4CF26A"; EXIT_D = "#2E9E45" || build_remaining_modes.py:37:"silver": "#C9CDD2", "silver_l": "#E6E6EA", "p_red": "#E61A1A", "p_blue": "#1F66D9", "p_yel": "#FFD933", "p_gr || build_remaining_modes.py:41:"s_cyan": "#33F2FF", "s_cyan_d": "#24608F", "green": "#2E9E45", "green_l": "#59FF73",
+#2F4A2B | build_party.py:32:HEDGE_A = "#3B5A35"; HEDGE_B = "#2F4A2B"; HEDGE_CAP = "#4E7343"; HEDGE_TOP = "#557A48"
+#2F5E9E | build_four_modes.py:24:"roof_d": "#62666C", "blue": "#2F5E9E", "red": "#C8403A", "red_d": "#963028", "green": "#3CFF6E", "wood": "#A0 || build_traffic.py:30:"blue": "#2F5E9E", "blue_l": "#8FB4D9", "beacon": "#2E7DFF",
+#2F6A32 | build_four_modes.py:28:"gold": "#E0B030", "gold_d": "#B58A20", "velvet": "#B83A3A", "blue_f": "#3A66C8", "hedge": "#2F6A32", "hedge_m
+#33373D | build_bomb_factory.py:47:"asph": "#2B2B30", "asph_p": "#33373D", "oil": "#1F1F24", "mh": "#4A4F57", || build_bomb_factory.py:60:"tyre": "#2B2B2B", "tyre_t": "#33373D", "rim": "#18181A", || build_bomb_factory.py:61:"crane": "#F5CC1A", "upright": "#E8502A", "belt": "#2E2C2A", "cont_dk": "#33373D", (+3)
+#337342 | build_bomb_factory.py:63:CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yell
+#33F2FF | build_remaining_modes.py:41:"s_cyan": "#33F2FF", "s_cyan_d": "#24608F", "green": "#2E9E45", "green_l": "#59FF73",
+#34363C | build_party.py:42:WALL = "#34363C"; WALL_B = "#2C2E33"; GROOVE = "#232428"; COPING = "#4A4D55"
+#3A2E22 | build_hideouts.py:55:"hole": "#141012", "soil": "#4A3A2C", "soil_d": "#3A2E22", "conc": "#7A7C74", "conc_d": "#5E605A",
+#3A3836 | build_hideouts.py:53:"char": "#2A2826", "soot": "#3A3836", "brick": "#7A3E30", "straw": "#B8A56A", "straw_d": "#8E7F4C",
+#3A3C41 | build_bomb_factory.py:51:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", || build_party.py:41:EPOXY = "#47494F"; WALKWAY = "#3A3C41" || build_remaining_modes.py:32:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", "hz_y": "#F2C230", "hz_ (+1)
+#3A3D44 | build_party.py:31:OFFWHITE = "#E6E6EA"; DGRAY = "#3A3D44"
+#3A444F | build_party.py:38:CONT_TOP = "#7A8FA0"; CONT = "#6F8496"; CONT_RAIL = "#4A5866"; CONT_CORNER = "#3A444F"
+#3A66C8 | build_four_modes.py:28:"gold": "#E0B030", "gold_d": "#B58A20", "velvet": "#B83A3A", "blue_f": "#3A66C8", "hedge": "#2F6A32", "hedge_m
+#3A7A3A | build_four_modes.py:28:"gold": "#E0B030", "gold_d": "#B58A20", "velvet": "#B83A3A", "blue_f": "#3A66C8", "hedge": "#2F6A32", "hedge_m
+#3B4F60 | build_bomb_factory.py:57:"glass": "#3B4F60", "sky": "#A9C9E8", "lamp": "#FFF2BF", "white": "#EFEFEA", "plate": "#C9CDD2", || build_four_modes.py:23:"gray_m": "#9AA1A9", "gray_l": "#C9CDD2", "metal": "#7C838B", "glass": "#3B4F60", "door": "#2A3A47", "roof": " || build_traffic.py:27:"glass": "#3B4F60", "glassb": "#46657D", "lobby": "#5F8FAE", "door": "#2A3A47",
+#3B5A35 | build_party.py:32:HEDGE_A = "#3B5A35"; HEDGE_B = "#2F4A2B"; HEDGE_CAP = "#4E7343"; HEDGE_TOP = "#557A48"
+#3CFF6E | build_four_modes.py:24:"roof_d": "#62666C", "blue": "#2F5E9E", "red": "#C8403A", "red_d": "#963028", "green": "#3CFF6E", "wood": "#A0
+#3E8A48 | build_four_modes.py:30:"khaki": "#8A8458", "sand": "#C2B280", "green2": "#3E8A48", "black": "#2A2A2A", "bone": "#E8E4D4", "burnt": "#
+#3F5566 | build_traffic.py:245:kcore="#3F5566", kband="#CFC8B6", krib="#CFC8B6", kcorner="#CFC8B6", kroof="#8A8D92",
+#3FAF5B | build_traffic.py:31:"red": "#D9453A", "yellow": "#F2C230", "green": "#3FAF5B",
+#45331F | build_hideouts.py:51:"wood": "#5A4332", "wood_d": "#45331F", "wood_l": "#6E5640", "stone": "#6B6E66", "stone_m": "#585C54",
+#46657D | build_traffic.py:27:"glass": "#3B4F60", "glassb": "#46657D", "lobby": "#5F8FAE", "door": "#2A3A47",
+#47494F | build_party.py:41:EPOXY = "#47494F"; WALKWAY = "#3A3C41"
+#4A3A2C | build_hideouts.py:55:"hole": "#141012", "soil": "#4A3A2C", "soil_d": "#3A2E22", "conc": "#7A7C74", "conc_d": "#5E605A",
+#4A4034 | build_hideouts.py:56:"metal": "#5C6068", "glass": "#2E3A40", "burnt": "#4A4034", "tarp": "#56603A", "tarp2": "#6A6640",
+#4A4846 | build_four_modes.py:25:"wood_d": "#6E4A2A", "lamp": "#FFE9A8", "tire": "#2E2C2A", "tire_l": "#4A4846", "dirt": "#A8845A", "dirt_d": "
+#4A4A4A | build_four_modes.py:26:"dirt_l": "#BE9C70", "smoke1": "#4A4A4A", "smoke2": "#6A6A6A", "smoke3": "#8E8E8E", "smoke4": "#AEAEAE", "yell
+#4A4D55 | build_party.py:42:WALL = "#34363C"; WALL_B = "#2C2E33"; GROOVE = "#232428"; COPING = "#4A4D55" || build_remaining_modes.py:29:"asph": "#4A4D55", "asph_p": "#55555E", "asph_d": "#2B2B30", "asph_dp": "#33373D", "skid": "#1F1F24",
+#4A4E54 | build_four_modes.py:29:"hedge_t": "#4A8A42", "flame": "#F08A28", "flame2": "#F8D040", "iron": "#4A4E54", "mine_d": "#B89868", "mine_c
+#4A4F57 | build_bomb_factory.py:47:"asph": "#2B2B30", "asph_p": "#33373D", "oil": "#1F1F24", "mh": "#4A4F57", || build_traffic.py:25:"conc": "#B9B8B0", "conc_d": "#8E8D86", "conc_l": "#D0CFC8", "curb": "#4A4F57",
+#4A5560 | build_hideouts.py:57:"tire": "#2E2C2A", "steel": "#4A5560", "olive": "#4E5E48", "leaf1": "#7A5A30", "leaf2": "#6A4A28", "leaf3": "#
+#4A5866 | build_party.py:38:CONT_TOP = "#7A8FA0"; CONT = "#6F8496"; CONT_RAIL = "#4A5866"; CONT_CORNER = "#3A444F"
+#4A8442 | build_traffic.py:33:"leaf1": "#5E9B4F", "leaf2": "#78B35E", "leaf3": "#4A8442", "trunk": "#7A5A3C",
+#4A8A42 | build_four_modes.py:29:"hedge_t": "#4A8A42", "flame": "#F08A28", "flame2": "#F8D040", "iron": "#4A4E54", "mine_d": "#B89868", "mine_c
+#4B3524 | build_hideouts.py:54:"mold": "#5E6B3C", "khaki": "#6E6A44", "dead": "#6B4A2E", "dead_d": "#4B3524", "twig": "#5E4A36",
+#4C5A3A | build_hideouts.py:52:"stone_l": "#7C7F76", "moss": "#4C5A3A", "rust": "#8A4A24", "rust_d": "#69391C", "blood": "#5A1E22",
+#4CF26A | build_party.py:35:EXIT = "#4CF26A"; EXIT_D = "#2E9E45"
+#4E5E48 | build_hideouts.py:57:"tire": "#2E2C2A", "steel": "#4A5560", "olive": "#4E5E48", "leaf1": "#7A5A30", "leaf2": "#6A4A28", "leaf3": "#
+#4E7343 | build_party.py:32:HEDGE_A = "#3B5A35"; HEDGE_B = "#2F4A2B"; HEDGE_CAP = "#4E7343"; HEDGE_TOP = "#557A48"
+#4F7A44 | build_bomb_factory.py:59:"rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": " || build_party.py:36:GRASS = "#6B9E5C"; GRASS_D = "#4F7A44"
+#4F8F45 | build_traffic.py:34:"hedge": "#4F8F45", "hedge_m": "#5C9E4D", "hedge_t": "#6FAE59", "water": "#79C3E8",
+#55555E | build_remaining_modes.py:29:"asph": "#4A4D55", "asph_p": "#55555E", "asph_d": "#2B2B30", "asph_dp": "#33373D", "skid": "#1F1F24",
+#557A48 | build_party.py:32:HEDGE_A = "#3B5A35"; HEDGE_B = "#2F4A2B"; HEDGE_CAP = "#4E7343"; HEDGE_TOP = "#557A48"
+#56603A | build_hideouts.py:56:"metal": "#5C6068", "glass": "#2E3A40", "burnt": "#4A4034", "tarp": "#56603A", "tarp2": "#6A6640",
+#585C54 | build_hideouts.py:51:"wood": "#5A4332", "wood_d": "#45331F", "wood_l": "#6E5640", "stone": "#6B6E66", "stone_m": "#585C54",
+#59FF73 | build_remaining_modes.py:41:"s_cyan": "#33F2FF", "s_cyan_d": "#24608F", "green": "#2E9E45", "green_l": "#59FF73",
+#5A1E22 | build_hideouts.py:52:"stone_l": "#7C7F76", "moss": "#4C5A3A", "rust": "#8A4A24", "rust_d": "#69391C", "blood": "#5A1E22",
+#5A4332 | build_hideouts.py:51:"wood": "#5A4332", "wood_d": "#45331F", "wood_l": "#6E5640", "stone": "#6B6E66", "stone_m": "#585C54",
+#5A5F66 | build_bomb_factory.py:51:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", || build_bomb_factory.py:58:"bomb": "#1F1F24", "bomb2": "#2A2A2E", "bomb_m": "#5A5F66", "bomb_l": "#9AA1A9", || build_four_modes.py:22:"conc_d": "#8E8D86", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "white": "#EFEFEA", "cream": "#F0E6D0", "gray_d": " (+2)
+#5B5146 | build_bomb_factory.py:59:"rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": " || build_party.py:34:DIRT = "#8C7F6B"; DIRT_D = "#5B5146"
+#5B9040 | build_four_modes.py:27:"stone": "#A89F8C", "stone_d": "#8A8270", "stone_l": "#BDB5A2", "grass": "#6FA84A", "grass_d": "#5B9040", "pat
+#5C6068 | build_hideouts.py:56:"metal": "#5C6068", "glass": "#2E3A40", "burnt": "#4A4034", "tarp": "#56603A", "tarp2": "#6A6640",
+#5C9E4D | build_traffic.py:34:"hedge": "#4F8F45", "hedge_m": "#5C9E4D", "hedge_t": "#6FAE59", "water": "#79C3E8",
+#5CC8F2 | build_party.py:30:ICE = "#5CC8F2"; ICE_FRAME = "#BFEAFA"; WHITE = "#F2F2ED"; NAVY = "#1E2E52"; NAVY_D = "#16223A"
+#5E4A36 | build_hideouts.py:54:"mold": "#5E6B3C", "khaki": "#6E6A44", "dead": "#6B4A2E", "dead_d": "#4B3524", "twig": "#5E4A36",
+#5E605A | build_bomb_factory.py:49:"wall": "#7A7C74", "wall_j": "#5E605A", || build_hideouts.py:55:"hole": "#141012", "soil": "#4A3A2C", "soil_d": "#3A2E22", "conc": "#7A7C74", "conc_d": "#5E605A",
+#5E6B3C | build_hideouts.py:54:"mold": "#5E6B3C", "khaki": "#6E6A44", "dead": "#6B4A2E", "dead_d": "#4B3524", "twig": "#5E4A36",
+#5E9B4F | build_traffic.py:33:"leaf1": "#5E9B4F", "leaf2": "#78B35E", "leaf3": "#4A8442", "trunk": "#7A5A3C",
+#5F8FAE | build_traffic.py:27:"glass": "#3B4F60", "glassb": "#46657D", "lobby": "#5F8FAE", "door": "#2A3A47",
+#62666C | build_four_modes.py:24:"roof_d": "#62666C", "blue": "#2F5E9E", "red": "#C8403A", "red_d": "#963028", "green": "#3CFF6E", "wood": "#A0 || build_traffic.py:28:"roof": "#8A8D92", "roof_d": "#62666C",
+#69391C | build_hideouts.py:52:"stone_l": "#7C7F76", "moss": "#4C5A3A", "rust": "#8A4A24", "rust_d": "#69391C", "blood": "#5A1E22",
+#6A4A28 | build_hideouts.py:57:"tire": "#2E2C2A", "steel": "#4A5560", "olive": "#4E5E48", "leaf1": "#7A5A30", "leaf2": "#6A4A28", "leaf3": "#
+#6A6640 | build_hideouts.py:56:"metal": "#5C6068", "glass": "#2E3A40", "burnt": "#4A4034", "tarp": "#56603A", "tarp2": "#6A6640",
+#6A6A6A | build_four_modes.py:26:"dirt_l": "#BE9C70", "smoke1": "#4A4A4A", "smoke2": "#6A6A6A", "smoke3": "#8E8E8E", "smoke4": "#AEAEAE", "yell
+#6B4A2E | build_hideouts.py:54:"mold": "#5E6B3C", "khaki": "#6E6A44", "dead": "#6B4A2E", "dead_d": "#4B3524", "twig": "#5E4A36",
+#6B6E66 | build_bomb_factory.py:48:"conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66", || build_hideouts.py:51:"wood": "#5A4332", "wood_d": "#45331F", "wood_l": "#6E5640", "stone": "#6B6E66", "stone_m": "#585C54",
+#6B9E5C | build_bomb_factory.py:59:"rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": " || build_party.py:36:GRASS = "#6B9E5C"; GRASS_D = "#4F7A44"
+#6E4A2A | build_four_modes.py:25:"wood_d": "#6E4A2A", "lamp": "#FFE9A8", "tire": "#2E2C2A", "tire_l": "#4A4846", "dirt": "#A8845A", "dirt_d": "
+#6E5640 | build_hideouts.py:51:"wood": "#5A4332", "wood_d": "#45331F", "wood_l": "#6E5640", "stone": "#6B6E66", "stone_m": "#585C54",
+#6E6A44 | build_hideouts.py:54:"mold": "#5E6B3C", "khaki": "#6E6A44", "dead": "#6B4A2E", "dead_d": "#4B3524", "twig": "#5E4A36",
+#6E7074 | build_four_modes.py:21:"asph": "#8E9094", "asph_d": "#7C7E82", "asph_l": "#A2A4A8", "oil": "#6E7074", "conc": "#B0AFA8", "conc_l": "#
+#6F8496 | build_party.py:38:CONT_TOP = "#7A8FA0"; CONT = "#6F8496"; CONT_RAIL = "#4A5866"; CONT_CORNER = "#3A444F"
+#6FA84A | build_four_modes.py:27:"stone": "#A89F8C", "stone_d": "#8A8270", "stone_l": "#BDB5A2", "grass": "#6FA84A", "grass_d": "#5B9040", "pat
+#6FAE59 | build_traffic.py:34:"hedge": "#4F8F45", "hedge_m": "#5C9E4D", "hedge_t": "#6FAE59", "water": "#79C3E8",
+#78B35E | build_traffic.py:33:"leaf1": "#5E9B4F", "leaf2": "#78B35E", "leaf3": "#4A8442", "trunk": "#7A5A3C",
+#79C3E8 | build_traffic.py:34:"hedge": "#4F8F45", "hedge_m": "#5C9E4D", "hedge_t": "#6FAE59", "water": "#79C3E8",
+#7A3CFF | build_remaining_modes.py:38:"purple": "#7A3CFF", "magenta": "#F2268C",
+#7A3E30 | build_hideouts.py:53:"char": "#2A2826", "soot": "#3A3836", "brick": "#7A3E30", "straw": "#B8A56A", "straw_d": "#8E7F4C",
+#7A5A30 | build_hideouts.py:57:"tire": "#2E2C2A", "steel": "#4A5560", "olive": "#4E5E48", "leaf1": "#7A5A30", "leaf2": "#6A4A28", "leaf3": "#
+#7A5A3A | build_four_modes.py:31:"wire": "#8E949B", "post": "#7A5A3A",
+#7A5A3C | build_traffic.py:33:"leaf1": "#5E9B4F", "leaf2": "#78B35E", "leaf3": "#4A8442", "trunk": "#7A5A3C",
+#7A7C74 | build_bomb_factory.py:48:"conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66", || build_bomb_factory.py:49:"wall": "#7A7C74", "wall_j": "#5E605A", || build_hideouts.py:55:"hole": "#141012", "soil": "#4A3A2C", "soil_d": "#3A2E22", "conc": "#7A7C74", "conc_d": "#5E605A",
+#7A8FA0 | build_party.py:38:CONT_TOP = "#7A8FA0"; CONT = "#6F8496"; CONT_RAIL = "#4A5866"; CONT_CORNER = "#3A444F"
+#7C7E82 | build_four_modes.py:21:"asph": "#8E9094", "asph_d": "#7C7E82", "asph_l": "#A2A4A8", "oil": "#6E7074", "conc": "#B0AFA8", "conc_l": "#
+#7C7F76 | build_hideouts.py:52:"stone_l": "#7C7F76", "moss": "#4C5A3A", "rust": "#8A4A24", "rust_d": "#69391C", "blood": "#5A1E22",
+#7C828A | build_party.py:45:STEEL = "#9AA0A8"; STEEL_D = "#7C828A"
+#7C838B | build_four_modes.py:23:"gray_m": "#9AA1A9", "gray_l": "#C9CDD2", "metal": "#7C838B", "glass": "#3B4F60", "door": "#2A3A47", "roof": "
+#7D746A | build_bomb_factory.py:59:"rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": "
+#7E8189 | build_party.py:46:POST = "#7E8189"; LIGHT = "#FFE27A"; GOLD = "#E8C547"
+#80858C | build_bomb_factory.py:63:CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yell
+#8A4A24 | build_hideouts.py:52:"stone_l": "#7C7F76", "moss": "#4C5A3A", "rust": "#8A4A24", "rust_d": "#69391C", "blood": "#5A1E22",
+#8A6A2E | build_bomb_factory.py:55:"blue": "#2A5FA8", "wood": "#B07A45", "wood_l": "#C48D55", "wood_d": "#8A6A2E", || build_remaining_modes.py:31:"hay": "#E6C35A", "hay_d": "#C99A12", "rope": "#8A6A2E",
+#8A6A38 | build_hideouts.py:57:"tire": "#2E2C2A", "steel": "#4A5560", "olive": "#4E5E48", "leaf1": "#7A5A30", "leaf2": "#6A4A28", "leaf3": "#
+#8A6A44 | build_four_modes.py:25:"wood_d": "#6E4A2A", "lamp": "#FFE9A8", "tire": "#2E2C2A", "tire_l": "#4A4846", "dirt": "#A8845A", "dirt_d": "
+#8A6E48 | build_four_modes.py:29:"hedge_t": "#4A8A42", "flame": "#F08A28", "flame2": "#F8D040", "iron": "#4A4E54", "mine_d": "#B89868", "mine_c
+#8A8270 | build_four_modes.py:27:"stone": "#A89F8C", "stone_d": "#8A8270", "stone_l": "#BDB5A2", "grass": "#6FA84A", "grass_d": "#5B9040", "pat
+#8A8458 | build_four_modes.py:30:"khaki": "#8A8458", "sand": "#C2B280", "green2": "#3E8A48", "black": "#2A2A2A", "bone": "#E8E4D4", "burnt": "# || build_remaining_modes.py:42:"khaki": "#8A8458", "sand": "#C2B280", "conc": "#B0AFA8", "conc_d": "#8E8D86",
+#8A8A85 | build_party.py:33:STONE = "#8A8A85"; STONE_L = "#9E9E98"
+#8A8D92 | build_four_modes.py:23:"gray_m": "#9AA1A9", "gray_l": "#C9CDD2", "metal": "#7C838B", "glass": "#3B4F60", "door": "#2A3A47", "roof": " || build_traffic.py:28:"roof": "#8A8D92", "roof_d": "#62666C", || build_traffic.py:245:kcore="#3F5566", kband="#CFC8B6", krib="#CFC8B6", kcorner="#CFC8B6", kroof="#8A8D92",
+#8C7F6B | build_party.py:34:DIRT = "#8C7F6B"; DIRT_D = "#5B5146"
+#8D8478 | build_bomb_factory.py:59:"rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": "
+#8E7F4C | build_hideouts.py:53:"char": "#2A2826", "soot": "#3A3836", "brick": "#7A3E30", "straw": "#B8A56A", "straw_d": "#8E7F4C",
+#8E8D86 | build_bomb_factory.py:48:"conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66", || build_four_modes.py:22:"conc_d": "#8E8D86", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "white": "#EFEFEA", "cream": "#F0E6D0", "gray_d": " || build_remaining_modes.py:42:"khaki": "#8A8458", "sand": "#C2B280", "conc": "#B0AFA8", "conc_d": "#8E8D86", (+1)
+#8E8E88 | build_party.py:37:CONC = "#B8B8B2"; CONC_D = "#8E8E88"; RED = "#E63C32"
+#8E8E8E | build_four_modes.py:26:"dirt_l": "#BE9C70", "smoke1": "#4A4A4A", "smoke2": "#6A6A6A", "smoke3": "#8E8E8E", "smoke4": "#AEAEAE", "yell
+#8E9094 | build_four_modes.py:21:"asph": "#8E9094", "asph_d": "#7C7E82", "asph_l": "#A2A4A8", "oil": "#6E7074", "conc": "#B0AFA8", "conc_l": "#
+#8E949B | build_four_modes.py:31:"wire": "#8E949B", "post": "#7A5A3A",
+#8F4230 | build_traffic.py:23:"cream": "#EBDDBE", "cream_l": "#F4ECD8", "sand": "#E2CFA3", "brick": "#B5553C", "brick_d": "#8F4230",
+#8F979F | build_bomb_factory.py:51:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", || build_remaining_modes.py:32:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", "hz_y": "#F2C230", "hz_ || build_traffic.py:32:"lamp": "#FFE9A8", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "metal": "#8F979F", "metal_l": "#B6BDC4",
+#8FB4D9 | build_traffic.py:30:"blue": "#2F5E9E", "blue_l": "#8FB4D9", "beacon": "#2E7DFF",
+#963028 | build_four_modes.py:24:"roof_d": "#62666C", "blue": "#2F5E9E", "red": "#C8403A", "red_d": "#963028", "green": "#3CFF6E", "wood": "#A0 || build_remaining_modes.py:30:"white": "#EFEFEA", "cream": "#F0ECE0", "pink": "#F0B8C0", "pink_s": "#F0B8C0", "red": "#D62828", "red_d": "#9 || build_remaining_modes.py:36:"mouth": "#963028",
+#9AA0A8 | build_party.py:45:STEEL = "#9AA0A8"; STEEL_D = "#7C828A"
+#9AA1A9 | build_bomb_factory.py:58:"bomb": "#1F1F24", "bomb2": "#2A2A2E", "bomb_m": "#5A5F66", "bomb_l": "#9AA1A9", || build_four_modes.py:23:"gray_m": "#9AA1A9", "gray_l": "#C9CDD2", "metal": "#7C838B", "glass": "#3B4F60", "door": "#2A3A47", "roof": " || build_traffic.py:26:"gray_l": "#C9CDD2", "gray_m": "#9AA1A9", "gray_d": "#5A5F66", "gray_dd": "#33373D",
+#9C4F32 | build_traffic.py:29:"terra": "#C46A45", "terra_d": "#9C4F32", "sage": "#9DB08A",
+#9DB08A | build_traffic.py:29:"terra": "#C46A45", "terra_d": "#9C4F32", "sage": "#9DB08A",
+#9E2E24 | build_bomb_factory.py:63:CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yell
+#9E9C94 | build_bomb_factory.py:59:"rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": "
+#9E9E98 | build_party.py:33:STONE = "#8A8A85"; STONE_L = "#9E9E98"
+#9FF3FF | build_party.py:44:SCREEN = "#1A4F8C"; LED = "#9FF3FF"
+#A06A3A | build_four_modes.py:24:"roof_d": "#62666C", "blue": "#2F5E9E", "red": "#C8403A", "red_d": "#963028", "green": "#3CFF6E", "wood": "#A0
+#A2A4A8 | build_four_modes.py:21:"asph": "#8E9094", "asph_d": "#7C7E82", "asph_l": "#A2A4A8", "oil": "#6E7074", "conc": "#B0AFA8", "conc_l": "#
+#A65C2A | build_bomb_factory.py:52:"rust": "#C9661A", "rust_d": "#A65C2A",
+#A82A22 | build_bomb_factory.py:54:"red": "#D9453A", "red_d": "#A82A22", "tail": "#D91F1F", "orange": "#F2801A", || build_party.py:49:TEAM = {"Red": ("#E63C32", "#A82A22"), "Blue": ("#2878F0", "#1C56AA")}
+#A8845A | build_four_modes.py:25:"wood_d": "#6E4A2A", "lamp": "#FFE9A8", "tire": "#2E2C2A", "tire_l": "#4A4846", "dirt": "#A8845A", "dirt_d": "
+#A89F8C | build_four_modes.py:27:"stone": "#A89F8C", "stone_d": "#8A8270", "stone_l": "#BDB5A2", "grass": "#6FA84A", "grass_d": "#5B9040", "pat
+#A9C9E8 | build_bomb_factory.py:57:"glass": "#3B4F60", "sky": "#A9C9E8", "lamp": "#FFF2BF", "white": "#EFEFEA", "plate": "#C9CDD2",
+#AEAEAE | build_four_modes.py:26:"dirt_l": "#BE9C70", "smoke1": "#4A4A4A", "smoke2": "#6A6A6A", "smoke3": "#8E8E8E", "smoke4": "#AEAEAE", "yell
+#B07A45 | build_bomb_factory.py:55:"blue": "#2A5FA8", "wood": "#B07A45", "wood_l": "#C48D55", "wood_d": "#8A6A2E", || build_traffic.py:35:"wood": "#B07A45", "wood_l": "#C48D55", "park_blue": "#2A5FA8",
+#B08A5A | build_four_modes.py:27:"stone": "#A89F8C", "stone_d": "#8A8270", "stone_l": "#BDB5A2", "grass": "#6FA84A", "grass_d": "#5B9040", "pat
+#B0AFA8 | build_four_modes.py:21:"asph": "#8E9094", "asph_d": "#7C7E82", "asph_l": "#A2A4A8", "oil": "#6E7074", "conc": "#B0AFA8", "conc_l": "# || build_remaining_modes.py:42:"khaki": "#8A8458", "sand": "#C2B280", "conc": "#B0AFA8", "conc_d": "#8E8D86",
+#B5553C | build_traffic.py:23:"cream": "#EBDDBE", "cream_l": "#F4ECD8", "sand": "#E2CFA3", "brick": "#B5553C", "brick_d": "#8F4230",
+#B58A20 | build_four_modes.py:28:"gold": "#E0B030", "gold_d": "#B58A20", "velvet": "#B83A3A", "blue_f": "#3A66C8", "hedge": "#2F6A32", "hedge_m
+#B5AD98 | build_traffic.py:24:"stone": "#D8D1BE", "stone_d": "#B5AD98", "white": "#EFEFEA",
+#B6BDC4 | build_bomb_factory.py:51:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", || build_remaining_modes.py:32:"steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41", "hz_y": "#F2C230", "hz_ || build_traffic.py:32:"lamp": "#FFE9A8", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "metal": "#8F979F", "metal_l": "#B6BDC4",
+#B83A3A | build_four_modes.py:28:"gold": "#E0B030", "gold_d": "#B58A20", "velvet": "#B83A3A", "blue_f": "#3A66C8", "hedge": "#2F6A32", "hedge_m
+#B89868 | build_four_modes.py:29:"hedge_t": "#4A8A42", "flame": "#F08A28", "flame2": "#F8D040", "iron": "#4A4E54", "mine_d": "#B89868", "mine_c
+#B8A56A | build_hideouts.py:53:"char": "#2A2826", "soot": "#3A3836", "brick": "#7A3E30", "straw": "#B8A56A", "straw_d": "#8E7F4C",
+#B8B8B2 | build_party.py:37:CONC = "#B8B8B2"; CONC_D = "#8E8E88"; RED = "#E63C32"
+#B9B8B0 | build_bomb_factory.py:48:"conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66", || build_traffic.py:25:"conc": "#B9B8B0", "conc_d": "#8E8D86", "conc_l": "#D0CFC8", "curb": "#4A4F57",
+#BDB5A2 | build_four_modes.py:27:"stone": "#A89F8C", "stone_d": "#8A8270", "stone_l": "#BDB5A2", "grass": "#6FA84A", "grass_d": "#5B9040", "pat
+#BE9C70 | build_four_modes.py:26:"dirt_l": "#BE9C70", "smoke1": "#4A4A4A", "smoke2": "#6A6A6A", "smoke3": "#8E8E8E", "smoke4": "#AEAEAE", "yell
+#BFB333 | build_bomb_factory.py:63:CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yell
+#BFEAFA | build_party.py:30:ICE = "#5CC8F2"; ICE_FRAME = "#BFEAFA"; WHITE = "#F2F2ED"; NAVY = "#1E2E52"; NAVY_D = "#16223A"
+#C2B280 | build_four_modes.py:30:"khaki": "#8A8458", "sand": "#C2B280", "green2": "#3E8A48", "black": "#2A2A2A", "bone": "#E8E4D4", "burnt": "# || build_remaining_modes.py:42:"khaki": "#8A8458", "sand": "#C2B280", "conc": "#B0AFA8", "conc_d": "#8E8D86",
+#C46A45 | build_traffic.py:29:"terra": "#C46A45", "terra_d": "#9C4F32", "sage": "#9DB08A",
+#C48D55 | build_bomb_factory.py:55:"blue": "#2A5FA8", "wood": "#B07A45", "wood_l": "#C48D55", "wood_d": "#8A6A2E", || build_traffic.py:35:"wood": "#B07A45", "wood_l": "#C48D55", "park_blue": "#2A5FA8",
+#C8403A | build_four_modes.py:24:"roof_d": "#62666C", "blue": "#2F5E9E", "red": "#C8403A", "red_d": "#963028", "green": "#3CFF6E", "wood": "#A0
+#C8B88C | build_bomb_factory.py:56:"card": "#C8B88C", "card_l": "#D8C68A", "tape": "#E2CFA3",
+#C8C7C0 | build_four_modes.py:21:"asph": "#8E9094", "asph_d": "#7C7E82", "asph_l": "#A2A4A8", "oil": "#6E7074", "conc": "#B0AFA8", "conc_l": "#
+#C9661A | build_bomb_factory.py:52:"rust": "#C9661A", "rust_d": "#A65C2A", || build_party.py:43:ORANGE = "#FF8A1F"; ORANGE_D = "#C9661A"
+#C99A12 | build_remaining_modes.py:31:"hay": "#E6C35A", "hay_d": "#C99A12", "rope": "#8A6A2E",
+#C9CDD2 | build_bomb_factory.py:53:"silver": "#C9CDD2", "silver_l": "#E6E6EA", || build_bomb_factory.py:57:"glass": "#3B4F60", "sky": "#A9C9E8", "lamp": "#FFF2BF", "white": "#EFEFEA", "plate": "#C9CDD2", || build_four_modes.py:23:"gray_m": "#9AA1A9", "gray_l": "#C9CDD2", "metal": "#7C838B", "glass": "#3B4F60", "door": "#2A3A47", "roof": " (+2)
+#CFC8B6 | build_traffic.py:245:kcore="#3F5566", kband="#CFC8B6", krib="#CFC8B6", kcorner="#CFC8B6", kroof="#8A8D92", || build_traffic.py:245:kcore="#3F5566", kband="#CFC8B6", krib="#CFC8B6", kcorner="#CFC8B6", kroof="#8A8D92", || build_traffic.py:245:kcore="#3F5566", kband="#CFC8B6", krib="#CFC8B6", kcorner="#CFC8B6", kroof="#8A8D92",
+#D0CFC8 | build_bomb_factory.py:48:"conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66", || build_traffic.py:25:"conc": "#B9B8B0", "conc_d": "#8E8D86", "conc_l": "#D0CFC8", "curb": "#4A4F57",
+#D62828 | build_remaining_modes.py:30:"white": "#EFEFEA", "cream": "#F0ECE0", "pink": "#F0B8C0", "pink_s": "#F0B8C0", "red": "#D62828", "red_d": "#9
+#D8C68A | build_bomb_factory.py:56:"card": "#C8B88C", "card_l": "#D8C68A", "tape": "#E2CFA3",
+#D8D1BE | build_traffic.py:24:"stone": "#D8D1BE", "stone_d": "#B5AD98", "white": "#EFEFEA",
+#D91F1F | build_bomb_factory.py:54:"red": "#D9453A", "red_d": "#A82A22", "tail": "#D91F1F", "orange": "#F2801A",
+#D9453A | build_bomb_factory.py:54:"red": "#D9453A", "red_d": "#A82A22", "tail": "#D91F1F", "orange": "#F2801A", || build_traffic.py:31:"red": "#D9453A", "yellow": "#F2C230", "green": "#3FAF5B",
+#D9731A | build_bomb_factory.py:63:CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yell
+#D9C79E | build_remaining_modes.py:34:"beige": "#D9C79E", "sand_l": "#E6D3A8",
+#E0B030 | build_four_modes.py:28:"gold": "#E0B030", "gold_d": "#B58A20", "velvet": "#B83A3A", "blue_f": "#3A66C8", "hedge": "#2F6A32", "hedge_m
+#E2CFA3 | build_bomb_factory.py:56:"card": "#C8B88C", "card_l": "#D8C68A", "tape": "#E2CFA3", || build_traffic.py:23:"cream": "#EBDDBE", "cream_l": "#F4ECD8", "sand": "#E2CFA3", "brick": "#B5553C", "brick_d": "#8F4230",
+#E61A1A | build_remaining_modes.py:37:"silver": "#C9CDD2", "silver_l": "#E6E6EA", "p_red": "#E61A1A", "p_blue": "#1F66D9", "p_yel": "#FFD933", "p_gr
+#E63C32 | build_party.py:37:CONC = "#B8B8B2"; CONC_D = "#8E8E88"; RED = "#E63C32" || build_party.py:49:TEAM = {"Red": ("#E63C32", "#A82A22"), "Blue": ("#2878F0", "#1C56AA")}
+#E6C35A | build_remaining_modes.py:31:"hay": "#E6C35A", "hay_d": "#C99A12", "rope": "#8A6A2E",
+#E6D3A8 | build_remaining_modes.py:34:"beige": "#D9C79E", "sand_l": "#E6D3A8",
+#E6E6EA | build_bomb_factory.py:53:"silver": "#C9CDD2", "silver_l": "#E6E6EA", || build_party.py:31:OFFWHITE = "#E6E6EA"; DGRAY = "#3A3D44" || build_remaining_modes.py:37:"silver": "#C9CDD2", "silver_l": "#E6E6EA", "p_red": "#E61A1A", "p_blue": "#1F66D9", "p_yel": "#FFD933", "p_gr
+#E8502A | build_bomb_factory.py:61:"crane": "#F5CC1A", "upright": "#E8502A", "belt": "#2E2C2A", "cont_dk": "#33373D",
+#E8C547 | build_party.py:46:POST = "#7E8189"; LIGHT = "#FFE27A"; GOLD = "#E8C547"
+#E8E4D4 | build_four_modes.py:30:"khaki": "#8A8458", "sand": "#C2B280", "green2": "#3E8A48", "black": "#2A2A2A", "bone": "#E8E4D4", "burnt": "#
+#EBDDBE | build_traffic.py:23:"cream": "#EBDDBE", "cream_l": "#F4ECD8", "sand": "#E2CFA3", "brick": "#B5553C", "brick_d": "#8F4230",
+#EFEFEA | build_bomb_factory.py:57:"glass": "#3B4F60", "sky": "#A9C9E8", "lamp": "#FFF2BF", "white": "#EFEFEA", "plate": "#C9CDD2", || build_four_modes.py:22:"conc_d": "#8E8D86", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "white": "#EFEFEA", "cream": "#F0E6D0", "gray_d": " || build_remaining_modes.py:30:"white": "#EFEFEA", "cream": "#F0ECE0", "pink": "#F0B8C0", "pink_s": "#F0B8C0", "red": "#D62828", "red_d": "#9 (+1)
+#F08A28 | build_four_modes.py:29:"hedge_t": "#4A8A42", "flame": "#F08A28", "flame2": "#F8D040", "iron": "#4A4E54", "mine_d": "#B89868", "mine_c
+#F0B8C0 | build_remaining_modes.py:30:"white": "#EFEFEA", "cream": "#F0ECE0", "pink": "#F0B8C0", "pink_s": "#F0B8C0", "red": "#D62828", "red_d": "#9 || build_remaining_modes.py:30:"white": "#EFEFEA", "cream": "#F0ECE0", "pink": "#F0B8C0", "pink_s": "#F0B8C0", "red": "#D62828", "red_d": "#9 || build_remaining_modes.py:35:"orange": "#F2801A", "yellow": "#F5CC1A", "skin": "#F6C9A8", "hair": "#1C1C1E", "hair2": "#2A2826", "blush": "
+#F0E6D0 | build_four_modes.py:22:"conc_d": "#8E8D86", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "white": "#EFEFEA", "cream": "#F0E6D0", "gray_d": "
+#F0ECE0 | build_remaining_modes.py:30:"white": "#EFEFEA", "cream": "#F0ECE0", "pink": "#F0B8C0", "pink_s": "#F0B8C0", "red": "#D62828", "red_d": "#9
+#F2268C | build_remaining_modes.py:38:"purple": "#7A3CFF", "magenta": "#F2268C",
+#F2801A | build_bomb_factory.py:54:"red": "#D9453A", "red_d": "#A82A22", "tail": "#D91F1F", "orange": "#F2801A", || build_remaining_modes.py:35:"orange": "#F2801A", "yellow": "#F5CC1A", "skin": "#F6C9A8", "hair": "#1C1C1E", "hair2": "#2A2826", "blush": " || build_remaining_modes.py:39:"tyre": "#2B2B2B", "tyre_l": "#33373D", "cone": "#F2801A",
+#F2C230 | build_bomb_factory.py:50:"hz_y": "#F2C230", "hz_k": "#2B2B2B", || build_four_modes.py:22:"conc_d": "#8E8D86", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "white": "#EFEFEA", "cream": "#F0E6D0", "gray_d": " || build_four_modes.py:26:"dirt_l": "#BE9C70", "smoke1": "#4A4A4A", "smoke2": "#6A6A6A", "smoke3": "#8E8E8E", "smoke4": "#AEAEAE", "yell (+4)
+#F2F2ED | build_party.py:30:ICE = "#5CC8F2"; ICE_FRAME = "#BFEAFA"; WHITE = "#F2F2ED"; NAVY = "#1E2E52"; NAVY_D = "#16223A"
+#F4ECD8 | build_traffic.py:23:"cream": "#EBDDBE", "cream_l": "#F4ECD8", "sand": "#E2CFA3", "brick": "#B5553C", "brick_d": "#8F4230",
+#F5CC1A | build_bomb_factory.py:61:"crane": "#F5CC1A", "upright": "#E8502A", "belt": "#2E2C2A", "cont_dk": "#33373D", || build_remaining_modes.py:35:"orange": "#F2801A", "yellow": "#F5CC1A", "skin": "#F6C9A8", "hair": "#1C1C1E", "hair2": "#2A2826", "blush": "
+#F6C9A8 | build_remaining_modes.py:35:"orange": "#F2801A", "yellow": "#F5CC1A", "skin": "#F6C9A8", "hair": "#1C1C1E", "hair2": "#2A2826", "blush": "
+#F8D040 | build_four_modes.py:29:"hedge_t": "#4A8A42", "flame": "#F08A28", "flame2": "#F8D040", "iron": "#4A4E54", "mine_d": "#B89868", "mine_c
+#FF8A1F | build_party.py:43:ORANGE = "#FF8A1F"; ORANGE_D = "#C9661A"
+#FFD933 | build_remaining_modes.py:37:"silver": "#C9CDD2", "silver_l": "#E6E6EA", "p_red": "#E61A1A", "p_blue": "#1F66D9", "p_yel": "#FFD933", "p_gr
+#FFE27A | build_party.py:46:POST = "#7E8189"; LIGHT = "#FFE27A"; GOLD = "#E8C547"
+#FFE9A8 | build_four_modes.py:25:"wood_d": "#6E4A2A", "lamp": "#FFE9A8", "tire": "#2E2C2A", "tire_l": "#4A4846", "dirt": "#A8845A", "dirt_d": " || build_traffic.py:32:"lamp": "#FFE9A8", "hz_y": "#F2C230", "hz_k": "#2B2B2B", "metal": "#8F979F", "metal_l": "#B6BDC4",
+#FFF2BF | build_bomb_factory.py:57:"glass": "#3B4F60", "sky": "#A9C9E8", "lamp": "#FFF2BF", "white": "#EFEFEA", "plate": "#C9CDD2",

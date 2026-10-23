@@ -1,0 +1,55 @@
+{
+ "key": "Grass",
+ "resolution": 2048,
+ "tileMeters": 4.0,
+ "directional": false,
+ "device": "OPTIX",
+ "nodes": 90,
+ "seam_basecolor": 1.106,
+ "seam_normal": 1.156,
+ "detail_mean": 0.5,
+ "detail_p1": 0.4667,
+ "detail_p99": 0.5373,
+ "detail_rgb_equal": true,
+ "basecolor_mean_srgb": [
+  0.378,
+  0.519,
+  0.255
+ ],
+ "basecolor_luma_dev": 0.034,
+ "basecolor_luma_dev_raw": 0.034,
+ "basecolor_compress": 1.0,
+ "normal_mean": [
+  0.5,
+  0.5,
+  1.0
+ ],
+ "normal_16bit": true,
+ "metallic": 0.0,
+ "metallic_mean": 0.0,
+ "smoothness": 0.1,
+ "smoothness_mean": 0.1,
+ "alpha_saved": true,
+ "bump_distance": 0.0015,
+ "depth_m": 0.006,
+ "bake_seconds": 3.2,
+ "files": [
+  "Grass/Grass_BaseColor.png",
+  "Grass/Grass_Detail.png",
+  "Grass/Grass_Normal.png",
+  "Grass/Grass_MetallicSmoothness.png"
+ ],
+ "why": null,
+ "checks": {
+  "seam": true,
+  "detail": true,
+  "smoothness": true,
+  "normal": true
+ },
+ "preview_seconds": 5.4,
+ "previews": [
+  "ArtSource/Renders/surface_Grass.png",
+  "ArtSource/Renders/surface_Grass_close.png"
+ ],
+ "seconds": 12.3
+}

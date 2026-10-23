@@ -43,3 +43,6 @@
 *.cubemap filter=lfs diff=lfs merge=lfs -text
 *.unitypackage filter=lfs diff=lfs merge=lfs -text
 LightingData.asset filter=lfs diff=lfs merge=lfs -text
+# The surface texture arrays SurfaceSetup builds from Art/Surfaces: large binary data (after the *.asset rule above,
+# so this one wins for them).
+Assets/_Game/Art/Surfaces/_Built/*.asset filter=lfs diff=lfs merge=lfs -text

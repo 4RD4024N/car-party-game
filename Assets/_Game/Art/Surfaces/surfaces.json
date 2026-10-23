@@ -1,0 +1,4203 @@
+{
+  "sets": [
+    {
+      "key": "Asphalt",
+      "tileMeters": 4.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "directional": false,
+      "files": [
+        "Asphalt/Asphalt_BaseColor.png",
+        "Asphalt/Asphalt_Detail.png",
+        "Asphalt/Asphalt_Normal.png",
+        "Asphalt/Asphalt_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "AsphaltWorn",
+      "tileMeters": 4.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "directional": false,
+      "files": [
+        "AsphaltWorn/AsphaltWorn_BaseColor.png",
+        "AsphaltWorn/AsphaltWorn_Detail.png",
+        "AsphaltWorn/AsphaltWorn_Normal.png",
+        "AsphaltWorn/AsphaltWorn_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "BrickWall",
+      "tileMeters": 2.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "directional": true,
+      "files": [
+        "BrickWall/BrickWall_BaseColor.png",
+        "BrickWall/BrickWall_Detail.png",
+        "BrickWall/BrickWall_Normal.png",
+        "BrickWall/BrickWall_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Concrete",
+      "tileMeters": 3.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.25,
+      "directional": false,
+      "files": [
+        "Concrete/Concrete_BaseColor.png",
+        "Concrete/Concrete_Detail.png",
+        "Concrete/Concrete_Normal.png",
+        "Concrete/Concrete_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "ConcretePanels",
+      "tileMeters": 2.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.25,
+      "directional": false,
+      "files": [
+        "ConcretePanels/ConcretePanels_BaseColor.png",
+        "ConcretePanels/ConcretePanels_Detail.png",
+        "ConcretePanels/ConcretePanels_Normal.png",
+        "ConcretePanels/ConcretePanels_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Dirt",
+      "tileMeters": 4.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "directional": false,
+      "files": [
+        "Dirt/Dirt_BaseColor.png",
+        "Dirt/Dirt_Detail.png",
+        "Dirt/Dirt_Normal.png",
+        "Dirt/Dirt_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Grass",
+      "tileMeters": 4.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "directional": false,
+      "files": [
+        "Grass/Grass_BaseColor.png",
+        "Grass/Grass_Detail.png",
+        "Grass/Grass_Normal.png",
+        "Grass/Grass_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "GrassPitch",
+      "tileMeters": 4.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "directional": false,
+      "files": [
+        "GrassPitch/GrassPitch_BaseColor.png",
+        "GrassPitch/GrassPitch_Detail.png",
+        "GrassPitch/GrassPitch_Normal.png",
+        "GrassPitch/GrassPitch_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Gravel",
+      "tileMeters": 2.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.15,
+      "directional": false,
+      "files": [
+        "Gravel/Gravel_BaseColor.png",
+        "Gravel/Gravel_Detail.png",
+        "Gravel/Gravel_Normal.png",
+        "Gravel/Gravel_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Hay",
+      "tileMeters": 1.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "directional": false,
+      "files": [
+        "Hay/Hay_BaseColor.png",
+        "Hay/Hay_Detail.png",
+        "Hay/Hay_Normal.png",
+        "Hay/Hay_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Hedge",
+      "tileMeters": 3.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "directional": false,
+      "files": [
+        "Hedge/Hedge_BaseColor.png",
+        "Hedge/Hedge_Detail.png",
+        "Hedge/Hedge_Normal.png",
+        "Hedge/Hedge_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Ice",
+      "tileMeters": 3.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.8,
+      "directional": false,
+      "files": [
+        "Ice/Ice_BaseColor.png",
+        "Ice/Ice_Detail.png",
+        "Ice/Ice_Normal.png",
+        "Ice/Ice_MetallicSmoothness.png"
+      ],
+      "why": "Spleef zemin bloklari (SpleefMode.SolidA/B) ve build_party ICE/ICE_FRAME; buz yuzeyi listede yoktu"
+    },
+    {
+      "key": "MetalCorrugated",
+      "tileMeters": 2.0,
+      "resolution": 1024,
+      "metallic": 1.0,
+      "smoothness": 0.45,
+      "directional": true,
+      "files": [
+        "MetalCorrugated/MetalCorrugated_BaseColor.png",
+        "MetalCorrugated/MetalCorrugated_Detail.png",
+        "MetalCorrugated/MetalCorrugated_Normal.png",
+        "MetalCorrugated/MetalCorrugated_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "MetalTread",
+      "tileMeters": 1.5,
+      "resolution": 1024,
+      "metallic": 1.0,
+      "smoothness": 0.5,
+      "directional": false,
+      "files": [
+        "MetalTread/MetalTread_BaseColor.png",
+        "MetalTread/MetalTread_Detail.png",
+        "MetalTread/MetalTread_Normal.png",
+        "MetalTread/MetalTread_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "PaintedMetal",
+      "tileMeters": 2.0,
+      "resolution": 1024,
+      "metallic": 0.6,
+      "smoothness": 0.55,
+      "directional": false,
+      "files": [
+        "PaintedMetal/PaintedMetal_BaseColor.png",
+        "PaintedMetal/PaintedMetal_Detail.png",
+        "PaintedMetal/PaintedMetal_Normal.png",
+        "PaintedMetal/PaintedMetal_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Plaster",
+      "tileMeters": 3.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "directional": false,
+      "files": [
+        "Plaster/Plaster_BaseColor.png",
+        "Plaster/Plaster_Detail.png",
+        "Plaster/Plaster_Normal.png",
+        "Plaster/Plaster_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Plastic",
+      "tileMeters": 1.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.65,
+      "directional": false,
+      "files": [
+        "Plastic/Plastic_BaseColor.png",
+        "Plastic/Plastic_Detail.png",
+        "Plastic/Plastic_Normal.png",
+        "Plastic/Plastic_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "RockCliff",
+      "tileMeters": 6.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "directional": true,
+      "files": [
+        "RockCliff/RockCliff_BaseColor.png",
+        "RockCliff/RockCliff_Detail.png",
+        "RockCliff/RockCliff_Normal.png",
+        "RockCliff/RockCliff_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Rubber",
+      "tileMeters": 1.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.3,
+      "directional": false,
+      "files": [
+        "Rubber/Rubber_BaseColor.png",
+        "Rubber/Rubber_Detail.png",
+        "Rubber/Rubber_Normal.png",
+        "Rubber/Rubber_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Sand",
+      "tileMeters": 3.0,
+      "resolution": 2048,
+      "metallic": 0.0,
+      "smoothness": 0.1,
+      "directional": false,
+      "files": [
+        "Sand/Sand_BaseColor.png",
+        "Sand/Sand_Detail.png",
+        "Sand/Sand_Normal.png",
+        "Sand/Sand_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "Stone",
+      "tileMeters": 3.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.2,
+      "directional": true,
+      "files": [
+        "Stone/Stone_BaseColor.png",
+        "Stone/Stone_Detail.png",
+        "Stone/Stone_Normal.png",
+        "Stone/Stone_MetallicSmoothness.png"
+      ],
+      "why": "Kesme tas duvar/zemin: KingCarMode.Stone, LabyrinthMode zemini, build_four_modes ve build_hideouts stone renkleri"
+    },
+    {
+      "key": "TronFloor",
+      "tileMeters": 4.0,
+      "resolution": 2048,
+      "metallic": 0.3,
+      "smoothness": 0.75,
+      "directional": false,
+      "files": [
+        "TronFloor/TronFloor_BaseColor.png",
+        "TronFloor/TronFloor_Detail.png",
+        "TronFloor/TronFloor_Normal.png",
+        "TronFloor/TronFloor_MetallicSmoothness.png"
+      ]
+    },
+    {
+      "key": "WoodPlanks",
+      "tileMeters": 2.0,
+      "resolution": 1024,
+      "metallic": 0.0,
+      "smoothness": 0.25,
+      "directional": true,
+      "files": [
+        "WoodPlanks/WoodPlanks_BaseColor.png",
+        "WoodPlanks/WoodPlanks_Detail.png",
+        "WoodPlanks/WoodPlanks_Normal.png",
+        "WoodPlanks/WoodPlanks_MetallicSmoothness.png"
+      ]
+    }
+  ],
+  "palette": [
+    {
+      "hex": "#050508",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:40:t_blk",
+      "uses": 1,
+      "surface": "TronFloor",
+      "use": "detail"
+    },
+    {
+      "hex": "#08090F",
+      "source": "Modes/Party/TronMode.cs:Floor",
+      "uses": 1,
+      "surface": "TronFloor",
+      "use": "base"
+    },
+    {
+      "hex": "#121214",
+      "source": "Modes/BombMode.cs:BombBlack",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#141012",
+      "source": "ArtSource/Party/_build/build_hideouts.py:55:hole",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "delik/bosluk"
+    },
+    {
+      "hex": "#14123A",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:40:t_navy",
+      "uses": 1,
+      "surface": "TronFloor",
+      "use": "detail"
+    },
+    {
+      "hex": "#141417",
+      "source": "Modes/Party/DriftMode.cs:TyreWall",
+      "uses": 1,
+      "surface": "Rubber",
+      "use": "detail"
+    },
+    {
+      "hex": "#141A2E",
+      "source": "Modes/Party/SpleefMode.cs:166:Abyss",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#16223A",
+      "source": "ArtSource/Party/_build/build_party.py:30:NAVY_D",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#172438",
+      "source": "Modes/Party/SpleefArenaArt.cs:Steel",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#18181A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:60:rim",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#1A0F29",
+      "source": "Modes/Party/NumberFloorMode.cs:128:Abyss",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#1A1412",
+      "source": "Modes/Party/RedLightMode.cs:216:hair",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "karakter detayi"
+    },
+    {
+      "hex": "#1A1A1A",
+      "source": "Modes/BombMode.Arena.cs:HazardDark",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#1A1A1C",
+      "source": "Modes/Party/DerbyMode.cs:Tyre",
+      "uses": 1,
+      "surface": "Rubber",
+      "use": "detail"
+    },
+    {
+      "hex": "#1A2E4D",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(11,15)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#1A4F8C",
+      "source": "ArtSource/Party/_build/build_party.py:44:SCREEN",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#1A5C28",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,11)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#1A7399",
+      "source": "Modes/Party/TronMode.cs:GridLine",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#1A8C40",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,14)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#1C1C1E",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:35:hair",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "karakter detayi"
+    },
+    {
+      "hex": "#1C56AA",
+      "source": "ArtSource/Party/_build/build_party.py:49:Blue",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyuncu takim rengi"
+    },
+    {
+      "hex": "#1E2E52",
+      "source": "ArtSource/Party/_build/build_party.py:30:NAVY",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#1F1A17",
+      "source": "Modes/Party/MineRaceMode.cs:185:Crater",
+      "uses": 2,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#1F1D1C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(5,4)",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail",
+      "why": "kod kaynagi yok; koyu gri (sehir paketi), renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#1F1F1F",
+      "source": "Modes/Party/TrafficCity.cs:284:SignalHead",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#1F1F24",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:58:bomb",
+      "uses": 6,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#1F47B8",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,14)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#1F66D9",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:37:p_blue",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyuncu rengi"
+    },
+    {
+      "hex": "#1FCCFF",
+      "source": "Modes/Party/SpleefArenaArt.cs:Cyan",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#211F14",
+      "source": "Modes/Party/NightHuntMode.cs:1189:Bush",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#221E19",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,6)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#22E6FF",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:40:cyan",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#232428",
+      "source": "ArtSource/Party/_build/build_party.py:42:GROOVE",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#24204F",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,12)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#24579A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:63:Blue",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#24608F",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:41:s_cyan_d",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#26262E",
+      "source": "Modes/Party/PaintMode.cs:308:cap",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#264CB2",
+      "source": "Modes/Party/TrafficCity.cs:372:ParkingSign",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#266B33",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(7,15)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2878F0",
+      "source": "ArtSource/Party/_build/build_party.py:49:Blue",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyuncu takim rengi"
+    },
+    {
+      "hex": "#292629",
+      "source": "Modes/Party/NightHuntMode.cs:875:ChapelRoof",
+      "uses": 1,
+      "surface": "MetalCorrugated",
+      "use": "detail"
+    },
+    {
+      "hex": "#29292E",
+      "source": "Modes/Party/DriftMode.cs:Tarmac",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail"
+    },
+    {
+      "hex": "#2A231F",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(15,5)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2A2826",
+      "source": "ArtSource/Party/_build/build_hideouts.py:53:char",
+      "uses": 2,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#2A2A2A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:30:black",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2A2A2E",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:58:bomb2",
+      "uses": 3,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#2A3A47",
+      "source": "ArtSource/Party/_build/build_four_modes.py:23:door",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#2A5FA8",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:55:blue",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2B261F",
+      "source": "Modes/Party/NightHuntMode.cs:Mud",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#2B2620",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,6)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2B2B2B",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:50:hz_k",
+      "uses": 6,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#2B2B30",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:47:asph",
+      "uses": 4,
+      "surface": "Asphalt",
+      "use": "detail"
+    },
+    {
+      "hex": "#2B2D33",
+      "source": "ArtSource/Party/_build/build_party.py:40:HUB",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#2C2E33",
+      "source": "ArtSource/Party/_build/build_party.py:42:WALL_B",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#2D2B29",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,4)",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail",
+      "why": "kod kaynagi yok; koyu gri (sehir paketi), renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2E2A28",
+      "source": "ArtSource/Party/_build/build_four_modes.py:30:burnt",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#2E2C2A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:61:belt",
+      "uses": 3,
+      "surface": "Rubber",
+      "use": "base"
+    },
+    {
+      "hex": "#2E3342",
+      "source": "Modes/Party/PaintMode.cs:RimStripe",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#2E3A40",
+      "source": "ArtSource/Party/_build/build_hideouts.py:56:glass",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#2E5C29",
+      "source": "Modes/Party/KingCarMode.cs:Hedge",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#2E7DFF",
+      "source": "ArtSource/Party/_build/build_traffic.py:30:beacon",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#2E9E45",
+      "source": "ArtSource/Party/_build/build_party.py:35:EXIT_D",
+      "uses": 3,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#2F2C2A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,5)",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail",
+      "why": "kod kaynagi yok; koyu gri (sehir paketi), renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2F3A27",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(6,6)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2F4468",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2F4A2B",
+      "source": "ArtSource/Party/_build/build_party.py:32:HEDGE_B",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#2F5E9E",
+      "source": "ArtSource/Party/_build/build_four_modes.py:24:blue",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#2F6A32",
+      "source": "ArtSource/Party/_build/build_four_modes.py:28:hedge",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#30475C",
+      "source": "Modes/Party/SpleefArenaArt.cs:Trim",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#333338",
+      "source": "Modes/Party/StuntTrack.cs:445:Hub",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#333339",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,10)",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "base",
+      "why": "kod kaynagi yok; koyu gri (sehir paketi), renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#33333B",
+      "source": "Modes/Party/RedLightMode.cs:Asphalt",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "base"
+    },
+    {
+      "hex": "#33373D",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:47:asph_p",
+      "uses": 6,
+      "surface": "AsphaltWorn",
+      "use": "detail"
+    },
+    {
+      "hex": "#333829",
+      "source": "Modes/Party/NightHuntMode.cs:1135:TarpSheet",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#335C29",
+      "source": "Modes/Party/TrafficCity.cs:Hedge",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#337342",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:63:Green",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#3380BF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,15)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#33F2FF",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:41:s_cyan",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#34363C",
+      "source": "ArtSource/Party/_build/build_party.py:42:WALL",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#35402F",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,5)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#38261A",
+      "source": "Modes/Party/NightHuntMode.cs:Wood",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#382B20",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,6)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#38853D",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,15)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3A2E22",
+      "source": "ArtSource/Party/_build/build_hideouts.py:55:soil_d",
+      "uses": 1,
+      "surface": "AsphaltWorn",
+      "use": "detail"
+    },
+    {
+      "hex": "#3A3836",
+      "source": "ArtSource/Party/_build/build_hideouts.py:53:soot",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#3A3A40",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(11,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3A3C41",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_dd",
+      "uses": 4,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#3A3D44",
+      "source": "ArtSource/Party/_build/build_party.py:31:DGRAY",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3A444F",
+      "source": "ArtSource/Party/_build/build_party.py:38:CONT_CORNER",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#3A66C8",
+      "source": "ArtSource/Party/_build/build_four_modes.py:28:blue_f",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3A7A3A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:28:hedge_m",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#3B322C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(14,5)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3B3B40",
+      "source": "Modes/Party/TrafficCity.cs:LotAsphalt",
+      "uses": 1,
+      "surface": "AsphaltWorn",
+      "use": "detail"
+    },
+    {
+      "hex": "#3B4F60",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:57:glass",
+      "uses": 3,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#3B5A35",
+      "source": "ArtSource/Party/_build/build_party.py:32:HEDGE_A",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#3C3C44",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(6,5)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3CFF6E",
+      "source": "ArtSource/Party/_build/build_four_modes.py:24:green",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#3D3A37",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(12,6)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3D3D45",
+      "source": "Modes/Party/DriftMode.cs:CourseTarmac",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "base"
+    },
+    {
+      "hex": "#3D403A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,6)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3D5485",
+      "source": "Modes/Party/TrafficCity.cs:StationBlue",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#3E8A48",
+      "source": "ArtSource/Party/_build/build_four_modes.py:30:green2",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3F4D33",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(5,6)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3F5566",
+      "source": "ArtSource/Party/_build/build_traffic.py:245:kcore",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#3F7A3A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,12)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#3FAF5B",
+      "source": "ArtSource/Party/_build/build_traffic.py:31:green",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "trafik isigi rengi"
+    },
+    {
+      "hex": "#403326",
+      "source": "Modes/Party/MineRaceMode.cs:Track",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#40335A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,10)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#40FF66",
+      "source": "Modes/Party/RedLightMode.cs:GreenLamp",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#424C5C",
+      "source": "Modes/BombMode.Arena.cs:Roof",
+      "uses": 1,
+      "surface": "MetalCorrugated",
+      "use": "detail"
+    },
+    {
+      "hex": "#45331F",
+      "source": "ArtSource/Party/_build/build_hideouts.py:51:wood_d",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#45423D",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(6,4)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#45454A",
+      "source": "Modes/Party/NightHuntMode.cs:Stone",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#46657D",
+      "source": "ArtSource/Party/_build/build_traffic.py:27:glassb",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#47494F",
+      "source": "ArtSource/Party/_build/build_party.py:41:EPOXY",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A3A2C",
+      "source": "ArtSource/Party/_build/build_hideouts.py:55:soil",
+      "uses": 1,
+      "surface": "AsphaltWorn",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A4034",
+      "source": "ArtSource/Party/_build/build_hideouts.py:56:burnt",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A4540",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(15,6)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#4A4846",
+      "source": "ArtSource/Party/_build/build_four_modes.py:25:tire_l",
+      "uses": 1,
+      "surface": "Rubber",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A4A4A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:26:smoke1",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#4A4D55",
+      "source": "ArtSource/Party/_build/build_party.py:42:COPING",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A4E54",
+      "source": "ArtSource/Party/_build/build_four_modes.py:29:iron",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A4F57",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:47:mh",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A5560",
+      "source": "ArtSource/Party/_build/build_hideouts.py:57:steel",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A5866",
+      "source": "ArtSource/Party/_build/build_party.py:38:CONT_RAIL",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A7838",
+      "source": "Modes/Party/TrafficCity.cs:Grass",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "base"
+    },
+    {
+      "hex": "#4A8442",
+      "source": "ArtSource/Party/_build/build_traffic.py:33:leaf3",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#4A8A42",
+      "source": "ArtSource/Party/_build/build_four_modes.py:29:hedge_t",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#4AA58E",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,12)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#4B3524",
+      "source": "ArtSource/Party/_build/build_hideouts.py:54:dead_d",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#4C2B1A",
+      "source": "Modes/Party/NightHuntMode.cs:Rust",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#4C3826",
+      "source": "Modes/Party/TrafficCity.cs:Trunk",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#4C4729",
+      "source": "Modes/Party/NightHuntMode.cs:1196:TallGrass",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail"
+    },
+    {
+      "hex": "#4C5A3A",
+      "source": "ArtSource/Party/_build/build_hideouts.py:52:moss",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#4C73B2",
+      "source": "Modes/Party/ParkingMode.cs:172:Booth",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#4C7A38",
+      "source": "Modes/Party/KingCarMode.cs:Grass",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "base"
+    },
+    {
+      "hex": "#4CA8E6",
+      "source": "Modes/Party/SpleefMode.cs:SolidB",
+      "uses": 1,
+      "surface": "Ice",
+      "use": "detail"
+    },
+    {
+      "hex": "#4CE6FF",
+      "source": "Modes/Party/TronMode.cs:Edge",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#4CF266",
+      "source": "Modes/Party/LabyrinthMode.cs:ExitColor",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#4CF26A",
+      "source": "ArtSource/Party/_build/build_party.py:35:EXIT",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#4CFF73",
+      "source": "Modes/Party/ParkingMode.cs:LitColor",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#4D3B2C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(14,6)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#4D4D52",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,15)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#4D5C2B",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(7,4)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#4D99FF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,10)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#4E5E48",
+      "source": "ArtSource/Party/_build/build_hideouts.py:57:olive",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#4E7343",
+      "source": "ArtSource/Party/_build/build_party.py:32:HEDGE_CAP",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#4F7A44",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:59:moss",
+      "uses": 2,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#4F7FB0",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,14)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#4F8F45",
+      "source": "ArtSource/Party/_build/build_traffic.py:34:hedge",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#525459",
+      "source": "Modes/Party/TrafficCity.cs:Metal",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#525C4C",
+      "source": "Modes/Party/LabyrinthMode.cs:WallColor",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "base"
+    },
+    {
+      "hex": "#55555B",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#55555E",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:29:asph_p",
+      "uses": 1,
+      "surface": "AsphaltWorn",
+      "use": "base"
+    },
+    {
+      "hex": "#55584F",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,6)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#557A48",
+      "source": "ArtSource/Party/_build/build_party.py:32:HEDGE_TOP",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#56603A",
+      "source": "ArtSource/Party/_build/build_hideouts.py:56:tarp",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#575246",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,6)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#579940",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(5,15)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "base",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#585C54",
+      "source": "ArtSource/Party/_build/build_hideouts.py:51:stone_m",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#58A6B8",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#59401F",
+      "source": "Modes/Party/NightHuntMode.cs:965:ScarecrowHead",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "detail"
+    },
+    {
+      "hex": "#595961",
+      "source": "Modes/BombMode.cs:524:BombCap",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#59FF73",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:41:green_l",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#5A1618",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(7,5)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5A1E22",
+      "source": "ArtSource/Party/_build/build_hideouts.py:52:blood",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#5A4332",
+      "source": "ArtSource/Party/_build/build_hideouts.py:51:wood",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#5A4A7A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,12)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5A5A60",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(5,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5A5F66",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_d",
+      "uses": 5,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#5B5146",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:59:rock_d",
+      "uses": 2,
+      "surface": "RockCliff",
+      "use": "detail"
+    },
+    {
+      "hex": "#5B9040",
+      "source": "ArtSource/Party/_build/build_four_modes.py:27:grass_d",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "base"
+    },
+    {
+      "hex": "#5C452E",
+      "source": "Modes/Party/DerbyMode.cs:Dirt",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#5C5C59",
+      "source": "Modes/BombMode.Arena.cs:DarkConcrete",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#5C6068",
+      "source": "ArtSource/Party/_build/build_hideouts.py:56:metal",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#5C9E4D",
+      "source": "ArtSource/Party/_build/build_traffic.py:34:hedge_m",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#5CC7F2",
+      "source": "Modes/Party/SpleefMode.cs:SolidA",
+      "uses": 1,
+      "surface": "Ice",
+      "use": "detail"
+    },
+    {
+      "hex": "#5CC8F2",
+      "source": "ArtSource/Party/_build/build_party.py:30:ICE",
+      "uses": 1,
+      "surface": "Ice",
+      "use": "detail"
+    },
+    {
+      "hex": "#5E3419",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,5)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5E4A36",
+      "source": "ArtSource/Party/_build/build_hideouts.py:54:twig",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#5E4A38",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,5)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5E605A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:49:wall_j",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#5E6B3C",
+      "source": "ArtSource/Party/_build/build_hideouts.py:54:mold",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#5E9B4F",
+      "source": "ArtSource/Party/_build/build_traffic.py:33:leaf1",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#5F3E22",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,11)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5F7A6B",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,12)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#5F8FAE",
+      "source": "ArtSource/Party/_build/build_traffic.py:27:lobby",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/vitrin"
+    },
+    {
+      "hex": "#62626A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#62666C",
+      "source": "ArtSource/Party/_build/build_four_modes.py:24:roof_d",
+      "uses": 2,
+      "surface": "MetalCorrugated",
+      "use": "detail"
+    },
+    {
+      "hex": "#66543D",
+      "source": "Modes/Party/MineRaceMode.cs:Dirt",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#665C52",
+      "source": "Modes/ArenaHazards.cs:Rock",
+      "uses": 1,
+      "surface": "RockCliff",
+      "use": "detail"
+    },
+    {
+      "hex": "#69391C",
+      "source": "ArtSource/Party/_build/build_hideouts.py:52:rust_d",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#6A3A1C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,4)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6A4A28",
+      "source": "ArtSource/Party/_build/build_hideouts.py:57:leaf2",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#6A6640",
+      "source": "ArtSource/Party/_build/build_hideouts.py:56:tarp2",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#6A6A6A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:26:smoke2",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#6B4A2E",
+      "source": "ArtSource/Party/_build/build_hideouts.py:54:dead",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#6B5C33",
+      "source": "Modes/Party/NightHuntMode.cs:Hay",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "detail"
+    },
+    {
+      "hex": "#6B5F48",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,4)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6B6B70",
+      "source": "Modes/Party/ParkingMode.cs:Concrete",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#6B6E66",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc_dk",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#6B7380",
+      "source": "Modes/BombMode.Arena.cs:Steel",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#6B9E5C",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:59:moss2",
+      "uses": 2,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#6C6E63",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(7,6)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6E2330",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(7,12)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6E4330",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(14,13)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6E4A10",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,11)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6E4A2A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:25:wood_d",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#6E5640",
+      "source": "ArtSource/Party/_build/build_hideouts.py:51:wood_l",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#6E6A44",
+      "source": "ArtSource/Party/_build/build_hideouts.py:54:khaki",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#6E7074",
+      "source": "ArtSource/Party/_build/build_four_modes.py:21:oil",
+      "uses": 1,
+      "surface": "AsphaltWorn",
+      "use": "detail"
+    },
+    {
+      "hex": "#6EAD4D",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(6,15)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6F6A5C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,6)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6F7F95",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(14,14)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#6F8496",
+      "source": "ArtSource/Party/_build/build_party.py:38:CONT",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#6FA84A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:27:grass",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail"
+    },
+    {
+      "hex": "#6FAE59",
+      "source": "ArtSource/Party/_build/build_traffic.py:34:hedge_t",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#734C2E",
+      "source": "Modes/Party/TrafficCity.cs:468:Bench",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#734D29",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,14)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#735233",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,15)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#78736B",
+      "source": "Modes/Party/TrafficCity.cs:Paving",
+      "uses": 1,
+      "surface": "ConcretePanels",
+      "use": "detail"
+    },
+    {
+      "hex": "#78B35E",
+      "source": "ArtSource/Party/_build/build_traffic.py:33:leaf2",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#79C3E8",
+      "source": "ArtSource/Party/_build/build_traffic.py:34:water",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#7A2024",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,5)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#7A3CFF",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:38:purple",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#7A3E30",
+      "source": "ArtSource/Party/_build/build_hideouts.py:53:brick",
+      "uses": 1,
+      "surface": "BrickWall",
+      "use": "detail"
+    },
+    {
+      "hex": "#7A4FC9",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,9)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#7A5A30",
+      "source": "ArtSource/Party/_build/build_hideouts.py:57:leaf1",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#7A5A3A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:31:post",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#7A5A3C",
+      "source": "ArtSource/Party/_build/build_traffic.py:33:trunk",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#7A7C74",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc_dd",
+      "uses": 3,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#7A7F86",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,12)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#7A8FA0",
+      "source": "ArtSource/Party/_build/build_party.py:38:CONT_TOP",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#7C7E82",
+      "source": "ArtSource/Party/_build/build_four_modes.py:21:asph_d",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail"
+    },
+    {
+      "hex": "#7C7F76",
+      "source": "ArtSource/Party/_build/build_hideouts.py:52:stone_l",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "base"
+    },
+    {
+      "hex": "#7C828A",
+      "source": "ArtSource/Party/_build/build_party.py:45:STEEL_D",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#7C838B",
+      "source": "ArtSource/Party/_build/build_four_modes.py:23:metal",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#7D6A2C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,4)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#7D746A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:59:rock2",
+      "uses": 1,
+      "surface": "RockCliff",
+      "use": "base"
+    },
+    {
+      "hex": "#7E8189",
+      "source": "ArtSource/Party/_build/build_party.py:46:POST",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#806B4C",
+      "source": "Modes/Party/MineRaceMode.cs:GridLine",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#808080",
+      "source": "Modes/Party/MineRaceMode.cs:Concrete",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#80858C",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:63:Grey",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#858585",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,14)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8A4A22",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(11,5)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8A4A24",
+      "source": "ArtSource/Party/_build/build_hideouts.py:52:rust",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#8A6A2E",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:55:wood_d",
+      "uses": 2,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#8A6A38",
+      "source": "ArtSource/Party/_build/build_hideouts.py:57:leaf3",
+      "uses": 1,
+      "surface": "Hedge",
+      "use": "detail"
+    },
+    {
+      "hex": "#8A6A44",
+      "source": "ArtSource/Party/_build/build_four_modes.py:25:dirt_d",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "base"
+    },
+    {
+      "hex": "#8A6E48",
+      "source": "ArtSource/Party/_build/build_four_modes.py:29:mine_c",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "base"
+    },
+    {
+      "hex": "#8A8270",
+      "source": "ArtSource/Party/_build/build_four_modes.py:27:stone_d",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "base"
+    },
+    {
+      "hex": "#8A8458",
+      "source": "ArtSource/Party/_build/build_four_modes.py:30:khaki",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#8A8A4A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(6,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8A8A85",
+      "source": "ArtSource/Party/_build/build_party.py:33:STONE",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "base"
+    },
+    {
+      "hex": "#8A8D92",
+      "source": "ArtSource/Party/_build/build_four_modes.py:23:roof",
+      "uses": 3,
+      "surface": "MetalCorrugated",
+      "use": "detail"
+    },
+    {
+      "hex": "#8B8F93",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(15,13)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8C3D24",
+      "source": "Modes/BombMode.Arena.cs:Rust",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#8C7F6B",
+      "source": "ArtSource/Party/_build/build_party.py:34:DIRT",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#8C806B",
+      "source": "Modes/Party/LabyrinthMode.cs:FloorColor",
+      "uses": 1,
+      "surface": "Gravel",
+      "use": "base"
+    },
+    {
+      "hex": "#8C8578",
+      "source": "Modes/Party/KingCarMode.cs:Stone",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "base"
+    },
+    {
+      "hex": "#8C8C8C",
+      "source": "Modes/Party/DerbyMode.cs:Concrete",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#8CBFE6",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(12,15)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8D8478",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:59:rock1",
+      "uses": 1,
+      "surface": "RockCliff",
+      "use": "base"
+    },
+    {
+      "hex": "#8D8770",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,5)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8E7F4C",
+      "source": "ArtSource/Party/_build/build_hideouts.py:53:straw_d",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "detail"
+    },
+    {
+      "hex": "#8E8D86",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc_d",
+      "uses": 4,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#8E8E88",
+      "source": "ArtSource/Party/_build/build_party.py:37:CONC_D",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#8E8E8E",
+      "source": "ArtSource/Party/_build/build_four_modes.py:26:smoke3",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#8E9094",
+      "source": "ArtSource/Party/_build/build_four_modes.py:21:asph",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail"
+    },
+    {
+      "hex": "#8E949B",
+      "source": "ArtSource/Party/_build/build_four_modes.py:31:wire",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#8F4230",
+      "source": "ArtSource/Party/_build/build_traffic.py:23:brick_d",
+      "uses": 1,
+      "surface": "BrickWall",
+      "use": "detail"
+    },
+    {
+      "hex": "#8F8C85",
+      "source": "Modes/BombMode.Arena.cs:Concrete",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#8F979F",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel",
+      "uses": 3,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#8FB4D9",
+      "source": "ArtSource/Party/_build/build_traffic.py:30:blue_l",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#8FC35A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,12)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#963028",
+      "source": "ArtSource/Party/_build/build_four_modes.py:24:red_d",
+      "uses": 3,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#997040",
+      "source": "Modes/BombMode.Arena.cs:240:Pallet",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "base"
+    },
+    {
+      "hex": "#99999E",
+      "source": "Modes/Party/TrafficCity.cs:448:Fountain",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#9A5A3C",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,13)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "base",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9A7FD6",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,10)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9A9A94",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(14,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9A9EA2",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(6,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9AA0A8",
+      "source": "ArtSource/Party/_build/build_party.py:45:STEEL",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#9AA1A9",
+      "source": "ArtSource/Party/_build/build_four_modes.py:23:gray_m",
+      "uses": 3,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9C4F32",
+      "source": "ArtSource/Party/_build/build_traffic.py:29:terra_d",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#9DB08A",
+      "source": "ArtSource/Party/_build/build_traffic.py:29:sage",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#9E2E24",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:63:Red",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#9E402E",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,15)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9E7A4C",
+      "source": "Modes/BombMode.Arena.cs:277:Boxes",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "base"
+    },
+    {
+      "hex": "#9E998F",
+      "source": "Modes/Party/ParkingMode.cs:Pillar",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#9E9C94",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:59:rock3",
+      "uses": 1,
+      "surface": "RockCliff",
+      "use": "detail"
+    },
+    {
+      "hex": "#9E9E98",
+      "source": "ArtSource/Party/_build/build_party.py:33:STONE_L",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#9EA1A8",
+      "source": "Modes/CombatRaceNet.cs:1366:ArenaKit",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#9FF3FF",
+      "source": "ArtSource/Party/_build/build_party.py:44:LED",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#A06A3A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:24:wood",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "base"
+    },
+    {
+      "hex": "#A2A4A8",
+      "source": "ArtSource/Party/_build/build_four_modes.py:21:asph_l",
+      "uses": 1,
+      "surface": "Asphalt",
+      "use": "detail"
+    },
+    {
+      "hex": "#A38D3E",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,4)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#A6402F",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(5,13)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#A65C2A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:52:rust_d",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#A6ADB8",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(1,14)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "base",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#A82A22",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:54:red_d",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#A8845A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:25:dirt",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#A89F8C",
+      "source": "ArtSource/Party/_build/build_four_modes.py:27:stone",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#A8D0FF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(11,10)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#A8FFB8",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(15,10)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#A9C9E8",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:57:sky",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cam/su/gokyuzu/bosluk"
+    },
+    {
+      "hex": "#AD5233",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,14)",
+      "uses": 1,
+      "surface": "WoodPlanks",
+      "use": "detail",
+      "why": "kod kaynagi yok; kahverengi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#AEAEAE",
+      "source": "ArtSource/Party/_build/build_four_modes.py:26:smoke4",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#B07A45",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:55:wood",
+      "uses": 2,
+      "surface": "WoodPlanks",
+      "use": "base"
+    },
+    {
+      "hex": "#B08A5A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:27:path",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#B0AFA8",
+      "source": "ArtSource/Party/_build/build_four_modes.py:21:conc",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "base"
+    },
+    {
+      "hex": "#B5553C",
+      "source": "ArtSource/Party/_build/build_traffic.py:23:brick",
+      "uses": 1,
+      "surface": "BrickWall",
+      "use": "detail"
+    },
+    {
+      "hex": "#B58A20",
+      "source": "ArtSource/Party/_build/build_four_modes.py:28:gold_d",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#B5A784",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,5)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#B5AD98",
+      "source": "ArtSource/Party/_build/build_traffic.py:24:stone_d",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#B5DFB5",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#B6BDC4",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_l",
+      "uses": 3,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#B7C2CF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(15,14)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#B83A3A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:28:velvet",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#B859FF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,9)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#B89868",
+      "source": "ArtSource/Party/_build/build_four_modes.py:29:mine_d",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#B89966",
+      "source": "Modes/BombMode.cs:FuseColor",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "base"
+    },
+    {
+      "hex": "#B8A56A",
+      "source": "ArtSource/Party/_build/build_hideouts.py:53:straw",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "base"
+    },
+    {
+      "hex": "#B8B5AD",
+      "source": "Modes/Party/TrafficCity.cs:Curb",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "base"
+    },
+    {
+      "hex": "#B8B8B2",
+      "source": "ArtSource/Party/_build/build_party.py:37:CONC",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "base"
+    },
+    {
+      "hex": "#B9B8B0",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "base"
+    },
+    {
+      "hex": "#BDB5A2",
+      "source": "ArtSource/Party/_build/build_four_modes.py:27:stone_l",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#BE9C70",
+      "source": "ArtSource/Party/_build/build_four_modes.py:26:dirt_l",
+      "uses": 1,
+      "surface": "Dirt",
+      "use": "detail"
+    },
+    {
+      "hex": "#BFB333",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:63:Yellow",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#BFD973",
+      "source": "Modes/Party/NightHuntMode.cs:LampGlow",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#BFEAFA",
+      "source": "ArtSource/Party/_build/build_party.py:30:ICE_FRAME",
+      "uses": 1,
+      "surface": "Ice",
+      "use": "base"
+    },
+    {
+      "hex": "#BFF3FF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,9)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#C0C0C0",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(9,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "base",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#C2B280",
+      "source": "ArtSource/Party/_build/build_four_modes.py:30:sand",
+      "uses": 2,
+      "surface": "Sand",
+      "use": "base"
+    },
+    {
+      "hex": "#C46A45",
+      "source": "ArtSource/Party/_build/build_traffic.py:29:terra",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#C48D55",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:55:wood_l",
+      "uses": 2,
+      "surface": "WoodPlanks",
+      "use": "detail"
+    },
+    {
+      "hex": "#C66A3D",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#C7CCD6",
+      "source": "Modes/Party/PaintMode.cs:153:Floor",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#C8403A",
+      "source": "ArtSource/Party/_build/build_four_modes.py:24:red",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#C8B88C",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:56:card",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#C8C7C0",
+      "source": "ArtSource/Party/_build/build_four_modes.py:21:conc_l",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "base"
+    },
+    {
+      "hex": "#C8D88A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(8,4)",
+      "uses": 1,
+      "surface": "Grass",
+      "use": "detail",
+      "why": "kod kaynagi yok; yesil, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#C9661A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:52:rust",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#C99A12",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:31:hay_d",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "detail"
+    },
+    {
+      "hex": "#C9CCCF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,10)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#C9CDD2",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:53:silver",
+      "uses": 5,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#CC1F1A",
+      "source": "Modes/Party/DriftMode.cs:BarrierRed",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#CC261A",
+      "source": "Modes/BombMode.Arena.cs:349:TankStripe",
+      "uses": 2,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#CCCCD1",
+      "source": "Modes/BombMode.Arena.cs:338:Tank",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#CDB7E6",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(11,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#CFC8B6",
+      "source": "ArtSource/Party/_build/build_traffic.py:245:kband",
+      "uses": 3,
+      "surface": "Plaster",
+      "use": "base"
+    },
+    {
+      "hex": "#D0CFC8",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc_l",
+      "uses": 2,
+      "surface": "Concrete",
+      "use": "detail"
+    },
+    {
+      "hex": "#D2FCFF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(13,10)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#D62828",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:30:red",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#D64C6B",
+      "source": "Modes/Party/RedLightMode.cs:Wall",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#D8C68A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:56:card_l",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#D8D1BE",
+      "source": "ArtSource/Party/_build/build_traffic.py:24:stone",
+      "uses": 1,
+      "surface": "Stone",
+      "use": "detail"
+    },
+    {
+      "hex": "#D91F1F",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:54:tail",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#D9261F",
+      "source": "Modes/Party/DriftMode.cs:CurbRed",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#D9453A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:54:red",
+      "uses": 2,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#D9731A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:63:Orange",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#D9A441",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,13)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#D9AD33",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(5,14)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#D9B226",
+      "source": "Modes/Party/ParkingMode.cs:Barrier",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#D9C79E",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:34:beige",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#D9D9D3",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,11)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#DBB85C",
+      "source": "Modes/Party/RedLightMode.cs:Straw",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "detail"
+    },
+    {
+      "hex": "#E0B030",
+      "source": "ArtSource/Party/_build/build_four_modes.py:28:gold",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#E0C2FF",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(3,9)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#E2CFA3",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:56:tape",
+      "uses": 2,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#E61A1A",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:37:p_red",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyuncu rengi"
+    },
+    {
+      "hex": "#E63326",
+      "source": "Modes/Party/DerbyMode.cs:205:Flag",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#E63C32",
+      "source": "ArtSource/Party/_build/build_party.py:37:RED",
+      "uses": 2,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#E6BF1A",
+      "source": "Modes/Party/MineRaceMode.cs:Warning",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#E6C35A",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:31:hay",
+      "uses": 1,
+      "surface": "Hay",
+      "use": "detail"
+    },
+    {
+      "hex": "#E6D3A8",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:34:sand_l",
+      "uses": 1,
+      "surface": "Sand",
+      "use": "detail"
+    },
+    {
+      "hex": "#E6E6DB",
+      "source": "Modes/BombMode.Arena.cs:Line",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#E6E6E0",
+      "source": "Modes/Party/TrafficCity.cs:White",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "yol boyasi (oyun ciziyor)"
+    },
+    {
+      "hex": "#E6E6E6",
+      "source": "Modes/Party/CaptureTheFlagMode.cs:149:Pole",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#E6E6EA",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:53:silver_l",
+      "uses": 3,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#E6E6EB",
+      "source": "Modes/Party/NumberFloorMode.cs:CellColor",
+      "uses": 1,
+      "surface": "ConcretePanels",
+      "use": "detail"
+    },
+    {
+      "hex": "#E8502A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:61:upright",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#E8C547",
+      "source": "ArtSource/Party/_build/build_party.py:46:GOLD",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#E8E4D4",
+      "source": "ArtSource/Party/_build/build_four_modes.py:30:bone",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#EAE6DC",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(2,12)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#EBDDBE",
+      "source": "ArtSource/Party/_build/build_traffic.py:23:cream",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "base"
+    },
+    {
+      "hex": "#EBEBE6",
+      "source": "Modes/Party/DriftMode.cs:Line",
+      "uses": 2,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#EDBD29",
+      "source": "Modes/Party/TrafficCity.cs:Yellow",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "yol boyasi (oyun ciziyor)"
+    },
+    {
+      "hex": "#EDEDE6",
+      "source": "Modes/Party/RedLightMode.cs:Paint",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#EDEDEB",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(15,15)",
+      "uses": 1,
+      "surface": "Concrete",
+      "use": "detail",
+      "why": "kod kaynagi yok; notr gri, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#EFEFEA",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:57:white",
+      "uses": 4,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#F08A28",
+      "source": "ArtSource/Party/_build/build_four_modes.py:29:flame",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#F0B8C0",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:30:pink",
+      "uses": 3,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#F0E6D0",
+      "source": "ArtSource/Party/_build/build_four_modes.py:22:cream",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#F0ECE0",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:30:cream",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#F2268C",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:38:magenta",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#F23333",
+      "source": "Modes/Party/StuntTrack.cs:440:Sweeper",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#F2801A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:54:orange",
+      "uses": 3,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#F28C26",
+      "source": "Modes/Party/RedLightMode.cs:197:WatcherBody",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#F2C230",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:50:hz_y",
+      "uses": 7,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#F2C726",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,15)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#F2F2ED",
+      "source": "ArtSource/Party/_build/build_party.py:30:WHITE",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail",
+      "why": "genel renk adi, varsayilan (dusuk guven)",
+      "confidence": "low"
+    },
+    {
+      "hex": "#F2F2F7",
+      "source": "Modes/Party/PaintMode.cs:Rim",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#F3E3A0",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(10,13)",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail",
+      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
+      "confidence": "low"
+    },
+    {
+      "hex": "#F4ECD8",
+      "source": "ArtSource/Party/_build/build_traffic.py:23:cream_l",
+      "uses": 1,
+      "surface": "Plaster",
+      "use": "detail"
+    },
+    {
+      "hex": "#F5CC1A",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:61:crane",
+      "uses": 2,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#F6C9A8",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:35:skin",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "karakter detayi"
+    },
+    {
+      "hex": "#F8D040",
+      "source": "ArtSource/Party/_build/build_four_modes.py:29:flame2",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#FAD940",
+      "source": "Modes/Party/RedLightMode.cs:200:WatcherCollar",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#FADBBD",
+      "source": "Modes/Party/RedLightMode.cs:208:skull",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#FAFAF2",
+      "source": "Modes/Party/StuntTrack.cs:StripeColor",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#FF2614",
+      "source": "Modes/ArenaHazards.cs:WarnRed",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#FF2BD6",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(0,11)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#FF2E1F",
+      "source": "Modes/Party/RedLightMode.cs:RedLamp",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#FF591A",
+      "source": "Assets/_Game/Art/City/city_palette.png:cell(4,10)",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "kod kaynagi yok; doygun/parlak: isik veya boya"
+    },
+    {
+      "hex": "#FF731A",
+      "source": "Modes/Party/DriftMode.cs:281:Cone",
+      "uses": 1,
+      "surface": "Plastic",
+      "use": "detail"
+    },
+    {
+      "hex": "#FF8A1F",
+      "source": "ArtSource/Party/_build/build_party.py:43:ORANGE",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "cok doygun/parlak renk: isik ya da oyun rengi"
+    },
+    {
+      "hex": "#FF8C26",
+      "source": "Modes/Party/PartyFx.cs:24:fx",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#FFA81F",
+      "source": "Modes/Party/SpleefArenaArt.cs:Gold",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#FFB226",
+      "source": "Modes/BombMode.cs:SparkColor",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    },
+    {
+      "hex": "#FFB81A",
+      "source": "Modes/Party/DriftMode.cs:ZoneColor",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#FFC714",
+      "source": "Modes/BombMode.Arena.cs:Hazard",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyunun cizdigi isaret/serit/uyari"
+    },
+    {
+      "hex": "#FFC726",
+      "source": "Modes/Party/RedLightMode.cs:AmberLamp",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#FFCC33",
+      "source": "Modes/Party/KingCarMode.cs:Gold",
+      "uses": 1,
+      "surface": "PaintedMetal",
+      "use": "detail"
+    },
+    {
+      "hex": "#FFD933",
+      "source": "ArtSource/Party/_build/build_remaining_modes.py:37:p_yel",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "oyuncu rengi"
+    },
+    {
+      "hex": "#FFE27A",
+      "source": "ArtSource/Party/_build/build_party.py:46:LIGHT",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#FFE9A8",
+      "source": "ArtSource/Party/_build/build_four_modes.py:25:lamp",
+      "uses": 2,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#FFF2BF",
+      "source": "ArtSource/Party/_build/build_bomb_factory.py:57:lamp",
+      "uses": 2,
+      "surface": null,
+      "use": null,
+      "why": "isik/neon/ekran"
+    },
+    {
+      "hex": "#FFFFFF",
+      "source": "Modes/Party/TronMode.cs:278:TronTrail",
+      "uses": 1,
+      "surface": null,
+      "use": null,
+      "why": "saydam/efekt malzemesi"
+    }
+  ],
+  "conflicts": [
+    {
+      "hex": "#16223A",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_party.py:30:NAVY_D",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:40:t_navy3",
+          "wanted": "TronFloor"
+        }
+      ]
+    },
+    {
+      "hex": "#18181A",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:60:rim",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:33:hole",
+          "wanted": null
+        }
+      ]
+    },
+    {
+      "hex": "#1E2E52",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_party.py:30:NAVY",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:40:t_navy2",
+          "wanted": "TronFloor"
+        }
+      ]
+    },
+    {
+      "hex": "#1F1A17",
+      "chosen": "Dirt",
+      "uses": [
+        {
+          "source": "Modes/Party/MineRaceMode.cs:185:Crater",
+          "wanted": "Dirt"
+        },
+        {
+          "source": "Modes/Party/NightHuntMode.cs:DeadWood",
+          "wanted": "WoodPlanks"
+        }
+      ]
+    },
+    {
+      "hex": "#1F1F24",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:47:oil",
+          "wanted": "AsphaltWorn"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:58:bomb",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:39:BLK",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:29:skid",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:33:blk",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "Modes/Party/RedLightMode.cs:Housing",
+          "wanted": "PaintedMetal"
+        }
+      ]
+    },
+    {
+      "hex": "#2A2826",
+      "chosen": "Plaster",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_hideouts.py:53:char",
+          "wanted": "Plaster"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:35:hair2",
+          "wanted": null
+        }
+      ]
+    },
+    {
+      "hex": "#2A2A2E",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:58:bomb2",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:39:RAMP_SIDE",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:33:blk2",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#2B2B2B",
+      "chosen": null,
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:50:hz_k",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:60:tyre",
+          "wanted": "Rubber"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_four_modes.py:22:hz_k",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:32:hz_k",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:39:tyre",
+          "wanted": "Rubber"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:32:hz_k",
+          "wanted": null
+        }
+      ]
+    },
+    {
+      "hex": "#2E9E45",
+      "chosen": null,
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_party.py:35:EXIT_D",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:37:p_grn",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:41:green",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#333338",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "Modes/Party/DriftMode.cs:254:ZonePost",
+          "wanted": null
+        },
+        {
+          "source": "Modes/Party/StuntTrack.cs:445:Hub",
+          "wanted": "PaintedMetal"
+        }
+      ]
+    },
+    {
+      "hex": "#33373D",
+      "chosen": "AsphaltWorn",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:47:asph_p",
+          "wanted": "AsphaltWorn"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:60:tyre_t",
+          "wanted": "Rubber"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:61:cont_dk",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:29:asph_dp",
+          "wanted": "AsphaltWorn"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:39:tyre_l",
+          "wanted": "Rubber"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:26:gray_dd",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#3A3C41",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_dd",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:41:WALKWAY",
+          "wanted": "MetalTread"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:32:steel_dd",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:33:frame",
+          "wanted": "PaintedMetal"
+        }
+      ]
+    },
+    {
+      "hex": "#4A4D55",
+      "chosen": "Concrete",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_party.py:42:COPING",
+          "wanted": "Concrete"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:29:asph",
+          "wanted": "Asphalt"
+        }
+      ]
+    },
+    {
+      "hex": "#4A4F57",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:47:mh",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:25:curb",
+          "wanted": "Concrete"
+        }
+      ]
+    },
+    {
+      "hex": "#4F7A44",
+      "chosen": "Hedge",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:59:moss",
+          "wanted": "Hedge"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:36:GRASS_D",
+          "wanted": "Grass"
+        }
+      ]
+    },
+    {
+      "hex": "#5A5F66",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_d",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:58:bomb_m",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_four_modes.py:22:gray_d",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:32:steel_d",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:26:gray_d",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#5B5146",
+      "chosen": "RockCliff",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:59:rock_d",
+          "wanted": "RockCliff"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:34:DIRT_D",
+          "wanted": "Dirt"
+        }
+      ]
+    },
+    {
+      "hex": "#6B6E66",
+      "chosen": "Concrete",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc_dk",
+          "wanted": "Concrete"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_hideouts.py:51:stone",
+          "wanted": "Stone"
+        }
+      ]
+    },
+    {
+      "hex": "#6B9E5C",
+      "chosen": "Hedge",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:59:moss2",
+          "wanted": "Hedge"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:36:GRASS",
+          "wanted": "Grass"
+        }
+      ]
+    },
+    {
+      "hex": "#7A7C74",
+      "chosen": "Concrete",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:48:conc_dd",
+          "wanted": "Concrete"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:49:wall",
+          "wanted": "Plaster"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_hideouts.py:55:conc",
+          "wanted": "Concrete"
+        }
+      ]
+    },
+    {
+      "hex": "#8A6A2E",
+      "chosen": "WoodPlanks",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:55:wood_d",
+          "wanted": "WoodPlanks"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:31:rope",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#963028",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_four_modes.py:24:red_d",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:30:red_d",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:36:mouth",
+          "wanted": null
+        }
+      ]
+    },
+    {
+      "hex": "#9AA1A9",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:58:bomb_l",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_four_modes.py:23:gray_m",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:26:gray_m",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#9EA1A8",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "Modes/CombatRaceNet.cs:1321:material",
+          "wanted": null
+        },
+        {
+          "source": "Modes/CombatRaceNet.cs:1366:ArenaKit",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#A82A22",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:54:red_d",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:49:Red",
+          "wanted": null
+        }
+      ]
+    },
+    {
+      "hex": "#C9661A",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:52:rust",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:43:ORANGE_D",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#C9CDD2",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:53:silver",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:57:plate",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_four_modes.py:23:gray_l",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:37:silver",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:26:gray_l",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#E2CFA3",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:56:tape",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_traffic.py:23:sand",
+          "wanted": "Sand"
+        }
+      ]
+    },
+    {
+      "hex": "#E6E6EA",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:53:silver_l",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_party.py:31:OFFWHITE",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:37:silver_l",
+          "wanted": "PaintedMetal"
+        }
+      ]
+    },
+    {
+      "hex": "#F0B8C0",
+      "chosen": "Plastic",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:30:pink",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:30:pink_s",
+          "wanted": "Plastic"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:35:blush",
+          "wanted": null
+        }
+      ]
+    },
+    {
+      "hex": "#F2801A",
+      "chosen": null,
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:54:orange",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:35:orange",
+          "wanted": null
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:39:cone",
+          "wanted": "Plastic"
+        }
+      ]
+    },
+    {
+      "hex": "#F5CC1A",
+      "chosen": "PaintedMetal",
+      "uses": [
+        {
+          "source": "ArtSource/Party/_build/build_bomb_factory.py:61:crane",
+          "wanted": "PaintedMetal"
+        },
+        {
+          "source": "ArtSource/Party/_build/build_remaining_modes.py:35:yellow",
+          "wanted": null
+        }
+      ]
+    }
+  ]
+}

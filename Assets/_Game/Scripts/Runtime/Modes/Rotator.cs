@@ -25,6 +25,7 @@ namespace CarParty.Modes
         void Awake()
         {
             body = GetComponent<Rigidbody>();
+            Fx.SurfaceLibrary.AttachToObject(gameObject); // its surfaces turn with it
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             rest = transform.rotation;

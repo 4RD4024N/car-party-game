@@ -1,0 +1,55 @@
+{
+ "key": "MetalTread",
+ "resolution": 1024,
+ "tileMeters": 1.5,
+ "directional": false,
+ "device": "OPTIX",
+ "nodes": 84,
+ "seam_basecolor": 0.695,
+ "seam_normal": 0.117,
+ "detail_mean": 0.5,
+ "detail_p1": 0.4667,
+ "detail_p99": 0.5412,
+ "detail_rgb_equal": true,
+ "basecolor_mean_srgb": [
+  0.554,
+  0.569,
+  0.587
+ ],
+ "basecolor_luma_dev": 0.035,
+ "basecolor_luma_dev_raw": 0.035,
+ "basecolor_compress": 1.0,
+ "normal_mean": [
+  0.5,
+  0.5,
+  0.997
+ ],
+ "normal_16bit": true,
+ "metallic": 1.0,
+ "metallic_mean": 1.0,
+ "smoothness": 0.5,
+ "smoothness_mean": 0.5,
+ "alpha_saved": true,
+ "bump_distance": 0.0013333333333333333,
+ "depth_m": 0.002,
+ "bake_seconds": 1.3,
+ "files": [
+  "MetalTread/MetalTread_BaseColor.png",
+  "MetalTread/MetalTread_Detail.png",
+  "MetalTread/MetalTread_Normal.png",
+  "MetalTread/MetalTread_MetallicSmoothness.png"
+ ],
+ "why": null,
+ "checks": {
+  "seam": true,
+  "detail": true,
+  "smoothness": true,
+  "normal": true
+ },
+ "preview_seconds": 5.5,
+ "previews": [
+  "ArtSource/Renders/surface_MetalTread.png",
+  "ArtSource/Renders/surface_MetalTread_close.png"
+ ],
+ "seconds": 8.0
+}

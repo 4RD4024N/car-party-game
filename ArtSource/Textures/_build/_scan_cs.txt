@@ -1,0 +1,116 @@
+#FF2614 Modes/ArenaHazards.cs:WarnRed
+#665C52 Modes/ArenaHazards.cs:Rock
+#9E2E24 Modes/ArenaHazards.cs:ContainerRed
+#2B2B30 Modes/BombMode.Arena.cs:Asphalt
+#8F8C85 Modes/BombMode.Arena.cs:Concrete
+#5C5C59 Modes/BombMode.Arena.cs:DarkConcrete
+#FFC714 Modes/BombMode.Arena.cs:Hazard
+#1A1A1A Modes/BombMode.Arena.cs:HazardDark
+#E6E6DB Modes/BombMode.Arena.cs:Line
+#6B7380 Modes/BombMode.Arena.cs:Steel
+#424C5C Modes/BombMode.Arena.cs:Roof
+#8C3D24 Modes/BombMode.Arena.cs:Rust
+#121214 Modes/BombMode.cs:BombBlack
+#B89966 Modes/BombMode.cs:FuseColor
+#FFB226 Modes/BombMode.cs:SparkColor
+#5C452E Modes/Party/DerbyMode.cs:Dirt
+#8C8C8C Modes/Party/DerbyMode.cs:Concrete
+#1A1A1C Modes/Party/DerbyMode.cs:Tyre
+#29292E Modes/Party/DriftMode.cs:Tarmac
+#3D3D45 Modes/Party/DriftMode.cs:CourseTarmac
+#EBEBE6 Modes/Party/DriftMode.cs:Line
+#D9261F Modes/Party/DriftMode.cs:CurbRed
+#FFB81A Modes/Party/DriftMode.cs:ZoneColor
+#141417 Modes/Party/DriftMode.cs:TyreWall
+#CC1F1A Modes/Party/DriftMode.cs:BarrierRed
+#8C8578 Modes/Party/KingCarMode.cs:Stone
+#4C7A38 Modes/Party/KingCarMode.cs:Grass
+#2E5C29 Modes/Party/KingCarMode.cs:Hedge
+#FFCC33 Modes/Party/KingCarMode.cs:Gold
+#525C4C Modes/Party/LabyrinthMode.cs:WallColor
+#8C806B Modes/Party/LabyrinthMode.cs:FloorColor
+#4CF266 Modes/Party/LabyrinthMode.cs:ExitColor
+#66543D Modes/Party/MineRaceMode.cs:Dirt
+#806B4C Modes/Party/MineRaceMode.cs:GridLine
+#403326 Modes/Party/MineRaceMode.cs:Track
+#808080 Modes/Party/MineRaceMode.cs:Concrete
+#E6BF1A Modes/Party/MineRaceMode.cs:Warning
+#2B261F Modes/Party/NightHuntMode.cs:Mud
+#45454A Modes/Party/NightHuntMode.cs:Stone
+#38261A Modes/Party/NightHuntMode.cs:Wood
+#1F1A17 Modes/Party/NightHuntMode.cs:DeadWood
+#4C2B1A Modes/Party/NightHuntMode.cs:Rust
+#6B5C33 Modes/Party/NightHuntMode.cs:Hay
+#BFD973 Modes/Party/NightHuntMode.cs:LampGlow
+#E6E6EB Modes/Party/NumberFloorMode.cs:CellColor
+#F2F2F7 Modes/Party/PaintMode.cs:Rim
+#2E3342 Modes/Party/PaintMode.cs:RimStripe
+#6B6B70 Modes/Party/ParkingMode.cs:Concrete
+#EBEBE6 Modes/Party/ParkingMode.cs:Line
+#9E998F Modes/Party/ParkingMode.cs:Pillar
+#D9B226 Modes/Party/ParkingMode.cs:Barrier
+#4CFF73 Modes/Party/ParkingMode.cs:LitColor
+#33333B Modes/Party/RedLightMode.cs:Asphalt
+#EDEDE6 Modes/Party/RedLightMode.cs:Paint
+#D64C6B Modes/Party/RedLightMode.cs:Wall
+#DBB85C Modes/Party/RedLightMode.cs:Straw
+#1F1F24 Modes/Party/RedLightMode.cs:Housing
+#40FF66 Modes/Party/RedLightMode.cs:GreenLamp
+#FFC726 Modes/Party/RedLightMode.cs:AmberLamp
+#FF2E1F Modes/Party/RedLightMode.cs:RedLamp
+#172438 Modes/Party/SpleefArenaArt.cs:Steel
+#30475C Modes/Party/SpleefArenaArt.cs:Trim
+#1FCCFF Modes/Party/SpleefArenaArt.cs:Cyan
+#FFA81F Modes/Party/SpleefArenaArt.cs:Gold
+#5CC7F2 Modes/Party/SpleefMode.cs:SolidA
+#4CA8E6 Modes/Party/SpleefMode.cs:SolidB
+#FAFAF2 Modes/Party/StuntTrack.cs:StripeColor
+#2B2B30 Modes/Party/TrafficCity.cs:Asphalt
+#3B3B40 Modes/Party/TrafficCity.cs:LotAsphalt
+#8F8C85 Modes/Party/TrafficCity.cs:Concrete
+#78736B Modes/Party/TrafficCity.cs:Paving
+#B8B5AD Modes/Party/TrafficCity.cs:Curb
+#E6E6E0 Modes/Party/TrafficCity.cs:White
+#EDBD29 Modes/Party/TrafficCity.cs:Yellow
+#4A7838 Modes/Party/TrafficCity.cs:Grass
+#335C29 Modes/Party/TrafficCity.cs:Hedge
+#4C3826 Modes/Party/TrafficCity.cs:Trunk
+#525459 Modes/Party/TrafficCity.cs:Metal
+#3D5485 Modes/Party/TrafficCity.cs:StationBlue
+#08090F Modes/Party/TronMode.cs:Floor
+#1A7399 Modes/Party/TronMode.cs:GridLine
+#4CE6FF Modes/Party/TronMode.cs:Edge
+--- inline ---
+#141A2E | Modes/Party/SpleefMode.cs:166:ArenaKit.Box(root, "Abyss", center - Vector3.up * 60f, new Vector3(Half * 3f, 1f, Half * 3
+#1A0F29 | Modes/Party/NumberFloorMode.cs:128:ArenaKit.Box(root, "Abyss", center - Vector3.up * 50f, new Vector3(Half * 4f, 1f, Half * 4
+#1A1412 | Modes/Party/RedLightMode.cs:216:hair.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.1f, 0.08f, 0.07f))
+#1F1A17 | Modes/Party/MineRaceMode.cs:185:var go = ArenaKit.Box(root, "Crater", CellMiddle(index) + Vector3.up * 0.2f, new Vector3(4
+#1F1F1F | Modes/Party/TrafficCity.cs:284:else ArenaKit.Box(Root, "SignalHead", foot + Vector3.up * 3.9f, new Vector3(0.45f, 1.2f, 0
+#211F14 | Modes/Party/NightHuntMode.cs:1189:ArenaKit.Box(root, "Bush", foot + Vector3.up * 0.7f, new Vector3(3f, 1.4f, 3f), new Color(
+#26262E | Modes/Party/PaintMode.cs:308:cap.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.15f, 0.15f, 0.18f))
+#264CB2 | Modes/Party/TrafficCity.cs:372:ArenaKit.Box(Root, "ParkingSign", At(0f, -Inner + 0.2f, 2.2f), new Vector3(3f, 1.6f, 0.2f)
+#292629 | Modes/Party/NightHuntMode.cs:875:ArenaKit.Box(root, "ChapelRoof", At(0f, 0f, h + 1.5f), new Vector3(w + 2f, 3f, l + 2f), ne
+#333338 | Modes/Party/DriftMode.cs:254:ArenaKit.Cylinder(root, "ZonePost", post + Vector3.up * 3f, 0.7f, 6f, new Color(0.2f, 0.2f (+1)
+#333829 | Modes/Party/NightHuntMode.cs:1135:ArenaKit.Box(root, "TarpSheet", middle + turn * new Vector3(0f, 3f, 0f), new Vector3(7f, 0
+#4C4729 | Modes/Party/NightHuntMode.cs:1196:ArenaKit.Box(root, "TallGrass", foot + Vector3.up * 0.75f, new Vector3(6f, 1.5f, 6f), new 
+#4C73B2 | Modes/Party/ParkingMode.cs:172:ArenaKit.Box(root, "Booth", center + turn * new Vector3(Half - 4f, 1.5f, Half - 4f), new V
+#59401F | Modes/Party/NightHuntMode.cs:965:ArenaKit.Box(root, "ScarecrowHead", foot + Vector3.up * 2.45f, new Vector3(0.45f, 0.45f, 0
+#595961 | Modes/BombMode.cs:524:var cap = ArenaKit.Cylinder(root, "BombCap", root.position + Vector3.up * (top + 0.05f), 0
+#734C2E | Modes/Party/TrafficCity.cs:468:ArenaKit.Box(Root, "Bench", middle + turn * new Vector3(0f, 0.45f, 6.5f), new Vector3(2f, 
+#997040 | Modes/BombMode.Arena.cs:240:ArenaKit.Box(arenaRoot, "Pallet", At(px, pz, 0.6f), new Vector3(2.2f, 1.2f, 2.2f), new Col
+#99999E | Modes/Party/TrafficCity.cs:448:ArenaKit.Cylinder(Root, "Fountain", middle + Vector3.up * 0.5f, 7f, 1f, new Color(0.6f, 0.
+#9E7A4C | Modes/BombMode.Arena.cs:277:ArenaKit.Box(arenaRoot, "Boxes", At(x, 40f + k * 4f, 3.9f), new Vector3(1.4f, 0.8f, 2.6f),
+#9EA1A8 | Modes/CombatRaceNet.cs:1321:var material = ArenaKit.Fade(new Color(0.62f, 0.63f, 0.66f, 0f)); (+1)
+#C7CCD6 | Modes/Party/PaintMode.cs:153:ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(span + 2f, 1f, span + 
+#CC261A | Modes/BombMode.Arena.cs:349:else ArenaKit.Box(arenaRoot, "TankStripe", At(0f, 48f, 2.9f), new Vector3(13.1f, 0.6f, 3.0 (+1)
+#CCCCD1 | Modes/BombMode.Arena.cs:338:var tank = ArenaKit.Cylinder(arenaRoot, "Tank", At(0f, 48f, 2.9f), 3f, 13f, new Color(0.8f
+#E63326 | Modes/Party/DerbyMode.cs:205:ArenaKit.Box(root, "Flag", OnOval(a, 1.12f) + Vector3.up * 2.5f, new Vector3(0.8f, 5f, 0.2
+#E6E6E6 | Modes/Party/CaptureTheFlagMode.cs:149:var pole = ArenaKit.Cylinder(flag, "Pole", Vector3.zero, 0.15f, 4f, new Color(0.9f, 0.9f, 
+#F23333 | Modes/Party/StuntTrack.cs:440:var bar = ArenaKit.Box(Root, "Sweeper", at + Vector3.up * 0.9f, new Vector3(HalfWidth * 1.
+#F28C26 | Modes/Party/RedLightMode.cs:197:var body = ArenaKit.Cylinder(root, "WatcherBody", foot + Vector3.up * 10f, 7f, 16f, new Co
+#FAD940 | Modes/Party/RedLightMode.cs:200:ArenaKit.Cylinder(root, "WatcherCollar", foot + Vector3.up * 17.6f, 8f, 1f, new Color(0.98
+#FADBBD | Modes/Party/RedLightMode.cs:208:skull.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.98f, 0.86f, 0.74f
+#FF731A | Modes/Party/DriftMode.cs:281:ArenaKit.Cylinder(root, "Cone", p + Vector3.up * 0.4f, 0.5f, 0.8f, new Color(1f, 0.45f, 0.
+#FF8C26 | Modes/Party/PartyFx.cs:24:fx.material = ArenaKit.Fade(new Color(1f, 0.55f, 0.15f, 0.9f));
+#FFF2BF | Modes/BombMode.Arena.cs:433:var head = ArenaKit.Box(arenaRoot, "LightHead", foot + Vector3.up * 16.5f, new Vector3(4f,
+#FFFFFF | Modes/Party/TronMode.cs:278:var ribbon = new Ribbon { mesh = new Mesh { name = "TronTrail" }, material = ArenaKit.Fade
