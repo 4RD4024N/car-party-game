@@ -29,7 +29,7 @@ namespace CarParty.UI
         enum Tab { Create, Browse, Code, Local }
 
         /// <summary>The title screen and the pages it opens (all in the Main view).</summary>
-        enum Page { Title, Online, Garage, Settings }
+        enum Page { Title, Online, Garage, Settings, Stats }
 
         static readonly string[] TabNames = { "Oda Kur", "Odalar", "Kodla", "Yerel" };
 
@@ -53,6 +53,7 @@ namespace CarParty.UI
         VisualElement titleScreen, freeDriveButton, mainMenu, pageContent, tabBar, tabPage, roomPanel, roomHint, pausePanel, resultsPanel;
         Label pageTitle, titleSteam, titleError, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
         Label roomHintCode, roomModeLabel, roomModeInfo;
+        VisualElement resultsSummary;
         VisualElement errorBox, roomPlayers, roomModes, roomModeButtons, roomRules, roomRulesSection, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
         Button roomGarageButton;
         Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
@@ -79,6 +80,7 @@ namespace CarParty.UI
         LoadingTrack loadingTrack;
         Button loadingCancel;
         Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText, muffleText;
+        ModeCard modeCard;
         VisualElement muffleRow, muffleFill;
         string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
 
@@ -118,6 +120,7 @@ namespace CarParty.UI
             BuildChat();
             BuildResults();
             loadingPanel.BringToFront(); // over every other panel while it is up
+            if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
             ApplyOfflineLook();
             intro = IntroSequence.TryPlay(gameObject, root);
         }
@@ -220,7 +223,17 @@ namespace CarParty.UI
                     SetText(pageTitle, "AYARLAR");
                     Show(tabBar, false);
                     tabPage.Clear();
-                    BuildSettings(tabPage, withControls: true);
+                    // Scrolls: all of it (the controls too) is taller than the panel on a small screen.
+                    var settingsScroll = With(new ScrollView(ScrollViewMode.Vertical), "room-body");
+                    settingsScroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+                    tabPage.Add(settingsScroll);
+                    BuildSettings(settingsScroll, withControls: true);
+                    break;
+                case Page.Stats:
+                    SetText(pageTitle, "İSTATİSTİKLER");
+                    Show(tabBar, false);
+                    tabPage.Clear();
+                    tabPage.Add(BuildStats());
                     break;
             }
         }
@@ -274,6 +287,7 @@ namespace CarParty.UI
             freeDriveButton = Btn("SERBEST SÜRÜŞ", () => menuOpen = false, "menu-btn");
             titleScreen.Add(freeDriveButton);
             titleScreen.Add(Btn("GARAJ", () => ShowPage(Page.Garage), "menu-btn"));
+            titleScreen.Add(Btn("İSTATİSTİKLER", () => ShowPage(Page.Stats), "menu-btn"));
             titleScreen.Add(Btn("AYARLAR", () => ShowPage(Page.Settings), "menu-btn"));
             titleScreen.Add(Btn("ÇIKIŞ", Quit, "menu-btn"));
 
@@ -281,6 +295,42 @@ namespace CarParty.UI
             titleSteam.style.marginTop = 22;
             titleScreen.Add(titleSteam);
             root.Add(titleScreen);
+        }
+
+        /// <summary>This machine's player's record (<see cref="PlayerStats"/>): matches, rounds and the modes' bests.</summary>
+        VisualElement BuildStats()
+        {
+            var list = With(new VisualElement(), "settings");
+            list.Add(Text("MAÇLAR", "section"));
+            int matches = PlayerStats.MatchesPlayed, won = PlayerStats.MatchesWon;
+            list.Add(StatRow("Oynanan maç", matches.ToString()));
+            list.Add(StatRow("Kazanılan maç (şampiyonluk)", matches > 0 ? $"{won}   (%{Mathf.RoundToInt(won * 100f / matches)})" : won.ToString()));
+            int rounds = PlayerStats.RoundsPlayed, roundWins = PlayerStats.RoundsWon;
+            list.Add(StatRow("Oynanan tur", rounds.ToString()));
+            list.Add(StatRow("Kazanılan tur", rounds > 0 ? $"{roundWins}   (%{Mathf.RoundToInt(roundWins * 100f / rounds)})" : roundWins.ToString()));
+
+            list.Add(Text("REKORLAR", "section"));
+            bool any = false;
+            var gm = GameManager.Instance ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+            if (gm)
+                foreach (var mode in gm.Modes)
+                {
+                    if (!mode || string.IsNullOrEmpty(mode.RecordKey)) continue;
+                    int best = PlayerStats.Best(mode.RecordKey);
+                    list.Add(StatRow($"{mode.DisplayName}: {mode.RecordName}", best > 0 ? $"{best} {mode.RecordUnit}" : "henüz yok"));
+                    any = true;
+                }
+            if (!any) list.Add(Text("Rekor tutulan bir oyun yok.", "muted"));
+            list.Add(Text("Sadece bu bilgisayarda, senin oyunların. Botlara karşı oynadıkların da sayılır.", "muted"));
+            return list;
+        }
+
+        static VisualElement StatRow(string name, string value)
+        {
+            var row = With(new VisualElement(), "rule-row");
+            row.Add(Text(name, "rule-title"));
+            row.Add(Text(value, "rule-value"));
+            return row;
         }
 
         /// <summary>The title's line under the logo: how many play and how many mini games there are.</summary>
@@ -311,6 +361,11 @@ namespace CarParty.UI
         /// </summary>
         void BuildSettings(VisualElement into, bool withControls)
         {
+            // One column whose rows keep their height (see .settings in the style sheet): squeezed into a short panel
+            // they would otherwise shrink and run into each other.
+            var list = With(new VisualElement(), "settings");
+            into.Add(list);
+            into = list;
             into.Add(Text("SES", "section"));
             into.Add(VolumeSlider("Ana ses", GameSettings.MasterVolume, v => GameSettings.MasterVolume = v));
             into.Add(VolumeSlider("Araba sesleri", GameSettings.CarVolume, v => GameSettings.CarVolume = v));
@@ -349,12 +404,48 @@ namespace CarParty.UI
             fullscreen.RegisterValueChangedCallback(e => Screen.fullScreen = e.newValue);
             into.Add(fullscreen);
 
+            into.Add(Text("GRAFİK", "section"));
+            into.Add(Text("Sadece senin oyununda. FPS düşükse önce çözünürlük ölçeğini, gölgeleri ve kenar yumuşatmayı azalt. " +
+                          "Dikey senkron açıkken kare hızı ekranın yenileme hızına kilitlenir, sınır kullanılmaz.", "muted"));
+            foreach (var setting in GraphicsOptions.All) into.Add(GraphicsRow(setting));
+
+            into.Add(Text("KAMERA", "section"));
+            into.Add(Text("Sadece senin oyununda. Ekran sarsıntısı başını döndürüyorsa azalt ya da kapat.", "muted"));
+            foreach (var setting in GraphicsOptions.Camera) into.Add(GraphicsRow(setting));
+
             if (!withControls) return;
             into.Add(Text("KONTROLLER", "section"));
             into.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
-            into.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   Q/E: İzlenen oyuncu", "muted"));
+            into.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   B basılı: Arkaya bak   ·   Q/E: İzlenen oyuncu", "muted"));
             into.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Enter: Oda sohbeti   ·   Esc: Menü", "muted"));
-            into.Add(Text("Gece Avı: Alt basılı tut: egzozu kapat (sessiz, en fazla 40 km/s, sınırlı süre)   ·   H: Far", "muted"));
+            into.Add(Text("Gece Avı: Alt basılı tut: egzozu kapat (sessiz, en fazla 40 km/s, sınırlı süre)   ·   N: Far   ·   H: Korna", "muted"));
+        }
+
+        /// <summary>One graphics setting: its name, then a chip for each choice (the picked one lit).</summary>
+        static VisualElement GraphicsRow(GraphicsOptions.Setting setting)
+        {
+            var row = With(new VisualElement(), "graphics-row");
+            row.Add(Text(setting.Name, "graphics-name"));
+            var chips = With(new VisualElement(), "chips");
+            var buttons = new List<Button>();
+            void Mark()
+            {
+                for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("chip--active", i == setting.Index);
+            }
+            for (int i = 0; i < setting.Options.Length; i++)
+            {
+                int index = i;
+                var chip = Btn(setting.Options[i].Label, () =>
+                {
+                    setting.Index = index;
+                    Mark();
+                }, "chip");
+                buttons.Add(chip);
+                chips.Add(chip);
+            }
+            Mark();
+            row.Add(chips);
+            return row;
         }
 
         /// <summary>A 0-100% slider with its value beside it.</summary>
@@ -513,10 +604,10 @@ namespace CarParty.UI
             {
                 var info = new VisualElement { style = { flexGrow = 1 } };
                 info.Add(Text(room.Name));
-                info.Add(Text($"Host: {room.HostName}   ·   {room.Players}/{room.MaxPlayers}{(room.InGame ? "   ·   maçta" : "")}", "muted"));
+                info.Add(Text($"Host: {room.HostName}   ·   {room.Players}/{room.MaxPlayers}{(room.InGame ? "   ·   maçta (sonraki turda girersin)" : "")}", "muted"));
                 var lobbyId = room.LobbyId;
                 var join = Btn(room.IsFull ? "Dolu" : "Katıl", () => SessionManager.Instance.JoinRoom(lobbyId), "btn-primary");
-                join.SetEnabled(!room.IsFull && !room.InGame);
+                join.SetEnabled(!room.IsFull);
                 roomList.Add(With(Row(info, join), "list-row"));
             }
             if (session.RoomList.Count == 0) roomList.Add(Text("Henüz açık oda yok. İlk odayı sen kur!", "muted"));
@@ -776,7 +867,8 @@ namespace CarParty.UI
             removeBotButton.SetEnabled(session.BotCount > 0);
             SetText(roomPlayersHeader, $"OYUNCULAR {gm.Players.Count}/{session.MaxPlayers}");
 
-            string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}"))
+            // The ping in steps of 20 ms, so the list is not rebuilt for every millisecond.
+            string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))
                                + session.IsHost + session.MaxPlayers;
             if (signature != playersSignature)
             {
@@ -896,14 +988,39 @@ namespace CarParty.UI
             var rules = gm.Rules;
             bool cops = Enabled<Modes.CopsAndRobbersMode>(gm), football = Enabled<Modes.FootballMode>(gm),
                 flags = Enabled<Modes.CaptureTheFlagMode>(gm), sumo = Enabled<Modes.SumoMode>(gm),
-                hunt = Enabled<Modes.NightHuntMode>(gm), traffic = Enabled<Modes.TrafficHuntMode>(gm), kings = Enabled<Modes.KingCarMode>(gm);
+                hunt = Enabled<Modes.NightHuntMode>(gm), traffic = Enabled<Modes.TrafficHuntMode>(gm), kings = Enabled<Modes.KingCarMode>(gm),
+                paint = Enabled<Modes.PaintMode>(gm), derby = Enabled<Modes.DerbyMode>(gm), hill = Enabled<Modes.KingOfTheHillMode>(gm);
+            bool bots = session.BotCount > 0 || session.Mode == SessionMode.Solo;
             string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:" +
                                $"{rules.BoostPower}:{rules.BoostDelay}:{rules.BoostRefill}:{rules.Creatures}:{rules.MuffleSeconds}:" +
-                               $"{rules.MuffleRefill}:{rules.Chasers}:{rules.Traffic}:{rules.KingRed}:{cops}{football}{flags}{sumo}{hunt}{traffic}{kings}";
+                               $"{rules.MuffleRefill}:{rules.Chasers}:{rules.Traffic}:{rules.KingRed}:{cops}{football}{flags}{sumo}{hunt}{traffic}{kings}" +
+                               $"{paint}{derby}{hill}{bots}:{rules.GetHashCode()}";
             if (signature == rulesSignature) return;
             rulesSignature = signature;
             roomRules.Clear();
             Show(roomRulesSection, true); // the boost is in every game
+
+            // The match: how many round wins it takes, how long a round runs, the tie-break final and the twists.
+            int points = gm.PointsToWin;
+            roomRules.Add(StepRow("KAZANMAK İÇİN TUR", $"{points} tur kazanan şampiyon", host,
+                points > MatchRules.MinPoints, points < MatchRules.MaxPoints,
+                step => EditRules((ref MatchRules r) => r.Points = (byte)Mathf.Clamp(points + step, MatchRules.MinPoints, MatchRules.MaxPoints)),
+                rules.Points == 0, () => EditRules((ref MatchRules r) => r.Points = 0)));
+            int length = rules.RoundTimePercent;
+            roomRules.Add(StepRow("TUR SÜRESİ", length == MatchRules.DefaultRoundTime ? "Normal" : $"%{length}", host,
+                length > MatchRules.MinRoundTime, length < MatchRules.MaxRoundTime,
+                step => EditRules((ref MatchRules r) => r.RoundTime = (byte)Mathf.Clamp(length + step * MatchRules.RoundTimeStep, MatchRules.MinRoundTime, MatchRules.MaxRoundTime)),
+                length == MatchRules.DefaultRoundTime, () => EditRules((ref MatchRules r) => r.RoundTime = 0)));
+            roomRules.Add(ChoiceRow("EŞİTLİKTE FİNAL", new[] { "Final turu", "Hepsi şampiyon" }, rules.NoFinal ? 1 : 0, host,
+                i => EditRules((ref MatchRules r) => r.NoFinal = i == 1)));
+            roomRules.Add(ChoiceRow("MUTATÖR TURLARI", new[] { "Kapalı", "Ara sıra", "Her tur" }, (int)rules.MutatorRate, host,
+                i => EditRules((ref MatchRules r) => r.Mutators = (byte)i)));
+            roomRules.Add(ChoiceRow("GERİDE KALANA YARDIM", new[] { "Kapalı", "Açık" }, rules.CatchUp ? 1 : 0, host,
+                i => EditRules((ref MatchRules r) => r.CatchUp = i == 1)));
+            if (bots)
+                roomRules.Add(ChoiceRow("BOT ZORLUĞU", new[] { "Kolay", "Normal", "Zor" },
+                    rules.Bots switch { MatchRules.BotDifficulty.Easy => 0, MatchRules.BotDifficulty.Hard => 2, _ => 1 }, host,
+                    i => EditRules((ref MatchRules r) => r.BotLevel = (byte)(i == 0 ? MatchRules.BotDifficulty.Easy : i == 2 ? MatchRules.BotDifficulty.Hard : MatchRules.BotDifficulty.Normal))));
 
             // The boost, for every car in every game.
             roomRules.Add(StepRow("BOOST GÜCÜ", $"%{rules.BoostPowerPercent}", host,
@@ -971,8 +1088,15 @@ namespace CarParty.UI
                 roomRules.Add(TeamRow("HIRSIZ POLİS", "Polis", "Hırsız", rules.Cops, rules.CopCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }));
             if (football)
+            {
                 roomRules.Add(TeamRow("FUTBOL", "Kırmızı", "Mavi", rules.FootballRed, rules.FootballRedCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.FootballRed = v; GameManager.Instance.SetRules(r); }));
+                int goals = rules.GoalsValue(gm.Modes.OfType<Modes.FootballMode>().Select(f => f.OwnGoalsToWin).DefaultIfEmpty(2).First());
+                roomRules.Add(StepRow("FUTBOL: TURU KAZANDIRAN GOL", goals == 1 ? "İlk gol kazanır" : $"{goals} gol", host,
+                    goals > MatchRules.MinGoals, goals < MatchRules.MaxGoals,
+                    step => EditRules((ref MatchRules r) => r.Goals = (byte)Mathf.Clamp(goals + step, MatchRules.MinGoals, MatchRules.MaxGoals)),
+                    rules.Goals == 0, () => EditRules((ref MatchRules r) => r.Goals = 0)));
+            }
             if (kings)
                 roomRules.Add(TeamRow("KRAL ARABASI", "Kırmızı", "Mavi", rules.KingRed, rules.KingRedCount(players), players, host,
                     v => EditRules((ref MatchRules r) => r.KingRed = v)));
@@ -997,6 +1121,52 @@ namespace CarParty.UI
                     roomRules.Add(TeamRow("TAKIM SUMO", "Kırmızı", "Mavi", rules.SumoRed, rules.SumoRedCount(players), players, host,
                         v => { var r = GameManager.Instance.Rules; r.SumoRed = v; GameManager.Instance.SetRules(r); }));
             }
+            if (paint)
+            {
+                roomRules.Add(ChoiceRow("BOYA SAVAŞI", new[] { "Herkes tek", "Takımlı" }, rules.PaintTeams ? 1 : 0, host,
+                    i => EditRules((ref MatchRules r) => r.PaintTeams = i == 1)));
+                if (rules.PaintTeams)
+                    roomRules.Add(TeamRow("TAKIM BOYA", "Kırmızı", "Mavi", rules.PaintRed, rules.PaintRedCount(players), players, host,
+                        v => EditRules((ref MatchRules r) => r.PaintRed = v)));
+            }
+            if (derby)
+            {
+                roomRules.Add(ChoiceRow("DEMOLITION DERBY", new[] { "Herkes tek", "Takımlı" }, rules.DerbyTeams ? 1 : 0, host,
+                    i => EditRules((ref MatchRules r) => r.DerbyTeams = i == 1)));
+                if (rules.DerbyTeams)
+                    roomRules.Add(TeamRow("TAKIM DERBY", "Kırmızı", "Mavi", rules.DerbyRed, rules.DerbyRedCount(players), players, host,
+                        v => EditRules((ref MatchRules r) => r.DerbyRed = v)));
+            }
+            if (hill)
+            {
+                roomRules.Add(ChoiceRow("TAÇ KAPMA", new[] { "Herkes tek", "Takımlı" }, rules.HillTeams ? 1 : 0, host,
+                    i => EditRules((ref MatchRules r) => r.HillTeams = i == 1)));
+                if (rules.HillTeams)
+                    roomRules.Add(TeamRow("TAKIM TAÇ", "Kırmızı", "Mavi", rules.HillRed, rules.HillRedCount(players), players, host,
+                        v => EditRules((ref MatchRules r) => r.HillRed = v)));
+            }
+        }
+
+        /// <summary>A setting with a few named choices: chips for the host (the one in use lit), its name for a guest.</summary>
+        static VisualElement ChoiceRow(string title, string[] labels, int active, bool host, Action<int> pick)
+        {
+            var row = With(new VisualElement(), "rule-row");
+            row.Add(Text(title, "rule-title"));
+            if (!host)
+            {
+                row.Add(Text(labels[Mathf.Clamp(active, 0, labels.Length - 1)], "rule-value"));
+                return row;
+            }
+            var chips = With(new VisualElement(), "chips");
+            for (int i = 0; i < labels.Length; i++)
+            {
+                int index = i;
+                var chip = Btn(labels[i], () => pick(index), "chip");
+                chip.EnableInClassList("chip--active", i == active);
+                chips.Add(chip);
+            }
+            row.Add(chips);
+            return row;
         }
 
         /// <summary>Host: one change to the game settings.</summary>
@@ -1087,7 +1257,12 @@ namespace CarParty.UI
             if (player == NetworkPlayer.Local) row.Add(Text("SEN", "tag"));
             if (player.IsBot) row.Add(Text("BOT", "tag"));
             else if (session.Mode != SessionMode.Solo)
+            {
+                // Its connection to the host (the host's own player has none).
+                if (!player.IsHostPlayer && player.Ping > 0)
+                    row.Add(Text($"{player.Ping} ms", "tag", player.Ping > 150 ? "tag-bad" : "muted"));
                 row.Add(Text(player.IsReady ? "HAZIR" : "bekliyor", "tag", player.IsReady ? "tag-ready" : "muted"));
+            }
             if (session.IsHost && player.IsBot)
             {
                 var bot = player;
@@ -1221,6 +1396,8 @@ namespace CarParty.UI
             resultsPanel.Add(resultsTitle);
             resultsRows = new VisualElement();
             resultsPanel.Add(resultsRows);
+            resultsSummary = new VisualElement();
+            resultsPanel.Add(resultsSummary);
             resultsFooter = Text("", "muted");
             resultsFooter.style.unityTextAlign = TextAnchor.MiddleCenter;
             resultsFooter.style.marginTop = 12;
@@ -1237,7 +1414,9 @@ namespace CarParty.UI
             SetText(resultsFooter, $"Odaya dönülüyor... {Mathf.CeilToInt(gm.StateTimeRemaining)}");
 
             var ranked = gm.Players.OrderByDescending(p => p.Score).ToList();
-            string signature = string.Join("|", ranked.Select(p => $"{p.DisplayName}:{p.Score}"));
+            var awards = gm.Awards.ToList();
+            var rounds = gm.RoundLog.ToList();
+            string signature = string.Join("|", ranked.Select(p => $"{p.DisplayName}:{p.Score}")) + $"#{awards.Count}:{rounds.Count}";
             if (signature == resultsSignature) return;
             resultsSignature = signature;
             resultsRows.Clear();
@@ -1250,6 +1429,29 @@ namespace CarParty.UI
                 name.style.color = p.TextColor;
                 resultsRows.Add(With(Row(With(new Label($"{i + 1}."), "result-rank"), dot, name,
                     With(new Label($"{p.Score} puan"), "result-score")), "result-row"));
+            }
+
+            // The titles of the match, then how it went round by round.
+            resultsSummary.Clear();
+            if (awards.Count > 0)
+            {
+                resultsSummary.Add(Text("ÜNVANLAR", "section"));
+                foreach (var (title, who, what) in awards)
+                {
+                    var award = Text($"{title}:  {who}   ({what})", "muted");
+                    award.enableRichText = false; // player names as typed
+                    resultsSummary.Add(award);
+                }
+            }
+            if (rounds.Count > 0)
+            {
+                resultsSummary.Add(Text("TURLAR", "section"));
+                foreach (var line in rounds.TakeLast(10))
+                {
+                    var round = Text(line, "muted");
+                    round.enableRichText = false;
+                    resultsSummary.Add(round);
+                }
             }
         }
 
@@ -1278,6 +1480,8 @@ namespace CarParty.UI
             hudCenter.Add(announce);
             hudCenter.Add(subAnnounce);
             hud.Add(hudCenter);
+            modeCard = new ModeCard();
+            hud.Add(modeCard);
 
             var bottom = With(new VisualElement(), "hud-bottom");
             personal = Text("", "hud-text", "hud-personal");
@@ -1411,7 +1615,10 @@ namespace CarParty.UI
             Show(scoreboard, inMatch && !loading);
             if (inMatch && !loading) RefreshScoreboard(gm);
 
-            Show(hudTop, inMatch && state is GameState.Playing or GameState.Countdown);
+            // The mode's card first in the countdown, then 3-2-1 with the mode's line up top.
+            bool card = inMatch && state == GameState.Countdown && gm.StateTimeRemaining > gm.CountdownSeconds;
+            modeCard.Refresh(gm, inMatch);
+            Show(hudTop, inMatch && !card && state is GameState.Playing or GameState.Countdown);
             if (inMatch)
             {
                 int t = Mathf.CeilToInt(state == GameState.Playing ? gm.RoundTimeRemaining : gm.Mode.TimeRemaining);
@@ -1420,7 +1627,7 @@ namespace CarParty.UI
                 Show(hudStatus, !string.IsNullOrEmpty(hudStatus.text));
             }
 
-            Show(countdown, inMatch && state == GameState.Countdown);
+            Show(countdown, inMatch && state == GameState.Countdown && !card);
             if (inMatch && state == GameState.Countdown) SetText(countdown, Mathf.CeilToInt(gm.StateTimeRemaining).ToString());
 
             bool roundEnd = inMatch && state == GameState.RoundEnd;
@@ -1460,8 +1667,8 @@ namespace CarParty.UI
 
             string help = view switch
             {
-                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
-                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Enter: Sohbet   ·   Backspace: Başa dön\nF: Korna   ·   H: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
+                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
+                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Enter: Sohbet   ·   Backspace: Başa dön\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
                 _ => string.Empty,
             };
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))

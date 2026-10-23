@@ -11,6 +11,12 @@ namespace CarParty.Modes
     /// <see cref="SumoArenaSet"/>'s arenas (shapes, holes, levels, obstacles); falling below its floor eliminates.
     /// With the host's team sumo (<see cref="MatchRules.SumoTeams"/>) it is Kırmızı against Mavi, in the sizes the
     /// host set: the last team with a car standing scores, every one of its players.
+    /// <para>
+    /// A car that falls is a knock-off for whoever shoved it last (a crash in the last few seconds, or leaning on it
+    /// toward the drop), shown in everyone's HUD. When the clock runs out with several still standing, knock-offs
+    /// decide: the survivors with the most (in teams: the team with more cars standing, then more knock-offs). The
+    /// last <see cref="SuddenDeath"/> seconds are sudden death: the wind and the boulders come one after the other.
+    /// </para>
     /// </summary>
     public class SumoMode : GameMode
     {
@@ -38,15 +44,55 @@ namespace CarParty.Modes
         bool IsRed(NetworkPlayer p) => red != null && red.Contains(p);
         int RedAlive => alive.Count(IsRed);
         int BlueAlive => alive.Count - RedAlive;
+        bool Opponents(NetworkPlayer a, NetworkPlayer b) => a != b && (!TeamPlay || IsRed(a) != IsRed(b));
+
+        /// <summary>Seconds at the end of the round that are sudden death (the hazards one after the other).</summary>
+        public const float SuddenDeath = 20f;
+        // A fall counts for the last car that shoved it this recently; leaning on it this close counts as a shove.
+        const float CreditWindow = 5f;
+        const float LeanReach = 4.5f;
+        const float FeedSeconds = 3f;
+
+        // Host: knock-offs this round, who last shoved each car (and when), the last knock-off for the HUD, and why the
+        // round ended (shown under the winners).
+        readonly Dictionary<NetworkPlayer, int> knockOffs = new();
+        readonly Dictionary<NetworkPlayer, (NetworkPlayer by, float at)> lastShove = new();
+        string feed, verdict;
+        float feedUntil;
+        bool playing;
+
+        int KnockOffs(NetworkPlayer p) => p ? knockOffs.GetValueOrDefault(p) : 0;
+        int TeamKnockOffs(bool redTeam) => everyone.Where(p => p && IsRed(p) == redTeam).Sum(KnockOffs);
 
         public override string DisplayName => "SUMO";
-        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.SumoTeams
+        public override bool PlaysInTeams => TeamPlay;
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, count) in knockOffs)
+                if (p) yield return ("En Çok Düşüren", "düşürme", p, count);
+        }
+        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.SumoTeams && !GameManager.Instance.IsFinalRound
             ? "Takım sumo: rakip takımı platformdan it! Arabası ayakta kalan son takım kazanır."
-            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır.";
+            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.";
         public IReadOnlyList<NetworkPlayer> Alive => alive;
-        public override string Status => TeamPlay
-            ? $"KIRMIZI {RedAlive}  -  {BlueAlive} MAVİ ayakta   ·   {Seconds(TimeRemaining)} sn"
-            : $"Ayakta kalan: {alive.Count}   ·   {Seconds(TimeRemaining)} sn";
+
+        public override string Status
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(verdict)) return verdict;
+                string clock = TimeRemaining <= SuddenDeath && TimeRemaining > 0f ? $"ANİ ÖLÜM {Seconds(TimeRemaining)} sn" : $"{Seconds(TimeRemaining)} sn";
+                string count = TeamPlay ? $"KIRMIZI {RedAlive}  -  {BlueAlive} MAVİ" : $"Ayakta: {alive.Count}";
+                if (!string.IsNullOrEmpty(feed) && Time.time < feedUntil) return $"{feed}   ·   {count}   ·   {clock}";
+                if (!TeamPlay)
+                {
+                    var top = alive.Where(p => p && KnockOffs(p) > 0).OrderByDescending(KnockOffs).FirstOrDefault();
+                    if (top) return $"{count}   ·   En çok düşüren: {top.DisplayName} ({KnockOffs(top)})   ·   {clock}";
+                }
+                return $"{count}   ·   {clock}";
+            }
+        }
 
         /// <summary>This round's arena (null without an arena set).</summary>
         public SumoArenaSet.Arena Arena => arena;
@@ -58,7 +104,8 @@ namespace CarParty.Modes
             if (arenas) arena = arenas.Pick(needHill: false);
             var gm = GameManager.Instance;
             var players = NetworkPlayer.All;
-            red = gm && gm.Rules.SumoTeams && players.Count >= 2 ? Teams.FirstTeam(players, gm.Rules.SumoRedCount(players.Count)) : null;
+            // A tie-break final is everyone for themselves, whatever the room's sumo.
+            red = gm && gm.Rules.SumoTeams && !gm.IsFinalRound && players.Count >= 2 ? Teams.FirstTeam(players, gm.Rules.SumoRedCount(players.Count)) : null;
         }
 
         public override Pose GetSpawnPose(int slot) => arena != null ? arena.SpawnPose(slot, spawnLift) : base.GetSpawnPose(slot);
@@ -74,6 +121,10 @@ namespace CarParty.Modes
             alive.AddRange(players);
             startingPlayers = players.Count;
             everyone = new List<NetworkPlayer>(players);
+            knockOffs.Clear();
+            lastShove.Clear();
+            feed = verdict = null;
+            playing = sudden = false;
             if (!TeamPlay) return;
             foreach (var p in players)
             {
@@ -85,6 +136,7 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            NoteLeaning();
             for (int i = alive.Count - 1; i >= 0; i--)
             {
                 var player = alive[i];
@@ -96,18 +148,174 @@ namespace CarParty.Modes
                 if (player.transform.position.y >= EliminationHeight) continue;
                 player.SetInWorld(false);
                 alive.RemoveAt(i);
+                CreditFall(player);
+            }
+            TickHazards();
+        }
+
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            alive.Remove(player);
+            lastShove.Remove(player);
+        }
+
+        // ================= Knock-offs (host) =================
+
+        void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
+
+        // A crash between two cars on opposite sides: the one hit was last shoved by the other (each car's own machine
+        // reports its own side of it, so both cars get the other noted).
+        void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
+        {
+            var gm = GameManager.Instance;
+            if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
+            if (!victim || !by || !alive.Contains(victim) || !Opponents(victim, by)) return;
+            lastShove[victim] = (by, Time.time);
+        }
+
+        // A slow shove sends no crash: an opponent close against a car and driving into it counts as shoving it too.
+        void NoteLeaning()
+        {
+            if (!playing) return;
+            foreach (var victim in alive)
+            {
+                if (!victim) continue;
+                foreach (var other in alive)
+                {
+                    if (!other || !other.Car || !Opponents(victim, other)) continue;
+                    Vector3 off = Flat(victim.transform.position - other.transform.position);
+                    if (off.sqrMagnitude > LeanReach * LeanReach || off.sqrMagnitude < 0.01f) continue;
+                    if (Vector3.Dot(Flat(other.Car.Velocity), off.normalized) > 1f) lastShove[victim] = (other, Time.time);
+                }
             }
         }
 
-        public override void OnPlayerLeft(NetworkPlayer player) => alive.Remove(player);
+        // The car just fell: a knock-off for whoever shoved it last, if that was recent; else it fell on its own.
+        void CreditFall(NetworkPlayer fallen)
+        {
+            if (!lastShove.TryGetValue(fallen, out var shove) || !shove.by || Time.time - shove.at > CreditWindow) return;
+            lastShove.Remove(fallen);
+            int count = KnockOffs(shove.by) + 1;
+            knockOffs[shove.by] = count;
+            shove.by.SetModeValue(count);
+            feed = $"{shove.by.DisplayName} düşürdü: {fallen.DisplayName}";
+            feedUntil = Time.time + FeedSeconds;
+        }
+
+        // ================= The arena's hazards (host) =================
+
+        // Every 10-16 s something happens on the platform, two seconds' warning first: a gust sweeping across it that
+        // pushes every car the same way (into the drop, unless you fight it), or - where the floor runs flat across - a
+        // boulder dropping in at one edge and rolling over to the other. The same arena never plays the same twice.
+        readonly HazardClock hazards = new(new Vector2(10f, 16f));
+        const float GustPush = 6.5f;      // m/s² at full blow
+        const float BoulderSize = 3.4f;   // m across
+        const float BoulderSpeed = 13f;   // m/s
+
+        // Sudden death: the next one a couple of seconds after the last, a little stronger (this clock, not the round's).
+        const float SuddenGustScale = 1.3f;
+        static readonly Vector2 SuddenGap = new(1.5f, 3f);
+        bool sudden;
+        double suddenNextAt;
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            hazards.Reset(first: 12f);
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            NetworkPlayer.CarsCollided += OnCarsCollided;
+        }
+
+        void TickHazards()
+        {
+            var net = PartyModeNet.Instance;
+            if (!net || IsRoundOver) return;
+            if (!sudden && TimeRemaining <= SuddenDeath)
+            {
+                // Into sudden death: the one blowing now plays out, the next comes right after it.
+                sudden = true;
+                var now = net.Hazard;
+                suddenNextAt = (now.Kind != ArenaHazard.None ? System.Math.Max(net.ServerNow, now.StartsAt + now.Duration) : net.ServerNow) + 1.0;
+            }
+            if (sudden ? !net.IsSpawned || net.ServerNow < suddenNextAt : !hazards.Due) return;
+            var started = StartHazard();
+            if (sudden) suddenNextAt = started.StartsAt + started.Duration + Random.Range(SuddenGap.x, SuddenGap.y);
+        }
+
+        ArenaHazard StartHazard()
+        {
+            Vector3 middle = ArenaMiddle;
+            float radius = ArenaRadius(middle);
+            Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+            // Across the arena, a little off its middle: from one edge to the other.
+            Vector3 side = Vector3.Cross(Vector3.up, dir) * Random.Range(-0.35f, 0.35f) * radius;
+            Vector3 from = middle - dir * radius + side, to = middle + dir * radius + side;
+            float floor = arena != null ? arena.FloorY : middle.y;
+            from.y = to.y = floor;
+            if (Random.value < 0.5f && FlatAcross(from, to, floor))
+            {
+                return hazards.Start(new ArenaHazard
+                {
+                    Kind = ArenaHazard.Boulder, Warn = 2.5f, Duration = Vector3.Distance(from, to) / BoulderSpeed,
+                    A = from, B = to, Size = BoulderSize,
+                });
+            }
+            return hazards.Start(new ArenaHazard
+            {
+                Kind = ArenaHazard.Gust, Warn = 2f, Duration = Random.Range(3f, 4.5f),
+                A = new Vector3(middle.x, floor, middle.z), B = dir * (GustPush * (sudden ? SuddenGustScale : 1f)), Size = radius + 8f,
+            });
+        }
+
+        // How far the arena reaches from its middle: its furthest start and a little more.
+        float ArenaRadius(Vector3 middle)
+        {
+            var spots = arena != null ? arena.spawns : spawnPoints;
+            float far = 0f;
+            foreach (var s in spots)
+                if (s) far = Mathf.Max(far, Flat(s.position - middle).magnitude);
+            return Mathf.Max(12f, far + 4f);
+        }
+
+        // The floor runs level along the line (no hole, gap or step a ball would float over or roll through).
+        internal static bool FlatAcross(Vector3 from, Vector3 to, float floor)
+        {
+            int steps = Mathf.Max(4, Mathf.CeilToInt(Vector3.Distance(from, to) / 2f));
+            for (int i = 1; i < steps; i++)
+            {
+                Vector3 p = Vector3.Lerp(from, to, i / (float)steps);
+                if (!Physics.Raycast(new Vector3(p.x, floor + 6f, p.z), Vector3.down, out RaycastHit hit, 9f, ~0, QueryTriggerInteraction.Ignore))
+                    return false;
+                if (hit.rigidbody || Mathf.Abs(hit.point.y - floor) > 0.6f) return false;
+            }
+            return true;
+        }
 
         public override List<NetworkPlayer> EndRound()
         {
-            if (!TeamPlay) return new List<NetworkPlayer>(alive);
+            HazardClock.Stop();
+            playing = false;
+            NetworkPlayer.CarsCollided -= OnCarsCollided;
+            alive.RemoveAll(p => !p);
+            if (!TeamPlay)
+            {
+                // The last one standing; at the whistle, of those still standing, the ones with the most knock-offs
+                // (none for anyone: all of them, as before).
+                if (alive.Count <= 1) return new List<NetworkPlayer>(alive);
+                int most = alive.Max(KnockOffs);
+                verdict = most > 0 ? $"Süre doldu: en çok düşüren kazandı ({most})" : "Süre doldu: ayakta kalanlar kazandı";
+                return alive.Where(p => KnockOffs(p) == most).ToList();
+            }
             // The team with more cars standing - the only one left, or the stronger at the whistle - wins, every
-            // player of it; as many each is a draw.
+            // player of it; as many each goes to the team with more knock-offs; that too level is a draw.
             int redLeft = RedAlive, blueLeft = BlueAlive;
             bool? redWins = redLeft > blueLeft ? true : blueLeft > redLeft ? false : null;
+            if (redWins == null && redLeft > 0)
+            {
+                int redKnocks = TeamKnockOffs(true), blueKnocks = TeamKnockOffs(false);
+                redWins = redKnocks > blueKnocks ? true : blueKnocks > redKnocks ? false : null;
+                verdict = redWins == null ? "Süre doldu: eşit ayakta, eşit düşürme" : "Süre doldu: eşit ayakta, çok düşüren takım kazandı";
+            }
             var winners = redWins == null ? new List<NetworkPlayer>()
                 : everyone.Where(p => p && IsRed(p) == redWins.Value).ToList();
             foreach (var p in everyone.Where(p => p))
@@ -119,15 +327,19 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // Bots ram the nearest car, but never drive at an edge: when there's no floor ahead (an edge, the donut's
-        // hole, a gap between islands) they head back to the nearest start spot, which is always on solid ground.
+        // Bots ram the car easiest to knock off (near, and out by its edge), but never drive at an edge: when there's
+        // no floor ahead (an edge, the donut's hole, a gap between islands) they head back to the nearest start spot,
+        // which is always on solid ground. Out by the edge themselves with a car charging at them, they step aside
+        // inward rather than wait to be shoved off.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             Vector3 position = bot.transform.position;
             Vector3 forward = Flat(bot.transform.forward).normalized;
             if (!FloorAt(position + forward * 6f)) return BotGoal.DriveTo(SafeSpot(position), 10f);
-            bool botRed = IsRed(bot);
-            var target = NearestOpponent(bot, p => alive.Contains(p) && (!TeamPlay || IsRed(p) != botRed));
+            Vector3 middle = ArenaMiddle;
+            float reach = ArenaRadius(middle);
+            if (Dodge(bot, position, middle, reach, out Vector3 dodge)) return BotGoal.DriveTo(dodge, 18f, boost: true);
+            var target = EasiestTarget(bot, position, middle, reach);
             if (!target) return BotGoal.DriveTo(SafeSpot(position), 0f);
             // Where it will be, and the way out from the middle through it: hit it from the middle's side so the shove
             // drives it toward the drop, not along the edge or back into the middle.
@@ -145,6 +357,54 @@ namespace CarParty.Modes
             }
             if (distance > 8f && !FloorAt(position + toMeet.normalized * 7f)) return BotGoal.DriveTo(SafeSpot(position), 12f);
             return BotGoal.DriveTo(meet + outward * 2f, 28f, boost: distance < 18f);
+        }
+
+        // How far out from the middle a point is, 0 the middle .. 1 the arena's reach.
+        static float OutBy(Vector3 point, Vector3 middle, float reach) => Mathf.Clamp01(Flat(point - middle).magnitude / reach);
+
+        // The opponent to go for: the nearest, but one out by the drop is worth a detour of up to ~14 m (the reckless
+        // ones care less for the detour); one in the middle is not.
+        NetworkPlayer EasiestTarget(NetworkPlayer bot, Vector3 position, Vector3 middle, float reach)
+        {
+            NetworkPlayer best = null;
+            float bestScore = float.MaxValue;
+            float detour = Mathf.Lerp(10f, 16f, Aggression(bot));
+            foreach (var p in alive)
+            {
+                if (!p || !p.IsInWorld || !Opponents(bot, p)) continue;
+                float edge = OutBy(p.transform.position, middle, reach);
+                float score = Flat(p.transform.position - position).magnitude - edge * edge * detour;
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = p;
+                }
+            }
+            return best;
+        }
+
+        // Out by the edge with an opponent charging straight at it: a point to the side of its path and inward, on
+        // solid ground (the bold ones stand their ground more often).
+        bool Dodge(NetworkPlayer bot, Vector3 position, Vector3 middle, float reach, out Vector3 dodge)
+        {
+            dodge = position;
+            if (OutBy(position, middle, reach) < 0.62f || Aggression(bot) > 0.85f) return false;
+            foreach (var p in alive)
+            {
+                if (!p || !p.Car || !p.IsInWorld || !Opponents(bot, p)) continue;
+                Vector3 toBot = Flat(position - p.transform.position);
+                float distance = toBot.magnitude;
+                if (distance > 14f || distance < 1f) continue;
+                Vector3 velocity = Flat(p.Car.Velocity);
+                float closing = Vector3.Dot(velocity, toBot / distance);
+                if (closing < 6f || closing < velocity.magnitude * 0.85f) continue; // not coming straight at it
+                Vector3 side = Vector3.Cross(Vector3.up, velocity.normalized);
+                Vector3 inward = Flat(middle - position).normalized;
+                if (Vector3.Dot(side, inward) < 0f) side = -side;
+                dodge = position + (side + inward * 0.6f).normalized * 9f;
+                return FloorAt(dodge);
+            }
+            return false;
         }
 
         Vector3 ArenaMiddle => arena != null && arena.center ? arena.center.position : SpawnCenter;
@@ -183,5 +443,20 @@ namespace CarParty.Modes
             return v;
         }
 
+        // ================= HUD (every machine, from replicated state) =================
+
+        public override string DescribeForPlayer(NetworkPlayer player) =>
+            player.IsInWorld ? $"Düşürdüğün: {player.ModeValue}   ·   Kenardakini merkezden dışarı it"
+                : $"Düştün! Düşürdüğün: {player.ModeValue}";
+
+        // Sudden death announced for its first seconds, then only the small line under it.
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            float left = gm.RoundTimeRemaining;
+            if (left <= 0f || left > SuddenDeath) return (string.Empty, string.Empty);
+            return (left > SuddenDeath - 3f ? "ANİ ÖLÜM!" : string.Empty, "Rüzgar ve kayalar arka arkaya");
+        }
     }
 }

@@ -411,10 +411,11 @@ namespace CarParty.Networking
                 rejection = "Oyun sürümün host ile uyuşmuyor. Oyunu güncelle.";
             else if (!isHostItself && Mode == SessionMode.Solo)
                 rejection = "Bu oyun tek oyunculu.";
+            // Mid-match a player still gets in (watching until the next round, see GameManager.OnPlayerSpawned), but a
+            // bot in a round is not taken out to make room.
             else if (!isHostItself && approvedPlayers.Count + bots.Count >= maxPlayers && (bots.Count == 0 || GameManager.Instance?.State != GameState.Lobby))
-                rejection = "Oda dolu.";
-            else if (!isHostItself && GameManager.Instance && GameManager.Instance.State != GameState.Lobby)
-                rejection = "Maç devam ediyor, tur bitince tekrar dene.";
+                rejection = GameManager.Instance && GameManager.Instance.State != GameState.Lobby
+                    ? "Oda dolu (maç sürüyor). Maç bitince tekrar dene." : "Oda dolu.";
 
             if (rejection != null)
             {

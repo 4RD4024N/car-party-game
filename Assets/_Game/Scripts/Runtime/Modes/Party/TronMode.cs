@@ -12,6 +12,14 @@ namespace CarParty.Modes
     /// goes with you. Slow down too long and your light goes out too. The last car running scores; if the time runs out,
     /// everyone still running does.
     /// <para>
+    /// The trails do not stay for ever: a piece of trail lives <see cref="trailLife"/> seconds, then sinks into the floor
+    /// and is gone - so a trail wears away from its old end, about as fast as it is laid. And after
+    /// <see cref="shrinkAfter"/> seconds the edge starts closing in, down to <see cref="minHalf"/> from the middle over
+    /// <see cref="shrinkTime"/> seconds: the room runs out, the round comes to an end. Both run on the server's clock
+    /// (the trail points carry when they were laid, the shrink is a timed phase of <see cref="PartyModeNet"/>), the same
+    /// on every machine.
+    /// </para>
+    /// <para>
     /// The trails are the host's: points every couple of metres (<see cref="PartyModeNet"/> trail points) that every
     /// machine draws as glowing ribbons. Whether a car hit one is judged on the host from the car's path between frames
     /// (no colliders: nobody bounces off a wall that is about to kill them).
@@ -33,8 +41,19 @@ namespace CarParty.Modes
         [Tooltip("Slower than this (m/s) for slowSeconds puts the light out.")]
         [SerializeField] float slowSpeed = 5f;
         [SerializeField] float slowSeconds = 3f;
+        [Tooltip("Seconds a piece of trail lasts before it is gone (its last second it sinks away).")]
+        [SerializeField] float trailLife = 15f;
+        [Header("Closing in")]
+        [Tooltip("Seconds into the round before the edge starts closing in.")]
+        [SerializeField] float shrinkAfter = 30f;
+        [Tooltip("Seconds it takes to close in all the way.")]
+        [SerializeField] float shrinkTime = 60f;
+        [Tooltip("How far the edge stays from the middle at the end (m).")]
+        [SerializeField] float minHalf = 25f;
 
         const float GridCell = 8f;
+        const float TrailFade = 1f;        // s: the trail sinks into the floor over the last of its life
+        const byte ShrinkPhase = 7;        // this mode's timed phase on PartyModeNet (the edge closing in)
         const float HitRadius = 0.75f;
         const float BotLook = 45f;
 
@@ -55,6 +74,7 @@ namespace CarParty.Modes
         {
             public Vector2 a, b;
             public int owner, seq;
+            public double laidAt; // when its newer end was laid: it goes when that is trailLife old
         }
 
         // Host
@@ -62,6 +82,10 @@ namespace CarParty.Modes
         readonly List<Segment> segments = new();
         readonly Dictionary<long, List<int>> grid = new();
         readonly HashSet<int> deadOwners = new();
+        // The last ones out, when they went out together (head on into each other, into the edge in the same frame):
+        // nobody is left, so they share the round.
+        readonly List<NetworkPlayer> outTogether = new();
+        readonly List<NetworkPlayer> outThisTick = new();
         int startingPlayers, stamp;
         int[] stamps = new int[1024];
         bool playing;
@@ -73,6 +97,7 @@ namespace CarParty.Modes
         {
             public readonly List<Vector3> points = new();
             public readonly List<bool> breaks = new();
+            public readonly List<float> laidAt = new();
             public GameObject go;
             public Mesh mesh;
             public Material material;
@@ -86,13 +111,48 @@ namespace CarParty.Modes
         public Vector3 Center => center;
 
         public override string DisplayName => "TRON";
+
+        // Cold and hard: blue-shifted, deeper blacks, the neon standing out.
+        public override ScreenGrade Grade => new()
+        {
+            Temperature = -32f, Tint = 6f, Saturation = 18f, Contrast = 22f, Exposure = -0.15f, Vignette = 0.12f,
+            Filter = new Color(0.88f, 0.96f, 1.08f),
+        };
         public override string Instructions =>
-            "Arkanda ışık duvarı bırakırsın! Hiçbir duvara (kendininkine de) değme, rakiplerin önünü kes. Yavaşlarsan ışığın söner. Son kalan kazanır.";
+            "Arkanda ışık duvarı bırakırsın! Hiçbir duvara (kendininkine de) değme, rakiplerin önünü kes. İzler bir süre sonra söner, alan zamanla daralır. Yavaşlarsan ışığın söner. Son kalan kazanır.";
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (alive.Count == 0 || (startingPlayers > 1 && alive.Count <= 1)));
 
-        public override string Status => $"Hayatta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn";
+        public override string Status => $"Hayatta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{(Closing ? "   ·   Alan daralıyor!" : string.Empty)}";
+
+        // ================= The edge closing in (every machine) =================
+
+        /// <summary>How far the deadly edge is from the middle now: <see cref="half"/>, then closing in to minHalf.</summary>
+        float EdgeHalf => Mathf.Lerp(half, minHalf, ShrinkProgress);
+
+        // 0 before the edge moves .. 1 once it has closed in all the way.
+        float ShrinkProgress
+        {
+            get
+            {
+                var net = PartyModeNet.Instance;
+                if (!net || !net.IsSpawned || net.Phase != ShrinkPhase) return 0f;
+                float elapsed = shrinkAfter + shrinkTime - net.PhaseRemaining;
+                return Mathf.Clamp01((elapsed - shrinkAfter) / Mathf.Max(1f, shrinkTime));
+            }
+        }
+
+        bool Closing => ShrinkProgress > 0f && ShrinkProgress < 1f;
+
+        double Now
+        {
+            get
+            {
+                var net = PartyModeNet.Instance;
+                return net ? net.ServerNow : 0;
+            }
+        }
 
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildArena();
@@ -119,8 +179,9 @@ namespace CarParty.Modes
                 marks.Add(GridLine, center + new Vector3(0f, 0.021f, t), half * 2f, 0.15f);
             }
             marks.Build(root);
-            // The edge: a glowing wall all round (deadly, like the trails), a solid one just outside that stops a car.
-            var glow = ArenaKit.Fade(new Color(Edge.r, Edge.g, Edge.b, 0.75f));
+            // The edge: a glowing wall all round (deadly, like the trails; it closes in later), a solid one just outside
+            // the arena that stops a car.
+            edgeGlow = ArenaKit.Fade(new Color(Edge.r, Edge.g, Edge.b, 0.75f));
             for (int s = 0; s < 4; s++)
             {
                 bool alongX = s % 2 == 0;
@@ -128,15 +189,44 @@ namespace CarParty.Modes
                 Vector3 offset = alongX ? new Vector3(0f, 0f, sign * half) : new Vector3(sign * half, 0f, 0f);
                 Vector3 size = alongX ? new Vector3(half * 2f, wallHeight, 0.25f) : new Vector3(0.25f, wallHeight, half * 2f);
                 var wall = ArenaKit.Box(root, "EdgeLight", center + offset + Vector3.up * wallHeight * 0.5f, size, Edge, collider: false);
-                wall.GetComponent<Renderer>().sharedMaterial = glow;
+                wall.GetComponent<Renderer>().sharedMaterial = edgeGlow;
+                edgeWalls[s] = wall.transform;
                 Vector3 solid = alongX ? new Vector3(half * 2f + 6f, 3f, 1f) : new Vector3(1f, 3f, half * 2f + 6f);
-                ArenaKit.Box(root, "EdgeWall", center + offset * ((half + 2.5f) / half) + Vector3.up * 1.5f, solid, Floor);
+                ArenaKit.LongBox(root, "EdgeWall", center + offset * ((half + 2.5f) / half) + Vector3.up * 1.5f, solid, Floor, "TronEdgeWall");
             }
+        }
+
+        readonly Transform[] edgeWalls = new Transform[4];
+        Material edgeGlow;
+        float shownEdge = -1f;
+
+        // The glowing edge where it is now; while it closes in it pulses from its blue to a warning red.
+        void ShowEdge()
+        {
+            float edge = EdgeHalf;
+            if (!Mathf.Approximately(edge, shownEdge))
+            {
+                shownEdge = edge;
+                for (int s = 0; s < 4; s++)
+                {
+                    if (!edgeWalls[s]) continue;
+                    bool alongX = s % 2 == 0;
+                    float sign = s < 2 ? 1f : -1f;
+                    Vector3 offset = alongX ? new Vector3(0f, 0f, sign * edge) : new Vector3(sign * edge, 0f, 0f);
+                    edgeWalls[s].position = center + offset + Vector3.up * wallHeight * 0.5f;
+                    edgeWalls[s].localScale = alongX ? new Vector3(edge * 2f, wallHeight, 0.25f) : new Vector3(0.25f, wallHeight, edge * 2f);
+                }
+            }
+            if (!edgeGlow) return;
+            float warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 6f) : 0f;
+            var color = Color.Lerp(Edge, new Color(1f, 0.25f, 0.2f), warn);
+            ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 2f); // past full: the bloom catches it
         }
 
         void Update()
         {
             if (!root) return;
+            ShowEdge();
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
@@ -153,20 +243,23 @@ namespace CarParty.Modes
                 if (!ribbons.TryGetValue(point.Owner, out var ribbon)) ribbons[point.Owner] = ribbon = NewRibbon();
                 ribbon.points.Add(center + point.Local);
                 ribbon.breaks.Add(point.Break || ribbon.points.Count == 1);
+                ribbon.laidAt.Add(point.LaidAt);
                 ribbon.dirty = true;
             }
             processed = count;
+            double now = Now;
             foreach (var (owner, ribbon) in ribbons)
             {
+                WearAway(ribbon, now);
                 var player = NetworkPlayer.All.FirstOrDefault(p => p && p.Slot == owner);
                 bool shown = player && player.IsInWorld;
                 if (ribbon.go.activeSelf != shown) ribbon.go.SetActive(shown);
                 if (player && player.Color != ribbon.color)
                 {
                     ribbon.color = player.Color;
-                    ArenaKit.SetColor(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f));
+                    ArenaKit.SetGlow(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f), 2.2f);
                 }
-                if (ribbon.dirty) Rebuild(ribbon);
+                if (ribbon.dirty) Rebuild(ribbon, now);
             }
 
             // This player's own warning: too slow puts the light out (the host judges; this only warns).
@@ -192,8 +285,28 @@ namespace CarParty.Modes
             return ribbon;
         }
 
+        // The old end of a trail: the pieces past their life go; the ones in their last second sink (drawn again every
+        // frame while any do).
+        void WearAway(Ribbon ribbon, double now)
+        {
+            int gone = 0;
+            while (gone + 1 < ribbon.points.Count && now - ribbon.laidAt[gone + 1] > trailLife) gone++;
+            if (gone > 0)
+            {
+                ribbon.points.RemoveRange(0, gone);
+                ribbon.breaks.RemoveRange(0, gone);
+                ribbon.laidAt.RemoveRange(0, gone);
+                ribbon.breaks[0] = true;
+                ribbon.dirty = true;
+            }
+            if (ribbon.laidAt.Count > 1 && now - ribbon.laidAt[1] > trailLife - TrailFade) ribbon.dirty = true;
+        }
+
+        // How tall a piece of trail stands now: full, then sinking into the floor over its last second.
+        float TrailHeight(double laidAt, double now) => wallHeight * Mathf.Clamp01((float)(trailLife - (now - laidAt)) / TrailFade);
+
         // A wall of light along the points: a quad between every two that are joined, seen from both sides.
-        void Rebuild(Ribbon ribbon)
+        void Rebuild(Ribbon ribbon, double now)
         {
             ribbon.dirty = false;
             var vertices = new List<Vector3>();
@@ -202,10 +315,12 @@ namespace CarParty.Modes
             for (int i = 1; i < p.Count; i++)
             {
                 if (ribbon.breaks[i]) continue;
+                float height = TrailHeight(ribbon.laidAt[i], now);
+                if (height <= 0.01f) continue;
                 int v = vertices.Count;
                 vertices.Add(p[i - 1]);
-                vertices.Add(p[i - 1] + Vector3.up * wallHeight);
-                vertices.Add(p[i] + Vector3.up * wallHeight);
+                vertices.Add(p[i - 1] + Vector3.up * height);
+                vertices.Add(p[i] + Vector3.up * height);
                 vertices.Add(p[i]);
                 triangles.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2 });
             }
@@ -250,6 +365,7 @@ namespace CarParty.Modes
             segments.Clear();
             grid.Clear();
             deadOwners.Clear();
+            outTogether.Clear();
             botPlans.Clear();
             playing = false;
             int rank = 0;
@@ -261,13 +377,20 @@ namespace CarParty.Modes
             }
             startingPlayers = alive.Count;
             var net = PartyModeNet.Instance;
-            if (net) net.ClearTrail();
+            if (net)
+            {
+                net.ClearTrail();
+                net.SetPhase(0, 0f); // the edge where it starts until the round is under way
+            }
         }
 
         public override void OnPlayingStarted()
         {
             playing = true;
             playStart = Time.time;
+            // The edge's clock: still for shrinkAfter, then closing in over shrinkTime.
+            var net = PartyModeNet.Instance;
+            if (net) net.SetPhase(ShrinkPhase, shrinkAfter + shrinkTime);
         }
 
         public override void Tick(float deltaTime)
@@ -275,6 +398,7 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             var net = PartyModeNet.Instance;
             if (!playing || !net) return;
+            outThisTick.Clear();
             for (int n = alive.Count - 1; n >= 0; n--)
             {
                 var runner = alive[n];
@@ -299,7 +423,8 @@ namespace CarParty.Modes
                 Vector2 tail = middle - new Vector2(forward.x, forward.z) * tailBehind;
 
                 // The edge, then the trails: along the nose's path since the last frame, and the car's own middle.
-                bool hit = Mathf.Abs(nose.x) > half - 0.4f || Mathf.Abs(nose.y) > half - 0.4f;
+                float edge = EdgeHalf;
+                bool hit = Mathf.Abs(nose.x) > edge - 0.4f || Mathf.Abs(nose.y) > edge - 0.4f;
                 if (!hit)
                 {
                     Vector2 from = runner.hasNose && (runner.lastNose - nose).sqrMagnitude < 100f ? runner.lastNose : nose;
@@ -331,15 +456,18 @@ namespace CarParty.Modes
                 }
                 p.SetModeValue(Mathf.RoundToInt(runner.seq * pointSpacing));
             }
+            if (alive.Count == 0 && startingPlayers > 1 && outThisTick.Count > 0 && outTogether.Count == 0)
+                outTogether.AddRange(outThisTick);
         }
 
         void AddPoint(PartyModeNet net, Runner runner, Vector2 at, bool newRun)
         {
-            net.AddTrailPoint(TrailPoint.At(runner.owner, new Vector3(at.x, 0f, at.y), newRun));
+            double now = net.ServerNow;
+            net.AddTrailPoint(TrailPoint.At(runner.owner, new Vector3(at.x, 0f, at.y), newRun, now));
             if (!newRun && runner.hasPoint)
             {
                 int index = segments.Count;
-                segments.Add(new Segment { a = runner.lastPoint, b = at, owner = runner.owner, seq = runner.seq });
+                segments.Add(new Segment { a = runner.lastPoint, b = at, owner = runner.owner, seq = runner.seq, laidAt = now });
                 foreach (long key in Keys(Vector2.Min(runner.lastPoint, at), Vector2.Max(runner.lastPoint, at)))
                 {
                     if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<int>();
@@ -365,6 +493,7 @@ namespace CarParty.Modes
         {
             into.Clear();
             stamp++;
+            double now = Now;
             if (stamps.Length < segments.Count) System.Array.Resize(ref stamps, segments.Count * 2);
             foreach (long key in Keys(min, max))
             {
@@ -375,6 +504,7 @@ namespace CarParty.Modes
                     stamps[i] = stamp;
                     var s = segments[i];
                     if (deadOwners.Contains(s.owner)) continue;
+                    if (now - s.laidAt > trailLife - TrailFade * 0.5f) continue; // worn away (or sunk past halfway)
                     if (runner != null && s.owner == runner.owner && s.seq >= runner.seq - 2) continue;
                     into.Add(i);
                 }
@@ -414,15 +544,26 @@ namespace CarParty.Modes
             return t >= 0f && t <= 1f && u >= 0f && u <= 1f;
         }
 
-        // How far along a ray from p (direction d, normalised) until a trail or the edge, up to `reach`.
+        /// <summary>
+        /// Bots: the fastest a car gets here (boosting), for when it reaches a piece of trail ahead - the soonest, so a
+        /// piece counted as gone by then is gone whatever speed the bot picks.
+        /// </summary>
+        const float BotFastest = 30f;
+        /// <summary>Bots: seconds to spare before a piece of trail ahead is gone, for driving through where it was.</summary>
+        const float FadeMargin = 0.8f;
+
+        // How far along a ray from p (direction d, normalised) until a trail or the edge, up to `reach`. A piece of trail
+        // that will have sunk away before the car can reach it does not count: the bots drive through old trails.
         float FreeDistance(Vector2 p, Vector2 d, float reach, Runner runner)
         {
+            double now = Now;
             float best = reach;
-            // The edge.
-            if (d.x > 1e-4f) best = Mathf.Min(best, (half - 1f - p.x) / d.x);
-            if (d.x < -1e-4f) best = Mathf.Min(best, (-half + 1f - p.x) / d.x);
-            if (d.y > 1e-4f) best = Mathf.Min(best, (half - 1f - p.y) / d.y);
-            if (d.y < -1e-4f) best = Mathf.Min(best, (-half + 1f - p.y) / d.y);
+            // The edge, where it is now (a little inside it while it closes in: it keeps coming).
+            float edge = EdgeHalf - (Closing ? 4f : 0f);
+            if (d.x > 1e-4f) best = Mathf.Min(best, (edge - 1f - p.x) / d.x);
+            if (d.x < -1e-4f) best = Mathf.Min(best, (-edge + 1f - p.x) / d.x);
+            if (d.y > 1e-4f) best = Mathf.Min(best, (edge - 1f - p.y) / d.y);
+            if (d.y < -1e-4f) best = Mathf.Min(best, (-edge + 1f - p.y) / d.y);
             Vector2 end = p + d * reach;
             Vector2 pad = Vector2.one * 2f;
             Nearby(Vector2.Min(p, end) - pad, Vector2.Max(p, end) + pad, runner, near);
@@ -433,7 +574,9 @@ namespace CarParty.Modes
                 foreach (Vector2 offset in new[] { Vector2.zero, side, -side })
                 {
                     float t = RayHit(p + offset, d, s.a, s.b);
-                    if (t >= 0f && t < best) best = t;
+                    if (t < 0f || t >= best) continue;
+                    if (now - s.laidAt + t / BotFastest > trailLife - TrailFade * 0.5f - FadeMargin) continue; // gone by then
+                    best = t;
                 }
             }
             return Mathf.Max(0f, best);
@@ -453,6 +596,7 @@ namespace CarParty.Modes
             var p = runner.player;
             alive.Remove(runner);
             deadOwners.Add(runner.owner);
+            if (p) outThisTick.Add(p);
             var net = PartyModeNet.Instance;
             if (net && p) net.Boom(p.transform.position + Vector3.up * 0.6f, 4f);
             if (p) p.SetInWorld(false);
@@ -471,7 +615,10 @@ namespace CarParty.Modes
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
-            return alive.Where(r => r.player && r.player.IsInWorld).Select(r => r.player).ToList();
+            var net = PartyModeNet.Instance;
+            if (net) net.SetPhase(0, 0f);
+            var winners = alive.Where(r => r.player && r.player.IsInWorld).Select(r => r.player).ToList();
+            return winners.Count > 0 ? winners : outTogether.Where(p => p).ToList();
         }
 
         // ================= HUD (every machine) =================
@@ -519,6 +666,13 @@ namespace CarParty.Modes
                 if (to.magnitude < 50f) cut = to.normalized;
             }
 
+            // Near the edge - and more so while it closes in - toward the middle: running along the edge leaves the bot
+            // no way out once it comes in on it.
+            float edge = EdgeHalf;
+            float room = edge - Mathf.Max(Mathf.Abs(nose.x), Mathf.Abs(nose.y));
+            float pull = Mathf.InverseLerp(Closing ? 30f : 14f, 4f, room) * (Closing ? 16f : 8f);
+            Vector2 inward = nose.sqrMagnitude > 1f ? -nose.normalized : heading;
+
             float bestScore = float.MinValue, bestFree = 0f;
             Vector2 bestDirection = heading;
             for (int k = -6; k <= 6; k++)
@@ -527,6 +681,7 @@ namespace CarParty.Modes
                 Vector2 d = Rotate(heading, angle);
                 float free = FreeDistance(nose, d, BotLook, runner);
                 float score = free - Mathf.Abs(angle) * 0.05f;
+                score += pull * Vector2.Dot(d, inward);
                 if (cut.HasValue) score += 10f * boldness * Mathf.Max(0f, Vector2.Dot(d, cut.Value));
                 if (free < 6f) score -= 30f; // a wall right there
                 if (score > bestScore)

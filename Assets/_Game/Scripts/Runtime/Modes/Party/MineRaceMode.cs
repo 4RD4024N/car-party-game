@@ -128,7 +128,7 @@ namespace CarParty.Modes
             foreach (float z in new[] { -HalfLength, HalfLength })
             {
                 foreach (float s in new[] { -1f, 1f })
-                    ArenaKit.Box(root, "ArchPost", center + new Vector3(s * (HalfWidth + 1.5f), 4f, z), new Vector3(1.5f, 8f, 1.5f), Concrete);
+                    ArenaKit.Box(root, "ArchPost", center + new Vector3(s * (HalfWidth + 1.5f), 4f, z), new Vector3(1.5f, 8f, 1.5f), Concrete, art: "MineArchPost");
                 ArenaKit.Box(root, "Arch", center + new Vector3(0f, 8.5f, z), new Vector3(HalfWidth * 2f + 5f, 1.5f, 1.5f), Warning, collider: false,
                     art: z > 0f ? "MineFinishArch" : "MineStartArch");
             }
@@ -143,8 +143,8 @@ namespace CarParty.Modes
                 for (float z = -HalfLength; z <= HalfLength; z += 20f)
                     ArenaKit.Box(root, "Wire", center + new Vector3(s * (HalfWidth + 5f), 0.75f, z), new Vector3(0.6f, 1.5f, 20f), Concrete, collider: false, art: "MineWire");
             }
-            ArenaKit.Box(root, "EndWall", center + new Vector3(0f, 1f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2f, 1.2f), Concrete);
-            ArenaKit.Box(root, "EndWall", center + new Vector3(0f, 1f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2f, 1.2f), Concrete);
+            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2f, 1.2f), Concrete, "MineWall");
+            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2f, 1.2f), Concrete, "MineWall");
 
             marks = new GameObject[CellCount];
             shown = new byte[CellCount];
@@ -290,10 +290,8 @@ namespace CarParty.Modes
                 float d = Vector3.Distance(p.transform.position, point);
                 float share = p == victim ? 1f : Mathf.Clamp01(1f - d / 7f);
                 if (share <= 0f) continue;
-                Vector3 back = (p.transform.position - point);
-                back.y = 0f;
-                back = back.sqrMagnitude > 0.5f ? back.normalized : Vector3.back;
-                p.Knock((back * 4f + Vector3.back * 6f) * share + Vector3.up * 9f * share, (Random.value < 0.5f ? -1f : 1f) * 3f * share, Mathf.Lerp(1f, 0.15f, share));
+                // Felt where it meets the hull: under the nose it tips the nose up, beside a flank it throws the car aside.
+                Blasts.Strike(p, point, 6f * share, 9f * share, Mathf.Lerp(1f, 0.15f, share));
                 p.PlayHitEverywhere(p.transform.position + Vector3.up * 0.5f, 10f + 20f * share);
             }
             victim.SetInputEnabled(false);
@@ -331,32 +329,92 @@ namespace CarParty.Modes
             return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
-        // Bots: ahead two rows, onto the square beside or in front that looks safest - crossed before, or blown already.
+        /// <summary>Bots: how many rows ahead they plan their way through the squares.</summary>
+        const int PlanRows = 10;
+        // Bots, what a square costs to drive over: crossed or blown is known safe (a mine under a square goes off the
+        // first time a car is on it), an untouched one may hide a mine; a step sideways costs a little on its own.
+        const float UntouchedCost = 5f, BlownCost = 0.3f, SideStepCost = 1.2f;
+        float[] planCost = System.Array.Empty<float>();
+        int[] planFrom = System.Array.Empty<int>();
+        int[] planPath = System.Array.Empty<int>();
+
+        // Bots: a way through the next rows over the fewest untouched squares - the tyre tracks of the cars in front and
+        // the craters they left - then onto its next square (the first one to the side, or two rows on while it goes
+        // straight). Quicker on a way known to be safe. Past the finish: on to its far end, out of the way.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != CellCount) return BotGoal.None;
             Vector3 position = bot.transform.position;
-            if (finished.Contains(bot)) return BotGoal.None;
-            int here = CellAt(position);
-            if (here < 0) return BotGoal.DriveTo(center + new Vector3(0f, 0f, position.z - center.z + 15f), 12f);
-            int row = here / columns, column = here % columns;
-            int target = Mathf.Min(rows - 1, row + 2);
-            int best = column;
-            int bestScore = int.MinValue;
-            for (int c = Mathf.Max(0, column - 1); c <= Mathf.Min(columns - 1, column + 1); c++)
+            if (finished.Contains(bot))
             {
-                byte state = net.Cell(target * columns + c);
-                int score = (state == Crossed ? 30 : state == Blown ? 20 : 10) - Mathf.Abs(c - column);
-                if (score > bestScore)
+                float lane = ((Mathf.Abs(bot.Slot) % columns) + 0.5f) * cell - HalfWidth;
+                return BotGoal.DriveTo(center + new Vector3(lane, 0f, HalfLength + 28f), 0f).AvoidingCars();
+            }
+            Vector3 local = position - center;
+            int column = Mathf.Clamp(Mathf.FloorToInt((local.x + HalfWidth) / cell), 0, columns - 1);
+            int here = CellAt(position);
+            // Still before the field (row -1) or on it.
+            int row = here >= 0 ? here / columns : local.z < -HalfLength ? -1 : rows - 1;
+            if (row >= rows - 1) return BotGoal.DriveTo(center + new Vector3(local.x, 0f, HalfLength + 20f), 14f).AvoidingCars();
+
+            int depth = Mathf.Min(PlanRows, rows - 1 - row);
+            if (planCost.Length < depth * columns)
+            {
+                planCost = new float[PlanRows * columns];
+                planFrom = new int[PlanRows * columns];
+            }
+            for (int k = 0; k < depth; k++)
+            {
+                int r = row + 1 + k;
+                for (int c = 0; c < columns; c++)
                 {
-                    bestScore = score;
-                    best = c;
+                    float best = float.MaxValue;
+                    int from = c;
+                    for (int pc = Mathf.Max(0, c - 1); pc <= Mathf.Min(columns - 1, c + 1); pc++)
+                    {
+                        float before = k == 0 ? (pc == column ? 0f : float.MaxValue) : planCost[(k - 1) * columns + pc];
+                        if (before == float.MaxValue) continue;
+                        // A step to the side passes a corner: over one of the two squares beside it, the safer one.
+                        float step = pc == c ? 0f : SideStepCost + Mathf.Min(SquareCost(net, r - 1, c), SquareCost(net, r, pc));
+                        float total = before + step + (pc == column ? -0.01f : 0f); // ties: the way it already goes
+                        if (total < best)
+                        {
+                            best = total;
+                            from = pc;
+                        }
+                    }
+                    planCost[k * columns + c] = best == float.MaxValue ? best : best + SquareCost(net, r, c);
+                    planFrom[k * columns + c] = from;
                 }
             }
-            Vector3 aim = CellMiddle(target * columns + best);
-            if (target == rows - 1) aim += Vector3.forward * 20f;
-            return BotGoal.DriveTo(aim, 11f).AvoidingCars();
+            int end = column;
+            for (int c = 0; c < columns; c++)
+                if (planCost[(depth - 1) * columns + c] < planCost[(depth - 1) * columns + end] - 0.01f) end = c;
+            // Back along the way, square by square, to the rows just ahead.
+            if (planPath.Length < PlanRows) planPath = new int[PlanRows];
+            for (int k = depth - 1; k >= 0; k--)
+            {
+                planPath[k] = end;
+                end = planFrom[k * columns + end];
+            }
+            // Straight on: two rows ahead while the way goes straight there. The first square off to the side: there
+            // first, not cutting across to the one beyond it.
+            int ahead = depth > 1 && planPath[0] == column && planPath[1] == column ? 1 : 0;
+            int target = row + 1 + ahead, aimColumn = planPath[ahead];
+            bool safe = true;
+            for (int k = 0; k <= ahead; k++) safe &= net.Cell((row + 1 + k) * columns + planPath[k]) != Untouched;
+            Vector3 aim = CellMiddle(target * columns + aimColumn);
+            if (target >= rows - 1) aim += Vector3.forward * 20f;
+            return BotGoal.DriveTo(aim, safe ? 15f : 11f).AvoidingCars();
+        }
+
+        // Bots: what one square costs on the way (outside the field: nothing).
+        float SquareCost(PartyModeNet net, int r, int c)
+        {
+            if (r < 0 || r >= rows || c < 0 || c >= columns) return 0f;
+            byte state = net.Cell(r * columns + c);
+            return state == Crossed ? 0f : state == Blown ? BlownCost : UntouchedCost;
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)

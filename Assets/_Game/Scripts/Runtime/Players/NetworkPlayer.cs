@@ -70,6 +70,9 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> isBot = new();
         /// <summary>Mode's handling setup for this car (the bomb carrier's help, the drift king's setup); applied where the car is simulated.</summary>
         readonly NetworkVariable<CarHandling> handling = new();
+        // Host: this player's round trip to it in ms (0: the host itself, or a bot), for the room's player list.
+        readonly NetworkVariable<ushort> ping = new();
+        float pingRefreshAt;
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<CarInputState> input =
@@ -104,6 +107,8 @@ namespace CarParty.Players
             : colorIndex.Value >= 0 ? SlotColors[colorIndex.Value % SlotColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
+        /// <summary>The round trip from this player's machine to the host, in ms (0: the host's own player or a bot).</summary>
+        public int Ping => ping.Value;
 
         /// <summary>The mode painted this car <paramref name="color"/> for the round (a team's colour).</summary>
         public bool TeamColorIs(Color32 color)
@@ -258,6 +263,13 @@ namespace CarParty.Players
         {
             if (!IsSpawned) return;
 
+            if (IsServer && Time.unscaledTime >= pingRefreshAt)
+            {
+                pingRefreshAt = Time.unscaledTime + 1f;
+                ushort ms = (ushort)Mathf.Clamp(Mathf.RoundToInt(OwnerRoundTripMs()), 0, ushort.MaxValue);
+                if (ms != ping.Value) ping.Value = ms;
+            }
+
             if (IsOwner && !IsBot)
             {
                 if (localInput && localInput.enabled)
@@ -278,7 +290,22 @@ namespace CarParty.Players
                 if (gm && gm.IsSpawned)
                 {
                     var rules = gm.Rules;
-                    car.SetBoostRules(rules.BoostPowerScale, rules.BoostRefillScale, rules.BoostDelaySeconds);
+                    float power = rules.BoostPowerScale, refill = rules.BoostRefillScale;
+                    int delay = rules.BoostDelaySeconds;
+                    bool inRound = gm.State is GameState.Countdown or GameState.Playing;
+                    // The round's twist: a tank that is never empty for long.
+                    if (inRound && gm.Mutator == RoundMutator.EndlessBoost)
+                    {
+                        refill *= 6f;
+                        delay = 0;
+                    }
+                    // The host's catch-up: well behind the leader, a stronger boost that fills faster.
+                    if (inRound && gm.IsTrailing(this))
+                    {
+                        power *= 1.25f;
+                        refill *= 1.5f;
+                    }
+                    car.SetBoostRules(power, refill, delay);
                     // The shut exhaust, where this round's mode allows it for this player (the night hunt's hiders).
                     bool muffle = gm.Mode && gm.State is GameState.Countdown or GameState.Playing && gm.Mode.AllowsMuffle(this);
                     car.SetMuffleRules(muffle, rules.MuffleSecondsValue, rules.MuffleRefillValue);
@@ -555,6 +582,34 @@ namespace CarParty.Players
             else KnockRpc(velocityChange, yawChange, keepSpeed, refillBoost);
         }
 
+        /// <summary>
+        /// Server: a blast striking this car's hull at the world <paramref name="point"/> (a rocket, a mine): the owner
+        /// pushes it by <paramref name="velocityChange"/> and spins it by where it was struck
+        /// (<see cref="CarController.ApplyBlast"/>). The point goes in the car's own space, so it strikes the same spot
+        /// of the hull on the owner's machine, where the car is a little elsewhere.
+        /// </summary>
+        public void Blast(Vector3 point, Vector3 velocityChange, float keepSpeed = 1f)
+        {
+            if (!IsServer) return;
+            Vector3 local = transform.InverseTransformPoint(point);
+            if (IsOwner) ApplyBlast(local, velocityChange, keepSpeed);
+            else BlastRpc(local, velocityChange, keepSpeed);
+        }
+
+        /// <summary>Server: boost into (or, below 0, out of) this car's tank - a share of a full one - where it is driven.</summary>
+        public void AddBoost(float share)
+        {
+            if (!IsServer) return;
+            if (IsOwner) car.AddBoost(Mathf.Clamp(share, -1f, 1f));
+            else AddBoostRpc(share);
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        void AddBoostRpc(float share)
+        {
+            if (float.IsFinite(share)) car.AddBoost(Mathf.Clamp(share, -1f, 1f));
+        }
+
         /// <summary>Server: turn this car's controls backwards for <paramref name="seconds"/> (an EMP), where it is driven.</summary>
         public void Scramble(float seconds)
         {
@@ -574,6 +629,15 @@ namespace CarParty.Players
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void KnockRpc(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost) =>
             ApplyKnock(velocityChange, yawChange, keepSpeed, refillBoost);
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        void BlastRpc(Vector3 localPoint, Vector3 velocityChange, float keepSpeed) => ApplyBlast(localPoint, velocityChange, keepSpeed);
+
+        void ApplyBlast(Vector3 localPoint, Vector3 velocityChange, float keepSpeed)
+        {
+            if (!Finite(localPoint) || !Finite(velocityChange) || !float.IsFinite(keepSpeed)) return;
+            car.ApplyBlast(Vector3.ClampMagnitude(localPoint, 6f), Vector3.ClampMagnitude(velocityChange, MaxKnock), Mathf.Clamp01(keepSpeed));
+        }
 
         void ApplyKnock(Vector3 velocityChange, float yawChange, float keepSpeed, bool refillBoost)
         {
@@ -811,6 +875,15 @@ namespace CarParty.Players
             }
         }
 
+        // Host: the round trip to this player's machine in ms (0 for its own player and the bots, which it drives).
+        float OwnerRoundTripMs()
+        {
+            var network = NetworkManager;
+            if (IsBot || !network || OwnerClientId == NetworkManager.ServerClientId || network.NetworkConfig?.NetworkTransport == null) return 0f;
+            try { return network.NetworkConfig.NetworkTransport.GetCurrentRtt(OwnerClientId); }
+            catch (Exception) { return 0f; }
+        }
+
         float RoundTrip()
         {
             var network = NetworkManager;
@@ -887,7 +960,11 @@ namespace CarParty.Players
         }
 
         /// <summary>Server: the mode's handling help on this car (easier to drive and turn), or back to normal.</summary>
-        public void SetHandlingBoost(bool value) => SetHandling(value ? CarHandling.Agile : CarHandling.Normal);
+        public void SetHandlingBoost(bool value) => SetHandling(value ? CarHandling.Agile : RoundHandling);
+
+        /// <summary>The handling every car has this round: normal, or the round's twist (drift physics).</summary>
+        public static CarHandling RoundHandling =>
+            GameManager.Instance && GameManager.Instance.Mutator == RoundMutator.DriftPhysics ? CarHandling.Drift : CarHandling.Normal;
 
         /// <summary>Server: the mode's handling setup on this car for the round (<see cref="CarHandling"/>).</summary>
         public void SetHandling(CarHandling value)

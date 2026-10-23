@@ -40,6 +40,12 @@ namespace CarParty.Modes
         [Tooltip("How close (m) a hunter's hull must come to a hider's to catch it: a touch.")]
         [SerializeField] float catchReach = 0.45f;
         [SerializeField] float respawnCooldown = 5f;
+        [Tooltip("A hider can't use the reset key with a hunter this close (m): no escaping a catch that way.")]
+        [SerializeField] float resetHunterReach = 30f;
+        [Tooltip("Seconds left at which the chapel bell tolls and every hider shows to the hunters for a moment (no sitting out the end).")]
+        [SerializeField] float[] bellTolls = { 45f, 20f };
+        [Tooltip("How long (s) each toll shows them.")]
+        [SerializeField] float bellHold = 2.5f;
 
         [Header("Night")]
         [Tooltip("A grey mist, not a black one: the dark shapes of houses and cars stand out against it.")]
@@ -71,8 +77,9 @@ namespace CarParty.Modes
         readonly List<NetworkPlayer> hiding = new();
         readonly List<NetworkPlayer> caught = new();
         readonly Dictionary<NetworkPlayer, float> lastRespawn = new();
-        int roundNumber;
-        float releaseAt;
+        readonly Dictionary<NetworkPlayer, int> botPlace = new(); // a hiding bot's hiding place (index in hidingPlaces)
+        int roundNumber, nextToll;
+        float releaseAt, tolledAt = -100f;
         bool playing;
         // The round began with hunters (alone in the room there are none: the village is yours till the time is up).
         bool hadHunters;
@@ -88,9 +95,17 @@ namespace CarParty.Modes
         readonly List<(Light light, float seed, float level)> lamps = new();
 
         public override string DisplayName => "GECE AVI";
+        public override bool PlaysInTeams => true;
+
+        // Dark and drained: moonlit blues, heavy corners, the headlights doing the work.
+        public override ScreenGrade Grade => new()
+        {
+            Temperature = -18f, Tint = 2f, Saturation = -30f, Contrast = 18f, Exposure = -0.45f, Vignette = 0.22f,
+            Filter = new Color(0.86f, 0.9f, 1.05f),
+        };
         public override string Instructions =>
             "Karanlıkta saklan, süre bitene kadar yakalanma! Gaz ve korna ses yapar; Alt ile egzozu kapat (40 km/s'yi geçemezsin). " +
-            "Yaratıklar: saklananları bul, dokun ve yakala.";
+            "Yaratıklar: saklananları bul, dokun ve yakala. Son 45 ve 20 sn'de çan çalar: saklananlar kısa süre görünür.";
         public override bool ShowNameTags => false;
 
         public override bool IsRoundOver =>
@@ -102,7 +117,11 @@ namespace CarParty.Modes
             {
                 float wait = releaseAt - Time.time;
                 string release = playing && wait > 0f ? $"Yaratıklar {Mathf.CeilToInt(wait)} sn sonra salınıyor   ·   " : string.Empty;
-                return $"{release}Saklanan {hiding.Count}/{hiding.Count + caught.Count}   ·   {Seconds(TimeRemaining)} sn";
+                // The bell (never first in the line: HuntersWaiting reads its start).
+                string bell = playing && Time.time - tolledAt < bellHold + 0.5f ? "   ·   ÇAN ÇALDI: saklananlar göründü!"
+                    : playing && wait <= 0f && nextToll < bellTolls.Length && TimeRemaining - bellTolls[nextToll] < 6f
+                        ? $"   ·   Çan {Mathf.CeilToInt(Mathf.Max(0f, TimeRemaining - bellTolls[nextToll]))} sn sonra" : string.Empty;
+                return $"{release}Saklanan {hiding.Count}/{hiding.Count + caught.Count}   ·   {Seconds(TimeRemaining)} sn{bell}";
             }
         }
 
@@ -178,6 +197,12 @@ namespace CarParty.Modes
             hiding.Clear();
             caught.Clear();
             lastRespawn.Clear();
+            botPlace.Clear();
+            lastClue.Clear();
+            tolledAt = -100f;
+            // Tolls before the hunters are out (a short round) are skipped.
+            nextToll = 0;
+            while (nextToll < bellTolls.Length && bellTolls[nextToll] > roundTimeLimit - headStart - 5f) nextToll++;
             playing = false;
             hadHunters = hunters.Count > 0;
             int van = VanModel();
@@ -251,6 +276,14 @@ namespace CarParty.Modes
 
             // A touch catches: any hider car within reach of a hunter's hull.
             if (Time.time < releaseAt) return;
+
+            // The chapel bell near the end: every hider shown to the hunters for a moment, wherever it hides.
+            if (hadHunters && nextToll < bellTolls.Length && TimeRemaining <= bellTolls[nextToll])
+            {
+                nextToll++;
+                tolledAt = Time.time;
+                foreach (var hider in hiding) if (hider && hider.IsInWorld) hider.Reveal(bellHold);
+            }
             foreach (var hunter in hunters)
             {
                 if (!hunter || !hunter.IsInWorld) continue;
@@ -300,8 +333,22 @@ namespace CarParty.Modes
         {
             if (!playing || !player.IsInWorld) return;
             if (lastRespawn.TryGetValue(player, out float last) && Time.time - last < respawnCooldown) return;
+            bool hider = hiding.Contains(player);
+            // The reset key is no way out of a hunter's reach.
+            if (hider && Time.time >= releaseAt && hunters.Any(h => h && h.IsInWorld
+                    && Vector3.Distance(h.transform.position, player.transform.position) < resetHunterReach)) return;
             lastRespawn[player] = Time.time;
-            PlaceAtSpawn(player);
+            // Back on the nearest open start spot (or a hunter's in the chapel), not one's own across the village:
+            // a stuck car is freed, nobody is carried off to safety.
+            Vector3 from = player.transform.position;
+            var spots = hider ? hiderSpots : hiderSpots.Concat(hunterSpots);
+            if (!spots.Any())
+            {
+                PlaceAtSpawn(player);
+                return;
+            }
+            Vector3 spot = spots.OrderBy(s => Vector3.Distance(s, from)).First();
+            player.Teleport(spot + Vector3.up * 0.6f, ArenaKit.Flat(center - spot));
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -309,14 +356,18 @@ namespace CarParty.Modes
             hunters.Remove(player);
             hiding.Remove(player);
             caught.Remove(player);
+            botPlace.Remove(player);
+            lastClue.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
-            // Free hiders at the end score; with none left, the hunters do.
-            var winners = hiding.Count > 0 ? hiding.Where(p => p).ToList() : hunters.Where(p => p).ToList();
+            // Free hiders at the end score; with none left, the hunters do - if they caught any (hiders who all left
+            // the game are no win for them).
+            var winners = hiding.Count > 0 ? hiding.Where(p => p).ToList()
+                : caught.Count > 0 ? hunters.Where(p => p).ToList() : new List<NetworkPlayer>();
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
                 p.SetBadge(string.Empty);
@@ -342,27 +393,33 @@ namespace CarParty.Modes
             {
                 if (Time.time < releaseAt) return BotGoal.None;
                 NetworkPlayer target = null;
-                float best = float.MaxValue;
+                float best = float.MaxValue, bestDistance = float.MaxValue;
                 foreach (var h in hiding)
                 {
                     if (!h || !h.IsInWorld) continue;
                     float d = Vector3.Distance(h.transform.position, position);
                     bool found = h.RevealedFor > 0f || d < 15f || (Noise(h) > 0.5f && d < 60f) || (h.InputState.Headlights && d < 55f);
-                    if (found && d < best)
-                    {
-                        best = d;
-                        target = h;
-                    }
+                    if (!found) continue;
+                    // One another hunter is already nearer to is theirs: spread out over the hiders found.
+                    bool taken = hunters.Any(o => o && o != bot && o.IsInWorld && Vector3.Distance(o.transform.position, h.transform.position) < d);
+                    float score = d + (taken ? 50f : 0f);
+                    if (score >= best) continue;
+                    best = score;
+                    bestDistance = d;
+                    target = h;
                 }
                 if (target)
                 {
                     lastClue[bot] = (target.transform.position, Time.time);
-                    return BotGoal.DriveTo(Intercept(bot, target, 1.2f), 30f, boost: best < 25f);
+                    return BotGoal.DriveTo(Intercept(bot, target, 1.2f), 30f, boost: bestDistance < 25f);
                 }
                 // Lost it: where it was last heard or seen, for a while, before patrolling again.
                 if (lastClue.TryGetValue(bot, out var clue) && Time.time - clue.at < 8f && Vector3.Distance(clue.where, position) > 6f)
                     return BotGoal.DriveTo(clue.where, 16f);
-                var spot = patrol[(bot.Slot * 7 + (int)(Time.time / 9f)) % patrol.Count];
+                // The patrol: the grid by turns with the places a car hides (each hunter its own round).
+                int turn = (int)(Time.time / 9f);
+                var spot = turn % 2 == 0 ? patrol[(bot.Slot * 7 + turn) % patrol.Count]
+                    : hidingPlaces[(bot.Slot * 5 + turn * 3) % hidingPlaces.Count];
                 return BotGoal.DriveTo(spot, 12f);
             }
             if (!IsHider(bot)) return BotGoal.None;
@@ -370,10 +427,39 @@ namespace CarParty.Modes
                 .OrderBy(h => Vector3.Distance(h.transform.position, position)).FirstOrDefault();
             float danger = near ? Vector3.Distance(near.transform.position, position) : float.MaxValue;
             bool quiet = danger < 40f && bot.Car && bot.Car.MuffleNormalized > 0.25f;
-            Vector3 place = hidingPlaces[Mathf.Abs(bot.Slot * 3 + 1) % hidingPlaces.Count];
-            if (danger < 22f)
-                place = hidingPlaces.OrderByDescending(p => Vector3.Distance(p, near.transform.position)).First();
-            return BotGoal.DriveTo(place, danger < 22f ? 20f : 9f, boost: danger < 12f, muffle: quiet && danger >= 12f);
+            if (!botPlace.TryGetValue(bot, out int index) || index >= hidingPlaces.Count) index = Mathf.Abs(bot.Slot * 3 + 1) % hidingPlaces.Count;
+            // Given away (the bell, the bang) or found: this place is burnt - the one furthest from the hunter on the
+            // far side of the hider, so the way there does not lead past it.
+            bool flee = danger < 22f;
+            if (near)
+            {
+                Vector3 hunterAt = near.transform.position;
+                bool burnt = (flee && Vector3.Distance(hidingPlaces[index], hunterAt) < 40f)
+                             || (bot.RevealedFor > 0f && Vector3.Distance(hidingPlaces[index], position) < 25f && danger < 90f);
+                if (burnt)
+                {
+                    Vector3 away = position - hunterAt;
+                    away.y = 0f;
+                    float bestScore = float.MinValue;
+                    int current = index;
+                    for (int i = 0; i < hidingPlaces.Count; i++)
+                    {
+                        Vector3 to = hidingPlaces[i] - position;
+                        to.y = 0f;
+                        float fromHunter = Vector3.Distance(hidingPlaces[i], hunterAt);
+                        if (fromHunter < 40f || i == current || to.magnitude < 25f) continue;
+                        float score = fromHunter - to.magnitude * 0.3f + (Vector3.Dot(to, away) > 0f ? 60f : 0f);
+                        if (score <= bestScore) continue;
+                        bestScore = score;
+                        index = i;
+                    }
+                }
+            }
+            botPlace[bot] = index;
+            Vector3 place = hidingPlaces[index];
+            // In place: stop dead, lights off, engine quiet (circling it would make rings).
+            float speed = flee ? 20f : Vector3.Distance(place, position) < 30f ? 0f : 9f;
+            return BotGoal.DriveTo(place, speed, boost: danger < 12f, muffle: quiet && danger >= 12f);
         }
 
         /// <summary>
@@ -399,7 +485,7 @@ namespace CarParty.Modes
             {
                 if (HuntersWaiting) return "Şapeldesin. Saklananlar dağılıyor...";
                 bool given = NetworkPlayer.All.Any(p => IsHider(p) && p.RevealedFor > 0f);
-                return given ? "PATTT! Biri yerini belli etti: kırmızı görünen arabaya git!"
+                return given ? (BellTolled ? "Çan çaldı! Kırmızı görünen arabalara git!" : "PATTT! Biri yerini belli etti: kırmızı görünen arabaya git!")
                     : "Saklananları bul ve dokun!   ·   Gürültü halkalarını ve far ışıklarını takip et";
             }
             if (player.Badge != HiderBadge) return string.Empty;
@@ -428,9 +514,27 @@ namespace CarParty.Modes
             }
         }
 
+        // Any machine: the chapel bell has just shown every hider (from the replicated status line).
+        static bool BellTolled
+        {
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.State == GameState.Playing && gm.ModeStatus.Contains("ÇAN ÇALDI");
+            }
+        }
+
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {
-            if (!local || !HuntersWaiting) return (string.Empty, string.Empty);
+            if (!local) return (string.Empty, string.Empty);
+            if (!HuntersWaiting)
+            {
+                // Given away (the bell, the bang): the hider must know it is seen.
+                if (IsHider(local) && local.RevealedFor > 0f)
+                    return ("YERİN BELLİ OLDU!", BellTolled ? "Çan çaldı: yaratıklar herkesi gördü, yer değiştir!" : "Egzoz patladı: hemen uzaklaş!");
+                if (IsHunter(local) && BellTolled) return ("ÇAN ÇALDI!", "Saklananlar kırmızı görünüyor");
+                return (string.Empty, string.Empty);
+            }
             if (IsHunter(local)) return ("BEKLE...", "Saklananlar saklanıyor");
             if (IsHider(local)) return ("SAKLAN!", "Yaratıklar birazdan salınacak");
             return (string.Empty, string.Empty);

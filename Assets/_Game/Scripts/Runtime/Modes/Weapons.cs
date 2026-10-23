@@ -15,12 +15,21 @@ namespace CarParty.Modes
         Nitro,      // a kick of speed and a full boost tank
         Shield,     // a few seconds immune to everything above
         Emp,        // zaps the car ahead: its controls turn backwards for a few seconds
+        Teleport,   // locks on the car ahead (or behind) in reach and swaps places with it
+        Leader,     // a missile that flies for the race's leader wherever it is (the second car, for the leader)
+        Hook,       // hooks the car ahead: pulls the user up to it and drags it back a little
+        Ghost,      // a few seconds through cars and untouched by everything that strikes
+        Smoke,      // a cloud dropped behind: whoever drives into it can hardly see for a moment
+        FakeBox,    // dropped behind: looks just like a "?" box, goes off like a mine
+        Jump,       // the car leaps: over a mine, a slick, a fake box, a car in the way
+        BoostThief, // drains the boost tank of the car ahead (or behind) into the user's own
+        Mirror,     // a few seconds sending rockets back where they came from (an EMP, a theft too)
     }
 
     /// <summary>Names, colours and tuning shared by the mode (host) and the presentation (every machine).</summary>
     public static class Weapons
     {
-        public const int Count = 9;
+        public const int Count = 18;
 
         public static string Name(WeaponType type) => type switch
         {
@@ -33,6 +42,15 @@ namespace CarParty.Modes
             WeaponType.Nitro => "NİTRO",
             WeaponType.Shield => "KALKAN",
             WeaponType.Emp => "EMP",
+            WeaponType.Teleport => "TELEPORT",
+            WeaponType.Leader => "LİDER FÜZESİ",
+            WeaponType.Hook => "KANCA",
+            WeaponType.Ghost => "HAYALET",
+            WeaponType.Smoke => "SİS",
+            WeaponType.FakeBox => "SAHTE KUTU",
+            WeaponType.Jump => "ZIPLA",
+            WeaponType.BoostThief => "BOOST HIRSIZI",
+            WeaponType.Mirror => "AYNA",
             _ => "",
         };
 
@@ -48,6 +66,15 @@ namespace CarParty.Modes
             WeaponType.Nitro => "F/G: ateşle",
             WeaponType.Shield => "F/G: kalkanı aç",
             WeaponType.Emp => "F: öndekinin kontrollerini ters çevir · G: arkadakinin",
+            WeaponType.Teleport => "F: öndekiyle yer değiştir · G: arkadakiyle",
+            WeaponType.Leader => "F/G: lidere fırlat",
+            WeaponType.Hook => "F: öndekine takıl, yavaşlat · G: arkadakini çek",
+            WeaponType.Ghost => "F/G: içinden geç, hiçbir şey değmez",
+            WeaponType.Smoke => "F/G: arkaya sis bırak",
+            WeaponType.FakeBox => "F/G: arkaya tuzak kutu bırak",
+            WeaponType.Jump => "F/G: zıpla",
+            WeaponType.BoostThief => "F: öndekinin boostunu çal · G: arkadakinin",
+            WeaponType.Mirror => "F/G: gelen roketi geri yolla",
             _ => "",
         };
 
@@ -63,6 +90,15 @@ namespace CarParty.Modes
             WeaponType.Nitro => new Color(0.2f, 0.95f, 1f),
             WeaponType.Shield => new Color(0.35f, 1f, 0.45f),
             WeaponType.Emp => new Color(0.72f, 0.35f, 1f),
+            WeaponType.Teleport => new Color(0.2f, 1f, 0.78f),
+            WeaponType.Leader => new Color(1f, 0.78f, 0.15f),
+            WeaponType.Hook => new Color(0.75f, 0.78f, 0.85f),
+            WeaponType.Ghost => new Color(0.78f, 0.9f, 1f),
+            WeaponType.Smoke => new Color(0.55f, 0.55f, 0.58f),
+            WeaponType.FakeBox => new Color(1f, 0.45f, 0.7f),
+            WeaponType.Jump => new Color(0.55f, 1f, 0.3f),
+            WeaponType.BoostThief => new Color(1f, 0.55f, 0.95f),
+            WeaponType.Mirror => new Color(0.85f, 0.95f, 1f),
             _ => UnityEngine.Color.white,
         };
 
@@ -78,6 +114,15 @@ namespace CarParty.Modes
             WeaponType.Nitro => 1f,
             WeaponType.Shield => 0.8f,
             WeaponType.Emp => 0.9f,
+            WeaponType.Teleport => 0.7f,
+            WeaponType.Leader => 0.3f, // rare in a box: it is mostly the back of the field's, through "?" boxes
+            WeaponType.Hook => 0.9f,
+            WeaponType.Ghost => 0.7f,
+            WeaponType.Smoke => 0.8f,
+            WeaponType.FakeBox => 0.8f,
+            WeaponType.Jump => 0.8f,
+            WeaponType.BoostThief => 0.8f,
+            WeaponType.Mirror => 0.6f,
             _ => 0f,
         };
 
@@ -104,14 +149,16 @@ namespace CarParty.Modes
         }
 
         /// <summary>
-        /// Catch-up: what a box gives a car at <paramref name="rank"/> (0 the leader .. 1 the last). The further back,
-        /// the likelier the box turns into one of the strong ones (homing, shockwave, shield, nitro); the leader gets
-        /// what the box shows. <paramref name="roll"/> and <paramref name="pick"/> are random 0..1.
+        /// Catch-up, for "?" boxes only (a box showing its power-up gives just that): what one gives a car at
+        /// <paramref name="rank"/> (0 the leader .. 1 the last). The further back, the likelier it holds one of the strong
+        /// ones (the leader missile, homing, shockwave, teleport, hook, shield, nitro); the leader gets what was drawn. <paramref name="roll"/> and
+        /// <paramref name="pick"/> are random 0..1.
         /// </summary>
         public static WeaponType CatchUp(WeaponType shown, float rank, float roll, float pick)
         {
             if (roll >= CatchUpChance * Mathf.Clamp01(rank)) return shown;
-            return pick < 0.4f ? WeaponType.Homing : pick < 0.65f ? WeaponType.Shockwave : pick < 0.85f ? WeaponType.Shield : WeaponType.Nitro;
+            return pick < 0.2f ? WeaponType.Leader : pick < 0.38f ? WeaponType.Homing : pick < 0.5f ? WeaponType.Shockwave
+                : pick < 0.64f ? WeaponType.Teleport : pick < 0.76f ? WeaponType.Hook : pick < 0.88f ? WeaponType.Shield : WeaponType.Nitro;
         }
 
         /// <summary>The last car's chance of a box turning strong (the leader's is 0).</summary>
@@ -131,5 +178,19 @@ namespace CarParty.Modes
         /// <summary>Share of boxes that hide what they hold ("?"): you learn it when you take it.</summary>
         public const float MysteryChance = 0.3f;
         public const float EmpTime = 4f, EmpRange = 80f, EmpCone = 40f;
+        /// <summary>The teleport: how far (m) and how wide (degrees off the nose or the tail) it finds a car to swap with.</summary>
+        public const float TeleportRange = 90f, TeleportCone = 35f;
+        /// <summary>The leader missile: its speed (m/s) and how long it flies before it gives up.</summary>
+        public const float LeaderSpeed = 58f, LeaderLife = 16f;
+        /// <summary>The hook: its reach (m) and cone; how hard it pulls the user (m/s, at most) and what of its speed the hooked car keeps.</summary>
+        public const float HookRange = 70f, HookCone = 30f, HookPull = 16f, HookDrag = 0.72f;
+        public const float GhostTime = 3.5f;
+        /// <summary>The smoke: the cloud's size (m), how long it stands (s), how long a car that drove into it is blinded (s).</summary>
+        public const float SmokeRadius = 7f, SmokeLife = 10f, SmokeBlind = 2.5f;
+        public const float FakeBoxLife = 40f;
+        /// <summary>The jump: the leap's upward speed (m/s).</summary>
+        public const float JumpUp = 9f;
+        public const float ThiefRange = 70f, ThiefCone = 40f;
+        public const float MirrorTime = 4.5f;
     }
 }

@@ -77,6 +77,21 @@ namespace CarParty.Modes
             return material;
         }
 
+        /// <summary>
+        /// A see-through glowing material: its colour <paramref name="brightness"/> times past full (HDR), so the bloom
+        /// picks it up (neon, sparks, lamps).
+        /// </summary>
+        public static Material Glow(Color color, float brightness)
+        {
+            var material = Fade(color);
+            SetGlow(material, color, brightness);
+            return material;
+        }
+
+        /// <summary>A glowing colour on a material (HDR: <paramref name="brightness"/> times past full), its alpha kept.</summary>
+        public static void SetGlow(Material material, Color color, float brightness) =>
+            SetColor(material, new Color(color.r * brightness, color.g * brightness, color.b * brightness, color.a));
+
         public static void SetColor(Material material, Color color)
         {
             material.SetColor(BaseColorId, color);
@@ -199,6 +214,16 @@ namespace CarParty.Modes
                 }
             }
             return any;
+        }
+
+        /// <summary>
+        /// A model has come for <paramref name="key"/>: the plain shape's own trim (stripes, ribs, bands made of extra
+        /// boxes) is left out, the model has its own.
+        /// </summary>
+        public static bool HasModel(string key)
+        {
+            var source = Art;
+            return source && source.Get(key);
         }
 
         /// <summary>A whole modelled piece (a flag) at its own size under <paramref name="parent"/>, or null without a model.</summary>

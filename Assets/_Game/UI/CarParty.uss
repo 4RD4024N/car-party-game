@@ -65,13 +65,66 @@
     width: 640px;
 }
 
+/* At the match's end the podium is in the middle of the screen: the standings sit to its right. */
 .results-panel {
     position: absolute;
-    left: 50%;
+    right: 48px;
     top: 50%;
-    translate: -50% -50%;
-    width: 900px;
+    translate: 0 -50%;
+    width: 560px;
     align-items: stretch;
+}
+
+.results-panel .title {
+    font-size: 42px;
+}
+
+/* ---------- The mode's card before a round ---------- */
+
+.round-card {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    translate: -50% -50%;
+    width: 820px;
+    padding: 34px 40px 28px 40px;
+    align-items: center;
+    background-color: rgba(10, 11, 20, 0.88);
+    border-radius: 28px;
+    border-width: 4px;
+    border-color: rgb(255, 210, 77);
+}
+
+.round-card-badge {
+    width: 170px;
+    height: 170px;
+    margin-bottom: 14px;
+}
+
+.round-card-title {
+    font-size: 72px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    letter-spacing: 5px;
+    color: rgb(255, 210, 77);
+}
+
+.round-card-rule {
+    font-size: 30px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(240, 242, 250);
+    margin-top: 8px;
+    /* The card's full width to wrap in, never a column one word wide. */
+    align-self: stretch;
+}
+
+.round-card-footer {
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    color: rgb(170, 176, 196);
+    letter-spacing: 2px;
+    margin-top: 18px;
 }
 
 /* ---------- Text ---------- */
@@ -290,6 +343,11 @@
 
 .tag-ready {
     background-color: rgb(58, 170, 92);
+}
+
+/* A slow connection to the host (over 150 ms). */
+.tag-bad {
+    background-color: rgb(196, 78, 52);
 }
 
 /* ---------- Garage ---------- */
@@ -583,6 +641,41 @@
     font-size: 22px;
     color: rgb(255, 255, 255);
     min-width: 150px;
+}
+
+/* ---------- Settings (title page, room, pause menu) ---------- */
+
+/* Each row keeps its own height: in a short panel they scroll, never squeeze into each other. */
+.settings > * {
+    flex-shrink: 0;
+}
+
+.settings .slider {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* A long player name is cut short rather than running over its slider. */
+.settings .slider Label {
+    min-width: 220px;
+    max-width: 220px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* A graphics setting: its name on the left, its choices beside it (wrapping under on a narrow panel). */
+.graphics-row {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 2px 0;
+}
+
+.graphics-name {
+    font-size: 22px;
+    color: rgb(255, 255, 255);
+    min-width: 260px;
 }
 
 /* ---------- Settings in the pause menu ---------- */

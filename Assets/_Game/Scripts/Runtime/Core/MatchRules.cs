@@ -44,6 +44,52 @@ namespace CarParty.Core
         /// <summary>Kırmızı's players in the king's car (0: half, rounded up).</summary>
         public byte KingRed;
 
+        /// <summary>How well the bots drive and how quick they react (see <see cref="BotDifficulty"/>; 0: normal).</summary>
+        public byte BotLevel;
+        /// <summary>Round wins a player needs to win the match (0: the game's own, see <see cref="PointsValue"/>).</summary>
+        public byte Points;
+        /// <summary>Every round's clock, in percent of the mode's own (0: 100).</summary>
+        public byte RoundTime;
+        /// <summary>Goals that win a football round (0: the mode's own).</summary>
+        public byte Goals;
+        /// <summary>Paint the floor in two teams instead of everyone for themselves; Kırmızı's size (0: half, rounded up).</summary>
+        public bool PaintTeams;
+        public byte PaintRed;
+        /// <summary>Demolition derby in two teams (a team-mate is not hurt); Kırmızı's size (0: half, rounded up).</summary>
+        public bool DerbyTeams;
+        public byte DerbyRed;
+        /// <summary>The crown hill in two teams (the ring is held by a team alone in it); Kırmızı's size (0: half).</summary>
+        public bool HillTeams;
+        public byte HillRed;
+        /// <summary>A twist on the rounds (see <see cref="MutatorChance"/>; 0: none).</summary>
+        public byte Mutators;
+        /// <summary>The ones two or more round wins behind the leader get a stronger boost that fills faster.</summary>
+        public bool CatchUp;
+        /// <summary>No final round when several reach the target alone at once: they all win, as before.</summary>
+        public bool NoFinal;
+
+        /// <summary>The bots' level the host picks from.</summary>
+        public enum BotDifficulty : byte { Normal = 0, Easy = 1, Hard = 2 }
+
+        public BotDifficulty Bots => BotLevel <= (byte)BotDifficulty.Hard ? (BotDifficulty)BotLevel : BotDifficulty.Normal;
+
+        /// <summary>How often a round is played with a twist (one of <see cref="RoundMutator"/>).</summary>
+        public enum MutatorChance : byte { Off = 0, Sometimes = 1, Always = 2 }
+
+        public MutatorChance MutatorRate => Mutators <= (byte)MutatorChance.Always ? (MutatorChance)Mutators : MutatorChance.Off;
+
+        public const int MinPoints = 1, MaxPoints = 10;
+        /// <summary>The round wins the match takes: the host's, or <paramref name="standard"/>.</summary>
+        public int PointsValue(int standard) => Points == 0 ? standard : Mathf.Clamp(Points, MinPoints, MaxPoints);
+
+        public const int MinRoundTime = 50, MaxRoundTime = 200, RoundTimeStep = 25, DefaultRoundTime = 100;
+        public int RoundTimePercent => RoundTime == 0 ? DefaultRoundTime : Mathf.Clamp(RoundTime, MinRoundTime, MaxRoundTime);
+        public float RoundTimeScale => RoundTimePercent / 100f;
+
+        public const int MinGoals = 1, MaxGoals = 9;
+        /// <summary>The goals that win a football round: the host's, or <paramref name="standard"/>.</summary>
+        public int GoalsValue(int standard) => Goals == 0 ? standard : Mathf.Clamp(Goals, MinGoals, MaxGoals);
+
         /// <summary>The traffic hunt's street traffic the host picks from.</summary>
         public enum TrafficLevel : byte { Medium = 0, Light = 1, Heavy = 2 }
 
@@ -92,6 +138,9 @@ namespace CarParty.Core
         public int FlagRedCount(int players) => TeamSize(FlagRed, players, (players + 1) / 2);
         public int SumoRedCount(int players) => TeamSize(SumoRed, players, (players + 1) / 2);
         public int KingRedCount(int players) => TeamSize(KingRed, players, (players + 1) / 2);
+        public int PaintRedCount(int players) => TeamSize(PaintRed, players, (players + 1) / 2);
+        public int DerbyRedCount(int players) => TeamSize(DerbyRed, players, (players + 1) / 2);
+        public int HillRedCount(int players) => TeamSize(HillRed, players, (players + 1) / 2);
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -109,6 +158,19 @@ namespace CarParty.Core
             serializer.SerializeValue(ref Chasers);
             serializer.SerializeValue(ref Traffic);
             serializer.SerializeValue(ref KingRed);
+            serializer.SerializeValue(ref BotLevel);
+            serializer.SerializeValue(ref Points);
+            serializer.SerializeValue(ref RoundTime);
+            serializer.SerializeValue(ref Goals);
+            serializer.SerializeValue(ref PaintTeams);
+            serializer.SerializeValue(ref PaintRed);
+            serializer.SerializeValue(ref DerbyTeams);
+            serializer.SerializeValue(ref DerbyRed);
+            serializer.SerializeValue(ref HillTeams);
+            serializer.SerializeValue(ref HillRed);
+            serializer.SerializeValue(ref Mutators);
+            serializer.SerializeValue(ref CatchUp);
+            serializer.SerializeValue(ref NoFinal);
         }
 
         public bool Equals(MatchRules other) =>
@@ -116,12 +178,18 @@ namespace CarParty.Core
             && SumoTeams == other.SumoTeams && SumoRed == other.SumoRed
             && BoostPower == other.BoostPower && BoostDelay == other.BoostDelay && BoostRefill == other.BoostRefill
             && Creatures == other.Creatures && MuffleSeconds == other.MuffleSeconds && MuffleRefill == other.MuffleRefill
-            && Chasers == other.Chasers && Traffic == other.Traffic && KingRed == other.KingRed;
+            && Chasers == other.Chasers && Traffic == other.Traffic && KingRed == other.KingRed
+            && BotLevel == other.BotLevel && Points == other.Points && RoundTime == other.RoundTime && Goals == other.Goals
+            && PaintTeams == other.PaintTeams && PaintRed == other.PaintRed && DerbyTeams == other.DerbyTeams
+            && DerbyRed == other.DerbyRed && HillTeams == other.HillTeams && HillRed == other.HillRed
+            && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal;
 
         public override bool Equals(object obj) => obj is MatchRules other && Equals(other);
 
         public override int GetHashCode() =>
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
-                Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed);
+                HashCode.Combine(Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed, BotLevel, Points),
+                HashCode.Combine(RoundTime, Goals, PaintTeams, PaintRed, DerbyTeams, DerbyRed, HillTeams, HillRed),
+                Mutators, CatchUp, NoFinal);
     }
 }

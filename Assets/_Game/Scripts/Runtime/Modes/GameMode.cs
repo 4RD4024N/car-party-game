@@ -45,7 +45,9 @@ namespace CarParty.Modes
             return !string.IsNullOrEmpty(scene) ? scene : BuildsMap ? "code:" + GetType().Name : string.Empty;
         }
 
-        string SceneFor(int choice) => mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(choice, 0, mapScenes.Length - 1)] : mapScene;
+        // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields.
+        string SceneFor(int choice) => BuildsMap ? string.Empty
+            : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(choice, 0, mapScenes.Length - 1)] : mapScene;
 
         /// <summary>Host, before a round: which of its maps it is played on (another than last time where it can).</summary>
         public virtual int PickMapChoice()
@@ -63,6 +65,12 @@ namespace CarParty.Modes
 
         /// <summary>This mode builds its own arena in code when its map is shown (<see cref="BuildMap"/>).</summary>
         protected virtual bool BuildsMap => false;
+
+        /// <summary>
+        /// A map scene is set in the fields (mapScene / mapScenes), whatever <see cref="BuildsMap"/> says - for a mode that
+        /// builds its arena only when it has no scene (asking <see cref="MapScene"/> from BuildsMap would go round forever).
+        /// </summary>
+        protected bool HasMapSceneSet => !string.IsNullOrEmpty(mapScene) || mapScenes.Length > 0;
 
         /// <summary>Any machine: the arena built in code is up now.</summary>
         public bool MapShown { get; private set; }
@@ -124,6 +132,38 @@ namespace CarParty.Modes
         {
             TimeRemaining = Mathf.Max(0f, TimeRemaining - deltaTime);
         }
+
+        /// <summary>Host: every machine's clock for the round, times <paramref name="scale"/> (the host's round length).</summary>
+        public void ScaleRoundTime(float scale)
+        {
+            if (scale > 0f && float.IsFinite(scale)) TimeRemaining *= scale;
+        }
+
+        /// <summary>
+        /// Host, during the round: it is played in two teams, so its winners reaching the match's target together are
+        /// one team's shared win (no final between them).
+        /// </summary>
+        public virtual bool PlaysInTeams => false;
+
+        /// <summary>
+        /// Every machine: the best score this mode keeps for its player between sessions (<see cref="PlayerStats"/>):
+        /// its key and name, or null for none; <see cref="RecordValue"/> reads it at the round's end.
+        /// </summary>
+        public virtual string RecordKey => null;
+        public virtual string RecordName => null;
+        public virtual string RecordUnit => string.Empty;
+
+        /// <summary>Every machine, at the round's end: <paramref name="player"/>'s score for the record (replicated state).</summary>
+        public virtual int RecordValue(NetworkPlayer player) => player ? player.ModeValue : 0;
+
+        /// <summary>
+        /// Host, just after <see cref="EndRound"/>: what each player did this round that counts toward a title at the
+        /// match's end ("most knock-offs"); the GameManager adds them up over the match.
+        /// </summary>
+        public virtual IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats() { yield break; }
+
+        /// <summary>Host: a round twist (<see cref="Core.RoundMutator"/>) may be played on this mode.</summary>
+        public virtual bool AllowsMutators => true;
 
         /// <summary>A player disconnected mid-round.</summary>
         public virtual void OnPlayerLeft(NetworkPlayer player) { }
@@ -201,6 +241,12 @@ namespace CarParty.Modes
 
         /// <summary>Any machine: personal progress line for the HUD (e.g. lap and checkpoint), from replicated state.</summary>
         public virtual string DescribeForPlayer(NetworkPlayer player) => string.Empty;
+
+        /// <summary>
+        /// Any machine: the look this mode's rounds are graded to on top of the game's own (see Fx.ModeGrading) - the
+        /// neon arena cold, the bomb factory warm, the night hunt dark. Neutral by default.
+        /// </summary>
+        public virtual ScreenGrade Grade => ScreenGrade.Neutral;
 
         /// <summary>Any machine: names (and badges) float over the other cars during this mode's rounds.</summary>
         public virtual bool ShowNameTags => true;

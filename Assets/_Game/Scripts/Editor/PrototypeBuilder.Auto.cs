@@ -117,6 +117,16 @@ namespace CarParty.EditorTools
             }
         }
 
+        /// <summary>
+        /// The Playground's upkeep once, from the command line (batch mode, where the automatic upkeep is off):
+        /// <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RunUpkeepOnce</c>.
+        /// </summary>
+        public static void RunUpkeepOnce()
+        {
+            UpdatePlayground();
+            Debug.Log("[CarParty] Upkeep run from the command line.");
+        }
+
         // The Playground: missing party modes and new party art in, fixed maps split off. Opened only when there is
         // something to do there (read from the scene file first), and the scenes open before put back after.
         static void UpdatePlayground()

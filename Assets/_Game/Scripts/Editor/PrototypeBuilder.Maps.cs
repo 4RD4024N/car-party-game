@@ -43,8 +43,9 @@ namespace CarParty.EditorTools
             ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode), typeof(CombatRaceMode) }),
             ("Map_Football", new[] { "FootballStadium", "FootballSpawnPoints" }, new[] { typeof(FootballMode) }),
             (LobbyMapScene, new[] { "Lobby", "LobbySpawnPoints" }, System.Array.Empty<System.Type>()),
+            // The bomb builds its own arena in code (BombMode.Arena), so no mode plays on the menu's ground.
             ("Map_Ground", new[] { "Environment", "Walls", "Ramps", "Crates", "Cones", "Trees", "ParkedCar_Yellow", "ParkedCar_Blue", "BombSpawnPoints" },
-                new[] { typeof(BombMode) }),
+                System.Array.Empty<System.Type>()),
         };
 
         /// <summary>

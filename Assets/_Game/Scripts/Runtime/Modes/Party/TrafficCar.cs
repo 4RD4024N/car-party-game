@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
@@ -29,6 +30,12 @@ namespace CarParty.Modes
         float lastYaw;
         bool placed;
         float pitch, roll;
+
+        /// <summary>Every street car in the world now (bots steer round them, see BotDriver).</summary>
+        public static readonly List<TrafficCar> All = new();
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
 
         /// <summary>Its speed now (m/s), as it moved.</summary>
         public float Speed { get; private set; }

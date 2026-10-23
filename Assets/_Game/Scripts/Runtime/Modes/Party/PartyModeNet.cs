@@ -5,26 +5,30 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// One point of a light trail (Tron): whose (the car's slot), where (decimetres from the arena's middle), and
-    /// whether a new run of the trail starts here (not joined to that owner's point before).
+    /// One point of a light trail (Tron): whose (the car's slot), where (decimetres from the arena's middle), whether a
+    /// new run of the trail starts here (not joined to that owner's point before), and when it was laid (the server's
+    /// clock): the trail fades away from its old end, the same on every machine.
     /// </summary>
     public struct TrailPoint : IEquatable<TrailPoint>, INetworkSerializeByMemcpy
     {
         public byte Owner;
         public bool Break;
         public short X, Z;
+        public float LaidAt;
 
         public Vector3 Local => new(X * 0.1f, 0f, Z * 0.1f);
 
-        public static TrailPoint At(int owner, Vector3 local, bool newRun) => new()
+        public static TrailPoint At(int owner, Vector3 local, bool newRun, double laidAt) => new()
         {
             Owner = (byte)Mathf.Clamp(owner, 0, 255),
             Break = newRun,
             X = (short)Mathf.Clamp(Mathf.RoundToInt(local.x * 10f), short.MinValue, short.MaxValue),
             Z = (short)Mathf.Clamp(Mathf.RoundToInt(local.z * 10f), short.MinValue, short.MaxValue),
+            LaidAt = (float)laidAt,
         };
 
-        public bool Equals(TrailPoint other) => Owner == other.Owner && Break == other.Break && X == other.X && Z == other.Z;
+        public bool Equals(TrailPoint other) =>
+            Owner == other.Owner && Break == other.Break && X == other.X && Z == other.Z && LaidAt.Equals(other.LaidAt);
         public override bool Equals(object obj) => obj is TrailPoint other && Equals(other);
         public override int GetHashCode() => (Owner << 24) ^ (X << 12) ^ Z ^ (Break ? 1 << 30 : 0);
     }
@@ -38,6 +42,7 @@ namespace CarParty.Modes
     /// reads it and draws its world to match.
     /// </summary>
     [GenerateSerializationForType(typeof(TrailPoint))]
+    [GenerateSerializationForType(typeof(ArenaHazard))]
     public class PartyModeNet : NetworkBehaviour
     {
         public const ulong Nobody = ulong.MaxValue;
@@ -57,6 +62,8 @@ namespace CarParty.Modes
         readonly NetworkVariable<ulong> redCarrier = new(Nobody);
         readonly NetworkVariable<ulong> blueCarrier = new(Nobody);
         readonly NetworkVariable<int> trafficSeed = new();
+        // The arena's live hazard (any mode with one: the bomb factory's crane, sumo's wind and boulder).
+        readonly NetworkVariable<ArenaHazard> hazard = new();
         NetworkList<byte> cells;
         NetworkList<double> cellDeadlines;
         NetworkList<TrailPoint> trail;
@@ -92,6 +99,16 @@ namespace CarParty.Modes
             cells = new NetworkList<byte>();
             cellDeadlines = new NetworkList<double>();
             trail = new NetworkList<TrailPoint>();
+            if (!GetComponent<ArenaHazardView>()) gameObject.AddComponent<ArenaHazardView>();
+        }
+
+        /// <summary>The arena's live hazard now (Kind none: none), as the host set it.</summary>
+        public ArenaHazard Hazard => hazard.Value;
+
+        /// <summary>Host: the arena's live hazard (see <see cref="HazardClock"/>); default for none.</summary>
+        public void SetHazard(ArenaHazard value)
+        {
+            if (IsServer && !hazard.Value.Equals(value)) hazard.Value = value;
         }
 
         public override void OnDestroy()

@@ -11,12 +11,15 @@ namespace CarParty.Networking
     /// it now, not where NGO's interpolation shows it (a buffer of ticks plus lerp smoothing behind, which no formula
     /// here could match: a car length at speed).
     /// <list type="bullet">
-    /// <item>Each state the owner sends is kept with its tick. The velocity comes from two states over the ticks
-    /// between them (the owner's own clock: no network jitter in it), and the position now is the newest state
-    /// carried on by its age: how long since the owner sent it, measured against the least delayed state seen
-    /// plus the trip from the owner.</item>
-    /// <item>What is shown moves with that velocity and only its error is smoothed away: steady driving adds no lag,
-    /// a late or early packet no jerk.</item>
+    /// <item>Each state the owner sends is kept with its tick. The velocity is a line fitted through the states of
+    /// the last <see cref="FitWindow"/> over their ticks (the owner's own clock: no network jitter in it), and the
+    /// position now is that line at the newest state carried on by its age: how long since the owner sent it,
+    /// measured against the least delayed state seen plus the trip from the owner. One fitted line, not the step
+    /// between two states: the owner reads its body's position at a network tick, after the physics steps that
+    /// happened to run before it - none or two of them as often as one - so two states alone claim half or double
+    /// the speed, and the proxy lurched forward and back every few ticks.</item>
+    /// <item>What is shown moves with that velocity and only its error is smoothed away (never faster than
+    /// <see cref="MaxCorrectionSpeed"/>): steady driving adds no lag, a late or early packet no jerk.</item>
     /// <item>Predictions: a push felt here (a crash, a touch) runs ahead of the network, then blends back into the
     /// path once that carries the push itself.</item>
     /// </list>
@@ -26,11 +29,15 @@ namespace CarParty.Networking
         public const float MaxLead = 0.4f;   // s: never extrapolate further (a terrible connection: show it late instead)
         const float MaxLeadSpeed = 80f;      // m/s the states may claim
         const float MaxLeadTurn = 45f;       // degrees of yaw led at most
-        const float StateSmoothing = 0.5f;   // of each new velocity measured between two states
+        const float FitWindow = 0.12f;       // s of states the velocity is fitted through
+        const int MaxSamples = 16;
         const float MaxStateGap = 0.25f;     // s between two states for a velocity from them (longer: it stood still)
         const float ClockDrift = 0.01f;      // per state: how fast the least-delay estimate creeps up to a slower link
         const float Correction = 0.1f;       // s: an error between shown and extrapolated dies away this fast
-        const float Snap = 4f;               // m off: show it there at once
+        // m/s: the error goes no faster than this. A kinematic proxy catching up hits whatever is beside it as hard as
+        // it moves: a car shoved on its owner's machine leapt here and threw the next car across the map.
+        const float MaxCorrectionSpeed = 12f;
+        const float Snap = 4f;               // m off: show it there at once (a teleport, see Snapped)
         const float GripTime = 0.6f;         // s: a predicted slide dies away as tyres or rolling would stop it
         const float FadeTime = 0.25f;        // s: a prediction blends back into the path once that carries it
         const float MaxOffset = 6f;          // m
@@ -46,15 +53,28 @@ namespace CarParty.Networking
             public float Until;
         }
 
+        // A state from the owner, for the fit: its tick, and the yaw unwrapped (no jump at 360).
+        struct Sample
+        {
+            public int Tick;
+            public Vector3 Position;
+            public float Yaw;
+        }
+
         readonly List<Pending> pending = new();
         Vector3 offset;
+        Vector3 predictedVelocity;
 
-        // The newest state from the owner.
+        // The newest state from the owner, and the fitted line through the last ones (at the newest tick).
+        readonly List<Sample> samples = new();
         bool hasState;
         Vector3 statePosition;
         float stateYaw;
         int stateTick;
         float tickDelta = 0.02f;
+        double receivedAt;
+        Vector3 fitPosition;
+        float fitYaw;
         Vector3 stateVelocity;
         float stateYawRate;
         // Local realtime minus the owner's tick time, for the least delayed state (the link's floor).
@@ -72,6 +92,15 @@ namespace CarParty.Networking
         /// <summary>The owner's velocity, from its states.</summary>
         public Vector3 PathVelocity => stateVelocity;
 
+        /// <summary>
+        /// The velocity the proxy is shown with: the owner's, and the pushes felt here that its states do not carry
+        /// yet. Not the shown movement itself, which also catches up on errors.
+        /// </summary>
+        public Vector3 LeadVelocity => stateVelocity + predictedVelocity;
+
+        /// <summary>The last <see cref="Show"/> jumped straight to its goal: a teleport, not a movement.</summary>
+        public bool Snapped { get; private set; }
+
         /// <summary>Where the newest state has it (where the owner really was, a moment ago).</summary>
         public Vector3 StatePosition => statePosition;
 
@@ -84,9 +113,10 @@ namespace CarParty.Networking
 
         public void Reset()
         {
-            offset = stateVelocity = Vector3.zero;
+            offset = stateVelocity = predictedVelocity = Vector3.zero;
             stateYawRate = 0f;
             pending.Clear();
+            samples.Clear();
             hasState = hasClock = hasShown = false;
             lastAge = 0f;
         }
@@ -125,26 +155,26 @@ namespace CarParty.Networking
             bool teleport = !hasState || state.IsTeleportingNextFrame || (position - statePosition).sqrMagnitude > Jump * Jump;
             if (teleport)
             {
-                stateVelocity = Vector3.zero;
-                stateYawRate = 0f;
+                samples.Clear();
                 hasShown = hasClock = false;
             }
             else
             {
                 float span = (stateNumber - stateTick) * tickDelta;
-                if (span > 0f && span <= MaxStateGap)
+                if (span <= 0f || span > MaxStateGap || samples.Count == 0)
                 {
-                    Vector3 velocity = Vector3.ClampMagnitude((position - statePosition) / span, MaxLeadSpeed);
-                    stateVelocity = Vector3.Lerp(stateVelocity, velocity, StateSmoothing);
-                    stateYawRate = Mathf.Lerp(stateYawRate, Mathf.DeltaAngle(stateYaw, yaw) / span, StateSmoothing);
-                }
-                else
-                {
-                    // Moving again after standing (no states while it stood): from rest.
-                    stateVelocity = Vector3.zero;
-                    stateYawRate = 0f;
+                    // Moving again after standing (no states while it stood): from where it stood a tick ago.
+                    samples.Clear();
+                    samples.Add(new Sample { Tick = stateNumber - 1, Position = statePosition, Yaw = stateYaw });
                 }
             }
+            float previousYaw = samples.Count > 0 ? samples[samples.Count - 1].Yaw : yaw;
+            float unwrapped = previousYaw + Mathf.DeltaAngle(previousYaw, yaw);
+            samples.Add(new Sample { Tick = stateNumber, Position = position, Yaw = unwrapped });
+            int oldest = stateNumber - Mathf.Max(1, Mathf.RoundToInt(FitWindow / tickDelta));
+            while (samples.Count > 2 && (samples[0].Tick < oldest || samples.Count > MaxSamples)) samples.RemoveAt(0);
+            Fit(position, yaw);
+            receivedAt = Time.realtimeSinceStartupAsDouble;
 
             double gap = Time.realtimeSinceStartupAsDouble - stateNumber * (double)tickDelta;
             if (!hasClock || gap < clockOffset) clockOffset = gap;
@@ -157,6 +187,53 @@ namespace CarParty.Networking
             stateTick = stateNumber;
         }
 
+        // The least-squares line through the samples over their ticks: its slope is the velocity, its value at the
+        // newest tick where the extrapolation starts. One sample: standing there.
+        void Fit(Vector3 newest, float newestYaw)
+        {
+            fitPosition = newest;
+            fitYaw = newestYaw;
+            stateVelocity = Vector3.zero;
+            stateYawRate = 0f;
+            int count = samples.Count;
+            if (count < 2) return;
+
+            int last = samples[count - 1].Tick;
+            float meanT = 0f, meanYaw = 0f;
+            Vector3 meanPosition = Vector3.zero;
+            foreach (var s in samples)
+            {
+                meanT += (s.Tick - last) * tickDelta;
+                meanPosition += s.Position;
+                meanYaw += s.Yaw;
+            }
+            meanT /= count;
+            meanPosition /= count;
+            meanYaw /= count;
+
+            float spread = 0f, yawSlope = 0f;
+            Vector3 slope = Vector3.zero;
+            foreach (var s in samples)
+            {
+                float t = (s.Tick - last) * tickDelta - meanT;
+                spread += t * t;
+                slope += (s.Position - meanPosition) * t;
+                yawSlope += (s.Yaw - meanYaw) * t;
+            }
+            if (spread < 1e-8f) return;
+            stateVelocity = Vector3.ClampMagnitude(slope / spread, MaxLeadSpeed);
+            stateYawRate = yawSlope / spread;
+            if (!Finite(stateVelocity) || !float.IsFinite(stateYawRate))
+            {
+                stateVelocity = Vector3.zero;
+                stateYawRate = 0f;
+                return;
+            }
+            // The line at the newest tick (t = 0).
+            fitPosition = meanPosition - stateVelocity * meanT;
+            fitYaw = Mathf.Repeat(meanYaw - stateYawRate * meanT, 360f);
+        }
+
         /// <summary>
         /// Where the owner has the object now, by the newest state: false before any. <paramref name="trip"/>: the
         /// trip from the owner (<see cref="OneWayFromOwner"/>).
@@ -166,11 +243,19 @@ namespace CarParty.Networking
             position = statePosition;
             yaw = stateYaw;
             if (!hasState) return false;
+            double now = Time.realtimeSinceStartupAsDouble;
+            // No state for this long: it stopped where the newest one has it (an object at rest sends nothing), not
+            // still moving at the speed the last few states slowed down through.
+            if (now - receivedAt > MaxStateGap && samples.Count > 1)
+            {
+                samples.RemoveRange(0, samples.Count - 1);
+                Fit(statePosition, stateYaw);
+            }
             double sentAt = stateTick * (double)tickDelta + clockOffset;
             // Since the least delayed state, plus that state's own trip and half a tick (when in its tick it was sent).
-            lastAge = Mathf.Clamp((float)(Time.realtimeSinceStartupAsDouble - sentAt) + trip + tickDelta * 0.5f, 0f, MaxLead);
-            position = statePosition + stateVelocity * lastAge;
-            yaw = stateYaw + Mathf.Clamp(stateYawRate * lastAge, -MaxLeadTurn, MaxLeadTurn);
+            lastAge = Mathf.Clamp((float)(now - sentAt) + trip + tickDelta * 0.5f, 0f, MaxLead);
+            position = fitPosition + stateVelocity * lastAge;
+            yaw = fitYaw + Mathf.Clamp(stateYawRate * lastAge, -MaxLeadTurn, MaxLeadTurn);
             return true;
         }
 
@@ -182,7 +267,8 @@ namespace CarParty.Networking
         {
             StepPredictions(dt);
             goal += offset;
-            if (!hasShown || (goal - shown).sqrMagnitude > Snap * Snap)
+            Snapped = !hasShown || (goal - shown).sqrMagnitude > Snap * Snap;
+            if (Snapped)
             {
                 shown = goal;
                 shownYaw = goalYaw;
@@ -190,11 +276,11 @@ namespace CarParty.Networking
             }
             else
             {
-                // Along with the owner, then the error away.
-                shown += stateVelocity * dt;
+                // Along with the owner and the pushes felt here, then the error away.
+                shown += (stateVelocity + predictedVelocity) * dt;
                 shownYaw += stateYawRate * dt;
                 float k = 1f - Mathf.Exp(-dt / Correction);
-                shown = Vector3.Lerp(shown, goal, k);
+                shown += Vector3.ClampMagnitude((goal - shown) * k, MaxCorrectionSpeed * dt);
                 shownYaw = Mathf.LerpAngle(shownYaw, goalYaw, k);
                 shownYaw = Mathf.Repeat(shownYaw, 360f);
             }
@@ -204,6 +290,7 @@ namespace CarParty.Networking
 
         void StepPredictions(float dt)
         {
+            predictedVelocity = Vector3.zero;
             if (offset == Vector3.zero && pending.Count == 0) return;
             float now = Time.time, grip = Mathf.Exp(-dt / GripTime);
             Vector3 push = Vector3.zero;
@@ -220,6 +307,7 @@ namespace CarParty.Networking
                 pending[i] = p;
             }
             offset += push * dt;
+            predictedVelocity = push;
             // Still being pushed: the gap is real, keep it. Done: the states carry the push now, blend into them.
             if (pending.Count == 0)
             {

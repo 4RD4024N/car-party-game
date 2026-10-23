@@ -9,10 +9,11 @@ namespace CarParty.Modes
 {
     /// <summary>
     /// The drift king: a big asphalt park in the sky with a winding marked course, every car in a drift setup for the
-    /// round (<see cref="CarHandling.Drift"/>: rear-biased, more power and lock, a slide held on the throttle). Points
-    /// come while the car slides - more the faster and the wider the angle - into a combo whose multiplier grows the
-    /// longer the slide is chained (up to x5), twice as fast in the glowing drift zones at the corners. A combo is kept
-    /// once the car straightens up for a moment; a crash or a spin loses it. The most points at the end wins.
+    /// round (<see cref="CarHandling.Drift"/>: rear-biased, more power and lock, a slide held on the throttle), the
+    /// course walled on both sides. Points come while the car slides on the course - more the faster and the wider the
+    /// angle - into a combo whose multiplier grows with every flick from one side to the other (up to x5), twice as fast
+    /// in the glowing drift zones at the corners. A combo is kept once the car straightens up for a moment; a crash (the
+    /// walls too) or a spin loses it. The most points at the end wins.
     /// <para>
     /// The points are counted where the car is simulated (<see cref="DriftRun"/>): each player's own machine, which
     /// reports them to the host (<see cref="NetworkPlayer.ReportToMode"/>, checked for plausible growth); the host counts
@@ -61,12 +62,24 @@ namespace CarParty.Modes
         float nextReport;
 
         Transform root;
+        readonly List<Object> madeForMap = new();
 
         public Vector3 Center => center;
 
         public override string DisplayName => "DRİFT KRALI";
+        public override bool AllowsMutators => false; // its own drift setup is the game
+        public override string RecordKey => "drift";
+        public override string RecordName => "En iyi drift puanı";
+        public override string RecordUnit => "puan";
+
+        // Each one's points (its ModeValue at the bell).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
+                yield return ("Drift Kralı", "drift puanı", p, p.ModeValue);
+        }
         public override string Instructions =>
-            "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; bölgelerde 2 kat. Çarpar ya da dönersen kombo gider.";
+            "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; sağdan sola (ya da soldan sağa) geçtikçe çarpan artar, bölgelerde 2 kat. Duvara çarpar ya da dönersen kombo gider.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         public override string Status
@@ -86,6 +99,9 @@ namespace CarParty.Modes
         {
             if (root) Destroy(root.gameObject);
             root = null;
+            // Built with the map, not shared: gone with it.
+            foreach (var made in madeForMap) if (made) Destroy(made);
+            madeForMap.Clear();
         }
 
         // ================= The course (every machine) =================
@@ -188,7 +204,7 @@ namespace CarParty.Modes
         {
             EnsureCourse();
             root = ArenaKit.Root("DriftPark");
-            ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(halfSize.x * 2f, 1f, halfSize.y * 2f), Tarmac);
+            ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(halfSize.x * 2f, 1f, halfSize.y * 2f), Tarmac, art: "DriftFloor");
 
             var marks = new FlatMarks();
             int n = course.Count;
@@ -235,9 +251,11 @@ namespace CarParty.Modes
                 Vector3 outside = (zone - course[near]);
                 outside.y = 0f;
                 Vector3 post = course[near] + outside.normalized * (half + 6f);
-                ArenaKit.Cylinder(root, "ZonePost", post + Vector3.up * 3f, 0.7f, 6f, new Color(0.2f, 0.2f, 0.22f));
+                ArenaKit.Cylinder(root, "ZonePost", post + Vector3.up * 3f, 0.7f, 6f, new Color(0.2f, 0.2f, 0.22f), art: "DriftZonePost");
                 var light = ArenaKit.Cylinder(root, "ZoneLight", post + Vector3.up * 6.6f, 1.8f, 1.2f, ZoneColor);
-                light.GetComponent<Renderer>().sharedMaterial = ArenaKit.Fade(ZoneColor);
+                var glow = ArenaKit.Glow(ZoneColor, 2.5f);
+                madeForMap.Add(glow);
+                light.GetComponent<Renderer>().sharedMaterial = glow;
                 ArenaKit.Label(root, "ZoneLabel", post + Vector3.up * 8.6f, ArenaKit.Flat(post - zone), "2X", 0.8f, ZoneColor);
             }
             marks.Build(root);
@@ -249,8 +267,9 @@ namespace CarParty.Modes
                 float sign = s < 2 ? 1f : -1f;
                 Vector3 mid = center + (alongX ? new Vector3(0f, 0.7f, sign * (halfSize.y + 0.8f)) : new Vector3(sign * (halfSize.x + 0.8f), 0.7f, 0f));
                 Vector3 size = alongX ? new Vector3(halfSize.x * 2f + 3.2f, 1.4f, 1.6f) : new Vector3(1.6f, 1.4f, halfSize.y * 2f);
-                ArenaKit.Box(root, "TyreWall", mid, size, TyreWall);
+                ArenaKit.LongBox(root, "TyreWall", mid, size, TyreWall, "DriftTyreWall");
             }
+            Barriers();
             var random = new System.Random(77);
             for (int k = 0; k < 60; k++)
             {
@@ -259,8 +278,80 @@ namespace CarParty.Modes
                 Vector3 p = course[i] + right * ((random.Next(2) == 0 ? -1f : 1f) * (half + 3f + (float)random.NextDouble() * 4f));
                 if (Mathf.Abs(p.x - center.x) > halfSize.x - 3f || Mathf.Abs(p.z - center.z) > halfSize.y - 3f) continue;
                 if (course.Any(c => (c - p).sqrMagnitude < (half + 2f) * (half + 2f))) continue;
-                ArenaKit.Cylinder(root, "Cone", p + Vector3.up * 0.4f, 0.5f, 0.8f, new Color(1f, 0.45f, 0.1f));
+                ArenaKit.Cylinder(root, "Cone", p + Vector3.up * 0.4f, 0.5f, 0.8f, new Color(1f, 0.45f, 0.1f), art: "DriftCone");
             }
+        }
+
+        const float BarrierHeight = 1.1f, BarrierThickness = 0.8f;
+        static readonly Color BarrierRed = new(0.8f, 0.12f, 0.1f), BarrierWhite = new(0.9f, 0.9f, 0.88f);
+
+        // A low wall along both edges of the course, the whole way round, red and white in turns: nobody leaves the
+        // course. One mesh (and its collider) per colour.
+        void Barriers()
+        {
+            var parts = new Dictionary<Color, (List<Vector3> vertices, List<int> triangles)>
+            {
+                [BarrierRed] = (new List<Vector3>(), new List<int>()),
+                [BarrierWhite] = (new List<Vector3>(), new List<int>()),
+            };
+            int n = course.Count;
+            float half = courseWidth * 0.5f + 0.4f;
+            Vector3 up = Vector3.up * BarrierHeight;
+            Vector3 Edge(int i, float side, float offset)
+            {
+                Vector3 direction = (course[(i + 1) % n] - course[(i - 1 + n) % n]).normalized;
+                return course[i] + Vector3.Cross(Vector3.up, direction) * side * offset;
+            }
+            foreach (float side in new[] { -1f, 1f })
+            {
+                for (int i = 0; i < n; i++)
+                {
+                    int j = (i + 1) % n;
+                    var (vertices, triangles) = parts[(i / 3) % 2 == 0 ? BarrierRed : BarrierWhite];
+                    Vector3 a = Edge(i, side, half), b = Edge(j, side, half);
+                    Vector3 a2 = Edge(i, side, half + BarrierThickness), b2 = Edge(j, side, half + BarrierThickness);
+                    Vector3 toCourse = (course[i] - a).normalized;
+                    Quad(vertices, triangles, a, b, b + up, a + up, toCourse);       // the face toward the course
+                    Quad(vertices, triangles, a2, b2, b2 + up, a2 + up, -toCourse); // the back
+                    Quad(vertices, triangles, a + up, b + up, b2 + up, a2 + up, Vector3.up);
+                }
+            }
+            foreach (var (color, (vertices, triangles)) in parts)
+            {
+                var mesh = new Mesh { name = "DriftBarrier", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                madeForMap.Add(mesh);
+                mesh.SetVertices(vertices);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                var go = new GameObject("DriftBarrier");
+                go.transform.SetParent(root, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = ArenaKit.Lit(color);
+                go.AddComponent<MeshCollider>().sharedMesh = mesh;
+            }
+        }
+
+        // Four corners of a flat face, wound so that it faces along normal.
+        static void Quad(List<Vector3> vertices, List<int> triangles, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal)
+        {
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), normal) < 0f) (b, d) = (d, b);
+            int first = vertices.Count;
+            vertices.Add(a);
+            vertices.Add(b);
+            vertices.Add(c);
+            vertices.Add(d);
+            triangles.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+        }
+
+        /// <summary>On the course's tarmac (between the barriers), where drifting scores.</summary>
+        public bool OnCourse(Vector3 position)
+        {
+            if (course == null) return false;
+            Vector3 d = course[Nearest(position)] - position;
+            d.y = 0f;
+            float half = courseWidth * 0.5f + 0.5f;
+            return d.sqrMagnitude < half * half;
         }
 
         const float StartDistance = 120f;
@@ -313,7 +404,7 @@ namespace CarParty.Modes
                     continue;
                 }
                 if (!botRuns.TryGetValue(p, out var run) || !p.Car) continue;
-                run.Step(p.Car, deltaTime, InZone(p.transform.position));
+                run.Step(p.Car, deltaTime, InZone(p.transform.position), OnCourse(p.transform.position));
                 p.SetModeValue((int)(run.Banked + run.Combo));
             }
         }
@@ -326,9 +417,12 @@ namespace CarParty.Modes
             reports.TryGetValue(player, out var last);
             // Nothing like a real drift scores faster than this: a report claiming more is held to it.
             float since = last.at > 0f ? now - last.at : 1f;
-            float cap = DriftRun.MaxRate * Mathf.Clamp(since, 0.05f, 2f) + 50f;
+            // Only the time really gone by: reports sent in a burst get nothing extra (the totals are cumulative, so a
+            // report held back by the network is made up by the next).
+            float cap = DriftRun.MaxRate * Mathf.Clamp(since, 0f, 2f);
             int kept = Mathf.Clamp(banked, last.banked, last.banked + (int)cap + Mathf.Max(0, last.combo));
-            int live = Mathf.Clamp(combo, 0, (int)(DriftRun.MaxRate * 30f));
+            // The drift going now grows no faster either (a combo claimed out of nothing, then banked, is held too).
+            int live = Mathf.Clamp(combo, 0, Mathf.Min(last.combo + (int)cap, (int)(DriftRun.MaxRate * 30f)));
             reports[player] = (kept, live, now);
             player.SetModeValue(kept + live); // the drift going now shows too (and goes again if it is lost)
         }
@@ -385,7 +479,7 @@ namespace CarParty.Modes
                 localRun.Attach(localCar);
             }
             EnsureCourse();
-            localRun.Step(localCar, Time.deltaTime, InZone(localCar.transform.position));
+            localRun.Step(localCar, Time.deltaTime, InZone(localCar.transform.position), OnCourse(localCar.transform.position));
             if (Time.time >= nextReport)
             {
                 nextReport = Time.time + 0.3f;
@@ -407,7 +501,8 @@ namespace CarParty.Modes
             float now = Time.time;
             if (localRun.Combo > 0f)
                 return ($"<color=#FFD24A>{Points((int)localRun.Combo)}</color>",
-                    $"DRİFT  x{localRun.Chain}{(localRun.InZone ? "   ·   <color=#FFB020>2X BÖLGE</color>" : string.Empty)}");
+                    $"DRİFT  x{localRun.Chain}{(localRun.Chain < DriftRun.MaxChain ? $"   ·   yön değiştir → x{localRun.Chain + 1}" : string.Empty)}" +
+                    $"{(localRun.InZone ? "   ·   <color=#FFB020>2X BÖLGE</color>" : string.Empty)}");
             if (now - localRun.LostAt < 1.5f) return ("<color=#FF4A3A>KOMBO GİTTİ!</color>", localRun.LostBySpin ? "Döndün" : "Çarptın");
             if (now - localRun.BankedAt < 1.5f) return ($"<color=#5CFF7A>+{Points((int)localRun.LastBanked)}</color>", "Kombo kaydedildi");
             float left = gm.RoundTimeRemaining;
@@ -437,7 +532,13 @@ namespace CarParty.Modes
 
         // ================= Bots (host) =================
 
-        // Bots: round the course, slower into the bends, sliding through them.
+        /// <summary>Bots: metres of course for one swing of their weave down the straights (left and back right).</summary>
+        const float WeaveLength = 46f;
+
+        // Bots: round the course, slower into the bends, sliding through them. Their line is not the middle one: in a
+        // bend it keeps to the inside (the slide carries the car out toward the outer barrier), and down the straights
+        // it weaves from one side to the other, so the slide is flicked from side to side for the multiplier rather
+        // than held one way until the next bend. Each bot weaves in its own rhythm.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || course == null) return BotGoal.None;
@@ -447,25 +548,39 @@ namespace CarParty.Modes
             botCursor[bot] = cursor;
             float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
             float here = along[cursor];
-            var target = PointAlong(here + Mathf.Clamp(speed * 0.8f, 12f, 24f));
+            float look = Mathf.Clamp(speed * 0.8f, 12f, 24f);
+            var target = PointAlong(here + look);
             float turn = Turn((cursor + Mathf.RoundToInt(Mathf.Clamp(speed, 8f, 24f) / 3f)) % course.Count, 6);
+            int ahead = (cursor + Mathf.RoundToInt(look / 3f)) % course.Count; // the samples are about 3 m apart
+            Vector3 right = target.rotation * Vector3.right;
+            float weave = Mathf.Sin((here + look) * Mathf.PI * 2f / WeaveLength + bot.Slot * 1.7f) * courseWidth * 0.2f;
+            float inside = Vector3.Dot(Inward(ahead), right) * courseWidth * 0.15f;
+            float lateral = Mathf.Lerp(weave, inside, Mathf.InverseLerp(10f, 28f, turn));
             float wanted = Mathf.Lerp(26f, 14f, Mathf.InverseLerp(10f, 60f, turn)) * Mathf.Lerp(0.9f, 1.1f, Aggression(bot));
-            return BotGoal.DriveTo(target.position, wanted, boost: turn < 8f).Drifting();
+            return BotGoal.DriveTo(target.position + right * lateral, wanted, boost: turn < 8f).Drifting();
         }
 
         public override bool BotsMindTheEdge => false; // walled all round
     }
 
     /// <summary>
-    /// One car's drift scoring for the drift king, counted where the car is simulated: while it slides (fast enough, at
-    /// an angle, wheels down) points flow into the combo; the multiplier grows every couple of seconds the slide is
-    /// chained; straight for a moment, the combo is banked; a crash (or a spin past sideways) loses it.
+    /// One car's drift scoring for the drift king, counted where the car is simulated: while it slides on the course
+    /// (fast enough, at an angle, wheels down) points flow into the combo; the multiplier grows each time the slide is
+    /// flicked from one side to the other (right to left, left to right) without letting the combo go; straight for a
+    /// moment, the combo is banked; a crash (or a spin past sideways) loses it.
     /// </summary>
     public sealed class DriftRun
     {
+        /// <summary>The highest multiplier.</summary>
+        public const int MaxChain = 5;
         /// <summary>The most points a second any drift can make (the host holds reports to it).</summary>
-        public const float MaxRate = 45f * 6f * 5f * 2f;
-        const float MinSpeed = 7f, MinAngle = 12f, SpinAngle = 110f, BankAfter = 1.1f, ChainStep = 2.5f;
+        public const float MaxRate = 45f * 6f * MaxChain * 2f;
+        const float MinSpeed = 7f, MinAngle = 12f, SpinAngle = 110f, BankAfter = 1.1f;
+        /// <summary>
+        /// Seconds a slide must hold one side before a flick out of it counts: a wiggle of the wheel at the edge of a
+        /// slide is no change of direction.
+        /// </summary>
+        const float MinSideTime = 0.35f;
 
         public float Banked { get; private set; }
         public float Combo { get; private set; }
@@ -474,10 +589,11 @@ namespace CarParty.Modes
         public float LostAt { get; private set; } = -10f;
         public bool LostBySpin { get; private set; }
         public bool InZone { get; private set; }
-        /// <summary>The combo's multiplier: x1, and one more for every 2.5 s the slide is chained, up to x5.</summary>
-        public int Chain => 1 + Mathf.Min(4, (int)(chainTime / ChainStep));
+        /// <summary>The combo's multiplier: x1, and one more for every change of side in the slide, up to x5.</summary>
+        public int Chain => 1 + Mathf.Min(MaxChain - 1, switches);
 
-        float chainTime, gapTime;
+        float gapTime, sideTime;
+        int switches, side; // side: which way the tail is out (1 / -1), 0 before the combo's first slide
         CarController attached;
 
         public void Attach(CarController car)
@@ -495,7 +611,8 @@ namespace CarParty.Modes
 
         public void Reset()
         {
-            Banked = Combo = LastBanked = chainTime = gapTime = 0f;
+            Banked = Combo = LastBanked = gapTime = sideTime = 0f;
+            switches = side = 0;
             BankedAt = LostAt = -10f;
         }
 
@@ -504,7 +621,7 @@ namespace CarParty.Modes
             if (impact > 4.5f) Lose(false);
         }
 
-        public void Step(CarController car, float dt, bool inZone)
+        public void Step(CarController car, float dt, bool inZone, bool onCourse)
         {
             InZone = inZone;
             Vector3 velocity = car.Velocity;
@@ -518,11 +635,20 @@ namespace CarParty.Modes
                 Lose(true);
                 return;
             }
-            bool sliding = car.IsInWorld && speed > MinSpeed && angle > MinAngle && angle < SpinAngle && car.GroundedWheelCount >= 2;
+            bool sliding = car.IsInWorld && onCourse && speed > MinSpeed && angle > MinAngle && angle < SpinAngle && car.GroundedWheelCount >= 2;
             if (sliding)
             {
                 gapTime = 0f;
-                chainTime += dt;
+                // The tail out the other way than the last slide of this combo, held a moment on that side: a flick,
+                // one more on the multiplier.
+                int now = Vector3.Cross(forward, velocity).y >= 0f ? 1 : -1;
+                if (side != 0 && now != side)
+                {
+                    if (sideTime >= MinSideTime) switches++;
+                    sideTime = 0f;
+                }
+                side = now;
+                sideTime += dt;
                 float rate = Mathf.Min(speed, 45f) * Mathf.Sin(Mathf.Min(angle, 90f) * Mathf.Deg2Rad) * 6f;
                 Combo += rate * Chain * (inZone ? 2f : 1f) * dt;
             }
@@ -533,7 +659,8 @@ namespace CarParty.Modes
             }
             else
             {
-                chainTime = 0f;
+                switches = side = 0;
+                sideTime = 0f;
             }
         }
 
@@ -542,7 +669,8 @@ namespace CarParty.Modes
             LastBanked = Combo;
             BankedAt = Time.time;
             Banked += Combo;
-            Combo = chainTime = gapTime = 0f;
+            Combo = gapTime = sideTime = 0f;
+            switches = side = 0;
         }
 
         void Lose(bool spin)
@@ -552,7 +680,8 @@ namespace CarParty.Modes
                 LostAt = Time.time;
                 LostBySpin = spin;
             }
-            Combo = chainTime = gapTime = 0f;
+            Combo = gapTime = sideTime = 0f;
+            switches = side = 0;
         }
     }
 }

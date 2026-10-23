@@ -9,8 +9,9 @@ namespace CarParty.Modes
     /// <summary>
     /// GTA-style stunt races (Fall Guys with cars): sky tracks with wall rides, loops, banked turns and spirals, jumps
     /// over gaps and sweeping bars, a different map each round. Drive through every checkpoint (the ends of the
-    /// pieces) to the finish; fall off or press reset and you start again at your last checkpoint. First to the finish
-    /// scores; the round ends when everyone is through or the time is up.
+    /// pieces) to the finish; fall off or press reset and you start again at your last checkpoint (on the flat road
+    /// before it, to get up to speed). First to the finish scores; the others then get a last stretch of time, and the
+    /// round ends when everyone is through or the time is up - with nobody through, the furthest along scores.
     /// The tracks are built in code on every machine (<see cref="StuntTrack"/>); the host picks the map.
     /// </summary>
     public class StuntRaceMode : GameMode
@@ -20,6 +21,10 @@ namespace CarParty.Modes
         [Tooltip("How close to a checkpoint counts as through it (m).")]
         [SerializeField] float checkpointRadius = 10f;
         [SerializeField] float fallBelowTrack = 30f;
+        [Tooltip("Seconds the others get to finish once the first car is in (only the first scores).")]
+        [SerializeField] float afterFirst = 20f;
+        [Tooltip("Put back at a checkpoint: this much flat road behind it to get up to speed on (m), where there is.")]
+        [SerializeField] float respawnRunway = 26f;
 
         static readonly string[] MapNames = { "Gökyüzü Pisti", "Duvar Ustası", "Spiral Kule" };
 
@@ -56,9 +61,11 @@ namespace CarParty.Modes
         {
             get
             {
-                var leader = reached.Where(r => r.Key).OrderByDescending(r => r.Value).FirstOrDefault();
+                var leader = Players != null ? Standings(Players.Where(p => p && !finished.Contains(p))).FirstOrDefault() : null;
                 string lead = finished.Count > 0 ? $"Birinci: {finished[0].DisplayName}"
-                    : leader.Key ? $"Önde: {leader.Key.DisplayName} {leader.Value}/{Goal}" : "";
+                    : !leader ? ""
+                    : TimeRemaining <= 0f ? $"Süre bitti! En önde: {leader.DisplayName}"
+                    : $"Önde: {leader.DisplayName} {reached.GetValueOrDefault(leader)}/{Goal}";
                 return $"{MapName}   ·   {lead}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
@@ -163,6 +170,9 @@ namespace CarParty.Modes
                 finished.Add(p);
                 p.SetBadge($"{finished.Count}.");
                 if (finished.Count == 1 && GameManager.Instance) GameManager.Instance.Celebrate(position);
+                // The point is decided: the rest get a last stretch to come in, not the whole clock (a bot hung on a
+                // loop would hold everyone for minutes).
+                if (finished.Count == 1) TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
                 p.SetInWorld(false);
             }
         }
@@ -189,12 +199,81 @@ namespace CarParty.Modes
                 PlaceAtSpawn(player);
                 return;
             }
-            int lane = Mathf.Abs(player.Slot) % 4;
-            int row = Mathf.Abs(player.Slot) / 4;
-            Vector3 forward = checkpoint.rotation * Vector3.forward;
-            Vector3 right = checkpoint.rotation * Vector3.right;
-            Vector3 spawnPos = checkpoint.position + right * ((lane - 1.5f) * 2.4f) - forward * (row * 5.5f);
-            player.Teleport(spawnPos, checkpoint.rotation);
+            // Back along the road from it, as far as the road behind runs flat and unbroken (never back over a jump's
+            // gap or up a wall ride): a car set down at a standstill right before a kicker or a loop could never make it.
+            var line = track.Line;
+            int index = checkpoint.lineIndex;
+            int floor = Mathf.Max(0, track.Checkpoints[done - 1].lineIndex + 1);
+            float back = 0f;
+            while (index - 1 >= floor && index - 1 < track.LineUp.Count && back < respawnRunway)
+            {
+                float step = Vector3.Distance(line[index], line[index - 1]);
+                if (step > 4f || track.LineUp[index - 1].y < 0.98f || Mathf.Abs(line[index - 1].y - checkpoint.position.y) > 4f) break;
+                back += step;
+                index--;
+            }
+            Vector3 along = index + 1 < line.Count ? line[index + 1] - line[index] : checkpoint.rotation * Vector3.forward;
+            along.y = 0f;
+            var rotation = along.sqrMagnitude > 0.01f ? Quaternion.LookRotation(along.normalized) : checkpoint.rotation;
+            Vector3 forward = rotation * Vector3.forward;
+            Vector3 right = rotation * Vector3.right;
+            Vector3 origin = line[index] + Vector3.up * 0.6f;
+
+            // The first free spot in a grid there (the player's own lane first), so cars put back together don't land
+            // on one another: rows from the back of the free stretch up toward the checkpoint, as far as it reaches.
+            int own = Mathf.Abs(player.Slot) % 4;
+            int rows = Mathf.Clamp(Mathf.FloorToInt(back / 5.5f) + 1, 1, 3);
+            Vector3 spawnPos = origin + right * ((own - 1.5f) * 2.4f);
+            for (int k = 0; k < rows * 4; k++)
+            {
+                int lane = (own + k) % 4, row = k / 4;
+                Vector3 spot = origin + right * ((lane - 1.5f) * 2.4f) + forward * (row * 5.5f);
+                if (SpotTaken(player, spot)) continue;
+                spawnPos = spot;
+                break;
+            }
+            // A fresh tank too: whatever it fell with, it sets off again with its boost.
+            player.Teleport(spawnPos, rotation, freshStart: true);
+        }
+
+        bool SpotTaken(NetworkPlayer player, Vector3 spot)
+        {
+            foreach (var p in Players)
+                if (p && p != player && p.IsInWorld && (p.transform.position - spot).sqrMagnitude < 3.5f * 3.5f) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Any machine: the cars in race order - checkpoints reached (replicated as <see cref="NetworkPlayer.ModeValue"/>),
+        /// then how far along the road to the next one.
+        /// </summary>
+        List<NetworkPlayer> Standings(IEnumerable<NetworkPlayer> racers)
+        {
+            var list = racers.Where(p => p).Select(p => (player: p, along: Progress(p))).ToList();
+            list.Sort((a, b) => b.along.CompareTo(a.along));
+            return list.Select(e => e.player).ToList();
+        }
+
+        /// <summary>The checkpoints a car has reached, plus the share (0 .. 1) of the road to the next one behind it.</summary>
+        float Progress(NetworkPlayer p)
+        {
+            var track = Track;
+            int done = p.ModeValue;
+            if (track == null || done >= Goal || done < 0) return done;
+            var line = track.Line;
+            int from = track.Checkpoints[done].lineIndex, to = Mathf.Min(line.Count - 1, track.Checkpoints[done + 1].lineIndex);
+            if (to <= from) return done;
+            Vector3 position = p.transform.position;
+            int nearest = from;
+            float best = float.MaxValue;
+            for (int i = from; i <= to; i++)
+            {
+                float d = (line[i] - position).sqrMagnitude;
+                if (d >= best) continue;
+                best = d;
+                nearest = i;
+            }
+            return done + (nearest - from) / (float)(to - from) * 0.999f;
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -212,7 +291,11 @@ namespace CarParty.Modes
         {
             roundStarted = false;
             foreach (var p in finished) if (p) p.SetBadge(string.Empty);
-            return finished.Where(p => p).Take(1).ToList();
+            if (finished.Any(p => p)) return finished.Where(p => p).Take(1).ToList();
+            // Time up with nobody through: the furthest along scores (checkpoints, then the road to the next one) - a
+            // round that was raced has a winner. Nobody scores if nobody got past the first checkpoint.
+            var leader = Players != null ? Standings(Players.Where(p => p)).FirstOrDefault() : null;
+            return leader && reached.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
         // Bots drive the centre line within their active checkpoint segment, flat out.
@@ -225,7 +308,8 @@ namespace CarParty.Modes
             var line = track.Line;
             int done = Mathf.Clamp(reached.GetValueOrDefault(bot), 0, Goal);
             int next = Mathf.Min(Goal, done + 1);
-            int startIndex = Mathf.Max(0, track.Checkpoints[done].lineIndex - 2);
+            // From a little behind the checkpoint reached (a bot put back stands on the runway before it).
+            int startIndex = Mathf.Max(done > 0 ? track.Checkpoints[done - 1].lineIndex : 0, track.Checkpoints[done].lineIndex - 24);
             int endIndex = Mathf.Min(line.Count - 1, track.Checkpoints[next].lineIndex + 4);
 
             Vector3 position = bot.transform.position;
@@ -247,14 +331,31 @@ namespace CarParty.Modes
                 }
             }
             var target = line[Mathf.Min(endIndex, nearest + 6)];
-            return BotGoal.DriveTo(target, 34f, boost: true).AvoidingCars();
+
+            // Flat out, but braking in time for a tight banked bend ahead (it used to take every hairpin at full speed
+            // into the rails): the slowest the road ahead allows, given the room left to slow down for it.
+            const float MaxSpeed = 34f, Braking = 7f;
+            float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
+            float wanted = MaxSpeed, distance = 0f;
+            int look = Mathf.CeilToInt(Mathf.Max(30f, speed * 2f) / 1.5f);
+            for (int i = nearest; i < Mathf.Min(line.Count, track.LineSpeed.Count, nearest + look); i++)
+            {
+                if (i > nearest) distance += Vector3.Distance(line[i], line[i - 1]);
+                float limit = track.LineSpeed[i];
+                if (limit < MaxSpeed) wanted = Mathf.Min(wanted, Mathf.Sqrt(limit * limit + 2f * Braking * distance));
+            }
+            return BotGoal.DriveTo(target, wanted, boost: wanted >= MaxSpeed - 0.5f).AvoidingCars();
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)
         {
             if (!player.IsInWorld && !string.IsNullOrEmpty(player.Badge))
                 return $"{player.Badge} sırada bitirdin! Diğerlerini izle.";
-            return $"Kontrol noktası {player.ModeValue}/{Goal}   ·   Düşersen ya da Backspace: son kontrol noktası";
+            // Where it stands: among those racing and those already through (the same on every machine).
+            var standings = Standings(NetworkPlayer.All.Where(p => p && (p.IsInWorld || p.ModeValue >= Goal)));
+            int rank = standings.IndexOf(player) + 1;
+            string place = standings.Count > 1 && rank > 0 ? $"Sıra {rank}/{standings.Count}   ·   " : "";
+            return $"{place}Kontrol noktası {player.ModeValue}/{Goal}   ·   Düşersen ya da Backspace: son kontrol noktası";
         }
     }
 }

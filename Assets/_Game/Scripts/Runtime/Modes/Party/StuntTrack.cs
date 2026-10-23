@@ -22,6 +22,10 @@ namespace CarParty.Modes
 
         public readonly List<Checkpoint> Checkpoints = new();
         public readonly List<Vector3> Line = new();
+        /// <summary>For each <see cref="Line"/> point, the road's up there (tipped in a bank, on its side on a wall ride).</summary>
+        public readonly List<Vector3> LineUp = new();
+        /// <summary>For each <see cref="Line"/> point, about the fastest a bot takes it (m/s): a banked turn's, or no limit.</summary>
+        public readonly List<float> LineSpeed = new();
         public float LowestY = float.MaxValue;
         public Transform Root { get; }
 
@@ -62,6 +66,8 @@ namespace CarParty.Modes
         bool hasLastFrame;
         float segmentMinY;
         int pieceCount;
+        // The speed hint the piece being swept gives its points (see LineSpeed).
+        float pieceSpeed = float.MaxValue;
 
         public StuntTrack(string name, Vector3 start, Vector3 direction)
         {
@@ -127,6 +133,8 @@ namespace CarParty.Modes
             Vector3 p0 = position;
             Vector3 centre = p0 + Right * (radius * side);
             float length = Mathf.Abs(degrees) * Mathf.Deg2Rad * radius;
+            // Round a banked bend about as fast as the grip and the bank hold a car on it (generous: the rails catch it).
+            pieceSpeed = Mathf.Sqrt(radius * 9.81f * (1.5f + Mathf.Tan(Mathf.Clamp(bank, 0f, 70f) * Mathf.Deg2Rad)));
             Sweep(length, t =>
             {
                 var turn = Quaternion.AngleAxis(degrees * t, Vector3.up);
@@ -144,6 +152,7 @@ namespace CarParty.Modes
                 // Pivot about the inside edge so the inner lane stays at road height rather than dipping into a hole.
                 return Vector3.up * (HalfWidth * Mathf.Sin(lean)) + inward * (HalfWidth * (1f - Mathf.Cos(lean)));
             });
+            pieceSpeed = float.MaxValue;
             return this;
         }
 
@@ -199,14 +208,14 @@ namespace CarParty.Modes
             var launchColor = new Color(1f, 0.5f, 0.1f);
             for (int side = -1; side <= 1; side += 2)
                 ArenaKit.Box(Root, "TakeoffBeacon", lip + right * (side * (HalfWidth + 1.05f)) + Vector3.up * 2.2f,
-                    new Vector3(0.55f, 4.4f, 0.55f), launchColor, rot, collider: false);
+                    new Vector3(0.55f, 4.4f, 0.55f), launchColor, rot, collider: false, art: "StuntTakeoffBeacon");
 
             // Over the gap: nothing to drive on.
             Vector3 l0 = position + f * gap - Vector3.up * drop;
             var landColor = new Color(0.2f, 0.95f, 0.55f);
             for (int side = -1; side <= 1; side += 2)
                 ArenaKit.Box(Root, "LandingBeacon", l0 + right * (side * (HalfWidth + 1.05f)) + Vector3.up * 2.6f,
-                    new Vector3(0.55f, 5.2f, 0.55f), landColor, rot, collider: false);
+                    new Vector3(0.55f, 5.2f, 0.55f), landColor, rot, collider: false, art: "StuntLandingBeacon");
 
             float landingSlope = Mathf.Tan(angle * 0.6f * Mathf.Deg2Rad);
             Sweep(landingLength, t =>
@@ -229,9 +238,9 @@ namespace CarParty.Modes
                 Vector3 sRight = start.rotation * Vector3.right;
                 for (int side = -1; side <= 1; side += 2)
                     ArenaKit.Box(Root, "StartPost", sPos + sRight * (side * (HalfWidth + 1.2f)) + Vector3.up * 3f,
-                        new Vector3(0.7f, 6f, 0.7f), gateColor, start.rotation, collider: false);
+                        new Vector3(0.7f, 6f, 0.7f), gateColor, start.rotation, collider: false, art: "StuntStartPost");
                 ArenaKit.Box(Root, "StartBanner", sPos + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.1f, 1.0f, 0.4f),
-                    accentColor, start.rotation, collider: false);
+                    accentColor, start.rotation, collider: false, art: "StuntStartBanner");
                 ArenaKit.Box(Root, "StartLine", sPos + Vector3.up * 0.02f, new Vector3(HalfWidth * 2f - 0.2f, 0.04f, 0.7f),
                      Color.white, start.rotation, collider: false);
             }
@@ -245,8 +254,9 @@ namespace CarParty.Modes
                 {
                     Vector3 postPos = cpPos + cpRight * (side * (HalfWidth + 1.05f));
                     ArenaKit.Box(Root, $"CheckpointPost_{c}", postPos + Vector3.up * 2.4f, new Vector3(0.45f, 4.8f, 0.45f), gateColor,
-                        cp.rotation, collider: false);
-                    ArenaKit.Box(Root, $"CheckpointCap_{c}", postPos + Vector3.up * 5.0f, new Vector3(0.75f, 0.45f, 0.75f), accentColor,
+                        cp.rotation, collider: false, art: "StuntCheckpointPost");
+                    if (!ArenaKit.HasModel("StuntCheckpointPost"))
+                        ArenaKit.Box(Root, $"CheckpointCap_{c}", postPos + Vector3.up * 5.0f, new Vector3(0.75f, 0.45f, 0.75f), accentColor,
                         cp.rotation, collider: false);
                 }
                 ArenaKit.Box(Root, $"CheckpointLine_{c}", cpPos + Vector3.up * 0.02f, new Vector3(HalfWidth * 2f - 0.4f, 0.04f, 0.55f),
@@ -290,6 +300,8 @@ namespace CarParty.Modes
                 if (u.sqrMagnitude < 0.5f) u = Vector3.up;
                 frames[i] = (p, f, u);
                 Line.Add(p);
+                LineUp.Add(u);
+                LineSpeed.Add(pieceSpeed);
                 LowestY = Mathf.Min(LowestY, p.y);
                 segmentMinY = Mathf.Min(segmentMinY, p.y);
             }

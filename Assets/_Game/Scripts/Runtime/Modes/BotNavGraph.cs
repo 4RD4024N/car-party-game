@@ -17,12 +17,17 @@ namespace CarParty.Modes
         readonly Vector3[] nodes;
         readonly List<int>[] links;
 
-        public BotNavGraph(IEnumerable<Transform> points, float maxLink = 75f)
+        public BotNavGraph(IEnumerable<Transform> points, float maxLink = 75f) : this(Positions(points), maxLink) { }
+
+        static IEnumerable<Vector3> Positions(IEnumerable<Transform> points)
         {
-            var list = new List<Vector3>();
             foreach (var p in points)
-                if (p) list.Add(p.position);
-            nodes = list.ToArray();
+                if (p) yield return p.position;
+        }
+
+        public BotNavGraph(IEnumerable<Vector3> points, float maxLink = 75f)
+        {
+            nodes = new List<Vector3>(points).ToArray();
             links = new List<int>[nodes.Length];
             for (int i = 0; i < nodes.Length; i++) links[i] = new List<int>();
             for (int i = 0; i < nodes.Length; i++)

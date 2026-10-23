@@ -73,6 +73,8 @@ namespace CarParty.Cars
         [SerializeField] float kerbMaxLift = 1.6f;
         [Tooltip("Contacts this far above the bottom of the wheels (m) count as low (a kerb), not a wall or another car.")]
         [SerializeField] float kerbContactHeight = 0.55f;
+        [Tooltip("The highest step (m above the bottom of the wheels) a car driving into it is set up onto, like a kerb, instead of stopping against it.")]
+        [SerializeField] float kerbStepHeight = 0.42f;
 
         [Header("Stunt surfaces")]
         [Tooltip("Pull toward a stunt surface (loops, wall rides) in place of gravity, m/s².")]
@@ -681,6 +683,7 @@ namespace CarParty.Cars
             flipTimer = 0f;
             if (freshStart || BoostEmptyFor <= 0f) RefillBoost();
             boostShare = 0f;
+            Draft = 0f;
             sim?.Reset();
             gearbox.Reset();
             smoothedAcceleration = Vector3.zero;
@@ -699,6 +702,25 @@ namespace CarParty.Cars
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
             if (Mathf.Abs(yawChange) > 0f) rb.AddTorque(transform.up * yawChange, ForceMode.VelocityChange);
         }
+
+        /// <summary>
+        /// Where simulated: a blast striking the hull at <paramref name="localPoint"/> (this car's own space): what is left
+        /// of the speed, the velocity change, and the spin a push that far from the centre of mass gives - a hit low at
+        /// the nose lifts the nose, one at a rear corner swings the tail, one on a flank rolls the car away from it.
+        /// </summary>
+        public void ApplyBlast(Vector3 localPoint, Vector3 velocityChange, float keepSpeed = 1f)
+        {
+            if (!simulate || rb.isKinematic) return;
+            rb.linearVelocity *= Mathf.Clamp01(keepSpeed);
+            rb.AddForce(velocityChange, ForceMode.VelocityChange);
+            Vector3 arm = transform.TransformPoint(localPoint) - rb.worldCenterOfMass;
+            Vector3 spin = Vector3.ClampMagnitude(Vector3.Cross(arm, velocityChange) * BlastSpinPerArm, MaxBlastSpin);
+            rb.AddTorque(spin, ForceMode.VelocityChange);
+        }
+
+        // A blast's spin (rad/s) per metre of lever arm and m/s of push, and the most one gives: the car's own inertia
+        // (rails on the wheels, a heavy floor) would make it hardly turn, so the game sets how lively it is.
+        const float BlastSpinPerArm = 0.12f, MaxBlastSpin = 4f;
 
         /// <summary>Where simulated: a full boost tank (the nitro power-up).</summary>
         /// <summary>
@@ -768,8 +790,49 @@ namespace CarParty.Cars
             else muffleAmount = Mathf.Min(muffleSeconds, muffleAmount + muffleSeconds / muffleRefillSeconds * dt);
         }
 
-        // Top speed now: the shut exhaust holds the car down.
-        float SpeedLimit => IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed;
+        // Top speed now: the shut exhaust holds the car down; another car's slipstream lets it run a little past it.
+        float SpeedLimit => IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed * (1f + DraftTopSpeed * Draft);
+
+        // ================= Slipstream =================
+
+        // Close behind another car going the same way, fast: the air it pushes aside pulls this one along. The tow builds
+        // up over a moment (and fades slower than it came), lets the car run past its top speed, pulls it on, and fills
+        // the boost tank quicker - the way to catch up and slingshot past.
+        const float DraftMinSpeed = 14f;     // m/s (50 km/h), both cars
+        const float DraftReach = 28f;        // m behind the other at most
+        const float DraftNear = 3.5f;        // m: closer than this is bumping, not drafting
+        const float DraftHalfWidth = 2.6f;   // m sideways from its line
+        const float DraftTopSpeed = 0.1f;    // share past the top speed at full tow
+        const float DraftPull = 3f;          // m/s² at full tow
+        const float DraftRefill = 2.5f;      // extra boost refill (times the usual) at full tow
+
+        /// <summary>Where simulated: how much of another car's slipstream this one is in (0 none .. 1 right behind).</summary>
+        public float Draft { get; private set; }
+
+        void StepDraft(float dt)
+        {
+            float want = 0f;
+            float speed = ForwardSpeed;
+            if (speed > DraftMinSpeed && GroundedWheelCount > 0 && !IsMuffled)
+            {
+                Vector3 heading = Velocity.normalized;
+                foreach (var other in All)
+                {
+                    if (!other || other == this || !other.IsInWorld) continue;
+                    Vector3 otherVelocity = other.Velocity;
+                    if (otherVelocity.magnitude < DraftMinSpeed || Vector3.Dot(otherVelocity.normalized, heading) < 0.85f) continue;
+                    Vector3 local = transform.InverseTransformPoint(other.transform.position);
+                    if (local.z < DraftNear || local.z > DraftReach || Mathf.Abs(local.x) > DraftHalfWidth || Mathf.Abs(local.y) > 3f) continue;
+                    // Strongest a few lengths behind it, fading out with the distance and off its line.
+                    float along = 1f - Mathf.InverseLerp(8f, DraftReach, local.z);
+                    float across = 1f - Mathf.Abs(local.x) / DraftHalfWidth;
+                    want = Mathf.Max(want, along * across * across);
+                }
+            }
+            Draft = Mathf.MoveTowards(Draft, want, dt * (want > Draft ? 0.8f : 1.4f));
+            if (Draft > 0.01f && GroundedWheelCount > 0 && throttleInput > 0.1f && InputEnabled)
+                rb.AddForce(transform.forward * (DraftPull * Draft), ForceMode.Acceleration);
+        }
 
         // Over the muffled limit (it was faster when the exhaust shut): eased down to it, not stopped dead.
         void HoldToMuffledSpeed(float dt)
@@ -778,6 +841,17 @@ namespace CarParty.Cars
             float over = Mathf.Abs(ForwardSpeed) - MuffledTopSpeed;
             if (over <= 0f) return;
             rb.AddForce(-transform.forward * (Mathf.Sign(ForwardSpeed) * Mathf.Min(over * 3f, 8f)), ForceMode.Acceleration);
+        }
+
+        /// <summary>
+        /// Where simulated: boost added to the tank (a share of a full one; below 0 taken away, the combat race's boost
+        /// thief). Added, an empty tank's wait is over at once; taken, the tank is just lower (no wait starts).
+        /// </summary>
+        public void AddBoost(float share)
+        {
+            if (!float.IsFinite(share)) return;
+            boostAmount = Mathf.Clamp(boostAmount + share * boostCapacity, 0f, boostCapacity);
+            if (share > 0f) boostEmptyUntil = float.NegativeInfinity;
         }
 
         public void RefillBoost()
@@ -808,7 +882,7 @@ namespace CarParty.Cars
             }
             else if (!waiting)
             {
-                boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * boostRefillScale * dt);
+                boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * boostRefillScale * (1f + DraftRefill * Draft) * dt);
             }
         }
 
@@ -848,12 +922,24 @@ namespace CarParty.Cars
                 visualSpeed = 0f;
                 gearbox.Reset();
             }
+            else if (ProxyPathVelocity != null)
+            {
+                Vector3 path = ProxyPathVelocity();
+                proxyVelocity = Vector3.ClampMagnitude(float.IsFinite(path.x) && float.IsFinite(path.y) && float.IsFinite(path.z)
+                    ? path : Vector3.zero, MaxProxySpeed);
+            }
             else
             {
                 proxyVelocity = Vector3.ClampMagnitude(Vector3.Lerp(proxyVelocity, step / Time.fixedDeltaTime, 0.5f), MaxProxySpeed);
             }
             lastProxyPosition = position;
         }
+
+        /// <summary>
+        /// Online: a proxy's velocity as its owner drives it (from the network states, with the pushes felt here),
+        /// instead of from how far it was moved here. Unset: from the movement.
+        /// </summary>
+        public Func<Vector3> ProxyPathVelocity { get; set; }
 
         void FixedUpdate()
         {
@@ -870,6 +956,7 @@ namespace CarParty.Cars
             float dt = Time.fixedDeltaTime;
             StepMuffle(dt);
             HoldToMuffledSpeed(dt);
+            StepDraft(dt);
             float throttle = InputEnabled ? throttleInput : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             bool handbrake = InputEnabled && handbrakeInput;
@@ -1078,7 +1165,10 @@ namespace CarParty.Cars
                 if (!car.simulate) PushProxy(collision, car);
             }
             if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
+            {
                 LimitKerbLaunch(collision);
+                StepUpKerb(collision);
+            }
             if (!simulate || roofFriction <= 0f) return;
             if (Vector3.Dot(transform.up, Vector3.up) > 0.2f) return; // upright (or nearly): wheels only
             if (collision.rigidbody && collision.rigidbody.GetComponent<CarController>()) return;
@@ -1207,6 +1297,7 @@ namespace CarParty.Cars
             if (!collision.rigidbody || !collision.rigidbody.TryGetComponent(out CarController other))
             {
                 LimitKerbLaunch(collision);
+                StepUpKerb(collision);
                 Crash(collision);
                 return;
             }
@@ -1528,6 +1619,66 @@ namespace CarParty.Cars
             local.z = Mathf.Clamp(local.z, -Mathf.Abs(before.z) - 0.5f, Mathf.Abs(before.z) + 0.5f);
             rb.angularVelocity = transform.TransformDirection(local);
         }
+
+        /// <summary>
+        /// A kerb the body runs into instead of over: a low edge of something fixed, met head on (or at an angle) while
+        /// the car drives into it, with a drivable top no higher than <see cref="kerbStepHeight"/> above the bottom of the
+        /// wheels and room above it. The car is set up onto it (the step's height, at once) and keeps the speed the edge
+        /// took from it, as a wheel would have rolled up it - instead of stopping against it like a wall. The kerb ramps
+        /// laid on the maps cover most kerbs; this is for the ones they miss (sloped streets, odd steps), on every map.
+        /// </summary>
+        void StepUpKerb(Collision collision)
+        {
+            if (kerbStepHeight <= 0f || collision.contactCount == 0 || Time.time - lastStepUp < 0.15f) return;
+            if (collision.rigidbody && !collision.rigidbody.isKinematic) return; // loose props move out of the way
+            if (Vector3.Dot(transform.up, Vector3.up) < 0.8f || GroundedWheelCount < 2) return;
+            Vector3 flatVelocity = new(lastVelocity.x, 0f, lastVelocity.z);
+            float throttle = Throttle; // none while the input is off (a countdown): a held key climbs nothing
+            if (flatVelocity.magnitude < 1.5f && Mathf.Abs(throttle) < 0.2f) return;
+
+            // The bottom of the wheels now (where they touch the road).
+            float bottom = float.MaxValue;
+            foreach (var wheel in wheels)
+                if (wheel.anchor) bottom = Mathf.Min(bottom, wheel.anchor.position.y - wheel.suspensionLength - wheelRadius);
+            if (bottom == float.MaxValue) return;
+
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                var contact = collision.GetContact(i);
+                Vector3 normal = contact.normal;
+                if (normal.y > 0.5f) continue;                           // a floor or a slope it can drive, not an edge
+                if (contact.point.y - bottom > kerbStepHeight) continue; // too high up the car: a wall
+                Vector3 into = -new Vector3(normal.x, 0f, normal.z);
+                if (into.sqrMagnitude < 0.01f) continue;
+                into.Normalize();
+                // Driving into it (or pressing on it with the throttle).
+                Vector3 drive = flatVelocity.sqrMagnitude > 0.25f ? flatVelocity.normalized : Vector3.ProjectOnPlane(transform.forward * Mathf.Sign(throttle), Vector3.up).normalized;
+                if (Vector3.Dot(drive, into) < 0.35f) continue;
+
+                // Its top, a little past the edge: drivable, low enough, and nothing over it the car would hit.
+                Vector3 probe = contact.point + into * 0.3f;
+                probe.y = bottom + kerbStepHeight + 0.3f;
+                if (!Physics.Raycast(probe, Vector3.down, out RaycastHit top, kerbStepHeight + 0.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                if (top.rigidbody || top.normal.y < 0.8f) continue;
+                float step = top.point.y - bottom;
+                if (step < 0.03f || step > kerbStepHeight) continue;
+                // A kerb has a pavement behind it: the same height a car's length in. A rail, a low wall or a border
+                // that is only an edge (ground lower again past it) is not climbed.
+                Vector3 further = probe + into * 1.2f;
+                if (!Physics.Raycast(further, Vector3.down, out RaycastHit beyond, kerbStepHeight + 0.5f, ~0, QueryTriggerInteraction.Ignore)
+                    || beyond.rigidbody || beyond.normal.y < 0.8f || Mathf.Abs(beyond.point.y - top.point.y) > 0.1f) continue;
+                if (Physics.Raycast(top.point + Vector3.up * 0.05f, Vector3.up, 1.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
+
+                lastStepUp = Time.time;
+                rb.position += Vector3.up * (step + 0.03f);
+                // The speed the edge took, given back (most of it), along the way it was going.
+                Vector3 keep = flatVelocity * 0.9f;
+                rb.linearVelocity = new Vector3(keep.x, Mathf.Max(rb.linearVelocity.y, 0f), keep.z);
+                return;
+            }
+        }
+
+        float lastStepUp = -10f;
 
         /// <summary>
         /// Into a wall, a barrier, a building, a loose prop: no shove (the physics does that), but a hit like any other

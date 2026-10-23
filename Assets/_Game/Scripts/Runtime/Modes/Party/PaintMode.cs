@@ -9,8 +9,10 @@ namespace CarParty.Modes
     /// <summary>
     /// The paint war: a square floor in the sky, every car painting the cells it drives over in its own colour (each
     /// player a different one for the round, the car painted to match). Paint goes over anyone's paint. Paint bombs turn
-    /// up now and then; the car that drives through one splashes a big round patch in its colour. When the time is up the
-    /// most floor in your colour wins.
+    /// up now and then, mostly in the leader's paint, and twice as often in the last seconds; the car that drives through
+    /// one splashes a big round patch in its colour. When the time is up the most floor in your colour wins.
+    /// With the host's team paint (<see cref="MatchRules.PaintTeams"/>) it is Kırmızı against Mavi: two paints, the
+    /// team with more floor wins, every player of it.
     /// <para>
     /// The floor is <see cref="PartyModeNet"/> cells, the host's (0 bare, 1-8 a paint, <see cref="BombBit"/> for a bomb
     /// lying there); every machine draws it as one texture.
@@ -31,6 +33,8 @@ namespace CarParty.Modes
         [SerializeField] int maxBombs = 3;
         [Tooltip("A bomb's splash, in cells round it.")]
         [SerializeField] int bombRadius = 5;
+        [Tooltip("The last seconds of a round: bombs come twice as often, one more of them at a time.")]
+        [SerializeField] float finaleSeconds = 20f;
         [SerializeField] float fallDepth = 8f;
 
         /// <summary>Cell byte: a paint bomb lies on it (the low four bits are the paint, 0 bare).</summary>
@@ -54,6 +58,21 @@ namespace CarParty.Modes
         readonly List<int> bombs = new();
         float nextBombAt, countRefreshAt;
         bool playing;
+        // Host, in team paint: this round's Kırmızı (paint 1) and everyone in it; the rest are Mavi (paint 2). Null:
+        // everyone for themselves.
+        HashSet<NetworkPlayer> red;
+        const int RedPaint = 1, BluePaint = 2;
+
+        bool TeamPlay => red != null;
+        public override bool PlaysInTeams => TeamPlay;
+
+        // Each one's floor (in team paint the floor is the team's, so nobody's own).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            if (paintOf.Values.Distinct().Count() <= 2 && paintOf.Count > 2) yield break;
+            foreach (var (p, paint) in paintOf)
+                if (p) yield return ("Ressam", "% alan", p, Percent(counts[paint]));
+        }
 
         // Every machine: the floor as drawn.
         Transform root;
@@ -68,14 +87,16 @@ namespace CarParty.Modes
         public Vector3 Center => center;
 
         public override string DisplayName => "BOYA SAVAŞI";
-        public override string Instructions =>
-            "Geçtiğin yer senin rengine boyanır, başkasının boyasının üstünden de geçebilirsin! Boya bombası büyük alan boyar. En çok alanı boyayan kazanır.";
+        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.PaintTeams && !GameManager.Instance.IsFinalRound
+            ? "Takım boya: geçtiğin yer takımının rengine boyanır! Boya bombası büyük alan boyar. Daha çok alanı boyayan takım kazanır."
+            : "Geçtiğin yer senin rengine boyanır, başkasının boyasının üstünden de geçebilirsin! Boya bombası büyük alan boyar ve çoğu zaman liderin alanına düşer. En çok alanı boyayan kazanır.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         public override string Status
         {
             get
             {
+                if (TeamPlay) return $"KIRMIZI %{Percent(counts[RedPaint])}  -  %{Percent(counts[BluePaint])} MAVİ   ·   {Seconds(TimeRemaining)} sn";
                 var leader = paintOf.Where(pair => pair.Key).OrderByDescending(pair => counts[pair.Value]).FirstOrDefault();
                 string lead = leader.Key && counts[leader.Value] > 0 ? $"Lider: {leader.Key.DisplayName} %{Percent(counts[leader.Value])}" : "Boyamaya başla!";
                 return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
@@ -92,6 +113,9 @@ namespace CarParty.Modes
             int count = NetworkPlayer.All.Count(p => p);
             int side = count <= 2 ? 32 : count <= 4 ? 40 : cellsPerSide;
             SetSide(Mathf.Min(side, cellsPerSide));
+            var gm = GameManager.Instance;
+            red = gm && gm.Rules.PaintTeams && !gm.IsFinalRound && count >= 2
+                ? Teams.FirstTeam(NetworkPlayer.All, gm.Rules.PaintRedCount(count)) : null;
         }
 
         void SetSide(int side)
@@ -159,7 +183,8 @@ namespace CarParty.Modes
                 Vector3 mid = center + normal * (Half + 0.6f) + Vector3.up * 0.7f;
                 var size3 = new Vector3(Mathf.Abs(along.x) * (span + 2.4f) + Mathf.Abs(normal.x) * 1.2f, 1.4f,
                     Mathf.Abs(along.z) * (span + 2.4f) + Mathf.Abs(normal.z) * 1.2f);
-                ArenaKit.Box(root, "Rim", mid, size3, Rim);
+                ArenaKit.LongBox(root, "Rim", mid, size3, Rim, "PaintRim");
+                if (ArenaKit.HasModel("PaintRim")) continue; // the model has its own stripes
                 for (float t = -Half; t < Half; t += 6f)
                     ArenaKit.Box(root, "RimStripe", mid + along * (t + 1.5f) + Vector3.up * 0.71f, new Vector3(
                         Mathf.Abs(along.x) * 3f + Mathf.Abs(normal.x) * 1.22f, 0.02f, Mathf.Abs(along.z) * 3f + Mathf.Abs(normal.z) * 1.22f),
@@ -169,8 +194,9 @@ namespace CarParty.Modes
             for (int k = 0; k < 4; k++)
             {
                 Vector3 corner = center + Quaternion.Euler(0f, 45f + k * 90f, 0f) * Vector3.forward * (Half * 1.414f + 4f);
-                ArenaKit.Cylinder(root, "PaintPot", corner + Vector3.up * 2f, 4f, 4f, PaintColor(k * 2 + 1));
-                ArenaKit.Cylinder(root, "PaintPotLid", corner + Vector3.up * 4.1f, 4.3f, 0.3f, Color.white);
+                ArenaKit.Cylinder(root, "PaintPot", corner + Vector3.up * 2f, 4f, 4f, PaintColor(k * 2 + 1), art: "PaintPot");
+                if (!ArenaKit.HasModel("PaintPot"))
+                    ArenaKit.Cylinder(root, "PaintPotLid", corner + Vector3.up * 4.1f, 4.3f, 0.3f, Color.white);
             }
         }
 
@@ -314,9 +340,10 @@ namespace CarParty.Modes
             int rank = 0;
             foreach (var p in players.Where(p => p).OrderBy(p => p.Slot))
             {
-                int paint = rank % 8 + 1;
+                int paint = TeamPlay ? red.Contains(p) ? RedPaint : BluePaint : rank % 8 + 1;
                 paintOf[p] = paint;
                 p.SetTeamColor(PaintColor(paint));
+                if (TeamPlay) p.SetBadge(paint == RedPaint ? SumoMode.RedTeam : SumoMode.BlueTeam);
                 rank++;
             }
             var net = PartyModeNet.Instance;
@@ -350,8 +377,9 @@ namespace CarParty.Modes
             }
             if (Time.time >= nextBombAt)
             {
-                nextBombAt = Time.time + bombEvery;
-                if (bombs.Count < maxBombs) DropBomb(net);
+                bool finale = TimeRemaining <= finaleSeconds;
+                nextBombAt = Time.time + bombEvery * (finale ? 0.5f : 1f);
+                if (bombs.Count < maxBombs + (finale ? 1 : 0)) DropBomb(net);
             }
             if (Time.time >= countRefreshAt)
             {
@@ -396,19 +424,40 @@ namespace CarParty.Modes
             }
         }
 
-        // A bomb somewhere in the floor's inner part, away from every car.
+        // A bomb somewhere in the floor's inner part, away from every car - and, of a few such spots, the one deepest in
+        // the leader's paint: whoever is behind has something worth racing for, and a big lead never sits safe.
         void DropBomb(PartyModeNet net)
         {
-            for (int tries = 0; tries < 30; tries++)
+            int leader = 0, most = 0;
+            for (int paint = 1; paint < counts.Length; paint++)
+                if (counts[paint] > most)
+                {
+                    most = counts[paint];
+                    leader = paint;
+                }
+            int best = -1;
+            float bestScore = float.MinValue;
+            for (int tries = 0, found = 0; tries < 40 && found < 6; tries++)
             {
                 int x = Random.Range(3, Side - 3), z = Random.Range(3, Side - 3), i = z * Side + x;
                 if ((net.Cell(i) & BombBit) != 0) continue;
                 Vector3 at = CellCenter(i);
                 if (Players.Any(p => p && p.IsInWorld && (p.transform.position - at).sqrMagnitude < 15f * 15f)) continue;
-                bombs.Add(i);
-                net.SetCell(i, (byte)(net.Cell(i) | BombBit));
-                return;
+                found++;
+                float score = Random.value * 3f;
+                if (leader > 0)
+                    for (int dz = -3; dz <= 3; dz++)
+                    for (int dx = -3; dx <= 3; dx++)
+                        if ((net.Cell((z + dz) * Side + x + dx) & PaintMask) == leader) score += 1f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = i;
+                }
             }
+            if (best < 0) return;
+            bombs.Add(best);
+            net.SetCell(best, (byte)(net.Cell(best) | BombBit));
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -424,6 +473,15 @@ namespace CarParty.Modes
             var scored = paintOf.Where(pair => pair.Key).ToList();
             int best = scored.Count > 0 ? scored.Max(pair => counts[pair.Value]) : 0;
             foreach (var (p, paint) in scored) p.SetModeValue(counts[paint]);
+            if (TeamPlay)
+            {
+                // The team with more floor, every player of it (level: a draw).
+                red = null;
+                int redCells = counts[RedPaint], blueCells = counts[BluePaint];
+                if (redCells == blueCells) return new List<NetworkPlayer>();
+                int won = redCells > blueCells ? RedPaint : BluePaint;
+                return scored.Where(pair => pair.Value == won).Select(pair => pair.Key).ToList();
+            }
             // The floor stays painted through the results; the next round starts it bare.
             return best > 0 ? scored.Where(pair => counts[pair.Value] == best).Select(pair => pair.Key).ToList() : new List<NetworkPlayer>();
         }
@@ -442,6 +500,8 @@ namespace CarParty.Modes
             int paint = PaintOfLocal(player);
             if (paint == 0 || shown == null) return string.Empty;
             int mine = shownCounts[paint];
+            if (GameManager.Instance && GameManager.Instance.Mode == this && GameManager.Instance.Rules.PaintTeams && !GameManager.Instance.IsFinalRound)
+                return $"Takımının boyası: %{Percent(mine)}   ·   Rakip: %{Percent(shownCounts[paint == RedPaint ? BluePaint : RedPaint])}";
             int place = 1 + Enumerable.Range(1, 8).Count(p => p != paint && shownCounts[p] > mine);
             return $"Senin boyan: %{Percent(mine)}   ·   {place}. sıradasın";
         }
@@ -451,6 +511,7 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             if (!gm || gm.Mode != this || gm.State != GameState.Playing) return base.CenterText(local);
             float left = gm.RoundTimeRemaining;
+            if (left <= finaleSeconds && left > finaleSeconds - 3f) return ("BOMBA YAĞMURU!", "Son saniyelerde bombalar sıklaşıyor!");
             return left <= 10f && left > 0f ? ($"SON {Mathf.CeilToInt(left)} SANİYE!", "Boyamaya devam!") : base.CenterText(local);
         }
 
@@ -465,22 +526,32 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != CellCount || !paintOf.TryGetValue(bot, out int paint)) return BotGoal.None;
             Vector3 position = bot.transform.position;
+            // The closest bomb it can get to first (further afield in the finale, when they matter most).
+            float reach = TimeRemaining <= finaleSeconds ? 80f : 55f;
+            int bomb = -1;
+            float bombDistance = reach;
             foreach (int i in bombs)
             {
                 Vector3 at = CellCenter(i);
                 float d = Vector3.Distance(at, position);
+                if (d >= bombDistance) continue;
                 bool nearest = Players.Where(p => p && p != bot && p.IsInWorld).All(p => Vector3.Distance(p.transform.position, at) > d * 0.8f);
-                if (d < 55f && nearest) return BotGoal.DriveTo(at, 26f, boost: d > 15f);
+                if (!nearest) continue;
+                bomb = i;
+                bombDistance = d;
             }
+            if (bomb >= 0) return BotGoal.DriveTo(CellCenter(bomb), 26f, boost: bombDistance > 15f);
             if (!botPlans.TryGetValue(bot, out var plan) || Time.time > plan.until || Flat(plan.target - position).magnitude < 6f)
             {
-                plan = (PickPatch(net, position, paint), Time.time + Random.Range(1.2f, 2.4f));
+                plan = (PickPatch(net, position, Flat(bot.transform.forward).normalized, paint), Time.time + Random.Range(1.2f, 2.4f));
                 botPlans[bot] = plan;
             }
             return BotGoal.DriveTo(plan.target, Mathf.Lerp(20f, 28f, Aggression(bot)), boost: true);
         }
 
-        Vector3 PickPatch(PartyModeNet net, Vector3 from, int paint)
+        // A patch worth driving to: the most floor round it not in this bot's colour (the leader's counting more), not
+        // too far, and ahead of it rather than behind - a car turning round on the spot paints nothing new.
+        Vector3 PickPatch(PartyModeNet net, Vector3 from, Vector3 heading, int paint)
         {
             int leader = Enumerable.Range(1, 8).Where(p => p != paint).OrderByDescending(p => counts[p]).FirstOrDefault();
             Vector3 best = center;
@@ -501,6 +572,7 @@ namespace CarParty.Modes
                     if (there != paint) score += there == leader && there != 0 ? 1.5f : 1f;
                 }
                 score -= distance * 0.08f;
+                score += Vector3.Dot(heading, Flat(at - from) / distance) * 4f;
                 score += Random.value * 2f;
                 if (score > bestScore)
                 {

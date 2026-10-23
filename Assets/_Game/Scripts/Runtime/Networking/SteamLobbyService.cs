@@ -141,7 +141,7 @@ namespace CarParty.Networking
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyVisibility,
                 createSettings.isPublic ? VisibilityPublic : VisibilityPrivate);
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, StateLobby);
-            UpdatePresence(joinable: true);
+            UpdatePresence(inGame: false);
             callback?.Invoke(CurrentLobby, null);
         }
 
@@ -254,7 +254,7 @@ namespace CarParty.Networking
             }
 
             CurrentLobby = lobby;
-            UpdatePresence(joinable: SteamMatchmaking.GetLobbyData(lobby, KeyState) != StatePlaying);
+            UpdatePresence(SteamMatchmaking.GetLobbyData(lobby, KeyState) == StatePlaying);
             callback?.Invoke(SteamMatchmaking.GetLobbyOwner(lobby), null);
         }
 
@@ -281,21 +281,24 @@ namespace CarParty.Networking
 
         // ---------- Room state ----------
 
-        /// <summary>Host only: hides the room from the browser/joins while a match is running.</summary>
+        /// <summary>
+        /// Host only: marks the room as in a match (the browser says so). It stays open: a player who joins mid-match
+        /// watches until the next round, then plays.
+        /// </summary>
         public void SetInGame(bool inGame)
         {
             if (!InLobby || SteamMatchmaking.GetLobbyOwner(CurrentLobby) != SteamBootstrap.LocalSteamId) return;
             SteamMatchmaking.SetLobbyData(CurrentLobby, KeyState, inGame ? StatePlaying : StateLobby);
-            SteamMatchmaking.SetLobbyJoinable(CurrentLobby, !inGame);
-            UpdatePresence(joinable: !inGame);
+            SteamMatchmaking.SetLobbyJoinable(CurrentLobby, true);
+            UpdatePresence(inGame);
         }
 
-        /// <summary>"Join Game" for friends while the room accepts players; status text for the friends list.</summary>
-        void UpdatePresence(bool joinable)
+        /// <summary>"Join Game" for friends (in the room or mid-match: they watch until the next round); the friends list's status.</summary>
+        void UpdatePresence(bool inGame)
         {
             if (!InLobby) return;
-            SteamFriends.SetRichPresence("connect", joinable ? $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}" : "");
-            SteamFriends.SetRichPresence("status", joinable ? "Car Party: odada" : "Car Party: maçta");
+            SteamFriends.SetRichPresence("connect", $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}");
+            SteamFriends.SetRichPresence("status", inGame ? "Car Party: maçta" : "Car Party: odada");
         }
 
         public RoomInfo CurrentRoom => InLobby ? ReadRoom(CurrentLobby) : null;

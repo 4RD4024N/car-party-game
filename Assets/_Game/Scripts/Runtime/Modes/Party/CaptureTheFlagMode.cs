@@ -11,7 +11,8 @@ namespace CarParty.Modes
     /// a flag at each base.
     /// Drive over the other team's flag to take it, bring it to your base while your own flag is home to score.
     /// A carrier rammed by an opponent (or falling off) drops the flag where it is; the owners drive over their dropped
-    /// flag to send it home, and a flag left lying goes home by itself after a while. First to
+    /// flag to send it home, and a flag left lying goes home by itself after a while. The reset key puts a car back on
+    /// its wheels where it is, now and then (a carrier drops the flag there): no free ride home. First to
     /// <see cref="capturesToWin"/> captures, or the most when time runs out, takes the round.
     /// The host runs it and replicates the flags through <see cref="PartyModeNet"/>; every machine draws them.
     /// </summary>
@@ -38,6 +39,8 @@ namespace CarParty.Modes
         [SerializeField] float dropReturnTime = 12f;
         [Tooltip("The carrier who just dropped it can't grab it straight back.")]
         [SerializeField] float regrabDelay = 1.5f;
+        [Tooltip("Seconds between two uses of the reset key, per car.")]
+        [SerializeField] float resetCooldown = 6f;
 
         class Flag
         {
@@ -56,11 +59,13 @@ namespace CarParty.Modes
         HashSet<NetworkPlayer> red = new();
         int redCaptures, blueCaptures;
         bool playing;
+        readonly Dictionary<NetworkPlayer, float> lastReset = new();
 
         Transform root;
         Transform redVisual, blueVisual;
 
         public override string DisplayName => "BAYRAK KAPMA";
+        public override bool PlaysInTeams => true;
         public override string Instructions =>
             "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür.";
         public override bool IsRoundOver =>
@@ -197,6 +202,7 @@ namespace CarParty.Modes
             base.BeginRound(players);
             redCaptures = blueCaptures = 0;
             playing = false;
+            lastReset.Clear();
             redFlag = new Flag { team = RedTeam, home = BaseOf(RedTeam) + Vector3.up * 0.1f };
             blueFlag = new Flag { team = BlueTeam, home = BaseOf(BlueTeam) + Vector3.up * 0.1f };
             redFlag.position = redFlag.home;
@@ -336,11 +342,29 @@ namespace CarParty.Modes
                 blueFlag.position, blueFlag.carrier ? blueFlag.carrier.NetworkObjectId : PartyModeNet.Nobody);
         }
 
+        static readonly Collider[] ResetHits = new Collider[16];
+
+        // The reset key: back on its wheels where it is (a carrier drops the flag there), at most every few seconds;
+        // only a car wedged in the scenery goes back to its start.
         public override void OnRespawnRequested(NetworkPlayer player)
         {
-            if (!playing) return;
-            foreach (var flag in Flags()) if (flag.carrier == player) ReturnHome(flag);
-            PlaceAtSpawn(player);
+            if (!playing || !player || !player.IsInWorld || player.TeleportPending) return;
+            if (lastReset.TryGetValue(player, out float last) && Time.time - last < resetCooldown) return;
+            lastReset[player] = Time.time;
+            foreach (var flag in Flags()) if (flag.carrier == player) Drop(flag, Time.time);
+            var t = player.transform;
+            var facing = ArenaKit.Flat(Mathf.Abs(t.forward.y) < 0.9f ? t.forward : t.forward.y > 0f ? -t.up : t.up);
+            Vector3 spot = new(t.position.x, center.y + 0.8f, t.position.z);
+            var hull = player.GetComponent<BoxCollider>();
+            Vector3 extents = hull ? Vector3.Scale(hull.size * 0.5f, hull.transform.lossyScale) : new Vector3(1f, 0.7f, 2.2f);
+            int count = Physics.OverlapBoxNonAlloc(spot + Vector3.up * (extents.y + 0.2f), extents, ResetHits, facing, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (!ResetHits[i].attachedRigidbody)
+                {
+                    PlaceAtSpawn(player);
+                    return;
+                }
+            player.Teleport(spot, facing);
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -371,14 +395,17 @@ namespace CarParty.Modes
             return winners;
         }
 
-        // Bots: a carrier heads home; if our flag is taken, the nearest of us chases its carrier; the rest go for theirs.
+        // Bots: a carrier heads home (and waits on its base while its own flag is away); if our flag is taken, the nearest
+        // of us chases its carrier and the next cuts it off at its base; a dropped flag of ours is fetched by the two
+        // nearest; with two or more of us one bot (always the same) stays back and guards ours; while one of us carries
+        // theirs the rest ride with it, between it and its nearest chaser; everyone else goes for their flag.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (redFlag == null || !playing) return BotGoal.None;
             string team = TeamOf(bot);
             var own = team == RedTeam ? redFlag : blueFlag;
             var enemy = team == RedTeam ? blueFlag : redFlag;
-            if (enemy.carrier == bot) return BotGoal.DriveTo(BaseOf(team), 20f, boost: true);
+            if (enemy.carrier == bot) return own.atHome ? BotGoal.DriveTo(BaseOf(team), 20f, boost: true) : BotGoal.DriveTo(BaseOf(team), 0f);
             string enemyTeam = team == RedTeam ? BlueTeam : RedTeam;
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team && p != enemy.carrier).ToList();
             if (own.carrier)
@@ -388,13 +415,26 @@ namespace CarParty.Modes
                 if (chasers.FirstOrDefault() == bot) return BotGoal.DriveTo(Intercept(bot, own.carrier, 1.5f), 30f, boost: true);
                 if (chasers.Count > 1 && chasers[1] == bot) return BotGoal.DriveTo(BaseOf(enemyTeam), 24f, boost: true);
             }
-            if (!own.atHome && !own.carrier) return BotGoal.DriveTo(own.position, 15f);
-            if (enemy.carrier) return BotGoal.DriveTo(BaseOf(team), 12f); // escort home
-            // With three or more, the one nearest home guards the flag against whoever comes for it.
-            if (mates.Count >= 3 && mates.OrderBy(p => Flat(p.transform.position - BaseOf(team)).sqrMagnitude).First() == bot)
+            if (!own.atHome && !own.carrier)
             {
-                var raider = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam)
-                    .OrderBy(p => Flat(p.transform.position - own.position).sqrMagnitude).FirstOrDefault();
+                var fetchers = mates.OrderBy(p => Flat(p.transform.position - own.position).sqrMagnitude).Take(2);
+                if (fetchers.Contains(bot)) return BotGoal.DriveTo(own.position, 15f, boost: true);
+            }
+            var enemies = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam).ToList();
+            // The guard: the team's first bot by slot, with two or more of us in play.
+            var guard = mates.Count >= 2 ? mates.Where(p => p.IsBot).OrderBy(p => p.Slot).FirstOrDefault() : null;
+            if (enemy.carrier && guard != bot)
+            {
+                // Ride with our carrier: between it and the enemy nearest it, or just ahead of it with nobody near.
+                Vector3 carrier = enemy.carrier.transform.position;
+                var chaser = enemies.OrderBy(p => Flat(p.transform.position - carrier).sqrMagnitude).FirstOrDefault();
+                if (chaser && Flat(chaser.transform.position - carrier).magnitude < 30f)
+                    return BotGoal.DriveTo(Vector3.Lerp(carrier, Intercept(bot, chaser, 1f), 0.6f), 26f, boost: true);
+                return BotGoal.DriveTo(carrier + Flat(BaseOf(team) - carrier).normalized * 8f, 20f);
+            }
+            if (guard == bot)
+            {
+                var raider = enemies.OrderBy(p => Flat(p.transform.position - own.position).sqrMagnitude).FirstOrDefault();
                 if (raider && Flat(raider.transform.position - own.position).magnitude < 45f)
                     return BotGoal.DriveTo(Intercept(bot, raider, 1.2f), 26f, boost: true);
                 return BotGoal.DriveTo(own.position + Flat(center - own.position).normalized * 10f, 0f);

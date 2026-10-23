@@ -11,7 +11,9 @@ namespace CarParty.Modes
     /// king - one of its cars, crowned, a different one every round. Any car touching the other team's king catches it
     /// and wins the round for its team; the rest of each team guards its own king and hunts the other. Each king starts in
     /// its castle at one end of a courtyard of hedges and walls. When the time runs out with both kings free, nobody
-    /// scores.
+    /// scores. A king handles better than the rest (more grip, a sharper turn) to dodge with; a king who leaves hands
+    /// the crown to a team-mate, and only a team with nobody left loses that way. Everyone's line tells how far off the
+    /// other king is (the king's also the nearest enemy).
     /// <para>
     /// Teams and kings are badges, which every machine sees: the crowns over the kings are each machine's own.
     /// </para>
@@ -47,6 +49,7 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, GameObject> crowns = new();
 
         public override string DisplayName => "KRAL ARABASI";
+        public override bool PlaysInTeams => true;
         public override string Instructions => "Kralını koru, karşı takımın kralına dokun! Taçlı araba kraldır; kralı yakalanan takım kaybeder.";
         public override bool IsRoundOver => TimeRemaining <= 0f || winner != 0 || (playing && bothKings && (!redKing || !blueKing));
 
@@ -66,6 +69,36 @@ namespace CarParty.Modes
             crowns.Clear();
             if (root) Destroy(root.gameObject);
             root = null;
+            navigation = null;
+        }
+
+        // ================= Bot roads =================
+
+        BotNavGraph navigation;
+
+        // Points round the walls and hedges: in each castle, through its gate, round its outside, the gaps in the
+        // hedge rows and either side of the statue and the flank walls. Built once the courtyard stands.
+        public override BotNavGraph Navigation
+        {
+            get
+            {
+                if (navigation != null || !root) return navigation;
+                Physics.SyncTransforms();
+                var points = new List<Vector3> { At(-25f, 0f, 0.5f), At(25f, 0f, 0.5f), At(-50f, 0f, 0.5f), At(50f, 0f, 0.5f) };
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    foreach (var (x, z) in new[]
+                             {
+                                 (0f, 74f), (-12f, 70f), (12f, 70f), (-12f, 79f), (12f, 79f), // inside the castle
+                                 (0f, 66f), (0f, 56f), // the gate, in and out
+                                 (-30f, 56f), (30f, 56f), (-40f, 74f), (40f, 74f), (-50f, 45f), (50f, 45f), // round its outside
+                                 (-15f, 30f), (15f, 30f), (0f, 30f), (0f, 42f), (-50f, 20f), (50f, 20f), // the hedge rows' gap
+                                 (-18f, 12f), (18f, 12f), (0f, 20f), // round the middle hedge
+                             })
+                        points.Add(At(x, s * z, 0.5f));
+                }
+                return navigation = new BotNavGraph(points);
+            }
         }
 
         // ================= Roles =================
@@ -219,6 +252,7 @@ namespace CarParty.Modes
                 bool king = p == redKing || p == blueKing;
                 p.SetBadge((isRed ? RedBadge : BlueBadge) + (king ? KingSuffix : string.Empty));
                 p.SetTeamColor(isRed ? Red : Blue);
+                p.SetHandlingBoost(king);
             }
         }
 
@@ -293,9 +327,23 @@ namespace CarParty.Modes
 
         public override void OnPlayerLeft(NetworkPlayer player)
         {
+            bool wasRed = red.Contains(player);
             red.Remove(player);
-            if (player == redKing) redKing = null;
-            if (player == blueKing) blueKing = null;
+            if (player == redKing) redKing = NewKing(wasRed, player);
+            if (player == blueKing) blueKing = NewKing(wasRed, player);
+        }
+
+        // A king left: the crown goes to the team-mate nearest its castle (nobody left: null, and the team loses).
+        NetworkPlayer NewKing(bool isRed, NetworkPlayer gone)
+        {
+            if (Players == null || winner != 0) return null;
+            Vector3 castle = At(0f, (isRed ? -1f : 1f) * (HalfZ - 12f));
+            var heir = Players.Where(p => p && p != gone && p.IsInWorld && red.Contains(p) == isRed)
+                .OrderBy(p => (p.transform.position - castle).sqrMagnitude).FirstOrDefault();
+            if (!heir) return null;
+            heir.SetBadge((isRed ? RedBadge : BlueBadge) + KingSuffix);
+            heir.SetHandlingBoost(true);
+            return heir;
         }
 
         public override List<NetworkPlayer> EndRound()
@@ -303,7 +351,7 @@ namespace CarParty.Modes
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
             var all = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
-            // A king who left loses it for its team.
+            // A king who left with nobody to take the crown loses it for its team.
             if (winner == 0 && bothKings && TimeRemaining > 0f)
             {
                 if (!redKing && blueKing) winner = 2;
@@ -316,14 +364,17 @@ namespace CarParty.Modes
             {
                 p.SetBadge(string.Empty);
                 p.SetTeamColor();
+                p.SetHandlingBoost(false);
             }
             return winners;
         }
 
         // ================= Bots =================
 
-        // A king keeps away from the nearest enemy, inside its own half; half of the guards go for the enemy king, the
-        // other half stay between their king and the enemy closest to it.
+        // A king runs from the enemies near it, where there is room and toward its guards, keeping to its own half. The
+        // rest share the work by the moment: every enemy that comes within reach of their king is met by the free
+        // team-mate nearest it (of two or more, one always keeps attacking), one of three or more waits by the king as
+        // its escort, and the others go for the enemy king.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || winner != 0) return BotGoal.None;
@@ -332,41 +383,116 @@ namespace CarParty.Modes
             var enemyKing = isRed ? blueKing : redKing;
             var enemies = Players.Where(p => p && p.IsInWorld && red.Contains(p) != isRed).ToList();
             Vector3 position = bot.transform.position;
-            if (bot == ownKing)
+            if (bot == ownKing) return KingRuns(bot, isRed, enemies);
+
+            var team = Players.Where(p => p && p.IsInWorld && red.Contains(p) == isRed && p != ownKing).OrderBy(p => p.Slot).ToList();
+            if (ownKing && ownKing.IsInWorld && team.Contains(bot))
             {
-                var near = enemies.OrderBy(e => Vector3.Distance(e.transform.position, position)).FirstOrDefault();
-                if (!near) return BotGoal.None;
-                float s = isRed ? -1f : 1f;
-                Vector3 away = position - near.transform.position;
-                away.y = 0f;
-                Vector3 target = position + away.normalized * 20f;
-                target.x = Mathf.Clamp(target.x, center.x - HalfX + 8f, center.x + HalfX - 8f);
-                target.z = Mathf.Clamp(target.z, s < 0f ? center.z - HalfZ + 8f : center.z, s < 0f ? center.z : center.z + HalfZ - 8f);
-                return Vector3.Distance(near.transform.position, position) < 35f ? BotGoal.DriveTo(target, 16f, boost: true) : BotGoal.None;
-            }
-            var team = Players.Where(p => p && red.Contains(p) == isRed && p != ownKing).OrderBy(p => p.Slot).ToList();
-            bool attacker = team.IndexOf(bot) % 2 == 0;
-            if (attacker && enemyKing && enemyKing.IsInWorld)
-                return BotGoal.DriveTo(Intercept(bot, enemyKing, 1.5f), 25f, boost: Vector3.Distance(enemyKing.transform.position, position) < 30f);
-            if (ownKing)
-            {
-                // A guard: between the king and the nearest threat, ramming the threat once it is close to the king.
-                var threat = enemies.OrderBy(e => Vector3.Distance(e.transform.position, ownKing.transform.position)).FirstOrDefault();
-                if (threat)
+                Vector3 king = ownKing.transform.position;
+                var threats = enemies.Where(e => Flat(e.transform.position - king).magnitude < ThreatReach)
+                    .OrderBy(e => Flat(e.transform.position - king).sqrMagnitude).ToList();
+                int guards = Mathf.Min(threats.Count, team.Count >= 2 ? team.Count - 1 : team.Count);
+                var free = new List<NetworkPlayer>(team);
+                for (int i = 0; i < guards; i++)
                 {
-                    float near = Vector3.Distance(threat.transform.position, ownKing.transform.position);
-                    if (near < 20f) return BotGoal.DriveTo(Intercept(bot, threat, 1.2f), 26f, boost: true);
-                    return BotGoal.DriveTo(Vector3.Lerp(ownKing.transform.position, threat.transform.position, 0.5f), 20f);
+                    var threat = threats[i];
+                    var guard = free.OrderBy(p => Flat(p.transform.position - threat.transform.position).sqrMagnitude).First();
+                    free.Remove(guard);
+                    if (guard == bot) return Guard(bot, king, threat);
+                }
+                // Nobody near yet: with three or more, the one nearest the king waits by it, on the field's side.
+                if (guards == 0 && team.Count >= 3 && free.OrderBy(p => Flat(p.transform.position - king).sqrMagnitude).First() == bot)
+                    return BotGoal.DriveTo(king + Flat(center - king).normalized * 9f, 0f);
+            }
+            if (enemyKing && enemyKing.IsInWorld)
+                return BotGoal.DriveTo(Intercept(bot, enemyKing, 1.5f), 25f, boost: Vector3.Distance(enemyKing.transform.position, position) < 30f);
+            return BotGoal.None;
+        }
+
+        // How near the king (m) an enemy is a threat to it, for the guards and the king itself.
+        const float ThreatReach = 35f;
+
+        // A guard: in the threat's way, nearer the king than the threat; once it closes on the king, rammed off its line.
+        BotGoal Guard(NetworkPlayer bot, Vector3 king, NetworkPlayer threat)
+        {
+            float near = Flat(threat.transform.position - king).magnitude;
+            if (near < 22f) return BotGoal.DriveTo(Intercept(bot, threat, 1.2f), 28f, boost: true);
+            return BotGoal.DriveTo(Vector3.Lerp(king, threat.transform.position, 0.35f), 0f);
+        }
+
+        // The best of twelve headings: away from the enemies near (the nearer, the more), with room to keep going, near a
+        // team-mate, not over into the enemy half. Nobody near: it sits where it is, in its castle.
+        BotGoal KingRuns(NetworkPlayer bot, bool isRed, List<NetworkPlayer> enemies)
+        {
+            Vector3 position = bot.transform.position;
+            Vector3 push = Vector3.zero;
+            float nearest = float.MaxValue;
+            foreach (var e in enemies)
+            {
+                Vector3 off = Flat(position - e.transform.position);
+                float d = off.magnitude;
+                nearest = Mathf.Min(nearest, d);
+                if (d > 0.1f && d < 40f) push += off / d * ((40f - d) / 40f);
+            }
+            if (nearest > ThreatReach) return BotGoal.None;
+            Vector3 away = push.sqrMagnitude > 0.001f ? push.normalized : Flat(bot.transform.forward).normalized;
+            var mates = Players.Where(p => p && p != bot && p.IsInWorld && red.Contains(p) == isRed).ToList();
+            float s = isRed ? -1f : 1f;
+            Vector3 best = position + away * 15f;
+            float bestScore = float.MinValue;
+            for (int k = 0; k < 12; k++)
+            {
+                Vector3 d = Quaternion.Euler(0f, k * 30f, 0f) * Vector3.forward;
+                float room = Room(position, d, 22f);
+                Vector3 spot = position + d * Mathf.Clamp(room - 3f, 5f, 18f);
+                float score = Vector3.Dot(d, away) * 2f + room * 0.06f - (room < 7f ? 2.5f : 0f);
+                if ((spot.z - center.z) * s < -5f) score -= 1.5f;
+                if (mates.Any(m => Flat(m.transform.position - spot).sqrMagnitude < 15f * 15f)) score += 0.8f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = spot;
                 }
             }
-            return enemyKing ? BotGoal.DriveTo(enemyKing.transform.position, 20f) : BotGoal.None;
+            return BotGoal.DriveTo(best, 18f, boost: nearest < 20f);
         }
+
+        // How far a car could drive from a point along a heading before a wall or a hedge (cars don't count).
+        static readonly RaycastHit[] RoomHits = new RaycastHit[16];
+
+        static float Room(Vector3 from, Vector3 direction, float reach)
+        {
+            int count = Physics.SphereCastNonAlloc(from + Vector3.up * 1.2f, 0.9f, direction, RoomHits, reach, ~0, QueryTriggerInteraction.Ignore);
+            float best = reach;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = RoomHits[i];
+                if (hit.rigidbody || hit.distance <= 0f) continue;
+                best = Mathf.Min(best, hit.distance);
+            }
+            return best;
+        }
+
+        static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
         public override string DescribeForPlayer(NetworkPlayer player)
         {
-            if (IsKing(player)) return "Sen KRALSIN! Karşı takımdan kimse sana dokunmasın   ·   Sen de onların kralına dokunabilirsin";
-            if (IsRed(player) || IsBlue(player)) return "Taçlı arabalar kral: kendi kralını koru, karşı kralı yakala";
-            return string.Empty;
+            if (!IsRed(player) && !IsBlue(player)) return string.Empty;
+            // From the badges every machine sees: how far the other king is (the king: also the nearest enemy).
+            Vector3 position = player.transform.position;
+            float enemyKing = float.MaxValue, enemy = float.MaxValue;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || !p.IsInWorld || (!IsRed(p) && !IsBlue(p)) || SameTeam(p, player)) continue;
+                float d = Flat(p.transform.position - position).magnitude;
+                enemy = Mathf.Min(enemy, d);
+                if (IsKing(p)) enemyKing = Mathf.Min(enemyKing, d);
+            }
+            string kingHint = enemyKing < float.MaxValue ? $"   ·   Karşı kral {Mathf.RoundToInt(enemyKing)} m" : string.Empty;
+            if (IsKing(player))
+                return "Sen KRALSIN! Karşı takımdan kimse sana dokunmasın"
+                       + (enemy < float.MaxValue ? $"   ·   En yakın rakip {Mathf.RoundToInt(enemy)} m" : string.Empty) + kingHint;
+            return "Taçlı arabalar kral: kendi kralını koru, karşı kralı yakala" + kingHint;
         }
     }
 }

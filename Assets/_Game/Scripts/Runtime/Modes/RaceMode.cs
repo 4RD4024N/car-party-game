@@ -32,7 +32,14 @@ namespace CarParty.Modes
         // Bots: where along the track's centre line each one is, and since when it hasn't got further.
         readonly Dictionary<NetworkPlayer, int> pathCursor = new();
         readonly Dictionary<NetworkPlayer, (int best, float since)> botHeadway = new();
+        // Bots: how much the road turns over the next couple of seconds (for the combat race's nitro).
+        readonly Dictionary<NetworkPlayer, float> botTurn = new();
         const float BotStuckReset = 8f;
+        // Back at a gate: across it from the middle out, the first free spot (several cars resetting at once).
+        static readonly float[] RespawnLanes = { 0f, -3.2f, 3.2f, -6.4f, 6.4f };
+        // Every machine, for its own car: the final lap's flash and the wrong-way warning.
+        int cueValue = -1;
+        float finalLapUntil, wrongWayFor;
         RaceTrackSet.Track track;
         NetworkPlayer winner;
         MaterialPropertyBlock block;
@@ -62,8 +69,12 @@ namespace CarParty.Modes
             get
             {
                 if (winner) return $"{winner.DisplayName} bitirdi!";
-                var leader = progress.Where(p => p.Key).OrderByDescending(p => p.Value).FirstOrDefault();
-                string lead = leader.Key ? $"Önde: {leader.Key.DisplayName} (tur {LapOf(leader.Value, Gates.Count)}/{laps})" : "";
+                var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;
+                int lap = leader ? LapOf(leader.ModeValue, Gates.Count) : 0;
+                string lead = !leader ? ""
+                    : TimeRemaining <= 0f ? $"Süre bitti! En önde: {leader.DisplayName}"
+                    : laps > 1 && lap == laps ? $"SON TUR · Önde: {leader.DisplayName}"
+                    : $"Önde: {leader.DisplayName} (tur {lap}/{laps})";
                 string where = track != null ? $"{track.name}   ·   " : "";
                 return $"{where}{lead}   ·   {Seconds(TimeRemaining)} sn";
             }
@@ -84,6 +95,7 @@ namespace CarParty.Modes
             progress.Clear();
             pathCursor.Clear();
             botHeadway.Clear();
+            botTurn.Clear();
             foreach (var p in players) progress[p] = 0;
             winner = null;
         }
@@ -135,7 +147,60 @@ namespace CarParty.Modes
             Vector3 direction = track != null ? last.forward : gates[passed % gates.Length].position - last.position;
             direction = Vector3.ProjectOnPlane(direction, Vector3.up);
             if (direction.sqrMagnitude < 0.01f) direction = last.forward;
-            player.Teleport(last.position + Vector3.up * 0.6f, Quaternion.LookRotation(direction.normalized, Vector3.up));
+            direction = Flat(direction).normalized;
+            Vector3 spot = RespawnSpot(player, last, direction, (passed - 1) % gates.Length);
+            player.Teleport(spot + Vector3.up * 0.6f, Quaternion.LookRotation(direction, Vector3.up));
+        }
+
+        /// <summary>
+        /// Where across the gate a reset car goes: the middle, or - with a car (or, in the combat race, a mine) already
+        /// there - the first free lane out to either side, on the road under it; never two cars dropped into one spot.
+        /// </summary>
+        Vector3 RespawnSpot(NetworkPlayer player, Transform gate, Vector3 direction, int gateIndex)
+        {
+            Vector3 across = Vector3.Cross(Vector3.up, direction);
+            float half = track != null && gateIndex < track.gateHalfWidths.Length ? track.gateHalfWidths[gateIndex] : 9f;
+            float reach = Mathf.Max(0f, half - 2.5f);
+            foreach (float offset in RespawnLanes)
+            {
+                if (Mathf.Abs(offset) > reach) continue;
+                Vector3 spot = gate.position + across * offset;
+                if (offset != 0f)
+                {
+                    // Low enough to stay under the gate's banner; no road there: not a lane.
+                    if (!CombatRaceNet.GroundBelow(spot + Vector3.up * 1.5f, 5f, out float ground)) continue;
+                    spot.y = ground;
+                }
+                if (!SpotTaken(player, spot)) return spot;
+            }
+            return gate.position;
+        }
+
+        /// <summary>Host: something already sits at <paramref name="spot"/> that a car put back there would land on.</summary>
+        protected virtual bool SpotTaken(NetworkPlayer player, Vector3 spot)
+        {
+            if (Players == null) return false;
+            foreach (var p in Players)
+                if (p && p != player && p.IsInWorld && FlatDistance(p.transform.position, spot) < 4.5f) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Host: two cars trade places in the race (the combat race's teleport): each takes the other's gates passed, so
+        /// the one put ahead does not have gates behind it still to pass, nor the one put back gates it never drove.
+        /// </summary>
+        protected void SwapProgress(NetworkPlayer a, NetworkPlayer b)
+        {
+            int pa = progress.GetValueOrDefault(a), pb = progress.GetValueOrDefault(b);
+            progress[a] = pb;
+            progress[b] = pa;
+            a.SetModeValue(pb);
+            b.SetModeValue(pa);
+            foreach (var p in new[] { a, b })
+            {
+                pathCursor.Remove(p);
+                botHeadway.Remove(p);
+            }
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -143,26 +208,75 @@ namespace CarParty.Modes
             progress.Remove(player);
             pathCursor.Remove(player);
             botHeadway.Remove(player);
+            botTurn.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
             if (winner) return new List<NetworkPlayer> { winner };
-            // Time is up: whoever got furthest scores (ties share it, nobody scores if nobody moved).
-            int best = progress.Count > 0 ? progress.Values.Max() : 0;
-            return best == 0 ? new List<NetworkPlayer>() : progress.Where(p => p.Key && p.Value == best).Select(p => p.Key).ToList();
+            // Time is up: whoever got furthest scores - gates passed, then how far along the road to the next one, so a
+            // dead heat on gates still has one winner. Nobody scores if nobody even crossed the start.
+            var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;
+            return leader && progress.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)
         {
-            var gates = GatesOf(PresentedTrack(player));
+            var shown = PresentedTrack(player);
+            var gates = GatesOf(shown);
+            if (gates.Length == 0) return string.Empty;
             int passed = player.ModeValue;
             int total = laps * gates.Length + 1;
             if (passed >= total) return "Bitirdin!";
             int lap = LapOf(Mathf.Max(1, passed), gates.Length);
             int gate = passed % gates.Length + 1;
             string next = passed == 0 ? "Başlangıç kapısı" : passed == total - 1 ? "BİTİŞ" : $"Kapı {gate}/{gates.Length}";
-            return $"Tur {lap}/{laps}   ·   Sıradaki: {next}   ·   Takılırsan Backspace";
+            string lapText = laps > 1 && lap == laps && passed > 0 ? "SON TUR" : $"Tur {lap}/{laps}";
+            // Where it stands among the cars racing, from the replicated progress (the same on every machine).
+            var standings = Standings(shown, NetworkPlayer.All.Where(p => p && p.IsInWorld));
+            int rank = standings.IndexOf(player) + 1;
+            string place = standings.Count > 1 && rank > 0 ? $"Sıra {rank}/{standings.Count}   ·   " : "";
+            return $"{place}{lapText}   ·   Sıradaki: {next}   ·   Takılırsan Backspace";
+        }
+
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            if (!local) return base.CenterText(local);
+            if (wrongWayFor > 1.2f) return ("TERS YÖN!", "Arabanı çevir ya da Backspace");
+            if (Time.time < finalLapUntil) return ("SON TUR!", string.Empty);
+            return base.CenterText(local);
+        }
+
+        /// <summary>
+        /// Any machine: the cars in race order - gates passed (replicated as <see cref="NetworkPlayer.ModeValue"/>), then
+        /// how far along the road to the next gate each one is.
+        /// </summary>
+        protected List<NetworkPlayer> Standings(RaceTrackSet.Track t, IEnumerable<NetworkPlayer> racers)
+        {
+            var list = racers.Where(p => p).Select(p => (player: p, along: RaceProgress(t, p.ModeValue, p.transform.position))).ToList();
+            list.Sort((a, b) => b.along.CompareTo(a.along));
+            return list.Select(e => e.player).ToList();
+        }
+
+        /// <summary>
+        /// How far into the race a car is: the gates passed, plus the share (0 .. 1) of the road to the next gate already
+        /// driven - along the track's centre line, or without one by closeness to that gate.
+        /// </summary>
+        float RaceProgress(RaceTrackSet.Track t, int passed, Vector3 position)
+        {
+            var gates = GatesOf(t);
+            if (gates.Length == 0 || passed >= TotalGatesOf(t)) return passed;
+            if (t == null || t.path.Length < 2 || t.gatePathIndex.Length < gates.Length)
+            {
+                var gate = gates[passed % gates.Length];
+                return gate ? passed + 0.999f / (1f + Vector3.Distance(position, gate.position) / 100f) : passed;
+            }
+            int n = t.path.Length, gateCount = gates.Length;
+            int lastGate = t.gatePathIndex[(passed - 1 + gateCount) % gateCount];
+            int leg = (t.gatePathIndex[passed % gateCount] - lastGate + n) % n;
+            if (leg == 0) leg = n;
+            int sinceGate = (ClosestOnLeg(t, passed, position) - lastGate + n) % n;
+            return passed + Mathf.Clamp01(sinceGate / (float)leg) * 0.999f;
         }
 
         /// <summary>The track a player is racing on: the host's pick, or on a client the one nearest their car.</summary>
@@ -176,6 +290,9 @@ namespace CarParty.Modes
 
         // The tracks run on the ground between rails; a probe for drops would brake for every bend over a slope.
         public override bool BotsMindTheEdge => false;
+
+        /// <summary>Host, for bots: how many degrees the road turns over the bot's next couple of seconds (0 off a track).</summary>
+        protected float BotTurnAhead(NetworkPlayer bot) => botTurn.GetValueOrDefault(bot);
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
@@ -196,14 +313,23 @@ namespace CarParty.Modes
 
             int cursor;
             if (!pathCursor.TryGetValue(bot, out cursor) || FlatDistance(path[cursor], position) > 30f)
-                cursor = ClosestOnLegTo(passed, position);
+                cursor = ClosestOnLeg(track, passed, position);
             for (int i = 0; i < 12 && FlatDistance(path[(cursor + 1) % n], position) < FlatDistance(path[cursor], position); i++)
                 cursor = (cursor + 1) % n;
             pathCursor[bot] = cursor;
 
             // No headway along the road for a while (hung up on a rail, spun into a wall): back to the last gate, like
-            // a player pressing reset.
-            int headway = passed * n + cursor;
+            // a player pressing reset. Headway is the gates passed and the points driven since the last of them - not
+            // the raw path index, which drops back to 0 wherever the path's first point happens to lie, mid-leg.
+            int gateCount = track.gates.Length;
+            int lastGate = track.gatePathIndex[(passed - 1 + gateCount) % gateCount];
+            int leg = (track.gatePathIndex[passed % gateCount] - lastGate + n) % n;
+            if (leg == 0) leg = n; // one gate: the leg is the whole lap
+            int sinceGate = (cursor - lastGate + n) % n;
+            // Further past the next gate than halfway round the rest of the lap: it is just short of the last gate
+            // (counted through it a little before its path point).
+            if (sinceGate > leg + (n - leg) / 2) sinceGate -= n;
+            int headway = passed * n + sinceGate;
             if (!botHeadway.TryGetValue(bot, out var record) || headway > record.best) botHeadway[bot] = (headway, Time.time);
             else if (Time.time - record.since > BotStuckReset && !bot.TeleportPending)
             {
@@ -212,9 +338,8 @@ namespace CarParty.Modes
             }
 
             // Went past the next gate without it counting (shoved round it): back to the gate, as a player would.
-            int gateCount = track.gates.Length;
-            int beyond = (cursor - track.gatePathIndex[passed % gateCount] + n) % n;
-            if (beyond > 3 && beyond < n / 2)
+            int beyond = sinceGate - leg;
+            if (beyond > 3 && beyond < (n - leg) / 2)
                 return BotGoal.DriveTo(track.gates[passed % gateCount].position, 10f);
 
             float speed = Mathf.Abs(bot.Car ? bot.Car.ForwardSpeed : 0f);
@@ -226,17 +351,66 @@ namespace CarParty.Modes
             Vector3 from = Flat(path[(cursor + 1) % n] - path[cursor]);
             Vector3 to = Flat(path[(cursor + span) % n] - path[(cursor + span - 1) % n]);
             float turn = Vector3.Angle(from, to);
+            botTurn[bot] = turn;
             float wanted = Mathf.Lerp(32f, 10f, Mathf.InverseLerp(15f, 120f, turn));
-            return BotGoal.DriveTo(target, wanted, boost: turn < 20f).AvoidingCars();
+            return Racecraft(bot, target, wanted, turn);
+        }
+
+        /// <summary>
+        /// Racing the others, not just the road: a car a few lengths ahead on a straight is a tow - tuck in behind it
+        /// (into its slipstream, <see cref="Cars.CarController.Draft"/>) and stay there while the tow builds; once close
+        /// with the tow up, pull out to the side with more room and go past, boosting. In the bends, or with nobody
+        /// ahead, the racing line, keeping clear of the others.
+        /// </summary>
+        BotGoal Racecraft(NetworkPlayer bot, Vector3 target, float wanted, float turn)
+        {
+            var me = bot.Car;
+            bool straight = turn < 25f;
+            if (!me || !straight) return BotGoal.DriveTo(target, wanted, boost: false).AvoidingCars();
+
+            // The nearest car ahead in about this lane.
+            Cars.CarController ahead = null;
+            Vector3 aheadLocal = Vector3.zero;
+            foreach (var other in Cars.CarController.All)
+            {
+                if (!other || other == me || !other.IsInWorld) continue;
+                Vector3 local = bot.transform.InverseTransformPoint(other.transform.position);
+                if (local.z < 3f || local.z > 30f || Mathf.Abs(local.x) > 6f || Mathf.Abs(local.y) > 3f) continue;
+                if (ahead && local.z >= aheadLocal.z) continue;
+                ahead = other;
+                aheadLocal = local;
+            }
+            if (!ahead) return BotGoal.DriveTo(target, wanted, boost: true).AvoidingCars();
+
+            Vector3 right = bot.transform.right;
+            // Not a tow but a wreck: a car ahead crawling, spun round or far slower than this one gives no slipstream -
+            // tucking in behind it would only ram it. Round it on the freer side, off the boost.
+            Vector3 aheadVelocity = ahead.Velocity;
+            float aheadSpeed = Vector3.Dot(aheadVelocity, Flat(bot.transform.forward).normalized);
+            if (aheadSpeed < 14f || me.ForwardSpeed - aheadSpeed > 8f)
+            {
+                float clear = aheadLocal.x >= 0f ? -1f : 1f;
+                return BotGoal.DriveTo(target + right * clear * 4.2f, wanted, boost: false).AvoidingCars();
+            }
+            if (aheadLocal.z > 9f && me.Draft < 0.7f)
+            {
+                // Tuck in: onto its line (most of the way), flat out, saving the boost for the pass.
+                Vector3 tucked = target + right * (aheadLocal.x * 0.75f);
+                return BotGoal.DriveTo(tucked, wanted + 4f, boost: false);
+            }
+            // Close, the tow up: out to the side with more room (the one it is not leaning to) and past.
+            float side = aheadLocal.x >= 0f ? -1f : 1f;
+            Vector3 pass = target + right * side * 3.8f;
+            return BotGoal.DriveTo(pass, wanted + 6f, boost: true).AvoidingCars();
         }
 
         // The closest path point between the last gate passed and the next one (before the start: the grid's stretch).
-        int ClosestOnLegTo(int passed, Vector3 position)
+        static int ClosestOnLeg(RaceTrackSet.Track t, int passed, Vector3 position)
         {
-            var path = track.path;
-            int n = path.Length, gateCount = track.gates.Length;
-            int start = track.gatePathIndex[(passed - 1 + gateCount) % gateCount];
-            int end = track.gatePathIndex[passed % gateCount];
+            var path = t.path;
+            int n = path.Length, gateCount = t.gates.Length;
+            int start = t.gatePathIndex[(passed - 1 + gateCount) % gateCount];
+            int end = t.gatePathIndex[passed % gateCount];
             int length = (end - start + n) % n;
             int best = start;
             float bestDistance = float.MaxValue;
@@ -268,6 +442,7 @@ namespace CarParty.Modes
             bool racing = gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby && local;
             var shown = racing ? PresentedTrack(local) : null;
             var gates = GatesOf(shown);
+            UpdateCues(racing && gm.State == GameState.Playing, local, shown);
             int next = racing && gates.Length > 0 && local.ModeValue < TotalGatesOf(shown) ? local.ModeValue % gates.Length : -1;
             if (next == highlighted && shown == highlightedTrack) return;
             highlighted = next;
@@ -278,6 +453,38 @@ namespace CarParty.Modes
             if (tracks)
                 foreach (var t in tracks.Tracks)
                     Paint(t.banners, t == shown ? next : -1);
+        }
+
+        /// <summary>
+        /// The local car's cues (see <see cref="CenterText"/>): "SON TUR!" for a moment as it starts the last lap, and a
+        /// warning once it has been driving against the road for a while (spun round, lost after a crash).
+        /// </summary>
+        void UpdateCues(bool playing, NetworkPlayer local, RaceTrackSet.Track shown)
+        {
+            if (!playing)
+            {
+                cueValue = -1;
+                finalLapUntil = wrongWayFor = 0f;
+                return;
+            }
+            int gateCount = GatesOf(shown).Length;
+            int value = local.ModeValue;
+            if (gateCount > 0 && laps > 1 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown)
+                && LapOf(value, gateCount) == laps && LapOf(Mathf.Max(1, cueValue), gateCount) < laps)
+                finalLapUntil = Time.time + 2.5f;
+            cueValue = value;
+
+            bool wrongWay = false;
+            if (shown != null && shown.path.Length >= 2 && shown.gatePathIndex.Length >= gateCount && gateCount > 0 && local.Car
+                && local.IsInWorld && value < TotalGatesOf(shown))
+            {
+                var path = shown.path;
+                int i = ClosestOnLeg(shown, value, local.transform.position);
+                Vector3 road = Flat(path[(i + 1) % path.Length] - path[i]);
+                Vector3 velocity = Flat(local.Car.Velocity);
+                wrongWay = velocity.magnitude > 5f && road.sqrMagnitude > 0.01f && Vector3.Dot(velocity.normalized, road.normalized) < -0.5f;
+            }
+            wrongWayFor = wrongWay ? wrongWayFor + Time.deltaTime : 0f;
         }
 
         void Paint(Renderer[] banners, int next)

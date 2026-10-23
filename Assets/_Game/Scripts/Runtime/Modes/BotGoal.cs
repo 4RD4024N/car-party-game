@@ -16,6 +16,11 @@ namespace CarParty.Modes
         public bool Drift;
         /// <summary>Steer round the cars in the way instead of into them (racing, parking, the red light).</summary>
         public bool AvoidCars;
+        /// <summary>
+        /// Stop right on <see cref="Target"/> (a parking bay's middle, one small cell): with a speed of 0 the bot eases in
+        /// all the way instead of a car's length short, and drives without its idle weave.
+        /// </summary>
+        public bool Precise;
 
         public static BotGoal None => default;
 
@@ -27,6 +32,14 @@ namespace CarParty.Modes
         {
             var goal = this;
             goal.Drift = true;
+            return goal;
+        }
+
+        /// <summary>This goal, stopped on exactly (see <see cref="Precise"/>).</summary>
+        public BotGoal Precisely()
+        {
+            var goal = this;
+            goal.Precise = true;
             return goal;
         }
 

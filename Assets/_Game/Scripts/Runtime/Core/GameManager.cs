@@ -12,6 +12,9 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Core
 {
+    /// <summary>A round's twist (the host's <see cref="MatchRules.Mutators"/>): the same for every car in it.</summary>
+    public enum RoundMutator : byte { None, SameCar, DriftPhysics, EndlessBoost }
+
     /// <summary>The match's states. Loading came last, so the others keep the numbers they were sent as.</summary>
     public enum GameState { Lobby, Countdown, Playing, RoundEnd, MatchEnd, Loading }
 
@@ -69,6 +72,8 @@ namespace CarParty.Core
 
         [Header("Timing")]
         [SerializeField] float countdownDuration = 3f;
+        [Tooltip("Seconds the mode's card (name, icon, rule) is up before the countdown, the cars already on the grid.")]
+        [SerializeField] float introDuration = 3.5f;
         [SerializeField] float roundEndDuration = 3.5f;
         [SerializeField] float matchEndDuration = 8f;
         [Tooltip("Seconds to wait for every machine to load a map before the round starts anyway.")]
@@ -82,9 +87,25 @@ namespace CarParty.Core
         readonly NetworkVariable<int> modeMask = new(~0);
         readonly NetworkVariable<MatchRules> rules = new();
         readonly NetworkVariable<int> currentMode = new(0);
+        readonly NetworkVariable<int> roundNumber = new(0);
         readonly NetworkVariable<MapState> map = new(new MapState { Mode = -1 });
         readonly NetworkVariable<FixedString128Bytes> modeStatus = new();
+        readonly NetworkVariable<RoundMutator> mutator = new();
+        // This round is the final that breaks a tie at the target (only the tied play it).
+        readonly NetworkVariable<bool> finalRound = new();
+        // Server: who plays the coming final (empty: no final due), and how many finals have been played in a row.
+        readonly List<ulong> finalists = new();
+        int finalsPlayed;
+        const int MaxFinals = 3;
         NetworkList<ulong> roundWinnerIds;
+        // The match so far, for the results: a line a round ("R" + text) and, at the end, the titles ("A" + title, "\t",
+        // who, "\t", what).
+        NetworkList<FixedString128Bytes> matchLog;
+        // Server: each title's running total for each player over the match (by id: names kept for those who left).
+        readonly Dictionary<string, (string unit, Dictionary<ulong, (string name, float value)> totals)> feats = new();
+        // Every machine: the round (and the match end) whose result this machine's stats already have.
+        int countedRound = -1, playedRound = -1;
+        bool countedMatch;
         float statusRefreshTimer;
         // Server: the modes still to come before the list is shuffled again.
         readonly List<int> playlist = new();
@@ -109,7 +130,38 @@ namespace CarParty.Core
         public MatchRules Rules => rules.Value;
         /// <summary>Live round info from the host's mode (leader, timer, score...).</summary>
         public string ModeStatus => modeStatus.Value.ToString();
-        public int PointsToWin => pointsToWin;
+        public int PointsToWin => Rules.PointsValue(pointsToWin);
+        /// <summary>This round's twist (none on most rounds, see <see cref="MatchRules.Mutators"/>).</summary>
+        public RoundMutator Mutator => mutator.Value;
+        /// <summary>This round is the final between the players tied at the target.</summary>
+        public bool IsFinalRound => finalRound.Value;
+
+        /// <summary>The twist's name, for the mode's card.</summary>
+        public static string MutatorName(RoundMutator value) => value switch
+        {
+            RoundMutator.SameCar => "Herkes aynı araba",
+            RoundMutator.DriftPhysics => "Drift fiziği",
+            RoundMutator.EndlessBoost => "Sınırsız boost",
+            _ => string.Empty,
+        };
+
+        /// <summary>
+        /// With the host's catch-up on: <paramref name="player"/> is two or more round wins behind the leader (it gets
+        /// a stronger boost, see <see cref="NetworkPlayer"/>). Every machine works it out from the replicated scores.
+        /// </summary>
+        public bool IsTrailing(NetworkPlayer player)
+        {
+            if (!player || !Rules.CatchUp || IsFinalRound || Players.Count < 2) return false;
+            int best = 0;
+            foreach (var p in Players) if (p && p.Score > best) best = p.Score;
+            return best - player.Score >= 2;
+        }
+        /// <summary>The countdown's own seconds (3-2-1); the mode's card is up for the rest of the countdown state before it.</summary>
+        public float CountdownSeconds => countdownDuration;
+        /// <summary>How long the mode's card is up at the start of the countdown state.</summary>
+        public float IntroSeconds => introDuration;
+        /// <summary>Which round of the match this is (1 the first).</summary>
+        public int RoundNumber => roundNumber.Value;
         public int MinPlayersToStart => minPlayersToStart;
         public IReadOnlyList<NetworkPlayer> Players => NetworkPlayer.All;
 
@@ -147,12 +199,41 @@ namespace CarParty.Core
             }
         }
 
+        /// <summary>The match's rounds, one line each ("1. SUMO: Ali"), oldest first.</summary>
+        public IEnumerable<string> RoundLog
+        {
+            get
+            {
+                foreach (var line in matchLog)
+                {
+                    string s = line.ToString();
+                    if (s.Length > 1 && s[0] == 'R') yield return s.Substring(1);
+                }
+            }
+        }
+
+        /// <summary>At the match's end: its titles - what, who, and how much ("En Çok Düşüren", "Ali", "7 düşürme").</summary>
+        public IEnumerable<(string title, string who, string what)> Awards
+        {
+            get
+            {
+                foreach (var line in matchLog)
+                {
+                    string s = line.ToString();
+                    if (s.Length < 2 || s[0] != 'A') continue;
+                    var parts = s.Substring(1).Split('\t');
+                    if (parts.Length == 3) yield return (parts[0], parts[1], parts[2]);
+                }
+            }
+        }
+
         public event Action<GameState> StateChanged;
 
         void Awake()
         {
             Instance = this;
             roundWinnerIds = new NetworkList<ulong>();
+            matchLog = new NetworkList<FixedString128Bytes>();
         }
 
         public override void OnDestroy()
@@ -188,6 +269,7 @@ namespace CarParty.Core
         {
             if (!IsSpawned) return;
             ReportMapReady();
+            CountForStats();
             if (!IsServer) return;
 
             switch (State)
@@ -214,6 +296,9 @@ namespace CarParty.Core
 
                 case GameState.Playing:
                     Mode.Tick(Time.deltaTime);
+                    // A mode that cut its clock short (the rest's last stretch once the first is in): the clock shown
+                    // everywhere follows it.
+                    if (RoundTimeRemaining - Mode.TimeRemaining > 0.5f) roundEndsAt.Value = ServerNow + Mode.TimeRemaining;
                     RefreshStatus();
                     if (Mode.IsRoundOver) EndRound();
                     break;
@@ -221,7 +306,11 @@ namespace CarParty.Core
                 case GameState.RoundEnd:
                     if (StateTimeRemaining > 0f) break;
                     // By id, not by the player: a winner who left during the round's end still won the match.
-                    if (matchWinnerId.Value != NoPlayer) SetState(GameState.MatchEnd, matchEndDuration);
+                    if (matchWinnerId.Value != NoPlayer)
+                    {
+                        LogAwards();
+                        SetState(GameState.MatchEnd, matchEndDuration);
+                    }
                     else StartRound();
                     break;
 
@@ -259,7 +348,12 @@ namespace CarParty.Core
             if (!IsServer || !CanStartMatch) return;
             foreach (var p in Players) p.SetScore(0);
             matchWinnerId.Value = NoPlayer;
+            roundNumber.Value = 0;
             playlist.Clear();
+            finalists.Clear();
+            finalsPlayed = 0;
+            matchLog.Clear();
+            feats.Clear();
             StartRound();
         }
 
@@ -328,11 +422,20 @@ namespace CarParty.Core
         public void OnPlayerSpawned(NetworkPlayer player)
         {
             // While a map (or the room's park) loads everyone is parked out of the world; the round (or the park) puts
-            // them in.
-            player.SetInWorld(State != GameState.Loading && !(State == GameState.Lobby && lobbyPending));
+            // them in. Joined mid-match: watching (the spectator camera) until the next round puts them in with the
+            // rest, on 0 points.
+            bool midMatch = State != GameState.Lobby;
+            player.SetInWorld(!midMatch && !(State == GameState.Lobby && lobbyPending));
             player.SetReady(false);
-            PlaceAtSpawn(player, arena: State != GameState.Lobby);
+            PlaceAtSpawn(player, arena: midMatch);
             player.SetInputEnabled(State == GameState.Lobby);
+            if (midMatch && player.IsSpawned) JoinedMidMatchRpc(player.DisplayName);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void JoinedMidMatchRpc(FixedString64Bytes name)
+        {
+            RoomChat.AddNotice($"{name} katıldı, sonraki turda oyunda.");
         }
 
         /// <summary>Server: the player pressed the reset key.</summary>
@@ -346,7 +449,22 @@ namespace CarParty.Core
 
         void StartRound()
         {
-            int pick = PickMode();
+            // A tie at the target: the tied play it off in an elimination mode, everyone else watching. A finalist who
+            // left is out of it; one left alone is the champion without playing.
+            finalists.RemoveAll(id => !FindPlayer(id));
+            if (finalists.Count == 1)
+            {
+                var alone = FindPlayer(finalists[0]);
+                finalists.Clear();
+                alone.SetScore(alone.Score + 1);
+                matchWinnerId.Value = alone.NetworkObjectId;
+                LogAwards();
+                SetState(GameState.MatchEnd, matchEndDuration);
+                return;
+            }
+            int final = finalists.Count > 0 ? FinalModeIndex() : -1;
+            finalRound.Value = final >= 0;
+            int pick = final >= 0 ? final : PickMode();
             int choice = modes[pick].PickMapChoice();
             // Another map than the one up now (or the room's park still): load it first (the round begins when
             // everyone has it).
@@ -363,21 +481,133 @@ namespace CarParty.Core
         void BeginRound(int pick)
         {
             currentMode.Value = pick;
+            mutator.Value = PickMutator();
             Mode.PrepareRound();
+            int sameCar = mutator.Value == RoundMutator.SameCar ? RandomCarModel() : -1;
+            var playing = new List<NetworkPlayer>();
             foreach (var p in Players)
             {
-                p.SetInWorld(true);
+                // In a final only the tied are in it; the rest watch (the spectator camera).
+                bool plays = !finalRound.Value || finalists.Contains(p.NetworkObjectId);
+                p.SetInWorld(plays);
                 p.SetBadge(string.Empty);
                 p.SetModeValue(0);
                 p.SetTeamColor();
-                p.SetModelOverride();
-                p.SetHandlingBoost(false);
+                p.SetModelOverride(sameCar);
+                p.SetHandlingBoost(false); // the round's handling: normal, or the twist's drift physics
                 PlaceAtSpawn(p, arena: true, freshStart: true);
                 p.SetInputEnabled(false);
+                if (plays) playing.Add(p);
             }
-            Mode.BeginRound(Players.ToList());
+            Mode.BeginRound(playing);
+            Mode.ScaleRoundTime(Rules.RoundTimeScale);
             RefreshStatus(force: true);
-            SetState(GameState.Countdown, countdownDuration);
+            roundNumber.Value++;
+            // The mode's card first, then 3-2-1 (see CountdownSeconds).
+            SetState(GameState.Countdown, introDuration + countdownDuration);
+        }
+
+        // ================= The match's log and titles (server) =================
+
+        // The round in the log ("3. SUMO: Ali, Ayşe"), and what the mode says each player did toward the titles.
+        void NoteRound(List<NetworkPlayer> winners)
+        {
+            string who = winners.Count == 0 ? "berabere" : string.Join(", ", winners.Where(w => w).Select(w => w.DisplayName));
+            string final = finalRound.Value ? " (final)" : string.Empty;
+            AddLog("R" + $"{roundNumber.Value}. {Mode.DisplayName}{final}: {who}");
+            foreach (var (title, unit, player, value) in Mode.RoundFeats())
+            {
+                if (!player || !float.IsFinite(value) || value <= 0f || string.IsNullOrEmpty(title)) continue;
+                if (!feats.TryGetValue(title, out var feat)) feats[title] = feat = (unit, new Dictionary<ulong, (string, float)>());
+                var totals = feat.totals;
+                ulong id = player.NetworkObjectId;
+                float before = totals.TryGetValue(id, out var t) ? t.value : 0f;
+                totals[id] = (player.DisplayName, before + value);
+            }
+        }
+
+        // At the match's end: each title to whoever did the most of it (a few of them, the ones fought over most).
+        void LogAwards()
+        {
+            foreach (var (title, (unit, totals)) in feats.OrderByDescending(f => f.Value.totals.Count).Take(4))
+            {
+                var best = totals.Values.OrderByDescending(v => v.value).FirstOrDefault();
+                if (best.value <= 0f) continue;
+                AddLog("A" + title + "\t" + best.name + "\t" + $"{best.value:0} {unit}");
+            }
+        }
+
+        void AddLog(string line)
+        {
+            // A fixed string holds 125 bytes of UTF-8: longer lines (many names) are cut, never thrown.
+            while (System.Text.Encoding.UTF8.GetByteCount(line) > FixedString128Bytes.UTF8MaxLengthInBytes) line = line.Substring(0, line.Length - 1);
+            matchLog.Add(new FixedString128Bytes(line));
+        }
+
+        // ================= This machine's stats (every machine) =================
+
+        // Half a second into a round's end (its winners and scores are in by then): the round, and the best score in a
+        // mode that keeps one, go to this machine's player's stats; half a second into the match's end, the match.
+        void CountForStats()
+        {
+            var local = NetworkPlayer.Local;
+            if (!local || local.IsBot) return;
+            // In the world while the round ran: it played it (not only watched it, joined mid-match or out of a final).
+            if (State == GameState.Playing && local.IsInWorld) playedRound = roundNumber.Value;
+            if (State == GameState.RoundEnd && countedRound != roundNumber.Value && StateTimeRemaining < roundEndDuration - 0.5f)
+            {
+                countedRound = roundNumber.Value;
+                // Only a round played (one joined mid-match, or out of a final, was only watched).
+                if (playedRound == roundNumber.Value)
+                {
+                    PlayerStats.AddRound(RoundWinners.Contains(local));
+                    if (Mode && !string.IsNullOrEmpty(Mode.RecordKey))
+                    {
+                        int value = Mode.RecordValue(local);
+                        if (PlayerStats.OfferRecord(Mode.RecordKey, $"{Mode.RecordName}: {value} {Mode.RecordUnit}", value))
+                            RoomChat.AddNotice($"YENİ REKOR! {Mode.RecordName}: {value} {Mode.RecordUnit}");
+                    }
+                }
+            }
+            if (State == GameState.MatchEnd && !countedMatch && StateTimeRemaining < matchEndDuration - 0.5f)
+            {
+                countedMatch = true;
+                PlayerStats.AddMatch(MatchChampions.Contains(local));
+            }
+            if (State == GameState.Lobby)
+            {
+                countedMatch = false;
+                countedRound = playedRound = -1;
+            }
+        }
+
+        // The round's twist from the host's setting: on some rounds (a third) or all, one of them at random - never
+        // in a final, nor in a mode it would spoil (the dyno's rollers, the drift king's own setup).
+        RoundMutator PickMutator()
+        {
+            var rate = Rules.MutatorRate;
+            if (rate == MatchRules.MutatorChance.Off || finalRound.Value || !Mode || !Mode.AllowsMutators) return RoundMutator.None;
+            if (rate == MatchRules.MutatorChance.Sometimes && UnityEngine.Random.value > 0.34f) return RoundMutator.None;
+            return (RoundMutator)UnityEngine.Random.Range(1, 4);
+        }
+
+        // One of the models a player can pick, for "everyone in the same car" (-1: none to be found).
+        static int RandomCarModel()
+        {
+            var visuals = FindAnyObjectByType<CarParty.Cars.CarVisuals>();
+            var library = visuals ? visuals.Library : null;
+            if (!library) return -1;
+            var choices = Enumerable.Range(0, library.Count).Where(library.IsSelectable).ToList();
+            return choices.Count > 0 ? choices[UnityEngine.Random.Range(0, choices.Count)] : -1;
+        }
+
+        // The mode a final is played in: sumo, else the light cycles, else the derby - last one standing, quick.
+        int FinalModeIndex()
+        {
+            foreach (var type in new[] { typeof(SumoMode), typeof(TronMode), typeof(DerbyMode) })
+                for (int i = 0; i < modes.Length; i++)
+                    if (modes[i] && modes[i].GetType() == type) return i;
+            return -1;
         }
 
         // The next mode from the host's list: every chosen mode once in a shuffled order, then a new shuffle that does
@@ -408,7 +638,9 @@ namespace CarParty.Core
 
         void EndRound()
         {
+            bool teams = Mode.PlaysInTeams; // asked first: a mode lets its teams go as the round ends
             var winners = Mode.EndRound();
+            NoteRound(winners);
             RefreshStatus(force: true);
             roundWinnerIds.Clear();
             foreach (var winner in winners)
@@ -422,9 +654,20 @@ namespace CarParty.Core
             var standings = Players.Select(p => (player: p, score: p.Score)).ToList();
             int best = standings.Count > 0 ? standings.Max(s => s.score) : 0;
             var leaders = standings.Where(s => s.score == best).ToList();
+            bool reached = best >= PointsToWin && leaders.Count > 0;
+            // Several at the target at once, not as one team that won the round together: a final between them
+            // (again if it ends level, up to a few times) - unless the host turned finals off.
+            bool teamWin = teams && leaders.All(l => winners.Contains(l.player));
+            finalists.Clear();
+            if (reached && leaders.Count > 1 && !teamWin && !Rules.NoFinal && finalsPlayed < MaxFinals && FinalModeIndex() >= 0)
+            {
+                finalists.AddRange(leaders.Select(l => l.player.NetworkObjectId));
+                finalsPlayed++;
+                reached = false;
+            }
             // A team's round win scores for all of its players, so they reach the target together: then they are all
             // champions (MatchChampions), not a tie to play on from.
-            matchWinnerId.Value = best >= pointsToWin && leaders.Count > 0 ? leaders[0].player.NetworkObjectId : NoPlayer;
+            matchWinnerId.Value = reached ? leaders[0].player.NetworkObjectId : NoPlayer;
 
             SetState(GameState.RoundEnd, roundEndDuration);
         }
@@ -436,6 +679,12 @@ namespace CarParty.Core
             matchWinnerId.Value = NoPlayer;
             roundWinnerIds.Clear();
             modeStatus.Value = default;
+            mutator.Value = RoundMutator.None;
+            finalRound.Value = false;
+            finalists.Clear();
+            finalsPlayed = 0;
+            matchLog.Clear();
+            feats.Clear();
             foreach (var p in Players)
             {
                 p.SetScore(0);

@@ -877,6 +877,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: Map_Ground
   mapScenes: []
+  center: {x: 1800, y: 300, z: 2400}
   fuseSeconds: {x: 28, y: 38}
   passReach: 0.6
   passCooldown: 1
@@ -1369,6 +1370,72 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.PartyArt
   models:
+  - key: BombBarrelRed
+    model: {fileID: 919132149155446097, guid: be98689537fba544ab9f32e9afe33ea3, type: 3}
+  - key: BombBarrelYellow
+    model: {fileID: 919132149155446097, guid: 8343ddc6c8a51a440be0e5016e22014e, type: 3}
+  - key: BombBoiler
+    model: {fileID: 919132149155446097, guid: b761c4991c5dc2544997e51d75b47a81, type: 3}
+  - key: BombBridgeDeck
+    model: {fileID: 919132149155446097, guid: 513920b21b6ca704c8cb731634a7eb10, type: 3}
+  - key: BombBridgePillar
+    model: {fileID: 919132149155446097, guid: 9793d46a9fdc35745ba374e4b362727f, type: 3}
+  - key: BombBridgeRail
+    model: {fileID: 919132149155446097, guid: 45a41169caaae42478db3fda4e07848c, type: 3}
+  - key: BombCarried
+    model: {fileID: 919132149155446097, guid: 087457fbdeed8a04d8c7b0871b62f16d, type: 3}
+  - key: BombChimney
+    model: {fileID: 919132149155446097, guid: e5d3f65ceafe3d84982dfd854c94aff7, type: 3}
+  - key: BombContainerBlue
+    model: {fileID: 919132149155446097, guid: 885e279a741fae149bf363b9d0128d5d, type: 3}
+  - key: BombContainerGreen
+    model: {fileID: 919132149155446097, guid: 7cf745a27b7be224aa3f2f1bfd670dbc, type: 3}
+  - key: BombContainerGrey
+    model: {fileID: 919132149155446097, guid: c73e54d3b34d42846856f1f01d072fd1, type: 3}
+  - key: BombContainerOrange
+    model: {fileID: 919132149155446097, guid: e9dce57575f5ab6428ddce9ec55ac3e7, type: 3}
+  - key: BombContainerRed
+    model: {fileID: 919132149155446097, guid: 535b2bf707908c44fab554d4781e8ee4, type: 3}
+  - key: BombContainerYellow
+    model: {fileID: 919132149155446097, guid: eee433ae94099614f8684c5b5b624948, type: 3}
+  - key: BombConveyor
+    model: {fileID: 919132149155446097, guid: d68b6941c42ec40439293dce195aa993, type: 3}
+  - key: BombCrane
+    model: {fileID: 919132149155446097, guid: 5527afa96f590984d831dc7a7ff58d8d, type: 3}
+  - key: BombFloor
+    model: {fileID: 919132149155446097, guid: e6d3ca70a2185924aac5c243b06ab10f, type: 3}
+  - key: BombGiant
+    model: {fileID: 919132149155446097, guid: 28955dd786c4a84438970777fd47ed95, type: 3}
+  - key: BombJersey
+    model: {fileID: 919132149155446097, guid: 5d027117aee60af4aba6264f93f9de12, type: 3}
+  - key: BombKicker
+    model: {fileID: 919132149155446097, guid: 8339eafc907b63b4fb13c3486c990b0c, type: 3}
+  - key: BombLightHead
+    model: {fileID: 919132149155446097, guid: dba8cf285841e944ea73845fc930c94a, type: 3}
+  - key: BombLightMast
+    model: {fileID: 919132149155446097, guid: 38c85f48c25be92488ad3581e40f227b, type: 3}
+  - key: BombPallet
+    model: {fileID: 919132149155446097, guid: 8fb5c81b8b2186f4ba979c2dc985b19e, type: 3}
+  - key: BombPedestal
+    model: {fileID: 919132149155446097, guid: cc97e2bbe74053744af88dfd62cd31b7, type: 3}
+  - key: BombPlaza
+    model: {fileID: 919132149155446097, guid: 52df5fae601804743a3227f717c4ad34, type: 3}
+  - key: BombRack
+    model: {fileID: 919132149155446097, guid: 8f6a67e11da9d1d478408acab71d744b, type: 3}
+  - key: BombRamp
+    model: {fileID: 919132149155446097, guid: 0d444bd2d03088041a6e1bff173bf6f1, type: 3}
+  - key: BombShedPillar
+    model: {fileID: 919132149155446097, guid: 19875346dccd38a43afbc1d2d6f28601, type: 3}
+  - key: BombShedRoof
+    model: {fileID: 919132149155446097, guid: f69dc6e73274b3749a30953a716a2c5c, type: 3}
+  - key: BombShedWall
+    model: {fileID: 919132149155446097, guid: 828428d1f6d72dd498c5ffcc71ba243c, type: 3}
+  - key: BombTanker
+    model: {fileID: 919132149155446097, guid: a39abcf2a6590bf48b5e1dd668c8c277, type: 3}
+  - key: BombTyre
+    model: {fileID: 919132149155446097, guid: ce808c07a37fc914686045f22d3f23cc, type: 3}
+  - key: BombWall
+    model: {fileID: 919132149155446097, guid: 4f5d7ef22b87c64448ff75a8a9d351f8, type: 3}
   - key: CtfBase_Blue
     model: {fileID: 919132149155446097, guid: bb63a05e49f89b243bd42607eef491e2, type: 3}
   - key: CtfBase_Red
@@ -1395,6 +1462,14 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: ad035692eb5d8db41b10a6932089e3e3, type: 3}
   - key: DerbyTires
     model: {fileID: 919132149155446097, guid: e5a93ed826d59404ca5ca45634475606, type: 3}
+  - key: DriftCone
+    model: {fileID: 919132149155446097, guid: b75d6414a635b484fbd17beb2b393b99, type: 3}
+  - key: DriftFloor
+    model: {fileID: 919132149155446097, guid: 2cfb4d5c1fff70a4f8988233d8f73206, type: 3}
+  - key: DriftTyreWall
+    model: {fileID: 919132149155446097, guid: 4faf5493c6fcd19409b261e3c096acb2, type: 3}
+  - key: DriftZonePost
+    model: {fileID: 919132149155446097, guid: bdfd6b19c39aa5d4fa7fb032712cdb48, type: 3}
   - key: DynoBay
     model: {fileID: 919132149155446097, guid: 6242c3d3a1e55cc498ecff48048afe62, type: 3}
   - key: DynoCabinet
@@ -1493,6 +1568,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 6e0d3e8128426014cbb17471c59ab8a4, type: 3}
   - key: HauntWreckPile
     model: {fileID: 919132149155446097, guid: ef1bb4ba7413bed499f98dc9d9b403c6, type: 3}
+  - key: HazardBoulder
+    model: {fileID: 919132149155446097, guid: fbdaf95f1d5de36459ebaeb3bc4300da, type: 3}
   - key: KingBannerBlue
     model: {fileID: 919132149155446097, guid: bbc3708f72638de469a8626720565324, type: 3}
   - key: KingBannerRed
@@ -1523,6 +1600,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: cec3c897772d443428721c3ba894a2f7, type: 3}
   - key: MazeWall
     model: {fileID: 919132149155446097, guid: 0bacb39b1bd5e3c488e6f1474d7b0567, type: 3}
+  - key: MineArchPost
+    model: {fileID: 919132149155446097, guid: 7d585b650ab958643ab996f536cbb93c, type: 3}
   - key: MineCrater
     model: {fileID: 919132149155446097, guid: bd54863659c520248b72a70ae3728b90, type: 3}
   - key: MineFinishArch
@@ -1541,6 +1620,10 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: b7a2e9ddcde5bb84eb6c76c0fd36de49, type: 3}
   - key: NumberCell
     model: {fileID: 919132149155446097, guid: 129d27c982e1d3d49bdd899abd88f249, type: 3}
+  - key: PaintPot
+    model: {fileID: 919132149155446097, guid: b0a19e015bde584419ac7050cc1ed359, type: 3}
+  - key: PaintRim
+    model: {fileID: 919132149155446097, guid: a0deb6b69668f0845b665bdb5dbbce98, type: 3}
   - key: ParkBarrier
     model: {fileID: 919132149155446097, guid: 5b67a94a593c55c4995e1a926c5a0bd8, type: 3}
   - key: ParkBooth
@@ -1555,16 +1638,44 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 819d2f4fd6c3030478b0833f002336d3, type: 3}
   - key: ParkWheelStop
     model: {fileID: 919132149155446097, guid: 7d4cb2a0f39c6fd469e5768a21d1115e, type: 3}
+  - key: RedLightFloor
+    model: {fileID: 919132149155446097, guid: b16b00504a9657b4993df001e3d2d4b3, type: 3}
+  - key: RedLightGantry
+    model: {fileID: 919132149155446097, guid: 725126c9243728944a803c2cb0991c5e, type: 3}
+  - key: RedLightGantryPost
+    model: {fileID: 919132149155446097, guid: d418b3ef4b032c542bf45a2c25d94130, type: 3}
+  - key: RedLightHayBale
+    model: {fileID: 919132149155446097, guid: 668ed8017720bb641bf934cb90494942, type: 3}
+  - key: RedLightHousing
+    model: {fileID: 919132149155446097, guid: db836cd2fd1359d41ac65015e4147f48, type: 3}
+  - key: RedLightStand
+    model: {fileID: 919132149155446097, guid: eab5b7e9505999e4282806513af6e011, type: 3}
+  - key: RedLightWall
+    model: {fileID: 919132149155446097, guid: 78752091b403fa847be9b36b7da3fd08, type: 3}
+  - key: RedLightWatcherBody
+    model: {fileID: 919132149155446097, guid: 603dc142d8a561245a4a9138ac4be11a, type: 3}
+  - key: RedLightWatcherHead
+    model: {fileID: 919132149155446097, guid: 362073d6841847b48bb79084c74b0be4, type: 3}
   - key: SpleefCell
     model: {fileID: 919132149155446097, guid: 1ccf16166d83f19498ad79f97ee9a2e8, type: 3}
+  - key: StuntCheckpointPost
+    model: {fileID: 919132149155446097, guid: 2985af8a5db5b074b9b7a77ffb3751cf, type: 3}
   - key: StuntFinishBanner
     model: {fileID: 919132149155446097, guid: e13f6f254dc822348978a31216f3f01d, type: 3}
   - key: StuntFinishPost
     model: {fileID: 919132149155446097, guid: 6f7135d0fd56f124a9e7993193fc5aef, type: 3}
   - key: StuntHub
     model: {fileID: 919132149155446097, guid: 13bf1e410da06744bba3fcec92ceed02, type: 3}
+  - key: StuntLandingBeacon
+    model: {fileID: 919132149155446097, guid: acb946ec58f815340a24e984adab6848, type: 3}
+  - key: StuntStartBanner
+    model: {fileID: 919132149155446097, guid: f603dd61e91d41548b2b0ae75f4533ac, type: 3}
+  - key: StuntStartPost
+    model: {fileID: 919132149155446097, guid: c7b7719ac2cd70849a45fb81ef5e6dd0, type: 3}
   - key: StuntSweeper
     model: {fileID: 919132149155446097, guid: c6d86507511b5654db3cfdd1056d8af7, type: 3}
+  - key: StuntTakeoffBeacon
+    model: {fileID: 919132149155446097, guid: 161146828264a204d9fe8ccdfc09dced, type: 3}
   - key: TrafficApartment
     model: {fileID: 919132149155446097, guid: de74f82a769e3c043982681b867339d7, type: 3}
   - key: TrafficBench
@@ -1597,6 +1708,8 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: da759f7395ad1e948ac26dcc1122eea2, type: 3}
   - key: TrafficWall
     model: {fileID: 919132149155446097, guid: 8d232e0a4a6f6104395f337b2eaa038a, type: 3}
+  - key: TronEdgeWall
+    model: {fileID: 919132149155446097, guid: 9d1308fca0487b741a3b3652d887231e, type: 3}
   palette: {fileID: 2100000, guid: ac6324a5f981a32409f0b185ef729c37, type: 2}
 --- !u!114 &614448290
 MonoBehaviour:

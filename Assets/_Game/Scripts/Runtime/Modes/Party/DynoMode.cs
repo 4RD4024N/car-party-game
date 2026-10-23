@@ -61,6 +61,9 @@ namespace CarParty.Modes
         const int ShiftKey = 4;
         const int MaxGear = 6;
         const int HitsPerGear = 5;
+        /// <summary>The most one key can add: a shift into top gear on the longest streak bonus (see Hit), and a margin.</summary>
+        int MaxKeyPower => powerPerKey + MaxGear * 18 + 20 * 2 + 10;
+        const float MinKeyGap = 0.05f;
 
         /// <summary>Ergonomic WASD/Arrow drive keys (0..3) plus SPACE (4) for Redline Gear Upshift.</summary>
         static readonly string[] KeyNames = { "W", "A", "S", "D", "⇧ SPACE" };
@@ -80,6 +83,7 @@ namespace CarParty.Modes
             public int peak;
             public int misses;
             public bool done;
+            public float reportedAt;
             // Bots only:
             public float window, nextAt;
             public int streak, gear = 1;
@@ -147,6 +151,17 @@ namespace CarParty.Modes
         const float KeySlotEm = 2.4f;
 
         public override string DisplayName => "DYNO";
+        public override bool AllowsMutators => false; // on the rollers: the car does not drive
+        public override string RecordKey => "dyno";
+        public override string RecordName => "En yüksek dyno gücü";
+        public override string RecordUnit => "HP";
+
+        // Each one's best pull of the round (its ModeValue at the end).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var pair in runs)
+                if (pair.Key) yield return ("Dinamometre Canavarı", "HP", pair.Key, pair.Value.peak);
+        }
         public override string Instructions => "W A S D ile devir yükselt, SPACE ile vites büyüt! Hararette anlık güç 0'a düşer ama Rekor HP korunur.";
         public override bool ShowNameTags => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
@@ -599,6 +614,10 @@ namespace CarParty.Modes
         {
             var local = NetworkPlayer.Local;
             if (!local) return -1;
+            // The bay it was given (by its id): once a player before it in the list leaves mid-round, its place in the
+            // list no longer is its bay.
+            for (int i = 0; i < bayOwners.Count; i++)
+                if (bayOwners[i] == local.NetworkObjectId) return i < bays.Count ? i : -1;
             var ordered = NetworkPlayer.All;
             for (int i = 0; i < ordered.Count; i++)
                 if (ordered[i] == local) return i < bays.Count ? i : -1;
@@ -1167,7 +1186,13 @@ namespace CarParty.Modes
         {
             if (!playing || !runs.TryGetValue(player, out var run) || run.done || player.IsBot) return;
             // Live power can drop on misfires or reset to 0 on overheat; peak records the best pull of the round.
-            run.power = Mathf.Clamp(power, 0, run.power + 250);
+            // A report comes with every key, and no key is worth more than a top-gear shift on a long streak.
+            // Nor do keys come faster than a hand presses them: a burst of reports adds no more than the time between
+            // them allows (power is a running total, so a report the network bunched up is made up by the next).
+            float now = Time.time;
+            int keys = Mathf.Clamp(Mathf.FloorToInt((now - run.reportedAt) / MinKeyGap), 0, 4);
+            run.reportedAt = now;
+            run.power = Mathf.Clamp(power, 0, run.power + MaxKeyPower * keys);
             run.peak = Mathf.Max(run.peak, run.power);
             run.misses = Mathf.Clamp(misses, 0, lives);
             run.done = run.misses >= lives;
@@ -1185,7 +1210,9 @@ namespace CarParty.Modes
                 var bot = pair.Key;
                 var run = pair.Value;
                 if (!bot || !bot.IsBot || run.done || now < run.nextAt) continue;
-                float chance = Mathf.Lerp(0.64f, 0.96f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window));
+                // Each bot its own driver: the bolder ones press quicker and slip a little more often.
+                float temper = Aggression(bot);
+                float chance = Mathf.Lerp(0.64f, 0.96f, Mathf.InverseLerp(fastestWindow, firstWindow, run.window)) - temper * 0.05f;
                 if (Random.value < chance)
                 {
                     run.streak++;
@@ -1201,7 +1228,7 @@ namespace CarParty.Modes
                         run.window = Mathf.Max(fastestWindow, run.window * speedUp);
                     }
                     run.peak = Mathf.Max(run.peak, run.power);
-                    run.nextAt = now + run.window * Random.Range(0.45f, 0.9f);
+                    run.nextAt = now + run.window * Random.Range(0.45f, 0.9f) * Mathf.Lerp(1.1f, 0.85f, temper);
                 }
                 else
                 {

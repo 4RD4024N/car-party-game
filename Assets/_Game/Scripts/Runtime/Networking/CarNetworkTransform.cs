@@ -1,3 +1,4 @@
+using CarParty.Cars;
 using Unity.Netcode.Components;
 using UnityEngine;
 
@@ -22,6 +23,9 @@ namespace CarParty.Networking
             base.Awake();
             body = GetComponent<Rigidbody>();
             hull = GetComponent<BoxCollider>();
+            // A crash with this proxy is worked out from its owner's speed, not from the shown movement (which also
+            // catches up on errors: a car seen a little behind would hit as if it were faster than it is).
+            if (TryGetComponent(out CarController car)) car.ProxyPathVelocity = () => lead.LeadVelocity;
         }
 
         /// <summary>Proxy: seconds between the owner's newest state and where it is shown here (now).</summary>
@@ -74,8 +78,17 @@ namespace CarParty.Networking
             }
 
             Vector3 position = lead.Show(goal, goalYaw, Time.fixedDeltaTime, out float yaw);
+            Quaternion shownRotation = Quaternion.AngleAxis(Mathf.DeltaAngle(rotation.eulerAngles.y, yaw), Vector3.up) * rotation;
+            if (lead.Snapped)
+            {
+                // A jump, not a movement: MovePosition would sweep the kinematic body there at hundreds of m/s and
+                // fling whatever stands beside it.
+                body.position = position;
+                body.rotation = shownRotation;
+                return;
+            }
             body.MovePosition(position);
-            body.MoveRotation(Quaternion.AngleAxis(Mathf.DeltaAngle(rotation.eulerAngles.y, yaw), Vector3.up) * rotation);
+            body.MoveRotation(shownRotation);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Core;
 using CarParty.Players;
 using UnityEngine;
 
@@ -9,6 +10,15 @@ namespace CarParty.Modes
     /// Hold the ring in the middle of the platform: time only counts while you are the only car inside.
     /// First to <see cref="targetSeconds"/> (or the most time when the clock runs out) scores.
     /// Cars pushed off the platform come back after a short delay.
+    /// <para>
+    /// Every so often the arena's hazards (<see cref="HazardClock"/>) strike the ring: a gust across it or a boulder
+    /// rolling through it, so a king sitting still in the middle is not safe for long. The king's time floats over
+    /// its car for everyone. The clock running out while someone other than the leader is in the ring is overtime
+    /// (up to <see cref="OvertimeMax"/> seconds): the round goes on until the ring is empty or the leader's alone.
+    /// </para><para>
+    /// With the host's team crown (<see cref="MatchRules.HillTeams"/>) it is Kırmızı against Mavi: the ring counts for
+    /// a team while only its cars are in it (any number of them), and the first team to the target wins, every player.
+    /// </para>
     /// </summary>
     public class KingOfTheHillMode : GameMode
     {
@@ -23,11 +33,21 @@ namespace CarParty.Modes
 
         SumoArenaSet.Arena arena;
 
+        /// <summary>The longest overtime (s) the round plays on past its clock while the ring is fought over.</summary>
+        public const float OvertimeMax = 20f;
+        // A king this close to the target (s) is about to win: everyone is told, every bot goes for it.
+        const float ClosingIn = 4f;
+        const string KingBadge = "KRAL";
+
         /// <summary>This round's ring.</summary>
         public Transform Hill => hill;
 
         public override void PrepareRound()
         {
+            var gm = GameManager.Instance;
+            var players = NetworkPlayer.All;
+            red = gm && gm.Rules.HillTeams && !gm.IsFinalRound && players.Count >= 2
+                ? Teams.FirstTeam(players, gm.Rules.HillRedCount(players.Count)) : null;
             if (!arenas) return;
             arena = arenas.Pick(needHill: true);
             if (arena == null) return;
@@ -42,20 +62,51 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> respawnAt = new();
         NetworkPlayer king;
         bool contested;
+        // Host: someone other than the sole leader is in the ring (what keeps overtime going), and overtime so far.
+        bool challenged;
+        float overtime;
+        int shownSeconds = -1;
+        bool playing;
+        // Host, in the team crown: this round's Kırmızı (null: everyone for themselves), the ring time of each team
+        // (0 Kırmızı, 1 Mavi), and everyone who started.
+        HashSet<NetworkPlayer> red;
+        readonly float[] teamHeld = new float[2];
+        readonly List<NetworkPlayer> everyone = new();
+        static readonly Color32 RedPaint = new(230, 60, 50, 255);
+        static readonly Color32 BluePaint = new(40, 120, 240, 255);
+
+        bool TeamPlay => red != null;
+        bool IsRed(NetworkPlayer p) => red != null && red.Contains(p);
+        int TeamOf(NetworkPlayer p) => IsRed(p) ? 0 : 1;
+        bool Opponents(NetworkPlayer a, NetworkPlayer b) => a != b && (!TeamPlay || IsRed(a) != IsRed(b));
+        public override bool PlaysInTeams => TeamPlay;
+
+        // Each one's time in the ring (its own: not in the team crown).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, seconds) in held)
+                if (p && seconds > 0f) yield return ("Halka Bekçisi", "sn halkada", p, seconds);
+        }
+
+        bool InOvertime => TimeRemaining <= 0f && challenged && overtime < OvertimeMax;
 
         public override string DisplayName => "TAÇ KAPMA";
 
-        // Bots head for the ring, shove whoever else is in it, and otherwise sit in the middle.
+        // Bots head for the ring, shove whoever else is in it, and otherwise sit in the middle - meeting a car about to
+        // come in nose first at the ring's edge. A king about to win draws every bot, from wherever it is.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
+            if (!hill) return BotGoal.None;
             Vector3 center = hill.position;
             Vector3 offset = bot.transform.position - center;
             offset.y = 0f;
             float distance = offset.magnitude;
             // A rival in the ring: hit it where it is heading, from the middle's side (out of the ring with it), on the
             // way in too; alone in the ring, sit on the middle.
-            var rival = NearestOpponent(bot, InHill);
-            if (rival && distance < 35f)
+            var rival = NearestOpponent(bot, p => InHill(p) && Opponents(bot, p));
+            bool urgent = king && king != bot && king.IsInWorld && held.GetValueOrDefault(king) >= targetSeconds - ClosingIn;
+            if (urgent) rival = king;
+            if (rival && (distance < 35f || urgent))
             {
                 Vector3 meet = Intercept(bot, rival, 1f);
                 Vector3 outward = meet - center;
@@ -63,22 +114,46 @@ namespace CarParty.Modes
                 outward = outward.sqrMagnitude > 0.5f ? outward.normalized : bot.transform.forward;
                 return BotGoal.DriveTo(meet + outward * 1.5f, distance > hillRadius ? 22f : 18f, boost: true);
             }
+            if (distance <= hillRadius)
+            {
+                // Holding it: a car closing in from outside is met at the edge, nose to it, not taken on the door.
+                var comer = NearestOpponent(bot, p => !InHill(p) && Opponents(bot, p));
+                if (comer)
+                {
+                    Vector3 from = comer.transform.position - center;
+                    from.y = 0f;
+                    if (from.magnitude < hillRadius + 10f && from.sqrMagnitude > 0.25f)
+                        return BotGoal.DriveTo(center + from.normalized * hillRadius * 0.45f, 0f);
+                }
+            }
             if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 20f : 8f);
             return BotGoal.DriveTo(center, 0f);
         }
-        public override string Instructions => "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.";
+        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.HillTeams && !GameManager.Instance.IsFinalRound
+            ? "Takım taç: halkada sadece senin takımın varken süre işler! Süresi dolan ilk takım kazanır."
+            : "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.";
 
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || held.Values.Any(t => t >= targetSeconds) || (Players != null && Players.Count == 0);
+            (TimeRemaining <= 0f && !InOvertime) || held.Values.Any(t => t >= targetSeconds)
+            || (TeamPlay && (teamHeld[0] >= targetSeconds || teamHeld[1] >= targetSeconds)) || (Players != null && Players.Count == 0);
 
         public override string Status
         {
             get
             {
+                if (TeamPlay)
+                {
+                    string ring = contested ? "Halka çekişmeli!" : holder == 0 ? "Halka KIRMIZI'da" : holder == 1 ? "Halka MAVİ'de" : "Halka boş";
+                    string time = TimeRemaining > 0f ? $"{Seconds(TimeRemaining)} sn"
+                        : InOvertime ? $"UZATMA {Seconds(OvertimeMax - overtime)}" : "Süre doldu";
+                    return $"KIRMIZI {teamHeld[0]:0}  -  {teamHeld[1]:0} MAVİ  /{targetSeconds:0}   ·   {ring}   ·   {time}";
+                }
                 string crown = king ? $"Kral: {king.DisplayName}" : contested ? "Halka çekişmeli!" : "Halka boş";
                 var leader = held.OrderByDescending(h => h.Value).FirstOrDefault();
                 string lead = leader.Key ? $"   ·   Lider: {leader.Key.DisplayName} {leader.Value:0}/{targetSeconds:0}" : "";
-                return $"{crown}{lead}   ·   {Seconds(TimeRemaining)} sn";
+                string clock = TimeRemaining > 0f ? $"{Seconds(TimeRemaining)} sn"
+                    : InOvertime ? $"UZATMA {Seconds(OvertimeMax - overtime)}" : "Süre doldu";
+                return $"{crown}{lead}   ·   {clock}";
             }
         }
 
@@ -89,31 +164,90 @@ namespace CarParty.Modes
             respawnAt.Clear();
             foreach (var p in players) held[p] = 0f;
             king = null;
-            contested = false;
+            contested = challenged = playing = false;
+            overtime = 0f;
+            shownSeconds = -1;
+            teamHeld[0] = teamHeld[1] = 0f;
+            holder = -1;
+            everyone.Clear();
+            everyone.AddRange(players.Where(p => p));
+            if (!TeamPlay) return;
+            foreach (var p in everyone)
+            {
+                p.SetTeamColor(IsRed(p) ? RedPaint : BluePaint);
+                p.SetBadge(IsRed(p) ? SumoMode.RedTeam : SumoMode.BlueTeam);
+            }
+        }
+
+        // Host, in the team crown: which team holds the ring now (-1: nobody, or both in it).
+        int holder = -1;
+
+        void TickTeams(List<NetworkPlayer> inside, float deltaTime)
+        {
+            bool anyRed = inside.Any(IsRed), anyBlue = inside.Any(p => !IsRed(p));
+            contested = anyRed && anyBlue;
+            holder = contested || inside.Count == 0 ? -1 : anyRed ? 0 : 1;
+            if (holder >= 0) teamHeld[holder] += deltaTime;
+            // Overtime goes on while a car of the team behind (or of either, level) is in the ring.
+            int lead = teamHeld[0] > teamHeld[1] ? 0 : teamHeld[1] > teamHeld[0] ? 1 : -1;
+            challenged = inside.Any(p => lead < 0 || TeamOf(p) != lead);
+            foreach (var p in everyone)
+                if (p) p.SetModeValue(Mathf.FloorToInt(teamHeld[TeamOf(p)]));
+        }
+
+        public override void OnPlayingStarted()
+        {
+            playing = true;
+            hazards.Reset(first: 15f);
         }
 
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            if (!hill) return;
             HandleFalls();
 
             var inside = Players.Where(p => p && p.IsInWorld && InHill(p)).ToList();
+            if (TeamPlay)
+            {
+                TickTeams(inside, deltaTime);
+                if (TimeRemaining <= 0f) overtime += deltaTime;
+                TickHazards();
+                return;
+            }
             contested = inside.Count > 1;
             var newKing = inside.Count == 1 ? inside[0] : null;
             if (newKing != king)
             {
                 if (king) king.SetBadge(string.Empty);
-                if (newKing) newKing.SetBadge("KRAL");
                 king = newKing;
+                shownSeconds = -1;
             }
 
-            if (!king) return;
-            held[king] = held.GetValueOrDefault(king) + deltaTime;
-            king.SetModeValue(Mathf.FloorToInt(held[king]));
+            if (king)
+            {
+                held[king] = held.GetValueOrDefault(king) + deltaTime;
+                int seconds = Mathf.FloorToInt(held[king]);
+                king.SetModeValue(seconds);
+                // The king's time over its car for everyone, a second at a time.
+                if (seconds != shownSeconds)
+                {
+                    shownSeconds = seconds;
+                    king.SetBadge($"{KingBadge} {seconds}/{targetSeconds:0}");
+                }
+            }
+
+            // Who keeps overtime going: anyone in the ring but the leader alone at the top.
+            float best = held.Count > 0 ? held.Values.Max() : 0f;
+            int leaders = held.Count(h => h.Key && Mathf.Approximately(h.Value, best));
+            challenged = inside.Any(p => leaders > 1 || !Mathf.Approximately(held.GetValueOrDefault(p), best));
+            if (TimeRemaining <= 0f) overtime += deltaTime;
+            TickHazards();
         }
 
         bool InHill(NetworkPlayer p)
         {
+            if (!hill) return false;
             Vector3 offset = p.transform.position - hill.position;
             return new Vector2(offset.x, offset.z).magnitude <= hillRadius && Mathf.Abs(offset.y) < 2.5f;
         }
@@ -138,6 +272,15 @@ namespace CarParty.Modes
             }
         }
 
+        // Stuck or wedged (the reset key, a bot getting nowhere): out and back at a start after the fall's delay, as
+        // if pushed off - never a way to keep a place in the ring.
+        public override void OnRespawnRequested(NetworkPlayer player)
+        {
+            if (!playing || !player || !player.IsInWorld || respawnAt.ContainsKey(player)) return;
+            player.SetInWorld(false);
+            respawnAt[player] = Time.time + respawnDelay;
+        }
+
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             held.Remove(player);
@@ -147,14 +290,100 @@ namespace CarParty.Modes
 
         public override List<NetworkPlayer> EndRound()
         {
+            HazardClock.Stop();
+            playing = false;
             if (king) king.SetBadge(string.Empty);
             king = null;
+            if (TeamPlay)
+            {
+                // The team with more ring time, every player of it (none held it a second, or level: a draw).
+                int won = teamHeld[0] > teamHeld[1] ? 0 : teamHeld[1] > teamHeld[0] ? 1 : -1;
+                var teamWinners = won < 0 || teamHeld[won] < 1f ? new List<NetworkPlayer>()
+                    : everyone.Where(p => p && TeamOf(p) == won).ToList();
+                foreach (var p in everyone.Where(p => p))
+                {
+                    p.SetBadge(string.Empty);
+                    p.SetTeamColor();
+                }
+                red = null;
+                return teamWinners;
+            }
             float best = held.Count > 0 ? held.Values.Max() : 0f;
             if (best < 1f) return new List<NetworkPlayer>();
             return held.Where(h => h.Key && Mathf.Approximately(h.Value, best)).Select(h => h.Key).ToList();
         }
 
+        // ================= The arena's hazards (host) =================
+
+        // Every 12-18 s, two seconds' warning first: a gust across the ring that pushes every car the same way, or -
+        // where the floor runs level through it - a boulder rolling across the arena straight through the ring.
+        readonly HazardClock hazards = new(new Vector2(12f, 18f));
+        const float GustPush = 6f;        // m/s² at full blow
+        const float BoulderSize = 3.4f;   // m across
+        const float BoulderSpeed = 13f;   // m/s
+
+        void TickHazards()
+        {
+            if (!playing || !hazards.Due || IsRoundOver) return;
+            Vector3 middle = hill.position;
+            float reach = ArenaReach(middle);
+            Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
+            // Through the ring, a little off its middle: from one side of the arena to the other.
+            Vector3 side = Vector3.Cross(Vector3.up, dir) * Random.Range(-0.4f, 0.4f) * hillRadius;
+            Vector3 from = middle - dir * reach + side, to = middle + dir * reach + side;
+            float floor = middle.y;
+            from.y = to.y = floor;
+            if (Random.value < 0.5f && SumoMode.FlatAcross(from, to, floor))
+            {
+                hazards.Start(new ArenaHazard
+                {
+                    Kind = ArenaHazard.Boulder, Warn = 2.5f, Duration = Vector3.Distance(from, to) / BoulderSpeed,
+                    A = from, B = to, Size = BoulderSize,
+                });
+                return;
+            }
+            hazards.Start(new ArenaHazard
+            {
+                Kind = ArenaHazard.Gust, Warn = 2f, Duration = Random.Range(2.5f, 4f),
+                A = new Vector3(middle.x, arena != null ? arena.FloorY : floor, middle.z), B = dir * GustPush, Size = reach + 8f,
+            });
+        }
+
+        // How far the arena reaches from the ring: its furthest start and a little more.
+        float ArenaReach(Vector3 middle)
+        {
+            var spots = arena != null ? arena.spawns : spawnPoints;
+            float far = 0f;
+            foreach (var s in spots)
+            {
+                if (!s) continue;
+                Vector3 off = s.position - middle;
+                off.y = 0f;
+                far = Mathf.Max(far, off.magnitude);
+            }
+            return Mathf.Max(hillRadius + 8f, far + 4f);
+        }
+
+        // ================= HUD (every machine, from replicated state) =================
+
+        static bool IsKing(NetworkPlayer p) => p && p.Badge.StartsWith(KingBadge);
+
         public override string DescribeForPlayer(NetworkPlayer player) =>
-            $"Halkada geçen süren: {player.ModeValue}/{targetSeconds:0} sn";
+            IsKing(player) ? $"KRALSIN!  Halkada: {player.ModeValue}/{targetSeconds:0} sn"
+                : player.Badge == SumoMode.RedTeam || player.Badge == SumoMode.BlueTeam
+                    ? $"Takımının halka süresi: {player.ModeValue}/{targetSeconds:0} sn   ·   Halkada sadece takımın olsun"
+                    : $"Halkada geçen süren: {player.ModeValue}/{targetSeconds:0} sn";
+
+        // Overtime, and a king about to win: for the king a short line, for everyone else the call to stop it.
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            var closing = NetworkPlayer.All.FirstOrDefault(p => IsKing(p) && p.IsInWorld && p.ModeValue >= targetSeconds - ClosingIn);
+            if (closing == local && closing) return (string.Empty, "Dayan, az kaldı!");
+            if (closing) return ($"{closing.DisplayName} KAZANMAK ÜZERE!", "Halkaya gir, onu dışarı it");
+            if (gm.RoundTimeRemaining <= 0f) return ("UZATMA!", "Halkada çekişme bitene kadar");
+            return (string.Empty, string.Empty);
+        }
     }
 }

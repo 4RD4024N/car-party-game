@@ -180,7 +180,7 @@ namespace CarParty.Tests
                     normal.SetInput(throttle, steer, handbrake, false);
                     drift.SetInput(throttle, steer, handbrake, false);
                     yield return new WaitForFixedUpdate();
-                    run.Step(drift, Time.fixedDeltaTime, false);
+                    run.Step(drift, Time.fixedDeltaTime, inZone: false, onCourse: true); // the test ground is all course
                     if (step++ % 5 == 0) trace.Append($"{Slip(drift):F0}/{drift.Sim.DriftBlend:F1}/{drift.ForwardSpeed:F0} ");
                     if (!measure) continue;
                     normalSlip += Slip(normal);

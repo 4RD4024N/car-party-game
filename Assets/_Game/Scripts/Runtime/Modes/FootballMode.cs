@@ -11,7 +11,9 @@ namespace CarParty.Modes
     /// Car football: two teams of the host's chosen sizes (<see cref="MatchRules.FootballRed"/>), one big
     /// host-simulated ball.
     /// Each team defends the goal of its colour: Kırmızı's is at -X, Mavi's at +X.
-    /// The first goal wins the round for the scoring team.
+    /// The first team to <see cref="goalsToWin"/> goals wins the round, or the one ahead when the time runs out (level:
+    /// nobody). After a goal that does not end it, everyone goes back to their half and waits a moment, the ball on the
+    /// spot, for the kick-off.
     /// </summary>
     public class FootballMode : GameMode
     {
@@ -25,8 +27,19 @@ namespace CarParty.Modes
         [SerializeField] float goalHalfWidth = 4f;
         [SerializeField] float goalHeight = 4f;
         [SerializeField] float ballOutHeight = -6f;
+        [Tooltip("Goals that win the round (or the most when the time runs out).")]
+        [SerializeField] int goalsToWin = 2;
+        [Tooltip("Seconds everyone waits in their half after a goal before the kick-off.")]
+        [SerializeField] float kickoffPause = 2.5f;
 
+        // Host: the last team to score (and until when its goal is on everyone's line), the score, and the kick-off wait.
         string scoringTeam;
+        float goalShownUntil;
+        int redGoals, blueGoals;
+        bool kickoff;
+        float kickoffAt;
+        // Host, for bots: who plays the ball for each team, kept until another is clearly nearer (no flip-flopping).
+        readonly Dictionary<string, NetworkPlayer> strikers = new();
         // Host: this round's Kırmızı (everyone else plays for Mavi).
         HashSet<NetworkPlayer> red = new();
 
@@ -35,12 +48,21 @@ namespace CarParty.Modes
         public float GoalLine => goalLine;
 
         public override string DisplayName => "FUTBOL";
-        public override string Instructions => "Topu rakip takımın rengindeki kaleye sok! İlk gol turu kazandırır.";
-        public override bool IsRoundOver => scoringTeam != null || TimeRemaining <= 0f;
+        public override bool PlaysInTeams => true;
+        public override string Instructions => GoalsToWin <= 1
+            ? "Topu rakip takımın rengindeki kaleye sok! İlk gol turu kazandırır."
+            : $"Topu rakip takımın rengindeki kaleye sok! {GoalsToWin} gol atan takım turu kazanır.";
+        public override bool IsRoundOver => redGoals >= GoalsToWin || blueGoals >= GoalsToWin || TimeRemaining <= 0f;
 
-        public override string Status => scoringTeam != null
-            ? $"GOOOL! {scoringTeam} takımı attı!"
-            : $"KIRMIZI vs MAVİ   ·   {Seconds(TimeRemaining)} sn";
+        /// <summary>This mode's own goals to win a round (the room's settings may ask for another number).</summary>
+        public int OwnGoalsToWin => Mathf.Max(1, goalsToWin);
+
+        // The host's goals to win the round (the room's settings), or this mode's own.
+        int GoalsToWin => GameManager.Instance ? GameManager.Instance.Rules.GoalsValue(Mathf.Max(1, goalsToWin)) : Mathf.Max(1, goalsToWin);
+
+        public override string Status => scoringTeam != null && Time.time < goalShownUntil
+            ? $"GOOOL! {scoringTeam} attı!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
+            : $"KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
 
         /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
         public string TeamOf(NetworkPlayer player)
@@ -75,7 +97,7 @@ namespace CarParty.Modes
         // Kırmızı attacks Mavi's goal at +X, Mavi Kırmızı's at -X.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
-            if (!ball) return BotGoal.None;
+            if (!ball || !field || kickoff) return BotGoal.None;
             string team = TeamOf(bot);
             float side = team == RedTeam ? 1f : -1f;
             Vector3 goal = field.TransformPoint(new Vector3(side * (goalLine + 1f), 0f, 0f));
@@ -88,13 +110,17 @@ namespace CarParty.Modes
             // (between the ball and the goal), the others wait behind the ball to one side for a rebound.
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team).ToList();
             var striker = mates.OrderBy(p => (p.transform.position - b).sqrMagnitude).FirstOrDefault();
+            // The one playing it keeps it unless another is clearly (5 m) nearer the ball.
+            if (strikers.TryGetValue(team, out var current) && current && current != striker && mates.Contains(current) && striker
+                && Vector3.Distance(current.transform.position, b) < Vector3.Distance(striker.transform.position, b) + 5f)
+                striker = current;
+            strikers[team] = striker;
             if (mates.Count > 1 && striker != bot)
             {
                 var keeper = mates.Where(p => p != striker).OrderBy(p => (p.transform.position - ownGoal).sqrMagnitude).First();
                 Vector3 fromGoal = b - ownGoal;
                 fromGoal.y = 0f;
-                if (keeper == bot)
-                    return BotGoal.DriveTo(ownGoal + fromGoal.normalized * Mathf.Min(10f, fromGoal.magnitude * 0.4f), 16f);
+                if (keeper == bot) return Keep(bot, b, ownGoal, fromGoal);
                 Vector3 attack = goal - b;
                 attack.y = 0f;
                 Vector3 aside = Vector3.Cross(Vector3.up, attack.normalized) * (bot.Slot % 2 == 0 ? 1f : -1f);
@@ -116,10 +142,38 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(spot, 14f);
         }
 
+        // The keeper: on the line from its goal to the ball, a few metres out, waiting (inside the posts' width); the ball
+        // coming close, it drives through it from the goal's side to clear it; caught on the wrong side of the ball, it
+        // gets back past it wide, not through it into its own net.
+        BotGoal Keep(NetworkPlayer bot, Vector3 b, Vector3 ownGoal, Vector3 fromGoal)
+        {
+            Vector3 position = bot.transform.position;
+            Vector3 toGoal = ownGoal - b;
+            toGoal.y = 0f;
+            Vector3 fromBall = position - b;
+            fromBall.y = 0f;
+            bool goalSide = Vector3.Dot(fromBall, toGoal.normalized) > 1f;
+            if (!goalSide)
+            {
+                Vector3 lateral = Vector3.Cross(Vector3.up, toGoal.normalized);
+                float sideOf = Vector3.Dot(fromBall, lateral) >= 0f ? 1f : -1f;
+                return BotGoal.DriveTo(ownGoal - toGoal.normalized * 3f + lateral * sideOf * (goalHalfWidth + 3f), 22f, boost: true);
+            }
+            if (fromGoal.magnitude < 15f) return BotGoal.DriveTo(b, 24f, boost: true);
+            Vector3 spot = ownGoal + fromGoal.normalized * Mathf.Min(8f, fromGoal.magnitude * 0.3f);
+            Vector3 local = field.InverseTransformPoint(spot);
+            local.z = Mathf.Clamp(local.z, -goalHalfWidth, goalHalfWidth);
+            return BotGoal.DriveTo(field.TransformPoint(local), 0f);
+        }
+
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
             scoringTeam = null;
+            goalShownUntil = 0f;
+            redGoals = blueGoals = 0;
+            kickoff = false;
+            strikers.Clear();
             foreach (var p in players)
             {
                 p.SetBadge(TeamOf(p));
@@ -131,6 +185,16 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            if (!field || !ball) return;
+            if (kickoff)
+            {
+                if (Time.time < kickoffAt) return;
+                // The kick-off: the ball on the spot again (whatever nudged it), everyone off.
+                kickoff = false;
+                ResetBall();
+                foreach (var p in Players) if (p && p.IsInWorld) p.SetInputEnabled(true);
+                return;
+            }
             Vector3 local = field.InverseTransformPoint(ball.position);
             if (local.y < ballOutHeight)
             {
@@ -147,7 +211,21 @@ namespace CarParty.Modes
         void Score(string team)
         {
             scoringTeam = team;
+            goalShownUntil = Time.time + 3f;
+            if (team == RedTeam) redGoals++;
+            else blueGoals++;
             if (GameManager.Instance) GameManager.Instance.Celebrate(ball.position);
+            if (IsRoundOver) return;
+            // Not the last: back to the halves, the ball on the spot, a moment's wait for the kick-off.
+            ResetBall();
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld) continue;
+                PlaceAtSpawn(p);
+                p.SetInputEnabled(false);
+            }
+            kickoff = true;
+            kickoffAt = Time.time + kickoffPause;
         }
 
         void ResetBall()
@@ -163,10 +241,12 @@ namespace CarParty.Modes
 
         public override List<NetworkPlayer> EndRound()
         {
-            var winners = scoringTeam == null
+            kickoff = false;
+            string winner = redGoals > blueGoals ? RedTeam : blueGoals > redGoals ? BlueTeam : null;
+            var winners = winner == null || Players == null
                 ? new List<NetworkPlayer>()
-                : Players.Where(p => p && TeamOf(p) == scoringTeam).ToList();
-            foreach (var p in Players.Where(p => p))
+                : Players.Where(p => p && TeamOf(p) == winner).ToList();
+            foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
                 p.SetBadge(string.Empty);
                 p.SetTeamColor();

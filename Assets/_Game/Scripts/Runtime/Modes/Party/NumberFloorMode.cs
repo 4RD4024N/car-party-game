@@ -12,7 +12,8 @@ namespace CarParty.Modes
     /// Reveal (4 s): one number is picked and shown; each cell keeps the number it shows now. The cells that fell last
     /// time come back at this moment, so no cell is ever out of reach for good.
     /// Vanish (1.5 s): the cells without that number fade out and in, then are gone - and whoever is on them falls and
-    /// is out. Fewer cells carry the picked number each time. The last car standing scores.
+    /// is out. Fewer cells carry the picked number each time, and the shuffle and the reveal get shorter. The last car
+    /// standing (on a cell, not still falling) scores.
     /// </summary>
     public class NumberFloorMode : GameMode
     {
@@ -29,6 +30,10 @@ namespace CarParty.Modes
         [SerializeField] float shuffleTime = 4.5f;
         [SerializeField] float revealTime = 4f;
         [SerializeField] float vanishTime = 1.5f;
+        [Tooltip("Seconds less for the shuffle and the reveal with every number picked, down to the shortest below.")]
+        [SerializeField] float quickerEachTime = 0.25f;
+        [SerializeField] float shortestShuffle = 2.5f;
+        [SerializeField] float shortestReveal = 2.5f;
 
         [Header("Difficulty")]
         [Tooltip("Cells with the picked number in the first round of picks; fewer each time after.")]
@@ -49,7 +54,7 @@ namespace CarParty.Modes
         readonly List<NetworkPlayer> alive = new();
         int startingPlayers;
         int phase;
-        float phaseEnds;
+        float phaseEnds, phaseStarted;
         int picked;
         int cycle;
         byte[] labels;
@@ -63,13 +68,27 @@ namespace CarParty.Modes
         float[] flickerOffset;
 
         public override string DisplayName => "SAYI KAPMACA";
-        public override string Instructions => "Ekrandaki sayı yazan kareye geç! Diğer kareler yok olur, son kalan kazanır.";
+        public override string Instructions => "Ekrandaki sayı yazan kareye geç! Diğer kareler yok olur, her turda süre kısalır. Son kalan kazanır.";
+        // The last car standing wins only once it really stands: when the floor goes from under two cars they cross the
+        // fall line a frame or two apart, and the first one gone must not hand the round to the other, falling too.
         public override bool IsRoundOver =>
-            TimeRemaining <= 0f || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
+            TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
         public override string Status => $"Ayakta: {alive.Count}   ·   Tur {cycle + 1}";
 
         int CellCount => cellsPerSide * cellsPerSide;
         float Half => cellsPerSide * cellSize * 0.5f;
+        float ShuffleTimeNow => Mathf.Max(Mathf.Min(shortestShuffle, shuffleTime), shuffleTime - quickerEachTime * cycle);
+        float RevealTimeNow => Mathf.Max(Mathf.Min(shortestReveal, revealTime), revealTime - quickerEachTime * cycle);
+
+        // On its wheels over a cell that is still there (not in the air, not over a hole, not off the floor).
+        bool Supported(NetworkPlayer player)
+        {
+            if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
+            Vector3 local = player.transform.position - center;
+            if (Mathf.Abs(local.x) >= Half || Mathf.Abs(local.z) >= Half) return false;
+            var net = PartyModeNet.Instance;
+            return net && PartyModeNet.StateOf(net.Cell(CellAt(player.transform.position))) != PartyModeNet.Gone;
+        }
 
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildFloor();
@@ -226,6 +245,8 @@ namespace CarParty.Modes
             cycle = 0;
             picked = 0;
             labels = new byte[CellCount];
+            botTargets.Clear();
+            botReaction.Clear();
             var net = PartyModeNet.Instance;
             if (net)
             {
@@ -240,6 +261,7 @@ namespace CarParty.Modes
         void StartPhase(int value, float duration)
         {
             phase = value;
+            phaseStarted = Time.time;
             phaseEnds = Time.time + duration;
             var net = PartyModeNet.Instance;
             if (net) net.SetPhase(value, duration, picked);
@@ -263,7 +285,7 @@ namespace CarParty.Modes
             {
                 case Shuffle:
                     Pick(net);
-                    StartPhase(Reveal, revealTime);
+                    StartPhase(Reveal, RevealTimeNow);
                     break;
                 case Reveal:
                     for (int i = 0; i < CellCount; i++)
@@ -275,7 +297,7 @@ namespace CarParty.Modes
                         if (labels[i] != picked) net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Gone, 0));
                         else net.SetCell(i, PartyModeNet.MakeCell(PartyModeNet.Solid, 0));
                     cycle++;
-                    StartPhase(Shuffle, shuffleTime);
+                    StartPhase(Shuffle, ShuffleTimeNow);
                     break;
             }
         }
@@ -316,32 +338,102 @@ namespace CarParty.Modes
             return new List<NetworkPlayer>(alive.Where(p => p));
         }
 
-        // Bots: on the reveal, to the nearest cell with the picked number; otherwise toward the middle.
+        // Host, for bots: the cell each is heading for this pick (kept unless another is clearly better: no dithering
+        // between two alike), and how long each takes to read a new number.
+        readonly Dictionary<NetworkPlayer, (int cycle, int cell)> botTargets = new();
+        readonly Dictionary<NetworkPlayer, float> botReaction = new();
+
+        // Bots: on the reveal, after a moment to read it, to the nearest cell with the picked number (one another car
+        // sits on counts for less); in the shuffle, over the cells still there to the one nearest the middle, best placed
+        // for whatever comes next - never across a hole.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!alive.Contains(bot) || labels == null) return BotGoal.None;
             Vector3 position = bot.transform.position;
+            Vector3 hold = position + bot.transform.forward * 0.5f;
             if (phase is Reveal or Vanish)
             {
-                int best = -1;
-                float bestDistance = float.MaxValue;
+                if (!botReaction.TryGetValue(bot, out float reaction))
+                    botReaction[bot] = reaction = (Random.Range(0.25f, 0.7f) - Aggression(bot) * 0.15f) * BotDriver.ReactionScale;
+                if (phase == Reveal && Time.time - phaseStarted < reaction) return BotGoal.DriveTo(hold, 0f).Precisely();
+                botTargets.TryGetValue(bot, out var kept);
+                int current = kept.cycle == cycle && kept.cell >= 0 && kept.cell < CellCount && labels[kept.cell] == picked ? kept.cell : -1;
+                float currentScore = current >= 0 ? TargetScore(bot, position, current) : float.MaxValue;
+                int best = current;
+                float bestScore = currentScore - cellSize; // another has to be a cell's length better to switch to it
                 for (int i = 0; i < CellCount; i++)
                 {
-                    if (labels[i] != picked) continue;
-                    // A cell another car already sits on is worth less: it will be crowded (and shoved off).
-                    Vector3 c = CellCenter(i);
-                    bool taken = alive.Any(p => p && p != bot && (p.transform.position - c).sqrMagnitude < cellSize * cellSize * 0.3f);
-                    float d = Vector3.Distance(c, position) + (taken ? cellSize * 2f : 0f);
-                    if (d < bestDistance)
+                    if (labels[i] != picked || i == current) continue;
+                    float score = TargetScore(bot, position, i);
+                    if (score < bestScore)
                     {
-                        bestDistance = d;
+                        bestScore = score;
                         best = i;
                     }
                 }
-                if (best >= 0) return BotGoal.DriveTo(CellCenter(best), bestDistance < cellSize ? 0f : 10f);
+                if (best >= 0)
+                {
+                    botTargets[bot] = (cycle, best);
+                    float d = Flat(CellCenter(best) - position).magnitude;
+                    return BotGoal.DriveTo(CellCenter(best), d < cellSize ? 0f : d > cellSize * 3f ? 14f : 10f).Precisely();
+                }
             }
-            return BotGoal.DriveTo(center, Vector3.Distance(position, center) < cellSize * 2f ? 0f : 6f);
+            Vector3 local = position - center;
+            if (Mathf.Abs(local.x) >= Half || Mathf.Abs(local.z) >= Half) return BotGoal.DriveTo(center, 6f);
+            int here = CellAt(position);
+            int step = StepToward(here);
+            if (step == here) return BotGoal.DriveTo(Flat(CellCenter(here) - position).magnitude < 1.5f ? hold : CellCenter(here), 0f).Precisely();
+            return BotGoal.DriveTo(CellCenter(step), 6f);
         }
+
+        // How far a cell is for a bot (lower is better), with one another car already sits on counted further: it
+        // will be crowded, and the bot shoved off.
+        float TargetScore(NetworkPlayer bot, Vector3 position, int cell)
+        {
+            Vector3 c = CellCenter(cell);
+            bool taken = alive.Any(p => p && p != bot && (p.transform.position - c).sqrMagnitude < cellSize * cellSize * 0.3f);
+            return Flat(c - position).magnitude + (taken ? cellSize * 2f : 0f);
+        }
+
+        // The next cell on the way (breadth-first over the cells still there) to the reachable one nearest the middle;
+        // the cell itself when it is that one, or when nothing better is in reach.
+        int StepToward(int start)
+        {
+            if (start < 0 || start >= CellCount) return start;
+            var net = PartyModeNet.Instance;
+            var from = new int[CellCount];
+            for (int i = 0; i < CellCount; i++) from[i] = -2;
+            from[start] = -1;
+            var queue = new Queue<int>();
+            queue.Enqueue(start);
+            int goal = start;
+            float goalDistance = Flat(CellCenter(start) - center).magnitude;
+            while (queue.Count > 0)
+            {
+                int c = queue.Dequeue();
+                float distance = Flat(CellCenter(c) - center).magnitude;
+                if (distance < goalDistance - 0.1f)
+                {
+                    goalDistance = distance;
+                    goal = c;
+                }
+                int x = c % cellsPerSide, z = c / cellsPerSide;
+                for (int k = 0; k < 4; k++)
+                {
+                    int nx = x + (k == 0 ? 1 : k == 1 ? -1 : 0), nz = z + (k == 2 ? 1 : k == 3 ? -1 : 0);
+                    if (nx < 0 || nz < 0 || nx >= cellsPerSide || nz >= cellsPerSide) continue;
+                    int next = nz * cellsPerSide + nx;
+                    if (from[next] != -2 || (net && PartyModeNet.StateOf(net.Cell(next)) == PartyModeNet.Gone)) continue;
+                    from[next] = c;
+                    queue.Enqueue(next);
+                }
+            }
+            int stepCell = goal;
+            while (from[stepCell] >= 0 && from[stepCell] != start) stepCell = from[stepCell];
+            return stepCell;
+        }
+
+        static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
             !player.IsInWorld ? "Düştün! Diğerlerini izle." : "Seçilen sayının yazdığı kareye geç!";

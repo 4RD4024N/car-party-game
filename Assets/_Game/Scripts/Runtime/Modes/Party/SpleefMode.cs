@@ -8,7 +8,8 @@ namespace CarParty.Modes
 {
     /// <summary>
     /// Spleef with cars: a configurable floor hanging in the sky, each cell two car lengths
-    /// across. A cell a car has driven off crumbles (it flashes) and is gone two seconds later; one a car sits on too
+    /// across. A cell a car has driven off crumbles (it flashes) and is gone two seconds later (sooner with every ring
+    /// the floor has lost); one a car sits on too
     /// long goes the same way. Fall through and you are out; the last car on the floor scores.
     /// The host decides the cells (<see cref="PartyModeNet"/>), every machine draws them and takes the gone ones out
     /// of its physics.
@@ -28,6 +29,8 @@ namespace CarParty.Modes
         [Header("Rules")]
         [Tooltip("Seconds from a car leaving a cell until the cell is gone.")]
         [SerializeField] float crumbleTime = 2f;
+        [Tooltip("Share of the crumble time left once every ring has closed: the floor goes faster as it shrinks.")]
+        [SerializeField, Range(0.3f, 1f)] float finalCrumbleShare = 0.6f;
         [Tooltip("A car parked on one cell this long crumbles it too.")]
         [SerializeField] float campTime = 3f;
         [SerializeField] float fallDepth = 8f;
@@ -58,7 +61,7 @@ namespace CarParty.Modes
         SpleefArenaArt arenaArt;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
-        public override string Instructions => "Geçtiğin kareler 2 saniyede çöker! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
+        public override string Instructions => "Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
         public override string Status
@@ -80,6 +83,10 @@ namespace CarParty.Modes
         int MaximumClosingRings => Mathf.Max(0, (ArenaSide - Mathf.Max(3, minimumSafeSide)) / 2);
         float Elapsed => roundTimeLimit - TimeRemaining;
         float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
+
+        // A driven-over cell goes quicker with every ring that has closed: the end game is not a slow tiptoe to the bell.
+        float CrumbleTimeNow => crumbleTime * Mathf.Lerp(1f, finalCrumbleShare,
+            MaximumClosingRings > 0 ? closingRings / (float)MaximumClosingRings : 0f);
 
         // Do not award a falling last car a win while another falling car has just crossed the kill plane.
         bool Supported(NetworkPlayer player)
@@ -299,7 +306,7 @@ namespace CarParty.Modes
             if (crumbleAt.ContainsKey(index)) return;
             var net = PartyModeNet.Instance;
             if (PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Solid) return;
-            double deadline = now + (warning > 0f ? warning : crumbleTime);
+            double deadline = now + (warning > 0f ? warning : CrumbleTimeNow);
             crumbleAt[index] = deadline;
             net.WarnCell(index, deadline);
         }
@@ -334,7 +341,7 @@ namespace CarParty.Modes
         }
 
         // Bots: a route over solid ground - breadth-first over the cells, never through a warning or gone one - to a
-        // solid cell a few cells away, the middle preferred and the other cars avoided; the next cells of it are the
+        // solid cell a few cells away, the middle preferred and the other cars and the next ring to close avoided; the next cells of it are the
         // way. Replanned every second or so, and at once when the way ahead starts to crumble.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
@@ -355,8 +362,11 @@ namespace CarParty.Modes
                 botRethink[bot] = Time.time + Random.Range(0.8f, 1.4f);
             }
             if (route.Count == 0) return BotGoal.DriveTo(CellCenter(here), 4f); // boxed in: keep rolling on the spot
-            Vector3 next = CellCenter(route[Mathf.Min(1, route.Count - 1)]);
-            return BotGoal.DriveTo(next, route.Count > 2 ? 12f : 9f);
+            // Two cells ahead only where the way runs straight on: across a bend the line to it cuts the corner cell,
+            // which may already be gone.
+            bool straight = route.Count > 1 && route[1] - route[0] == route[0] - here;
+            Vector3 next = CellCenter(route[straight ? 1 : 0]);
+            return BotGoal.DriveTo(next, straight && route.Count > 2 ? 12f : 9f);
         }
 
         readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
@@ -374,13 +384,19 @@ namespace CarParty.Modes
             int goal = -1;
             float bestScore = float.MinValue;
             var others = alive.Where(p => p && p != bot).Select(p => p.transform.position).ToList();
+            // The next ring to close, once it is close to going: its cells are no place to head for.
+            int closingSoon = closingRings < MaximumClosingRings && NextShrinkAt - Elapsed < 6f ? closingRings : -1;
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue();
-                if (depth[c] >= 3)
+                // Any reachable cell will do (a bot hemmed in by holes must still leave the cell it is on, or it is
+                // camping and that cell goes), but one a few cells away is far better.
+                if (depth[c] >= 1)
                 {
                     Vector3 middle = CellCenter(c);
                     float score = -Vector3.Distance(Flat(middle), Flat(center)) * 0.3f - depth[c] * 0.5f + Random.value * 6f;
+                    if (depth[c] >= 3) score += 20f;
+                    if (RingOf(c) <= closingSoon) score -= 12f;
                     foreach (var o in others) score -= Mathf.Max(0f, 16f - Vector3.Distance(Flat(o), Flat(middle))) * 0.4f;
                     if (score > bestScore)
                     {

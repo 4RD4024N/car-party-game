@@ -59,12 +59,16 @@ namespace CarParty.Modes
         readonly PartyMotion motion = new();
         readonly Dictionary<NetworkPlayer, (int bay, float since)> holding = new();
         readonly HashSet<NetworkPlayer> parkedThisTurn = new();
+        // Bots that ended up crooked in their bay, backing out onto the aisle to try again (and which bay).
+        readonly Dictionary<NetworkPlayer, int> backingOut = new();
         int turn;
         float phaseEnds;
         bool playing;
 
         // Every machine: the bays' marks as shown.
         readonly Dictionary<int, (GameObject marks, Material material, byte shown)> shownBays = new();
+        // Every machine: this player's points before the turn going now (what a bay taken in it earned: the difference).
+        int turnStartValue;
 
         public override string DisplayName => "PARK USTASI";
         public override string Instructions =>
@@ -83,7 +87,7 @@ namespace CarParty.Modes
             }
         }
 
-        protected override bool BuildsMap => string.IsNullOrEmpty(MapScene);
+        protected override bool BuildsMap => !HasMapSceneSet;
 
         protected override void BuildMap() => BuildCarPark();
 
@@ -234,6 +238,8 @@ namespace CarParty.Modes
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == bays.Count;
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 6f);
+            // Points only come while bays are lit: what this player had before them is its count outside that.
+            if (NetworkPlayer.Local && (!mine || net.Phase != Parking)) turnStartValue = NetworkPlayer.Local.ModeValue;
             for (int i = 0; i < bays.Count; i++)
             {
                 byte cell = mine ? net.Cell(i) : (byte)0;
@@ -324,6 +330,7 @@ namespace CarParty.Modes
             motion.Clear();
             holding.Clear();
             parkedThisTurn.Clear();
+            backingOut.Clear();
             turn = 0;
             playing = false;
             var net = PartyModeNet.Instance;
@@ -347,10 +354,13 @@ namespace CarParty.Modes
             turn++;
             holding.Clear();
             parkedThisTurn.Clear();
+            backingOut.Clear();
             for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
             // About one bay for every two cars, spread over the park.
             int count = Mathf.Max(1, (Players.Count(p => p) + 1) / 2);
-            var free = Enumerable.Range(0, bays.Count).Where(i => !bays[i].blocked).OrderBy(_ => Random.value).ToList();
+            // Not one a car already stands in (one left there last turn would take it for nothing).
+            var free = Enumerable.Range(0, bays.Count).Where(i => !bays[i].blocked && !Occupied(bays[i]))
+                .OrderBy(_ => Random.value).ToList();
             var picked = new List<int>();
             foreach (int i in free)
             {
@@ -410,24 +420,42 @@ namespace CarParty.Modes
         int ParkedIn(NetworkPlayer p, PartyModeNet net, out bool neat, out bool backwards)
         {
             neat = backwards = false;
-            Vector3 position = p.transform.position;
-            Vector3 forward = p.transform.forward;
-            forward.y = 0f;
             for (int i = 0; i < bays.Count; i++)
             {
                 if (net.Cell(i) != Lit) continue;
-                var bay = bays[i];
-                Vector3 rel = position - bay.middle;
-                float along = Vector3.Dot(rel, bay.into), across = Vector3.Dot(rel, bay.right);
-                if (Mathf.Abs(across) > 0.75f || Mathf.Abs(along) > 1.2f) continue;
-                float angle = Vector3.Angle(forward, bay.into);
-                float off = Mathf.Min(angle, 180f - angle);
-                if (off > 15f) continue;
-                neat = Mathf.Abs(across) < 0.3f && off < 5f;
-                backwards = angle > 90f;
-                return i;
+                if (Fit(p.transform, bays[i], out neat, out backwards) == Fitting.Parked) return i;
             }
             return -1;
+        }
+
+        enum Fitting { Outside, Crooked, Parked }
+
+        /// <summary>
+        /// How a car stands in a bay: outside it; in it but not inside its lines or not straight; or parked (inside its
+        /// lines, straight either way round) - <paramref name="neat"/> when centred and dead straight too.
+        /// </summary>
+        static Fitting Fit(Transform car, Bay bay, out bool neat, out bool backwards)
+        {
+            neat = backwards = false;
+            Vector3 rel = car.position - bay.middle;
+            float along = Vector3.Dot(rel, bay.into), across = Vector3.Dot(rel, bay.right);
+            if (Mathf.Abs(across) > BayWidth * 0.5f || Mathf.Abs(along) > BayDepth * 0.5f) return Fitting.Outside;
+            Vector3 forward = car.forward;
+            forward.y = 0f;
+            float angle = Vector3.Angle(forward, bay.into);
+            float off = Mathf.Min(angle, 180f - angle);
+            if (Mathf.Abs(across) > 0.75f || Mathf.Abs(along) > 1.2f || off > 15f) return Fitting.Crooked;
+            neat = Mathf.Abs(across) < 0.3f && off < 5f;
+            backwards = angle > 90f;
+            return Fitting.Parked;
+        }
+
+        // Host: a car stands in the bay now.
+        bool Occupied(Bay bay)
+        {
+            foreach (var p in Players)
+                if (p && p.IsInWorld && Fit(p.transform, bay, out _, out _) != Fitting.Outside) return true;
+            return false;
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -435,6 +463,7 @@ namespace CarParty.Modes
             motion.Forget(player);
             holding.Remove(player);
             parkedThisTurn.Remove(player);
+            backingOut.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
@@ -471,10 +500,43 @@ namespace CarParty.Modes
             }
             if (best < 0) return BotGoal.None;
             var bay = bays[best];
-            Vector3 approach = bay.middle - bay.into * 8f;
-            float lateral = Mathf.Abs(Vector3.Dot(position - bay.middle, bay.right));
-            bool lined = Vector3.Dot(position - bay.middle, -bay.into) > 0f && lateral < 1.2f;
-            return lined ? BotGoal.DriveTo(bay.middle, 0f) : BotGoal.DriveTo(approach, 7f).AvoidingCars();
+            Vector3 rel = position - bay.middle;
+            rel.y = 0f;
+            float outward = Vector3.Dot(rel, -bay.into); // out of the bay's middle, toward the aisle in front of it
+            float lateral = Vector3.Dot(rel, bay.right);
+            Vector3 forward = bot.transform.forward;
+            forward.y = 0f;
+            float heading = Vector3.Angle(forward, bay.into); // 0: nose in
+            float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
+            Vector3 aisle = bay.middle - bay.into * 8f;
+            // Its middle, stopped on exactly (a precise goal: BotDriver eases in all the way, not a car's length short).
+            Vector3 stop = bay.middle;
+
+            // Crooked in the bay: back out onto the aisle, then line up again.
+            if (backingOut.TryGetValue(bot, out int backing) && backing != best) backingOut.Remove(bot);
+            if (backingOut.ContainsKey(bot))
+            {
+                if (outward < 6f) return BotGoal.DriveTo(aisle, 4f);
+                backingOut.Remove(bot);
+            }
+            var fit = Fit(bot.transform, bay, out _, out _);
+            if (fit == Fitting.Crooked && speed < 1f)
+            {
+                // Stopped short of the middle but straight: a creep further in does it. Askew: out and in again.
+                if ((heading < 15f || heading > 165f) && Mathf.Abs(lateral) <= 0.75f) return BotGoal.DriveTo(stop, 0f).Precisely();
+                backingOut[bot] = best;
+                return BotGoal.DriveTo(aisle, 4f);
+            }
+            // In the bay's mouth, about straight: on in, to stop at its middle.
+            if (fit != Fitting.Outside && heading < 30f) return BotGoal.DriveTo(stop, 0f).Precisely();
+            // In front of it, near its line: onto the line a few metres on and along it into the bay, slowing - it
+            // comes in straight rather than swinging in from the side.
+            if (outward > 2.5f && Mathf.Abs(lateral) < 2.4f && heading < 110f)
+            {
+                float aimOut = Mathf.Max(-1.5f, outward - 5f);
+                return BotGoal.DriveTo(bay.middle - bay.into * aimOut, Mathf.Clamp(outward * 0.7f, 3f, 7f)).AvoidingCars();
+            }
+            return BotGoal.DriveTo(aisle, 7f).AvoidingCars();
         }
 
         // ================= HUD =================
@@ -488,8 +550,19 @@ namespace CarParty.Modes
             var gm = GameManager.Instance;
             if (!local || !net || !gm || gm.State != GameState.Playing) return (string.Empty, string.Empty);
             for (int i = 0; i < net.CellCount; i++)
-                if (net.Cell(i) == TakenBase + local.Slot && net.Phase == Parking) return ("PARK ETTİN!", "Diğerleri yer kapmaya çalışıyor");
+                if (net.Cell(i) == TakenBase + local.Slot && net.Phase == Parking)
+                {
+                    // What it earned: the points, and by how many came on top of them, how clean the job was.
+                    int gained = local.ModeValue - turnStartValue;
+                    if (gained < Points) return ("PARK ETTİN!", string.Empty);
+                    return ($"PARK ETTİN!  +{gained}", gained >= Points + 2 ? "Kusursuz!" : gained > Points ? "Temiz park" : "Düz ve ortada dur: +1");
+                }
             if (net.Phase == Break) return ($"{Mathf.CeilToInt(net.PhaseRemaining)}", "Yeni park yerleri yanıyor...");
+            // In a lit bay but not inside its lines (or askew): one word, so the player knows why it is not taken yet.
+            if (net.Phase == Parking && local.IsInWorld && local.Car && local.Car.Velocity.magnitude < 2f && net.CellCount == bays.Count)
+                for (int i = 0; i < bays.Count; i++)
+                    if (net.Cell(i) == Lit && Fit(local.transform, bays[i], out _, out _) == Fitting.Crooked)
+                        return (string.Empty, "Hizala");
             return (string.Empty, string.Empty);
         }
     }
