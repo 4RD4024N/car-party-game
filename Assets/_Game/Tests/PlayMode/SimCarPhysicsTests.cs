@@ -216,6 +216,43 @@ namespace CarParty.Tests
             AssertFinite(drift);
         }
 
+        // The drift setup out of a slide: the wheel straightened with the throttle still in, the car gathers itself up
+        // in about a second - no sliding on, and no tail swinging out the other way.
+        [UnityTest]
+        public IEnumerator DriftSetup_GathersUpOnTheThrottle()
+        {
+            var car = SpawnCar(Origin + new Vector3(60f, 0.6f, -110f));
+            car.SetHandling(CarHandling.Drift);
+            yield return Drive(car, 1f, 0f, 2.5f);
+            yield return Drive(car, 1f, 0.8f, 0.35f, handbrake: true);
+            yield return Drive(car, 0.9f, 0.35f, 1f);
+            float side = Mathf.Sign(SignedSlip(car));
+            Assert.Greater(Mathf.Abs(SignedSlip(car)), 10f, "sliding before the wheel straightens");
+
+            float otherWay = 0f;
+            var trace = new System.Text.StringBuilder();
+            for (float t = 0f; t < 1.2f; t += Time.fixedDeltaTime)
+            {
+                car.SetInput(0.9f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                float slip = SignedSlip(car);
+                otherWay = Mathf.Max(otherWay, -side * slip);
+                trace.Append($"{slip:F0} ");
+            }
+            Debug.Log($"[SimCarPhysicsTests] gathering up on the throttle, slip: {trace}");
+            Assert.Less(Mathf.Abs(SignedSlip(car)), 8f, "straight again within a second or so, throttle still in");
+            Assert.Less(otherWay, 12f, "the tail does not swing out the other way");
+            Assert.Less(Mathf.Abs(car.Body.angularVelocity.y), 1f, "not still turning");
+            Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.8f);
+            AssertFinite(car);
+        }
+
+        static float SignedSlip(CarController car)
+        {
+            Vector3 v = car.Body.linearVelocity;
+            return Mathf.Atan2(Vector3.Dot(v, car.transform.right), Mathf.Abs(car.ForwardSpeed)) * Mathf.Rad2Deg;
+        }
+
         static float Slip(CarController car)
         {
             Vector3 v = car.Body.linearVelocity;

@@ -207,7 +207,8 @@ namespace CarParty.Cars
 
         /// <summary>
         /// With <see cref="SimCarProfile.powerDriftHold"/>: the car is sliding (more than a corner's own slip angle;
-        /// a little less keeps a slide that is already going) on the throttle, at speed.
+        /// a little less keeps a slide that is already going) on the throttle, at speed. With the wheel straight the
+        /// slide's yaw help brings the nose round until the slide closes and this lets go.
         /// </summary>
         bool PowerSlideHeld(float throttle, float forwardSpeed, Vector3 up, Vector3 forward)
         {
@@ -249,6 +250,10 @@ namespace CarParty.Cars
             {
                 // Let the tyres create real sideways travel; gently limit yaw before it becomes a spin.
                 float driftYaw = steerSmoothed * Mathf.Sign(forwardSpeed) * profile.yawRateLowSpeed;
+                // The wheel straight: turn the nose back into the way it is going, easing off as the slide closes so
+                // it does not swing out the other side (holding a yaw rate of nought would freeze the slide's angle).
+                float straight = 1f - Mathf.Clamp01(Mathf.Abs(steerSmoothed) / 0.15f);
+                driftYaw = Mathf.Lerp(driftYaw, Mathf.Sign(sideSpeed) * Mathf.Clamp01(slip / 20f) * 2.6f, straight);
                 float beyondLimit = Mathf.SmoothStep(0f, 1f,
                     Mathf.InverseLerp(profile.driftAngleLimit, profile.driftAngleLimit + 20f, slip));
                 driftYaw = Mathf.Lerp(driftYaw, Mathf.Sign(sideSpeed) * 0.5f, beyondLimit);

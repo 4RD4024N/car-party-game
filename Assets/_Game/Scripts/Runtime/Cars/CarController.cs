@@ -702,24 +702,27 @@ namespace CarParty.Cars
                 profile.maxDrivePerKg *= 1.15f;
                 profile.tractionControl = false;
                 profile.stabilityControl = false;
-                // The front bites, the rear lets go: under power at any speed, and further on the handbrake.
+                // The front bites, the rear lets go: under power with the wheel turned, and further on the handbrake.
+                // A little of the rear's grip at speed stays, so it runs straight on a straight.
                 profile.steeredWheelGrip *= 1.15f;
-                profile.highSpeedRearGrip = 0f;
-                profile.throttleOversteer = Mathf.Max(profile.throttleOversteer, 0.45f);
+                profile.highSpeedRearGrip *= 0.4f;
+                profile.throttleOversteer = Mathf.Max(profile.throttleOversteer, 0.35f);
                 profile.driftRearGrip = Mathf.Min(profile.driftRearGrip, 0.66f);
-                profile.driftRecoveryTime = Mathf.Max(profile.driftRecoveryTime, 1.2f);
+                // Out of a slide (the wheel straightened, or off the throttle) the grip is back in half a second.
+                profile.driftRecoveryTime = 0.5f;
                 profile.powerDriftHold = 0.85f;
-                // The steering holds the angle: a firm yaw help in the slide (the wheel sets how fast the car turns),
-                // straightening it past 45° so a held slide does not become a spin.
+                // The steering holds the angle: a firm yaw help in the slide (the wheel sets how fast the car turns,
+                // the wheel straight brings the nose back round), straightening it past 45° so a held slide does not
+                // become a spin.
                 profile.driftAngleLimit = 45f;
                 profile.driftYawAssist = Mathf.Max(profile.driftYawAssist, 6f);
                 profile.driftYawLimit = 9f;
                 // Arcade help: a held slide keeps its speed and carries the car round instead of scrubbing to a stop.
                 profile.driftMomentum = 7f;
                 profile.driftCarve = 4f;
-                // The helpers that pull a sliding car straight, turned well down; more lock at speed.
-                profile.sidewaysStability *= 0.3f;
-                profile.yawAssist *= 0.55f;
+                // The helpers that pull a sliding car straight: turned down (they only act out of a slide), not off.
+                profile.sidewaysStability *= 0.6f;
+                profile.yawAssist *= 0.8f;
                 profile.corneringAssist *= 0.4f;
                 profile.steerLateralAccel *= 1.3f;
                 profile.highSpeedSteerShare = Mathf.Min(1f, profile.highSpeedSteerShare * 1.35f);
