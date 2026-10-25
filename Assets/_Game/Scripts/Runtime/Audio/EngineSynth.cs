@@ -39,6 +39,25 @@ namespace CarParty.Audio
             public float intake;        // the intake's breath under load: a rush of air pulsing with the firings
         }
 
+        /// <summary>The high voices (the small four, the race V10, the electric whine) taken 20% lower: they were shrill.</summary>
+        const float HighVoiceDepth = 0.8f;
+
+        /// <summary>
+        /// A voice made deeper (below 1: bigger, lower and heavier - slower firings, a longer pipe, more thump) or
+        /// higher (above 1).
+        /// </summary>
+        static Voice Deepened(float depth, Voice v)
+        {
+            if (Mathf.Approximately(depth, 1f)) return v;
+            v.idleRpm *= depth;
+            v.redlineRpm *= depth;
+            v.bodyHz *= depth;
+            v.brightness *= depth;
+            v.pipeMs /= depth;
+            v.sub *= 1f + 2f * (1f - depth);
+            return v;
+        }
+
         public static Voice For(EngineSound sound) => sound switch
         {
             // A straight six: the smoothest of them, a low, even hum that hardens into a rasp.
@@ -46,14 +65,14 @@ namespace CarParty.Audio
                 brightness = 1900f, roughness = 0.1f, combustion = 0.08f, drive = 0.7f, level = 0.85f, revRange = 0.82f,
                 sub = 0.5f, imbalance = 0.1f, jitter = 0.025f, wander = 0.015f, pipeMs = 4.5f, intake = 0.25f },
             // A small rasping four: still the highest of them, but with a throat under it.
-            EngineSound.Buzzy => new Voice { cylinders = 4, idleRpm = 900f, redlineRpm = 6800f, bodyHz = 150f, bodyQ = 1.6f,
+            EngineSound.Buzzy => Deepened(HighVoiceDepth, new Voice { cylinders = 4, idleRpm = 900f, redlineRpm = 6800f, bodyHz = 150f, bodyQ = 1.6f,
                 brightness = 2900f, roughness = 0.22f, combustion = 0.25f, drive = 0.6f, level = 1.1f, revRange = 0.9f,
-                sub = 0.35f, imbalance = 0.22f, jitter = 0.05f, wander = 0.03f, misfire = 0.02f, pipeMs = 3.5f, intake = 0.3f },
+                sub = 0.35f, imbalance = 0.22f, jitter = 0.05f, wander = 0.03f, misfire = 0.02f, pipeMs = 3.5f, intake = 0.3f }),
             // A race V10: ten firings a turn - a smooth howl, now from the chest instead of the nose.
-            EngineSound.V10 => new Voice { cylinders = 10, idleRpm = 1600f, redlineRpm = 12000f, bodyHz = 220f, bodyQ = 2.6f,
+            EngineSound.V10 => Deepened(HighVoiceDepth, new Voice { cylinders = 10, idleRpm = 1600f, redlineRpm = 12000f, bodyHz = 220f, bodyQ = 2.6f,
                 brightness = 4200f, roughness = 0.06f, combustion = 0.06f, drive = 1.3f, level = 1.1f, revRange = 0.52f,
-                sub = 0.3f, imbalance = 0.06f, jitter = 0.015f, wander = 0.01f, pipeMs = 3f, intake = 0.2f },
-            EngineSound.Electric => new Voice { electric = true, idleRpm = 0f, redlineRpm = 16000f, brightness = 3000f, level = 0.9f, revRange = 0.5f },
+                sub = 0.3f, imbalance = 0.06f, jitter = 0.015f, wander = 0.01f, pipeMs = 3f, intake = 0.2f }),
+            EngineSound.Electric => Deepened(HighVoiceDepth, new Voice { electric = true, idleRpm = 0f, redlineRpm = 16000f, brightness = 3000f, level = 0.9f, revRange = 0.5f }),
             // A cross-plane V8: the deepest, its firings uneven - the lope, the burble at idle.
             EngineSound.V8 => new Voice { cylinders = 8, idleRpm = 650f, redlineRpm = 6200f, bodyHz = 78f, bodyQ = 2.4f,
                 brightness = 2000f, roughness = 0.14f, uneven = 0.4f, combustion = 0.1f, drive = 1.2f, level = 1.05f, revRange = 0.72f,
@@ -124,17 +143,7 @@ namespace CarParty.Audio
         public void SetVoice(EngineSound sound, float revRange = 1f, float depth = 1f)
         {
             Sound = sound;
-            var next = For(sound);
-            depth = Mathf.Clamp(depth, 0.6f, 1.4f);
-            if (!Mathf.Approximately(depth, 1f))
-            {
-                next.idleRpm *= depth;
-                next.redlineRpm *= depth;
-                next.bodyHz *= depth;
-                next.brightness *= depth;
-                next.pipeMs /= depth;
-                next.sub *= 1f + 2f * (1f - depth);
-            }
+            var next = Deepened(Mathf.Clamp(depth, 0.6f, 1.4f), For(sound));
             Shape(next);
             voice = next;
             rpmScale = Mathf.Clamp(voice.revRange * revRange, MinRevRange, MaxRevRange);
