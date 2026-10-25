@@ -1239,7 +1239,7 @@ namespace CarParty.UI
                 step => EditRules((ref MatchRules r) => r.SetBoostPower(r.BoostPowerPercent + step * MatchRules.BoostPowerStep)),
                 rules.BoostPowerPercent == MatchRules.DefaultBoostPower, () => EditRules((ref MatchRules r) => r.BoostPower = 0)));
             int wait = rules.BoostDelaySeconds;
-            roomRules.Add(StepRow("BOOST BİTİNCE BEKLEME", wait == 0 ? "Beklemeden dolar" : $"{wait} sn sonra dolmaya başlar", host,
+            roomRules.Add(StepRow("BOOST SONRASI BEKLEME", wait == 0 ? "Beklemeden dolar" : $"Son kullanımdan {wait} sn sonra dolar", host,
                 wait > 0, wait < MatchRules.MaxBoostDelay,
                 step => EditRules((ref MatchRules r) => r.SetBoostDelay(r.BoostDelaySeconds + step)),
                 wait == MatchRules.DefaultBoostDelay, () => EditRules((ref MatchRules r) => r.BoostDelay = 0)));
@@ -1817,10 +1817,11 @@ namespace CarParty.UI
                     muffleText.EnableInClassList("muffle-text--empty", tank <= 0.01f);
                     SetText(muffleText, myCar.IsMuffled ? "EGZOZ KAPALI · max 40 km/s" : tank <= 0.01f ? "EGZOZ BOŞ" : "EGZOZ (Alt)");
                 }
-                float empty = myCar.BoostEmptyFor;
-                boostFill.EnableInClassList("bar-fill--empty", empty > 0f);
-                SetText(boostText, empty > 0f ? $"BOOST {Mathf.CeilToInt(empty)} sn" : string.Empty);
-                Show(boostText, empty > 0f);
+                // Waiting since the last boost: grey once run dry, the seconds to the refill under the bar either way.
+                float wait = myCar.BoostEmptyFor;
+                boostFill.EnableInClassList("bar-fill--empty", wait > 0f && boost <= 0.001f);
+                SetText(boostText, wait > 0f ? $"DOLUM {Mathf.CeilToInt(wait)} sn" : string.Empty);
+                Show(boostText, wait > 0f);
             }
 
             bool loading = inMatch && state == GameState.Loading;

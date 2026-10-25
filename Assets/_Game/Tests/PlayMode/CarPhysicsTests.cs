@@ -103,6 +103,37 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
+        public IEnumerator Boost_ShortTaps_WaitBeforeFillingToo()
+        {
+            var car = SpawnCar(new Vector3(0f, 1f, 0f));
+            yield return Drive(car, 0f, 0f, 0.5f);
+
+            // Tapped a few times, never run dry: every tap starts the wait over and the tank does not fill in between.
+            float lowest = 1f;
+            for (int tap = 0; tap < 4; tap++)
+            {
+                for (float t = 0f; t < 0.25f; t += Time.fixedDeltaTime)
+                {
+                    car.SetInput(0f, 0f, true, true);
+                    yield return new WaitForFixedUpdate();
+                }
+                yield return Drive(car, 0f, 0f, 0.5f);
+                Assert.LessOrEqual(car.BoostNormalized, lowest + 0.001f, "no refill between taps");
+                lowest = car.BoostNormalized;
+            }
+            Assert.Less(car.BoostNormalized, 0.6f, "the taps used it up");
+            Assert.Greater(car.BoostNormalized, 0f, "some left");
+            Assert.Greater(car.BoostEmptyFor, 8f, "the wait counts from the last tap");
+
+            // What is left still boosts while waiting; a reset does not fill it.
+            car.SetInput(0f, 0f, true, true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(car.IsBoosting, "the rest of the tank is usable");
+            car.Teleport(new Vector3(0f, 1f, 0f), Quaternion.identity);
+            Assert.Less(car.BoostNormalized, 0.6f, "a reset does not fill it");
+        }
+
+        [UnityTest]
         public IEnumerator Boost_TheRoomsSettings_NoWaitAndFastRefill()
         {
             var car = SpawnCar(new Vector3(0f, 1f, 0f));

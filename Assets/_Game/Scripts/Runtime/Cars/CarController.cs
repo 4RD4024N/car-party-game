@@ -113,7 +113,7 @@ namespace CarParty.Cars
         [SerializeField] float boostAcceleration = 18f;
         [SerializeField] float boostCapacity = 2f;
         [SerializeField] float boostRegenPerSecond = 0.35f;
-        [Tooltip("Seconds an emptied tank stays empty before it starts filling again; the button must be let go, too.")]
+        [Tooltip("Seconds after the last boost before the tank starts filling again (short taps too); run dry, the button must be let go, too.")]
         [SerializeField] float boostEmptyDelay = 10f;
 
         [Header("Stability")]
@@ -256,7 +256,7 @@ namespace CarParty.Cars
         public int GroundedWheelCount { get; private set; }
         public float ForwardSpeed => Vector3.Dot(transform.forward, Velocity);
         public float BoostNormalized => boostCapacity > 0f ? boostAmount / boostCapacity : 0f;
-        /// <summary>Where simulated: seconds the emptied boost tank still waits before it fills again (0: filling or full).</summary>
+        /// <summary>Where simulated: seconds the boost tank still waits since it was last used before it fills again (0: filling or full).</summary>
         public float BoostEmptyFor => Mathf.Max(0f, boostEmptyUntil - Time.time);
         public Color Color { get; private set; } = Color.white;
 
@@ -1036,26 +1036,23 @@ namespace CarParty.Cars
         }
 
         /// <summary>
-        /// The boost tank for one step: it drains while boosting. Run dry, it stays empty for
-        /// <see cref="boostEmptyDelay"/> seconds and the button has to be let go before it boosts again - holding it
-        /// down is no endless trickle of boost. Let go early, it fills straight away.
+        /// The boost tank for one step: it drains while boosting, and every use starts the
+        /// <see cref="boostEmptyDelay"/> wait over - the tank fills only once that long has gone by without boosting.
+        /// Short taps are no way round it (they used to let the tank fill between them: endless boost). What is left
+        /// in the tank can be used while waiting; run dry, the button has to be let go before it boosts again.
         /// </summary>
         void StepBoostTank(float dt)
         {
             if (!boostInput) boostNeedsRelease = false;
-            bool waiting = Time.time < boostEmptyUntil;
-            // A shut exhaust is a quiet car: no boost (and the tank fills meanwhile).
-            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && !waiting && boostAmount > 0f && !IsMuffled;
+            // A shut exhaust is a quiet car: no boost.
+            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && boostAmount > 0f && !IsMuffled;
             if (IsBoosting)
             {
                 boostAmount = Mathf.Max(0f, boostAmount - dt);
-                if (boostAmount <= 0f)
-                {
-                    boostEmptyUntil = Time.time + EmptyDelay;
-                    boostNeedsRelease = true;
-                }
+                boostEmptyUntil = Time.time + EmptyDelay; // counted from the last moment of boost
+                if (boostAmount <= 0f) boostNeedsRelease = true;
             }
-            else if (!waiting)
+            else if (Time.time >= boostEmptyUntil)
             {
                 boostAmount = Mathf.Min(boostCapacity, boostAmount + boostRegenPerSecond * boostRefillScale * (1f + DraftRefill * Draft) * dt);
             }

@@ -79,8 +79,8 @@ Takımlı modlarda takımlar oda ayarındaki boyutlara göre slotlara eşit yay�
 | **Tron** | Karanlık ızgaralı kare arena (−2600, 300, −2600), 180 × 180 m | Her araba arkasında kendi renginde bir **ışık duvarı** bırakır. Herhangi bir duvara (rakibinkine, kendi eski izine ya da arenanın kenarına) değen patlar ve elenir; izi de onunla gider. 5 m/s'nin altında 3 sn kalırsan ışığın söner (elenirsin). Son kalan kazanır; süre bitince ayakta kalanların hepsi puan alır. Çarpışmayı host, arabanın iki kare arasındaki yolundan hesaplar (duvarlarda collider yok). |
 
 ### Oyun ayarları
-Oda panelindeki **OYUN AYARLARI** (sadece host değiştirir, herkes görür): **boost gücü** (%50–200), **boost bitince
-bekleme** (0–20 sn) ve **dolma hızı** (yavaş / orta / hızlı) her modda geçerlidir. Açık modlara göre ek ayarlar çıkar:
+Oda panelindeki **OYUN AYARLARI** (sadece host değiştirir, herkes görür): **boost gücü** (%50–200), **boost sonrası
+bekleme** (0–20 sn; son kullanımdan sonra sayılır, kısa basışlarda da) ve **dolma hızı** (yavaş / orta / hızlı) her modda geçerlidir. Açık modlara göre ek ayarlar çıkar:
 Hırsız Polis, Futbol, Kral Arabası, Bayrak Kapma, Takım Sumo, Gece Avı ve Trafikte Saklambaç için takım boyutları
 (Otomatik ya da elle, ör. 7 kişide 3'e 4); Gece Avı'nda egzozun kapalı kalabilme süresi (3–30 sn) ve dolma süresi
 (5–60 sn); Trafikte Saklambaç'ta trafik yoğunluğu.
