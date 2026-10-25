@@ -33,6 +33,7 @@ namespace CarParty.Modes
         const float TurnRight = 5.5f, TurnLeft = 7f, OffRoad = 6f, InLot = 5.5f;
         const float SendInterval = 0.1f, Delay = 0.15f;
         const float ParkChance = 0.4f, PullOverChance = 0.15f;
+        const float Open = 99f; // a straight's "limit": none, the car's own cruise is what holds it
         const int AudibleCars = 6;
         const float AudibleRange = 80f;
         const int BytesPerCar = 8;
@@ -54,6 +55,7 @@ namespace CarParty.Modes
             public int next;
             public Vector3 pos, fwd;
             public float speed, cruise, yaw;
+            public float pace, nextPace; // its own pace (cruise wanders around it), and when it next changes its mind
             public int lane;
             public float waiting, blocked, nextHorn;
             public bool horn;
@@ -109,11 +111,23 @@ namespace CarParty.Modes
                 go.transform.SetParent(root, false);
                 var view = go.AddComponent<TrafficCar>();
                 if (library) view.Setup(i, library, model, paint);
-                var agent = new Agent { id = i, view = view, cruise = 9f + (float)random.NextDouble() * 5f };
+                float pace = Pace(random);
+                var agent = new Agent { id = i, view = view, pace = pace, cruise = pace };
                 agents.Add(agent);
                 // Clients show nothing until the host says where it is.
                 if (!host) go.SetActive(false);
             }
+        }
+
+        /// <summary>
+        /// A driver's own pace (m/s): a few dawdle (22-32 km/h), most keep to the limit (36-50), some are in a hurry
+        /// (54-68). Not every car the same speed: a hider can't just match the stream.
+        /// </summary>
+        static float Pace(System.Random random)
+        {
+            double kind = random.NextDouble();
+            float u = (float)random.NextDouble();
+            return kind < 0.22 ? 6f + 3f * u : kind < 0.75 ? 10f + 4f * u : 15f + 4f * u;
         }
 
         public void Destroy()
@@ -148,7 +162,7 @@ namespace CarParty.Modes
                     a.speed = a.cruise * 0.6f;
                     a.path.Clear();
                     a.next = 0;
-                    a.path.Add(new Waypoint { p = lane.end, limit = a.cruise, stop = lane.to, leave = -1 });
+                    a.path.Add(new Waypoint { p = lane.end, limit = Open, stop = lane.to, leave = -1 });
                     placed.Add(p);
                     a.view.Move(a.pos, a.yaw);
                     break;
@@ -192,6 +206,12 @@ namespace CarParty.Modes
 
         void Drive(Agent a, float dt, float now)
         {
+            // Now and then a driver speeds up or eases off a little (around its own pace).
+            if (now >= a.nextPace)
+            {
+                a.nextPace = now + 6f + (float)random.NextDouble() * 12f;
+                a.cruise = a.pace * (0.85f + 0.3f * (float)random.NextDouble());
+            }
             while (Remaining(a) < Look + 40f) Extend(a);
 
             // How fast it may go: the speed limits ahead (corners, car parks), a crossing it may not enter yet, the car
@@ -387,7 +407,7 @@ namespace CarParty.Modes
             var next = city.Lanes[pick];
 
             float turn = Vector3.SignedAngle(last.dir, next.dir, Vector3.up);
-            if (Mathf.Abs(turn) < 10f) Add(a, next.start, a.cruise, leave: last.to);
+            if (Mathf.Abs(turn) < 10f) Add(a, next.start, Open, leave: last.to);
             else
             {
                 // A curve from this lane's end to the next one's start, round the corner of the two lane lines.
@@ -409,12 +429,12 @@ namespace CarParty.Modes
             {
                 float from = 6f + (float)random.NextDouble() * (next.length - 38f);
                 float side = TrafficCity.RoadHalf + 1.8f - TrafficCity.LaneOffset;
-                Add(a, next.start + next.dir * from, a.cruise);
+                Add(a, next.start + next.dir * from, Open);
                 Add(a, next.start + next.dir * (from + 8f) + next.right * side, OffRoad);
                 Add(a, next.start + next.dir * (from + 20f) + next.right * side, OffRoad);
                 Add(a, next.start + next.dir * (from + 28f), OffRoad + 2f);
             }
-            Add(a, next.end, a.cruise, stop: next.to);
+            Add(a, next.end, Open, stop: next.to);
             a.lane = next.index;
         }
 
