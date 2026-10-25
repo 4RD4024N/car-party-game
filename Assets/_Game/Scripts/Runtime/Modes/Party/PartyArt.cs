@@ -7,7 +7,7 @@ namespace CarParty.Modes
     /// The modelled parts of the party arenas (Assets/_Game/Art/Party/&lt;key&gt;.fbx, made in Blender), by key. Where a
     /// part has a model, <see cref="ArenaKit"/> shows it in place of its plain shape, fitted to the shape's box, and
     /// keeps the shape's collider; where none has come yet the shape stays as it is. Filled in by
-    /// Car Party → Add Party Modes.
+    /// the editor's upkeep (or Car Party → Update Playground From Models).
     /// </summary>
     public class PartyArt : MonoBehaviour
     {

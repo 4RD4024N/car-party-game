@@ -69,8 +69,9 @@ mesh/material/prefab asset GUIDs.
 
 ## Verification
 
-**Car Party → Workshop → Capture and Validate Layouts** produces eight Unity renders and checks
-module counts and unit mesh scale. **Run Dyno PlayMode Tests** runs the focused integration suite.
+**Car Party → Workshop → Check (Layouts + PlayMode Tests)** produces eight Unity renders, checks
+module counts and unit mesh scale, then runs the focused integration suite (the import runs the layout
+check by itself too).
 Reports and images are in `output/workshop-unity`.
 
 The focused suite checks:
@@ -100,8 +101,8 @@ Broad baked ceiling panels cover two rows across the full building width, includ
 to soften the dark gaps between pendants. Raised indoor ambient and lighter contact AO keep
 walls and aisles readable; the runtime ambient palette matches the production bake.
 
-Use **Car Party → Workshop → Bake Three Player Lighting Preview** for the art preview. Once the
-style is settled, **Bake All Player Layouts and Connect Game** bakes every count and connects the
+**Car Party → Workshop → Bake All Layouts and Connect Game** bakes every count (the three-player
+layout first, so it can be looked at while the rest bake) and connects the
 host's player-count selection to the existing replicated map-choice flow. No runtime baking is used.
 The source scene remains the editable 1–8 layout preview; baked scene geometry must not be resized.
 Reports and bake screenshots are saved under `output/workshop-unity/baked`.

@@ -171,7 +171,8 @@ modelleri kendi malzemeleriyle geliyor).
 
 ## Unity tarafında (modeller gelince)
 
-- **Harita parçaları:** **Car Party → Add Party Modes** menüsü onları bulup takar (dosya adı = anahtar).
+- **Harita parçaları:** proje açıkken otomatik bakım onları bulup takar (dosya adı = anahtar); elle
+  **Car Party → Update Playground From Models**.
 - **Yaratık arabası:** `PrototypeBuilder.CarModels.cs` içinde `CarModels` listesinin sonuna `("creature", "Yaratık")`
   ve `TuningFor` içine bir sürüş ayarı eklenir, sonra **Car Party → Rebuild Cars**. Mod, kütüphanede `creature` adlı
   bir model bulunca vanın yerine onu kullanır.

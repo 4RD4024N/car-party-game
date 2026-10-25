@@ -98,7 +98,6 @@ namespace CarParty.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        [MenuItem("Car Party/Surfaces/Build Surface Textures")]
         public static void Build()
         {
             if (!File.Exists(JsonPath))

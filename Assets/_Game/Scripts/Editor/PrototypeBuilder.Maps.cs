@@ -62,7 +62,6 @@ namespace CarParty.EditorTools
         /// <summary>A map of several still in one scene (split off before its islands / tracks were their own).</summary>
         static bool SplitMapsDue() => SplitMaps.Any(m => AssetDatabase.LoadAssetAtPath<SceneAsset>($"{MapsFolder}/{m.scene}.unity"));
 
-        [MenuItem("Car Party/Split Maps Into Scenes", priority = 3)]
         public static void SplitMapsIntoScenes()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

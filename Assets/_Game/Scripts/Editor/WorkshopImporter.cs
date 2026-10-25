@@ -45,7 +45,7 @@ namespace CarParty.EditorTools
         static string Safe(string value) => string.Concat(value.Select(c => char.IsLetterOrDigit(c) || c == '_' || c == '-' ? c : '_'));
         static Color ColorOf(float[] v) => new(v[0], v[1], v[2], v.Length > 3 ? v[3] : 1);
 
-        [MenuItem("Car Party/Workshop/Import Blender Modules and Build Dyno Scene")]
+        [MenuItem("Car Party/Workshop/Import Blender Modules and Build Dyno Scene", priority = 30)]
         public static void Import()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) throw new InvalidOperationException("Stop Play mode before importing the workshop.");
@@ -389,7 +389,6 @@ namespace CarParty.EditorTools
             light.lightmapBakeType=LightmapBakeType.Realtime;
         }
 
-        [MenuItem("Car Party/Workshop/Capture and Validate Layouts")]
         public static void CaptureLayouts()
         {
             var scene=SceneManager.GetSceneByPath(Map);

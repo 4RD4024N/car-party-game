@@ -11,7 +11,14 @@ namespace CarParty.EditorTools
     {
         static WorkshopValidation() => TestRunnerApi.RegisterTestCallback(new Results());
 
-        [MenuItem("Car Party/Workshop/Run Dyno PlayMode Tests")]
+        /// <summary>The workshop looked over in one go: every layout captured and checked, then its PlayMode tests run.</summary>
+        [MenuItem("Car Party/Workshop/Check (Layouts + PlayMode Tests)", priority = 32)]
+        public static void Check()
+        {
+            WorkshopImporter.CaptureLayouts();
+            Run();
+        }
+
         public static void Run()
         {
             var api=ScriptableObject.CreateInstance<TestRunnerApi>();

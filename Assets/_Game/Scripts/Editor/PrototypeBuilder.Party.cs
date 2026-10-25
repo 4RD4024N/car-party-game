@@ -46,7 +46,6 @@ namespace CarParty.EditorTools
             return (GameMode)add.Invoke(null, new object[] { systems, System.Array.Empty<Transform>(), settings });
         }
 
-        [MenuItem("Car Party/Add Party Modes", priority = 2)]
         public static void AddPartyModesToPlayground()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -155,7 +154,6 @@ namespace CarParty.EditorTools
         /// Batch mode (and the menu): the party modes the Playground lacks added with their settings, the ones there kept
         /// as they are - what the editor's upkeep does by itself when it is open.
         /// </summary>
-        [MenuItem("Car Party/Add Missing Party Modes", priority = 3)]
         public static void AddMissingPartyModes()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

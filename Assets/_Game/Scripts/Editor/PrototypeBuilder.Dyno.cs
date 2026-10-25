@@ -18,7 +18,6 @@ namespace CarParty.EditorTools
         const string DynoBayPrefabPath = Root + "/Prefabs/Party/DynoStation.prefab";
         const string DynoMaterialsFolder = Root + "/Materials/Dyno";
 
-        [MenuItem("Car Party/Create or Open Dyno Scene", priority = 4)]
         public static void CreateOrOpenDynoScene()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

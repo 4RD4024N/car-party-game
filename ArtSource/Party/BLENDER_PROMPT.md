@@ -55,4 +55,5 @@ Car Party adlı Unity araba parti oyunu için, kodla kurulan 6 yeni mini oyun ar
 3. Tek malzeme (palet), tüm UV'ler palet hücrelerinin içinde, collider/kamera/ışık/armature yok.
 4. `ArtSource/Party/Party.blend` ve `ArtSource/Party/_build/build_party.py` kaydedildi; script baştan çalıştırınca aynı sonucu üretiyor.
 
-Unity tarafında: modeller gelince **Car Party → Add Party Modes** menüsü onları bulup takar (dosya adı = anahtar).
+Unity tarafında: modeller gelince proje açıkken otomatik bakım onları bulup takar (dosya adı = anahtar); elle
+**Car Party → Update Playground From Models**.

@@ -30,13 +30,11 @@ namespace CarParty.EditorTools
             Lightmapping.bakeCompleted+=Completed;
         }
 
-        [MenuItem("Car Party/Workshop/Bake Three Player Lighting Preview")]
         public static void BakeThree()=>Begin(new[]{3},false);
 
-        [MenuItem("Car Party/Workshop/Bake All Player Layouts and Connect Game")]
+        [MenuItem("Car Party/Workshop/Bake All Layouts and Connect Game", priority = 31)]
         public static void BakeAll()=>Begin(new[]{3,1,2,4,5,6,7,8},true);
 
-        [MenuItem("Car Party/Workshop/Finalize Baked Probe Bindings")]
         public static void FinalizeProbeBindings()
         {
             if(Lightmapping.isRunning || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -61,7 +59,7 @@ namespace CarParty.EditorTools
             hall.WorkshopReflection.mode=ReflectionProbeMode.Custom;
         }
 
-        [MenuItem("Car Party/Workshop/Compare Baked Material Lighting")]
+        [MenuItem("Car Party/Debug/Workshop: Compare Baked Material Lighting", priority = 81)]
         public static void CompareMaterials()
         {
             var hall=Object.FindFirstObjectByType<DynoHallView>();

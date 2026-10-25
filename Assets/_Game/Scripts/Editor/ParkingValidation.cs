@@ -11,7 +11,14 @@ namespace CarParty.EditorTools
     {
         const string Key="CarParty.ParkingTestsRunning";
         static ParkingValidation()=>TestRunnerApi.RegisterTestCallback(new Results());
-        [MenuItem("Car Party/Parking/Run Mall PlayMode Test")]
+        /// <summary>The mall looked over in one go: its preview captured, then its PlayMode test run (output/parking-unity).</summary>
+        [MenuItem("Car Party/Parking/Check (Preview + PlayMode Test)", priority = 32)]
+        public static void Check()
+        {
+            ParkingBaker.CapturePreview();
+            Run();
+        }
+
         public static void Run()
         {
             EditorApplication.ExecuteMenuItem("File/Save Project");SessionState.SetBool(Key,true);

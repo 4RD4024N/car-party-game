@@ -9,7 +9,7 @@ namespace CarParty.Core
     /// A map scene's (Scenes/Maps, loaded with its mode's round - see <see cref="GameManager"/>) links into the
     /// always-loaded Playground: which fields of which components there point at objects of this map - a mode's
     /// arena set, spawn points, the ball - and at what. Unity keeps no references across scenes, so the builder that
-    /// split the maps off (Car Party → Split Maps Into Scenes) recorded them here and cleared them over there; this
+    /// split the maps off (the editor's upkeep, PrototypeBuilder.SplitMapsIntoScenes) recorded them here and cleared them over there; this
     /// sets them again when the map loads, on every machine, and clears them when it goes.
     /// </summary>
     public class MapLinks : MonoBehaviour

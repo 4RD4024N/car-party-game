@@ -32,7 +32,7 @@ namespace CarParty.EditorTools
         static string Safe(string s)=>string.Concat(s.Select(c=>char.IsLetterOrDigit(c)||c=='_'||c=='-'?c:'_'));
         static string Hierarchy(Transform t)=>t.parent?Hierarchy(t.parent)+"/"+t.name:t.name;
 
-        [MenuItem("Car Party/Parking/Import Mall and Open Scene")]
+        [MenuItem("Car Party/Parking/Import Mall and Open Scene", priority = 30)]
         public static void Import()
         {
             try { Build(); }

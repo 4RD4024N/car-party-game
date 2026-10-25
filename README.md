@@ -86,7 +86,8 @@ Hırsız Polis, Futbol, Kral Arabası, Bayrak Kapma, Takım Sumo, Gece Avı ve T
 (5–60 sn); Trafikte Saklambaç'ta trafik yoğunluğu.
 
 Gökyüzündeki arenalar kodla kurulur (`Modes/Party`); Blender modelleri `Assets/_Game/Art/Party/<Anahtar>.fbx` olarak gelince
-**Car Party → Add Party Modes** onları düz şekillerin yerine takar (çarpışma kutuları aynı kalır).
+proje açıkken otomatik bakım onları düz şekillerin yerine takar (çarpışma kutuları aynı kalır; elle: **Car Party → Update
+Playground From Models**).
 
 ## Tek oyuncu ve botlar
 Ana menü → **TEK OYUNCU**: kimsenin katılamadığı yerel bir oda 3 botla açılır; mod seç, **Maçı Başlat** (hazır olmak gerekmez).

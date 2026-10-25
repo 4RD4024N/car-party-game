@@ -17,7 +17,6 @@ namespace CarParty.EditorTools
         const string DynoLightingSettingsPath = MapsFolder + "/DynoLightingSettings.lighting";
         const string DynoBakeReportFolder = "output/validation/dyno-lighting";
 
-        [MenuItem("Car Party/Dyno/Enable Shadows and Bake Lighting", priority = 20)]
         public static void BakeDynoLighting()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || Lightmapping.isRunning)

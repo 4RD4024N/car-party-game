@@ -191,7 +191,6 @@ namespace CarParty.EditorTools
         /// again (each island's scene made afresh). The project upkeep runs it when the model and the scenes disagree
         /// (<see cref="SumoMapsOutOfDate"/>).
         /// </summary>
-        [MenuItem("Car Party/Rebuild Sumo Islands From Model", priority = 4)]
         public static void RebuildSumoMaps()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

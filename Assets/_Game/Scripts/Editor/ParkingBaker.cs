@@ -28,7 +28,6 @@ namespace CarParty.EditorTools
             Lightmapping.bakeCompleted += Completed;
         }
 
-        [MenuItem("Car Party/Parking/Capture Parking Preview", priority = 12)]
         public static void CapturePreview()
         {
             var hall = Object.FindFirstObjectByType<ParkingHallView>();
@@ -64,7 +63,7 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Parking Preview captured successfully to " + Report);
         }
 
-        [MenuItem("Car Party/Parking/Bake Parking Map Lighting (Production)", priority = 10)]
+        [MenuItem("Car Party/Parking/Bake Lighting", priority = 31)]
         public static void BakeProduction()
         {
             if (Lightmapping.isRunning || EditorApplication.isPlayingOrWillChangePlaymode)
@@ -285,7 +284,6 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Parking Production bake started: {points.Count} probes, 6 reflection probes, 24 area fills.");
         }
 
-        [MenuItem("Car Party/Parking/Bake Draft Lighting Preview")]
         public static void Begin()
         {
             if(Lightmapping.isRunning||EditorApplication.isPlayingOrWillChangePlaymode)throw new InvalidOperationException("Finish baking or Play mode first.");

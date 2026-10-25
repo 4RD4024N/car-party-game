@@ -18,7 +18,7 @@ namespace CarParty.Tests
         public IEnumerator LoadPlayground()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // The fixed maps live in scenes of their own (Car Party → Split Maps Into Scenes) - each sumo island and
+            // The fixed maps live in scenes of their own (split off by the editor's upkeep) - each sumo island and
             // race track one, the room's park one - loaded with their rounds; these checks look at all of them at once.
             // Not the menu's ground: the session manager loads that one by itself offline.
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)

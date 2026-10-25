@@ -23,7 +23,6 @@ namespace CarParty.EditorTools
         const string ProbeName = "CityGapProbe";
         const float GapCell = 0.5f;
 
-        [MenuItem("Car Party/City: Fix Kerbs And Gaps", priority = 3)]
         public static void FixCityInPlayground()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -289,7 +288,7 @@ namespace CarParty.EditorTools
         /// The same test by eye: a strong light straight down over the city and a white plane under it, both editor-only.
         /// Wherever the plane is lit, light got through the city - a hole. Run again to take it away.
         /// </summary>
-        [MenuItem("Car Party/City: Light Gap Probe (toggle)", priority = 4)]
+        [MenuItem("Car Party/Debug/City: Light Gap Probe (toggle)", priority = 80)]
         public static void ToggleCityGapProbe()
         {
             var existing = GameObject.Find(ProbeName);
