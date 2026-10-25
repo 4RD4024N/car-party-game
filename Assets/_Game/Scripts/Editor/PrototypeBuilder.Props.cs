@@ -95,7 +95,7 @@ namespace CarParty.EditorTools
             PropModel(PropsFolder + "/LootBag.fbx", bag.transform, new Vector3(0f, 0.15f, 0f), Quaternion.identity, Vector3.one);
         }
 
-        /// <summary>A gate pillar: a cylinder (2 units tall, scaled to the gate) keeps its collider, the model stands in it.</summary>
+        /// <summary>A gate pillar: a cylinder (2 units tall, scaled to the gate), the model stands in it.</summary>
         static void DressGatePillar(GameObject pillar)
         {
             StripLook(pillar);

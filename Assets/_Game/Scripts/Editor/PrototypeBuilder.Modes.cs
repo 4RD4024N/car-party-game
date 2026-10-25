@@ -122,9 +122,14 @@ namespace CarParty.EditorTools
                 var gate = Marker(i == 0 ? "Gate_Start" : $"Gate_{i}", root, poses[i].position, poses[i].rotation);
                 gates[i] = gate;
 
+                // The pillars are only a look: nothing in them stops a car (RaceTrackSet also moves them off the road).
                 for (int side = -1; side <= 1; side += 2)
-                    DressGatePillar(Solid(PrimitiveType.Cylinder, "Pillar", gate, new Vector3(side * halfWidth, height * 0.5f, 0f), Vector3.zero,
-                        new Vector3(0.6f, height * 0.5f, 0.6f), pillar));
+                {
+                    var post = Solid(PrimitiveType.Cylinder, "Pillar", gate, new Vector3(side * halfWidth, height * 0.5f, 0f), Vector3.zero,
+                        new Vector3(0.6f, height * 0.5f, 0.6f), pillar);
+                    Object.DestroyImmediate(post.GetComponent<Collider>());
+                    DressGatePillar(post);
+                }
                 var bannerObject = CreateVisual(PrimitiveType.Cube, "Banner", gate, new Vector3(0f, height, 0f), Quaternion.identity,
                     new Vector3(halfWidth * 2f + 0.6f, 1.2f, 0.4f), banner);
                 banners[i] = bannerObject.GetComponent<Renderer>();

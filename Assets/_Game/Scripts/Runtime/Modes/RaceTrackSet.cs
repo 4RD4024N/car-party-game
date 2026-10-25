@@ -57,6 +57,98 @@ namespace CarParty.Modes
 
         Track lastPicked;
 
+        const float PillarClearance = 0.4f; // the pillar's centre past the road's edge (it is 0.6 m across)
+
+        // Every collider is in the world by now (in Awake the map's may not be yet).
+        void Start()
+        {
+            Physics.SyncTransforms();
+            foreach (var track in tracks) FitGates(track);
+        }
+
+        /// <summary>
+        /// The gates' pillars stand off the road, never on it, and nothing in them stops a car: each gate is widened
+        /// to the road's edge (its widest side, measured on the road's surface), its banner with it, and the pillars
+        /// lose their colliders. On a wide stretch (the start straight, a run-off) they used to stand in the road.
+        /// </summary>
+        static void FitGates(Track track)
+        {
+            if (track.gateHalfWidths.Length < track.gates.Length) Array.Resize(ref track.gateHalfWidths, track.gates.Length);
+            for (int i = 0; i < track.gates.Length; i++)
+            {
+                var gate = track.gates[i];
+                if (!gate) continue;
+                float road = RoadHalfWidth(gate);
+                float half = road > 0f ? road + PillarClearance : track.gateHalfWidths[i];
+                if (half <= 0f) half = 9f;
+                track.gateHalfWidths[i] = half;
+                foreach (Transform part in gate)
+                {
+                    if (part.name == "Pillar")
+                    {
+                        var at = part.localPosition;
+                        part.localPosition = new Vector3(Mathf.Sign(at.x) * half, at.y, at.z);
+                        foreach (var collider in part.GetComponentsInChildren<Collider>()) Destroy(collider);
+                    }
+                    else if (part.name == "Banner")
+                    {
+                        var size = part.localScale;
+                        part.localScale = new Vector3(half * 2f + 0.6f, size.y, size.z);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// How far the road (the track model's ROAD_ surfaces, shoulders included) reaches either side of a gate's
+        /// centre, the wider side; 0 where no road is found under it.
+        /// </summary>
+        public static float RoadHalfWidth(Transform gate)
+        {
+            Vector3 right = Vector3.ProjectOnPlane(gate.right, Vector3.up).normalized;
+            Vector3 along = Vector3.ProjectOnPlane(gate.forward, Vector3.up).normalized;
+            float widest = 0f;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                // Out from the middle until the road has stopped for a metre and a half (a seam between the road's
+                // pieces, where one ray slips through, is not its edge); a little ahead and behind the line too, as
+                // wide as a pillar stands.
+                float edge = 0f;
+                int misses = 0;
+                for (float d = 0.5f; d <= 30f && misses < 3; d += 0.5f)
+                {
+                    Vector3 p = gate.position + right * (side * d);
+                    float y = gate.position.y;
+                    if (OnRoad(p, y) || OnRoad(p + along * 0.6f, y) || OnRoad(p - along * 0.6f, y))
+                    {
+                        edge = d;
+                        misses = 0;
+                    }
+                    else misses++;
+                }
+                // The last half metre to a tenth.
+                if (edge > 0f)
+                    for (float d = edge + 0.1f; d < edge + 0.5f; d += 0.1f)
+                    {
+                        Vector3 p = gate.position + right * (side * d);
+                        if (OnRoad(p, gate.position.y) || OnRoad(p + along * 0.6f, gate.position.y) || OnRoad(p - along * 0.6f, gate.position.y))
+                            edge = d;
+                    }
+                widest = Mathf.Max(widest, edge);
+            }
+            return widest;
+        }
+
+        static readonly RaycastHit[] Hits = new RaycastHit[16];
+
+        static bool OnRoad(Vector3 point, float roadY)
+        {
+            int count = Physics.RaycastNonAlloc(point + Vector3.up * 3f, Vector3.down, Hits, 6f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+                if (Hits[i].collider.name.StartsWith("ROAD_") && Mathf.Abs(Hits[i].point.y - roadY) < 2.5f) return true;
+            return false;
+        }
+
         public int Count => tracks.Length;
         public System.Collections.Generic.IReadOnlyList<Track> Tracks => tracks;
 

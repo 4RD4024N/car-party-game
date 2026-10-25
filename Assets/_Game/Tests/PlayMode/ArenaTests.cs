@@ -77,6 +77,24 @@ namespace CarParty.Tests
                     float off = track.path.Min(p => Vector3.Distance(p, track.gates[g].position));
                     Assert.Less(off, 6f, $"{track.name} gate {g}: on the centre line");
                     Assert.IsTrue(Physics.Raycast(track.gates[g].position + Vector3.up * 2f, Vector3.down, 4f), $"{track.name} gate {g}: road under it");
+
+                    // Its pillars: off the road (past its edge, no road surface under them), nothing in them to hit.
+                    float road = RaceTrackSet.RoadHalfWidth(track.gates[g]);
+                    Assert.Greater(road, 4f, $"{track.name} gate {g}: the road measured");
+                    int pillars = 0;
+                    foreach (Transform part in track.gates[g])
+                    {
+                        if (part.name != "Pillar") continue;
+                        pillars++;
+                        Assert.Greater(Mathf.Abs(part.localPosition.x), road, $"{track.name} gate {g}: pillar past the road's edge");
+                        Assert.IsEmpty(part.GetComponentsInChildren<Collider>(), $"{track.name} gate {g}: a pillar a car could hit");
+                        var under = Physics.RaycastAll(part.position + Vector3.up * 3f, Vector3.down, 8f)
+                            .Where(h => h.collider.name.StartsWith("ROAD_")).ToList();
+                        Assert.IsEmpty(under, $"{track.name} gate {g}: pillar standing on the road " +
+                            $"(gate at {track.gates[g].position}, road {road:F1} m, pillar at {part.position}, " +
+                            $"under it {string.Join(", ", under.Select(h => $"{h.collider.name} y {h.point.y:F1}"))})");
+                    }
+                    Assert.AreEqual(2, pillars, $"{track.name} gate {g}: two pillars");
                 }
                 var starts = new System.Collections.Generic.List<Vector3>();
                 for (int i = 0; i < 8; i++)
