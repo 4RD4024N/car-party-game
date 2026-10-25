@@ -125,8 +125,6 @@ namespace CarParty.Cars
         [SerializeField] float roofFriction = 0.7f;
 
         [Header("Bumping")]
-        [Tooltip("Upward kick with a crash, per m/s of the speed the crash gave the car along the contact.")]
-        [SerializeField] float bumpLift = 0.25f;
         [SerializeField] float minBumpSpeed = 3f;
         const float MaxBumpImpact = 60f; // m/s: no real crash closes faster (a peer's bad numbers stop here)
         [Tooltip("Spin from an off-centre hit: yaw rate change (rad/s) per m/s of impact per metre of lever arm.")]
@@ -1344,6 +1342,7 @@ namespace CarParty.Cars
             {
                 lastTouch[car] = Time.time;
                 if (!car.simulate) PushProxy(collision, car);
+                LimitCrashHop(); // pressed together after the hit, the solver keeps pushing the bodies apart, up too
             }
             if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
             {
@@ -1526,6 +1525,7 @@ namespace CarParty.Cars
                 // lost to the crumple), worked out by each from the speeds before the step, so the two agree.
                 ShareMomentum(other, normal);
             }
+            LimitCrashHop();
 
             if (!ShoveFrom(other, point, normal, out Shove mine)) return;
             ApplyShove(other, mine, point);
@@ -1639,7 +1639,7 @@ namespace CarParty.Cars
 
             // Along the contact the car leaves as two real cars do (ShareMomentum, from momentum and the crash's
             // restitution): not the rammer's whole energy handed on. This is the speed that gave it along the contact,
-            // all the rest of the shove follows from: a little lift, and the spin of an off-centre hit.
+            // the spin of an off-centre hit follows from it.
             float gained = Mathf.Max(0f, NormalSpeedAfter(other, normal) - Vector3.Dot(lastVelocity, normal));
             float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
 
@@ -1656,7 +1656,8 @@ namespace CarParty.Cars
             {
                 // The momentum along the contact is not in here: ShareMomentum sets it where the car is simulated, and
                 // a report to another machine adds it (OnCollisionEnter).
-                Push = Vector3.up * (bumpLift * gained) + rub,
+                // No lift: a car hit hops off the ground instead of being shoved along it.
+                Push = rub,
                 Yaw = Mathf.Clamp(yaw, -3f, 3f),
                 Impact = impact,
                 IntoMe = intoMe,
@@ -1771,6 +1772,38 @@ namespace CarParty.Cars
         {
             if (!simulate || rb.isKinematic || !IsInWorld || !other || other == this) return;
             if (ApplyShove(other, shove, point)) lastRemoteShoveFrom[other] = Time.time;
+        }
+
+        /// <summary>Upward speed (m/s) a car-on-car crash may add, beyond what the car already had.</summary>
+        const float CrashMaxLift = 0.4f;
+        /// <summary>Seconds a crash's lift cap holds while the cars stay in contact.</summary>
+        const float CrashLiftHold = 0.5f;
+        float crashLiftCap, crashLiftSince = float.NegativeInfinity;
+
+        /// <summary>
+        /// A crash between two cars pushes this one along the ground, not up: the solver meets slanted body faces (a
+        /// bonnet, a sloping bumper) and throws the car up off them - a hop with every hit. An upright car keeps at most
+        /// <see cref="CrashMaxLift"/> more upward speed than it had, and no sudden new pitch or roll (a big hit can still roll it, over more than one contact).
+        /// </summary>
+        void LimitCrashHop()
+        {
+            if (Vector3.Dot(transform.up, Vector3.up) < 0.6f) return; // tumbling already: leave it to physics
+            // The cap is set by the crash's first moment and holds while the cars stay in contact (OnCollisionStay):
+            // step by step against the last step's speed it would let the car climb a little more each time.
+            if (Time.time - crashLiftSince > CrashLiftHold) crashLiftCap = Mathf.Max(lastVelocity.y, 0f) + CrashMaxLift;
+            crashLiftSince = Time.time;
+            Vector3 velocity = rb.linearVelocity;
+            float allowed = crashLiftCap;
+            if (velocity.y > allowed)
+            {
+                velocity.y = allowed;
+                rb.linearVelocity = velocity;
+            }
+            Vector3 local = transform.InverseTransformDirection(rb.angularVelocity);
+            Vector3 before = transform.InverseTransformDirection(lastAngularVelocity);
+            local.x = Mathf.Clamp(local.x, -Mathf.Abs(before.x) - 1f, Mathf.Abs(before.x) + 1f);
+            local.z = Mathf.Clamp(local.z, -Mathf.Abs(before.z) - 1f, Mathf.Abs(before.z) + 1f);
+            rb.angularVelocity = transform.TransformDirection(local);
         }
 
         /// <summary>

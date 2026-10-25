@@ -338,6 +338,9 @@ namespace CarParty.Cars
             return total > 1e-4f ? peak * Curve(total) * slipX / total : 0f;
         }
 
+        static bool IsCar(Rigidbody other) =>
+            other && (other.TryGetComponent(out CarController _) || other.TryGetComponent(out Modes.TrafficCar _));
+
         bool FindGround(Vector3 origin, Vector3 direction, float distance, out RaycastHit best)
         {
             int count = UnityEngine.Physics.RaycastNonAlloc(origin, direction, HitBuffer, distance, groundMask, QueryTriggerInteraction.Ignore);
@@ -348,6 +351,9 @@ namespace CarParty.Cars
             {
                 Collider hitCollider = HitBuffer[i].collider;
                 if (hitCollider.attachedRigidbody == body || hitCollider.transform.IsChildOf(body.transform)) continue;
+                // Another car is never ground: a wheel pressed against its door in a side hit would spring this car up
+                // its flank (the bodies collide as they should; the wheels only stand on the road and what lies on it).
+                if (IsCar(hitCollider.attachedRigidbody)) continue;
                 if (HitBuffer[i].distance < bestDistance)
                 {
                     bestDistance = HitBuffer[i].distance;

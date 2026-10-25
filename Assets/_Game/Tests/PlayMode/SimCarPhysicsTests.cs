@@ -324,6 +324,37 @@ namespace CarParty.Tests
             Assert.That(a.LastHitBy == b || b.LastHitBy == a, "the crash registered as a bump");
         }
 
+        // Rammed in the side (at town and at full speed): both cars are shoved along the ground, neither hops up off it
+        // nor climbs the other's flank.
+        [UnityTest]
+        public IEnumerator SideRam_NoHop([Values(15f, 25f)] float ramSpeed)
+        {
+            var victim = SpawnCar(Origin + new Vector3(40f, 0.6f, 20f), 90f);
+            var rammer = SpawnCar(Origin + new Vector3(40f, 0.6f, -40f));
+            yield return Drive(victim, 0f, 0f, 0.8f);
+            float restVictim = victim.Body.position.y, restRammer = rammer.Body.position.y;
+            float riseVictim = 0f, riseRammer = 0f, upVictim = 0f;
+            bool hit = false;
+            for (float t = 0f; t < 5f; t += Time.fixedDeltaTime)
+            {
+                bool closing = victim.Body.position.z - rammer.Body.position.z > 6f;
+                rammer.SetInput(closing && rammer.ForwardSpeed < ramSpeed ? 1f : 0f, 0f, false, closing && rammer.ForwardSpeed < ramSpeed);
+                victim.SetInput(0f, 0f, false, false);
+                yield return new WaitForFixedUpdate();
+                hit |= victim.LastHitBy == rammer;
+                if (!hit) continue;
+                riseVictim = Mathf.Max(riseVictim, victim.Body.position.y - restVictim);
+                riseRammer = Mathf.Max(riseRammer, rammer.Body.position.y - restRammer);
+                upVictim = Mathf.Max(upVictim, victim.Body.linearVelocity.y);
+            }
+            Debug.Log($"[SimCarPhysicsTests] side ram at {ramSpeed} m/s: victim rose {riseVictim:F2} m (up to {upVictim:F2} m/s), rammer {riseRammer:F2} m");
+            Assert.IsTrue(hit, "the crash registered");
+            Assert.Less(riseVictim, 0.1f, "the car hit is not thrown up off the ground");
+            Assert.Less(riseRammer, 0.1f, "nor is the one that hit it");
+            AssertFinite(victim);
+            AssertFinite(rammer);
+        }
+
         [UnityTest]
         public IEnumerator Ramp_LaunchesTheCar()
         {
