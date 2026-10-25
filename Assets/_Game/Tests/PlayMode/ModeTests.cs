@@ -67,28 +67,6 @@ namespace CarParty.Tests
             Assert.AreEqual(4, player.Car.GroundedWheelCount, $"car stands in the {typeof(T).Name} arena");
         }
 
-        [UnityTest]
-        public IEnumerator EveryModeStartsOnSolidGround()
-        {
-            int count = gm.Modes.Count;
-            for (int index = 0; index < count; index++)
-            {
-                var mode = gm.Modes[index];
-                gm.SelectMode(index);
-                if (!player.IsReady) player.ToggleReady();
-                yield return WaitUntil(() => player.IsReady, 2f, "ready");
-                gm.RequestStartMatch();
-                yield return WaitUntil(() => gm.State == GameState.Playing, 20f, $"{mode.DisplayName} playing");
-                yield return new WaitForSeconds(0.5f);
-                Assert.AreEqual(4, player.Car.GroundedWheelCount, $"{mode.DisplayName}: car stands on its arena");
-                Assert.IsFalse(string.IsNullOrEmpty(gm.ModeStatus), $"{mode.DisplayName}: has a status line");
-
-                // Back to the room for the next mode.
-                SessionManager.Instance.LeaveRoom();
-                yield return WaitUntil(() => !NetworkManager.Singleton.IsListening, 5f, "shutdown");
-                yield return HostInPlayground();
-            }
-        }
 
         [UnityTest]
         public IEnumerator Football_GoalWinsRoundForScoringTeam()

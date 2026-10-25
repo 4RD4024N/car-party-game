@@ -75,6 +75,72 @@ namespace CarParty.Tests
             Debug.Log("[SoloTests] race progress: " + string.Join(", ", bots.Select(b => $"{b.DisplayName} {b.ModeValue}")));
         }
 
+        // An emote goes round the room and pops up over the car; one a second at most. A bot's plate is over its car.
+        [UnityTest]
+        public IEnumerator Emote_ShowsOverTheCar_AndPlatesFloatOverOthers()
+        {
+            yield return StartSolo(2);
+            var local = NetworkPlayer.Local;
+            local.SendEmote(1);
+            yield return WaitUntil(() => local.Emote == 1, 3f, "the emote comes back from the host");
+            float first = local.EmoteTime;
+            local.SendEmote(2);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, local.Emote, "a second emote straight after is held back");
+            Assert.AreEqual(first, local.EmoteTime);
+
+            var root = UnityEngine.Object.FindFirstObjectByType<CarParty.UI.GameUI>().GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+            yield return null;
+            var bubbles = UnityEngine.UIElements.UQueryExtensions.Query(root, null, "plate-emote").ToList()
+                .Where(e => e.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex
+                            && e.parent.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex).ToList();
+            Assert.AreEqual(1, bubbles.Count, "the emote shows over the local car");
+            var names = UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Label>(root, null, "plate-name").ToList()
+                .Where(l => l.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex && l.parent.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex)
+                .Select(l => l.text).ToList();
+            Debug.Log("[SoloTests] plates: " + string.Join(", ", names));
+            Assert.IsFalse(names.Contains(local.DisplayName), "no plate over the local car");
+        }
+
+        // Sumo: a car already going over the edge (held there, just past it and below the floor) is not chased off it.
+        [UnityTest]
+        public IEnumerator Sumo_BotDoesNotFollowACarOverTheEdge()
+        {
+            yield return StartSolo(2);
+            yield return Play<SumoMode>();
+            var mode = (SumoMode)gm.Mode;
+            var bots = NetworkPlayer.All.Where(p => p.IsBot).ToList();
+            var (chaser, faller) = (bots[0], bots[1]);
+            Vector3 middle = mode.Arena != null && mode.Arena.center ? mode.Arena.center.position : chaser.transform.position;
+            float floor = mode.Arena != null ? mode.Arena.FloorY : middle.y;
+            // The edge out from the chaser's start, away from the middle (some islands have a hole in the middle).
+            Vector3 start = chaser.transform.position;
+            Vector3 dir = new Vector3(start.x - middle.x, 0f, start.z - middle.z);
+            dir = dir.sqrMagnitude > 0.5f ? dir.normalized : Vector3.right;
+            Vector3 edge = new Vector3(start.x, floor, start.z);
+            for (float d = 0.5f; d < 120f; d += 0.5f)
+            {
+                var p = new Vector3(start.x, floor, start.z) + dir * d;
+                if (!BotDriver.FixedGroundUnder(p + Vector3.up * 0.5f)) break;
+                edge = p;
+            }
+            Assert.IsFalse(BotDriver.FixedGroundUnder(edge + dir * 2.5f + Vector3.up * 0.5f), "found the edge");
+
+            NetworkPlayer.Local.Teleport(new Vector3(middle.x, floor + 0.6f, middle.z), Quaternion.identity);
+            chaser.Teleport(edge - dir * 4f + Vector3.up * 0.6f, Quaternion.LookRotation(dir));
+            faller.Teleport(edge + dir * 2.5f + Vector3.up * -0.5f, Quaternion.LookRotation(dir));
+            yield return new WaitForFixedUpdate();
+            faller.Car.Body.isKinematic = true; // held there, going over for good
+            for (float t = 0f; t < 3f; t += Time.deltaTime) yield return null;
+            Vector3 at = chaser.transform.position;
+            Debug.Log($"[SoloTests] sumo chaser at {at}, edge {edge}, floor {floor}");
+            Assert.IsTrue(chaser.IsInWorld, "still in the round");
+            Assert.Greater(at.y, floor - 1f, "did not drive off after it");
+            Assert.IsTrue(BotDriver.FixedGroundUnder(at), "on the platform");
+            // Not even up to the edge after it (from standing it can still brake there; at a ram's speed it could not).
+            Assert.Greater(Vector3.Dot(edge - at, dir), 2f, "kept well back from the edge it went over");
+        }
+
         [UnityTest]
         public IEnumerator Solo_CombatRace_BotsPickUpAndFire()
         {
@@ -297,10 +363,19 @@ namespace CarParty.Tests
                         $"{what}: {cars[i].DisplayName} and {cars[j].DisplayName} start apart");
         }
 
+        /// <summary>
+        /// Every mode with a full room of eight, one after another (back to the room between them, not a new one):
+        /// everyone starts apart; once it plays every car stands on its four wheels and the mode has a status line; and
+        /// where bots route over a map of the arena (<see cref="BotGrid"/>) the map has the starts on it and a route
+        /// between the two furthest apart that runs into nothing fixed. Failures are gathered, every mode is seen.
+        /// </summary>
         [UnityTest]
-        public IEnumerator EightPlayers_EveryModeStartsEveryoneApart()
+        [Timeout(600000)]
+        public IEnumerator EightPlayers_EveryModeStartsWell()
         {
             yield return StartSolo(7);
+            var failures = new List<string>();
+            var report = new List<string>();
             int count = gm.Modes.Count;
             for (int index = 0; index < count; index++)
             {
@@ -313,8 +388,47 @@ namespace CarParty.Tests
                 gm.RequestStartMatch();
                 yield return WaitUntil(() => gm.State == GameState.Countdown, 20f, "countdown");
                 yield return new WaitForSeconds(0.6f);
-                AssertStartsApart(gm.Mode.DisplayName);
+                var mode = gm.Mode;
+                string name = mode.DisplayName;
+                AssertStartsApart(name);
+
+                yield return WaitUntil(() => gm.State == GameState.Playing, 25f, $"{name} playing");
+                yield return new WaitForSeconds(0.5f);
+                // (Not on the dyno: the cars are set on its rollers and held there, a wheel can sit over a roller's gap.)
+                foreach (var p in NetworkPlayer.All.Where(p => p && p.IsInWorld && p.Car && !(mode is DynoMode)))
+                    if (p.Car.GroundedWheelCount != 4)
+                        failures.Add($"{name}: {p.DisplayName} on {p.Car.GroundedWheelCount} wheels, not standing on the arena");
+                if (string.IsNullOrEmpty(gm.ModeStatus)) failures.Add($"{name}: no status line");
+
+                // The bots' map of the arena.
+                if (!mode.BotsUseGrid || mode.Navigation != null) continue;
+                BotGrid.Clear();
+                float built = Time.realtimeSinceStartup;
+                var grid = BotGrid.For(mode, gm.RoundNumber);
+                float ms = (Time.realtimeSinceStartup - built) * 1000f;
+                if (grid == null || grid.OpenCount <= 60)
+                {
+                    failures.Add($"{name}: no bot map, or hardly any drivable ground ({grid?.OpenCount ?? 0} cells)");
+                    continue;
+                }
+                var starts = Enumerable.Range(0, 8).Select(s => mode.GetSpawnPose(s).position).ToList();
+                int onMap = starts.Count(grid.IsOpen);
+                var (a, b) = starts.SelectMany(p => starts, (p, q) => (p, q)).OrderByDescending(t => (t.p - t.q).sqrMagnitude).First();
+                var route = grid.Path(a, b);
+                int clear = 0;
+                Vector3 from = a;
+                foreach (var point in route)
+                {
+                    if (BotNavGraph.Clear(from, point)) clear++;
+                    from = point;
+                }
+                report.Add($"{name}: {grid.Width}x{grid.Depth}@{grid.CellSize:F1} m, {grid.OpenCount} open, {ms:F0} ms, starts {onMap}/8, route {route.Count} legs, {clear} clear");
+                if (onMap < 6) failures.Add($"{name}: only {onMap}/8 starts on the bot map");
+                if (clear < route.Count - 1) failures.Add($"{name}: the bots' route runs into something ({clear}/{route.Count} legs clear)");
+                if (ms > 1500f) failures.Add($"{name}: the bot map took {ms:F0} ms to build");
             }
+            Debug.Log("[SoloTests] bot maps:\n" + string.Join("\n", report));
+            Assert.IsEmpty(failures, string.Join("\n", failures));
         }
 
         [UnityTest]
