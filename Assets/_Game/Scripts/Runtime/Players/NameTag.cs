@@ -4,61 +4,34 @@ using UnityEngine;
 namespace CarParty.Players
 {
     /// <summary>
-    /// Floating player name (and the mode's badge, e.g. who holds the bomb) above other players' cars,
-    /// tinted with the player's colour, facing the camera and growing with distance to stay readable.
+    /// Whether the player's name plate (name, the mode's badge, ready in the room) shows over their car, and where.
+    /// The plate itself is drawn by the UI (GameUI's world labels): smaller the further the car, gone past
+    /// <see cref="MaxDistance"/>, never over this machine's own car, and hidden in the modes that hide who is who.
     /// </summary>
     [RequireComponent(typeof(NetworkPlayer))]
     public class NameTag : MonoBehaviour
     {
         [SerializeField] float height = 2.3f;
-        [SerializeField] float fontScale = 0.045f;
+
+        /// <summary>Metres from the camera past which no plate shows.</summary>
+        public const float MaxDistance = 110f;
 
         NetworkPlayer player;
-        TextMesh text;
-        MeshRenderer textRenderer;
-        string shown;
 
-        void Awake()
+        void Awake() => player = GetComponent<NetworkPlayer>();
+
+        /// <summary>Where the plate's foot is, in the world.</summary>
+        public Vector3 Anchor => transform.position + Vector3.up * height;
+
+        /// <summary>The plate is up: another player's car in the world, in a mode that shows names.</summary>
+        public bool Visible
         {
-            player = GetComponent<NetworkPlayer>();
-            var go = new GameObject("NameTag");
-            go.transform.SetParent(transform, false);
-            text = go.AddComponent<TextMesh>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.font = font;
-            text.fontSize = 48;
-            text.characterSize = fontScale;
-            text.anchor = TextAnchor.LowerCenter;
-            text.alignment = TextAlignment.Center;
-            text.fontStyle = FontStyle.Bold;
-            text.richText = true;
-            textRenderer = go.GetComponent<MeshRenderer>();
-            textRenderer.sharedMaterial = font.material;
-            textRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        }
-
-        void LateUpdate()
-        {
-            var cam = Camera.main;
-            var gm = GameManager.Instance;
-            bool modeHides = gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode && !gm.Mode.ShowNameTags;
-            bool visible = cam && player.IsSpawned && player != NetworkPlayer.Local && player.IsInWorld && !modeHides; // bots too
-            textRenderer.enabled = visible;
-            if (!visible) return;
-
-            string badge = player.Badge;
-            string label = string.IsNullOrEmpty(badge) ? player.DisplayName : $"<size=36>{badge}</size>\n{player.DisplayName}";
-            if (label != shown)
+            get
             {
-                text.text = shown = label;
+                var gm = GameManager.Instance;
+                bool modeHides = gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode && !gm.Mode.ShowNameTags;
+                return player && player.IsSpawned && player != NetworkPlayer.Local && player.IsInWorld && !modeHides; // bots too
             }
-            text.color = player.TextColor;
-
-            var t = text.transform;
-            t.position = transform.position + Vector3.up * height;
-            t.rotation = cam.transform.rotation;
-            float distance = Vector3.Distance(cam.transform.position, t.position);
-            t.localScale = Vector3.one * Mathf.Clamp(distance / 14f, 1f, 4f);
         }
     }
 }

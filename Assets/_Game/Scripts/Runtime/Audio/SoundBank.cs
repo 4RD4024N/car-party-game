@@ -14,6 +14,72 @@ namespace CarParty.Audio
 
         static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
         static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap, backfire, scare, bombTick, alarm, gust, bombBlast, fanfare, cardIn;
+        static AudioClip uiHover, uiClick, uiSwoosh, uiTick, uiBoostReady, uiReady;
+
+        // ---------- The menus ----------
+
+        /// <summary>The pointer onto a button: a tiny bright tick.</summary>
+        public static AudioClip UiHover => uiHover ? uiHover : uiHover = Build("UiHover", 0.05f, UiHoverSample);
+
+        /// <summary>A button pressed: a round "pop", its pitch dropping fast.</summary>
+        public static AudioClip UiClick => uiClick ? uiClick : uiClick = Build("UiClick", 0.14f, UiClickSample);
+
+        /// <summary>A panel or page coming in: a short rising whoosh of air.</summary>
+        public static AudioClip UiSwoosh => uiSwoosh ? uiSwoosh : uiSwoosh = Build("UiSwoosh", 0.26f, UiSwooshSample());
+
+        /// <summary>A slider moved a notch: a dry little click.</summary>
+        public static AudioClip UiTick => uiTick ? uiTick : uiTick = Build("UiTick", 0.03f, UiTickSample);
+
+        /// <summary>The boost tank full again: two quick rising blips.</summary>
+        public static AudioClip UiBoostReady => uiBoostReady ? uiBoostReady : uiBoostReady = Build("UiBoostReady", 0.22f, UiBoostReadySample);
+
+        /// <summary>A player in the room ready: a soft major chord, bell-like.</summary>
+        public static AudioClip UiReady => uiReady ? uiReady : uiReady = Build("UiReady", 0.5f, UiReadySample);
+
+        static float UiHoverSample(float t) =>
+            (Mathf.Sin(2f * Mathf.PI * 2400f * t) * 0.6f + Noise() * 0.15f) * Mathf.Exp(-t * 110f) * 0.5f * Attack(t, 0.001f);
+
+        static float UiClickSample(float t)
+        {
+            float pitch = 380f + 620f * Mathf.Exp(-t * 45f);
+            float pop = Mathf.Sin(2f * Mathf.PI * pitch * t) * Mathf.Exp(-t * 32f);
+            float body = Mathf.Sin(2f * Mathf.PI * 190f * t) * Mathf.Exp(-t * 40f) * 0.35f;
+            return SoftClip((pop + body) * 0.9f) * 0.7f * Attack(t, 0.001f) * Release(t, 0.14f, 0.03f);
+        }
+
+        static Func<float, float> UiSwooshSample()
+        {
+            float low = 0f, band = 0f;
+            return t =>
+            {
+                float k = t / 0.26f;
+                // A noise band whose centre climbs: a low-pass that opens, minus a slower one under it.
+                float open = Mathf.Lerp(0.03f, 0.35f, k);
+                low += (Noise() - low) * open;
+                band += (low - band) * open * 0.25f;
+                float swell = Mathf.Sin(Mathf.PI * Mathf.Clamp01(k));
+                return (low - band) * swell * swell * 0.9f;
+            };
+        }
+
+        static float UiTickSample(float t) =>
+            (Mathf.Sin(2f * Mathf.PI * 3200f * t) * 0.5f + Noise() * 0.3f) * Mathf.Exp(-t * 220f) * 0.5f;
+
+        static float UiBoostReadySample(float t)
+        {
+            float f = t < 0.08f ? 880f : 1320f;
+            float local = t < 0.08f ? t : t - 0.08f;
+            return (Mathf.Sin(2f * Mathf.PI * f * t) + 0.3f * Mathf.Sin(4f * Mathf.PI * f * t)) * 0.3f
+                   * Attack(local, 0.004f) * Mathf.Exp(-local * 18f) * Release(t, 0.22f, 0.03f);
+        }
+
+        static float UiReadySample(float t)
+        {
+            float v = 0f;
+            foreach (float f in new[] { 523f, 659f, 784f })
+                v += Mathf.Sin(2f * Mathf.PI * f * t) + 0.25f * Mathf.Sin(4f * Mathf.PI * f * t);
+            return v * 0.16f * Attack(t, 0.005f) * Mathf.Exp(-t * 6f);
+        }
 
         public static AudioClip Skid => skid ? skid : skid = Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
         public static AudioClip Bump => bump ? bump : bump = Build("Bump", 0.55f, BumpSample());

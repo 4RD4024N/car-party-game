@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Networking;
@@ -83,6 +84,32 @@ namespace CarParty.UI
         ModeCard modeCard;
         VisualElement muffleRow, muffleFill;
         string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
+        readonly HashSet<ulong> readyShown = new();
+
+        // A mini game's card under the pointer in the room: its name and rules in a box beside it.
+        const float ModeTipWidth = 420f;
+        VisualElement modeTip;
+        Label modeTipTitle, modeTipText;
+
+        // What makes the match feel like a show: the plates over the cars, the feed, the round's end, the boost's
+        // streaks, a hit's flash, the rules box of a new mini game.
+        WorldLabels worldLabels;
+        MatchFeed feed;
+        RoundShow roundShow;
+        SpeedLines speedLines;
+        VisualElement impactFlash, howTo;
+        Label howToTitle, howToText;
+        float impact;
+        CarController bumpedCar;
+        float playingSince = -1f;
+        int lastTimerSecond = -1;
+        readonly Dictionary<ulong, int> scoresShown = new();
+        readonly Dictionary<ulong, float> outSince = new();
+        readonly HashSet<ulong> outReported = new();
+
+        // The boost bar flashes once when the tank is full again (armed once it has run down a little).
+        VisualElement boostBar;
+        bool boostFlashArmed;
 
         CarController offlineCar;
         Cameras.ChaseCamera chaseCamera;
@@ -119,6 +146,7 @@ namespace CarParty.UI
             BuildPause();
             BuildChat();
             BuildResults();
+            RegisterMenuSounds();
             loadingPanel.BringToFront(); // over every other panel while it is up
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
             ApplyOfflineLook();
@@ -145,6 +173,13 @@ namespace CarParty.UI
             }
 
             bool typing = ChatFocused;
+            if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null)
+            {
+                var keys = Keyboard.current;
+                var digits = new[] { keys.digit1Key, keys.digit2Key, keys.digit3Key, keys.digit4Key };
+                for (int i = 0; i < digits.Length; i++)
+                    if (digits[i].wasPressedThisFrame) NetworkPlayer.Local.SendEmote(i);
+            }
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying)
             {
                 if (typing) CloseChat();
@@ -206,6 +241,7 @@ namespace CarParty.UI
             page = value;
             menuOpen = true;
             if (pageContent == null) return;
+            PlayIn(tabPage);
             switch (page)
             {
                 case Page.Online:
@@ -263,7 +299,100 @@ namespace CarParty.UI
 
         static VisualElement Spacer() => With(new VisualElement(), "spacer");
 
-        static void Show(VisualElement e, bool visible) => e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        /// <summary>Shows or hides; an "anim-in" element coming up plays its way in (and its "anim-stagger" children one by one).</summary>
+        static void Show(VisualElement e, bool visible)
+        {
+            if (visible && e.style.display == DisplayStyle.None && e.ClassListContains("anim-in"))
+            {
+                PlayIn(e);
+                int order = 0;
+                foreach (var child in e.Children())
+                    if (child.ClassListContains("anim-stagger")) PlayIn(child, 60 + 45 * order++);
+                if (e.ClassListContains("anim-swoosh")) SoundBank.Play2D(SoundBank.UiSwoosh, 0.5f);
+            }
+            e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>
+        /// Brings an element in: it starts in its "anim-start" look (faded, a little off, see the style sheet) and its
+        /// transition carries it home once the class comes off.
+        /// </summary>
+        static void PlayIn(VisualElement e, long delayMs = 0)
+        {
+            e.AddToClassList("anim-start");
+            e.schedule.Execute(() => e.RemoveFromClassList("anim-start")).ExecuteLater(30 + delayMs);
+        }
+
+        /// <summary>A class on for a moment and off again, the style sheet's transition easing it back (a flash).</summary>
+        static void Flash(VisualElement e, string className, long holdMs)
+        {
+            e.AddToClassList(className);
+            e.schedule.Execute(() => e.RemoveFromClassList(className)).ExecuteLater(holdMs);
+        }
+
+        // ================= Menu sounds =================
+
+        Button hovered;
+        float lastSliderTick;
+
+        /// <summary>One listener on the root for them all: a tick on a button under the pointer, a pop when pressed,
+        /// clicks while a slider moves, a pop on a toggle.</summary>
+        void RegisterMenuSounds()
+        {
+            root.RegisterCallback<PointerOverEvent>(e =>
+            {
+                var button = PressableAt(e.target as VisualElement);
+                if (button == hovered) return;
+                hovered = button;
+                if (button != null) SoundBank.Play2D(SoundBank.UiHover, 0.35f);
+            });
+            root.RegisterCallback<ClickEvent>(e =>
+            {
+                if (PressableAt(e.target as VisualElement) != null) SoundBank.Play2D(SoundBank.UiClick, 0.6f);
+            });
+            root.RegisterCallback<ChangeEvent<float>>(e =>
+            {
+                // The settings' sliders only (a scroll view's bar is a slider too).
+                if (e.target is not VisualElement slider || !slider.ClassListContains("slider")) return;
+                if (Time.unscaledTime - lastSliderTick < 0.06f) return;
+                lastSliderTick = Time.unscaledTime;
+                SoundBank.Play2D(SoundBank.UiTick, 0.4f);
+            });
+            root.RegisterCallback<ChangeEvent<bool>>(_ => SoundBank.Play2D(SoundBank.UiClick, 0.6f));
+        }
+
+        /// <summary>The button an element is (or is in), if it can be pressed now.</summary>
+        static Button PressableAt(VisualElement e)
+        {
+            for (; e != null; e = e.parent)
+                if (e is Button button)
+                    return button.enabledInHierarchy && !button.ClassListContains("mode-card--readonly") ? button : null;
+            return null;
+        }
+
+        /// <summary>
+        /// "Esc: Menü   ·   R: Hazır" with each key (the part before a colon) lit up like a key cap, the colon gone.
+        /// Lines and the "·" between hints are kept.
+        /// </summary>
+        static string KeyHints(string text)
+        {
+            var lines = text.Split('\n');
+            for (int l = 0; l < lines.Length; l++)
+            {
+                var parts = lines[l].Split('·');
+                for (int i = 0; i < parts.Length; i++)
+                {
+                    string part = parts[i];
+                    int colon = part.IndexOf(':');
+                    if (colon <= 0) continue;
+                    string keys = part.Substring(0, colon);
+                    string lead = keys.Substring(0, keys.Length - keys.TrimStart().Length);
+                    parts[i] = $"{lead}<mark=#FFFFFF2E><color=#FFCC29> {keys.Trim()} </color></mark>{part.Substring(colon + 1)}";
+                }
+                lines[l] = string.Join("·", parts);
+            }
+            return string.Join("\n", lines);
+        }
 
         static void SetText(Label label, string text)
         {
@@ -274,22 +403,23 @@ namespace CarParty.UI
 
         void BuildTitle()
         {
-            titleScreen = With(new VisualElement(), "title-screen");
-            titleScreen.Add(Text("CAR PARTY", "logo"));
+            titleScreen = With(new VisualElement(), "title-screen", "anim-in", "anim-swoosh", "slide-left");
+            titleScreen.Add(Text(Logo, "logo"));
+            titleScreen.Add(With(new VisualElement(), "checker-band"));
             titleScreen.Add(Text(Tagline, "tagline"));
 
             titleError = Text("", "error");
             titleError.style.marginBottom = 12;
             titleScreen.Add(titleError);
 
-            titleScreen.Add(Btn("TEK OYUNCU", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary"));
-            titleScreen.Add(Btn("ONLINE OYNA", () => ShowPage(Page.Online), "menu-btn"));
-            freeDriveButton = Btn("SERBEST SÜRÜŞ", () => menuOpen = false, "menu-btn");
+            titleScreen.Add(Btn("TEK OYUNCU", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary", "anim-stagger"));
+            titleScreen.Add(Btn("ONLINE OYNA", () => ShowPage(Page.Online), "menu-btn", "anim-stagger"));
+            freeDriveButton = Btn("SERBEST SÜRÜŞ", () => menuOpen = false, "menu-btn", "anim-stagger");
             titleScreen.Add(freeDriveButton);
-            titleScreen.Add(Btn("GARAJ", () => ShowPage(Page.Garage), "menu-btn"));
-            titleScreen.Add(Btn("İSTATİSTİKLER", () => ShowPage(Page.Stats), "menu-btn"));
-            titleScreen.Add(Btn("AYARLAR", () => ShowPage(Page.Settings), "menu-btn"));
-            titleScreen.Add(Btn("ÇIKIŞ", Quit, "menu-btn"));
+            titleScreen.Add(Btn("GARAJ", () => ShowPage(Page.Garage), "menu-btn", "anim-stagger"));
+            titleScreen.Add(Btn("İSTATİSTİKLER", () => ShowPage(Page.Stats), "menu-btn", "anim-stagger"));
+            titleScreen.Add(Btn("AYARLAR", () => ShowPage(Page.Settings), "menu-btn", "anim-stagger"));
+            titleScreen.Add(Btn("ÇIKIŞ", Quit, "menu-btn", "anim-stagger"));
 
             titleSteam = Text("", "muted", "title-footer");
             titleSteam.style.marginTop = 22;
@@ -332,6 +462,9 @@ namespace CarParty.UI
             row.Add(Text(value, "rule-value"));
             return row;
         }
+
+        /// <summary>The logo's text: CAR in white, PARTY in the game's yellow.</summary>
+        public const string Logo = "CAR <color=#FFCC29>PARTY</color>";
 
         /// <summary>The title's line under the logo: how many play and how many mini games there are.</summary>
         public static string Tagline
@@ -415,10 +548,10 @@ namespace CarParty.UI
 
             if (!withControls) return;
             into.Add(Text("KONTROLLER", "section"));
-            into.Add(Text("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost", "muted"));
-            into.Add(Text("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   B basılı: Arkaya bak   ·   Q/E: İzlenen oyuncu", "muted"));
-            into.Add(Text("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Enter: Oda sohbeti   ·   Esc: Menü", "muted"));
-            into.Add(Text("Gece Avı: Alt basılı tut: egzozu kapat (sessiz, en fazla 40 km/s, sınırlı süre)   ·   N: Far   ·   H: Korna", "muted"));
+            into.Add(Text(KeyHints("W/S ya da oklar: Gaz / Fren-Geri   ·   A/D: Direksiyon   ·   Space: El freni   ·   Shift: Boost"), "muted", "key-hints"));
+            into.Add(Text(KeyHints("C: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   Mouse: Etrafa bak (1,5 sn sonra öne döner)   ·   B basılı: Arkaya bak   ·   Q/E: İzlenen oyuncu"), "muted", "key-hints"));
+            into.Add(Text(KeyHints("Backspace: Başa dön   ·   R: Hazır   ·   F1: Maçı başlat (host)   ·   Enter: Oda sohbeti   ·   Esc: Menü"), "muted", "key-hints"));
+            into.Add(Text(KeyHints("Gece Avı   ·   Alt basılı: Egzozu kapat (sessiz, en fazla 40 km/s, sınırlı süre)   ·   N: Far   ·   H: Korna"), "muted", "key-hints"));
         }
 
         /// <summary>One graphics setting: its name, then a chip for each choice (the picked one lit).</summary>
@@ -452,12 +585,11 @@ namespace CarParty.UI
         static VisualElement VolumeSlider(string label, float value, Action<float> set)
         {
             var slider = With(new Slider(label, 0f, 1f) { value = value, focusable = false }, "slider");
-            var shown = Text($"{value * 100f:0}%", "muted");
-            shown.style.minWidth = 70;
+            var shown = Text($"%{value * 100f:0}", "muted", "slider-value");
             slider.RegisterValueChangedCallback(e =>
             {
                 set(e.newValue);
-                shown.text = $"{e.newValue * 100f:0}%";
+                shown.text = $"%{e.newValue * 100f:0}";
             });
             slider.style.flexGrow = 1;
             return Row(slider, shown);
@@ -501,7 +633,7 @@ namespace CarParty.UI
 
         void BuildMainMenu()
         {
-            mainMenu = With(new VisualElement(), "panel", "main-panel");
+            mainMenu = With(new VisualElement(), "panel", "main-panel", "anim-in", "anim-swoosh", "slide-left");
             var header = With(new VisualElement(), "page-header");
             header.Add(Btn("◀  Geri", () => ShowPage(Page.Title), "btn-small"));
             pageTitle = Text("", "page-title");
@@ -523,7 +655,7 @@ namespace CarParty.UI
             }
             mainMenu.Add(tabBar);
 
-            tabPage = new VisualElement();
+            tabPage = With(new VisualElement(), "page-body");
             tabPage.style.flexGrow = 1;
             tabPage.style.marginTop = 18;
             mainMenu.Add(tabPage);
@@ -538,6 +670,7 @@ namespace CarParty.UI
         void SelectTab(Tab value)
         {
             tab = value;
+            PlayIn(tabPage);
             for (int i = 0; i < tabBar.childCount; i++)
                 tabBar[i].EnableInClassList("tab--active", i == (int)tab);
 
@@ -666,7 +799,20 @@ namespace CarParty.UI
             garage.Add(Text("ARABA", "section"));
             var modelName = Text("", "picker-name");
             var modelSummary = Text("", "muted");
-            var modelStats = Text("", "muted");
+            // Speed, acceleration, grip and weight as bars of five, each in its own colour.
+            var modelStats = With(new VisualElement(), "stat-grid");
+            var statPips = new List<VisualElement[]>();
+            foreach (var (statName, kind) in new[] { ("HIZ", "stat--speed"), ("HIZLANMA", "stat--accel"), ("YOL TUTUŞ", "stat--grip"), ("AĞIRLIK", "stat--weight") })
+            {
+                var cell = With(new VisualElement(), "stat", kind);
+                cell.Add(Text(statName, "stat-name"));
+                var pips = With(new VisualElement(), "stat-pips");
+                var five = new VisualElement[5];
+                for (int i = 0; i < five.Length; i++) pips.Add(five[i] = With(new VisualElement(), "stat-pip"));
+                cell.Add(pips);
+                modelStats.Add(cell);
+                statPips.Add(five);
+            }
             garage.Add(Row(Btn("◀", () => ChangeModel(-1), "btn-small"), modelName, Btn("▶", () => ChangeModel(1), "btn-small")));
             garage.Add(modelSummary);
             garage.Add(modelStats);
@@ -692,10 +838,13 @@ namespace CarParty.UI
                 modelName.text = library ? library[model].displayName : "—";
                 var tuning = library ? library[model].tuning : null;
                 modelSummary.text = tuning != null ? tuning.summary : "";
-                modelStats.text = tuning != null
-                    ? $"Hız {Dots(tuning.SpeedRating)}   Hızlanma {Dots(tuning.AccelerationRating)}   " +
-                      $"Yol tutuş {Dots(tuning.HandlingRating)}   Ağırlık {Dots(tuning.WeightRating)}"
-                    : "";
+                Show(modelStats, tuning != null);
+                if (tuning != null)
+                {
+                    int[] ratings = { tuning.SpeedRating, tuning.AccelerationRating, tuning.HandlingRating, tuning.WeightRating };
+                    for (int s = 0; s < ratings.Length; s++)
+                        for (int i = 0; i < 5; i++) statPips[s][i].EnableInClassList("stat-pip--on", i < ratings[s]);
+                }
                 int color = CurrentColor();
                 auto.EnableInClassList("swatch--active", color == PlayerProfile.AutoColor);
                 for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("swatch--active", i == color);
@@ -722,8 +871,6 @@ namespace CarParty.UI
             return garage;
         }
 
-        static string Dots(int rating) => new string('●', rating) + new string('○', 5 - rating);
-
         static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
         static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;
 
@@ -741,11 +888,19 @@ namespace CarParty.UI
 
         void BuildRoom()
         {
-            roomPanel = With(new VisualElement(), "panel", "room-panel");
+            roomPanel = With(new VisualElement(), "panel", "room-panel", "anim-in", "anim-swoosh", "slide-right");
             roomTitle = Text("", "header");
             roomPanel.Add(roomTitle);
-            roomCode = Text("", "grow");
-            roomCodeRow = Row(roomCode, Btn("Kopyala", () => GUIUtility.systemCopyBuffer = SessionManager.Instance.RoomCode, "btn-small"));
+            // The code on a plate, to read out to friends; the button says when it's on the clipboard.
+            roomCode = Text("", "room-code");
+            var copy = Btn("Kopyala", null, "btn-small");
+            copy.clicked += () =>
+            {
+                GUIUtility.systemCopyBuffer = SessionManager.Instance.RoomCode;
+                copy.text = "Kopyalandı!";
+                copy.schedule.Execute(() => copy.text = "Kopyala").ExecuteLater(1200);
+            };
+            roomCodeRow = With(Row(Text("ODA KODU", "room-code-caption"), roomCode, Spacer(), copy), "room-code-row");
             roomPanel.Add(roomCodeRow);
             roomVisibility = Text("", "muted");
             roomPanel.Add(roomVisibility);
@@ -755,7 +910,7 @@ namespace CarParty.UI
             body.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             roomPanel.Add(body);
 
-            roomLobby = new VisualElement();
+            roomLobby = With(new VisualElement(), "page-body");
             body.Add(roomLobby);
             roomPlayersHeader = Text("", "section");
             roomLobby.Add(roomPlayersHeader);
@@ -784,9 +939,9 @@ namespace CarParty.UI
             roomRulesSection.Add(roomRules);
             roomLobby.Add(roomRulesSection);
 
-            roomGarage = new VisualElement();
+            roomGarage = With(new VisualElement(), "page-body");
             body.Add(roomGarage);
-            roomSettings = new VisualElement();
+            roomSettings = With(new VisualElement(), "page-body");
             body.Add(roomSettings);
 
             roomInfo = Text("", "muted");
@@ -815,11 +970,21 @@ namespace CarParty.UI
             roomPanel.Add(Row(roomSettingsButton, Btn("Paneli Gizle (Esc)", () => menuOpen = false, "btn-small")));
             root.Add(roomPanel);
 
-            roomHint = With(new VisualElement(), "room-hint");
+            modeTip = With(new VisualElement(), "mode-tip", "anim-in", "pop");
+            modeTip.pickingMode = PickingMode.Ignore;
+            modeTipTitle = Text("", "mode-tip-title");
+            modeTipText = Text("", "mode-tip-text");
+            modeTip.Add(modeTipTitle);
+            modeTip.Add(modeTipText);
+            foreach (var e in modeTip.Query<VisualElement>().ToList()) e.pickingMode = PickingMode.Ignore;
+            Show(modeTip, false);
+            root.Add(modeTip);
+
+            roomHint = With(new VisualElement(), "room-hint", "anim-in", "slide-right");
             roomHintCode = Text("", "hud-text");
             roomHintCode.style.fontSize = 24;
             roomHint.Add(roomHintCode);
-            var hintKeys = Text("Esc: Oda menüsü   ·   R: Hazır   ·   Enter: Sohbet", "hud-text", "muted");
+            var hintKeys = Text(KeyHints("Esc: Oda menüsü   ·   R: Hazır   ·   Enter: Sohbet"), "hud-text", "muted");
             hintKeys.style.fontSize = 20;
             roomHint.Add(hintKeys);
             root.Add(roomHint);
@@ -832,6 +997,7 @@ namespace CarParty.UI
             roomSettingsOpen = false;
             roomGarage.Clear();
             if (roomGarageOpen) roomGarage.Add(BuildGarage());
+            PlayIn(roomGarageOpen ? roomGarage : roomLobby);
         }
 
         /// <summary>The settings in place of the players and modes (each player's car volume is handy here).</summary>
@@ -841,6 +1007,7 @@ namespace CarParty.UI
             roomGarageOpen = false;
             roomSettings.Clear();
             if (roomSettingsOpen) BuildSettings(roomSettings, withControls: false);
+            PlayIn(roomSettingsOpen ? roomSettings : roomLobby);
         }
 
         void ShowRoomPage()
@@ -856,7 +1023,7 @@ namespace CarParty.UI
         {
             ShowRoomPage();
             SetText(roomTitle, session.RoomName ?? "Oda");
-            SetText(roomCode, $"Oda kodu: <color=#FFD24D>{session.RoomCode}</color>");
+            SetText(roomCode, session.RoomCode);
             bool solo = session.Mode == SessionMode.Solo;
             Show(roomCodeRow, !solo);
             SetText(roomVisibility, solo ? "Botlara karşı oynuyorsun. Modu seç ve başlat!"
@@ -872,12 +1039,30 @@ namespace CarParty.UI
                                + session.IsHost + session.MaxPlayers;
             if (signature != playersSignature)
             {
+                // Someone just got ready (not the rows of a room just joined): their row lights up green, with a chime.
+                bool known = playersSignature != null;
                 playersSignature = signature;
+                bool newlyReady = false;
                 roomPlayers.Clear();
                 // Eight rows fit when each is a little slimmer; the free places are one line, not a row each.
                 bool crowded = gm.Players.Count > 4;
                 foreach (var player in gm.Players)
-                    roomPlayers.Add(crowded ? With(PlayerRow(session, player), "list-row", "list-row--compact") : With(PlayerRow(session, player), "list-row"));
+                {
+                    var row = With(PlayerRow(session, player), "list-row");
+                    row.EnableInClassList("list-row--compact", crowded);
+                    row.EnableInClassList("list-row--ready", player.IsReady);
+                    if (player.IsReady && known && !readyShown.Contains(player.NetworkObjectId))
+                    {
+                        Flash(row, "list-row--flash", 220);
+                        newlyReady = true;
+                        if (player != NetworkPlayer.Local) feed.Push(player.DisplayName, "hazır!", player.Color);
+                    }
+                    roomPlayers.Add(row);
+                }
+                readyShown.Clear();
+                foreach (var player in gm.Players)
+                    if (player.IsReady) readyShown.Add(player.NetworkObjectId);
+                if (newlyReady) SoundBank.Play2D(SoundBank.UiReady, 0.55f);
                 int free = session.MaxPlayers - gm.Players.Count;
                 if (free > 0) roomPlayers.Add(Text(free == 1 ? "1 boş yer" : $"{free} boş yer", "muted", "free-slots"));
             }
@@ -923,6 +1108,7 @@ namespace CarParty.UI
                 ? gm.Modes[Enumerable.Range(0, total).First(gm.IsModeEnabled)].Instructions
                 : "Seçili oyunlar karışık sırayla oynanır: hepsi birer kez gelmeden hiçbiri tekrar gelmez, aynı oyun üst üste gelmez.";
             roomModes.Clear();
+            Show(modeTip, false); // its card is gone
             for (int i = 0; i < total; i++) roomModes.Add(ModeChip(gm, i, host));
         }
 
@@ -930,7 +1116,7 @@ namespace CarParty.UI
         /// One mini game in the list: its logo over its name, a card of fixed size (the name wraps inside it instead of
         /// spilling out). Left out, it stays where it is, dimmed, with a red cross over the logo.
         /// </summary>
-        static Button ModeChip(GameManager gm, int index, bool host)
+        Button ModeChip(GameManager gm, int index, bool host)
         {
             var mode = gm.Modes[index];
             bool on = gm.IsModeEnabled(index);
@@ -938,8 +1124,8 @@ namespace CarParty.UI
             card.EnableInClassList("mode-card--on", on);
             card.EnableInClassList("mode-card--off", !on);
             card.EnableInClassList("mode-card--readonly", !host);
-            if (!host) card.pickingMode = PickingMode.Ignore;
-            card.tooltip = mode.Instructions;
+            card.RegisterCallback<PointerEnterEvent>(_ => ShowModeTip(card, mode));
+            card.RegisterCallback<PointerLeaveEvent>(_ => Show(modeTip, false));
 
             var logo = With(new VisualElement(), "mode-logo");
             var icon = ModeIcon(mode);
@@ -962,6 +1148,31 @@ namespace CarParty.UI
             if (!ModeIcons.TryGetValue(type, out var icon))
                 ModeIcons[type] = icon = Resources.Load<Texture2D>($"ModeIcons/{type.Name}");
             return icon;
+        }
+
+        /// <summary>The box beside a mode's card: its name in its colour and its rules, left of the room panel's cards.</summary>
+        void ShowModeTip(VisualElement card, Modes.GameMode mode)
+        {
+            modeTipTitle.text = mode.DisplayName;
+            modeTipText.text = mode.Instructions;
+            var (_, accent) = ModeCard.LookOf(mode);
+            modeTipTitle.style.color = accent;
+            modeTip.style.borderTopColor = accent;
+            var at = root.WorldToLocal(card.worldBound.position);
+            modeTip.style.width = ModeTipWidth;
+            modeTip.style.left = at.x - ModeTipWidth - 16f;
+            // Low on the screen it hangs up from the card's bottom instead, so it never runs off the edge.
+            if (at.y > root.layout.height * 0.55f)
+            {
+                modeTip.style.top = StyleKeyword.Auto;
+                modeTip.style.bottom = root.layout.height - (at.y + card.layout.height);
+            }
+            else
+            {
+                modeTip.style.top = at.y;
+                modeTip.style.bottom = StyleKeyword.Auto;
+            }
+            Show(modeTip, true);
         }
 
         /// <summary>A red cross over a left-out mode, drawn (two bars) rather than a glyph the font may lack.</summary>
@@ -1253,8 +1464,9 @@ namespace CarParty.UI
             var name = Text(player.DisplayName, "grow", "ellipsis");
             name.style.color = player.TextColor;
             var row = With(Row(dot, name), "player-row");
-            if (player.IsHostPlayer && session.Mode != SessionMode.Solo) row.Add(Text("HOST", "tag"));
-            if (player == NetworkPlayer.Local) row.Add(Text("SEN", "tag"));
+            row.style.borderLeftColor = player.Color;
+            if (player.IsHostPlayer && session.Mode != SessionMode.Solo) row.Add(Text("HOST", "tag", "tag-host"));
+            if (player == NetworkPlayer.Local) row.Add(Text("SEN", "tag", "tag-you"));
             if (player.IsBot) row.Add(Text("BOT", "tag"));
             else if (session.Mode != SessionMode.Solo)
             {
@@ -1280,9 +1492,8 @@ namespace CarParty.UI
 
         void BuildPause()
         {
-            pausePanel = With(new VisualElement(), "panel", "center-panel");
-            var title = Text("Duraklatıldı", "header");
-            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+            pausePanel = With(new VisualElement(), "panel", "center-panel", "anim-in", "anim-swoosh", "pop");
+            var title = Text("DURAKLATILDI", "title");
             pausePanel.Add(title);
             pausePanel.Add(Text("Maç devam ediyor, araban duruyor.", "muted"));
             pausePanel.Add(With(new VisualElement(), "gap"));
@@ -1391,7 +1602,7 @@ namespace CarParty.UI
 
         void BuildResults()
         {
-            resultsPanel = With(new VisualElement(), "panel", "results-panel");
+            resultsPanel = With(new VisualElement(), "panel", "results-panel", "anim-in", "anim-swoosh", "pop");
             resultsTitle = Text("", "title");
             resultsPanel.Add(resultsTitle);
             resultsRows = new VisualElement();
@@ -1427,8 +1638,10 @@ namespace CarParty.UI
                 dot.style.backgroundColor = p.Color;
                 var name = With(new Label(p.DisplayName), "result-name");
                 name.style.color = p.TextColor;
-                resultsRows.Add(With(Row(With(new Label($"{i + 1}."), "result-rank"), dot, name,
-                    With(new Label($"{p.Score} puan"), "result-score")), "result-row"));
+                var row = With(Row(With(new Label($"{i + 1}."), "result-rank"), dot, name,
+                    With(new Label($"{p.Score} puan"), "result-score")), "result-row");
+                if (i < 3) row.AddToClassList($"result-row--{i + 1}"); // gold, silver, bronze
+                resultsRows.Add(row);
             }
 
             // The titles of the match, then how it went round by round.
@@ -1461,6 +1674,13 @@ namespace CarParty.UI
         {
             hud = With(new VisualElement(), "cp-layer");
             hud.pickingMode = PickingMode.Ignore;
+            speedLines = new SpeedLines();
+            hud.Add(speedLines);
+            impactFlash = With(new VisualElement(), "cp-layer", "impact-flash");
+            impactFlash.style.opacity = 0f;
+            hud.Add(impactFlash);
+            worldLabels = new WorldLabels();
+            hud.Add(worldLabels);
 
             scoreboard = With(new VisualElement(), "scoreboard");
             hud.Add(scoreboard);
@@ -1482,6 +1702,20 @@ namespace CarParty.UI
             hud.Add(hudCenter);
             modeCard = new ModeCard();
             hud.Add(modeCard);
+            roundShow = new RoundShow();
+            hud.Add(roundShow);
+            feed = new MatchFeed();
+            hud.Add(feed);
+
+            // A mini game played for the first time: its full rules through the start of its first round.
+            howTo = With(new VisualElement(), "how-to", "anim-in", "pop");
+            howToTitle = Text("", "how-to-title");
+            howToText = Text("", "how-to-text");
+            var howToHead = With(Row(Text("NASIL OYNANIR", "how-to-caption"), howToTitle), "how-to-head");
+            howTo.Add(howToHead);
+            howTo.Add(howToText);
+            Show(howTo, false);
+            hud.Add(howTo);
 
             var bottom = With(new VisualElement(), "hud-bottom");
             personal = Text("", "hud-text", "hud-personal");
@@ -1493,7 +1727,7 @@ namespace CarParty.UI
             speedo = With(new VisualElement(), "speedo");
             speed = Text("0", "hud-text", "speed");
             speedo.Add(Row(speed, Text(" km/s", "hud-text", "speed-unit")));
-            var bar = With(new VisualElement(), "bar");
+            var bar = boostBar = With(new VisualElement(), "bar");
             boostFill = With(new VisualElement(), "bar-fill");
             bar.Add(boostFill);
             speedo.Add(bar);
@@ -1549,6 +1783,8 @@ namespace CarParty.UI
             bool inMatch = view == View.Match && gm;
             var state = inMatch ? gm.State : GameState.Lobby;
 
+            RefreshShow(gm, inMatch, state);
+
             // Speedometer and boost of the car this machine drives.
             if (!offlineCar && view == View.Main)
             {
@@ -1563,6 +1799,13 @@ namespace CarParty.UI
                 SetText(speed, $"{Mathf.Abs(myCar.ForwardSpeed) * 3.6f:0}");
                 float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
                 boostFill.style.width = Length.Percent(boost * 100f);
+                if (boost < 0.95f) boostFlashArmed = true;
+                else if (boost >= 0.999f && boostFlashArmed)
+                {
+                    boostFlashArmed = false;
+                    Flash(boostBar, "bar--flash", 160);
+                    SoundBank.Play2D(SoundBank.UiBoostReady, 0.45f);
+                }
                 // Run dry: the tank waits before it fills again; how long, under the bar.
                 bool muffle = myCar.MuffleAllowed;
                 Show(muffleRow, muffle);
@@ -1623,24 +1866,39 @@ namespace CarParty.UI
             {
                 int t = Mathf.CeilToInt(state == GameState.Playing ? gm.RoundTimeRemaining : gm.Mode.TimeRemaining);
                 SetText(hudTitle, state == GameState.Playing ? $"{gm.Mode.DisplayName}   {t / 60}:{t % 60:00}" : gm.Mode.DisplayName);
+                // The last ten seconds: the clock goes red and ticks, a beat on every second.
+                bool hurry = state == GameState.Playing && t <= 10 && t > 0;
+                hudTitle.EnableInClassList("hud-title--hurry", hurry);
+                if (hurry && t != lastTimerSecond)
+                {
+                    Flash(hudTitle, "hud-title--beat", 110);
+                    SoundBank.Play2D(SoundBank.BombTick, t <= 3 ? 0.7f : 0.45f);
+                }
+                lastTimerSecond = hurry ? t : -1;
                 SetText(hudStatus, state == GameState.Countdown ? gm.Mode.Instructions : gm.ModeStatus);
                 Show(hudStatus, !string.IsNullOrEmpty(hudStatus.text));
             }
 
             Show(countdown, inMatch && state == GameState.Countdown && !card);
-            if (inMatch && state == GameState.Countdown) SetText(countdown, Mathf.CeilToInt(gm.StateTimeRemaining).ToString());
-
-            bool roundEnd = inMatch && state == GameState.RoundEnd;
-            Show(announce, roundEnd);
-            Show(subAnnounce, roundEnd);
-            if (roundEnd)
+            if (inMatch && state == GameState.Countdown)
             {
-                var winners = gm.RoundWinners.ToList();
-                SetText(announce, winners.Count == 0 ? "BERABERE!" : string.Join(" & ", winners.Select(p => p.DisplayName)) + " turu kazandı!");
-                announce.style.color = winners.Count > 0 ? winners[0].Color : Color.white;
-                SetText(subAnnounce, gm.ModeStatus);
+                float left = gm.StateTimeRemaining;
+                SetText(countdown, Mathf.CeilToInt(left).ToString());
+                // Each number punches in big and settles in its first quarter second.
+                float punch = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
+                float scale = 1f + 0.45f * punch * punch;
+                countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
+                countdown.style.opacity = 1f - punch * 0.6f;
             }
-            else if (inMatch && state == GameState.Playing && NetworkPlayer.Local)
+
+            // The round's end is the RoundShow's (the banner, the standings).
+            bool roundEnd = inMatch && state == GameState.RoundEnd;
+            if (roundEnd || !(inMatch && state == GameState.Playing))
+            {
+                Show(announce, false);
+                Show(subAnnounce, false);
+            }
+            else if (NetworkPlayer.Local)
             {
                 // The mode's big middle text: the number to stand on, the key to press...
                 var (main, sub) = gm.Mode.CenterText(NetworkPlayer.Local);
@@ -1667,15 +1925,92 @@ namespace CarParty.UI
 
             string help = view switch
             {
-                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
-                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Enter: Sohbet   ·   Backspace: Başa dön\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü",
+                View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü   ·   1-4: Emote",
+                View.Room when !menuOpen => "Odada serbest sür   ·   R: Hazır   ·   Enter: Sohbet   ·   Backspace: Başa dön\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü   ·   1-4: Emote",
                 _ => string.Empty,
             };
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
-                help += (help.Length > 0 ? "\n" : "") + $"C: Kamera ({chaseCamera.ModeName})   ·   Mouse: Etrafa bak"
+                help += (help.Length > 0 ? "\n" : "") + $"C: Kamera ({chaseCamera.ModeName})   ·   Mouse: Etrafa bak" + (inMatch ? "   ·   1-4: Emote" : "")
                     + (chaseCamera.IsSpectating ? "   ·   Q/E: Oyuncu değiştir" : "");
-            SetText(hint, help);
+            SetText(hint, KeyHints(help));
             Show(hint, help.Length > 0);
+        }
+
+        // ================= The show =================
+
+        void RefreshShow(GameManager gm, bool inMatch, GameState state)
+        {
+            bool loadingScreen = view is View.Connecting or View.Syncing || inMatch && state == GameState.Loading;
+            // Plates in the room and in a match (not on the title, nor under a loading screen); the room shows who is ready.
+            worldLabels.Refresh(!loadingScreen && (view == View.Room || inMatch && state != GameState.MatchEnd) && !(view == View.Main), view == View.Room);
+            roundShow.Refresh(gm, inMatch);
+            feed.Tick();
+            Show(feed, view == View.Room || inMatch);
+            feed.EnableInClassList("match-feed--room", view == View.Room && menuOpen); // beside the room panel, not over it
+
+            // A player out of the round for a moment (not a reset's blink): in the feed once.
+            if (inMatch && state == GameState.Playing)
+            {
+                foreach (var p in gm.Players)
+                {
+                    if (!p) continue;
+                    ulong id = p.NetworkObjectId;
+                    if (p.IsInWorld)
+                    {
+                        outSince.Remove(id);
+                        outReported.Remove(id);
+                        continue;
+                    }
+                    if (!outSince.TryGetValue(id, out float since)) outSince[id] = since = Time.unscaledTime;
+                    if (Time.unscaledTime - since > 0.8f && outReported.Add(id))
+                        feed.Push(p.DisplayName, p == NetworkPlayer.Local ? "oyun dışı! (sen)" : "oyun dışı!", p.Color);
+                }
+            }
+            else
+            {
+                outSince.Clear();
+                outReported.Clear();
+            }
+            if (!inMatch)
+            {
+                scoresShown.Clear();
+                if (view != View.Room) feed.Clear();
+            }
+
+            // A new mini game's rules, through the first 14 s of its first round here.
+            bool playing = inMatch && state == GameState.Playing && gm.Mode;
+            if (playing && playingSince < 0f) playingSince = Time.unscaledTime;
+            if (!playing) playingSince = -1f;
+            bool teach = playing && ModeIntro.IsNew(gm.Mode) && Time.unscaledTime - playingSince < 14f;
+            if (teach)
+            {
+                SetText(howToTitle, gm.Mode.DisplayName);
+                SetText(howToText, gm.Mode.Instructions);
+            }
+            else if (playing && ModeIntro.IsNew(gm.Mode)) ModeIntro.MarkSeen(gm.Mode);
+            if (inMatch && state == GameState.RoundEnd && gm.Mode) ModeIntro.MarkSeen(gm.Mode);
+            Show(howTo, teach && !menuOpen);
+
+            // The car this machine drives: its hits flash the screen's edges, its boost streams lines past.
+            var car = NetworkPlayer.Local ? NetworkPlayer.Local.Car : offlineCar;
+            if (car != bumpedCar)
+            {
+                if (bumpedCar) bumpedCar.Bumped -= OnLocalBumped;
+                bumpedCar = car;
+                if (bumpedCar) bumpedCar.Bumped += OnLocalBumped;
+            }
+            impact = Mathf.MoveTowards(impact, 0f, Time.unscaledDeltaTime * 2.5f);
+            impactFlash.style.opacity = impact;
+            float boosting = car && car.IsBoosting && car.IsInWorld && !(menuOpen && view is View.Main or View.Match)
+                ? Mathf.InverseLerp(8f, 40f, Mathf.Abs(car.ForwardSpeed)) : 0f;
+            speedLines.Tick(boosting);
+        }
+
+        // A hit on this machine's car: the harder, the brighter the edges (a nudge shows nothing).
+        void OnLocalBumped(CarController other, float strength)
+        {
+            if (strength < 7f) return;
+            impact = Mathf.Max(impact, Mathf.Clamp(strength / 28f, 0.25f, 0.85f));
         }
 
         void RefreshScoreboard(GameManager gm)
@@ -1699,9 +2034,19 @@ namespace CarParty.UI
                     fill.name = "boost";
                     bar.Add(fill);
                     var row = With(Row(dot, name, With(new Label($"{p.Score}/{gm.PointsToWin}"), "score-value", "hud-text"), bar), "score-row");
+                    row.style.borderLeftColor = p.Color;
                     row.EnableInClassList("score-out", !p.IsInWorld);
                     row.userData = p;
                     scoreboard.Add(row);
+                    if (scoresShown.TryGetValue(p.NetworkObjectId, out int had) && p.Score > had)
+                    {
+                        Flash(row, "score-row--pulse", 260);
+                        var plus = With(new Label($"+{p.Score - had}"), "score-plus", "hud-text");
+                        row.Add(plus);
+                        plus.schedule.Execute(() => plus.AddToClassList("score-plus--gone")).ExecuteLater(40);
+                        plus.schedule.Execute(() => plus.RemoveFromHierarchy()).ExecuteLater(1400);
+                    }
+                    scoresShown[p.NetworkObjectId] = p.Score;
                 }
             }
             foreach (var row in scoreboard.Children())
@@ -1720,6 +2065,7 @@ namespace CarParty.UI
             Show(titleScreen, title && page == Page.Title);
             Show(mainMenu, title && page != Page.Title && (session || page != Page.Online));
             Show(roomPanel, view == View.Room && menuOpen);
+            if (!(view == View.Room && menuOpen)) Show(modeTip, false);
             Show(roomHint, view == View.Room && !menuOpen);
             Show(pausePanel, view == View.Match && menuOpen && gm && gm.State != GameState.MatchEnd);
             if (pauseLeaveButton != null)

@@ -174,7 +174,7 @@ namespace CarParty.UI
             layer.Add(Layer("intro-bar", "intro-bar-top"));
             layer.Add(Layer("intro-bar", "intro-bar-bottom"));
             logoBox = Layer("intro-logo-box");
-            logoBox.Add(Label("CAR PARTY", "logo", "intro-logo"));
+            logoBox.Add(Label(GameUI.Logo, "logo", "intro-logo"));
             logoBox.Add(Label(GameUI.Tagline, "tagline", "intro-tagline"));
             logoBox.style.opacity = 0f;
             layer.Add(logoBox);

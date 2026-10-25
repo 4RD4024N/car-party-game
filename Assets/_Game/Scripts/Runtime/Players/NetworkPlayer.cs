@@ -786,6 +786,56 @@ namespace CarParty.Players
             colorIndex.Value = (sbyte)(color >= 0 && color < SlotColors.Length ? color : PlayerProfile.AutoColor);
         }
 
+        // ================= Emotes =================
+
+        /// <summary>The emotes, in key order (1-4): their icon's name in Resources/Emotes and their word.</summary>
+        public static readonly (string icon, string word)[] Emotes =
+        {
+            ("Laugh", "HAHA"), ("ThumbsUp", "GG"), ("Angry", "ÖFF!"), ("Cool", "HAVA"),
+        };
+
+        const float EmoteInterval = 1f;
+        float nextEmote;
+
+        /// <summary>Any machine: the emote this car shows (-1 none) and when it went up.</summary>
+        public int Emote { get; private set; } = -1;
+        public float EmoteTime { get; private set; } = float.NegativeInfinity;
+
+        /// <summary>Any machine: a car's emote went up.</summary>
+        public static event Action<NetworkPlayer> Emoted;
+
+        /// <summary>Owner (or the host for a bot): show emote <paramref name="index"/> over this car to everyone.</summary>
+        public void SendEmote(int index)
+        {
+            if (index < 0 || index >= Emotes.Length) return;
+            if (IsBot ? !IsServer : !IsOwner) return;
+            if (Time.unscaledTime < nextEmote) return;
+            nextEmote = Time.unscaledTime + EmoteInterval;
+            EmoteToServerRpc((byte)index);
+        }
+
+        [Rpc(SendTo.Server)]
+        void EmoteToServerRpc(byte index, RpcParams rpcParams = default)
+        {
+            // From this player's machine (a bot's from the host), at most one a second, a real one.
+            bool fromOwner = IsBot ? rpcParams.Receive.SenderClientId == NetworkManager.ServerClientId
+                : rpcParams.Receive.SenderClientId == OwnerClientId;
+            if (!fromOwner || index >= Emotes.Length || Time.unscaledTime < serverNextEmote) return;
+            serverNextEmote = Time.unscaledTime + EmoteInterval * 0.8f;
+            EmoteRpc(index);
+        }
+
+        float serverNextEmote;
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void EmoteRpc(byte index)
+        {
+            if (index >= Emotes.Length) return;
+            Emote = index;
+            EmoteTime = Time.unscaledTime;
+            Emoted?.Invoke(this);
+        }
+
         /// <summary>Host: this player's chat limits (see <see cref="RoomChat.Guard"/>).</summary>
         readonly RoomChat.Guard chatGuard = new();
 

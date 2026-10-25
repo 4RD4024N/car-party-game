@@ -651,6 +651,14 @@ namespace CarParty.Core
             }
             SetInputEnabled(false);
 
+            // The bots react like players: the winners cheer, now and then a loser fumes.
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsBot) continue;
+                if (winners.Contains(p)) p.SendEmote(UnityEngine.Random.value < 0.5f ? 0 : 3);
+                else if (UnityEngine.Random.value < 0.3f) p.SendEmote(2);
+            }
+
             // Score NetworkVariables were just written; compare with the new values.
             var standings = Players.Select(p => (player: p, score: p.Score)).ToList();
             int best = standings.Count > 0 ? standings.Max(s => s.score) : 0;

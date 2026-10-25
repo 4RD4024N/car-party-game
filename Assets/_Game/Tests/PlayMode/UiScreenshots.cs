@@ -90,8 +90,11 @@ namespace CarParty.Tests
 
         IEnumerator Shot(string name)
         {
-            // (WaitForEndOfFrame never comes in batch mode; a few frames let the panel lay out and draw.)
+            // (WaitForEndOfFrame never comes in batch mode; a few frames let the panel lay out and draw.) Then a
+            // moment for panels and pages to finish sliding in (GameUI.PlayIn, the title's buttons the longest).
             for (int i = 0; i < 3; i++) yield return null;
+            float settled = Time.realtimeSinceStartup + 0.6f;
+            while (Time.realtimeSinceStartup < settled) yield return null;
             RenderTexture.active = target;
             var image = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
@@ -156,6 +159,29 @@ namespace CarParty.Tests
             yield return Shot("13_hud");
             UnityEngine.Object.FindFirstObjectByType<GameUI>().OpenMenu();
             yield return Shot("14_pause");
+        }
+
+        // A round's end: the winner's banner, the standings, the confetti (a goal in a one-goal football round).
+        [UnityTest]
+        public IEnumerator RoundEndScreen()
+        {
+            yield return Press("TEK OYUNCU");
+            yield return WaitUntil(() => NetworkPlayer.All.Count == 4, 6f, "bots");
+            var gm = GameManager.Instance;
+            var rules = gm.Rules;
+            rules.Goals = 1;
+            gm.SetRules(rules);
+            gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is FootballMode));
+            gm.RequestStartMatch();
+            yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
+            var mode = (FootballMode)gm.Mode;
+            var ball = GameObject.Find("Ball").GetComponent<Rigidbody>();
+            float side = NetworkPlayer.Local.Badge == FootballMode.RedTeam ? 1f : -1f;
+            ball.position = mode.Field.TransformPoint(new Vector3(side * (mode.GoalLine + 2f), 1.6f, 0f));
+            ball.linearVelocity = Vector3.zero;
+            yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "goal");
+            yield return new WaitForSeconds(0.9f);
+            yield return Shot("15_round_end");
         }
 
         [UnityTest]

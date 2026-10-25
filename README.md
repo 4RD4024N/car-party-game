@@ -12,6 +12,9 @@ botlar doldurabilir).
 - **Arayüz:** UI Toolkit (kodla kurulur, `Assets/_Game/UI/CarParty.uss` ile stillenir)
 - **Arabalar:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0) — `Assets/_Game/Art/CarKit`; Blender'da
   modellenen gerçek arabalar — `Assets/_Game/Art/RealCars`
+- **Arayüz fontu:** [Rubik](https://github.com/googlefonts/rubik) (SIL OFL 1.1) — `Assets/_Game/UI/Fonts`
+- **Emote simgeleri:** [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0, Twitter, Inc. ve katkıda bulunanlar) —
+  `Assets/_Game/UI/Resources/Emotes`
 
 ## Kurulum
 1. Git LFS kurulu olmalı: `git lfs install`
@@ -188,6 +191,7 @@ Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yat
 | İzlenen oyuncu (elenince) | Q / E | — |
 | Oda sohbeti | Enter | — |
 | Hazır | R | Y |
+| Emote (HAHA / GG / ÖFF! / HAVA) | 1 / 2 / 3 / 4 | — |
 | Maçı başlat (host) | F1 | Start |
 
 ## Test etme

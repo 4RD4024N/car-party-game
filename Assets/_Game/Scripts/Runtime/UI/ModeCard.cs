@@ -16,7 +16,7 @@ namespace CarParty.UI
         public enum Icon { Flag, Bomb, Ring, Crown, Ball, Siren, Swirl, Light, Drop, Grid, Moon, Bolt, Gauge, Target, Burst, Warning, Star }
 
         readonly VisualElement badge;
-        readonly Label title, rule, footer;
+        readonly Label title, rule, footer, ribbon;
         Icon icon;
         Color accent = Color.white;
         int shownRound = -1;
@@ -30,6 +30,10 @@ namespace CarParty.UI
             badge.AddToClassList("round-card-badge");
             badge.generateVisualContent += Draw;
             Add(badge);
+            // A mini game this player has not played yet: a ribbon across the card's corner.
+            ribbon = new Label("YENİ OYUN") { pickingMode = PickingMode.Ignore };
+            ribbon.AddToClassList("round-card-ribbon");
+            Add(ribbon);
             title = new Label { pickingMode = PickingMode.Ignore };
             title.AddToClassList("round-card-title");
             Add(title);
@@ -61,6 +65,7 @@ namespace CarParty.UI
                 shownRound = gm.RoundNumber;
                 (icon, accent) = LookOf(gm.Mode);
                 title.text = gm.Mode.DisplayName;
+                ribbon.style.display = ModeIntro.IsNew(gm.Mode) ? DisplayStyle.Flex : DisplayStyle.None;
                 title.style.color = accent;
                 rule.text = FirstSentence(gm.Mode.Instructions);
                 // A final, or this round's twist, under the rule.
