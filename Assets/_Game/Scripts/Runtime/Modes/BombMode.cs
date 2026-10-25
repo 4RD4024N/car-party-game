@@ -264,7 +264,7 @@ namespace CarParty.Modes
             Vector3 position = bot.transform.position;
             NetworkPlayer best = null;
             float bestCost = float.MaxValue;
-            bool desperate = fuse < 8f; // little time left: whoever is nearest
+            bool desperate = fuse < Mathf.Lerp(6f, 14f, Aggression(bot)); // little time left (sooner for the bold): whoever is nearest
             foreach (var p in alive)
             {
                 if (!p || p == bot || !p.IsInWorld) continue;
@@ -291,8 +291,9 @@ namespace CarParty.Modes
             }
             if (!best) return BotGoal.None;
             float gap = Vector3.Distance(best.transform.position, position);
-            // Close: straight at it (a lead would only overshoot a car jinking aside); further: where it is going.
-            Vector3 aim = gap < 10f ? best.transform.position : Intercept(bot, best, 1.4f);
+            // Close: just ahead of it (enough to close on a car running off, not to overshoot one jinking aside);
+            // further: where it is going.
+            Vector3 aim = Intercept(bot, best, gap < 10f ? 0.35f : 1.4f);
             // Only it left, and not yet to be hit again: shadow it, ready to strike the moment it can be.
             if (!CanPassTo(best))
             {
@@ -352,8 +353,8 @@ namespace CarParty.Modes
                 }
             }
             // The fuse nearly out and the carrier close: everything into getting away.
-            bool panic = danger < 14f && fuse < 6f;
-            return BotGoal.DriveTo(best, danger < 25f ? 26f : 16f, boost: danger < 12f || panic);
+            bool panic = danger < 14f && fuse < 10f;
+            return BotGoal.DriveTo(best, danger < 25f ? 26f : 22f, boost: danger < 12f || panic);
         }
 
         public override List<NetworkPlayer> EndRound()

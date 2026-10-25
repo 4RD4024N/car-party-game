@@ -164,6 +164,9 @@ namespace CarParty.Modes
         }
         public override string Instructions => "W A S D ile devir yükselt, SPACE ile vites büyüt! Hararette anlık güç 0'a düşer ama Rekor HP korunur.";
         public override bool ShowNameTags => false;
+
+        // No map of the arena for bots: the cars stay on the rollers, nowhere to drive to.
+        public override bool BotsUseGrid => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
 
         public override string Status

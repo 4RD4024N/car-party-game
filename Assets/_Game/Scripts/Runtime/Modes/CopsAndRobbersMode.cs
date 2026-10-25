@@ -137,18 +137,18 @@ namespace CarParty.Modes
                 {
                     var bag = Enumerable.Range(0, lootPoints.Length).Where(i => (lootMask & (1 << i)) != 0)
                         .OrderBy(i => Cost(lootPoints[i].position)).First();
-                    return BotGoal.DriveTo(lootPoints[bag].position, 18f, boost: true);
+                    return BotGoal.DriveTo(lootPoints[bag].position, danger < 45f ? 26f : 20f, boost: true);
                 }
                 if (robber.carried > 0 && dropZones.Length > 0)
                 {
                     var zone = dropZones.OrderBy(z => Cost(z.position)).First();
-                    return BotGoal.DriveTo(zone.position, 16f, boost: true);
+                    return BotGoal.DriveTo(zone.position, danger < 45f ? 26f : 20f, boost: true);
                 }
                 if (threat && danger < 30f && dropZones.Length > 0)
                     return BotGoal.DriveTo(dropZones.OrderByDescending(z => Horizontal(z.position, threat.transform.position)).First().position, 20f, boost: true);
                 // Nothing to pick up this moment: on to where a bag will turn up, not parked in the open.
                 if (lootPoints.Length > 0)
-                    return BotGoal.DriveTo(lootPoints[Mathf.Abs(bot.Slot * 5 + (int)(Time.time / 8f)) % lootPoints.Length].position, 12f);
+                    return BotGoal.DriveTo(lootPoints[Mathf.Abs(bot.Slot * 5 + (int)(Time.time / 8f)) % lootPoints.Length].position, 18f);
                 return BotGoal.None;
             }
             if (!cops.Contains(bot) || !playing) return BotGoal.None;
@@ -183,7 +183,7 @@ namespace CarParty.Modes
                 Vector3 toRobber = at - zone.position;
                 toRobber.y = 0f;
                 Vector3 cut = zone.position + (toRobber.sqrMagnitude > 1f ? toRobber.normalized : Vector3.forward) * (DropRadius(zone) + 6f);
-                if (Horizontal(cut, position) < Horizontal(cut, at) * 1.3f) return BotGoal.DriveTo(cut, 10f, boost: true);
+                if (Horizontal(cut, position) < Horizontal(cut, at) * 1.3f) return BotGoal.DriveTo(cut, Horizontal(cut, position) < 6f ? 0f : 18f, boost: true);
             }
             return BotGoal.DriveTo(Intercept(bot, target.player, 3f), 30f, boost: true);
         }

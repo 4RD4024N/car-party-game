@@ -406,20 +406,41 @@ namespace CarParty.Modes
             string team = TeamOf(bot);
             var own = team == RedTeam ? redFlag : blueFlag;
             var enemy = team == RedTeam ? blueFlag : redFlag;
-            if (enemy.carrier == bot) return own.atHome ? BotGoal.DriveTo(BaseOf(team), 20f, boost: true) : BotGoal.DriveTo(BaseOf(team), 0f);
             string enemyTeam = team == RedTeam ? BlueTeam : RedTeam;
+            if (enemy.carrier == bot)
+            {
+                if (own.atHome) return BotGoal.DriveTo(BaseOf(team), 20f, boost: true);
+                // Home but our flag is away: keep moving round inside the base (a parked car is easy to ram), and
+                // away across it from anyone coming at it.
+                Vector3 home = BaseOf(team);
+                var threat = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam)
+                    .OrderBy(p => Flat(p.transform.position - home).sqrMagnitude).FirstOrDefault();
+                if (threat && Flat(threat.transform.position - bot.transform.position).magnitude < 15f)
+                {
+                    Vector3 away = Flat(home - threat.transform.position);
+                    return BotGoal.DriveTo(home + (away.sqrMagnitude > 0.1f ? away.normalized : Vector3.forward) * captureRadius * 0.6f, 20f, boost: true);
+                }
+                float turn = Time.time * 0.8f + bot.Slot;
+                return BotGoal.DriveTo(home + new Vector3(Mathf.Cos(turn), 0f, Mathf.Sin(turn)) * captureRadius * 0.6f, 10f);
+            }
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team && p != enemy.carrier).ToList();
             if (own.carrier)
             {
                 // The nearest runs the carrier down where it is going; the next cuts it off at its base.
                 var chasers = mates.OrderBy(p => Vector3.Distance(p.transform.position, own.carrier.transform.position)).ToList();
                 if (chasers.FirstOrDefault() == bot) return BotGoal.DriveTo(Intercept(bot, own.carrier, 1.5f), 30f, boost: true);
-                if (chasers.Count > 1 && chasers[1] == bot) return BotGoal.DriveTo(BaseOf(enemyTeam), 24f, boost: true);
+                // The second cuts it off: on its way home until it is nearly there, then at the base.
+                if (chasers.Count > 1 && chasers[1] == bot)
+                {
+                    Vector3 carrierAt = own.carrier.transform.position;
+                    bool nearlyHome = Flat(carrierAt - BaseOf(enemyTeam)).magnitude < 25f;
+                    return BotGoal.DriveTo(nearlyHome ? BaseOf(enemyTeam) : Vector3.Lerp(carrierAt, BaseOf(enemyTeam), 0.5f), 24f, boost: true);
+                }
             }
             if (!own.atHome && !own.carrier)
             {
                 var fetchers = mates.OrderBy(p => Flat(p.transform.position - own.position).sqrMagnitude).Take(2);
-                if (fetchers.Contains(bot)) return BotGoal.DriveTo(own.position, 15f, boost: true);
+                if (fetchers.Contains(bot)) return BotGoal.DriveTo(own.position, 26f, boost: true);
             }
             var enemies = Players.Where(p => p && p.IsInWorld && TeamOf(p) == enemyTeam).ToList();
             // The guard: the team's first bot by slot, with two or more of us in play.
@@ -440,7 +461,11 @@ namespace CarParty.Modes
                     return BotGoal.DriveTo(Intercept(bot, raider, 1.2f), 26f, boost: true);
                 return BotGoal.DriveTo(own.position + Flat(center - own.position).normalized * 10f, 0f);
             }
-            return BotGoal.DriveTo(enemy.position, 18f, boost: true);
+            // Attacking: the odd ones take out the guard by their flag first, so the rest don't queue up behind it.
+            var enemyGuard = enemies.OrderBy(p => Flat(p.transform.position - enemy.position).sqrMagnitude).FirstOrDefault();
+            if (bot.Slot % 2 == 1 && enemyGuard && Flat(enemyGuard.transform.position - enemy.position).magnitude < 20f)
+                return BotGoal.DriveTo(Intercept(bot, enemyGuard, 1f), 26f, boost: true);
+            return BotGoal.DriveTo(enemy.position, 24f, boost: true);
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)

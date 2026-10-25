@@ -106,13 +106,13 @@ namespace CarParty.Modes
             var rival = NearestOpponent(bot, p => InHill(p) && Opponents(bot, p));
             bool urgent = king && king != bot && king.IsInWorld && held.GetValueOrDefault(king) >= targetSeconds - ClosingIn;
             if (urgent) rival = king;
-            if (rival && (distance < 35f || urgent))
+            if (rival && (distance < 60f || urgent))
             {
                 Vector3 meet = Intercept(bot, rival, 1f);
                 Vector3 outward = meet - center;
                 outward.y = 0f;
                 outward = outward.sqrMagnitude > 0.5f ? outward.normalized : bot.transform.forward;
-                return BotGoal.DriveTo(meet + outward * 1.5f, distance > hillRadius ? 22f : 18f, boost: true);
+                return BotGoal.DriveTo(meet + outward * 1.5f, distance > hillRadius ? 26f : 18f, boost: true);
             }
             if (distance <= hillRadius)
             {
@@ -122,11 +122,17 @@ namespace CarParty.Modes
                 {
                     Vector3 from = comer.transform.position - center;
                     from.y = 0f;
+                    // The bold ones don't wait for it: one rushing in gets rammed on its way in.
+                    Vector3 closing = comer.Car ? comer.Car.Velocity : Vector3.zero;
+                    closing.y = 0f;
+                    bool rushing = from.sqrMagnitude > 0.25f && Vector3.Dot(closing, -from.normalized) > 3f;
+                    if (rushing && from.magnitude < hillRadius + 6f && Aggression(bot) > 0.35f)
+                        return BotGoal.DriveTo(Intercept(bot, comer, 0.6f) + from.normalized * 2f, 14f);
                     if (from.magnitude < hillRadius + 10f && from.sqrMagnitude > 0.25f)
                         return BotGoal.DriveTo(center + from.normalized * hillRadius * 0.45f, 0f);
                 }
             }
-            if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 20f : 8f);
+            if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 22f : 16f, boost: distance > hillRadius);
             return BotGoal.DriveTo(center, 0f);
         }
         public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.HillTeams && !GameManager.Instance.IsFinalRound

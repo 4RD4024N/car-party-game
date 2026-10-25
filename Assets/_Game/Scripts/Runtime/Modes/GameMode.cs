@@ -188,6 +188,37 @@ namespace CarParty.Modes
         public virtual BotNavGraph Navigation => null;
 
         /// <summary>
+        /// Host, for bots: they route over a map of the arena made by looking at it (<see cref="BotGrid"/>) - round the
+        /// walls, buildings and holes to where the mode sends them. False where the floor changes during the round (it
+        /// would go stale), on the race tracks (their centre line is the route) and where <see cref="Navigation"/> is
+        /// given.
+        /// </summary>
+        public virtual bool BotsUseGrid => true;
+
+        /// <summary>
+        /// Host, for bots: the area <see cref="BotGrid"/> maps, its centre's height the arena's floor. By default round
+        /// this round's starts, with room around them (a mode whose arena reaches further says so).
+        /// </summary>
+        public virtual Bounds BotArea
+        {
+            get
+            {
+                var first = GetSpawnPose(0).position;
+                var bounds = new Bounds(first, Vector3.zero);
+                float floor = 0f;
+                for (int slot = 0; slot < 8; slot++)
+                {
+                    var p = GetSpawnPose(slot).position;
+                    bounds.Encapsulate(p);
+                    floor += p.y;
+                }
+                floor /= 8f;
+                float half = Mathf.Clamp(Mathf.Max(bounds.extents.x, bounds.extents.z) + 70f, 80f, 230f);
+                return new Bounds(new Vector3(bounds.center.x, floor, bounds.center.z), new Vector3(half * 2f, 24f, half * 2f));
+            }
+        }
+
+        /// <summary>
         /// Host, for bots: the arena has drops a bot must not drive off (a floor in the sky, the holes in it), so
         /// <see cref="BotDriver"/> looks at the ground ahead; false where the gaps are there to be jumped (the stunt race).
         /// </summary>

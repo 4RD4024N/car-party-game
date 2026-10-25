@@ -8,7 +8,8 @@ namespace CarParty.Players
 {
     /// <summary>
     /// Drives a bot's car on the host: asks the current mode where to go (<see cref="GameMode.GetBotGoal"/>), follows
-    /// the mode's road graph when there are buildings in the way, steers for the next point, holds about the speed the
+    /// the mode's road graph - or, without one, its map of the arena (<see cref="BotGrid"/>) - round what is in the way,
+    /// slows for a wall close ahead and turns for the open side, steers for the next point, holds about the speed the
     /// goal asks for (slower into turns), handbrakes round tight ones, boosts on straights, steers away from walls just
     /// ahead and backs out when stuck. It also looks at the ground ahead in arenas with drops (it brakes and turns
     /// before an edge or a hole rather than over it), steers round the cars in its way when the goal says so, slides
@@ -20,6 +21,8 @@ namespace CarParty.Players
     {
         const float Replan = 0.6f;
         const float WaypointReached = 7f;
+        /// <summary>On the arena's map the points are closer together (round a wall's end, a maze's corner).</summary>
+        const float GridWaypointReached = 4f;
         /// <summary>Seconds without getting anywhere (while trying) before the bot presses the reset key.</summary>
         const float NoHeadwayReset = 7f;
         /// <summary>The braking (m/s²) it counts on to stop before a drop; the brakes give more on good grip.</summary>
@@ -35,18 +38,26 @@ namespace CarParty.Players
         float progressSince, lastResetAsk = float.NegativeInfinity;
         float driftKickUntil, nextDriftKick;
         float edgeSteer = 1f;
+        BotGrid grid;
+
+        /// <summary>Bots route over the arena's map (off: straight at the goal, as before; a test compares the two).</summary>
+        public static bool UseMap = true;
+
+        /// <summary>Times it found itself stuck and backed out (how often it ran into something).</summary>
+        public int Unsticks { get; private set; }
+
         // Per-bot character, so a pack of bots doesn't move as one.
         float skill, aggression, wobbleSeed;
 
         /// <summary>
-        /// How well it drives: its top speeds are this share of what the goal asks - 0.92 .. 1 at the room's normal bot
-        /// level, slower when easy, a little over when hard (the host's <see cref="MatchRules.BotLevel"/>).
+        /// How well it drives: its top speeds are this share of what the goal asks - 0.96 .. 1.03 at the room's normal
+        /// bot level, slower when easy, more over when hard (the host's <see cref="MatchRules.BotLevel"/>).
         /// </summary>
         public float Skill => Level switch
         {
             MatchRules.BotDifficulty.Easy => Mathf.Lerp(0.72f, 0.82f, skill),
-            MatchRules.BotDifficulty.Hard => Mathf.Lerp(1f, 1.06f, skill),
-            _ => Mathf.Lerp(0.92f, 1f, skill),
+            MatchRules.BotDifficulty.Hard => Mathf.Lerp(1.02f, 1.08f, skill),
+            _ => Mathf.Lerp(0.96f, 1.03f, skill),
         };
 
         static MatchRules.BotDifficulty Level => GameManager.Instance ? GameManager.Instance.Rules.Bots : MatchRules.BotDifficulty.Normal;
@@ -70,7 +81,7 @@ namespace CarParty.Players
             player = GetComponent<NetworkPlayer>();
             car = GetComponent<CarController>();
             skill = Random.value; // where in the room's level's range (see Skill)
-            aggression = Random.value;
+            aggression = Mathf.Lerp(0.25f, 1f, Random.value); // none of them timid
             wobbleSeed = Random.Range(0f, 100f);
         }
 
@@ -90,6 +101,7 @@ namespace CarParty.Players
         CarInputState Decide()
         {
             var gm = GameManager.Instance;
+            if (gm && gm.Mode && gm.State == GameState.Countdown && UseMap) BotGrid.For(gm.Mode, gm.RoundNumber);
             if (!gm || gm.State != GameState.Playing || !player.InputEnabled || !player.IsInWorld || !gm.Mode)
             {
                 ResetProgress();
@@ -106,6 +118,7 @@ namespace CarParty.Players
             }
 
             Vector3 position = transform.position;
+            grid = UseMap ? BotGrid.For(gm.Mode, gm.RoundNumber) : null;
             Vector3 aim = NextPoint(gm.Mode.Navigation, position, goal.Target);
             Vector3 local = transform.InverseTransformPoint(aim);
             float angle = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
@@ -123,7 +136,7 @@ namespace CarParty.Players
             }
 
             float steer = Mathf.Clamp(angle / 28f, -1f, 1f);
-            steer += Avoidance();
+            steer += Avoidance(out float wallCap);
             if (goal.AvoidCars) steer += CarAvoidance(speed);
             // The street traffic is always kept clear of (no mode wants a bot in a bus), and followed when it blocks.
             steer += TrafficAvoidance(speed, out float trafficCap);
@@ -145,13 +158,14 @@ namespace CarParty.Players
             if (!preciseClose && !edge && Mathf.Abs(angle) > 110f && Mathf.Abs(speed) < 4f && distance < 25f && !(mindEdge && DropBehind()))
                 return new CarInputState(-1f, -Mathf.Sign(angle), false, false);
 
-            float wanted = finalLeg ? goal.Speed : Mathf.Max(goal.Speed, 14f);
+            float wanted = finalLeg ? goal.Speed : Mathf.Max(goal.Speed, 16f);
             // Ease in to a stop: a car's length short of the point - or, asked to stop precisely, right on it (slow over
             // the last metres, braking in the last half metre).
             if (finalLeg && goal.Speed < 1f)
                 wanted = goal.Precise ? Mathf.Clamp(distance * 1.1f - 0.05f, 0f, 10f) : Mathf.Clamp(distance * 0.6f - 1f, 0f, 14f);
-            wanted = Mathf.Min(wanted, Mathf.Lerp(30f, 7f, Mathf.InverseLerp(15f, 90f, Mathf.Abs(angle)))) * Skill;
+            wanted = Mathf.Min(wanted, Mathf.Lerp(34f, 8f, Mathf.InverseLerp(15f, 90f, Mathf.Abs(angle)))) * Skill;
             wanted = Mathf.Min(wanted, edgeCap);
+            wanted = Mathf.Min(wanted, wallCap);
             wanted = Mathf.Min(wanted, trafficCap);
             if (edge) wanted = Mathf.Min(wanted, 4f);
 
@@ -160,7 +174,11 @@ namespace CarParty.Players
             if (wanted < 0.5f) throttle = speed > 0.6f ? -1f : speed < -0.6f ? 0.6f : 0f;
             if ((edge && speed > 6f) || speed > edgeCap + 4f) throttle = -1f;
             bool handbrake = !edge && Mathf.Abs(angle) > 65f && speed > 12f;
-            bool boost = !edge && goal.Boost && Mathf.Abs(angle) < 10f && speed > 8f && distance > 12f && speed < edgeCap - 3f;
+            // Bolder ones boost on a wider line too.
+            // A ram (the last leg, at speed) keeps boosting right into the hit; anything else lets go short of the point.
+            bool ram = finalLeg && goal.Speed >= 24f;
+            bool boost = !edge && goal.Boost && Mathf.Abs(angle) < Mathf.Lerp(8f, 16f, aggression) && speed > 8f && distance > (ram ? 3f : 10f)
+                         && speed < edgeCap - 3f && speed < wallCap - 3f;
 
             if (goal.Drift && !edge) Drift(angle, speed, ref throttle, ref steer, ref handbrake, ref boost);
 
@@ -169,6 +187,7 @@ namespace CarParty.Players
             if (stuckFor > 1.3f)
             {
                 stuckFor = 0f;
+                Unsticks++;
                 reverseUntil = Time.time + 1.1f;
                 reverseSteer = -Mathf.Sign(angle == 0f ? 1f : angle);
                 replanAt = 0f;
@@ -177,7 +196,8 @@ namespace CarParty.Players
             // Getting nowhere for long while it means to go somewhere (hung on a wall, wedged under another car):
             // the reset key, as a player would press it. The mode decides where that puts it (or ignores it).
             if ((position - progressAnchor).sqrMagnitude > 16f) ResetProgress();
-            else if (wanted > 4f && distance > 12f && Time.time - progressSince > NoHeadwayReset && Time.time - lastResetAsk > 10f)
+            // (Even close to its next point: wedged a few metres short of it, it would otherwise sit there for good.)
+            else if (wanted > 4f && distance > 4f && Time.time - progressSince > NoHeadwayReset && Time.time - lastResetAsk > 10f)
             {
                 lastResetAsk = Time.time;
                 ResetProgress();
@@ -282,7 +302,7 @@ namespace CarParty.Players
 
         Vector3 NextPoint(BotNavGraph graph, Vector3 position, Vector3 target)
         {
-            if (graph == null)
+            if (graph == null && grid == null)
             {
                 path.Clear();
                 path.Add(target);
@@ -290,25 +310,41 @@ namespace CarParty.Players
             }
             if (Time.time >= replanAt || (target - pathTarget).sqrMagnitude > 64f || path.Count == 0)
             {
-                path = graph.Path(position, target);
+                path = graph != null ? graph.Path(position, target) : grid.Path(position, target);
                 pathTarget = target;
                 replanAt = Time.time + Replan;
             }
-            while (path.Count > 1 && HorizontalDistance(path[0], position) < WaypointReached) path.RemoveAt(0);
+            float reached = graph != null ? WaypointReached : GridWaypointReached;
+            while (path.Count > 1 && HorizontalDistance(path[0], position) < reached) path.RemoveAt(0);
             return path[0];
         }
 
-        // A wall or a building just ahead: steer toward the freer side.
-        float Avoidance()
+        /// <summary>
+        /// A wall or a building just ahead: steer toward the freer side (the one it can see further along; with both
+        /// shut too, the wider look decides), harder the closer it is, and <paramref name="speedCap"/> the speed it can
+        /// still stop from before it.
+        /// </summary>
+        float Avoidance(out float speedCap)
         {
+            speedCap = float.MaxValue;
             Vector3 origin = transform.position + transform.up * 0.8f + transform.forward * 2f;
-            float reach = Mathf.Clamp(Mathf.Abs(car.ForwardSpeed) * 0.6f, 4f, 14f);
-            if (!Blocked(origin, transform.forward, reach)) return 0f;
-            bool left = Blocked(origin, Quaternion.AngleAxis(-35f, transform.up) * transform.forward, reach);
-            bool right = Blocked(origin, Quaternion.AngleAxis(35f, transform.up) * transform.forward, reach);
-            if (left == right) return 0f;
-            return left ? 0.8f : -0.8f;
+            float reach = Mathf.Clamp(Mathf.Abs(car.ForwardSpeed) * 0.7f, 5f, 18f);
+            float ahead = Free(origin, transform.forward, reach);
+            if (ahead >= reach) return 0f;
+            if (car.ForwardSpeed > 0f) speedCap = Mathf.Sqrt(2f * PlanBrake * Mathf.Max(0f, ahead - 2f)) + 2f;
+            float left = Free(origin, Quaternion.AngleAxis(-35f, transform.up) * transform.forward, reach)
+                         + 0.5f * Free(origin, Quaternion.AngleAxis(-75f, transform.up) * transform.forward, reach);
+            float right = Free(origin, Quaternion.AngleAxis(35f, transform.up) * transform.forward, reach)
+                          + 0.5f * Free(origin, Quaternion.AngleAxis(75f, transform.up) * transform.forward, reach);
+            if (Mathf.Abs(left - right) < 0.5f) return 0f; // as open both ways: the route knows better
+            float close = 1f - ahead / reach;
+            return (left > right ? -1f : 1f) * Mathf.Lerp(0.5f, 1f, close);
         }
+
+        // How far it can drive that way before a wall (reach: nothing).
+        static float Free(Vector3 origin, Vector3 direction, float reach) =>
+            Physics.Raycast(origin, direction, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore)
+            && !hit.rigidbody && hit.normal.y < 0.5f ? hit.distance : reach; // a wall, not a ramp
 
         // Other cars ahead in the lane it is about to take: a nudge toward the side they leave free.
         float CarAvoidance(float speed)
@@ -406,20 +442,30 @@ namespace CarParty.Players
             return hit.rigidbody != car.Body && hit.normal.y > 0.4f;
         }
 
+        // A car just ahead, still on the ground at about this one's level: one already going over the edge (below,
+        // nothing under it) is not a reason to keep driving - it would only follow it down.
+        static readonly RaycastHit[] UnderHits = new RaycastHit[8];
+
+        /// <summary>Fixed ground (not a car, not a prop) a little under a car's position: past an edge there is none.</summary>
+        public static bool FixedGroundUnder(Vector3 point)
+        {
+            int n = Physics.RaycastNonAlloc(point + Vector3.up * 1.5f, Vector3.down, UnderHits, 4.5f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+                if (!UnderHits[i].collider.attachedRigidbody && UnderHits[i].normal.y > 0.4f) return true;
+            return false;
+        }
+
         bool CarJustAhead(float reach)
         {
             foreach (var other in CarController.All)
             {
                 if (!other || other == car || !other.IsInWorld) continue;
                 Vector3 l = transform.InverseTransformPoint(other.transform.position);
-                if (l.z > 0.5f && l.z < Mathf.Min(reach, 9f) && Mathf.Abs(l.x) < 2.2f) return true;
+                if (l.z > 0.5f && l.z < Mathf.Min(reach, 9f) && Mathf.Abs(l.x) < 2.2f && Mathf.Abs(l.y) < 1.2f
+                    && FixedGroundUnder(other.transform.position)) return true;
             }
             return false;
         }
-
-        static bool Blocked(Vector3 origin, Vector3 direction, float reach) =>
-            Physics.Raycast(origin, direction, out RaycastHit hit, reach, ~0, QueryTriggerInteraction.Ignore)
-            && !hit.rigidbody && hit.normal.y < 0.5f; // a wall, not a ramp
 
         static float HorizontalDistance(Vector3 a, Vector3 b)
         {

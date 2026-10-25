@@ -547,7 +547,8 @@ namespace CarParty.Modes
                 plan = (PickPatch(net, position, Flat(bot.transform.forward).normalized, paint), Time.time + Random.Range(1.2f, 2.4f));
                 botPlans[bot] = plan;
             }
-            return BotGoal.DriveTo(plan.target, Mathf.Lerp(20f, 28f, Aggression(bot)), boost: true);
+            // The boost for the long hauls only (its tank waits after every use).
+            return BotGoal.DriveTo(plan.target, Mathf.Lerp(20f, 28f, Aggression(bot)), boost: Flat(plan.target - position).magnitude > 30f);
         }
 
         // A patch worth driving to: the most floor round it not in this bot's colour (the leader's counting more), not

@@ -671,7 +671,35 @@ namespace CarParty.Modes
                 return goal;
             }
 
-            if (Held(bot) != WeaponType.None) return goal;
+            var held = Held(bot);
+            if (held != WeaponType.None)
+            {
+                // A shot that has to be aimed: on a straight, onto the line of a car ahead (then it fires). A shockwave:
+                // up close to the nearest car ahead. The bends are for the road.
+                bool aimed = held is WeaponType.Rocket or WeaponType.Gun or WeaponType.Emp;
+                bool shock = held == WeaponType.Shockwave;
+                if ((aimed || shock) && botTurn.GetValueOrDefault(bot) < 25f)
+                {
+                    float reach = shock ? 25f : 60f, nearest = float.MaxValue;
+                    NetworkPlayer mark = null;
+                    foreach (var p in Players)
+                    {
+                        if (!p || p == bot || !p.IsInWorld) continue;
+                        Vector3 to = Flat(p.transform.position - position);
+                        float along = Vector3.Dot(to, forward);
+                        if (along < (shock ? 2f : 10f) || along > reach || Vector3.Angle(forward, to) > 25f || along >= nearest) continue;
+                        nearest = along;
+                        mark = p;
+                    }
+                    if (mark)
+                    {
+                        goal.Target = Intercept(bot, mark, 1.2f);
+                        if (aimed) goal.Boost = false;
+                        else goal.Speed += 4f;
+                    }
+                }
+                return goal;
+            }
             float rank = -1f;
             Pickup bestBox = null;
             float bestScore = float.MinValue;

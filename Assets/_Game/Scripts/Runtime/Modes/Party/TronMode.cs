@@ -641,6 +641,9 @@ namespace CarParty.Modes
 
         // Bots: feel ahead along a fan of headings for the one with the most room, the bolder ones leaning toward cutting
         // across the nearest rival's path; slower when the room runs short.
+        // No map of the arena for bots: the trails are walls that grow as it goes.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing) return BotGoal.None;
@@ -656,14 +659,20 @@ namespace CarParty.Modes
             Vector2 nose = new Vector2(position.x, position.z) + heading * noseAhead;
             float boldness = Aggression(bot);
 
-            // Where to cut in: just ahead of the nearest rival.
+            // Where to cut in: across the nearest rival's way, where it will be by the time this bot gets there - only
+            // when level with it or ahead (from behind it would just be a chase into its trail).
             Vector2? cut = null;
             var rival = alive.Where(r => r != runner && r.player).OrderBy(r => (r.player.transform.position - bot.transform.position).sqrMagnitude).FirstOrDefault();
             if (rival != null)
             {
-                Vector3 rp = rival.player.transform.position - center + (rival.player.Car ? rival.player.Car.Velocity : Vector3.zero) * 0.8f;
+                Vector3 rivalAt = rival.player.transform.position;
+                Vector3 velocity = rival.player.Car ? rival.player.Car.Velocity : Vector3.zero;
+                float gap = Vector3.Distance(rivalAt, bot.transform.position);
+                float ownSpeed = Mathf.Max(6f, bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f);
+                Vector3 rp = rivalAt - center + velocity * Mathf.Clamp(gap / ownSpeed + 0.6f, 0.8f, 2.5f);
                 Vector2 to = new Vector2(rp.x, rp.z) - nose;
-                if (to.magnitude < 50f) cut = to.normalized;
+                bool level = Vector3.Dot(rival.player.transform.forward, bot.transform.position - rivalAt) > -4f;
+                if (to.magnitude < 50f && level) cut = to.normalized;
             }
 
             // Near the edge - and more so while it closes in - toward the middle: running along the edge leaves the bot
@@ -682,7 +691,7 @@ namespace CarParty.Modes
                 float free = FreeDistance(nose, d, BotLook, runner);
                 float score = free - Mathf.Abs(angle) * 0.05f;
                 score += pull * Vector2.Dot(d, inward);
-                if (cut.HasValue) score += 10f * boldness * Mathf.Max(0f, Vector2.Dot(d, cut.Value));
+                if (cut.HasValue) score += 18f * boldness * Mathf.Max(0f, Vector2.Dot(d, cut.Value));
                 if (free < 6f) score -= 30f; // a wall right there
                 if (score > bestScore)
                 {

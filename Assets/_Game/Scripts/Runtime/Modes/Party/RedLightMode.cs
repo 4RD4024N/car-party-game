@@ -459,7 +459,12 @@ namespace CarParty.Modes
             Vector3 local = position - center;
             float x = Mathf.Clamp(local.x, -HalfWidth + 3f, HalfWidth - 3f);
             Vector3 ahead = center + new Vector3(x, 0f, Mathf.Min(local.z + 35f, HalfLength + 20f));
-            return BotGoal.DriveTo(ahead, Mathf.Lerp(15f, 27f, boldness), boost: boldness > 0.6f && phase == Green).AvoidingCars();
+            // Flat out early in the green (amber can't come yet); after that only as fast as it can still stop from
+            // in the amber's time (the bold ones chance it a good deal faster).
+            bool early = phase == Green && Time.time - botReactionAt < greenSeconds.x - 0.6f;
+            float stoppable = 8f * Mathf.Max(0.5f, amberSeconds + grace - reaction) * Mathf.Lerp(1.1f, 1.6f, boldness);
+            float pace = Mathf.Lerp(15f, 27f, boldness);
+            return BotGoal.DriveTo(ahead, early ? pace + 3f : Mathf.Min(pace, stoppable), boost: early && boldness > 0.4f).AvoidingCars();
         }
     }
 }

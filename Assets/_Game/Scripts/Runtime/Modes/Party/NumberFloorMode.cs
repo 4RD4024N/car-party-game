@@ -346,6 +346,9 @@ namespace CarParty.Modes
         // Bots: on the reveal, after a moment to read it, to the nearest cell with the picked number (one another car
         // sits on counts for less); in the shuffle, over the cells still there to the one nearest the middle, best placed
         // for whatever comes next - never across a hole.
+        // No map of the arena for bots: the floor falls away as it goes.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!alive.Contains(bot) || labels == null) return BotGoal.None;
@@ -371,17 +374,35 @@ namespace CarParty.Modes
                         best = i;
                     }
                 }
+                // Fewer safe cells than cars: the bold ones go for one a rival is on and shove it off.
+                int safe = 0;
+                for (int i = 0; i < CellCount; i++) if (labels[i] == picked) safe++;
+                if (best >= 0 && safe < alive.Count(p => p && p.IsInWorld) && Aggression(bot) > 0.5f && phase == Reveal)
+                {
+                    Vector3 c = CellCenter(best);
+                    var holder = alive.FirstOrDefault(p => p && p != bot && (p.transform.position - c).sqrMagnitude < cellSize * cellSize * 0.3f);
+                    if (holder)
+                    {
+                        botTargets[bot] = (cycle, best);
+                        float gap = Flat(holder.transform.position - position).magnitude;
+                        return gap < 3f ? BotGoal.DriveTo(c, 0f).Precisely() : BotGoal.DriveTo(holder.transform.position, 9f);
+                    }
+                }
                 if (best >= 0)
                 {
                     botTargets[bot] = (cycle, best);
                     float d = Flat(CellCenter(best) - position).magnitude;
-                    return BotGoal.DriveTo(CellCenter(best), d < cellSize ? 0f : d > cellSize * 3f ? 14f : 10f).Precisely();
+                    // Quick across the floor (the later numbers show for less time), careful onto the cell itself.
+                    float pace = d < cellSize ? 0f : d > cellSize * 4f ? 20f : d > cellSize * 2f ? 14f : 10f;
+                    return BotGoal.DriveTo(CellCenter(best), pace, boost: d > cellSize * 4f).Precisely();
                 }
             }
             Vector3 local = position - center;
             if (Mathf.Abs(local.x) >= Half || Mathf.Abs(local.z) >= Half) return BotGoal.DriveTo(center, 6f);
             int here = CellAt(position);
-            int step = StepToward(here);
+            // Between the numbers: each to its own spot near the middle (all to the middle would only shove each other off).
+            Vector3 anchor = center + Quaternion.Euler(0f, bot.Slot * 45f, 0f) * Vector3.forward * (cellSize * 1.5f);
+            int step = StepToward(here, anchor);
             if (step == here) return BotGoal.DriveTo(Flat(CellCenter(here) - position).magnitude < 1.5f ? hold : CellCenter(here), 0f).Precisely();
             return BotGoal.DriveTo(CellCenter(step), 6f);
         }
@@ -391,13 +412,17 @@ namespace CarParty.Modes
         float TargetScore(NetworkPlayer bot, Vector3 position, int cell)
         {
             Vector3 c = CellCenter(cell);
+            float mine = Flat(c - position).magnitude;
             bool taken = alive.Any(p => p && p != bot && (p.transform.position - c).sqrMagnitude < cellSize * cellSize * 0.3f);
-            return Flat(c - position).magnitude + (taken ? cellSize * 2f : 0f);
+            // Another bot already going for it this cycle, and nearer: it will be there first.
+            bool claimed = botTargets.Any(t => t.Key && t.Key != bot && t.Value.cycle == cycle && t.Value.cell == cell
+                                               && Flat(c - t.Key.transform.position).magnitude < mine);
+            return mine + (taken ? cellSize * 2f : 0f) + (claimed ? cellSize * 2f : 0f);
         }
 
-        // The next cell on the way (breadth-first over the cells still there) to the reachable one nearest the middle;
-        // the cell itself when it is that one, or when nothing better is in reach.
-        int StepToward(int start)
+        // The next cell on the way (breadth-first over the cells still there) to the reachable one nearest
+        // <paramref name="anchor"/>; the cell itself when it is that one, or when nothing better is in reach.
+        int StepToward(int start, Vector3 anchor)
         {
             if (start < 0 || start >= CellCount) return start;
             var net = PartyModeNet.Instance;
@@ -407,11 +432,11 @@ namespace CarParty.Modes
             var queue = new Queue<int>();
             queue.Enqueue(start);
             int goal = start;
-            float goalDistance = Flat(CellCenter(start) - center).magnitude;
+            float goalDistance = Flat(CellCenter(start) - anchor).magnitude;
             while (queue.Count > 0)
             {
                 int c = queue.Dequeue();
-                float distance = Flat(CellCenter(c) - center).magnitude;
+                float distance = Flat(CellCenter(c) - anchor).magnitude;
                 if (distance < goalDistance - 0.1f)
                 {
                     goalDistance = distance;

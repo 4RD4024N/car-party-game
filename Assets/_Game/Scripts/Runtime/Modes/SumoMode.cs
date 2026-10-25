@@ -335,11 +335,15 @@ namespace CarParty.Modes
         {
             Vector3 position = bot.transform.position;
             Vector3 forward = Flat(bot.transform.forward).normalized;
-            if (!FloorAt(position + forward * 6f)) return BotGoal.DriveTo(SafeSpot(position), 10f);
             Vector3 middle = ArenaMiddle;
             float reach = ArenaRadius(middle);
-            if (Dodge(bot, position, middle, reach, out Vector3 dodge)) return BotGoal.DriveTo(dodge, 18f, boost: true);
             var target = EasiestTarget(bot, position, middle, reach);
+            // No floor ahead: back to solid ground - unless the car to push is right there in front, by the edge
+            // (going for it is the point; the driver still brakes once it is gone over).
+            Vector3 toTarget = target ? Flat(target.transform.position - position) : Vector3.zero;
+            bool pushing = target && toTarget.magnitude < 9f && Vector3.Dot(forward, toTarget.normalized) > 0.8f;
+            if (!pushing && !FloorAt(position + forward * 6f)) return BotGoal.DriveTo(SafeSpot(position), 10f);
+            if (Dodge(bot, position, middle, reach, out Vector3 dodge)) return BotGoal.DriveTo(dodge, 18f, boost: true);
             if (!target) return BotGoal.DriveTo(SafeSpot(position), 0f);
             // Where it will be, and the way out from the middle through it: hit it from the middle's side so the shove
             // drives it toward the drop, not along the edge or back into the middle.
@@ -350,13 +354,13 @@ namespace CarParty.Modes
             outward = outward.sqrMagnitude > 1f ? outward.normalized : toMeet.normalized;
             // On the wrong side of it (between it and the drop, or level with it): round to its inside first - but
             // the reckless ones ram straight in.
-            if (distance > 9f && Aggression(bot) < 0.75f && Vector3.Dot(-toMeet.normalized, -outward) < 0.2f)
+            if (distance > 6f && Aggression(bot) < 0.75f && Vector3.Dot(-toMeet.normalized, -outward) < 0.2f)
             {
                 Vector3 inside = meet - outward * 9f;
-                if (FloorAt(inside)) return BotGoal.DriveTo(inside, 16f);
+                if (FloorAt(inside)) return BotGoal.DriveTo(inside, 22f);
             }
             if (distance > 8f && !FloorAt(position + toMeet.normalized * 7f)) return BotGoal.DriveTo(SafeSpot(position), 12f);
-            return BotGoal.DriveTo(meet + outward * 2f, 28f, boost: distance < 18f);
+            return BotGoal.DriveTo(meet + outward * 2f, 28f, boost: distance < 30f || Aggression(bot) > 0.6f);
         }
 
         // How far out from the middle a point is, 0 the middle .. 1 the arena's reach.
@@ -372,6 +376,8 @@ namespace CarParty.Modes
             foreach (var p in alive)
             {
                 if (!p || !p.IsInWorld || !Opponents(bot, p)) continue;
+                // Gone over already (no floor under it, or dropping below it): nothing left to push.
+                if (!BotDriver.FixedGroundUnder(p.transform.position) || p.transform.position.y < position.y - 1.2f) continue;
                 float edge = OutBy(p.transform.position, middle, reach);
                 float score = Flat(p.transform.position - position).magnitude - edge * edge * detour;
                 if (score < bestScore)

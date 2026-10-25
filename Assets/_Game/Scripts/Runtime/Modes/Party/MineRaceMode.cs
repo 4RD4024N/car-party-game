@@ -334,7 +334,10 @@ namespace CarParty.Modes
         const int PlanRows = 10;
         // Bots, what a square costs to drive over: crossed or blown is known safe (a mine under a square goes off the
         // first time a car is on it), an untouched one may hide a mine; a step sideways costs a little on its own.
-        const float UntouchedCost = 5f, BlownCost = 0.3f, SideStepCost = 1.2f;
+        const float BlownCost = 0.3f, SideStepCost = 1.2f;
+        // What an untouched square costs the bot planning now: the bold ones break new ground sooner than follow the
+        // tracks (so they don't all queue in one line).
+        float untouchedCost = 5f;
         float[] planCost = System.Array.Empty<float>();
         int[] planFrom = System.Array.Empty<int>();
         int[] planPath = System.Array.Empty<int>();
@@ -342,8 +345,12 @@ namespace CarParty.Modes
         // Bots: a way through the next rows over the fewest untouched squares - the tyre tracks of the cars in front and
         // the craters they left - then onto its next square (the first one to the side, or two rows on while it goes
         // straight). Quicker on a way known to be safe. Past the finish: on to its far end, out of the way.
+        // No map of the arena for bots: a long strip the mode routes square by square.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
+            untouchedCost = Mathf.Lerp(6f, 2.5f, Aggression(bot));
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != CellCount) return BotGoal.None;
             Vector3 position = bot.transform.position;
@@ -407,7 +414,8 @@ namespace CarParty.Modes
             for (int k = 0; k <= ahead; k++) safe &= net.Cell((row + 1 + k) * columns + planPath[k]) != Untouched;
             Vector3 aim = CellMiddle(target * columns + aimColumn);
             if (target >= rows - 1) aim += Vector3.forward * 20f;
-            return BotGoal.DriveTo(aim, safe ? 15f : 11f).AvoidingCars();
+            // The risk is per square, not per second: no point crawling over them.
+            return BotGoal.DriveTo(aim, safe ? 24f : 18f, boost: safe && ahead == 1).AvoidingCars();
         }
 
         // Bots: what one square costs on the way (outside the field: nothing).
@@ -415,7 +423,7 @@ namespace CarParty.Modes
         {
             if (r < 0 || r >= rows || c < 0 || c >= columns) return 0f;
             byte state = net.Cell(r * columns + c);
-            return state == Crossed ? 0f : state == Blown ? BlownCost : UntouchedCost;
+            return state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost;
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)

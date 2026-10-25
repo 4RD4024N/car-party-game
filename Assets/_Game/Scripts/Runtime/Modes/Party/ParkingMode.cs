@@ -330,6 +330,7 @@ namespace CarParty.Modes
             motion.Clear();
             holding.Clear();
             parkedThisTurn.Clear();
+            botClaims.Clear();
             backingOut.Clear();
             turn = 0;
             playing = false;
@@ -354,6 +355,7 @@ namespace CarParty.Modes
             turn++;
             holding.Clear();
             parkedThisTurn.Clear();
+            botClaims.Clear();
             backingOut.Clear();
             for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
             // About one bay for every two cars, spread over the park.
@@ -476,12 +478,21 @@ namespace CarParty.Modes
             return best > 0 ? scored.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
-        // Bots: to the nearest lit bay, in from the aisle in front of it, and stop in it.
+        // The bay each bot is going for, so two don't race for the same one.
+        readonly Dictionary<NetworkPlayer, int> botClaims = new();
+
+        // Bots: to the nearest lit bay, in from the aisle in front of it, and stop in it. Parked, the bold ones block the
+        // mouth of the bay a rival is going for; one sitting crooked in theirs gets shoved out.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
-            if (!playing || !net || net.CellCount != bays.Count || parkedThisTurn.Contains(bot)) return BotGoal.None;
+            if (!playing || !net || net.CellCount != bays.Count) return BotGoal.None;
             Vector3 position = bot.transform.position;
+            if (parkedThisTurn.Contains(bot))
+            {
+                botClaims.Remove(bot);
+                return Aggression(bot) > 0.6f ? BlockARival(bot, net, position) : BotGoal.None;
+            }
             // The lit bay it can get to first: near, and not one another car is a lot closer to.
             int best = -1;
             float bestCost = float.MaxValue;
@@ -492,6 +503,14 @@ namespace CarParty.Modes
                 float rival = Players.Where(p => p && p != bot && p.IsInWorld && !parkedThisTurn.Contains(p))
                     .Select(p => Vector3.Distance(p.transform.position, bays[i].middle)).DefaultIfEmpty(float.MaxValue).Min();
                 float cost = d + (rival < d - 6f ? 40f : 0f);
+                // Another bot already on its way there and nearer: someone else's.
+                foreach (var claim in botClaims)
+                    if (claim.Key && claim.Key != bot && claim.Value == i && !parkedThisTurn.Contains(claim.Key)
+                        && Vector3.Distance(claim.Key.transform.position, bays[i].middle) < d)
+                    {
+                        cost += 25f;
+                        break;
+                    }
                 if (cost < bestCost)
                 {
                     bestCost = cost;
@@ -499,7 +518,15 @@ namespace CarParty.Modes
                 }
             }
             if (best < 0) return BotGoal.None;
+            botClaims[bot] = best;
             var bay = bays[best];
+            // A rival sitting crooked in it, close by: the bold ones shove it out (slowly, nose first).
+            if (Aggression(bot) > 0.6f)
+            {
+                var squatter = Players.FirstOrDefault(p => p && p != bot && p.IsInWorld && !parkedThisTurn.Contains(p)
+                    && Fit(p.transform, bay, out _, out _) == Fitting.Crooked && Vector3.Distance(p.transform.position, position) < 12f);
+                if (squatter) return BotGoal.DriveTo(squatter.transform.position, 9f);
+            }
             Vector3 rel = position - bay.middle;
             rel.y = 0f;
             float outward = Vector3.Dot(rel, -bay.into); // out of the bay's middle, toward the aisle in front of it
@@ -536,7 +563,32 @@ namespace CarParty.Modes
                 float aimOut = Mathf.Max(-1.5f, outward - 5f);
                 return BotGoal.DriveTo(bay.middle - bay.into * aimOut, Mathf.Clamp(outward * 0.7f, 3f, 7f)).AvoidingCars();
             }
-            return BotGoal.DriveTo(aisle, 7f).AvoidingCars();
+            // On the way to the bay's aisle: quick while far, slowing as it nears (no crawling across the car park).
+            float toAisle = Vector3.Distance(position, aisle);
+            return BotGoal.DriveTo(aisle, Mathf.Clamp(toAisle * 0.45f, 7f, 22f), boost: toAisle > 40f).AvoidingCars();
+        }
+
+        // Parked already: to the mouth of the lit bay the nearest rival (still looking) is closest to, and wait there.
+        BotGoal BlockARival(NetworkPlayer bot, PartyModeNet net, Vector3 position)
+        {
+            int target = -1;
+            float best = 40f; // further off, it would not get there in time
+            foreach (var rival in Players)
+            {
+                if (!rival || rival == bot || !rival.IsInWorld || parkedThisTurn.Contains(rival)) continue;
+                for (int i = 0; i < bays.Count; i++)
+                {
+                    if (net.Cell(i) != Lit) continue;
+                    float d = Vector3.Distance(rival.transform.position, bays[i].middle);
+                    if (d >= best || Vector3.Distance(position, bays[i].middle) > 45f) continue;
+                    best = d;
+                    target = i;
+                }
+            }
+            if (target < 0) return BotGoal.None;
+            var bay = bays[target];
+            Vector3 mouth = bay.middle - bay.into * 4f;
+            return BotGoal.DriveTo(mouth, Vector3.Distance(position, mouth) < 3f ? 0f : 16f).AvoidingCars();
         }
 
         // ================= HUD =================

@@ -539,6 +539,9 @@ namespace CarParty.Modes
         // bend it keeps to the inside (the slide carries the car out toward the outer barrier), and down the straights
         // it weaves from one side to the other, so the slide is flicked from side to side for the multiplier rather
         // than held one way until the next bend. Each bot weaves in its own rhythm.
+        // No map of the arena for bots: the course is the route, taken sideways.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || course == null) return BotGoal.None;
@@ -557,7 +560,8 @@ namespace CarParty.Modes
             float inside = Vector3.Dot(Inward(ahead), right) * courseWidth * 0.15f;
             float lateral = Mathf.Lerp(weave, inside, Mathf.InverseLerp(10f, 28f, turn));
             float wanted = Mathf.Lerp(26f, 14f, Mathf.InverseLerp(10f, 60f, turn)) * Mathf.Lerp(0.9f, 1.1f, Aggression(bot));
-            return BotGoal.DriveTo(target.position + right * lateral, wanted, boost: turn < 8f).Drifting();
+            // A bump loses the combo: round the others. The boost only to get going again (a slide can't hold it).
+            return BotGoal.DriveTo(target.position + right * lateral, wanted, boost: speed < 14f && turn < 8f).Drifting().AvoidingCars();
         }
 
         public override bool BotsMindTheEdge => false; // walled all round

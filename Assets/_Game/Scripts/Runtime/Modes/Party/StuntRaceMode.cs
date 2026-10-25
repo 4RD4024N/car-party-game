@@ -301,6 +301,9 @@ namespace CarParty.Modes
         // Bots drive the centre line within their active checkpoint segment, flat out.
         public override bool BotsMindTheEdge => false; // the gaps are jumped
 
+        // No map of the arena for bots: a course of ramps and gaps, driven gate to gate.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var track = Track;
@@ -330,21 +333,26 @@ namespace CarParty.Modes
                     nearest = i;
                 }
             }
-            var target = line[Mathf.Min(endIndex, nearest + 6)];
+            // Looking further ahead the faster it goes (a few metres at speed only weaves it into the rails).
+            float pace = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
+            var target = line[Mathf.Min(endIndex, nearest + Mathf.CeilToInt(Mathf.Clamp(pace * 0.8f, 9f, 28f) / 1.5f))];
 
             // Flat out, but braking in time for a tight banked bend ahead (it used to take every hairpin at full speed
             // into the rails): the slowest the road ahead allows, given the room left to slow down for it.
             const float MaxSpeed = 34f, Braking = 7f;
             float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
-            float wanted = MaxSpeed, distance = 0f;
+            float wanted = MaxSpeed, distance = 0f, clear = float.MaxValue;
             int look = Mathf.CeilToInt(Mathf.Max(30f, speed * 2f) / 1.5f);
             for (int i = nearest; i < Mathf.Min(line.Count, track.LineSpeed.Count, nearest + look); i++)
             {
                 if (i > nearest) distance += Vector3.Distance(line[i], line[i - 1]);
                 float limit = track.LineSpeed[i];
-                if (limit < MaxSpeed) wanted = Mathf.Min(wanted, Mathf.Sqrt(limit * limit + 2f * Braking * distance));
+                if (limit >= MaxSpeed) continue;
+                wanted = Mathf.Min(wanted, Mathf.Sqrt(limit * limit + 2f * Braking * distance));
+                clear = Mathf.Min(clear, distance);
             }
-            return BotGoal.DriveTo(target, wanted, boost: wanted >= MaxSpeed - 0.5f).AvoidingCars();
+            // The boost (its tank waits after each use) for a long clear stretch, not a tap before every bend.
+            return BotGoal.DriveTo(target, wanted, boost: wanted >= MaxSpeed - 0.5f && clear >= 50f).AvoidingCars();
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)

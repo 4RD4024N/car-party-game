@@ -469,9 +469,12 @@ namespace CarParty.Modes
             if (!playing || !alive.Contains(bot)) return BotGoal.None;
             float mine = Integrity(bot);
             Vector3 position = bot.transform.position;
-            // Wounded with a car coming at it: out of the way, toward open ground.
+            // Wounded with a car coming at it: out of the way, toward open ground - unless hiding would overheat it
+            // (nothing dealt for a while) or it is the sudden death, when every hit counts double: then it fights.
             var hunter = NearestOpponent(bot, p => alive.Contains(p) && Opponents(bot, p));
-            if (mine < 30f && hunter)
+            bool suddenDeath = TimeRemaining > 0f && TimeRemaining <= SuddenDeath;
+            bool mustFight = suddenDeath || Time.time - lastDealt.GetValueOrDefault(bot, Time.time) > 10f;
+            if (mine < 30f && hunter && !mustFight)
             {
                 Vector3 from = position - hunter.transform.position;
                 from.y = 0f;
@@ -486,11 +489,12 @@ namespace CarParty.Modes
                     return BotGoal.DriveTo(flee, 24f, boost: true);
                 }
             }
+            // Wounded: the weakest worth the drive (a weak one far off is not worth crossing the bowl for).
             var target = mine < 35f
-                ? alive.Where(p => Opponents(bot, p)).OrderBy(Integrity).FirstOrDefault()
+                ? alive.Where(p => Opponents(bot, p)).OrderBy(p => Vector3.Distance(p.transform.position, position) - (100f - Integrity(p)) * 0.4f).FirstOrDefault()
                 : hunter;
-            var finish = alive.Where(p => p && Opponents(bot, p) && p.IsInWorld && Integrity(p) <= 25f
-                                          && Vector3.Distance(p.transform.position, position) < 28f)
+            var finish = alive.Where(p => p && Opponents(bot, p) && p.IsInWorld && Integrity(p) <= 40f
+                                          && Vector3.Distance(p.transform.position, position) < 40f)
                 .OrderBy(Integrity).FirstOrDefault();
             if (finish) target = finish;
             if (!target) return BotGoal.DriveTo(center, 8f);
@@ -518,7 +522,7 @@ namespace CarParty.Modes
                 Vector3 flank = target.transform.right * (Vector3.Dot(toUs, target.transform.right) >= 0f ? 1f : -1f);
                 return BotGoal.DriveTo(meet + flank * 9f, 22f);
             }
-            return BotGoal.DriveTo(meet, 26f, boost: d < 25f);
+            return BotGoal.DriveTo(meet, suddenDeath ? 30f : 26f, boost: d < 35f || suddenDeath);
         }
 
         // ================= HUD (every machine, from replicated state) =================

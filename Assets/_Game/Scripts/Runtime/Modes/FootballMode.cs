@@ -102,10 +102,12 @@ namespace CarParty.Modes
             float side = team == RedTeam ? 1f : -1f;
             Vector3 goal = field.TransformPoint(new Vector3(side * (goalLine + 1f), 0f, 0f));
             Vector3 ownGoal = field.TransformPoint(new Vector3(-side * goalLine, 0f, 0f));
-            // Where the ball is going, not where it is.
+            // Where the ball is going, not where it is: further ahead the longer the bot takes to get there.
             Vector3 rolling = ball.linearVelocity;
             rolling.y = 0f;
-            Vector3 b = ball.position + rolling * 0.35f;
+            float toBall = Vector3.Distance(bot.transform.position, ball.position);
+            float ownSpeed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
+            Vector3 b = ball.position + rolling * Mathf.Clamp(toBall / Mathf.Max(8f, ownSpeed + 4f), 0.2f, 1.2f);
             // Roles: the team's nearest to the ball plays it; of the rest, the one nearest its own goal guards it
             // (between the ball and the goal), the others wait behind the ball to one side for a rebound.
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team).ToList();
@@ -120,11 +122,18 @@ namespace CarParty.Modes
                 var keeper = mates.Where(p => p != striker).OrderBy(p => (p.transform.position - ownGoal).sqrMagnitude).First();
                 Vector3 fromGoal = b - ownGoal;
                 fromGoal.y = 0f;
-                if (keeper == bot) return Keep(bot, b, ownGoal, fromGoal);
+                if (keeper == bot) return Keep(bot, b, ownGoal, fromGoal, rolling);
                 Vector3 attack = goal - b;
                 attack.y = 0f;
-                Vector3 aside = Vector3.Cross(Vector3.up, attack.normalized) * (bot.Slot % 2 == 0 ? 1f : -1f);
-                return BotGoal.DriveTo(b - attack.normalized * 10f + aside * 8f, 14f);
+                // The first of the rest takes their striker out (the one of theirs nearest the ball), from our goal's
+                // side; any more wait by the far post of the goal we attack, for a rebound.
+                var supporters = mates.Where(p => p != striker && p != keeper).OrderBy(p => p.Slot).ToList();
+                var theirs = Players.Where(p => p && p.IsInWorld && TeamOf(p) != team)
+                    .OrderBy(p => (p.transform.position - b).sqrMagnitude).FirstOrDefault();
+                if (theirs && supporters.FirstOrDefault() == bot)
+                    return BotGoal.DriveTo(Intercept(bot, theirs, 1f), 26f, boost: true);
+                Vector3 across = Vector3.Cross(Vector3.up, attack.normalized) * (bot.Slot % 2 == 0 ? 1f : -1f);
+                return BotGoal.DriveTo(goal - attack.normalized * 8f + across * goalHalfWidth, 18f);
             }
             Vector3 toGoal = goal - b;
             toGoal.y = 0f;
@@ -139,13 +148,13 @@ namespace CarParty.Modes
             Vector3 spot = b - dir * 6f;
             // On the wrong side: go round the ball, not through it toward our own goal.
             if (behind < 1.5f) spot += lateral * (Vector3.Dot(fromBall, lateral) >= 0f ? 5f : -5f);
-            return BotGoal.DriveTo(spot, 14f);
+            return BotGoal.DriveTo(spot, 22f, boost: fromBall.magnitude > 20f);
         }
 
         // The keeper: on the line from its goal to the ball, a few metres out, waiting (inside the posts' width); the ball
         // coming close, it drives through it from the goal's side to clear it; caught on the wrong side of the ball, it
         // gets back past it wide, not through it into its own net.
-        BotGoal Keep(NetworkPlayer bot, Vector3 b, Vector3 ownGoal, Vector3 fromGoal)
+        BotGoal Keep(NetworkPlayer bot, Vector3 b, Vector3 ownGoal, Vector3 fromGoal, Vector3 rolling)
         {
             Vector3 position = bot.transform.position;
             Vector3 toGoal = ownGoal - b;
@@ -159,7 +168,9 @@ namespace CarParty.Modes
                 float sideOf = Vector3.Dot(fromBall, lateral) >= 0f ? 1f : -1f;
                 return BotGoal.DriveTo(ownGoal - toGoal.normalized * 3f + lateral * sideOf * (goalHalfWidth + 3f), 22f, boost: true);
             }
-            if (fromGoal.magnitude < 15f) return BotGoal.DriveTo(b, 24f, boost: true);
+            // Close, or coming at the goal fast: out to it and clear it.
+            bool shot = Vector3.Dot(rolling, toGoal.normalized) > 6f;
+            if (fromGoal.magnitude < 20f || shot) return BotGoal.DriveTo(b, 24f, boost: true);
             Vector3 spot = ownGoal + fromGoal.normalized * Mathf.Min(8f, fromGoal.magnitude * 0.3f);
             Vector3 local = field.InverseTransformPoint(spot);
             local.z = Mathf.Clamp(local.z, -goalHalfWidth, goalHalfWidth);

@@ -413,12 +413,19 @@ namespace CarParty.Modes
                 }
                 // Lost it: where it was last heard or seen, for a while, before patrolling again.
                 if (lastClue.TryGetValue(bot, out var clue) && Time.time - clue.at < 8f && Vector3.Distance(clue.where, position) > 6f)
-                    return BotGoal.DriveTo(clue.where, 16f);
+                    return BotGoal.DriveTo(clue.where, 20f);
+                // There and nothing: the hiding places nearest it next, one after another, before the patrol.
+                if (lastClue.TryGetValue(bot, out clue) && Time.time - clue.at < 16f)
+                {
+                    var nearby = hidingPlaces.OrderBy(h => Vector3.Distance(h, clue.where)).Take(2)
+                        .Where(h => Vector3.Distance(h, position) > 8f).ToList();
+                    if (nearby.Count > 0) return BotGoal.DriveTo(nearby[0], 16f);
+                }
                 // The patrol: the grid by turns with the places a car hides (each hunter its own round).
                 int turn = (int)(Time.time / 9f);
                 var spot = turn % 2 == 0 ? patrol[(bot.Slot * 7 + turn) % patrol.Count]
                     : hidingPlaces[(bot.Slot * 5 + turn * 3) % hidingPlaces.Count];
-                return BotGoal.DriveTo(spot, 12f);
+                return BotGoal.DriveTo(spot, 18f);
             }
             if (!IsHider(bot)) return BotGoal.None;
             var near = hunters.Where(h => h && h.IsInWorld && h.InputEnabled)
@@ -456,8 +463,9 @@ namespace CarParty.Modes
             botPlace[bot] = index;
             Vector3 place = hidingPlaces[index];
             // In place: stop dead, lights off, engine quiet (circling it would make rings).
-            float speed = flee ? 20f : Vector3.Distance(place, position) < 30f ? 0f : 9f;
-            return BotGoal.DriveTo(place, speed, boost: danger < 12f, muffle: quiet && danger >= 12f);
+            // Found already: noise no longer matters, so all out.
+            float speed = flee ? 28f : Vector3.Distance(place, position) < 30f ? 0f : 9f;
+            return BotGoal.DriveTo(place, speed, boost: danger < 18f, muffle: quiet && danger >= 12f);
         }
 
         /// <summary>

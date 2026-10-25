@@ -33,7 +33,8 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, int> pathCursor = new();
         readonly Dictionary<NetworkPlayer, (int best, float since)> botHeadway = new();
         // Bots: how much the road turns over the next couple of seconds (for the combat race's nitro).
-        readonly Dictionary<NetworkPlayer, float> botTurn = new();
+        /// <summary>Host: how much the road ahead of each bot turns (degrees, over its next couple of seconds).</summary>
+        protected readonly Dictionary<NetworkPlayer, float> botTurn = new();
         const float BotStuckReset = 8f;
         // Back at a gate: across it from the middle out, the first free spot (several cars resetting at once).
         static readonly float[] RespawnLanes = { 0f, -3.2f, 3.2f, -6.4f, 6.4f };
@@ -96,6 +97,7 @@ namespace CarParty.Modes
             pathCursor.Clear();
             botHeadway.Clear();
             botTurn.Clear();
+            botBoosting.Clear();
             foreach (var p in players) progress[p] = 0;
             winner = null;
         }
@@ -209,6 +211,7 @@ namespace CarParty.Modes
             pathCursor.Remove(player);
             botHeadway.Remove(player);
             botTurn.Remove(player);
+            botBoosting.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
@@ -294,6 +297,9 @@ namespace CarParty.Modes
         /// <summary>Host, for bots: how many degrees the road turns over the bot's next couple of seconds (0 off a track).</summary>
         protected float BotTurnAhead(NetworkPlayer bot) => botTurn.GetValueOrDefault(bot);
 
+        // No map of the arena for bots: the track's centre line is the route.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var gates = GatesOf(track);
@@ -352,9 +358,18 @@ namespace CarParty.Modes
             Vector3 to = Flat(path[(cursor + span) % n] - path[(cursor + span - 1) % n]);
             float turn = Vector3.Angle(from, to);
             botTurn[bot] = turn;
-            float wanted = Mathf.Lerp(32f, 10f, Mathf.InverseLerp(15f, 120f, turn));
-            return Racecraft(bot, target, wanted, turn);
+            float wanted = Mathf.Lerp(32f, 10f, Mathf.InverseLerp(15f, 120f, turn)) * Mathf.Lerp(0.95f, 1.08f, Aggression(bot));
+            // The boost (its tank waits after every use): started only with a long straight ahead, held until a real bend.
+            int far = Mathf.Max(3, Mathf.CeilToInt(60f / StepLength(cursor)));
+            float longTurn = Vector3.Angle(from, Flat(path[(cursor + far) % n] - path[(cursor + far - 1) % n]));
+            bool boosting = botBoosting.Contains(bot);
+            if (!boosting && longTurn < 20f && turn < 20f) botBoosting.Add(bot);
+            else if (boosting && turn > 40f) botBoosting.Remove(bot);
+            return Racecraft(bot, target, wanted, turn, botBoosting.Contains(bot));
         }
+
+        // The bots on the boost now (see GetBotGoal): it is held through gentle bends, not tapped.
+        readonly HashSet<NetworkPlayer> botBoosting = new();
 
         /// <summary>
         /// Racing the others, not just the road: a car a few lengths ahead on a straight is a tow - tuck in behind it
@@ -362,7 +377,7 @@ namespace CarParty.Modes
         /// with the tow up, pull out to the side with more room and go past, boosting. In the bends, or with nobody
         /// ahead, the racing line, keeping clear of the others.
         /// </summary>
-        BotGoal Racecraft(NetworkPlayer bot, Vector3 target, float wanted, float turn)
+        BotGoal Racecraft(NetworkPlayer bot, Vector3 target, float wanted, float turn, bool boostOk)
         {
             var me = bot.Car;
             bool straight = turn < 25f;
@@ -380,7 +395,7 @@ namespace CarParty.Modes
                 ahead = other;
                 aheadLocal = local;
             }
-            if (!ahead) return BotGoal.DriveTo(target, wanted, boost: true).AvoidingCars();
+            if (!ahead) return BotGoal.DriveTo(target, wanted, boost: boostOk).AvoidingCars();
 
             Vector3 right = bot.transform.right;
             // Not a tow but a wreck: a car ahead crawling, spun round or far slower than this one gives no slipstream -
@@ -390,9 +405,9 @@ namespace CarParty.Modes
             if (aheadSpeed < 14f || me.ForwardSpeed - aheadSpeed > 8f)
             {
                 float clear = aheadLocal.x >= 0f ? -1f : 1f;
-                return BotGoal.DriveTo(target + right * clear * 4.2f, wanted, boost: false).AvoidingCars();
+                return BotGoal.DriveTo(target + right * clear * 4.2f, wanted, boost: boostOk && me.ForwardSpeed > 12f).AvoidingCars();
             }
-            if (aheadLocal.z > 9f && me.Draft < 0.7f)
+            if (aheadLocal.z > Mathf.Lerp(12f, 7f, Aggression(bot)) && me.Draft < 0.7f)
             {
                 // Tuck in: onto its line (most of the way), flat out, saving the boost for the pass.
                 Vector3 tucked = target + right * (aheadLocal.x * 0.75f);
@@ -401,7 +416,7 @@ namespace CarParty.Modes
             // Close, the tow up: out to the side with more room (the one it is not leaning to) and past.
             float side = aheadLocal.x >= 0f ? -1f : 1f;
             Vector3 pass = target + right * side * 3.8f;
-            return BotGoal.DriveTo(pass, wanted + 6f, boost: true).AvoidingCars();
+            return BotGoal.DriveTo(pass, wanted + 6f, boost: boostOk).AvoidingCars();
         }
 
         // The closest path point between the last gate passed and the next one (before the start: the grid's stretch).

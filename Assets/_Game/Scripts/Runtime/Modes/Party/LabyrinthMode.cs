@@ -656,7 +656,7 @@ namespace CarParty.Modes
             botDetour.TryGetValue(bot, out var detour);
             if (detour == cell) detour = null; // a dead end: back the way it came
             if (detour == null && forks.Add(cell) && templateLinks.TryGetValue(cell, out var ways) && ways.Count >= 3
-                && Random.value < Mathf.Lerp(0.15f, 0.4f, Aggression(bot)))
+                && Random.value < WrongTurnChance(bot))
             {
                 // Down a branch that leads away from the exit (not back the way it came), a few cells in.
                 int here = templateToExit[cell];
@@ -683,7 +683,27 @@ namespace CarParty.Modes
             var after = StepDown(next, way);
             bool straight = after != next && after - next == next - cell;
             var aim = straight ? after : next;
-            return BotGoal.DriveTo(CellWorld(MapCell(aim, region)), straight ? 9f : 6.5f);
+            // Down a long corridor it picks up speed; the bold ones a little more.
+            int run = 0;
+            for (Vector2Int c = next, prev = cell; run < 4; run++)
+            {
+                var n = StepDown(c, way);
+                if (n == c || n - c != c - prev) break;
+                prev = c;
+                c = n;
+            }
+            float pace = straight ? Mathf.Lerp(9f, 16f, run / 4f) : 6.5f;
+            return BotGoal.DriveTo(CellWorld(MapCell(aim, region)), pace + (Aggression(bot) > 0.6f ? 2f : 0f));
+        }
+
+        // How likely a bot takes a wrong branch at a fork: less once the hints show the way (the players get them too),
+        // and boldness is pace here, not getting lost.
+        float WrongTurnChance(NetworkPlayer bot)
+        {
+            int level = HintLevel(out _);
+            if (level >= 2) return 0f;
+            float chance = Mathf.Lerp(0.3f, 0.15f, Aggression(bot));
+            return level == 1 ? chance * 0.4f : chance;
         }
 
         // Off the maze's grid (in an exit's doorway, or on a diagonal's edge): the old way, to the nearest cell of the

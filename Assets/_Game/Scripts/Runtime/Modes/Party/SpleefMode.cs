@@ -343,6 +343,9 @@ namespace CarParty.Modes
         // Bots: a route over solid ground - breadth-first over the cells, never through a warning or gone one - to a
         // solid cell a few cells away, the middle preferred and the other cars and the next ring to close avoided; the next cells of it are the
         // way. Replanned every second or so, and at once when the way ahead starts to crumble.
+        // No map of the arena for bots: the floor falls away as it goes.
+        public override bool BotsUseGrid => false;
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var net = PartyModeNet.Instance;
@@ -384,6 +387,12 @@ namespace CarParty.Modes
             int goal = -1;
             float bestScore = float.MinValue;
             var others = alive.Where(p => p && p != bot).Select(p => p.transform.position).ToList();
+            // The bold ones play to cut: a crumbling trail across the nearest rival's way to the middle (where it will
+            // want to go) leaves it less floor.
+            float bold = Aggression(bot);
+            Vector3 me = bot.transform.position;
+            Vector3? prey = bold > 0.5f ? others.Where(o => Vector3.Distance(Flat(o), Flat(me)) < 20f)
+                .OrderBy(o => Vector3.Distance(Flat(o), Flat(me))).Select(o => (Vector3?)o).FirstOrDefault() : null;
             // The next ring to close, once it is close to going: its cells are no place to head for.
             int closingSoon = closingRings < MaximumClosingRings && NextShrinkAt - Elapsed < 6f ? closingRings : -1;
             while (queue.Count > 0)
@@ -394,7 +403,8 @@ namespace CarParty.Modes
                 if (depth[c] >= 1)
                 {
                     Vector3 middle = CellCenter(c);
-                    float score = -Vector3.Distance(Flat(middle), Flat(center)) * 0.3f - depth[c] * 0.5f + Random.value * 6f;
+                    float score = -Vector3.Distance(Flat(middle), Flat(center)) * 0.3f - depth[c] * 0.5f + Random.value * 2f;
+                    if (prey is Vector3 rival && DistanceToSegment(Flat(middle), Flat(rival), Flat(center)) < 5f) score += 6f * bold;
                     if (depth[c] >= 3) score += 20f;
                     if (RingOf(c) <= closingSoon) score -= 12f;
                     foreach (var o in others) score -= Mathf.Max(0f, 16f - Vector3.Distance(Flat(o), Flat(middle))) * 0.4f;
@@ -424,6 +434,13 @@ namespace CarParty.Modes
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+        static float DistanceToSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float t = ab.sqrMagnitude > 1e-4f ? Mathf.Clamp01(Vector3.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+            return Vector3.Distance(p, a + ab * t);
+        }
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
             player.IsInWorld ? "Hep hareket et: geçtiğin ve üstünde beklediğin kareler çöker!" : "Düştün! Diğerlerini izle.";

@@ -463,7 +463,7 @@ namespace CarParty.Modes
                 {
                     if (!h || !h.IsInWorld) continue;
                     float d = Vector3.Distance(h.transform.position, position);
-                    bool seen = h.RevealedFor > 0f || (d < 14f && Vector3.Dot(bot.transform.forward, (h.transform.position - position).normalized) > 0.5f);
+                    bool seen = h.RevealedFor > 0f || (d < 20f && Vector3.Dot(bot.transform.forward, (h.transform.position - position).normalized) > 0.3f);
                     if (!seen) continue;
                     bool taken = hunters.Any(o => o && o != bot && o.IsInWorld && Vector3.Distance(o.transform.position, h.transform.position) < d);
                     float score = d + (taken ? 60f : 0f);
@@ -479,8 +479,8 @@ namespace CarParty.Modes
                 }
                 // Where the last one showed up, for a while: it cannot have gone far.
                 if (lastSeen.TryGetValue(bot, out var last) && Time.time - last.at < 7f && Vector3.Distance(last.where, position) > 8f)
-                    return BotGoal.DriveTo(AroundTraffic(bot, last.where, null), 18f);
-                return BotGoal.DriveTo(AroundTraffic(bot, nodes[(bot.Slot * 11 + (int)(Time.time / 10f) * 7) % nodes.Count], null), 12f);
+                    return BotGoal.DriveTo(AroundTraffic(bot, last.where, null), 24f);
+                return BotGoal.DriveTo(AroundTraffic(bot, nodes[(bot.Slot * 11 + (int)(Time.time / 10f) * 7) % nodes.Count], null), 18f);
             }
             if (!IsHider(bot)) return BotGoal.None;
             var near = hunters.Where(h => h && h.IsInWorld && h.InputEnabled)
@@ -488,7 +488,9 @@ namespace CarParty.Modes
             float danger = near ? Vector3.Distance(near.transform.position, position) : float.MaxValue;
             // Racing off gives a car away: only once the game is up anyway.
             bool flee = danger < 12f || (bot.RevealedFor > 0f && danger < 60f);
-            return DriveLanes(bot, flee ? near.transform.position : (Vector3?)null, flee ? 19f : 11f, flee);
+            // Not running yet, but a police car about: the turns it takes lead away from it, at traffic's pace.
+            Vector3? wary = flee || danger < 50f ? near.transform.position : (Vector3?)null;
+            return DriveLanes(bot, wary, flee ? 26f : 11f, flee);
         }
 
         // A hiding bot along its lane, a little ahead of itself; at the lane's end on to the next one out of the crossing

@@ -404,7 +404,14 @@ namespace CarParty.Modes
                     return BotGoal.DriveTo(king + Flat(center - king).normalized * 9f, 0f);
             }
             if (enemyKing && enemyKing.IsInWorld)
-                return BotGoal.DriveTo(Intercept(bot, enemyKing, 1.5f), 25f, boost: Vector3.Distance(enemyKing.transform.position, position) < 30f);
+            {
+                // From several sides, not in single file: spread out by slot while far, closing in together.
+                Vector3 meet = Intercept(bot, enemyKing, 1.5f);
+                Vector3 to = Flat(meet - position);
+                if (to.magnitude > 25f)
+                    meet += Vector3.Cross(Vector3.up, to.normalized) * ((bot.Slot % 3) - 1) * 12f;
+                return BotGoal.DriveTo(meet, 26f, boost: true);
+            }
             return BotGoal.None;
         }
 
@@ -415,7 +422,7 @@ namespace CarParty.Modes
         BotGoal Guard(NetworkPlayer bot, Vector3 king, NetworkPlayer threat)
         {
             float near = Flat(threat.transform.position - king).magnitude;
-            if (near < 22f) return BotGoal.DriveTo(Intercept(bot, threat, 1.2f), 28f, boost: true);
+            if (near < 30f) return BotGoal.DriveTo(Intercept(bot, threat, 1.2f), 30f, boost: true);
             return BotGoal.DriveTo(Vector3.Lerp(king, threat.transform.position, 0.35f), 0f);
         }
 
@@ -453,7 +460,7 @@ namespace CarParty.Modes
                     best = spot;
                 }
             }
-            return BotGoal.DriveTo(best, 18f, boost: nearest < 20f);
+            return BotGoal.DriveTo(best, 26f, boost: nearest < 25f);
         }
 
         // How far a car could drive from a point along a heading before a wall or a hedge (cars don't count).
