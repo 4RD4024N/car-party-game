@@ -578,6 +578,9 @@ namespace CarParty.Modes
             }
         }
 
+        // A gun round's knock on the car it hits: sideways (m/s) and round (rad/s), every GunTick.
+        const float GunSideKick = 1.5f, GunYawKick = 0.6f;
+
         void TickBursts(float dt)
         {
             for (int i = bursts.Count - 1; i >= 0; i--)
@@ -598,9 +601,11 @@ namespace CarParty.Modes
                 Vector3 aim = Flat(burst.shooter.transform.forward) * (burst.backward ? -1f : 1f);
                 Vector3 to = Flat(target.transform.position - burst.shooter.transform.position);
                 if (to.magnitude > Weapons.GunRange || Vector3.Angle(aim, to) > Weapons.GunCone * 1.5f) continue;
-                // Each round shakes it a little sideways and takes a bit of its speed.
-                Vector3 side = Flat(target.transform.right) * (RandomSign() * 0.6f);
-                target.Knock(side, RandomSign() * 0.25f, 0.982f);
+                // Each round knocks it sideways, the other way each time (a clear left-right shimmy under fire, not
+                // pushes that cancel out), and takes a bit of its speed.
+                float swing = burst.ticks % 2 == 0 ? 1f : -1f;
+                Vector3 side = Flat(target.transform.right) * (swing * GunSideKick);
+                target.Knock(side, swing * GunYawKick, 0.982f);
                 if (burst.ticks % 4 == 0) target.PlayHitEverywhere(CombatRaceNet.AimPoint(target) + Random.insideUnitSphere * 0.8f, 6f);
             }
         }
