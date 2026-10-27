@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5,1580593">
+  <test-suite type="TestSuite" id="1143" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5.158059" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1137" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5.149643" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="62436" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1138" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5.148566" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1139" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5.147271" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1019" name="CarPhysicsTests" fullname="CarParty.Tests.CarPhysicsTests" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5.144641" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1024" name="Boost_ShortTaps_WaitBeforeFillingToo" fullname="CarParty.Tests.CarPhysicsTests.Boost_ShortTaps_WaitBeforeFillingToo" methodname="Boost_ShortTaps_WaitBeforeFillingToo" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="300199693" result="Passed" start-time="2026-10-25 21:21:21Z" end-time="2026-10-25 21:21:26Z" duration="5.134141" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

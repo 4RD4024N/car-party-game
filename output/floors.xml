@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165,4674698">
+  <test-suite type="TestSuite" id="1142" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165.467470" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1136" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165.460945" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="25456" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1137" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165.459780" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1138" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165.458930" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1007" name="BotMapTests" fullname="CarParty.Tests.BotMapTests" classname="CarParty.Tests.BotMapTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165.456621" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1009" name="EveryArena_FloorsReport" fullname="CarParty.Tests.BotMapTests.EveryArena_FloorsReport" methodname="EveryArena_FloorsReport" classname="CarParty.Tests.BotMapTests" runstate="Explicit" seed="1462093356" result="Passed" start-time="2026-10-25 18:35:42Z" end-time="2026-10-25 18:38:27Z" duration="165.447252" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="_SKIPREASON" value="a report, run by name" />
+                <property name="Timeout" value="900000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+[CarParty] Bot map for SUMO: 66x66 cells of 2,5 m, 208 drivable
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2344 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 71x71 cells of 2,5 m, 2925 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[BotMapTests] floors:
+SUMO                 (grid): 165x165 m, 208 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [4 ms]
+TAÇ KAPMA            (grid): 172x172 m, 342 spots with ground, 37 with a floor over another (10,8%), 37 upper ones driven to (10,8%) [2 ms]
+FUTBOL               (grid): 181x181 m, 680 spots with ground, 517 with a floor over another (76,0%), 0 upper ones driven to (0,0%) [3 ms]
+YARIŞ                (no map): 160x160 m, 573 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [2 ms]
+BOMBA                (own road graph): 192x192 m, 2970 spots with ground, 30 with a floor over another (1,0%), 30 upper ones driven to (1,0%) [7 ms]
+SAVAŞ YARIŞI         (no map): 160x160 m, 1083 spots with ground, 10 with a floor over another (0,9%), 0 upper ones driven to (0,0%) [3 ms]
+HIRSIZ POLİS         (own road graph): 460x460 m, 31549 spots with ground, 2832 with a floor over another (9,0%), 754 upper ones driven to (2,4%) [126 ms]
+BAYRAK KAPMA         (grid): 228x228 m, 1689 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [4 ms]
+DYNO                 (no map): 160x160 m, 36 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [1 ms]
+LABİRENT             (grid): 161x161 m, 3211 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [7 ms]
+AKROBASİ YARIŞI      (no map): 160x160 m, 336 spots with ground, 5 with a floor over another (1,5%), 0 upper ones driven to (0,0%) [2 ms]
+ÇÖKEN ZEMİN          (no map): 204x204 m, 1764 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [4 ms]
+SAYI KAPMACA         (no map): 165x165 m, 400 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [2 ms]
+GECE AVI             (grid): 432x432 m, 15384 spots with ground, 23 with a floor over another (0,1%), 0 upper ones driven to (0,0%) [30 ms]
+TRAFİKTE SAKLAMBAÇ   (own road graph): 460x460 m, 26700 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [50 ms]
+PARK USTASI          (grid): 195x195 m, 1444 spots with ground, 1266 with a floor over another (87,7%), 0 upper ones driven to (0,0%) [5 ms]
+DEMOLITION DERBY     (grid): 216x216 m, 2028 spots with ground, 1179 with a floor over another (58,1%), 0 upper ones driven to (0,0%) [5 ms]
+KRAL ARABASI         (own road graph): 286x286 m, 3175 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [8 ms]
+MAYIN TARLASI        (no map): 175x175 m, 778 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [2 ms]
+BOYA SAVAŞI          (grid): 177x177 m, 1369 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [3 ms]
+KIRMIZI IŞIK         (grid): 175x175 m, 701 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [2 ms]
+DRİFT KRALI          (no map): 167x167 m, 2860 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [5 ms]
+TRON                 (no map): 252x252 m, 5625 spots with ground, 0 with a floor over another (0,0%), 0 upper ones driven to (0,0%) [8 ms]
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

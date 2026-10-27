@@ -85,13 +85,11 @@ namespace CarParty.UI
             if (!showing) return;
 
             float age = Time.unscaledTime - shownAt;
-            // The banner: in with a punch and a little overshoot, then a slow breath.
-            float pop = EaseOutBack(Mathf.Clamp01(age / 0.35f));
-            float breathe = 1f + 0.02f * Mathf.Sin(age * 4f);
-            float s = Mathf.Lerp(0.3f, 1f, pop) * breathe;
+            // The banner: in with a punch and a little overshoot, then it holds still.
+            float pop = EaseOutBack(Mathf.Clamp01(age / 0.3f));
+            float s = Mathf.Lerp(0.8f, 1f, pop);
             banner.style.scale = new Scale(new Vector3(s, s, 1f));
             banner.style.opacity = Mathf.Clamp01(age / 0.12f);
-            banner.style.rotate = new Rotate(Angle.Degrees(Mathf.Lerp(-8f, -2f, pop)));
 
             float grow = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((age - 0.45f) / BarGrowTime));
             foreach (var (fill, from, to) in bars)

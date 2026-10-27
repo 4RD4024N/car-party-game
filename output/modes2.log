@@ -1,0 +1,2747 @@
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.3/staging' branch; Version is '6000.3.10f1 (e35f0c77bd8e) revision 14901004'; Using compiler version '194234433'; Build Type 'Release'
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-arda0" at "2026-10-25T19:36:37.7337755Z"
+OS: 'Windows 11  (10.0.26200) Professional' Language: 'tr' Physical Memory: 64617 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-10-25T19:36:37Z
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 48344, path: "D:/Unity/Unity Hub/UnityLicensingClient_V1/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.18.3+d7ffd15
+  Session Id:              c2aeec79c21d443f8564dff62d51b6b1
+  Correlation Id:          b835116c97b7abe64148f0e009c5e42f
+  External correlation Id: 1982480103595322693
+  Machine Id:              gg+YxztgN18rOcO8aYlMTvlkjBA=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-arda0" (connect: 0.00s, validation: 0.00s, handshake: 0.08s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-arda0-notifications" at "2026-10-25T19:36:37.8159357Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 18967758755276-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+[Licensing::Module] Licensing Background thread has ended after 0.09s
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe
+-batchmode
+-projectPath
+C:/Users/arda0/OneDrive/Masaüstü/car-party-game
+-runTests
+-testPlatform
+PlayMode
+-testFilter
+CarParty.Tests.ParkingMallIntegrationTests|CarParty.Tests.PartyModeTests|CarParty.Tests.SoloTests|CarParty.Tests.NewModeTests
+-testResults
+C:/Users/arda0/OneDrive/Masaüstü/car-party-game/output/modes2.xml
+-logFile
+C:/Users/arda0/OneDrive/Masaüstü/car-party-game/output/modes2.log
+Successfully changed project path to: C:/Users/arda0/OneDrive/Masaüstü/car-party-game
+C:/Users/arda0/OneDrive/Masaüstü/car-party-game
+[UnityMemory] Configuration Parameters - Can be set up in boot.config
+    "memorysetup-temp-allocator-size-nav-mesh-worker=65536"
+    "memorysetup-temp-allocator-size-audio-worker=65536"
+    "memorysetup-temp-allocator-size-gfx=262144"
+    "memorysetup-allocator-temp-initial-block-size-main=262144"
+    "memorysetup-allocator-temp-initial-block-size-worker=262144"
+    "memorysetup-temp-allocator-size-background-worker=32768"
+    "memorysetup-temp-allocator-size-job-worker=262144"
+    "memorysetup-temp-allocator-size-preload-manager=33554432"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-temp-allocator-size-gi-baking-worker=262144"
+    "memorysetup-bucket-allocator-granularity=16"
+    "memorysetup-bucket-allocator-bucket-count=8"
+    "memorysetup-bucket-allocator-block-size=33554432"
+    "memorysetup-bucket-allocator-block-count=8"
+    "memorysetup-main-allocator-block-size=16777216"
+    "memorysetup-thread-allocator-block-size=16777216"
+    "memorysetup-gfx-main-allocator-block-size=16777216"
+    "memorysetup-gfx-thread-allocator-block-size=16777216"
+    "memorysetup-cache-allocator-block-size=4194304"
+    "memorysetup-typetree-allocator-block-size=2097152"
+    "memorysetup-profiler-bucket-allocator-granularity=16"
+    "memorysetup-profiler-bucket-allocator-bucket-count=8"
+    "memorysetup-profiler-bucket-allocator-block-size=33554432"
+    "memorysetup-profiler-bucket-allocator-block-count=8"
+    "memorysetup-profiler-allocator-block-size=16777216"
+    "memorysetup-profiler-editor-allocator-block-size=1048576"
+    "memorysetup-temp-allocator-size-main=16777216"
+    "memorysetup-job-temp-allocator-block-size=2097152"
+    "memorysetup-job-temp-allocator-block-size-background=1048576"
+    "memorysetup-job-temp-allocator-reduction-small-platforms=262144"
+    "memorysetup-temp-allocator-size-cloud-worker=32768"
+Player connection [48144]  Target information:
+
+Player connection [48144]  * "[IP] 192.168.31.177 [Port] 55504 [Flags] 2 [Guid] 1082603690 [EditorId] 1082603690 [Version] 1048832 [Id] WindowsEditor(7,Arda_Ozan_PC) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [48144]  * "[IP] 26.5.175.208 [Port] 55504 [Flags] 2 [Guid] 1082603690 [EditorId] 1082603690 [Version] 1048832 [Id] WindowsEditor(7,Arda_Ozan_PC) [Debug] 1 [PackageName] WindowsEditor [ProjectName] Editor" 
+
+Player connection [48144] Host joined multi-casting on [225.0.0.222:54997]...
+Player connection [48144] Host joined alternative multi-casting on [225.0.0.222:34997]...
+Input System module state changed to: Initialized.
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+[Package Manager] Connected to IPC stream "Upm-49752" after 0.4 seconds.
+[Licensing::Client] Successfully resolved entitlement details
+Library Redirect Path: Library/
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Refreshing native plugins compatible for Editor in 2.84 ms, found 0 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Initialize engine version: 6000.3.10f1 (e35f0c77bd8e)
+[Subsystems] Discovering subsystems at path C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/Resources/UnitySubsystems
+[Subsystems] Discovering subsystems at path C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Assets
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 4070 Ti SUPER (ID=0x2705)
+    Vendor:   NVIDIA
+    VRAM:     16061 MB
+    Driver:   32.0.16.1088
+Initialize mono
+Mono path[0] = 'C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/Managed'
+Mono path[1] = 'C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/MonoBleedingEdge/lib/mono/unityjit-win32'
+Mono config path = 'C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/MonoBleedingEdge/etc'
+Using monoOptions --debugger-agent=transport=dt_socket,embedding=1,server=y,suspend=n,address=127.0.0.1:56752
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+Using cacheserver namespaces - metadata:defaultmetadata, artifacts:defaultartifacts
+ImportWorker Server TCP listen port: 0
+AcceleratorClientConnectionCallback - disconnected - :0
+Begin MonoManager ReloadAssembly
+Registering precompiled unity dll's ...
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/PlaybackEngines/WindowsStandaloneSupport/UnityEditor.WindowsStandalone.Extensions.dll
+[Licensing::Client] Successfully resolved entitlement details
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/PlaybackEngines/AndroidPlayer/UnityEditor.Android.Extensions.dll
+[Licensing::Client] Successfully resolved entitlement details
+Register platform support module: C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/PlaybackEngines/iOSSupport/UnityEditor.iOS.Extensions.dll
+Registered in 0.016662 seconds.
+- Loaded All Assemblies, in  0.614 seconds
+[usbmuxd] Start listen thread
+[usbmuxd] Listen thread started
+Native extension for iOS target not found
+Native extension for Android target not found
+Android Extension - Scanning For ADB Devices 2284 ms
+Native extension for WindowsStandalone target not found
+ScheduleIndexationOnStartup MainProcess:False IndexOnStartup:True
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  2.890 seconds
+Domain Reload Profiling: 3496ms
+	BeginReloadAssembly (211ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (0ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (25ms)
+	RebuildCommonClasses (58ms)
+	RebuildNativeTypeToScriptingClass (19ms)
+	initialDomainReloadingComplete (91ms)
+	LoadAllAssembliesAndSetupDomain (226ms)
+		LoadAssemblies (178ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (221ms)
+			TypeCache.Refresh (218ms)
+				TypeCache.ScanAssembly (199ms)
+			BuildScriptInfoCaches (0ms)
+			ResolveRequiredComponents (1ms)
+	FinalizeReload (2891ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (2841ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (2399ms)
+			SetLoadedEditorAssemblies (4ms)
+			BeforeProcessingInitializeOnLoad (101ms)
+			ProcessInitializeOnLoadAttributes (230ms)
+			ProcessInitializeOnLoadMethodAttributes (107ms)
+			AfterProcessingInitializeOnLoad (0ms)
+			EditorAssembliesLoaded (0ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (0ms)
+[Licensing::Client] Successfully resolved entitlement details
+Application.AssetDatabase Initial Refresh Start
+Package Manager log level set to [2]
+[Package Manager] Restoring resolved packages state from cache
+[Licensing::Client] Successfully resolved entitlement details
+[Package Manager] Registered 63 packages:
+  Packages from [https://packages.unity.com]:
+    com.unity.ai.navigation@2.0.10 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.ai.navigation@c33a115e9883)
+    com.unity.collab-proxy@2.11.3 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.collab-proxy@e566cd3e7623)
+    com.unity.ide.rider@3.0.39 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.ide.rider@4504839d03f7)
+    com.unity.ide.visualstudio@2.0.26 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.ide.visualstudio@a99d56dec63f)
+    com.unity.inputsystem@1.18.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.inputsystem@57d0e36f6123)
+    com.unity.multiplayer.playmode@2.0.2 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.multiplayer.playmode@d8888f6ed6aa)
+    com.unity.netcode.gameobjects@2.13.3 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.netcode.gameobjects@277a288a1cea)
+    com.unity.timeline@1.8.10 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.timeline@7f8b2fb101b6)
+    com.unity.visualscripting@1.9.9 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.visualscripting@191c0d7e3b69)
+    com.unity.transport@2.6.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.transport@6e74a0e6481d)
+    com.unity.nuget.mono-cecil@1.11.6 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.nuget.mono-cecil@ecb9724e46ff)
+    com.unity.nuget.newtonsoft-json@3.2.2 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.nuget.newtonsoft-json@4dfd81071c64)
+    com.unity.searcher@4.9.4 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.searcher@d45a78918735)
+    com.unity.burst@1.8.28 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.burst@07790c2d06d9)
+    com.unity.mathematics@1.3.3 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.mathematics@19a9377c4ffa)
+    com.unity.collections@2.6.2 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.collections@aea9d3bd5e19)
+    com.unity.test-framework.performance@3.2.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.test-framework.performance@0840f58e4562)
+  Built-in packages:
+    com.unity.multiplayer.center@1.0.1 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.multiplayer.center@f01f4ba8d00a)
+    com.unity.render-pipelines.universal@17.3.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.render-pipelines.universal@37e0d4fc2503)
+    com.unity.test-framework@1.6.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.test-framework@0b7a23ab2e1d)
+    com.unity.ugui@2.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.ugui@bb329a87fcdc)
+    com.unity.modules.accessibility@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.accessibility)
+    com.unity.modules.adaptiveperformance@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.adaptiveperformance)
+    com.unity.modules.ai@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.ai)
+    com.unity.modules.androidjni@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.androidjni)
+    com.unity.modules.animation@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.animation)
+    com.unity.modules.assetbundle@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.assetbundle)
+    com.unity.modules.audio@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.audio)
+    com.unity.modules.cloth@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.cloth)
+    com.unity.modules.director@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.director)
+    com.unity.modules.imageconversion@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.imageconversion)
+    com.unity.modules.imgui@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.imgui)
+    com.unity.modules.jsonserialize@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.jsonserialize)
+    com.unity.modules.particlesystem@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.particlesystem)
+    com.unity.modules.physics@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.physics)
+    com.unity.modules.physics2d@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.physics2d)
+    com.unity.modules.screencapture@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.screencapture)
+    com.unity.modules.terrain@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.terrain)
+    com.unity.modules.terrainphysics@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.terrainphysics)
+    com.unity.modules.tilemap@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.tilemap)
+    com.unity.modules.ui@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.ui)
+    com.unity.modules.uielements@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.uielements)
+    com.unity.modules.umbra@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.umbra)
+    com.unity.modules.unityanalytics@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.unityanalytics)
+    com.unity.modules.unitywebrequest@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.unitywebrequest)
+    com.unity.modules.unitywebrequestassetbundle@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.unitywebrequestassetbundle)
+    com.unity.modules.unitywebrequestaudio@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.unitywebrequestaudio)
+    com.unity.modules.unitywebrequesttexture@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.unitywebrequesttexture)
+    com.unity.modules.unitywebrequestwww@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.unitywebrequestwww)
+    com.unity.modules.vectorgraphics@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.vectorgraphics)
+    com.unity.modules.vehicles@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.vehicles)
+    com.unity.modules.video@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.video)
+    com.unity.modules.vr@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.vr)
+    com.unity.modules.wind@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.wind)
+    com.unity.modules.xr@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.xr)
+    com.unity.modules.subsystems@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.subsystems)
+    com.unity.modules.hierarchycore@1.0.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.modules.hierarchycore)
+    com.unity.ext.nunit@2.0.5 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.ext.nunit@d8c07649098d)
+    com.unity.render-pipelines.core@17.3.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.render-pipelines.core@04ab0eefa0c3)
+    com.unity.shadergraph@17.3.0 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.shadergraph@c8830f61858d)
+    com.unity.render-pipelines.universal-config@17.0.3 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.unity.render-pipelines.universal-config@8dc1aab4af1d)
+  Git packages:
+    com.coplaydev.unity-mcp@https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.coplaydev.unity-mcp@4384f8b518e8)
+    com.rlabrecque.steamworks.net@https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1 (location: C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Library\PackageCache\com.rlabrecque.steamworks.net@6fb66c768572)
+[Subsystems] No new subsystems found in resolved package list.
+[Package Manager] Done registering packages in 0.03 seconds
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://localhost:80
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\arda0\OneDrive\Masa�st�\car-party-game\
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/Ping application/grpc -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'gRPC - /UnityILPP.PostProcessing/Ping'
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'gRPC - /UnityILPP.PostProcessing/Ping'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/Ping application/grpc - - 200 - application/grpc 38.5208ms
+Starting: C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Data\Tools\BuildPipeline\bee_backend.exe --ipc --defer-dag-verification --dagfile="Library/Bee/1900b0aE.dag" --continue-on-failure --profile="Library/Bee/backend1.traceevents" ScriptAssemblies
+WorkingDir: C:/Users/arda0/OneDrive/Masaüstü/car-party-game
+DisplayProgressbar: Compiling Scripts
+info: Microsoft.AspNetCore.Hosting.Diagnostics[1]
+      Request starting HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/ConfigurePostProcessors application/grpc -
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[0]
+      Executing endpoint 'gRPC - /UnityILPP.PostProcessing/ConfigurePostProcessors'
+warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Assembly system.runtime.interopservices.windowsruntime has duplicate hint path. Ignoring "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Data\UnityReferenceAssemblies\unity-4.8-api\Facades\System.Runtime.InteropServices.WindowsRuntime.dll" in favor of "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Data\NetStandard\Extensions\2.0.0\System.Runtime.InteropServices.WindowsRuntime.dll"
+warn: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Assembly system.componentmodel.composition has duplicate hint path. Ignoring "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Data\UnityReferenceAssemblies\unity-4.8-api\System.ComponentModel.Composition.dll" in favor of "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Data\NetStandard\compat\2.1.0\shims\netfx\System.ComponentModel.Composition.dll"
+info: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Resolved Unity.Burst.Cecil, Version=0.11.4.0, Culture=neutral, PublicKeyToken=50cebf1cceb9d05e with Library\PackageCache\com.unity.burst@07790c2d06d9\Unity.Burst.CodeGen\Unity.Burst.Cecil.dll
+info: Unity.ILPP.Runner.PostProcessingAssemblyLoadContext[0]
+      Resolved Mono.Cecil, Version=0.11.5.0, Culture=neutral, PublicKeyToken=50cebf1cceb9d05e with Library\PackageCache\com.unity.nuget.mono-cecil@ecb9724e46ff\Mono.Cecil.dll
+info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+      Executed endpoint 'gRPC - /UnityILPP.PostProcessing/ConfigurePostProcessors'
+info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+      Request finished HTTP/2 POST http://ilpp/UnityILPP.PostProcessing/ConfigurePostProcessors application/grpc - - 200 - application/grpc 89.9797ms
+ExitCode: 0 Duration: 0s539ms
+[748/959    0s] ILPP-Configuration Library/ilpp-configuration.nevergeneratedoutput
+*** Tundra build success (0.49 seconds), 1 items updated, 959 evaluated
+AssetDatabase: script compilation time: 1.048481s
+Begin MonoManager ReloadAssembly
+Symbol file LoadedFromMemory is not a mono symbol file
+- Loaded All Assemblies, in  1.305 seconds
+Refreshing native plugins compatible for Editor in 5.28 ms, found 4 plugins.
+Native extension for iOS target not found
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+Refreshing native plugins compatible for Editor in 3.71 ms, found 4 plugins.
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  4.799 seconds
+Domain Reload Profiling: 6085ms
+	BeginReloadAssembly (312ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (9ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (146ms)
+	RebuildCommonClasses (38ms)
+	RebuildNativeTypeToScriptingClass (14ms)
+	initialDomainReloadingComplete (49ms)
+	LoadAllAssembliesAndSetupDomain (873ms)
+		LoadAssemblies (627ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (364ms)
+			TypeCache.Refresh (256ms)
+				TypeCache.ScanAssembly (238ms)
+			BuildScriptInfoCaches (89ms)
+			ResolveRequiredComponents (15ms)
+	FinalizeReload (4799ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (4500ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (47ms)
+			SetLoadedEditorAssemblies (5ms)
+			BeforeProcessingInitializeOnLoad (239ms)
+			ProcessInitializeOnLoadAttributes (3959ms)
+			ProcessInitializeOnLoadMethodAttributes (218ms)
+			AfterProcessingInitializeOnLoad (31ms)
+			EditorAssembliesLoaded (2ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (23ms)
+Asset Pipeline Refresh (id=1841c9eaf0cf3854abcdd9f1fe261661): Total: 8.037 seconds - Initiated by InitialRefreshV2(ForceSynchronousImport)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=5512 ms
+		Asset DB Callback time: managed=25 ms, native=38 ms
+		Scripting: domain reloads=1, domain reload time=1305 ms, compile time=1050 ms, other=105 ms
+		Project Asset Count: scripts=1525, non-scripts=3458
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.002ms
+	InvokePackagesCallback: 41.633ms
+	ApplyChangesToAssetFolders: 1.051ms
+	Scan: 256.686ms
+	OnSourceAssetsModified: 0.003ms
+	CategorizeAssetsWithTransientArtifact: 61.541ms
+	ProcessAssetsWithTransientArtifactChanges: 112.413ms
+	CategorizeAssets: 58.541ms
+	ImportOutOfDateAssets: 4820.038ms (3768.557ms without children)
+		CompileScripts: 1049.558ms
+		ReloadNativeAssets: 0.020ms
+		UnloadImportedAssets: 0.875ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.702ms
+		InitializingProgressBar: 0.000ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.001ms
+		OnDemandSchedulerStart: 0.324ms
+	PostProcessAllAssets: 25.166ms
+	GatherAllCurrentPrimaryArtifactRevisions: 0.002ms
+	UnloadStreamsBegin: 2.489ms
+	PersistCurrentRevisions: 0.132ms
+	UnloadStreamsEnd: 0.001ms
+	GenerateScriptTypeHashes: 2.744ms
+	Untracked: 2657.091ms
+
+Application.AssetDatabase Initial Refresh End
+Launched and connected shader compiler UnityShaderCompiler.exe after 0.01 seconds
+Scanning for USB devices : 32.834ms
+Initializing Unity extensions:
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+[MODES] Loading mode Default (0) for mode-current-id-Car game
+Unloading 19 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 7289 unused Assets / (5.6 MB). Loaded Objects now: 8118.
+Memory consumption went from 199.6 MB to 193.9 MB.
+Total: 14.512100 ms (FindLiveObjects: 0.883400 ms CreateObjectMapping: 0.681500 ms MarkObjects: 8.693500 ms  DeleteObjects: 4.253000 ms)
+
+[Project] Loading completed in 16.463 seconds
+	Project init time: 				13.338 seconds
+		Template init time: 		0.000 seconds
+		Package Manager init time: 		0.373 seconds
+		Asset Database init time: 		0.209 seconds
+		Global illumination init time: 	0.004 seconds
+		Assemblies load time: 			3.547 seconds
+		Unity extensions init time: 	0.051 seconds
+		Asset Database refresh time: 	8.037 seconds
+	Scene opening time: 			2.801 seconds
+##utp:{"type":"ProjectInfo","version":2,"phase":"Immediate","time":1792957014177,"processId":49752,"projectLoad":16.462667200000003,"projectInit":13.3378728,"templateInit":0.0,"packageManagerInit":0.3728607,"assetDatabaseInit":0.2087476,"globalIlluminationInit":0.0041325,"assembliesLoad":3.5471711,"unityExtensionsInit":0.0510941,"assetDatabaseRefresh":8.0369062,"sceneOpening":2.8013815}
+##utp:{"type":"EditorInfo","version":2,"phase":"Immediate","time":1792957014177,"processId":49752,"editorVersion":"6000.3.10f1 (e35f0c77bd8e)","branch":"6000.3/staging","buildType":"Release","platform":"Windows"}
+Asset Pipeline Refresh (id=73d61e4177d444c409eea887e197b1de): Total: 0.065 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+Running tests for ExecutionSettings with details:
+targetPlatform = 
+playerHeartbeatTimeout = 600
+filters[0] = 
+   Filter with settings:
+   testMode = PlayMode
+   targetPlatform = 
+   testNames = null
+   groupNames = CarParty.Tests.ParkingMallIntegrationTests|CarParty.Tests.PartyModeTests|CarParty.Tests.SoloTests|CarParty.Tests.NewModeTests
+   categoryNames = null
+   assemblyNames = null
+ignoreTests = {}
+featureFlags = null
+
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:InitializeAndExecuteRun (string[]) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/CommandLineTest/Executer.cs:53)
+UnityEditor.TestTools.TestRunner.CommandLineTest.TestStarter:InitializeAndExecuteRun () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/CommandLineTest/TestStarter.cs:64)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/CommandLineTest/Executer.cs Line: 53)
+
+Start Indexing on Editor startup
+[Indexing] Starting Initial Indexing for Assets
+[UnityConnectServicesConfig] config is NOT valid, switching to default
+Created GICache directory at C:/Users/arda0/AppData/LocalLow/Unity/Caches/GiCache. Took: 0.044s, timestamps: [16.466 - 16.510]
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 1 unused Assets / (44.4 KB). Loaded Objects now: 8162.
+Memory consumption went from 180.7 MB to 180.7 MB.
+Total: 11.012900 ms (FindLiveObjects: 0.425900 ms CreateObjectMapping: 0.580000 ms MarkObjects: 9.988300 ms  DeleteObjects: 0.018100 ms)
+
+Start importing Assets/InitTestScene974f0f95-8225-40c1-8ba9-2f4d6e828b7a.unity using Guid(b2b54527ab603ee499b5c0a32f2242f1) (DefaultImporter) -> (artifact id: 'd0cb56e5c45038005f289c3e8f864810') in 0.0065237 seconds
+Refreshing native plugins compatible for Editor in 3.38 ms, found 4 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=19b1a9612ab3ea345a2c7f9644e34d94): Total: 0.278 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+Executing IPrebuildSetup for: Unity.PerformanceTesting.Editor.TestRunBuilder.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<ExecuteMethods>d__8<UnityEngine.TestTools.IPrebuildSetup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:48)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<Execute>d__7<UnityEngine.TestTools.IPrebuildSetup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:34)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:173)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:108)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs Line: 48)
+
+Reloading assemblies for play mode.
+Reloading assemblies after forced synchronous recompile.
+Begin MonoManager ReloadAssembly
+Symbol file LoadedFromMemory is not a mono symbol file
+- Loaded All Assemblies, in  1.154 seconds
+Refreshing native plugins compatible for Editor in 3.49 ms, found 4 plugins.
+Native extension for iOS target not found
+Native extension for Android target not found
+Native extension for WindowsStandalone target not found
+ScheduleIndexationOnStartup MainProcess:True IndexOnStartup:True
+Mono: successfully reloaded assembly
+- Finished resetting the current domain, in  1.334 seconds
+Domain Reload Profiling: 2478ms
+	BeginReloadAssembly (746ms)
+		ExecutionOrderSort (0ms)
+		DisableScriptedObjects (34ms)
+		BackupInstance (0ms)
+		ReleaseScriptingObjects (0ms)
+		CreateAndSetChildDomain (517ms)
+	RebuildCommonClasses (45ms)
+	RebuildNativeTypeToScriptingClass (15ms)
+	initialDomainReloadingComplete (48ms)
+	LoadAllAssembliesAndSetupDomain (289ms)
+		LoadAssemblies (201ms)
+		RebuildTransferFunctionScriptingTraits (0ms)
+		AnalyzeDomain (218ms)
+			TypeCache.Refresh (5ms)
+				TypeCache.ScanAssembly (0ms)
+			BuildScriptInfoCaches (197ms)
+			ResolveRequiredComponents (11ms)
+	FinalizeReload (1335ms)
+		ReleaseScriptCaches (0ms)
+		RebuildScriptCaches (0ms)
+		SetupLoadedEditorAssemblies (1019ms)
+			LogAssemblyErrors (0ms)
+			InitializePlatformSupportModulesInManaged (48ms)
+			SetLoadedEditorAssemblies (4ms)
+			BeforeProcessingInitializeOnLoad (201ms)
+			ProcessInitializeOnLoadAttributes (495ms)
+			ProcessInitializeOnLoadMethodAttributes (254ms)
+			AfterProcessingInitializeOnLoad (16ms)
+			EditorAssembliesLoaded (0ms)
+		ExecutionOrderSort2 (0ms)
+		AwakeInstancesAfterBackupRestoration (33ms)
+Asset Pipeline Refresh (id=0337201e57935ff4abbcdd72599d9681): Total: 2.672 seconds - Initiated by StopAssetImportingV2(ForceSynchronousImport | ForceDomainReload)
+	Summary:
+		Imports: total=0 (actual=0, local cache=0, cache server=0)
+		Asset DB Process Time: managed=0 ms, native=1451 ms
+		Asset DB Callback time: managed=30 ms, native=0 ms
+		Scripting: domain reloads=1, domain reload time=1188 ms, compile time=1 ms, other=0 ms
+		Project Asset Count: scripts=1525, non-scripts=3459
+		Asset File Changes: new=0, changed=0, moved=0, deleted=0
+		Scan Filter Count: 0
+	InvokeCustomDependenciesCallbacks: 0.001ms
+	InvokePackagesCallback: 4.159ms
+	ApplyChangesToAssetFolders: 0.390ms
+	Scan: 0.001ms
+	OnSourceAssetsModified: 0.003ms
+	CategorizeAssetsWithTransientArtifact: 0.004ms
+	ProcessAssetsWithTransientArtifactChanges: 7.894ms
+	CategorizeAssets: 63.305ms
+	ImportOutOfDateAssets: 1345.642ms (1340.908ms without children)
+		CompileScripts: 1.020ms
+		CollectScriptTypesHashes: 1.884ms
+		ReloadNativeAssets: 0.805ms
+		UnloadImportedAssets: 0.050ms
+		EnsureUptoDateAssetsAreRegisteredWithGuidPM: 0.607ms
+		InitializingProgressBar: 0.000ms
+		PostProcessAllAssetNotificationsAddChangedAssets: 0.001ms
+		OnDemandSchedulerStart: 0.368ms
+	PostProcessAllAssets: 30.598ms
+	GatherAllCurrentPrimaryArtifactRevisions: 0.160ms
+	UnloadStreamsBegin: 0.909ms
+	PersistCurrentRevisions: 0.133ms
+	UnloadStreamsEnd: 0.001ms
+	GenerateScriptTypeHashes: 4.797ms
+	Untracked: 1219.258ms
+
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            0.795 ms
+	Integration:            373.016 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.016 ms
+	Total Operation Time:   373.829 ms
+[MODES] ModeService[none].Initialize
+[MODES] ModeService[none].LoadModes
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Applied No Throttling for test run.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+MCPForUnity.Editor.Helpers.McpLog:Info (string,bool) (at ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Helpers/McpLog.cs:40)
+MCPForUnity.Editor.Services.TestRunnerNoThrottle:ApplyNoThrottling () (at ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Services/TestRunnerNoThrottle.cs:101)
+MCPForUnity.Editor.Services.TestRunnerNoThrottle/TestCallbacks:RunStarted (UnityEditor.TestTools.TestRunner.Api.ITestAdaptor) (at ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Services/TestRunnerNoThrottle.cs:138)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator/<>c__DisplayClass7_0:<RunStarted>b__0 (UnityEditor.TestTools.TestRunner.Api.ICallbacks) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:42)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:TryInvokeAllCallbacks (System.Action`1<UnityEditor.TestTools.TestRunner.Api.ICallbacks>) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:135)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:RunStarted (NUnit.Framework.Interfaces.ITest) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:42)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITest>:Invoke (NUnit.Framework.Interfaces.ITest)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITest>:Invoke (NUnit.Framework.Interfaces.ITest)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITest>:Invoke (NUnit.Framework.Interfaces.ITest)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITest>:Invoke (NUnit.Framework.Interfaces.ITest)
+UnityEngine.TestTools.TestRunner.PlaymodeTestsController/<Run>d__25:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/TestRunner/PlaymodeTestsController.cs:137)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Helpers/McpLog.cs Line: 40)
+
+Unloading 232 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 0.265700 ms
+Setting breakpad minidump AppID = 480
+SteamInternal_SetMinidumpSteamID:  Caching Steam ID:  76561198133703756 [API loaded no]
+[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Networking.SteamBootstrap:Awake () (at Assets/_Game/Scripts/Runtime/Networking/SteamBootstrap.cs:50)
+UnityEngine.Object:Internal_CloneSingle (UnityEngine.Object)
+UnityEngine.Object:Instantiate<UnityEngine.GameObject> (UnityEngine.GameObject)
+CarParty.Networking.NetworkBootstrapper:Awake () (at Assets/_Game/Scripts/Runtime/Networking/NetworkBootstrapper.cs:17)
+
+(Filename: Assets/_Game/Scripts/Runtime/Networking/SteamBootstrap.cs Line: 50)
+
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            695.423 ms
+	Integration:            662.708 ms
+	Integration of assets:  50.810 ms
+	Thread Wait Time:       6.356 ms
+	Total Operation Time:   1415.297 ms
+Unloading 174 unused Assets / (38.3 KB). Loaded Objects now: 11416.
+Memory consumption went from 390.7 MB to 390.6 MB.
+Total: 22.417300 ms (FindLiveObjects: 0.991400 ms CreateObjectMapping: 0.865000 ms MarkObjects: 18.729500 ms  DeleteObjects: 1.830500 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.693 ms
+	Integration:            41.085 ms
+	Integration of assets:  0.404 ms
+	Thread Wait Time:       0.005 ms
+	Total Operation Time:   55.188 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.300 ms
+	Integration:            8.508 ms
+	Integration of assets:  3.509 ms
+	Thread Wait Time:       209.129 ms
+	Total Operation Time:   237.446 ms
+Unloading 53 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 23.769900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.852 ms
+	Integration:            325.482 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.062 ms
+	Total Operation Time:   329.397 ms
+Unloading 203 unused Assets / (96.9 KB). Loaded Objects now: 11535.
+Memory consumption went from 436.8 MB to 436.7 MB.
+Total: 17.634600 ms (FindLiveObjects: 0.811500 ms CreateObjectMapping: 1.006600 ms MarkObjects: 14.390200 ms  DeleteObjects: 1.424700 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.983 ms
+	Integration:            4.509 ms
+	Integration of assets:  0.141 ms
+	Thread Wait Time:       0.076 ms
+	Total Operation Time:   16.710 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.710800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.598 ms
+	Integration:            310.832 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       5.691 ms
+	Total Operation Time:   320.123 ms
+Unloading 27 unused Assets / (25.4 KB). Loaded Objects now: 11487.
+Memory consumption went from 431.7 MB to 431.7 MB.
+Total: 17.327300 ms (FindLiveObjects: 0.692900 ms CreateObjectMapping: 0.409400 ms MarkObjects: 16.078100 ms  DeleteObjects: 0.145900 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.385 ms
+	Integration:            4.685 ms
+	Integration of assets:  0.228 ms
+	Thread Wait Time:       -0.018 ms
+	Total Operation Time:   16.280 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.858 ms
+	Integration:            8.974 ms
+	Integration of assets:  2.622 ms
+	Thread Wait Time:       16.447 ms
+	Total Operation Time:   44.900 ms
+Unloading 18 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 3.958900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.554 ms
+	Integration:            323.665 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.661 ms
+	Total Operation Time:   327.882 ms
+Unloading 218 unused Assets / (127.5 KB). Loaded Objects now: 11671.
+Memory consumption went from 440.8 MB to 440.7 MB.
+Total: 18.363800 ms (FindLiveObjects: 0.671900 ms CreateObjectMapping: 0.437700 ms MarkObjects: 16.231900 ms  DeleteObjects: 1.021400 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            9.781 ms
+	Integration:            3.941 ms
+	Integration of assets:  0.224 ms
+	Thread Wait Time:       0.077 ms
+	Total Operation Time:   14.022 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.052600 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            2.881 ms
+	Integration:            312.751 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.208 ms
+	Total Operation Time:   317.840 ms
+Unloading 27 unused Assets / (24.7 KB). Loaded Objects now: 11621.
+Memory consumption went from 434.6 MB to 434.6 MB.
+Total: 18.375900 ms (FindLiveObjects: 0.643700 ms CreateObjectMapping: 0.467700 ms MarkObjects: 17.116000 ms  DeleteObjects: 0.147700 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.590 ms
+	Integration:            4.118 ms
+	Integration of assets:  0.195 ms
+	Thread Wait Time:       0.003 ms
+	Total Operation Time:   14.905 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.626 ms
+	Integration:            6.996 ms
+	Integration of assets:  2.760 ms
+	Thread Wait Time:       18.302 ms
+	Total Operation Time:   43.684 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.886200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.183 ms
+	Integration:            331.811 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.470 ms
+	Total Operation Time:   336.464 ms
+Unloading 194 unused Assets / (94.9 KB). Loaded Objects now: 11668.
+Memory consumption went from 453.3 MB to 453.2 MB.
+Total: 19.801600 ms (FindLiveObjects: 1.056400 ms CreateObjectMapping: 0.577000 ms MarkObjects: 17.209600 ms  DeleteObjects: 0.957700 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.042 ms
+	Integration:            4.493 ms
+	Integration of assets:  0.175 ms
+	Thread Wait Time:       5.779 ms
+	Total Operation Time:   22.488 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.477600 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.125 ms
+	Integration:            345.162 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.451 ms
+	Total Operation Time:   350.740 ms
+Unloading 27 unused Assets / (39.0 KB). Loaded Objects now: 11620.
+Memory consumption went from 447.8 MB to 447.8 MB.
+Total: 24.308600 ms (FindLiveObjects: 0.918600 ms CreateObjectMapping: 0.618700 ms MarkObjects: 22.551700 ms  DeleteObjects: 0.218300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.410 ms
+	Integration:            5.465 ms
+	Integration of assets:  0.275 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   18.156 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            20.817 ms
+	Integration:            7.702 ms
+	Integration of assets:  2.525 ms
+	Thread Wait Time:       17.792 ms
+	Total Operation Time:   48.836 ms
+TrimDiskCacheJob: Current cache size 0mb
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.876600 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.372 ms
+	Integration:            304.484 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.475 ms
+	Total Operation Time:   308.333 ms
+Unloading 196 unused Assets / (105.0 KB). Loaded Objects now: 11672.
+Memory consumption went from 468.3 MB to 468.2 MB.
+Total: 20.682300 ms (FindLiveObjects: 1.149100 ms CreateObjectMapping: 0.649400 ms MarkObjects: 17.391100 ms  DeleteObjects: 1.491600 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.008 ms
+	Integration:            3.986 ms
+	Integration of assets:  0.153 ms
+	Thread Wait Time:       6.635 ms
+	Total Operation Time:   22.781 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.938700 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.361 ms
+	Integration:            336.752 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.869 ms
+	Total Operation Time:   342.983 ms
+Unloading 27 unused Assets / (25.6 KB). Loaded Objects now: 11622.
+Memory consumption went from 462.9 MB to 462.8 MB.
+Total: 24.861200 ms (FindLiveObjects: 0.631800 ms CreateObjectMapping: 0.573400 ms MarkObjects: 23.267200 ms  DeleteObjects: 0.387700 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.011 ms
+	Integration:            6.000 ms
+	Integration of assets:  0.750 ms
+	Thread Wait Time:       0.010 ms
+	Total Operation Time:   18.770 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.084 ms
+	Integration:            8.740 ms
+	Integration of assets:  2.836 ms
+	Thread Wait Time:       19.389 ms
+	Total Operation Time:   46.049 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.003200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            5.028 ms
+	Integration:            360.649 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.459 ms
+	Total Operation Time:   366.137 ms
+Unloading 193 unused Assets / (89.5 KB). Loaded Objects now: 11672.
+Memory consumption went from 468.1 MB to 468.0 MB.
+Total: 24.583400 ms (FindLiveObjects: 1.397400 ms CreateObjectMapping: 0.584000 ms MarkObjects: 21.596400 ms  DeleteObjects: 1.004100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            15.216 ms
+	Integration:            3.203 ms
+	Integration of assets:  0.141 ms
+	Thread Wait Time:       0.075 ms
+	Total Operation Time:   18.635 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.364500 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.117 ms
+	Integration:            346.231 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.310 ms
+	Total Operation Time:   351.659 ms
+Unloading 27 unused Assets / (38.5 KB). Loaded Objects now: 11624.
+Memory consumption went from 462.7 MB to 462.7 MB.
+Total: 23.198900 ms (FindLiveObjects: 0.674600 ms CreateObjectMapping: 0.603900 ms MarkObjects: 21.629000 ms  DeleteObjects: 0.290300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.575 ms
+	Integration:            5.348 ms
+	Integration of assets:  0.221 ms
+	Thread Wait Time:       0.004 ms
+	Total Operation Time:   17.148 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.328 ms
+	Integration:            8.427 ms
+	Integration of assets:  2.692 ms
+	Thread Wait Time:       18.474 ms
+	Total Operation Time:   46.922 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.211200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.104 ms
+	Integration:            323.533 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.392 ms
+	Total Operation Time:   327.031 ms
+Unloading 194 unused Assets / (92.4 KB). Loaded Objects now: 11672.
+Memory consumption went from 468.1 MB to 468.0 MB.
+Total: 22.910900 ms (FindLiveObjects: 0.935900 ms CreateObjectMapping: 0.491600 ms MarkObjects: 19.814000 ms  DeleteObjects: 1.668300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.948 ms
+	Integration:            4.099 ms
+	Integration of assets:  0.172 ms
+	Thread Wait Time:       0.086 ms
+	Total Operation Time:   16.305 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.647200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.204 ms
+	Integration:            315.295 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       1.895 ms
+	Total Operation Time:   320.395 ms
+Unloading 30 unused Assets / (33.6 KB). Loaded Objects now: 11621.
+Memory consumption went from 462.6 MB to 462.5 MB.
+Total: 18.893500 ms (FindLiveObjects: 0.607900 ms CreateObjectMapping: 0.332900 ms MarkObjects: 17.784700 ms  DeleteObjects: 0.167300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.133 ms
+	Integration:            5.115 ms
+	Integration of assets:  0.248 ms
+	Thread Wait Time:       0.004 ms
+	Total Operation Time:   17.500 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            20.135 ms
+	Integration:            8.160 ms
+	Integration of assets:  0.013 ms
+	Thread Wait Time:       84.135 ms
+	Total Operation Time:   112.443 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Parking.unity'
+	Deserialize:            229.397 ms
+	Integration:            7.342 ms
+	Integration of assets:  9.352 ms
+	Thread Wait Time:       8.440 ms
+	Total Operation Time:   254.532 ms
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Unloading 260 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 4.681300 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.978 ms
+	Integration:            342.125 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       1.394 ms
+	Total Operation Time:   347.498 ms
+Unloading 515 unused Assets / (14.2 MB). Loaded Objects now: 11732.
+Memory consumption went from 0.51 GB to 505.1 MB.
+Total: 22.904700 ms (FindLiveObjects: 1.203900 ms CreateObjectMapping: 0.541200 ms MarkObjects: 17.907600 ms  DeleteObjects: 3.250900 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.185 ms
+	Integration:            4.675 ms
+	Integration of assets:  0.214 ms
+	Thread Wait Time:       0.076 ms
+	Total Operation Time:   18.150 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.883800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.532 ms
+	Integration:            314.146 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       1.557 ms
+	Total Operation Time:   320.237 ms
+Unloading 27 unused Assets / (38.6 KB). Loaded Objects now: 11663.
+Memory consumption went from 484.6 MB to 484.5 MB.
+Total: 23.828800 ms (FindLiveObjects: 0.636200 ms CreateObjectMapping: 0.425700 ms MarkObjects: 22.588200 ms  DeleteObjects: 0.177600 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.143 ms
+	Integration:            4.609 ms
+	Integration of assets:  0.195 ms
+	Thread Wait Time:       0.003 ms
+	Total Operation Time:   16.949 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            19.741 ms
+	Integration:            8.265 ms
+	Integration of assets:  4.658 ms
+	Thread Wait Time:       23.635 ms
+	Total Operation Time:   56.299 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 10.594300 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.728 ms
+	Integration:            365.533 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       0.169 ms
+	Total Operation Time:   370.433 ms
+Unloading 189 unused Assets / (96.0 KB). Loaded Objects now: 11711.
+Memory consumption went from 492.3 MB to 492.3 MB.
+Total: 23.542300 ms (FindLiveObjects: 0.863600 ms CreateObjectMapping: 0.530600 ms MarkObjects: 21.108700 ms  DeleteObjects: 1.038000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.934 ms
+	Integration:            4.450 ms
+	Integration of assets:  0.127 ms
+	Thread Wait Time:       0.072 ms
+	Total Operation Time:   15.583 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.522000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.194 ms
+	Integration:            306.940 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.176 ms
+	Total Operation Time:   312.311 ms
+Unloading 27 unused Assets / (24.8 KB). Loaded Objects now: 11663.
+Memory consumption went from 487.0 MB to 487.0 MB.
+Total: 25.764800 ms (FindLiveObjects: 0.718100 ms CreateObjectMapping: 0.498800 ms MarkObjects: 24.373300 ms  DeleteObjects: 0.173200 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.572 ms
+	Integration:            3.760 ms
+	Integration of assets:  0.200 ms
+	Thread Wait Time:       0.005 ms
+	Total Operation Time:   15.537 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.656 ms
+	Integration:            8.656 ms
+	Integration of assets:  2.451 ms
+	Thread Wait Time:       20.657 ms
+	Total Operation Time:   47.421 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_01.unity'
+	Deserialize:            227.740 ms
+	Integration:            13.798 ms
+	Integration of assets:  12.107 ms
+	Thread Wait Time:       7.727 ms
+	Total Operation Time:   261.373 ms
+Unloading 263 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 5.546400 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.158 ms
+	Integration:            348.526 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       1.757 ms
+	Total Operation Time:   354.442 ms
+Unloading 1794 unused Assets / (23.5 MB). Loaded Objects now: 11841.
+Memory consumption went from 0.50 GB to 493.4 MB.
+Total: 28.016600 ms (FindLiveObjects: 0.920300 ms CreateObjectMapping: 0.568400 ms MarkObjects: 21.668400 ms  DeleteObjects: 4.858000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.626 ms
+	Integration:            6.111 ms
+	Integration of assets:  0.246 ms
+	Thread Wait Time:       0.085 ms
+	Total Operation Time:   19.068 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.242000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.988 ms
+	Integration:            346.955 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       3.467 ms
+	Total Operation Time:   354.412 ms
+Unloading 27 unused Assets / (25.6 KB). Loaded Objects now: 11793.
+Memory consumption went from 491.4 MB to 491.4 MB.
+Total: 30.233000 ms (FindLiveObjects: 1.136900 ms CreateObjectMapping: 1.065400 ms MarkObjects: 27.834600 ms  DeleteObjects: 0.195200 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.494 ms
+	Integration:            5.260 ms
+	Integration of assets:  0.247 ms
+	Thread Wait Time:       0.009 ms
+	Total Operation Time:   18.009 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.534 ms
+	Integration:            7.399 ms
+	Integration of assets:  3.120 ms
+	Thread Wait Time:       17.784 ms
+	Total Operation Time:   44.836 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 4.769100 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            2.962 ms
+	Integration:            306.043 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.400 ms
+	Total Operation Time:   309.406 ms
+Unloading 189 unused Assets / (83.3 KB). Loaded Objects now: 11844.
+Memory consumption went from 497.0 MB to 496.9 MB.
+Total: 22.208400 ms (FindLiveObjects: 0.701700 ms CreateObjectMapping: 0.379500 ms MarkObjects: 20.251200 ms  DeleteObjects: 0.875000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.895 ms
+	Integration:            4.294 ms
+	Integration of assets:  0.173 ms
+	Thread Wait Time:       0.088 ms
+	Total Operation Time:   17.450 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.630800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.392 ms
+	Integration:            309.819 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.057 ms
+	Total Operation Time:   315.269 ms
+Unloading 27 unused Assets / (24.8 KB). Loaded Objects now: 11796.
+Memory consumption went from 491.6 MB to 491.6 MB.
+Total: 22.389000 ms (FindLiveObjects: 0.907600 ms CreateObjectMapping: 0.443600 ms MarkObjects: 20.877100 ms  DeleteObjects: 0.159500 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            9.910 ms
+	Integration:            4.817 ms
+	Integration of assets:  0.410 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   15.143 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.759 ms
+	Integration:            7.522 ms
+	Integration of assets:  2.670 ms
+	Thread Wait Time:       16.399 ms
+	Total Operation Time:   43.350 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.799500 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            2.879 ms
+	Integration:            352.352 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.484 ms
+	Total Operation Time:   355.716 ms
+Unloading 189 unused Assets / (87.2 KB). Loaded Objects now: 11853.
+Memory consumption went from 497.1 MB to 497.0 MB.
+Total: 33.222300 ms (FindLiveObjects: 0.914700 ms CreateObjectMapping: 0.672100 ms MarkObjects: 30.114200 ms  DeleteObjects: 1.519800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.488 ms
+	Integration:            4.944 ms
+	Integration of assets:  0.199 ms
+	Thread Wait Time:       0.090 ms
+	Total Operation Time:   18.721 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.731000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.218 ms
+	Integration:            364.931 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       3.448 ms
+	Total Operation Time:   372.598 ms
+Unloading 27 unused Assets / (24.8 KB). Loaded Objects now: 11803.
+Memory consumption went from 491.7 MB to 491.7 MB.
+Total: 30.088200 ms (FindLiveObjects: 0.707300 ms CreateObjectMapping: 0.463100 ms MarkObjects: 28.718400 ms  DeleteObjects: 0.198500 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.202 ms
+	Integration:            4.218 ms
+	Integration of assets:  0.213 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   14.639 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.056 ms
+	Integration:            7.680 ms
+	Integration of assets:  3.070 ms
+	Thread Wait Time:       17.964 ms
+	Total Operation Time:   44.771 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.962500 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.192 ms
+	Integration:            315.452 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.403 ms
+	Total Operation Time:   319.048 ms
+Unloading 189 unused Assets / (83.5 KB). Loaded Objects now: 11913.
+Memory consumption went from 497.4 MB to 497.3 MB.
+Total: 23.975700 ms (FindLiveObjects: 0.799100 ms CreateObjectMapping: 0.774700 ms MarkObjects: 21.461600 ms  DeleteObjects: 0.939100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.601 ms
+	Integration:            3.954 ms
+	Integration of assets:  0.144 ms
+	Thread Wait Time:       0.072 ms
+	Total Operation Time:   15.771 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.793900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.481 ms
+	Integration:            320.828 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.079 ms
+	Total Operation Time:   326.390 ms
+Unloading 27 unused Assets / (24.8 KB). Loaded Objects now: 11805.
+Memory consumption went from 491.7 MB to 491.7 MB.
+Total: 24.434400 ms (FindLiveObjects: 0.757200 ms CreateObjectMapping: 0.517000 ms MarkObjects: 22.973700 ms  DeleteObjects: 0.185400 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            9.701 ms
+	Integration:            4.427 ms
+	Integration of assets:  0.198 ms
+	Thread Wait Time:       0.008 ms
+	Total Operation Time:   14.335 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            18.641 ms
+	Integration:            12.112 ms
+	Integration of assets:  3.450 ms
+	Thread Wait Time:       20.439 ms
+	Total Operation Time:   54.643 ms
+Unloading 22 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 28.975400 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.108 ms
+	Integration:            345.048 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.740 ms
+	Total Operation Time:   349.898 ms
+Unloading 342 unused Assets / (1.3 MB). Loaded Objects now: 12040.
+Memory consumption went from 0.52 GB to 0.52 GB.
+Total: 27.011000 ms (FindLiveObjects: 0.768700 ms CreateObjectMapping: 0.576200 ms MarkObjects: 24.311500 ms  DeleteObjects: 1.353500 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.687 ms
+	Integration:            5.765 ms
+	Integration of assets:  0.179 ms
+	Thread Wait Time:       0.081 ms
+	Total Operation Time:   18.713 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.055200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.366 ms
+	Integration:            323.960 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       3.882 ms
+	Total Operation Time:   332.210 ms
+Unloading 27 unused Assets / (39.2 KB). Loaded Objects now: 11988.
+Memory consumption went from 0.51 GB to 0.51 GB.
+Total: 25.405900 ms (FindLiveObjects: 1.246000 ms CreateObjectMapping: 0.662200 ms MarkObjects: 23.280400 ms  DeleteObjects: 0.216000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.999 ms
+	Integration:            4.647 ms
+	Integration of assets:  0.269 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   15.922 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            19.154 ms
+	Integration:            10.311 ms
+	Integration of assets:  3.309 ms
+	Thread Wait Time:       16.402 ms
+	Total Operation Time:   49.176 ms
+Unloading 17 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 7.887700 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            5.030 ms
+	Integration:            449.832 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.420 ms
+	Total Operation Time:   457.283 ms
+Unloading 190 unused Assets / (85.5 KB). Loaded Objects now: 12040.
+Memory consumption went from 0.52 GB to 0.52 GB.
+Total: 53.969500 ms (FindLiveObjects: 1.113700 ms CreateObjectMapping: 0.681400 ms MarkObjects: 50.685700 ms  DeleteObjects: 1.487000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            27.046 ms
+	Integration:            4.542 ms
+	Integration of assets:  0.148 ms
+	Thread Wait Time:       7.573 ms
+	Total Operation Time:   39.309 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.291100 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.114 ms
+	Integration:            341.403 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       3.074 ms
+	Total Operation Time:   347.592 ms
+Unloading 27 unused Assets / (25.7 KB). Loaded Objects now: 11990.
+Memory consumption went from 0.51 GB to 0.51 GB.
+Total: 25.715900 ms (FindLiveObjects: 0.888600 ms CreateObjectMapping: 0.602800 ms MarkObjects: 24.061700 ms  DeleteObjects: 0.161600 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.163 ms
+	Integration:            5.133 ms
+	Integration of assets:  0.190 ms
+	Thread Wait Time:       0.006 ms
+	Total Operation Time:   16.492 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.279 ms
+	Integration:            8.201 ms
+	Integration of assets:  2.405 ms
+	Thread Wait Time:       19.690 ms
+	Total Operation Time:   47.576 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 5.034600 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            13.994 ms
+	Integration:            370.092 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.739 ms
+	Total Operation Time:   384.826 ms
+Unloading 228 unused Assets / (99.0 KB). Loaded Objects now: 12038.
+Memory consumption went from 0.52 GB to 0.52 GB.
+Total: 28.686300 ms (FindLiveObjects: 0.913300 ms CreateObjectMapping: 1.021000 ms MarkObjects: 25.144600 ms  DeleteObjects: 1.605900 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.141 ms
+	Integration:            4.449 ms
+	Integration of assets:  0.147 ms
+	Thread Wait Time:       0.075 ms
+	Total Operation Time:   15.811 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.128300 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.522 ms
+	Integration:            382.613 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.428 ms
+	Total Operation Time:   388.565 ms
+Unloading 29 unused Assets / (30.8 KB). Loaded Objects now: 11988.
+Memory consumption went from 0.51 GB to 0.51 GB.
+Total: 38.602000 ms (FindLiveObjects: 1.043700 ms CreateObjectMapping: 0.888100 ms MarkObjects: 35.764000 ms  DeleteObjects: 0.904900 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.585 ms
+	Integration:            8.570 ms
+	Integration of assets:  0.260 ms
+	Thread Wait Time:       -0.005 ms
+	Total Operation Time:   22.410 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            27.171 ms
+	Integration:            9.555 ms
+	Integration of assets:  2.985 ms
+	Thread Wait Time:       42.091 ms
+	Total Operation Time:   81.803 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 3.104000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            5.085 ms
+	Integration:            400.060 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.478 ms
+	Total Operation Time:   405.623 ms
+Unloading 218 unused Assets / (99.0 KB). Loaded Objects now: 12051.
+Memory consumption went from 0.53 GB to 0.53 GB.
+Total: 29.929900 ms (FindLiveObjects: 0.919500 ms CreateObjectMapping: 0.554500 ms MarkObjects: 26.439100 ms  DeleteObjects: 2.015600 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.798 ms
+	Integration:            4.065 ms
+	Integration of assets:  0.143 ms
+	Thread Wait Time:       0.087 ms
+	Total Operation Time:   16.093 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 3.325700 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.662 ms
+	Integration:            341.350 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       1.858 ms
+	Total Operation Time:   346.871 ms
+Unloading 27 unused Assets / (25.8 KB). Loaded Objects now: 11997.
+Memory consumption went from 0.52 GB to 0.52 GB.
+Total: 30.072700 ms (FindLiveObjects: 1.092000 ms CreateObjectMapping: 1.279900 ms MarkObjects: 27.498600 ms  DeleteObjects: 0.201100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_CoastalRoad.unity'
+	Deserialize:            26.168 ms
+	Integration:            24.647 ms
+	Integration of assets:  12.927 ms
+	Thread Wait Time:       0.002 ms
+	Total Operation Time:   63.744 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.408 ms
+	Integration:            38.069 ms
+	Integration of assets:  0.012 ms
+	Thread Wait Time:       25.542 ms
+	Total Operation Time:   76.031 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity'
+	Deserialize:            25.452 ms
+	Integration:            22.412 ms
+	Integration of assets:  0.015 ms
+	Thread Wait Time:       12.743 ms
+	Total Operation Time:   60.622 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_MountainPass.unity'
+	Deserialize:            29.324 ms
+	Integration:            24.642 ms
+	Integration of assets:  10.844 ms
+	Thread Wait Time:       0.001 ms
+	Total Operation Time:   64.811 ms
+[SoloTests] rockets: 49 shots from the gates, 0 down within 0.3 s, median flight 1,02 s (of 1 s)
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<CombatRace_RocketsFlyDownTheRoad>d__8:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:175)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 175)
+
+Unloading 21 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 7.600100 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.190 ms
+	Integration:            316.655 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.853 ms
+	Total Operation Time:   323.700 ms
+Unloading 578 unused Assets / (50.6 MB). Loaded Objects now: 11997.
+Memory consumption went from 0.60 GB to 0.55 GB.
+Total: 29.211700 ms (FindLiveObjects: 0.962600 ms CreateObjectMapping: 0.591500 ms MarkObjects: 23.738400 ms  DeleteObjects: 3.917900 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.878 ms
+	Integration:            4.504 ms
+	Integration of assets:  0.814 ms
+	Thread Wait Time:       0.007 ms
+	Total Operation Time:   16.204 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.999 ms
+	Integration:            8.502 ms
+	Integration of assets:  4.272 ms
+	Thread Wait Time:       39.741 ms
+	Total Operation Time:   70.513 ms
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_City.unity'
+	Deserialize:            130.048 ms
+	Integration:            117.341 ms
+	Integration of assets:  28.536 ms
+	Thread Wait Time:       20.461 ms
+	Total Operation Time:   296.385 ms
+Unloading 21 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 8.879700 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.501 ms
+	Integration:            327.658 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.828 ms
+	Total Operation Time:   331.988 ms
+Unloading 896 unused Assets / (76.0 MB). Loaded Objects now: 12075.
+Memory consumption went from 0.63 GB to 0.55 GB.
+Total: 30.329100 ms (FindLiveObjects: 0.706600 ms CreateObjectMapping: 0.367200 ms MarkObjects: 23.836600 ms  DeleteObjects: 5.417800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.020 ms
+	Integration:            4.298 ms
+	Integration of assets:  0.281 ms
+	Thread Wait Time:       0.084 ms
+	Total Operation Time:   14.683 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.547800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.130 ms
+	Integration:            308.206 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       1.177 ms
+	Total Operation Time:   312.515 ms
+Unloading 27 unused Assets / (56.7 KB). Loaded Objects now: 12009.
+Memory consumption went from 0.54 GB to 0.54 GB.
+Total: 28.756300 ms (FindLiveObjects: 0.974400 ms CreateObjectMapping: 1.303000 ms MarkObjects: 25.246300 ms  DeleteObjects: 1.230300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.237 ms
+	Integration:            7.102 ms
+	Integration of assets:  0.218 ms
+	Thread Wait Time:       0.005 ms
+	Total Operation Time:   19.562 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.316 ms
+	Integration:            7.474 ms
+	Integration of assets:  2.351 ms
+	Thread Wait Time:       26.674 ms
+	Total Operation Time:   53.815 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Sumo_05_tiers.unity'
+	Deserialize:            8.398 ms
+	Integration:            3.613 ms
+	Integration of assets:  0.682 ms
+	Thread Wait Time:       3.379 ms
+	Total Operation Time:   16.072 ms
+[CarParty] Bot map for SUMO: 69x69 cells of 2,5 m, 297 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            14.585 ms
+	Integration:            3.491 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       5.444 ms
+	Total Operation Time:   23.524 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Sumo_05_tiers.unity'
+	Deserialize:            2.667 ms
+	Integration:            1.420 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       1.421 ms
+	Total Operation Time:   5.511 ms
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.163 ms
+	Integration:            3.671 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       5.202 ms
+	Total Operation Time:   25.038 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Football.unity'
+	Deserialize:            3.948 ms
+	Integration:            2.882 ms
+	Integration of assets:  0.946 ms
+	Thread Wait Time:       1.904 ms
+	Total Operation Time:   9.680 ms
+[CarParty] Bot map for FUTBOL: 77x77 cells of 2,5 m, 503 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            14.281 ms
+	Integration:            3.842 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       3.553 ms
+	Total Operation Time:   21.677 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity'
+	Deserialize:            24.699 ms
+	Integration:            20.829 ms
+	Integration of assets:  5.586 ms
+	Thread Wait Time:       5.783 ms
+	Total Operation Time:   56.896 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.292 ms
+	Integration:            3.721 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       7.419 ms
+	Total Operation Time:   24.434 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.156 ms
+	Integration:            5.095 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       17.049 ms
+	Total Operation Time:   38.303 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_CoastalRoad.unity'
+	Deserialize:            25.782 ms
+	Integration:            29.126 ms
+	Integration of assets:  6.016 ms
+	Thread Wait Time:       6.930 ms
+	Total Operation Time:   67.854 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.606 ms
+	Integration:            3.928 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       3.718 ms
+	Total Operation Time:   21.253 ms
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_City.unity'
+	Deserialize:            103.970 ms
+	Integration:            108.010 ms
+	Integration of assets:  16.190 ms
+	Thread Wait Time:       13.087 ms
+	Total Operation Time:   241.257 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.090 ms
+	Integration:            5.588 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       11.379 ms
+	Total Operation Time:   30.060 ms
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            14.910 ms
+	Integration:            4.343 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       18.185 ms
+	Total Operation Time:   37.440 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/DynoLayouts/Map_Dyno_08.unity'
+	Deserialize:            219.412 ms
+	Integration:            13.969 ms
+	Integration of assets:  16.101 ms
+	Thread Wait Time:       17.951 ms
+	Total Operation Time:   267.434 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.568 ms
+	Integration:            4.442 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       12.729 ms
+	Total Operation Time:   33.742 ms
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2258 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            12.350 ms
+	Integration:            4.492 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       42.967 ms
+	Total Operation Time:   59.811 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            14.090 ms
+	Integration:            4.758 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       54.139 ms
+	Total Operation Time:   72.991 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            12.182 ms
+	Integration:            4.930 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       24.696 ms
+	Total Operation Time:   41.810 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.078 ms
+	Integration:            4.066 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       67.238 ms
+	Total Operation Time:   84.383 ms
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.485 ms
+	Integration:            4.247 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       76.712 ms
+	Total Operation Time:   94.447 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.060 ms
+	Integration:            4.420 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       30.041 ms
+	Total Operation Time:   47.524 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Parking.unity'
+	Deserialize:            248.925 ms
+	Integration:            3.364 ms
+	Integration of assets:  14.693 ms
+	Thread Wait Time:       22.685 ms
+	Total Operation Time:   289.667 ms
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            14.917 ms
+	Integration:            4.847 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       11.956 ms
+	Total Operation Time:   31.722 ms
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.022 ms
+	Integration:            5.206 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       19.024 ms
+	Total Operation Time:   37.254 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.657 ms
+	Integration:            5.738 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       24.174 ms
+	Total Operation Time:   45.571 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.396 ms
+	Integration:            4.258 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       19.284 ms
+	Total Operation Time:   36.941 ms
+[CarParty] Bot map for BOYA SAVAŞI: 88x88 cells of 2,5 m, 3249 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            13.779 ms
+	Integration:            3.796 ms
+	Integration of assets:  0.003 ms
+	Thread Wait Time:       19.607 ms
+	Total Operation Time:   37.185 ms
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.463 ms
+	Integration:            3.839 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       25.386 ms
+	Total Operation Time:   44.690 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            14.672 ms
+	Integration:            5.402 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       16.705 ms
+	Total Operation Time:   36.783 ms
+Unloading 526 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 4.149500 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.676 ms
+	Integration:            339.911 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.910 ms
+	Total Operation Time:   346.497 ms
+Unloading 3256 unused Assets / (223.0 MB). Loaded Objects now: 12155.
+Memory consumption went from 0.83 GB to 0.61 GB.
+Total: 43.918900 ms (FindLiveObjects: 1.090200 ms CreateObjectMapping: 1.344900 ms MarkObjects: 24.259300 ms  DeleteObjects: 17.223300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.152 ms
+	Integration:            4.939 ms
+	Integration of assets:  0.207 ms
+	Thread Wait Time:       0.075 ms
+	Total Operation Time:   18.373 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.157000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.309 ms
+	Integration:            345.333 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.132 ms
+	Total Operation Time:   351.776 ms
+Unloading 27 unused Assets / (38.7 KB). Loaded Objects now: 12086.
+Memory consumption went from 0.59 GB to 0.59 GB.
+Total: 26.409000 ms (FindLiveObjects: 0.921900 ms CreateObjectMapping: 0.975400 ms MarkObjects: 24.195700 ms  DeleteObjects: 0.314800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.266 ms
+	Integration:            4.482 ms
+	Integration of assets:  0.213 ms
+	Thread Wait Time:       0.004 ms
+	Total Operation Time:   16.965 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            18.085 ms
+	Integration:            19.902 ms
+	Integration of assets:  3.630 ms
+	Thread Wait Time:       53.106 ms
+	Total Operation Time:   94.724 ms
+[SoloTests] plates: Egzoz
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Emote_ShowsOverTheCar_AndPlatesFloatOverOthers>d__6:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:101)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 101)
+
+Unloading 17 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 3.097900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.777 ms
+	Integration:            326.631 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.757 ms
+	Total Operation Time:   331.166 ms
+Unloading 209 unused Assets / (108.5 KB). Loaded Objects now: 12145.
+Memory consumption went from 0.60 GB to 0.60 GB.
+Total: 35.596900 ms (FindLiveObjects: 1.496000 ms CreateObjectMapping: 1.038000 ms MarkObjects: 30.804500 ms  DeleteObjects: 2.257100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.332 ms
+	Integration:            5.660 ms
+	Integration of assets:  0.198 ms
+	Thread Wait Time:       7.244 ms
+	Total Operation Time:   24.434 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.756500 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.452 ms
+	Integration:            352.924 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.083 ms
+	Total Operation Time:   358.460 ms
+Unloading 31 unused Assets / (50.8 KB). Loaded Objects now: 12087.
+Memory consumption went from 0.59 GB to 0.59 GB.
+Total: 33.723800 ms (FindLiveObjects: 1.100900 ms CreateObjectMapping: 0.816700 ms MarkObjects: 31.381600 ms  DeleteObjects: 0.422800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.116 ms
+	Integration:            5.267 ms
+	Integration of assets:  0.313 ms
+	Thread Wait Time:       0.005 ms
+	Total Operation Time:   16.701 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.511 ms
+	Integration:            10.274 ms
+	Integration of assets:  3.198 ms
+	Thread Wait Time:       25.834 ms
+	Total Operation Time:   56.816 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Football.unity'
+	Deserialize:            4.100 ms
+	Integration:            3.015 ms
+	Integration of assets:  0.804 ms
+	Thread Wait Time:       1.855 ms
+	Total Operation Time:   9.774 ms
+[CarParty] Bot map for FUTBOL: 77x77 cells of 2,5 m, 503 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Unloading 18 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 3.484800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            2.878 ms
+	Integration:            342.496 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.503 ms
+	Total Operation Time:   345.878 ms
+Unloading 280 unused Assets / (0.7 MB). Loaded Objects now: 12151.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 25.849300 ms (FindLiveObjects: 1.340000 ms CreateObjectMapping: 0.785400 ms MarkObjects: 22.147900 ms  DeleteObjects: 1.574900 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.653 ms
+	Integration:            4.305 ms
+	Integration of assets:  0.231 ms
+	Thread Wait Time:       6.048 ms
+	Total Operation Time:   21.237 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.543900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.059 ms
+	Integration:            341.151 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       1.681 ms
+	Total Operation Time:   345.892 ms
+Unloading 27 unused Assets / (25.0 KB). Loaded Objects now: 12085.
+Memory consumption went from 0.59 GB to 0.59 GB.
+Total: 30.594000 ms (FindLiveObjects: 0.850600 ms CreateObjectMapping: 0.578700 ms MarkObjects: 28.918500 ms  DeleteObjects: 0.245000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.750 ms
+	Integration:            5.147 ms
+	Integration of assets:  0.354 ms
+	Thread Wait Time:       0.103 ms
+	Total Operation Time:   18.354 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            20.746 ms
+	Integration:            9.938 ms
+	Integration of assets:  3.171 ms
+	Thread Wait Time:       25.049 ms
+	Total Operation Time:   58.905 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            12.131 ms
+	Integration:            4.727 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       8.902 ms
+	Total Operation Time:   25.763 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Sumo_04_donut.unity'
+	Deserialize:            3.851 ms
+	Integration:            2.287 ms
+	Integration of assets:  0.516 ms
+	Thread Wait Time:       2.663 ms
+	Total Operation Time:   9.316 ms
+[CarParty] Bot map for SUMO: 68x68 cells of 2,5 m, 248 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.676 ms
+	Integration:            3.907 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       3.858 ms
+	Total Operation Time:   24.444 ms
+Unloading 18 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            12.253 ms
+	Integration:            5.522 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       17.453 ms
+	Total Operation Time:   35.230 ms
+UnloadTime: 4.681100 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.788 ms
+	Integration:            336.024 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       6.684 ms
+	Total Operation Time:   346.497 ms
+Unloading 238 unused Assets / (141.7 KB). Loaded Objects now: 12131.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 25.611800 ms (FindLiveObjects: 1.070200 ms CreateObjectMapping: 0.706200 ms MarkObjects: 22.553400 ms  DeleteObjects: 1.281000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.399 ms
+	Integration:            5.107 ms
+	Integration of assets:  0.151 ms
+	Thread Wait Time:       0.074 ms
+	Total Operation Time:   18.731 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.209900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.446 ms
+	Integration:            345.723 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       1.651 ms
+	Total Operation Time:   351.822 ms
+Unloading 27 unused Assets / (25.0 KB). Loaded Objects now: 12080.
+Memory consumption went from 0.60 GB to 0.60 GB.
+Total: 24.878900 ms (FindLiveObjects: 0.762200 ms CreateObjectMapping: 0.626800 ms MarkObjects: 23.310100 ms  DeleteObjects: 0.178500 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.555 ms
+	Integration:            5.522 ms
+	Integration of assets:  0.191 ms
+	Thread Wait Time:       0.005 ms
+	Total Operation Time:   17.274 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.234 ms
+	Integration:            9.389 ms
+	Integration of assets:  3.834 ms
+	Thread Wait Time:       38.840 ms
+	Total Operation Time:   69.297 ms
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 9.405200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.731 ms
+	Integration:            344.667 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.435 ms
+	Total Operation Time:   348.835 ms
+Unloading 222 unused Assets / (111.2 KB). Loaded Objects now: 12142.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 26.343600 ms (FindLiveObjects: 0.894300 ms CreateObjectMapping: 1.111800 ms MarkObjects: 23.034800 ms  DeleteObjects: 1.301600 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.786 ms
+	Integration:            3.556 ms
+	Integration of assets:  0.135 ms
+	Thread Wait Time:       0.066 ms
+	Total Operation Time:   15.543 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.452200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.371 ms
+	Integration:            323.982 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.399 ms
+	Total Operation Time:   330.754 ms
+Unloading 27 unused Assets / (24.9 KB). Loaded Objects now: 12085.
+Memory consumption went from 0.60 GB to 0.60 GB.
+Total: 37.317000 ms (FindLiveObjects: 1.874200 ms CreateObjectMapping: 1.560900 ms MarkObjects: 33.362100 ms  DeleteObjects: 0.518700 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            16.995 ms
+	Integration:            9.907 ms
+	Integration of assets:  0.290 ms
+	Thread Wait Time:       0.001 ms
+	Total Operation Time:   27.194 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            22.644 ms
+	Integration:            8.968 ms
+	Integration of assets:  2.941 ms
+	Thread Wait Time:       27.447 ms
+	Total Operation Time:   61.999 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity'
+	Deserialize:            32.605 ms
+	Integration:            25.618 ms
+	Integration of assets:  11.385 ms
+	Thread Wait Time:       8.607 ms
+	Total Operation Time:   78.216 ms
+Unloading 21 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 4.697300 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.934 ms
+	Integration:            364.752 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.053 ms
+	Total Operation Time:   369.740 ms
+Unloading 392 unused Assets / (20.5 MB). Loaded Objects now: 12134.
+Memory consumption went from 0.63 GB to 0.61 GB.
+Total: 30.638300 ms (FindLiveObjects: 0.828300 ms CreateObjectMapping: 0.653500 ms MarkObjects: 25.922200 ms  DeleteObjects: 3.233300 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            14.908 ms
+	Integration:            4.926 ms
+	Integration of assets:  0.315 ms
+	Thread Wait Time:       0.095 ms
+	Total Operation Time:   20.243 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.108300 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.798 ms
+	Integration:            330.993 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.350 ms
+	Total Operation Time:   338.144 ms
+Unloading 27 unused Assets / (25.0 KB). Loaded Objects now: 12083.
+Memory consumption went from 0.60 GB to 0.60 GB.
+Total: 30.868300 ms (FindLiveObjects: 0.663400 ms CreateObjectMapping: 0.466300 ms MarkObjects: 29.535600 ms  DeleteObjects: 0.201800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.255 ms
+	Integration:            4.627 ms
+	Integration of assets:  0.286 ms
+	Thread Wait Time:       0.035 ms
+	Total Operation Time:   16.202 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            17.002 ms
+	Integration:            7.670 ms
+	Integration of assets:  2.519 ms
+	Thread Wait Time:       22.918 ms
+	Total Operation Time:   50.109 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity'
+	Deserialize:            28.564 ms
+	Integration:            25.609 ms
+	Integration of assets:  6.007 ms
+	Thread Wait Time:       4.908 ms
+	Total Operation Time:   65.088 ms
+[SoloTests] combat race: 54 power-up boxes on the track
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_CombatRace_BotsPickUpAndFire>d__7:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:115)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 115)
+
+[SoloTests] combat race: power-ups used by bots: 2
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_CombatRace_BotsPickUpAndFire>d__7:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:135)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 135)
+
+Unloading 22 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 6.284000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            2.802 ms
+	Integration:            319.250 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.647 ms
+	Total Operation Time:   322.700 ms
+Unloading 411 unused Assets / (22.3 MB). Loaded Objects now: 12150.
+Memory consumption went from 0.64 GB to 0.61 GB.
+Total: 29.700200 ms (FindLiveObjects: 0.778500 ms CreateObjectMapping: 0.494100 ms MarkObjects: 25.938000 ms  DeleteObjects: 2.488600 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.999 ms
+	Integration:            4.596 ms
+	Integration of assets:  0.179 ms
+	Thread Wait Time:       0.080 ms
+	Total Operation Time:   17.854 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.069200 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            4.009 ms
+	Integration:            308.986 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       2.485 ms
+	Total Operation Time:   315.482 ms
+Unloading 27 unused Assets / (25.7 KB). Loaded Objects now: 12090.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 28.662300 ms (FindLiveObjects: 1.186400 ms CreateObjectMapping: 0.778100 ms MarkObjects: 26.501500 ms  DeleteObjects: 0.194800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.691 ms
+	Integration:            5.595 ms
+	Integration of assets:  0.339 ms
+	Thread Wait Time:       0.059 ms
+	Total Operation Time:   16.684 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            16.913 ms
+	Integration:            8.636 ms
+	Integration of assets:  2.305 ms
+	Thread Wait Time:       22.023 ms
+	Total Operation Time:   49.877 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 3.873900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.986 ms
+	Integration:            327.444 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.533 ms
+	Total Operation Time:   331.964 ms
+Unloading 274 unused Assets / (335.6 KB). Loaded Objects now: 12164.
+Memory consumption went from 0.62 GB to 0.62 GB.
+Total: 32.056600 ms (FindLiveObjects: 0.752100 ms CreateObjectMapping: 0.937600 ms MarkObjects: 28.173100 ms  DeleteObjects: 2.192500 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            15.313 ms
+	Integration:            4.414 ms
+	Integration of assets:  0.170 ms
+	Thread Wait Time:       0.094 ms
+	Total Operation Time:   19.990 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.195800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.129 ms
+	Integration:            316.303 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.438 ms
+	Total Operation Time:   321.872 ms
+Unloading 36 unused Assets / (52.1 KB). Loaded Objects now: 12086.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 28.008900 ms (FindLiveObjects: 1.306700 ms CreateObjectMapping: 0.725800 ms MarkObjects: 25.751200 ms  DeleteObjects: 0.224100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.000 ms
+	Integration:            4.494 ms
+	Integration of assets:  0.174 ms
+	Thread Wait Time:       0.003 ms
+	Total Operation Time:   14.671 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.414 ms
+	Integration:            7.907 ms
+	Integration of assets:  2.491 ms
+	Thread Wait Time:       23.757 ms
+	Total Operation Time:   49.568 ms
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_City.unity'
+	Deserialize:            99.523 ms
+	Integration:            118.188 ms
+	Integration of assets:  25.981 ms
+	Thread Wait Time:       18.892 ms
+	Total Operation Time:   262.584 ms
+[SoloTests] city graph: 435 points, 2472 links, 1 isolated
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:234)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 234)
+
+[SoloTests] t=5s pos (476, 0, 116) speed 19,9 path 1 next (464, 6, -146) input 0,3/-1,0 badge HIRSIZ
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:239)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 239)
+
+[SoloTests] t=10s pos (464, 0, 85) speed 0,0 path 7 next (470, 1, 71) input 1,0/-1,0 badge HIRSIZ
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:239)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 239)
+
+[SoloTests] t=15s pos (469, 0, 68) speed 15,9 path 1 next (464, 6, -146) input 1,0/0,0 badge HIRSIZ
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:239)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 239)
+
+[SoloTests] t=20s pos (465, 0, -22) speed 18,1 path 1 next (464, 6, -146) input 0,3/0,0 badge HIRSIZ
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:239)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 239)
+
+[SoloTests] t=25s pos (438, 1, -95) speed 12,3 path 1 next (464, 6, -146) input 1,0/-1,0 badge HIRSIZ
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:239)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 239)
+
+[SoloTests] t=30s pos (466, 6, -152) speed 18,2 path 3 next (471, 11, -215) input 0,3/0,4 badge HIRSIZ $1
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:239)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 239)
+
+[SoloTests] robber bot: HIRSIZ $1, status Kasa 0/3   ·   Tutuklama 0/2   ·   151 sn
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_RobberBotFindsLootInTheCity>d__11:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:242)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 242)
+
+Unloading 21 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 10.225400 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.111 ms
+	Integration:            328.328 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.949 ms
+	Total Operation Time:   332.389 ms
+Unloading 844 unused Assets / (69.1 MB). Loaded Objects now: 12143.
+Memory consumption went from 0.70 GB to 0.63 GB.
+Total: 36.837600 ms (FindLiveObjects: 1.269600 ms CreateObjectMapping: 0.624700 ms MarkObjects: 28.403600 ms  DeleteObjects: 6.537000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            14.252 ms
+	Integration:            3.712 ms
+	Integration of assets:  0.126 ms
+	Thread Wait Time:       0.074 ms
+	Total Operation Time:   18.165 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 1.790900 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.489 ms
+	Integration:            302.261 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       1.850 ms
+	Total Operation Time:   307.601 ms
+Unloading 27 unused Assets / (24.9 KB). Loaded Objects now: 12092.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 26.195500 ms (FindLiveObjects: 1.328800 ms CreateObjectMapping: 0.679200 ms MarkObjects: 24.006100 ms  DeleteObjects: 0.180800 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            10.257 ms
+	Integration:            3.512 ms
+	Integration of assets:  0.247 ms
+	Thread Wait Time:       0.009 ms
+	Total Operation Time:   14.026 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.332 ms
+	Integration:            8.597 ms
+	Integration of assets:  3.202 ms
+	Thread Wait Time:       19.428 ms
+	Total Operation Time:   46.558 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity'
+	Deserialize:            27.200 ms
+	Integration:            22.781 ms
+	Integration of assets:  5.182 ms
+	Thread Wait Time:       4.741 ms
+	Total Operation Time:   59.904 ms
+[SoloTests] race progress: Paspas 2, Drift Kral 3, Korna 2
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Tests.SoloTests/<Solo_ThreeBotsJoinAndRace>d__5:MoveNext () (at Assets/_Game/Tests/PlayMode/SoloTests.cs:75)
+UnityEngine.TestTools.TestEnumerator/<Execute>d__7:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerableAndRecordExceptions>d__4:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:79)
+UnityEngine.TestTools.EnumerableTestMethodCommand:AdvanceEnumerator (System.Collections.IEnumerator) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:64)
+UnityEngine.TestTools.EnumerableTestMethodCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/EnumerableTestMethodCommand.cs:47)
+UnityEngine.TestRunner.NUnitExtensions.Runner.UnityLogCheckDelegatingCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Runner/UnityLogCheckDelegatingCommand.cs:48)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<NUnit.Framework.ITestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<System.Reflection.MethodInfo>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.BeforeAfterTestCommandBase`1/<ExecuteEnumerable>d__16<UnityEngine.TestTools.IOuterUnityTestAction>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/BeforeAfterTestCommandBase.cs:212)
+UnityEngine.TestTools.RetryCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RetryCommand.cs:37)
+UnityEngine.TestTools.RepeatCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/RepeatCommand.cs:36)
+UnityEngine.TestTools.IgnoreTestCommand/<ExecuteEnumerable>d__3:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/IgnoreTestCommand.cs:42)
+UnityEngine.TestTools.StrictCheckCommand/<ExecuteEnumerable>d__2:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/NUnitExtensions/Commands/StrictCheckCommand.cs:29)
+UnityEngine.TestTools.Utils.CoroutineRunner/<WrapEnumeratorForChecks>d__8:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/Utils/CoroutineRunner.cs:58)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Tests/PlayMode/SoloTests.cs Line: 75)
+
+Unloading 21 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 4.452000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.908 ms
+	Integration:            340.683 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       0.827 ms
+	Total Operation Time:   345.420 ms
+Unloading 410 unused Assets / (22.4 MB). Loaded Objects now: 12153.
+Memory consumption went from 0.64 GB to 0.62 GB.
+Total: 28.214300 ms (FindLiveObjects: 0.968300 ms CreateObjectMapping: 1.166400 ms MarkObjects: 23.622900 ms  DeleteObjects: 2.455400 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            12.032 ms
+	Integration:            4.923 ms
+	Integration of assets:  0.163 ms
+	Thread Wait Time:       0.081 ms
+	Total Operation Time:   17.199 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.344800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.082 ms
+	Integration:            325.779 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       2.311 ms
+	Total Operation Time:   331.174 ms
+Unloading 27 unused Assets / (24.9 KB). Loaded Objects now: 12096.
+Memory consumption went from 0.61 GB to 0.61 GB.
+Total: 28.602100 ms (FindLiveObjects: 0.995800 ms CreateObjectMapping: 0.744700 ms MarkObjects: 26.696700 ms  DeleteObjects: 0.164000 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.872 ms
+	Integration:            5.747 ms
+	Integration of assets:  0.198 ms
+	Thread Wait Time:       0.004 ms
+	Total Operation Time:   17.821 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            32.466 ms
+	Integration:            9.558 ms
+	Integration of assets:  3.941 ms
+	Thread Wait Time:       39.696 ms
+	Total Operation Time:   85.660 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Sumo_01_dohyo.unity'
+	Deserialize:            2.299 ms
+	Integration:            1.305 ms
+	Integration of assets:  0.401 ms
+	Thread Wait Time:       2.189 ms
+	Total Operation Time:   6.194 ms
+[CarParty] Bot map for SUMO: 66x66 cells of 2,5 m, 208 drivable
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.Modes.BotGrid:For (CarParty.Modes.GameMode,int) (at Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs:66)
+CarParty.Players.BotDriver:Decide () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:104)
+CarParty.Players.BotDriver:Update () (at Assets/_Game/Scripts/Runtime/Players/BotDriver.cs:97)
+
+(Filename: Assets/_Game/Scripts/Runtime/Modes/BotGrid.cs Line: 66)
+
+Unloading 19 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 4.630500 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.930 ms
+	Integration:            350.871 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.106 ms
+	Total Operation Time:   354.909 ms
+Unloading 232 unused Assets / (128.9 KB). Loaded Objects now: 12155.
+Memory consumption went from 0.62 GB to 0.62 GB.
+Total: 29.749000 ms (FindLiveObjects: 1.326300 ms CreateObjectMapping: 1.290500 ms MarkObjects: 25.825900 ms  DeleteObjects: 1.305100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            14.167 ms
+	Integration:            4.233 ms
+	Integration of assets:  0.159 ms
+	Thread Wait Time:       0.077 ms
+	Total Operation Time:   18.636 ms
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 2.378000 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            2.808 ms
+	Integration:            332.328 ms
+	Integration of assets:  0.002 ms
+	Thread Wait Time:       1.784 ms
+	Total Operation Time:   336.922 ms
+Unloading 27 unused Assets / (25.7 KB). Loaded Objects now: 12098.
+Memory consumption went from 0.62 GB to 0.62 GB.
+Total: 24.107200 ms (FindLiveObjects: 0.943200 ms CreateObjectMapping: 0.489700 ms MarkObjects: 22.443400 ms  DeleteObjects: 0.229400 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            11.332 ms
+	Integration:            5.121 ms
+	Integration of assets:  0.190 ms
+	Thread Wait Time:       0.002 ms
+	Total Operation Time:   16.645 ms
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Lobby.unity'
+	Deserialize:            15.874 ms
+	Integration:            7.769 ms
+	Integration of assets:  3.343 ms
+	Thread Wait Time:       22.322 ms
+	Total Operation Time:   49.308 ms
+Unloading 16 Unused Serialized files (Serialized files now loaded: 0)
+UnloadTime: 11.317800 ms
+Loaded scene 'Assets/_Game/Scenes/Playground.unity'
+	Deserialize:            3.384 ms
+	Integration:            354.404 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.500 ms
+	Total Operation Time:   358.288 ms
+Unloading 300 unused Assets / (0.6 MB). Loaded Objects now: 12196.
+Memory consumption went from 0.63 GB to 0.63 GB.
+Total: 30.820600 ms (FindLiveObjects: 0.751500 ms CreateObjectMapping: 0.495700 ms MarkObjects: 27.660500 ms  DeleteObjects: 1.911100 ms)
+
+Loaded scene 'Assets/_Game/Scenes/Maps/Map_Ground.unity'
+	Deserialize:            13.492 ms
+	Integration:            5.093 ms
+	Integration of assets:  0.137 ms
+	Thread Wait Time:       5.466 ms
+	Total Operation Time:   24.187 ms
+Saving results to: output/workshop-unity/playmode-results.xml
+[CarParty] Dyno tests: Passed, 31 passed, 0 failed.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+CarParty.EditorTools.WorkshopValidation/Results:RunFinished (UnityEditor.TestTools.TestRunner.Api.ITestResultAdaptor) (at Assets/_Game/Scripts/Editor/WorkshopValidation.cs:35)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator/<>c__DisplayClass9_0:<RunFinished>b__0 (UnityEditor.TestTools.TestRunner.Api.ICallbacks) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:55)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:TryInvokeAllCallbacks (System.Action`1<UnityEditor.TestTools.TestRunner.Api.ICallbacks>) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:135)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:RunFinished (NUnit.Framework.Interfaces.ITestResult) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:55)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.TestTools.TestRunner.PlaymodeTestsController/<TestRunnerCoroutine>d__24:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/TestRunner/PlaymodeTestsController.cs:109)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: Assets/_Game/Scripts/Editor/WorkshopValidation.cs Line: 35)
+
+<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: [TestRunnerNoThrottle] Restored Interaction Mode after test run.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+MCPForUnity.Editor.Helpers.McpLog:Info (string,bool) (at ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Helpers/McpLog.cs:40)
+MCPForUnity.Editor.Services.TestRunnerNoThrottle:RestoreThrottling () (at ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Services/TestRunnerNoThrottle.cs:114)
+MCPForUnity.Editor.Services.TestRunnerNoThrottle/TestCallbacks:RunFinished (UnityEditor.TestTools.TestRunner.Api.ITestResultAdaptor) (at ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Services/TestRunnerNoThrottle.cs:143)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator/<>c__DisplayClass9_0:<RunFinished>b__0 (UnityEditor.TestTools.TestRunner.Api.ICallbacks) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:55)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:TryInvokeAllCallbacks (System.Action`1<UnityEditor.TestTools.TestRunner.Api.ICallbacks>) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:135)
+UnityEditor.TestTools.TestRunner.Api.CallbacksDelegator:RunFinished (NUnit.Framework.Interfaces.ITestResult) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/Api/CallbacksDelegator.cs:55)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.Events.InvokableCall`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.Events.UnityEvent`1<NUnit.Framework.Interfaces.ITestResult>:Invoke (NUnit.Framework.Interfaces.ITestResult)
+UnityEngine.TestTools.TestRunner.PlaymodeTestsController/<TestRunnerCoroutine>d__24:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEngine.TestRunner/TestRunner/PlaymodeTestsController.cs:109)
+UnityEngine.SetupCoroutine:InvokeMoveNext (System.Collections.IEnumerator,intptr)
+
+(Filename: ./Library/PackageCache/com.coplaydev.unity-mcp@4384f8b518e8/Editor/Helpers/McpLog.cs Line: 40)
+
+Saving results to: C:/Users/arda0/AppData/LocalLow/DefaultCompany/Car game\TestResults.xml
+Saving results to: C:/Users/arda0/OneDrive/Masaüstü/car-party-game/output/modes2.xml
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+Loaded scene 'Temp/__Backupscenes/0.backup'
+	Deserialize:            0.448 ms
+	Integration:            343.152 ms
+	Integration of assets:  0.001 ms
+	Thread Wait Time:       0.011 ms
+	Total Operation Time:   343.612 ms
+Unloading 1039 unused Assets / (7.4 MB). Loaded Objects now: 10269.
+Memory consumption went from 501.8 MB to 494.4 MB.
+Total: 44.497000 ms (FindLiveObjects: 0.686200 ms CreateObjectMapping: 0.579700 ms MarkObjects: 41.288800 ms  DeleteObjects: 1.940500 ms)
+
+[Licensing::Client] Successfully resolved entitlement details
+Executing IPostBuildCleanup for: Unity.PerformanceTesting.Editor.TestRunBuilder.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<ExecuteMethods>d__8<UnityEngine.TestTools.IPostBuildCleanup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:48)
+UnityEditor.TestTools.TestRunner.TestRun.Tasks.BuildActionTaskBase`1/<Execute>d__7<UnityEngine.TestTools.IPostBuildCleanup>:MoveNext () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs:34)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteStep () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:173)
+UnityEditor.TestTools.TestRunner.TestRun.TestJobRunner:ExecuteCallback () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/TestJobRunner.cs:108)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/TestRun/Tasks/BuildActionTaskBase.cs Line: 48)
+
+Asset Pipeline Refresh (id=9c3bec3aeec0d3c4a9b2f62a9b4ceb1a): Total: 0.039 seconds - Initiated by RefreshV2(NoUpdateAssetOptions)
+Unloading 0 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets / (Unknown). Loaded Objects now: 10269.
+Memory consumption went from 479.7 MB to 479.7 MB.
+Total: 43.798700 ms (FindLiveObjects: 0.590300 ms CreateObjectMapping: 0.319800 ms MarkObjects: 42.877000 ms  DeleteObjects: 0.010200 ms)
+
+Refreshing native plugins compatible for Editor in 6.31 ms, found 4 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=61935ab65d667294f95414aac9730169): Total: 0.120 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+DisplayProgressbar: Undo
+Test run completed. Exiting with code 0 (Ok). Run completed.
+UnityEngine.Debug:ExtractStackTraceNoAlloc (byte*,int,string)
+UnityEngine.StackTraceUtility:ExtractStackTrace ()
+UnityEngine.DebugLogHandler:Internal_Log (UnityEngine.LogType,UnityEngine.LogOption,string,UnityEngine.Object)
+UnityEngine.DebugLogHandler:LogFormat (UnityEngine.LogType,UnityEngine.Object,string,object[])
+UnityEngine.Logger:Log (UnityEngine.LogType,object)
+UnityEngine.Debug:Log (object)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:ExitApplication (UnityEditor.TestTools.TestRunner.CommandLineTest.Executer/ReturnCodes,string) (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/CommandLineTest/Executer.cs:81)
+UnityEditor.TestTools.TestRunner.CommandLineTest.Executer:ExitIfRunIsCompleted () (at ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/CommandLineTest/Executer.cs:74)
+UnityEditor.EditorApplication:Internal_CallUpdateFunctions ()
+
+(Filename: ./Library/PackageCache/com.unity.test-framework@0b7a23ab2e1d/UnityEditor.TestRunner/CommandLineTest/Executer.cs Line: 81)
+
+Killing ADB server in 0,1304743 seconds.
+Start importing ProjectSettings/ProjectSettings.asset using Guid(00000000000000004000000000000000) (LibraryAssetImporter) -> (artifact id: '5cfa1bd87c9d85db9dc5af855f8bd1bf') in 0.0101756 seconds
+Refreshing native plugins compatible for Editor in 5.12 ms, found 4 plugins.
+Preloading 0 native plugins for Editor in 0.00 ms.
+Asset Pipeline Refresh (id=622866c615decfd42ba470a0100d9e2d): Total: 0.048 seconds - Initiated by StopAssetImportingV2(NoUpdateAssetOptions)
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+[Licensing::IpcConnector] LicenseClient-arda0-notifications channel disconnected successfully.
+[Licensing::IpcConnector] LicenseClient-arda0 channel disconnected successfully.
+AcceleratorClientConnectionCallback - disconnected - :0
+Cleanup mono
+abort_threads: Failed aborting id: 000000000000B8B4, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 00000000000072F4, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 000000000000B8B4, mono_thread_manage will ignore it
+
+abort_threads: Failed aborting id: 00000000000072F4, mono_thread_manage will ignore it
+
+debugger-agent: Unable to listen on 4000
+[usbmuxd] Stop listen thread
+[usbmuxd] Listen thread exiting
+Checking for leaked weakptr:
+  Found no leaked weakptrs.
+[Package Manager] Server process was shutdown
+##utp:{"type":"MemoryLeaks","version":2,"phase":"Immediate","time":1792957377412,"processId":49752,"allocatedMemory":131902314,"memoryLabels":[{"Default":14409},{"Permanent":15236},{"NewDelete":68947},{"Thread":4230384},{"Manager":2346269},{"VertexData":1832},{"Geometry":816},{"Texture":296},{"Shader":80533},{"Material":24},{"GfxDevice":56409},{"Animation":392},{"Audio":3040},{"FreeType":8},{"FontEngine":114437108},{"Physics":2090},{"Physics2D":16},{"Serialization":528},{"Input":14984},{"JobScheduler":33024},{"TextLib":216},{"Mono":32},{"MonoCode":64},{"ScriptingNativeRuntime":155060},{"BaseObject":1620336},{"Resource":1336},{"Renderer":3000},{"Transform":4685},{"File":50777},{"WebCam":616},{"Culling":32},{"Terrain":11394},{"Wind":24},{"STL":40},{"String":13769},{"DynamicArray":131715},{"HashMap":95743},{"Utility":2660822},{"Curl":2559},{"PoolAlloc":2824},{"AI":80},{"TypeTree":5341},{"ScriptManager":512},{"RuntimeInitializeOnLoadManager":64},{"SpriteAtlas":112},{"GI":7792},{"Director":8240},{"CloudService":432},{"WebRequest":848},{"VR":47994},{"SceneManager":504},{"Video":208},{"LazyScriptCache":32},{"Camera":17},{"Secure":2113},{"SerializationCache":1576},{"APIUpdating":10320},{"Subsystems":336},{"VirtualTexturing":57888},{"StaticSafetyDebugInfo":278528},{"Analytics":256},{"Hierarchy":608},{"UIElements":243480},{"CoreStats":13032},{"Identifiers":12960},{"Gui":96},{"EditorUtility":109903},{"VersionControl":4},{"Undo":947},{"AssetDatabase":4991466},{"EditorGi":328},{"UnityConnect":29232},{"Upm":1896},{"AssetCompliance":64},{"DrivenProperties":72},{"ChannelService":384},{"LocalIPC":260},{"ProfilerEditor":9746},{"CoreBusinessMetrics":2630},{"Licensing":664},{"AssetReference":32},{"IPCStream":32}]}

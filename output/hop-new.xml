@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="4" result="Passed" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:27:12Z" duration="23,559533">
+  <test-suite type="TestSuite" id="1144" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:27:12Z" duration="23.559533" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1138" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:27:12Z" duration="23.553280" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="25744" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1139" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:27:12Z" duration="23.551671" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1140" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:27:12Z" duration="23.550390" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1019" name="CarPhysicsTests" fullname="CarParty.Tests.CarPhysicsTests" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:26:53Z" duration="4.403049" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1027" name="Ramming_PushesTheVictim" fullname="CarParty.Tests.CarPhysicsTests.Ramming_PushesTheVictim" methodname="Ramming_PushesTheVictim" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="394667203" result="Passed" start-time="2026-10-25 21:26:49Z" end-time="2026-10-25 21:26:53Z" duration="4.393768" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1077" name="SimCarPhysicsTests" fullname="CarParty.Tests.SimCarPhysicsTests" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" testcasecount="25" result="Passed" start-time="2026-10-25 21:26:53Z" end-time="2026-10-25 21:27:12Z" duration="19.144405" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1087" name="HeadOnCrash_StaysOnTheGround" fullname="CarParty.Tests.SimCarPhysicsTests.HeadOnCrash_StaysOnTheGround" methodname="HeadOnCrash_StaysOnTheGround" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="587004933" result="Passed" start-time="2026-10-25 21:26:53Z" end-time="2026-10-25 21:26:58Z" duration="4.796742" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] head-on highest 0,19 m
+]]></output>
+            </test-case>
+            <test-case id="1092" name="HeavyRammer_ShovesHarder" fullname="CarParty.Tests.SimCarPhysicsTests.HeavyRammer_ShovesHarder" methodname="HeavyRammer_ShovesHarder" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="370220201" result="Passed" start-time="2026-10-25 21:26:58Z" end-time="2026-10-25 21:27:08Z" duration="9.763691" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] shove: by Van 6,93 m, by Formula 2,30 m
+]]></output>
+            </test-case>
+            <test-case id="1088" name="SideRam_NoHop" fullname="CarParty.Tests.SimCarPhysicsTests.SideRam_NoHop" methodname="SideRam_NoHop" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="7451728" result="Passed" start-time="2026-10-25 21:27:08Z" end-time="2026-10-25 21:27:12Z" duration="4.581195" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] side ram: victim rose 0,00 m (up to 0,01 m/s), rammer 0,00 m
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165,041127">
+  <test-suite type="TestSuite" id="1144" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165.041127" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1138" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165.034447" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="40360" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1139" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165.032993" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1140" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165.031710" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1103" name="SoloTests" fullname="CarParty.Tests.SoloTests" classname="CarParty.Tests.SoloTests" runstate="Runnable" testcasecount="17" result="Passed" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165.029907" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1114" name="EightPlayers_EveryModeStartsWell" fullname="CarParty.Tests.SoloTests.EightPlayers_EveryModeStartsWell" methodname="EightPlayers_EveryModeStartsWell" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="199309951" result="Passed" start-time="2026-10-25 21:50:48Z" end-time="2026-10-25 21:53:33Z" duration="165.020232" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+[CarParty] Bot map for SUMO: 76x76 cells of 2,5 m, 308 drivable
+[CarParty] Bot map for SUMO: 76x76 cells of 2,5 m, 308 drivable
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for FUTBOL: 77x77 cells of 2,5 m, 503 drivable
+[CarParty] Bot map for FUTBOL: 77x77 cells of 2,5 m, 503 drivable
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2364 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2364 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 88x88 cells of 2,5 m, 3249 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 88x88 cells of 2,5 m, 3249 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[SoloTests] bot maps:
+SUMO: 76x76@2,5 m, 308 open, 3 ms, starts 8/8, route 14 legs, 14 clear
+TAÇ KAPMA: 69x69@2,5 m, 297 open, 3 ms, starts 8/8, route 6 legs, 5 clear
+FUTBOL: 77x77@2,5 m, 503 open, 5 ms, starts 8/8, route 1 legs, 1 clear
+BAYRAK KAPMA: 92x92@2,5 m, 1539 open, 8 ms, starts 8/8, route 4 legs, 4 clear
+LABİRENT: 65x65@2,5 m, 2364 open, 12 ms, starts 8/8, route 1 legs, 0 clear
+GECE AVI: 173x173@2,5 m, 14693 open, 70 ms, starts 8/8, route 15 legs, 15 clear
+PARK USTASI: 78x78@2,5 m, 1266 open, 8 ms, starts 8/8, route 5 legs, 5 clear
+DEMOLITION DERBY: 87x87@2,5 m, 1870 open, 9 ms, starts 8/8, route 4 legs, 4 clear
+BOYA SAVAŞI: 88x88@2,5 m, 3249 open, 12 ms, starts 8/8, route 1 legs, 1 clear
+KIRMIZI IŞIK: 70x70@2,5 m, 699 open, 4 ms, starts 8/8, route 1 legs, 1 clear
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40,0680171">
+  <test-suite type="TestSuite" id="1142" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40.068017" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1136" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40.055673" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="14004" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1137" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40.053062" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1138" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40.051223" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1102" name="SoloTests" fullname="CarParty.Tests.SoloTests" classname="CarParty.Tests.SoloTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40.048585" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1109" name="Solo_RobberBotFindsLootInTheCity" fullname="CarParty.Tests.SoloTests.Solo_RobberBotFindsLootInTheCity" methodname="Solo_RobberBotFindsLootInTheCity" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="75315432" result="Passed" start-time="2026-10-25 19:35:42Z" end-time="2026-10-25 19:36:22Z" duration="40.034525" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+[SoloTests] city graph: 435 points, 2472 links, 1 isolated
+[SoloTests] t=5s pos (505, 0, 120) speed 16,8 path 7 next (498, 0, 102) input 0,3/0,0 badge HIRSIZ
+[SoloTests] t=10s pos (509, 0, 91) speed 7,9 path 5 next (525, 1, 48) input 1,0/0,5 badge HIRSIZ
+[SoloTests] t=15s pos (530, 0, 58) speed 14,4 path 3 next (540, 0, -17) input 1,0/-0,1 badge HIRSIZ
+[SoloTests] t=20s pos (535, 0, -27) speed 18,1 path 1 next (495, 1, -41) input 1,0/1,0 badge HIRSIZ
+[SoloTests] t=25s pos (499, 0, -42) speed 9,8 path 1 next (495, 1, -41) input 1,0/0,0 badge HIRSIZ
+[SoloTests] t=30s pos (470, 1, -98) speed 11,6 path 3 next (471, 11, -215) input 1,0/-0,4 badge HIRSIZ $1
+[SoloTests] robber bot: HIRSIZ $1, status Kasa 0/3   ·   Tutuklama 0/2   ·   151 sn
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -387,7 +387,7 @@ namespace CarParty.UI
                     if (colon <= 0) continue;
                     string keys = part.Substring(0, colon);
                     string lead = keys.Substring(0, keys.Length - keys.TrimStart().Length);
-                    parts[i] = $"{lead}<mark=#FFFFFF2E><color=#FFCC29> {keys.Trim()} </color></mark>{part.Substring(colon + 1)}";
+                    parts[i] = $"{lead}<mark=#FFFFFF33><color=#FFFFFF> {keys.Trim()} </color></mark>{part.Substring(colon + 1)}";
                 }
                 lines[l] = string.Join("·", parts);
             }
@@ -464,7 +464,7 @@ namespace CarParty.UI
         }
 
         /// <summary>The logo's text: CAR in white, PARTY in the game's yellow.</summary>
-        public const string Logo = "CAR <color=#FFCC29>PARTY</color>";
+        public const string Logo = "CAR <color=#FFC72C>PARTY</color>";
 
         /// <summary>The title's line under the logo: how many play and how many mini games there are.</summary>
         public static string Tagline

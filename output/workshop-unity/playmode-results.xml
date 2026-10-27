@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:51Z" duration="16,3449616">
+  <test-suite type="TestSuite" id="1144" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:51Z" duration="16.344962" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1138" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:51Z" duration="16.337571" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="44100" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1139" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:51Z" duration="16.335535" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1140" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="117" result="Passed" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:51Z" duration="16.333565" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1133" name="UiScreenshots" fullname="CarParty.Tests.UiScreenshots" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:51Z" duration="16.330822" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1134" name="MenuScreens" fullname="CarParty.Tests.UiScreenshots.MenuScreens" methodname="MenuScreens" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" seed="969710167" result="Passed" start-time="2026-10-27 11:43:35Z" end-time="2026-10-27 11:43:42Z" duration="7.597649" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Init failed: Cannot create IPC pipe to Steam client process.  Steam is probably not running.. Steam rooms disabled; local test mode still works.
+]]></output>
+            </test-case>
+            <test-case id="1136" name="RoundEndScreen" fullname="CarParty.Tests.UiScreenshots.RoundEndScreen" methodname="RoundEndScreen" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" seed="1934180683" result="Passed" start-time="2026-10-27 11:43:42Z" end-time="2026-10-27 11:43:51Z" duration="8.723701" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

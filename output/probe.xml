@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9,9706637">
+  <test-suite type="TestSuite" id="1146" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9.970664" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1140" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9.963919" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="61464" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1141" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9.962417" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1142" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="118" result="Passed" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9.960964" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1133" name="TmpDynoProbe" fullname="CarParty.Tests.TmpDynoProbe" classname="CarParty.Tests.TmpDynoProbe" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9.959145" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1134" name="Probe" fullname="CarParty.Tests.TmpDynoProbe.Probe" methodname="Probe" classname="CarParty.Tests.TmpDynoProbe" runstate="Runnable" seed="1284637972" result="Passed" start-time="2026-10-25 21:49:37Z" end-time="2026-10-25 21:49:47Z" duration="9.950463" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+[Probe] slot 0 Voldymyr Oleksandrovych pos (-16.10, 300.57, 400.00) wheels 4 inWorld True under: HullShape@301,85(rb Car_Voldymyr Oleksandrovych), Car_Voldymyr Oleksandrovych@301,57(rb Car_Voldymyr Oleksandrovych), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 1 Korna pos (-11.49, 300.57, 400.01) wheels 4 inWorld True under: Car_Korna@301,57(rb Car_Korna), HullShape@301,42(rb Car_Korna), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 2 Turbo pos (-6.90, 300.57, 400.01) wheels 4 inWorld True under: HullShape@301,75(rb Car_Turbo), Car_Turbo@301,57(rb Car_Turbo), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 3 Drift Kral pos (-2.29, 300.57, 400.00) wheels 0 inWorld True under: Car_Drift Kral@301,57(rb Car_Drift Kral), HullShape@301,42(rb Car_Drift Kral), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 4 Egzoz pos (2.30, 300.57, 400.00) wheels 4 inWorld True under: HullShape@302,23(rb Car_Egzoz), Car_Egzoz@301,57(rb Car_Egzoz), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 5 Vites pos (6.76, 300.57, 400.00) wheels 0 inWorld True under: HullShape@301,74(rb Car_Vites), Car_Vites@301,57(rb Car_Vites), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 6 Lastik pos (11.50, 300.57, 400.01) wheels 4 inWorld True under: HullShape@301,74(rb Car_Lastik), Car_Lastik@301,57(rb Car_Lastik), DeckCollision@300,32, FloorCollision@300,00
+[Probe] slot 7 Kaporta pos (16.11, 300.57, 400.00) wheels 0 inWorld True under: Car_Kaporta@301,57(rb Car_Kaporta), HullShape@301,42(rb Car_Kaporta), DeckCollision@300,32, FloorCollision@300,00
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

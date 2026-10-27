@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95,033222">
+  <test-suite type="TestSuite" id="1141" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95.033222" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1135" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95.027022" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="55056" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1136" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95.026058" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1137" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95.025191" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1007" name="BotMapTests" fullname="CarParty.Tests.BotMapTests" classname="CarParty.Tests.BotMapTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95.023341" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1008" name="EveryMappedArena_HasRoutesBetweenItsStarts" fullname="CarParty.Tests.BotMapTests.EveryMappedArena_HasRoutesBetweenItsStarts" methodname="EveryMappedArena_HasRoutesBetweenItsStarts" classname="CarParty.Tests.BotMapTests" runstate="Runnable" seed="89330645" result="Passed" start-time="2026-10-25 18:21:32Z" end-time="2026-10-25 18:23:07Z" duration="95.013947" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+[CarParty] Bot map for SUMO: 76x76 cells of 2,5 m, 308 drivable
+[CarParty] Bot map for SUMO: 76x76 cells of 2,5 m, 308 drivable
+[CarParty] Bot map for TAÇ KAPMA: 66x66 cells of 2,5 m, 208 drivable
+[CarParty] Bot map for TAÇ KAPMA: 66x66 cells of 2,5 m, 208 drivable
+[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2318 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2318 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 71x71 cells of 2,5 m, 2925 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 71x71 cells of 2,5 m, 1369 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[BotMapTests] maps:
+SUMO: 76x76@2,5 m, 308 open, built in 3 ms, starts on it 8/8, route 14 legs over 51 m, 14 clear
+TAÇ KAPMA: 66x66@2,5 m, 208 open, built in 2 ms, starts on it 8/8, route 1 legs over 25 m, 1 clear
+FUTBOL: 73x73@2,5 m, 503 open, built in 4 ms, starts on it 8/8, route 1 legs over 41 m, 1 clear
+BOMBA: its own road graph
+BAYRAK KAPMA: 92x92@2,5 m, 1539 open, built in 8 ms, starts on it 8/8, route 4 legs over 92 m, 4 clear
+LABİRENT: 65x65@2,5 m, 2318 open, built in 12 ms, starts on it 8/8, route 1 legs over 22 m, 0 clear
+GECE AVI: 173x173@2,5 m, 14693 open, built in 76 ms, starts on it 8/8, route 13 legs over 413 m, 13 clear
+TRAFİKTE SAKLAMBAÇ: its own road graph
+PARK USTASI: 78x78@2,5 m, 1266 open, built in 8 ms, starts on it 8/8, route 5 legs over 72 m, 5 clear
+DEMOLITION DERBY: 87x87@2,5 m, 1870 open, built in 9 ms, starts on it 8/8, route 4 legs over 77 m, 4 clear
+KRAL ARABASI: its own road graph
+BOYA SAVAŞI: 71x71@2,5 m, 1369 open, built in 6 ms, starts on it 8/8, route 1 legs over 53 m, 1 clear
+KIRMIZI IŞIK: 70x70@2,5 m, 699 open, built in 5 ms, starts on it 8/8, route 1 legs over 35 m, 1 clear
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

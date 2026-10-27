@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="24" result="Passed" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:43:43Z" duration="109,1326698">
+  <test-suite type="TestSuite" id="1136" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:43:43Z" duration="109.132670" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1130" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:43:43Z" duration="109.125224" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="53556" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1131" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:43:43Z" duration="109.123733" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1132" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="111" result="Passed" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:43:43Z" duration="109.122406" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1073" name="SimCarPhysicsTests" fullname="CarParty.Tests.SimCarPhysicsTests" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" testcasecount="24" result="Passed" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:43:43Z" duration="109.120063" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1081" name="ArcadeInputs_RespondQuicklyAndDriftGripRecovers" fullname="CarParty.Tests.SimCarPhysicsTests.ArcadeInputs_RespondQuicklyAndDriftGripRecovers" methodname="ArcadeInputs_RespondQuicklyAndDriftGripRecovers" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1992639143" result="Passed" start-time="2026-10-25 16:41:54Z" end-time="2026-10-25 16:42:00Z" duration="5.862661" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+]]></output>
+            </test-case>
+            <test-case id="1092" name="BodyLean_VanLeansMoreThanFormula" fullname="CarParty.Tests.SimCarPhysicsTests.BodyLean_VanLeansMoreThanFormula" methodname="BodyLean_VanLeansMoreThanFormula" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1350325078" result="Passed" start-time="2026-10-25 16:42:00Z" end-time="2026-10-25 16:42:04Z" duration="4.820600" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] body lean in a bend: Formula 1,1°, Van 9,7°
+]]></output>
+            </test-case>
+            <test-case id="1082" name="Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn" fullname="CarParty.Tests.SimCarPhysicsTests.Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn" methodname="Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1378236774" result="Passed" start-time="2026-10-25 16:42:04Z" end-time="2026-10-25 16:42:08Z" duration="3.786984" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1077" name="Cornering_FollowsTheSteering" fullname="CarParty.Tests.SimCarPhysicsTests.Cornering_FollowsTheSteering" methodname="Cornering_FollowsTheSteering" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1384118042" result="Passed" start-time="2026-10-25 16:42:08Z" end-time="2026-10-25 16:42:12Z" duration="3.834299" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] cornering yaw error %22, body slip 8,8°, lateral assist 3,2
+]]></output>
+            </test-case>
+            <test-case id="1088" name="Damage_DentsWhereHit_AndRepairs" fullname="CarParty.Tests.SimCarPhysicsTests.Damage_DentsWhereHit_AndRepairs" methodname="Damage_DentsWhereHit_AndRepairs" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="865560713" result="Passed" start-time="2026-10-25 16:42:12Z" end-time="2026-10-25 16:42:13Z" duration="0.807065" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] damage: left flank dented 0,267 m, right flank 0,000 m, amount 0,15
+]]></output>
+            </test-case>
+            <test-case id="1080" name="DriftSetup_GathersUpOnTheThrottle" fullname="CarParty.Tests.SimCarPhysicsTests.DriftSetup_GathersUpOnTheThrottle" methodname="DriftSetup_GathersUpOnTheThrottle" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1141416790" result="Passed" start-time="2026-10-25 16:42:13Z" end-time="2026-10-25 16:42:18Z" duration="5.385037" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] gathering up on the throttle, slip: -38 -39 -40 -40 -41 -42 -42 -43 -43 -44 -44 -44 -45 -45 -45 -45 -45 -45 -44 -44 -44 -43 -43 -42 -42 -41 -40 -40 -39 -38 -37 -36 -35 -34 -33 -32 -31 -29 -28 -27 -25 -24 -23 -21 -20 -19 -17 -16 -15 -13 -12 -11 -10 -9 -8 -7 -6 -6 -5 -5 -4 
+]]></output>
+            </test-case>
+            <test-case id="1079" name="DriftSetup_HoldsAPowerSlide" fullname="CarParty.Tests.SimCarPhysicsTests.DriftSetup_HoldsAPowerSlide" methodname="DriftSetup_HoldsAPowerSlide" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1864625004" result="Passed" start-time="2026-10-25 16:42:18Z" end-time="2026-10-25 16:42:26Z" duration="7.222456" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] power slide: drift setup 35,7° (max 55,7°), own setup 11,0°, combo 57 | slip/blend/speed: 0/0,0/0 0/0,0/0 0/0,0/0 0/0,0/1 0/0,0/2 0/0,0/3 0/0,0/3 0/0,0/4 0/0,0/5 0/0,0/5 0/0,0/6 0/0,0/6 0/0,0/7 0/0,0/8 0/0,0/8 0/0,0/9 0/0,0/9 0/0,0/10 0/0,0/10 0/0,0/11 0/0,0/11 0/0,0/11 0/0,0/12 0/0,0/13 0/0,0/13 0/0,0/14 0/0,8/14 0/1,0/14 2/1,0/13 7/0,9/13 12/0,9/12 15/0,9/11 18/0,9/11 20/0,9/11 23/0,9/11 26/0,9/11 29/0,9/11 32/0,9/11 35/0,9/11 38/0,9/10 42/0,9/10 46/0,9/9 49/0,9/8 53/0,9/8 56/0,9/7 
+]]></output>
+            </test-case>
+            <test-case id="1089" name="EngineSound_FollowsTheModel" fullname="CarParty.Tests.SimCarPhysicsTests.EngineSound_FollowsTheModel" methodname="EngineSound_FollowsTheModel" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="446047682" result="Passed" start-time="2026-10-25 16:42:26Z" end-time="2026-10-25 16:42:26Z" duration="0.294382" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1085" name="EveryModel_SettlesAndCornersWithoutRolling" fullname="CarParty.Tests.SimCarPhysicsTests.EveryModel_SettlesAndCornersWithoutRolling" methodname="EveryModel_SettlesAndCornersWithoutRolling" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1730225618" result="Passed" start-time="2026-10-25 16:42:26Z" end-time="2026-10-25 16:42:33Z" duration="7.333339" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] models cornering: lowest up·up 0,99
+]]></output>
+            </test-case>
+            <test-case id="1096" name="EveryModel_WheelsSitOnThePhysicsWheels" fullname="CarParty.Tests.SimCarPhysicsTests.EveryModel_WheelsSitOnThePhysicsWheels" methodname="EveryModel_WheelsSitOnThePhysicsWheels" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="821544631" result="Passed" start-time="2026-10-25 16:42:33Z" end-time="2026-10-25 16:42:36Z" duration="2.773181" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1086" name="Formula_OutacceleratesVan" fullname="CarParty.Tests.SimCarPhysicsTests.Formula_OutacceleratesVan" methodname="Formula_OutacceleratesVan" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1026052689" result="Passed" start-time="2026-10-25 16:42:36Z" end-time="2026-10-25 16:42:39Z" duration="3.298396" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] after 2.5 s: Formula 16,8 m/s, Van 10,2 m/s
+]]></output>
+            </test-case>
+            <test-case id="1091" name="Gearbox_ElectricHasNoShifts" fullname="CarParty.Tests.SimCarPhysicsTests.Gearbox_ElectricHasNoShifts" methodname="Gearbox_ElectricHasNoShifts" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1855665271" result="Passed" start-time="2026-10-25 16:42:39Z" end-time="2026-10-25 16:42:44Z" duration="4.802232" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1090" name="Gearbox_ShiftsUpAndDown_FasterInTheFormula" fullname="CarParty.Tests.SimCarPhysicsTests.Gearbox_ShiftsUpAndDown_FasterInTheFormula" methodname="Gearbox_ShiftsUpAndDown_FasterInTheFormula" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1481427890" result="Passed" start-time="2026-10-25 16:42:44Z" end-time="2026-10-25 16:42:54Z" duration="9.839307" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] gearbox: Formula top gear 6 (5 shifts, 0,26 s each), Van top gear 4 (3 shifts, 1,17 s each)
+]]></output>
+            </test-case>
+            <test-case id="1078" name="Handbrake_SwingsTheTailOut" fullname="CarParty.Tests.SimCarPhysicsTests.Handbrake_SwingsTheTailOut" methodname="Handbrake_SwingsTheTailOut" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="942980174" result="Passed" start-time="2026-10-25 16:42:54Z" end-time="2026-10-25 16:42:57Z" duration="3.615884" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] handbrake slip 45,9°
+]]></output>
+            </test-case>
+            <test-case id="1083" name="HeadOnCrash_StaysOnTheGround" fullname="CarParty.Tests.SimCarPhysicsTests.HeadOnCrash_StaysOnTheGround" methodname="HeadOnCrash_StaysOnTheGround" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1413520791" result="Passed" start-time="2026-10-25 16:42:57Z" end-time="2026-10-25 16:43:02Z" duration="4.826778" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] head-on highest 0,79 m
+]]></output>
+            </test-case>
+            <test-case id="1087" name="HeavyRammer_ShovesHarder" fullname="CarParty.Tests.SimCarPhysicsTests.HeavyRammer_ShovesHarder" methodname="HeavyRammer_ShovesHarder" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="409579279" result="Passed" start-time="2026-10-25 16:43:02Z" end-time="2026-10-25 16:43:12Z" duration="9.862154" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] shove: by Van 18,26 m, by Formula 7,85 m
+]]></output>
+            </test-case>
+            <test-case id="1084" name="Ramp_LaunchesTheCar" fullname="CarParty.Tests.SimCarPhysicsTests.Ramp_LaunchesTheCar" methodname="Ramp_LaunchesTheCar" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="579693137" result="Passed" start-time="2026-10-25 16:43:12Z" end-time="2026-10-25 16:43:19Z" duration="6.333100" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] ramp jump height 3,29 m
+]]></output>
+            </test-case>
+            <test-case id="1074" name="Settles_StillAndLevel" fullname="CarParty.Tests.SimCarPhysicsTests.Settles_StillAndLevel" methodname="Settles_StillAndLevel" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1086516710" result="Passed" start-time="2026-10-25 16:43:19Z" end-time="2026-10-25 16:43:21Z" duration="2.330545" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1075" name="Slope_BrakedCarHolds" fullname="CarParty.Tests.SimCarPhysicsTests.Slope_BrakedCarHolds" methodname="Slope_BrakedCarHolds" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="747064434" result="Passed" start-time="2026-10-25 16:43:21Z" end-time="2026-10-25 16:43:26Z" duration="4.848862" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1097" name="SportSedan_Pictures" fullname="CarParty.Tests.SimCarPhysicsTests.SportSedan_Pictures" methodname="SportSedan_Pictures" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="571201252" result="Passed" start-time="2026-10-25 16:43:26Z" end-time="2026-10-25 16:43:27Z" duration="1.612161" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1076" name="Throttle_DoesNotBobTheBody" fullname="CarParty.Tests.SimCarPhysicsTests.Throttle_DoesNotBobTheBody" methodname="Throttle_DoesNotBobTheBody" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1210992814" result="Passed" start-time="2026-10-25 16:43:27Z" end-time="2026-10-25 16:43:35Z" duration="7.414677" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] head bob peak 0,035 m/s
+]]></output>
+            </test-case>
+            <test-case id="1093" name="TireLoops_AreSeamless" fullname="CarParty.Tests.SimCarPhysicsTests.TireLoops_AreSeamless" methodname="TireLoops_AreSeamless" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="65354434" result="Passed" start-time="2026-10-25 16:43:35Z" end-time="2026-10-25 16:43:35Z" duration="0.409874" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] TireScrub: seam 0,0004, 99% step 0,1008
+[SimCarPhysicsTests] TireSqueal: seam 0,0063, 99% step 0,1406
+[SimCarPhysicsTests] TireSkid: seam 0,0292, 99% step 0,1102
+]]></output>
+            </test-case>
+            <test-case id="1095" name="TireSound_ChirpsOnceOnAHardLaunch" fullname="CarParty.Tests.SimCarPhysicsTests.TireSound_ChirpsOnceOnAHardLaunch" methodname="TireSound_ChirpsOnceOnAHardLaunch" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1073663110" result="Passed" start-time="2026-10-25 16:43:35Z" end-time="2026-10-25 16:43:37Z" duration="1.868495" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] chirps on a hard launch: 1
+]]></output>
+            </test-case>
+            <test-case id="1094" name="TireSound_QuietDrivingStraight_LoudDrifting" fullname="CarParty.Tests.SimCarPhysicsTests.TireSound_QuietDrivingStraight_LoudDrifting" methodname="TireSound_QuietDrivingStraight_LoudDrifting" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1375269496" result="Passed" start-time="2026-10-25 16:43:37Z" end-time="2026-10-25 16:43:43Z" duration="5.922042" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] tyre sound: straight 0,000, handbrake drift 1,00
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="1" result="Passed" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678,1610015">
+  <test-suite type="TestSuite" id="1141" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678.161002" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1135" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678.151951" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="40108" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1136" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678.150009" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1137" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="115" result="Passed" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678.148410" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1007" name="BotMapTests" fullname="CarParty.Tests.BotMapTests" classname="CarParty.Tests.BotMapTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678.145420" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1009" name="Bots_RunIntoThingsLessWithTheMap" fullname="CarParty.Tests.BotMapTests.Bots_RunIntoThingsLessWithTheMap" methodname="Bots_RunIntoThingsLessWithTheMap" classname="CarParty.Tests.BotMapTests" runstate="Explicit" seed="172900653" result="Passed" start-time="2026-10-25 18:23:45Z" end-time="2026-10-25 18:35:03Z" duration="678.133311" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="_SKIPREASON" value="long: a measurement, run by name" />
+                <property name="Timeout" value="1800000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+[CarParty] Bot map for SUMO: 76x76 cells of 2,5 m, 308 drivable
+[CarParty] Bot map for TAÇ KAPMA: 66x66 cells of 2,5 m, 208 drivable
+[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2372 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 75x75 cells of 2,5 m, 2944 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[BotMapTests] stuck and backed out, 3 bots x 20 s per mode:
+SUMO: without the map 11, with it 0
+TAÇ KAPMA: without the map 11, with it 3
+FUTBOL: without the map 2, with it 1
+BOMBA: without the map 3, with it 1
+BAYRAK KAPMA: without the map 4, with it 0
+LABİRENT: without the map 4, with it 5
+GECE AVI: without the map 5, with it 1
+TRAFİKTE SAKLAMBAÇ: without the map 0, with it 0
+PARK USTASI: without the map 2, with it 1
+DEMOLITION DERBY: without the map 1, with it 4
+KRAL ARABASI: without the map 0, with it 0
+BOYA SAVAŞI: without the map 1, with it 0
+KIRMIZI IŞIK: without the map 0, with it 2
+In all: without 44, with 18
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

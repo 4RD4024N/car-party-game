@@ -12,7 +12,7 @@ botlar doldurabilir).
 - **Arayüz:** UI Toolkit (kodla kurulur, `Assets/_Game/UI/CarParty.uss` ile stillenir)
 - **Arabalar:** [Kenney Car Kit](https://kenney.nl/assets/car-kit) (CC0) — `Assets/_Game/Art/CarKit`; Blender'da
   modellenen gerçek arabalar — `Assets/_Game/Art/RealCars`
-- **Arayüz fontu:** [Rubik](https://github.com/googlefonts/rubik) (SIL OFL 1.1) — `Assets/_Game/UI/Fonts`
+- **Arayüz fontu:** [Barlow](https://github.com/jpt/barlow) (Barlow ve Barlow Condensed, SIL OFL 1.1) — `Assets/_Game/UI/Fonts`
 - **Emote simgeleri:** [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0, Twitter, Inc. ve katkıda bulunanlar) —
   `Assets/_Game/UI/Resources/Emotes`
 

@@ -1,0 +1,1128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="116" result="Passed" total="116" passed="114" failed="0" inconclusive="0" skipped="2" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 19:19:06Z" duration="1178,0928604">
+  <test-suite type="TestSuite" id="1142" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 19:19:06Z" duration="1178.092860" total="116" passed="114" failed="0" inconclusive="0" skipped="2" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1136" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 19:19:06Z" duration="1178.085542" total="116" passed="114" failed="0" inconclusive="0" skipped="2" asserts="0">
+      <properties>
+        <property name="_PID" value="41000" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestSuite" id="1137" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 19:19:06Z" duration="1178.084002" total="116" passed="114" failed="0" inconclusive="0" skipped="2" asserts="0">
+        <properties />
+        <test-suite type="TestSuite" id="1138" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="116" result="Passed" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 19:19:06Z" duration="1178.082610" total="116" passed="114" failed="0" inconclusive="0" skipped="2" asserts="0">
+          <properties />
+          <test-suite type="TestFixture" id="1001" name="ArenaTests" fullname="CarParty.Tests.ArenaTests" classname="CarParty.Tests.ArenaTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 19:01:01Z" duration="92.586662" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1004" name="EveryLobbySpawn_StandsInTheLobbyPark" fullname="CarParty.Tests.ArenaTests.EveryLobbySpawn_StandsInTheLobbyPark" methodname="EveryLobbySpawn_StandsInTheLobbyPark" classname="CarParty.Tests.ArenaTests" runstate="Runnable" seed="347076976" result="Passed" start-time="2026-10-25 18:59:28Z" end-time="2026-10-25 18:59:39Z" duration="10.892898" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1003" name="EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine" fullname="CarParty.Tests.ArenaTests.EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine" methodname="EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine" classname="CarParty.Tests.ArenaTests" runstate="Runnable" seed="818082449" result="Passed" start-time="2026-10-25 18:59:39Z" end-time="2026-10-25 19:00:05Z" duration="25.408409" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1002" name="EverySumoStart_StandsOnTheFloor" fullname="CarParty.Tests.ArenaTests.EverySumoStart_StandsOnTheFloor" methodname="EverySumoStart_StandsOnTheFloor" classname="CarParty.Tests.ArenaTests" runstate="Runnable" seed="1209595495" result="Passed" start-time="2026-10-25 19:00:05Z" end-time="2026-10-25 19:00:54Z" duration="49.336446" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1006" name="FootballStadium_KeepsTheBallIn" fullname="CarParty.Tests.ArenaTests.FootballStadium_KeepsTheBallIn" methodname="FootballStadium_KeepsTheBallIn" classname="CarParty.Tests.ArenaTests" runstate="Runnable" seed="1075109421" result="Passed" start-time="2026-10-25 19:00:54Z" end-time="2026-10-25 19:00:58Z" duration="4.432954" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1005" name="Sweeper_Turns" fullname="CarParty.Tests.ArenaTests.Sweeper_Turns" methodname="Sweeper_Turns" classname="CarParty.Tests.ArenaTests" runstate="Runnable" seed="1346762324" result="Passed" start-time="2026-10-25 19:00:58Z" end-time="2026-10-25 19:01:01Z" duration="2.504638" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1007" name="BotMapTests" fullname="CarParty.Tests.BotMapTests" classname="CarParty.Tests.BotMapTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-10-25 19:01:01Z" end-time="2026-10-25 19:02:35Z" duration="94.141009" total="3" passed="1" failed="0" inconclusive="0" skipped="2" asserts="0">
+            <properties />
+            <test-case id="1010" name="Bots_RunIntoThingsLessWithTheMap" fullname="CarParty.Tests.BotMapTests.Bots_RunIntoThingsLessWithTheMap" methodname="Bots_RunIntoThingsLessWithTheMap" classname="CarParty.Tests.BotMapTests" runstate="Explicit" seed="492043123" result="Skipped" label="Explicit" start-time="2026-10-25 19:01:01Z" end-time="2026-10-25 19:01:01Z" duration="0.000253" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="_SKIPREASON" value="long: a measurement, run by name" />
+                <property name="Timeout" value="1800000" />
+              </properties>
+              <reason>
+                <message><![CDATA[long: a measurement, run by name]]></message>
+              </reason>
+            </test-case>
+            <test-case id="1009" name="EveryArena_FloorsReport" fullname="CarParty.Tests.BotMapTests.EveryArena_FloorsReport" methodname="EveryArena_FloorsReport" classname="CarParty.Tests.BotMapTests" runstate="Explicit" seed="645877702" result="Skipped" label="Explicit" start-time="2026-10-25 19:01:01Z" end-time="2026-10-25 19:01:01Z" duration="0.000001" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="_SKIPREASON" value="a report, run by name" />
+                <property name="Timeout" value="900000" />
+              </properties>
+              <reason>
+                <message><![CDATA[a report, run by name]]></message>
+              </reason>
+            </test-case>
+            <test-case id="1008" name="EveryMappedArena_HasRoutesBetweenItsStarts" fullname="CarParty.Tests.BotMapTests.EveryMappedArena_HasRoutesBetweenItsStarts" methodname="EveryMappedArena_HasRoutesBetweenItsStarts" classname="CarParty.Tests.BotMapTests" runstate="Runnable" seed="315206411" result="Passed" start-time="2026-10-25 19:01:01Z" end-time="2026-10-25 19:02:35Z" duration="94.138135" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="600000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for SUMO: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for SUMO: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2268 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2268 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 71x71 cells of 2,5 m, 2925 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 71x71 cells of 2,5 m, 1369 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[BotMapTests] maps:
+SUMO: 69x69@2,5 m, 297 open, built in 4 ms, starts on it 8/8, route 6 legs over 38 m, 5 clear
+TAÇ KAPMA: 69x69@2,5 m, 297 open, built in 4 ms, starts on it 8/8, route 6 legs over 38 m, 5 clear
+FUTBOL: 73x73@2,5 m, 503 open, built in 5 ms, starts on it 8/8, route 1 legs over 41 m, 1 clear
+BOMBA: its own road graph
+BAYRAK KAPMA: 92x92@2,5 m, 1539 open, built in 7 ms, starts on it 8/8, route 4 legs over 92 m, 4 clear
+LABİRENT: 65x65@2,5 m, 2268 open, built in 12 ms, starts on it 8/8, route 1 legs over 22 m, 0 clear
+GECE AVI: 173x173@2,5 m, 14693 open, built in 71 ms, starts on it 8/8, route 13 legs over 413 m, 13 clear
+TRAFİKTE SAKLAMBAÇ: its own road graph
+PARK USTASI: 78x78@2,5 m, 1266 open, built in 8 ms, starts on it 8/8, route 5 legs over 72 m, 5 clear
+DEMOLITION DERBY: 87x87@2,5 m, 1870 open, built in 9 ms, starts on it 8/8, route 4 legs over 77 m, 4 clear
+KRAL ARABASI: its own road graph
+BOYA SAVAŞI: 71x71@2,5 m, 1369 open, built in 6 ms, starts on it 8/8, route 1 legs over 53 m, 1 clear
+KIRMIZI IŞIK: 70x70@2,5 m, 699 open, built in 4 ms, starts on it 8/8, route 1 legs over 35 m, 1 clear
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1011" name="CameraDynamicsTests" fullname="CarParty.Tests.CameraDynamicsTests" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" testcasecount="7" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.055276" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1015" name="DrivingFeedback_AccelerationPushesBackBrakingPullsAndImpactsHaveDirection" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_AccelerationPushesBackBrakingPullsAndImpactsHaveDirection" methodname="DrivingFeedback_AccelerationPushesBackBrakingPullsAndImpactsHaveDirection" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="341638393" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.012045" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1014" name="DrivingFeedback_FovWidensGraduallyAndNarrowsWhenSlowing" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_FovWidensGraduallyAndNarrowsWhenSlowing" methodname="DrivingFeedback_FovWidensGraduallyAndNarrowsWhenSlowing" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="528586914" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.012363" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1017" name="DrivingFeedback_GentlyStartsAndReverseFromForwardSpeedNarrowsFov" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_GentlyStartsAndReverseFromForwardSpeedNarrowsFov" methodname="DrivingFeedback_GentlyStartsAndReverseFromForwardSpeedNarrowsFov" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="78026549" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.015386" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1018" name="DrivingFeedback_IsConsistentAcrossFrameRatesAndReversePullsForward" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_IsConsistentAcrossFrameRatesAndReversePullsForward" methodname="DrivingFeedback_IsConsistentAcrossFrameRatesAndReversePullsForward" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1274017632" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.005311" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1016" name="DrivingFeedback_VibrationIsSilentAtRestAndBoundedAtHighSpeed" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_VibrationIsSilentAtRestAndBoundedAtHighSpeed" methodname="DrivingFeedback_VibrationIsSilentAtRestAndBoundedAtHighSpeed" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1992800750" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.000476" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1013" name="MouseLook_ClampsPitchAndWrapsYaw" fullname="CarParty.Tests.CameraDynamicsTests.MouseLook_ClampsPitchAndWrapsYaw" methodname="MouseLook_ClampsPitchAndWrapsYaw" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1552651609" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.000399" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1012" name="MouseLook_HoldsUntilIdleThenReturnsAndNewMovementRestartsDelay" fullname="CarParty.Tests.CameraDynamicsTests.MouseLook_HoldsUntilIdleThenReturnsAndNewMovementRestartsDelay" methodname="MouseLook_HoldsUntilIdleThenReturnsAndNewMovementRestartsDelay" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="656640325" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:35Z" duration="0.000380" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1019" name="CarPhysicsTests" fullname="CarParty.Tests.CarPhysicsTests" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:03:02Z" duration="26.881239" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1023" name="Boost_RunDry_WaitsBeforeFillingAgain" fullname="CarParty.Tests.CarPhysicsTests.Boost_RunDry_WaitsBeforeFillingAgain" methodname="Boost_RunDry_WaitsBeforeFillingAgain" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="1828549232" result="Passed" start-time="2026-10-25 19:02:35Z" end-time="2026-10-25 19:02:41Z" duration="5.371334" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1024" name="Boost_ShortTaps_WaitBeforeFillingToo" fullname="CarParty.Tests.CarPhysicsTests.Boost_ShortTaps_WaitBeforeFillingToo" methodname="Boost_ShortTaps_WaitBeforeFillingToo" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="1688547223" result="Passed" start-time="2026-10-25 19:02:41Z" end-time="2026-10-25 19:02:45Z" duration="3.977675" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1025" name="Boost_TheRoomsSettings_NoWaitAndFastRefill" fullname="CarParty.Tests.CarPhysicsTests.Boost_TheRoomsSettings_NoWaitAndFastRefill" methodname="Boost_TheRoomsSettings_NoWaitAndFastRefill" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="1565979620" result="Passed" start-time="2026-10-25 19:02:45Z" end-time="2026-10-25 19:02:48Z" duration="3.871484" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1021" name="Car_AcceleratesForward" fullname="CarParty.Tests.CarPhysicsTests.Car_AcceleratesForward" methodname="Car_AcceleratesForward" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="214606364" result="Passed" start-time="2026-10-25 19:02:48Z" end-time="2026-10-25 19:02:51Z" duration="2.340434" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1020" name="Car_SettlesOnFourWheels" fullname="CarParty.Tests.CarPhysicsTests.Car_SettlesOnFourWheels" methodname="Car_SettlesOnFourWheels" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="746520952" result="Passed" start-time="2026-10-25 19:02:51Z" end-time="2026-10-25 19:02:53Z" duration="2.316039" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1022" name="Car_TurnsWhenSteering" fullname="CarParty.Tests.CarPhysicsTests.Car_TurnsWhenSteering" methodname="Car_TurnsWhenSteering" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="113896632" result="Passed" start-time="2026-10-25 19:02:53Z" end-time="2026-10-25 19:02:55Z" duration="2.336223" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1026" name="Muffle_HoldsTo40_ThenBangsAndOpens" fullname="CarParty.Tests.CarPhysicsTests.Muffle_HoldsTo40_ThenBangsAndOpens" methodname="Muffle_HoldsTo40_ThenBangsAndOpens" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="1435831079" result="Passed" start-time="2026-10-25 19:02:55Z" end-time="2026-10-25 19:02:59Z" duration="3.279199" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1027" name="Ramming_PushesTheVictim" fullname="CarParty.Tests.CarPhysicsTests.Ramming_PushesTheVictim" methodname="Ramming_PushesTheVictim" classname="CarParty.Tests.CarPhysicsTests" runstate="Runnable" seed="1363968742" result="Passed" start-time="2026-10-25 19:02:59Z" end-time="2026-10-25 19:03:02Z" duration="3.384486" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1028" name="CopsAndRobbersTests" fullname="CarParty.Tests.CopsAndRobbersTests" classname="CarParty.Tests.CopsAndRobbersTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-10-25 19:03:02Z" end-time="2026-10-25 19:03:48Z" duration="45.638658" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1030" name="Cop_ArrestsRobberByRamming" fullname="CarParty.Tests.CopsAndRobbersTests.Cop_ArrestsRobberByRamming" methodname="Cop_ArrestsRobberByRamming" classname="CarParty.Tests.CopsAndRobbersTests" runstate="Runnable" seed="1822974329" result="Passed" start-time="2026-10-25 19:03:02Z" end-time="2026-10-25 19:03:18Z" duration="15.818737" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+Setting linear velocity of a kinematic body is not supported.
+Setting linear velocity of a kinematic body is not supported.
+Setting linear velocity of a kinematic body is not supported.
+]]></output>
+            </test-case>
+            <test-case id="1032" name="Cop_TrackerArrowPointsAtTheRobber" fullname="CarParty.Tests.CopsAndRobbersTests.Cop_TrackerArrowPointsAtTheRobber" methodname="Cop_TrackerArrowPointsAtTheRobber" classname="CarParty.Tests.CopsAndRobbersTests" runstate="Runnable" seed="1633687257" result="Passed" start-time="2026-10-25 19:03:18Z" end-time="2026-10-25 19:03:31Z" duration="13.581280" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1031" name="PoliceCar_Pictures" fullname="CarParty.Tests.CopsAndRobbersTests.PoliceCar_Pictures" methodname="PoliceCar_Pictures" classname="CarParty.Tests.CopsAndRobbersTests" runstate="Runnable" seed="946866243" result="Passed" start-time="2026-10-25 19:03:31Z" end-time="2026-10-25 19:03:40Z" duration="8.476476" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1029" name="Robber_PicksUpAndBanksLoot" fullname="CarParty.Tests.CopsAndRobbersTests.Robber_PicksUpAndBanksLoot" methodname="Robber_PicksUpAndBanksLoot" classname="CarParty.Tests.CopsAndRobbersTests" runstate="Runnable" seed="2117646130" result="Passed" start-time="2026-10-25 19:03:40Z" end-time="2026-10-25 19:03:48Z" duration="7.760518" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1033" name="DynoSceneTests" fullname="CarParty.Tests.DynoSceneTests" classname="CarParty.Tests.DynoSceneTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-25 19:03:48Z" end-time="2026-10-25 19:03:49Z" duration="1.082362" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1034" name="DynoBakedLayouts_LoadLightingForEveryPlayerCount" fullname="CarParty.Tests.DynoSceneTests.DynoBakedLayouts_LoadLightingForEveryPlayerCount" methodname="DynoBakedLayouts_LoadLightingForEveryPlayerCount" classname="CarParty.Tests.DynoSceneTests" runstate="Runnable" seed="1352523709" result="Passed" start-time="2026-10-25 19:03:48Z" end-time="2026-10-25 19:03:48Z" duration="0.599909" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1035" name="DynoScene_LoadConfigureUnloadAndReloadPreservesAuthoredAssets" fullname="CarParty.Tests.DynoSceneTests.DynoScene_LoadConfigureUnloadAndReloadPreservesAuthoredAssets" methodname="DynoScene_LoadConfigureUnloadAndReloadPreservesAuthoredAssets" classname="CarParty.Tests.DynoSceneTests" runstate="Runnable" seed="372727502" result="Passed" start-time="2026-10-25 19:03:48Z" end-time="2026-10-25 19:03:49Z" duration="0.480617" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1036" name="DynoWorkshopIntegrationTests" fullname="CarParty.Tests.DynoWorkshopIntegrationTests" classname="CarParty.Tests.DynoWorkshopIntegrationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-25 19:03:49Z" end-time="2026-10-25 19:04:05Z" duration="16.241858" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1038" name="Dyno_EightPlayersAndDepartureKeepStationAssignments" fullname="CarParty.Tests.DynoWorkshopIntegrationTests.Dyno_EightPlayersAndDepartureKeepStationAssignments" methodname="Dyno_EightPlayersAndDepartureKeepStationAssignments" classname="CarParty.Tests.DynoWorkshopIntegrationTests" runstate="Runnable" seed="1836634719" result="Passed" start-time="2026-10-25 19:03:49Z" end-time="2026-10-25 19:03:57Z" duration="8.260014" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Reduced additional punctual light shadows resolution by 2 to make 5 shadow maps fit in the 2048x2048 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame
+]]></output>
+            </test-case>
+            <test-case id="1037" name="Dyno_ThreePlayersFitCompactWorkshop" fullname="CarParty.Tests.DynoWorkshopIntegrationTests.Dyno_ThreePlayersFitCompactWorkshop" methodname="Dyno_ThreePlayersFitCompactWorkshop" classname="CarParty.Tests.DynoWorkshopIntegrationTests" runstate="Runnable" seed="274404986" result="Passed" start-time="2026-10-25 19:03:57Z" end-time="2026-10-25 19:04:05Z" duration="7.979239" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1039" name="ModeTests" fullname="CarParty.Tests.ModeTests" classname="CarParty.Tests.ModeTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-10-25 19:04:05Z" end-time="2026-10-25 19:07:35Z" duration="209.955931" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1044" name="Bomb_SomeoneCarriesIt" fullname="CarParty.Tests.ModeTests.Bomb_SomeoneCarriesIt" methodname="Bomb_SomeoneCarriesIt" classname="CarParty.Tests.ModeTests" runstate="Runnable" seed="1316827755" result="Passed" start-time="2026-10-25 19:04:05Z" end-time="2026-10-25 19:04:13Z" duration="7.649072" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1040" name="EveryModeStartsOnSolidGround" fullname="CarParty.Tests.ModeTests.EveryModeStartsOnSolidGround" methodname="EveryModeStartsOnSolidGround" classname="CarParty.Tests.ModeTests" runstate="Runnable" seed="1921517556" result="Passed" start-time="2026-10-25 19:04:13Z" end-time="2026-10-25 19:07:09Z" duration="176.777056" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="Timeout" value="420000" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[ModeTests] SUMO: 7,6 s
+[ModeTests] TAÇ KAPMA: 7,7 s
+[ModeTests] FUTBOL: 7,6 s
+[ModeTests] YARIŞ: 7,7 s
+[ModeTests] BOMBA: 7,6 s
+[ModeTests] SAVAŞ YARIŞI: 7,6 s
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+[ModeTests] HIRSIZ POLİS: 7,7 s
+[ModeTests] BAYRAK KAPMA: 7,7 s
+[ModeTests] DYNO: 7,8 s
+[ModeTests] LABİRENT: 7,6 s
+[ModeTests] AKROBASİ YARIŞI: 7,6 s
+[ModeTests] ÇÖKEN ZEMİN: 7,6 s
+[ModeTests] SAYI KAPMACA: 7,6 s
+[ModeTests] GECE AVI: 7,6 s
+[ModeTests] TRAFİKTE SAKLAMBAÇ: 7,7 s
+[ModeTests] PARK USTASI: 7,8 s
+[ModeTests] DEMOLITION DERBY: 7,6 s
+[ModeTests] KRAL ARABASI: 7,6 s
+[ModeTests] MAYIN TARLASI: 7,6 s
+[ModeTests] BOYA SAVAŞI: 7,6 s
+[ModeTests] KIRMIZI IŞIK: 7,7 s
+[ModeTests] DRİFT KRALI: 7,7 s
+[ModeTests] TRON: 7,7 s
+]]></output>
+            </test-case>
+            <test-case id="1041" name="Football_GoalWinsRoundForScoringTeam" fullname="CarParty.Tests.ModeTests.Football_GoalWinsRoundForScoringTeam" methodname="Football_GoalWinsRoundForScoringTeam" classname="CarParty.Tests.ModeTests" runstate="Runnable" seed="1501870162" result="Passed" start-time="2026-10-25 19:07:09Z" end-time="2026-10-25 19:07:17Z" duration="7.787286" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1043" name="KingOfTheHill_HoldingTheRingCounts" fullname="CarParty.Tests.ModeTests.KingOfTheHill_HoldingTheRingCounts" methodname="KingOfTheHill_HoldingTheRingCounts" classname="CarParty.Tests.ModeTests" runstate="Runnable" seed="1378782365" result="Passed" start-time="2026-10-25 19:07:17Z" end-time="2026-10-25 19:07:27Z" duration="9.970728" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1042" name="Race_PassingAllGatesWins" fullname="CarParty.Tests.ModeTests.Race_PassingAllGatesWins" methodname="Race_PassingAllGatesWins" classname="CarParty.Tests.ModeTests" runstate="Runnable" seed="1784694666" result="Passed" start-time="2026-10-25 19:07:27Z" end-time="2026-10-25 19:07:35Z" duration="7.768685" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1052" name="NewModeBotTests" fullname="CarParty.Tests.NewModeBotTests" classname="CarParty.Tests.NewModeBotTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-10-25 19:07:35Z" end-time="2026-10-25 19:08:55Z" duration="80.533117" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1055" name="Bots_Drift" fullname="CarParty.Tests.NewModeBotTests.Bots_Drift" methodname="Bots_Drift" classname="CarParty.Tests.NewModeBotTests" runstate="Runnable" seed="719273095" result="Passed" start-time="2026-10-25 19:07:35Z" end-time="2026-10-25 19:07:56Z" duration="21.165568" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[NewModeBotTests] DriftMode Paspas: furthest 153 m, value 0, in world True
+[NewModeBotTests] DriftMode Egzoz: furthest 134 m, value 0, in world True
+[NewModeBotTests] DriftMode Drift Kral: furthest 137 m, value 0, in world True
+]]></output>
+            </test-case>
+            <test-case id="1053" name="Bots_Paint" fullname="CarParty.Tests.NewModeBotTests.Bots_Paint" methodname="Bots_Paint" classname="CarParty.Tests.NewModeBotTests" runstate="Runnable" seed="1235233805" result="Passed" start-time="2026-10-25 19:07:56Z" end-time="2026-10-25 19:08:15Z" duration="19.116637" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for BOYA SAVAŞI: 75x75 cells of 2,5 m, 2944 drivable
+[NewModeBotTests] PaintMode Egzoz: furthest 36 m, value 29, in world True
+[NewModeBotTests] PaintMode Lastik: furthest 63 m, value 80, in world True
+[NewModeBotTests] PaintMode Paspas: furthest 98 m, value 76, in world True
+]]></output>
+            </test-case>
+            <test-case id="1054" name="Bots_RedLight" fullname="CarParty.Tests.NewModeBotTests.Bots_RedLight" methodname="Bots_RedLight" classname="CarParty.Tests.NewModeBotTests" runstate="Runnable" seed="425529483" result="Passed" start-time="2026-10-25 19:08:15Z" end-time="2026-10-25 19:08:36Z" duration="21.129082" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+[NewModeBotTests] RedLightMode Paspas: furthest 118 m, value 31, in world True
+[NewModeBotTests] RedLightMode Lastik: furthest 113 m, value 29, in world True
+[NewModeBotTests] RedLightMode Kaporta: furthest 104 m, value 27, in world True
+]]></output>
+            </test-case>
+            <test-case id="1056" name="Bots_Tron" fullname="CarParty.Tests.NewModeBotTests.Bots_Tron" methodname="Bots_Tron" classname="CarParty.Tests.NewModeBotTests" runstate="Runnable" seed="2041794296" result="Passed" start-time="2026-10-25 19:08:36Z" end-time="2026-10-25 19:08:55Z" duration="19.117210" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[NewModeBotTests] TronMode Korna: furthest 142 m, value 194, in world True
+[NewModeBotTests] TronMode Vites: furthest 99 m, value 102, in world False
+[NewModeBotTests] TronMode Kaporta: furthest 146 m, value 208, in world True
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1045" name="NewModeTests" fullname="CarParty.Tests.NewModeTests" classname="CarParty.Tests.NewModeTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-10-25 19:08:55Z" end-time="2026-10-25 19:10:00Z" duration="64.194744" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1048" name="Drift_SetsTheDriftSetup_ReportsCountAndTheMostWins" fullname="CarParty.Tests.NewModeTests.Drift_SetsTheDriftSetup_ReportsCountAndTheMostWins" methodname="Drift_SetsTheDriftSetup_ReportsCountAndTheMostWins" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="1593253660" result="Passed" start-time="2026-10-25 19:08:55Z" end-time="2026-10-25 19:09:04Z" duration="8.159276" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1051" name="NewArenas_Pictures" fullname="CarParty.Tests.NewModeTests.NewArenas_Pictures" methodname="NewArenas_Pictures" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="15347558" result="Passed" start-time="2026-10-25 19:09:04Z" end-time="2026-10-25 19:09:05Z" duration="1.118526" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1046" name="Paint_DrivingPaintsYourColourAndTheMostWins" fullname="CarParty.Tests.NewModeTests.Paint_DrivingPaintsYourColourAndTheMostWins" methodname="Paint_DrivingPaintsYourColourAndTheMostWins" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="237928598" result="Passed" start-time="2026-10-25 19:09:05Z" end-time="2026-10-25 19:09:13Z" duration="8.601074" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1047" name="RedLight_MovingOnRedSendsYouBack_TheFinishWins" fullname="CarParty.Tests.NewModeTests.RedLight_MovingOnRedSendsYouBack_TheFinishWins" methodname="RedLight_MovingOnRedSendsYouBack_TheFinishWins" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="1638847775" result="Passed" start-time="2026-10-25 19:09:13Z" end-time="2026-10-25 19:09:31Z" duration="17.354673" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1050" name="Tron_CrossingATrailBlowsYouUp" fullname="CarParty.Tests.NewModeTests.Tron_CrossingATrailBlowsYouUp" methodname="Tron_CrossingATrailBlowsYouUp" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="2027812220" result="Passed" start-time="2026-10-25 19:09:31Z" end-time="2026-10-25 19:09:47Z" duration="15.829986" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1049" name="Tron_StandingStillPutsTheLightOut" fullname="CarParty.Tests.NewModeTests.Tron_StandingStillPutsTheLightOut" methodname="Tron_StandingStillPutsTheLightOut" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="1497867273" result="Passed" start-time="2026-10-25 19:09:47Z" end-time="2026-10-25 19:10:00Z" duration="13.118917" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1057" name="ParkingMallIntegrationTests" fullname="CarParty.Tests.ParkingMallIntegrationTests" classname="CarParty.Tests.ParkingMallIntegrationTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-10-25 19:10:00Z" end-time="2026-10-25 19:10:08Z" duration="8.013342" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1058" name="EightPlayers_LoadMall_BindLamps_AndUnload" fullname="CarParty.Tests.ParkingMallIntegrationTests.EightPlayers_LoadMall_BindLamps_AndUnload" methodname="EightPlayers_LoadMall_BindLamps_AndUnload" classname="CarParty.Tests.ParkingMallIntegrationTests" runstate="Runnable" seed="1697067572" result="Passed" start-time="2026-10-25 19:10:00Z" end-time="2026-10-25 19:10:08Z" duration="8.011824" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1059" name="PartyModeTests" fullname="CarParty.Tests.PartyModeTests" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" testcasecount="8" result="Passed" start-time="2026-10-25 19:10:08Z" end-time="2026-10-25 19:11:34Z" duration="86.642200" total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1064" name="CaptureTheFlag_TakeAndBringHome" fullname="CarParty.Tests.PartyModeTests.CaptureTheFlag_TakeAndBringHome" methodname="CaptureTheFlag_TakeAndBringHome" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="2019678889" result="Passed" start-time="2026-10-25 19:10:08Z" end-time="2026-10-25 19:10:15Z" duration="7.588196" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1067" name="Dyno_ReportedPowerCountsAndThreeMissesEndTheRun" fullname="CarParty.Tests.PartyModeTests.Dyno_ReportedPowerCountsAndThreeMissesEndTheRun" methodname="Dyno_ReportedPowerCountsAndThreeMissesEndTheRun" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="1108233939" result="Passed" start-time="2026-10-25 19:10:15Z" end-time="2026-10-25 19:10:23Z" duration="7.754932" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1060" name="Labyrinth_OutOfTheMazeWins" fullname="CarParty.Tests.PartyModeTests.Labyrinth_OutOfTheMazeWins" methodname="Labyrinth_OutOfTheMazeWins" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="135441327" result="Passed" start-time="2026-10-25 19:10:23Z" end-time="2026-10-25 19:10:32Z" duration="8.569927" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1062" name="LeavingMidMatch_StartsNoSceneEvent" fullname="CarParty.Tests.PartyModeTests.LeavingMidMatch_StartsNoSceneEvent" methodname="LeavingMidMatch_StartsNoSceneEvent" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="1627727295" result="Passed" start-time="2026-10-25 19:10:32Z" end-time="2026-10-25 19:10:39Z" duration="7.624854" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1063" name="NumberFloor_PicksANumberAndMarksCells" fullname="CarParty.Tests.PartyModeTests.NumberFloor_PicksANumberAndMarksCells" methodname="NumberFloor_PicksANumberAndMarksCells" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="1993437111" result="Passed" start-time="2026-10-25 19:10:39Z" end-time="2026-10-25 19:10:56Z" duration="17.160394" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1066" name="PartyArenas_Pictures" fullname="CarParty.Tests.PartyModeTests.PartyArenas_Pictures" methodname="PartyArenas_Pictures" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="427296115" result="Passed" start-time="2026-10-25 19:10:56Z" end-time="2026-10-25 19:11:05Z" duration="8.240396" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1061" name="Spleef_CellLeftBehindFalls" fullname="CarParty.Tests.PartyModeTests.Spleef_CellLeftBehindFalls" methodname="Spleef_CellLeftBehindFalls" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="1921919350" result="Passed" start-time="2026-10-25 19:11:05Z" end-time="2026-10-25 19:11:15Z" duration="10.104244" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1065" name="StuntRace_AllCheckpointsFinish" fullname="CarParty.Tests.PartyModeTests.StuntRace_AllCheckpointsFinish" methodname="StuntRace_AllCheckpointsFinish" classname="CarParty.Tests.PartyModeTests" runstate="Runnable" seed="1814110228" result="Passed" start-time="2026-10-25 19:11:15Z" end-time="2026-10-25 19:11:34Z" duration="19.597073" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1068" name="PlaygroundOnlineTests" fullname="CarParty.Tests.PlaygroundOnlineTests" classname="CarParty.Tests.PlaygroundOnlineTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-10-25 19:11:34Z" end-time="2026-10-25 19:11:43Z" duration="8.798227" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1069" name="HostLocal_SwapsOfflineCarForNetworkedCar" fullname="CarParty.Tests.PlaygroundOnlineTests.HostLocal_SwapsOfflineCarForNetworkedCar" methodname="HostLocal_SwapsOfflineCarForNetworkedCar" classname="CarParty.Tests.PlaygroundOnlineTests" runstate="Runnable" seed="1544033785" result="Passed" start-time="2026-10-25 19:11:34Z" end-time="2026-10-25 19:11:35Z" duration="0.648747" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1070" name="StartMatch_MovesPlayersToSkyArena" fullname="CarParty.Tests.PlaygroundOnlineTests.StartMatch_MovesPlayersToSkyArena" methodname="StartMatch_MovesPlayersToSkyArena" classname="CarParty.Tests.PlaygroundOnlineTests" runstate="Runnable" seed="2019110733" result="Passed" start-time="2026-10-25 19:11:35Z" end-time="2026-10-25 19:11:43Z" duration="8.147525" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1071" name="PlaygroundTests" fullname="CarParty.Tests.PlaygroundTests" classname="CarParty.Tests.PlaygroundTests" runstate="Runnable" testcasecount="1" result="Passed" start-time="2026-10-25 19:11:43Z" end-time="2026-10-25 19:11:46Z" duration="3.293601" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1072" name="Playground_SettlesWithPlayerReadyToDrive" fullname="CarParty.Tests.PlaygroundTests.Playground_SettlesWithPlayerReadyToDrive" methodname="Playground_SettlesWithPlayerReadyToDrive" classname="CarParty.Tests.PlaygroundTests" runstate="Runnable" seed="442373828" result="Passed" start-time="2026-10-25 19:11:43Z" end-time="2026-10-25 19:11:46Z" duration="3.291503" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1073" name="SessionFlowTests" fullname="CarParty.Tests.SessionFlowTests" classname="CarParty.Tests.SessionFlowTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-10-25 19:11:46Z" end-time="2026-10-25 19:11:55Z" duration="8.527984" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1074" name="HostLocal_CreatesRoomWithHostPlayer" fullname="CarParty.Tests.SessionFlowTests.HostLocal_CreatesRoomWithHostPlayer" methodname="HostLocal_CreatesRoomWithHostPlayer" classname="CarParty.Tests.SessionFlowTests" runstate="Runnable" seed="236034750" result="Passed" start-time="2026-10-25 19:11:46Z" end-time="2026-10-25 19:11:47Z" duration="0.691336" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1076" name="LeaveRoom_ReturnsToOffline" fullname="CarParty.Tests.SessionFlowTests.LeaveRoom_ReturnsToOffline" methodname="LeaveRoom_ReturnsToOffline" classname="CarParty.Tests.SessionFlowTests" runstate="Runnable" seed="665342583" result="Passed" start-time="2026-10-25 19:11:47Z" end-time="2026-10-25 19:11:48Z" duration="0.714644" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1075" name="ReadyAndStart_GoesToCountdownThenPlaying" fullname="CarParty.Tests.SessionFlowTests.ReadyAndStart_GoesToCountdownThenPlaying" methodname="ReadyAndStart_GoesToCountdownThenPlaying" classname="CarParty.Tests.SessionFlowTests" runstate="Runnable" seed="417161089" result="Passed" start-time="2026-10-25 19:11:48Z" end-time="2026-10-25 19:11:55Z" duration="7.120159" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1077" name="SimCarPhysicsTests" fullname="CarParty.Tests.SimCarPhysicsTests" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" testcasecount="24" result="Passed" start-time="2026-10-25 19:11:55Z" end-time="2026-10-25 19:13:44Z" duration="108.715136" total="24" passed="24" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1085" name="ArcadeInputs_RespondQuicklyAndDriftGripRecovers" fullname="CarParty.Tests.SimCarPhysicsTests.ArcadeInputs_RespondQuicklyAndDriftGripRecovers" methodname="ArcadeInputs_RespondQuicklyAndDriftGripRecovers" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1027048383" result="Passed" start-time="2026-10-25 19:11:55Z" end-time="2026-10-25 19:12:00Z" duration="4.778415" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1096" name="BodyLean_VanLeansMoreThanFormula" fullname="CarParty.Tests.SimCarPhysicsTests.BodyLean_VanLeansMoreThanFormula" methodname="BodyLean_VanLeansMoreThanFormula" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="284784748" result="Passed" start-time="2026-10-25 19:12:00Z" end-time="2026-10-25 19:12:05Z" duration="4.857521" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] body lean in a bend: Formula 1,1°, Van 9,7°
+]]></output>
+            </test-case>
+            <test-case id="1086" name="Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn" fullname="CarParty.Tests.SimCarPhysicsTests.Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn" methodname="Chassis_NoseRisesOnGasDivesOnBrakesAndRollsOutOfTurn" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1804771396" result="Passed" start-time="2026-10-25 19:12:05Z" end-time="2026-10-25 19:12:08Z" duration="3.800482" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1081" name="Cornering_FollowsTheSteering" fullname="CarParty.Tests.SimCarPhysicsTests.Cornering_FollowsTheSteering" methodname="Cornering_FollowsTheSteering" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="2086252055" result="Passed" start-time="2026-10-25 19:12:08Z" end-time="2026-10-25 19:12:12Z" duration="3.817572" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] cornering yaw error %22, body slip 8,8°, lateral assist 3,2
+]]></output>
+            </test-case>
+            <test-case id="1092" name="Damage_DentsWhereHit_AndRepairs" fullname="CarParty.Tests.SimCarPhysicsTests.Damage_DentsWhereHit_AndRepairs" methodname="Damage_DentsWhereHit_AndRepairs" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="2100918350" result="Passed" start-time="2026-10-25 19:12:12Z" end-time="2026-10-25 19:12:13Z" duration="0.834077" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] damage: left flank dented 0,267 m, right flank 0,000 m, amount 0,15
+]]></output>
+            </test-case>
+            <test-case id="1084" name="DriftSetup_GathersUpOnTheThrottle" fullname="CarParty.Tests.SimCarPhysicsTests.DriftSetup_GathersUpOnTheThrottle" methodname="DriftSetup_GathersUpOnTheThrottle" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="541922484" result="Passed" start-time="2026-10-25 19:12:13Z" end-time="2026-10-25 19:12:18Z" duration="5.417129" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] gathering up on the throttle, slip: -38 -39 -40 -40 -41 -42 -42 -43 -43 -44 -44 -44 -45 -45 -45 -45 -45 -45 -44 -44 -44 -43 -43 -42 -42 -41 -40 -40 -39 -38 -37 -36 -35 -34 -33 -32 -31 -29 -28 -27 -25 -24 -23 -21 -20 -19 -17 -16 -15 -13 -12 -11 -10 -9 -8 -7 -6 -6 -5 -5 -4 
+]]></output>
+            </test-case>
+            <test-case id="1083" name="DriftSetup_HoldsAPowerSlide" fullname="CarParty.Tests.SimCarPhysicsTests.DriftSetup_HoldsAPowerSlide" methodname="DriftSetup_HoldsAPowerSlide" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="627415944" result="Passed" start-time="2026-10-25 19:12:18Z" end-time="2026-10-25 19:12:26Z" duration="7.235029" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] power slide: drift setup 35,7° (max 55,7°), own setup 11,0°, combo 57 | slip/blend/speed: 0/0,0/0 0/0,0/0 0/0,0/0 0/0,0/1 0/0,0/2 0/0,0/3 0/0,0/3 0/0,0/4 0/0,0/5 0/0,0/5 0/0,0/6 0/0,0/6 0/0,0/7 0/0,0/8 0/0,0/8 0/0,0/9 0/0,0/9 0/0,0/10 0/0,0/10 0/0,0/11 0/0,0/11 0/0,0/11 0/0,0/12 0/0,0/13 0/0,0/13 0/0,0/14 0/0,8/14 0/1,0/14 2/1,0/13 7/0,9/13 12/0,9/12 15/0,9/11 18/0,9/11 20/0,9/11 23/0,9/11 26/0,9/11 29/0,9/11 32/0,9/11 35/0,9/11 38/0,9/10 42/0,9/10 46/0,9/9 49/0,9/8 53/0,9/8 56/0,9/7 
+]]></output>
+            </test-case>
+            <test-case id="1093" name="EngineSound_FollowsTheModel" fullname="CarParty.Tests.SimCarPhysicsTests.EngineSound_FollowsTheModel" methodname="EngineSound_FollowsTheModel" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1766808561" result="Passed" start-time="2026-10-25 19:12:26Z" end-time="2026-10-25 19:12:26Z" duration="0.333666" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1089" name="EveryModel_SettlesAndCornersWithoutRolling" fullname="CarParty.Tests.SimCarPhysicsTests.EveryModel_SettlesAndCornersWithoutRolling" methodname="EveryModel_SettlesAndCornersWithoutRolling" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1706124220" result="Passed" start-time="2026-10-25 19:12:26Z" end-time="2026-10-25 19:12:33Z" duration="7.348784" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] models cornering: lowest up·up 0,99
+]]></output>
+            </test-case>
+            <test-case id="1100" name="EveryModel_WheelsSitOnThePhysicsWheels" fullname="CarParty.Tests.SimCarPhysicsTests.EveryModel_WheelsSitOnThePhysicsWheels" methodname="EveryModel_WheelsSitOnThePhysicsWheels" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="786282159" result="Passed" start-time="2026-10-25 19:12:33Z" end-time="2026-10-25 19:12:36Z" duration="2.491722" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1090" name="Formula_OutacceleratesVan" fullname="CarParty.Tests.SimCarPhysicsTests.Formula_OutacceleratesVan" methodname="Formula_OutacceleratesVan" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1713510307" result="Passed" start-time="2026-10-25 19:12:36Z" end-time="2026-10-25 19:12:39Z" duration="3.320536" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] after 2.5 s: Formula 16,8 m/s, Van 10,2 m/s
+]]></output>
+            </test-case>
+            <test-case id="1095" name="Gearbox_ElectricHasNoShifts" fullname="CarParty.Tests.SimCarPhysicsTests.Gearbox_ElectricHasNoShifts" methodname="Gearbox_ElectricHasNoShifts" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="674737395" result="Passed" start-time="2026-10-25 19:12:39Z" end-time="2026-10-25 19:12:44Z" duration="4.824486" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1094" name="Gearbox_ShiftsUpAndDown_FasterInTheFormula" fullname="CarParty.Tests.SimCarPhysicsTests.Gearbox_ShiftsUpAndDown_FasterInTheFormula" methodname="Gearbox_ShiftsUpAndDown_FasterInTheFormula" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="910103261" result="Passed" start-time="2026-10-25 19:12:44Z" end-time="2026-10-25 19:12:54Z" duration="9.887058" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] gearbox: Formula top gear 6 (5 shifts, 0,26 s each), Van top gear 4 (3 shifts, 1,17 s each)
+]]></output>
+            </test-case>
+            <test-case id="1082" name="Handbrake_SwingsTheTailOut" fullname="CarParty.Tests.SimCarPhysicsTests.Handbrake_SwingsTheTailOut" methodname="Handbrake_SwingsTheTailOut" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1429634634" result="Passed" start-time="2026-10-25 19:12:54Z" end-time="2026-10-25 19:12:58Z" duration="3.700288" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] handbrake slip 45,9°
+]]></output>
+            </test-case>
+            <test-case id="1087" name="HeadOnCrash_StaysOnTheGround" fullname="CarParty.Tests.SimCarPhysicsTests.HeadOnCrash_StaysOnTheGround" methodname="HeadOnCrash_StaysOnTheGround" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1879372082" result="Passed" start-time="2026-10-25 19:12:58Z" end-time="2026-10-25 19:13:02Z" duration="4.834645" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] head-on highest 0,79 m
+]]></output>
+            </test-case>
+            <test-case id="1091" name="HeavyRammer_ShovesHarder" fullname="CarParty.Tests.SimCarPhysicsTests.HeavyRammer_ShovesHarder" methodname="HeavyRammer_ShovesHarder" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1842145374" result="Passed" start-time="2026-10-25 19:13:02Z" end-time="2026-10-25 19:13:12Z" duration="9.834583" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] shove: by Van 18,26 m, by Formula 7,85 m
+]]></output>
+            </test-case>
+            <test-case id="1088" name="Ramp_LaunchesTheCar" fullname="CarParty.Tests.SimCarPhysicsTests.Ramp_LaunchesTheCar" methodname="Ramp_LaunchesTheCar" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="302738975" result="Passed" start-time="2026-10-25 19:13:12Z" end-time="2026-10-25 19:13:19Z" duration="6.339189" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] ramp jump height 3,29 m
+]]></output>
+            </test-case>
+            <test-case id="1078" name="Settles_StillAndLevel" fullname="CarParty.Tests.SimCarPhysicsTests.Settles_StillAndLevel" methodname="Settles_StillAndLevel" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1095951638" result="Passed" start-time="2026-10-25 19:13:19Z" end-time="2026-10-25 19:13:21Z" duration="2.650418" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1079" name="Slope_BrakedCarHolds" fullname="CarParty.Tests.SimCarPhysicsTests.Slope_BrakedCarHolds" methodname="Slope_BrakedCarHolds" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="822498375" result="Passed" start-time="2026-10-25 19:13:21Z" end-time="2026-10-25 19:13:26Z" duration="5.042529" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1101" name="SportSedan_Pictures" fullname="CarParty.Tests.SimCarPhysicsTests.SportSedan_Pictures" methodname="SportSedan_Pictures" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="369714473" result="Passed" start-time="2026-10-25 19:13:26Z" end-time="2026-10-25 19:13:28Z" duration="1.609198" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1080" name="Throttle_DoesNotBobTheBody" fullname="CarParty.Tests.SimCarPhysicsTests.Throttle_DoesNotBobTheBody" methodname="Throttle_DoesNotBobTheBody" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="424574319" result="Passed" start-time="2026-10-25 19:13:28Z" end-time="2026-10-25 19:13:35Z" duration="7.455742" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] head bob peak 0,035 m/s
+]]></output>
+            </test-case>
+            <test-case id="1097" name="TireLoops_AreSeamless" fullname="CarParty.Tests.SimCarPhysicsTests.TireLoops_AreSeamless" methodname="TireLoops_AreSeamless" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="2072473955" result="Passed" start-time="2026-10-25 19:13:35Z" end-time="2026-10-25 19:13:36Z" duration="0.431269" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] TireScrub: seam 0,0004, 99% step 0,1008
+[SimCarPhysicsTests] TireSqueal: seam 0,0063, 99% step 0,1406
+[SimCarPhysicsTests] TireSkid: seam 0,0292, 99% step 0,1102
+]]></output>
+            </test-case>
+            <test-case id="1099" name="TireSound_ChirpsOnceOnAHardLaunch" fullname="CarParty.Tests.SimCarPhysicsTests.TireSound_ChirpsOnceOnAHardLaunch" methodname="TireSound_ChirpsOnceOnAHardLaunch" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="1965628155" result="Passed" start-time="2026-10-25 19:13:36Z" end-time="2026-10-25 19:13:38Z" duration="1.875125" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] chirps on a hard launch: 1
+]]></output>
+            </test-case>
+            <test-case id="1098" name="TireSound_QuietDrivingStraight_LoudDrifting" fullname="CarParty.Tests.SimCarPhysicsTests.TireSound_QuietDrivingStraight_LoudDrifting" methodname="TireSound_QuietDrivingStraight_LoudDrifting" classname="CarParty.Tests.SimCarPhysicsTests" runstate="Runnable" seed="2010195808" result="Passed" start-time="2026-10-25 19:13:38Z" end-time="2026-10-25 19:13:44Z" duration="5.979548" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SimCarPhysicsTests] tyre sound: straight 0,000, handbrake drift 1,00
+]]></output>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1102" name="SoloTests" fullname="CarParty.Tests.SoloTests" classname="CarParty.Tests.SoloTests" runstate="Runnable" testcasecount="16" result="Passed" start-time="2026-10-25 19:13:44Z" end-time="2026-10-25 19:16:52Z" duration="188.099000" total="16" passed="16" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1110" name="Camera_EliminationCyclesSurvivorsAndReturnsOnRespawn" fullname="CarParty.Tests.SoloTests.Camera_EliminationCyclesSurvivorsAndReturnsOnRespawn" methodname="Camera_EliminationCyclesSurvivorsAndReturnsOnRespawn" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1464346347" result="Passed" start-time="2026-10-25 19:13:44Z" end-time="2026-10-25 19:13:51Z" duration="7.415096" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1106" name="CombatRace_RocketsFlyDownTheRoad" fullname="CarParty.Tests.SoloTests.CombatRace_RocketsFlyDownTheRoad" methodname="CombatRace_RocketsFlyDownTheRoad" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1020866460" result="Passed" start-time="2026-10-25 19:13:51Z" end-time="2026-10-25 19:13:52Z" duration="0.503936" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SoloTests] rockets: 49 shots from the gates, 0 down within 0.3 s, median flight 1,02 s (of 1 s)
+]]></output>
+            </test-case>
+            <test-case id="1113" name="CopsAndRobbers_TheHostsSplit" fullname="CarParty.Tests.SoloTests.CopsAndRobbers_TheHostsSplit" methodname="CopsAndRobbers_TheHostsSplit" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="678573021" result="Passed" start-time="2026-10-25 19:13:52Z" end-time="2026-10-25 19:13:59Z" duration="7.481960" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+]]></output>
+            </test-case>
+            <test-case id="1112" name="EightPlayers_EveryModeStartsEveryoneApart" fullname="CarParty.Tests.SoloTests.EightPlayers_EveryModeStartsEveryoneApart" methodname="EightPlayers_EveryModeStartsEveryoneApart" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1458536095" result="Passed" start-time="2026-10-25 19:13:59Z" end-time="2026-10-25 19:14:18Z" duration="18.651899" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for SUMO: 66x66 cells of 2,5 m, 208 drivable
+[CarParty] Bot map for TAÇ KAPMA: 69x69 cells of 2,5 m, 297 drivable
+[CarParty] Bot map for FUTBOL: 77x77 cells of 2,5 m, 503 drivable
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+[CarParty] Bot map for BAYRAK KAPMA: 92x92 cells of 2,5 m, 1539 drivable
+[CarParty] Bot map for LABİRENT: 65x65 cells of 2,5 m, 2378 drivable
+[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+[CarParty] Bot map for PARK USTASI: 78x78 cells of 2,5 m, 1266 drivable
+[CarParty] Bot map for DEMOLITION DERBY: 87x87 cells of 2,5 m, 1870 drivable
+[CarParty] Bot map for BOYA SAVAŞI: 88x88 cells of 2,5 m, 3249 drivable
+[CarParty] Bot map for KIRMIZI IŞIK: 70x70 cells of 2,5 m, 699 drivable
+]]></output>
+            </test-case>
+            <test-case id="1104" name="Emote_ShowsOverTheCar_AndPlatesFloatOverOthers" fullname="CarParty.Tests.SoloTests.Emote_ShowsOverTheCar_AndPlatesFloatOverOthers" methodname="Emote_ShowsOverTheCar_AndPlatesFloatOverOthers" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1825933648" result="Passed" start-time="2026-10-25 19:14:18Z" end-time="2026-10-25 19:14:19Z" duration="1.567855" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SoloTests] plates: Egzoz
+]]></output>
+            </test-case>
+            <test-case id="1114" name="Football_ThreeAgainstFour" fullname="CarParty.Tests.SoloTests.Football_ThreeAgainstFour" methodname="Football_ThreeAgainstFour" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1312861893" result="Passed" start-time="2026-10-25 19:14:19Z" end-time="2026-10-25 19:14:27Z" duration="7.737247" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for FUTBOL: 77x77 cells of 2,5 m, 503 drivable
+]]></output>
+            </test-case>
+            <test-case id="1118" name="ModeList_PlaysOnlyTheChosenModes" fullname="CarParty.Tests.SoloTests.ModeList_PlaysOnlyTheChosenModes" methodname="ModeList_PlaysOnlyTheChosenModes" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="884716941" result="Passed" start-time="2026-10-25 19:14:27Z" end-time="2026-10-25 19:14:28Z" duration="1.377336" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for SUMO: 74x74 cells of 2,5 m, 219 drivable
+]]></output>
+            </test-case>
+            <test-case id="1116" name="NightHunt_HuntersAndHiders_ATouchCatches" fullname="CarParty.Tests.SoloTests.NightHunt_HuntersAndHiders_ATouchCatches" methodname="NightHunt_HuntersAndHiders_ATouchCatches" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="499547308" result="Passed" start-time="2026-10-25 19:14:28Z" end-time="2026-10-25 19:14:48Z" duration="19.864347" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for GECE AVI: 173x173 cells of 2,5 m, 14693 drivable
+]]></output>
+            </test-case>
+            <test-case id="1108" name="RoomChat_Guard_StopsFloods" fullname="CarParty.Tests.SoloTests.RoomChat_Guard_StopsFloods" methodname="RoomChat_Guard_StopsFloods" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="2049504099" result="Passed" start-time="2026-10-25 19:14:48Z" end-time="2026-10-25 19:14:48Z" duration="0.001703" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1107" name="RoomChat_ReachesTheRoom_AndGoesWithIt" fullname="CarParty.Tests.SoloTests.RoomChat_ReachesTheRoom_AndGoesWithIt" methodname="RoomChat_ReachesTheRoom_AndGoesWithIt" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1023452659" result="Passed" start-time="2026-10-25 19:14:48Z" end-time="2026-10-25 19:14:56Z" duration="8.029329" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1105" name="Solo_CombatRace_BotsPickUpAndFire" fullname="CarParty.Tests.SoloTests.Solo_CombatRace_BotsPickUpAndFire" methodname="Solo_CombatRace_BotsPickUpAndFire" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="197649234" result="Passed" start-time="2026-10-25 19:14:56Z" end-time="2026-10-25 19:15:25Z" duration="28.189989" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SoloTests] combat race: 48 power-up boxes on the track
+[CombatRace] Homing hit Korna after 1,02 s, 60 m
+[CombatRace] Homing hit Korna after 0,36 s, 21 m
+[SoloTests] combat race: power-ups used by bots: 2
+]]></output>
+            </test-case>
+            <test-case id="1111" name="Solo_RemovingABotFreesItsSlot" fullname="CarParty.Tests.SoloTests.Solo_RemovingABotFreesItsSlot" methodname="Solo_RemovingABotFreesItsSlot" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="760917523" result="Passed" start-time="2026-10-25 19:15:25Z" end-time="2026-10-25 19:15:26Z" duration="1.210790" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1109" name="Solo_RobberBotFindsLootInTheCity" fullname="CarParty.Tests.SoloTests.Solo_RobberBotFindsLootInTheCity" methodname="Solo_RobberBotFindsLootInTheCity" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1093746127" result="Passed" start-time="2026-10-25 19:15:26Z" end-time="2026-10-25 19:15:58Z" duration="32.664470" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+[SoloTests] city graph: 435 points, 2472 links, 1 isolated
+[SoloTests] t=5s pos (498, 0, 103) speed 19,3 path 6 next (509, 1, 94) input -0,6/-1,0 badge HIRSIZ
+[SoloTests] t=10s pos (519, 0, 75) speed 9,9 path 5 next (520, 1, 85) input 0,3/-1,0 badge HIRSIZ
+[SoloTests] t=15s pos (538, 0, 38) speed 18,2 path 3 next (540, 0, -17) input 1,0/0,0 badge HIRSIZ
+[SoloTests] t=20s pos (510, 0, -35) speed 18,3 path 1 next (495, 1, -41) input 0,3/0,0 badge HIRSIZ
+[SoloTests] t=25s pos (468, 1, -101) speed 12,5 path 3 next (448, 10, -192) input 1,0/0,3 badge HIRSIZ $1
+[SoloTests] robber bot: HIRSIZ $1, status Kasa 0/3   ·   Tutuklama 0/2   ·   156 sn
+]]></output>
+            </test-case>
+            <test-case id="1103" name="Solo_ThreeBotsJoinAndRace" fullname="CarParty.Tests.SoloTests.Solo_ThreeBotsJoinAndRace" methodname="Solo_ThreeBotsJoinAndRace" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="2017044391" result="Passed" start-time="2026-10-25 19:15:58Z" end-time="2026-10-25 19:16:22Z" duration="23.380646" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[SoloTests] race progress: Lastik 3, Vites 2, Turbo 2
+]]></output>
+            </test-case>
+            <test-case id="1115" name="Sumo_InTeams_TheLastTeamStandingScores" fullname="CarParty.Tests.SoloTests.Sumo_InTeams_TheLastTeamStandingScores" methodname="Sumo_InTeams_TheLastTeamStandingScores" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="1485892017" result="Passed" start-time="2026-10-25 19:16:22Z" end-time="2026-10-25 19:16:29Z" duration="7.507724" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for SUMO: 68x68 cells of 2,5 m, 248 drivable
+]]></output>
+            </test-case>
+            <test-case id="1117" name="TrafficHunt_PoliceAndHiders_StreetCarsAndATouchCatches" fullname="CarParty.Tests.SoloTests.TrafficHunt_PoliceAndHiders_StreetCarsAndATouchCatches" methodname="TrafficHunt_PoliceAndHiders_StreetCarsAndATouchCatches" classname="CarParty.Tests.SoloTests" runstate="Runnable" seed="13328769" result="Passed" start-time="2026-10-25 19:16:29Z" end-time="2026-10-25 19:16:52Z" duration="22.509773" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1119" name="SpleefModeTests" fullname="CarParty.Tests.SpleefModeTests" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-10-25 19:16:52Z" end-time="2026-10-25 19:18:38Z" duration="106.568597" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1130" name="CampingAndReentry_DoNotExtendTheDeadline" fullname="CarParty.Tests.SpleefModeTests.CampingAndReentry_DoNotExtendTheDeadline" methodname="CampingAndReentry_DoNotExtendTheDeadline" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="1679828000" result="Passed" start-time="2026-10-25 19:16:52Z" end-time="2026-10-25 19:17:06Z" duration="13.738208" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1125" name="EveryoneFallsTogether_IsADraw" fullname="CarParty.Tests.SpleefModeTests.EveryoneFallsTogether_IsADraw" methodname="EveryoneFallsTogether_IsADraw" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="882512475" result="Passed" start-time="2026-10-25 19:17:06Z" end-time="2026-10-25 19:17:15Z" duration="9.572834" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1121" name="FourPlayerArena_IsCompactAndItsEdgesMatchTheReplicatedFloor" fullname="CarParty.Tests.SpleefModeTests.FourPlayerArena_IsCompactAndItsEdgesMatchTheReplicatedFloor" methodname="FourPlayerArena_IsCompactAndItsEdgesMatchTheReplicatedFloor" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="696877587" result="Passed" start-time="2026-10-25 19:17:15Z" end-time="2026-10-25 19:17:24Z" duration="8.458121" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1120" name="FourPlayers_SpawnAroundTheWholeRing" fullname="CarParty.Tests.SpleefModeTests.FourPlayers_SpawnAroundTheWholeRing" methodname="FourPlayers_SpawnAroundTheWholeRing" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="357123226" result="Passed" start-time="2026-10-25 19:17:24Z" end-time="2026-10-25 19:17:32Z" duration="8.484955" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1126" name="LastCarStillInTheAir_IsNotAnEarlyWinner" fullname="CarParty.Tests.SpleefModeTests.LastCarStillInTheAir_IsNotAnEarlyWinner" methodname="LastCarStillInTheAir_IsNotAnEarlyWinner" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="1125632577" result="Passed" start-time="2026-10-25 19:17:32Z" end-time="2026-10-25 19:17:42Z" duration="9.604110" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1124" name="LastGroundedPlayer_ScoresOnePoint" fullname="CarParty.Tests.SpleefModeTests.LastGroundedPlayer_ScoresOnePoint" methodname="LastGroundedPlayer_ScoresOnePoint" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="2137381110" result="Passed" start-time="2026-10-25 19:17:42Z" end-time="2026-10-25 19:17:51Z" duration="9.576808" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1122" name="MissingSlot_DoesNotLeaveAnEmptySector" fullname="CarParty.Tests.SpleefModeTests.MissingSlot_DoesNotLeaveAnEmptySector" methodname="MissingSlot_DoesNotLeaveAnEmptySector" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="349382839" result="Passed" start-time="2026-10-25 19:17:51Z" end-time="2026-10-25 19:18:00Z" duration="8.542212" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1128" name="OuterRing_WarnsThenFalls_AndResultsPreserveIt" fullname="CarParty.Tests.SpleefModeTests.OuterRing_WarnsThenFalls_AndResultsPreserveIt" methodname="OuterRing_WarnsThenFalls_AndResultsPreserveIt" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="793688964" result="Passed" start-time="2026-10-25 19:18:00Z" end-time="2026-10-25 19:18:09Z" duration="9.554191" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1127" name="ShrinkPreview_DoesNotDamageTiles_AndHudShowsTheCollapseDeadline" fullname="CarParty.Tests.SpleefModeTests.ShrinkPreview_DoesNotDamageTiles_AndHudShowsTheCollapseDeadline" methodname="ShrinkPreview_DoesNotDamageTiles_AndHudShowsTheCollapseDeadline" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="1096698378" result="Passed" start-time="2026-10-25 19:18:09Z" end-time="2026-10-25 19:18:18Z" duration="8.444802" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1123" name="TimeoutWithMultipleSurvivors_AwardsNobody" fullname="CarParty.Tests.SpleefModeTests.TimeoutWithMultipleSurvivors_AwardsNobody" methodname="TimeoutWithMultipleSurvivors_AwardsNobody" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="694267914" result="Passed" start-time="2026-10-25 19:18:18Z" end-time="2026-10-25 19:18:26Z" duration="8.437588" asserts="0">
+              <properties>
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1129" name="WarningArtMoves_CollisionWaitsForGone_AndResetRestoresBoth" fullname="CarParty.Tests.SpleefModeTests.WarningArtMoves_CollisionWaitsForGone_AndResetRestoresBoth" methodname="WarningArtMoves_CollisionWaitsForGone_AndResetRestoresBoth" classname="CarParty.Tests.SpleefModeTests" runstate="Runnable" seed="1215232303" result="Passed" start-time="2026-10-25 19:18:26Z" end-time="2026-10-25 19:18:38Z" duration="12.149990" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+          </test-suite>
+          <test-suite type="TestFixture" id="1131" name="UiScreenshots" fullname="CarParty.Tests.UiScreenshots" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-10-25 19:18:38Z" end-time="2026-10-25 19:19:06Z" duration="28.108723" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+            <properties />
+            <test-case id="1135" name="GarageButtons_DontTakeTheDrivingKeys" fullname="CarParty.Tests.UiScreenshots.GarageButtons_DontTakeTheDrivingKeys" methodname="GarageButtons_DontTakeTheDrivingKeys" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" seed="138734708" result="Passed" start-time="2026-10-25 19:18:38Z" end-time="2026-10-25 19:18:39Z" duration="0.852554" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1132" name="MenuScreens" fullname="CarParty.Tests.UiScreenshots.MenuScreens" methodname="MenuScreens" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" seed="1038247512" result="Passed" start-time="2026-10-25 19:18:39Z" end-time="2026-10-25 19:18:46Z" duration="6.726517" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+            </test-case>
+            <test-case id="1134" name="RoundEndScreen" fullname="CarParty.Tests.UiScreenshots.RoundEndScreen" methodname="RoundEndScreen" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" seed="663062283" result="Passed" start-time="2026-10-25 19:18:46Z" end-time="2026-10-25 19:18:55Z" duration="8.980854" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[[CarParty] Bot map for FUTBOL: 73x73 cells of 2,5 m, 503 drivable
+]]></output>
+            </test-case>
+            <test-case id="1133" name="SoloAndMatchScreens" fullname="CarParty.Tests.UiScreenshots.SoloAndMatchScreens" methodname="SoloAndMatchScreens" classname="CarParty.Tests.UiScreenshots" runstate="Runnable" seed="1692269462" result="Passed" start-time="2026-10-25 19:18:55Z" end-time="2026-10-25 19:19:06Z" duration="11.545211" asserts="0">
+              <properties>
+                <property name="_JOINTYPE" value="UnityCombinatorial" />
+                <property name="retryIteration" value="0" />
+                <property name="repeatIteration" value="0" />
+              </properties>
+              <output><![CDATA[Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SE
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_rail_steel
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_ground_x2y0
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: SOLID_canal
+Detected one or more triangles where the distance between any 2 vertices is greater than 500 units. The resulting Triangle Mesh can impact simulation and query stability. It is recommended to tessellate meshes that have large triangles. Source mesh name: ROAD_asph_SW
+Saving results to: output/workshop-unity/playmode-results.xml
+]]></output>
+            </test-case>
+          </test-suite>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
