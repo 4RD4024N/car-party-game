@@ -167,7 +167,7 @@ namespace CarParty.EditorTools
             {
                 light.lightmapBakeType=light.type==LightType.Directional||light.name=="WarmFront" ? LightmapBakeType.Mixed:LightmapBakeType.Baked;
                 light.bounceIntensity=1.6f;
-                light.shadowRadius=.28f;
+                light.shapeRadius=.28f;
                 // Match the source's broad pendant diffusers with actual baked area emitters.
                 if(light.name=="WarmRear" || light.name=="EndWarmFill")
                 {

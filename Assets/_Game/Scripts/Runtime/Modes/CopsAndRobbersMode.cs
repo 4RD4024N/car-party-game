@@ -447,7 +447,7 @@ namespace CarParty.Modes
         static List<Bounds> FindWater()
         {
             var found = new List<Bounds>();
-            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude))
                 if (r.name.StartsWith("WATER_") && !r.name.Contains("fountain")) found.Add(r.bounds);
             return found;
         }

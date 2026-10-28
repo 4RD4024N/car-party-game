@@ -34,7 +34,7 @@ namespace CarParty.Tests
             Assert.IsTrue(car.GetComponent<CarInput>().enabled, "player input is live");
 
             // Whatever loose props the ground has stay where they settled.
-            var props = Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None)
+            var props = Object.FindObjectsByType<Rigidbody>()
                 .Where(r => !r.isKinematic && !r.GetComponent<CarController>()).ToArray();
             var before = props.Select(r => r.position).ToArray();
             yield return new WaitForSeconds(1f);

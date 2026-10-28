@@ -36,7 +36,7 @@ namespace CarParty.Tests
         public IEnumerator EverySumoStart_StandsOnTheFloor()
         {
             // One set per island scene.
-            var arenas = Object.FindObjectsByType<SumoArenaSet>(FindObjectsSortMode.None).SelectMany(s => s.Arenas).ToList();
+            var arenas = Object.FindObjectsByType<SumoArenaSet>().SelectMany(s => s.Arenas).ToList();
             Assert.AreEqual(6, arenas.Count, "six sumo islands");
             var car = OfflineCar();
             foreach (var arena in arenas)
@@ -65,7 +65,7 @@ namespace CarParty.Tests
         public IEnumerator EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine()
         {
             // One set per track scene.
-            var tracks = Object.FindObjectsByType<RaceTrackSet>(FindObjectsSortMode.None).SelectMany(s => s.Tracks).ToList();
+            var tracks = Object.FindObjectsByType<RaceTrackSet>().SelectMany(s => s.Tracks).ToList();
             Assert.AreEqual(3, tracks.Count, "three race tracks");
             var car = OfflineCar();
             foreach (var track in tracks)
@@ -134,7 +134,7 @@ namespace CarParty.Tests
         public IEnumerator Sweeper_Turns()
         {
             // The arena's sweeper, not the stunt tracks' faster ones.
-            var rotator = Object.FindObjectsByType<Rotator>(FindObjectsSortMode.None)
+            var rotator = Object.FindObjectsByType<Rotator>()
                 .FirstOrDefault(r => !r.transform.root.name.StartsWith("StuntMap"));
             Assert.IsNotNull(rotator, "the cross arena has its sweeper");
             var body = rotator.GetComponent<Rigidbody>();

@@ -67,8 +67,8 @@ namespace CarParty.Tests
                 "camera follows the networked car");
 
             // The props are in the room's park, a scene of its own loaded once the room is up.
-            yield return WaitUntil(() => UnityEngine.Object.FindObjectsByType<NetworkProp>(FindObjectsSortMode.None).Length > 0, 20f, "the park's props");
-            var props = UnityEngine.Object.FindObjectsByType<NetworkProp>(FindObjectsSortMode.None);
+            yield return WaitUntil(() => UnityEngine.Object.FindObjectsByType<NetworkProp>().Length > 0, 20f, "the park's props");
+            var props = UnityEngine.Object.FindObjectsByType<NetworkProp>();
             Assert.Greater(props.Length, 0);
             Assert.IsTrue(props.All(p => p.IsSpawned), "props are shared over the network");
             Assert.IsTrue(props.Where(p => p.name == "Crate").All(p => !p.GetComponent<Rigidbody>().isKinematic),

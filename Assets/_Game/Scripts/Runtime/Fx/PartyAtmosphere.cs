@@ -140,7 +140,7 @@ namespace CarParty.Fx
                 RenderSettings.skybox = skyboxMaterial;
 
             // 2. Warm Sun Directional Light + Soft Shadows
-            foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach (var light in FindObjectsByType<Light>())
             {
                 if (light.type != LightType.Directional) continue;
                 light.color = SunColor;
@@ -337,7 +337,7 @@ namespace CarParty.Fx
             asphaltBlock.SetColor(BaseColorId, new Color(0.19f, 0.21f, 0.26f, 1f));
             asphaltBlock.SetFloat(SmoothnessId, 0.36f);
 
-            foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            foreach (var renderer in FindObjectsByType<Renderer>())
             {
                 string objName = renderer.gameObject.name;
 

@@ -41,7 +41,7 @@ namespace CarParty.EditorTools
                 Object.DestroyImmediate(root);
 
             // The race and the combat race (a RaceMode too) both run on the tracks.
-            var races = Object.FindObjectsByType<RaceMode>(FindObjectsSortMode.None);
+            var races = Object.FindObjectsByType<RaceMode>();
             if (races.Length == 0)
             {
                 Debug.LogError("[CarParty] The Playground scene has no RaceMode.");

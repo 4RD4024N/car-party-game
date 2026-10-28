@@ -214,7 +214,7 @@ namespace CarParty.Tests
             yield return null;
             Assert.IsFalse(collider.enabled, "collision stops independently of the falling animation");
             Assert.IsFalse(panel.gameObject.activeSelf, "the whole slab gives way to its broken pieces");
-            var shards = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Where(t => t.name == "CellShard" && t.gameObject.activeSelf).ToList();
+            var shards = UnityEngine.Object.FindObjectsByType<Transform>().Where(t => t.name == "CellShard" && t.gameObject.activeSelf).ToList();
             Assert.That(shards.Count, Is.GreaterThan(4), "the cell breaks into pieces");
             yield return new WaitForSeconds(0.6f);
             Assert.That(shards.Min(t => t.position.y), Is.LessThan(original.y - 1f), "the pieces fall");

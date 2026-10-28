@@ -188,7 +188,7 @@ namespace CarParty.Tests
                     yield return SceneManager.LoadSceneAsync(System.IO.Path.GetFileNameWithoutExtension(path), LoadSceneMode.Additive);
             }
             yield return null;
-            var tracks = UnityEngine.Object.FindObjectsByType<RaceTrackSet>(FindObjectsSortMode.None).SelectMany(s => s.Tracks).ToList();
+            var tracks = UnityEngine.Object.FindObjectsByType<RaceTrackSet>().SelectMany(s => s.Tracks).ToList();
             Assert.IsNotEmpty(tracks);
             int shots = 0, early = 0;
             var flights = new List<float>();
@@ -515,7 +515,7 @@ namespace CarParty.Tests
             Assert.AreEqual(1, hunters.Count, "one police car");
             Assert.AreEqual(3, hiders.Count, "three hiders");
             Assert.IsFalse(hunters[0].InputEnabled, "the police wait at the station");
-            var street = UnityEngine.Object.FindObjectsByType<TrafficCar>(FindObjectsSortMode.None);
+            var street = UnityEngine.Object.FindObjectsByType<TrafficCar>();
             Assert.AreEqual(rules.TrafficCars, street.Length, "the street traffic is out");
             var before = street.Select(c => c.transform.position).ToList();
             yield return new WaitForSeconds(2f);

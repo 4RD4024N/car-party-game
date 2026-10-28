@@ -165,7 +165,7 @@ namespace CarParty.Cars
         float Flicker(float amount)
         {
             if (amount <= 0f) return 1f;
-            float seed = (GetInstanceID() & 1023) * 0.61f;
+            float seed = (GetEntityId().GetHashCode() & 1023) * 0.61f;
             float spell = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.68f, 0.85f, Mathf.PerlinNoise(Time.time * 0.45f, seed)));
             float stutter = Mathf.PerlinNoise(Time.time * 22f, seed + 7f);
             return 1f - amount * spell * stutter;

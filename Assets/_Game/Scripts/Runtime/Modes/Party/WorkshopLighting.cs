@@ -32,10 +32,10 @@ namespace CarParty.Modes
             ambientMode=RenderSettings.ambientMode;
             sky=RenderSettings.ambientSkyColor;equator=RenderSettings.ambientEquatorColor;ground=RenderSettings.ambientGroundColor;
             probe=RenderSettings.ambientProbe;fog=RenderSettings.fog;
-            foreach(var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach(var light in FindObjectsByType<Light>())
                 if(light.enabled && light.type==LightType.Directional && !light.transform.IsChildOf(transform))
                 {outdoorLights.Add(light);light.enabled=false;}
-            foreach(var camera in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            foreach(var camera in FindObjectsByType<Camera>())
                 if(camera.enabled && !camera.orthographic)
                 {
                     cameras.Add((camera,camera.clearFlags,camera.backgroundColor));

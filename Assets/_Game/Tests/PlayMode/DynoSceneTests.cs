@@ -74,7 +74,7 @@ namespace CarParty.Tests
             Assert.AreEqual(hall, new SerializedObject(mode).FindProperty("hall").objectReferenceValue);
             Assert.AreEqual(8, hall.Capacity);
             Assert.AreEqual(new Vector3(1f, 1f, 1f), hall.transform.lossyScale);
-            var authoredIds = hall.GetComponentsInChildren<Transform>(true).Select(t => t.GetInstanceID()).ToArray();
+            var authoredIds = hall.GetComponentsInChildren<Transform>(true).Select(t => t.GetEntityId()).ToArray();
             foreach (int count in new[] { 1, 2, 3, 4, 5, 6, 7, 8, 3, 1, 4 })
             {
                 hall.Configure(count);
@@ -104,7 +104,7 @@ namespace CarParty.Tests
                         "Each slice has a camera-invisible roof and facade that occlude daylight");
                 }
                 CollectionAssert.AreEqual(authoredIds,
-                    hall.GetComponentsInChildren<Transform>(true).Select(t => t.GetInstanceID()).ToArray(),
+                    hall.GetComponentsInChildren<Transform>(true).Select(t => t.GetEntityId()).ToArray(),
                     "Changing the player count must not rebuild or replace scene objects.");
             }
             foreach (var renderer in hall.GetComponentsInChildren<Renderer>(true))

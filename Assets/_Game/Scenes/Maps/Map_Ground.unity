@@ -7169,7 +7169,6 @@ MonoBehaviour:
   airUprightStrength: 6
   autoFlipDelay: 3
   roofFriction: 0.7
-  bumpLift: 0.25
   minBumpSpeed: 3
   bumpSpin: 0.08
   bumpDrag: 0.15
@@ -7957,7 +7956,6 @@ MonoBehaviour:
   airUprightStrength: 6
   autoFlipDelay: 3
   roofFriction: 0.7
-  bumpLift: 0.25
   minBumpSpeed: 3
   bumpSpin: 0.08
   bumpDrag: 0.15

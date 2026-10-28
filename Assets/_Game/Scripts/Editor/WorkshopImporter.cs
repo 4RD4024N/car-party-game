@@ -384,7 +384,7 @@ namespace CarParty.EditorTools
                 go.transform.localRotation=Quaternion.Euler(90,0,0);
             }
             light.shadows=name=="WarmFront"?LightShadows.Soft:LightShadows.None;
-            light.shadowBias=.025f;light.shadowNormalBias=.1f;light.shadowRadius=.25f;
+            light.shadowBias=.025f;light.shadowNormalBias=.1f;light.shapeRadius=.25f;
             if(downlight)light.shadowCustomResolution=512;
             light.lightmapBakeType=LightmapBakeType.Realtime;
         }

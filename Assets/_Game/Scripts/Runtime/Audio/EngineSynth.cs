@@ -126,7 +126,7 @@ namespace CarParty.Audio
         void Awake()
         {
             sampleRate = AudioSettings.outputSampleRate;
-            rng ^= (uint)GetInstanceID() * 2654435761u;
+            rng ^= (uint)GetEntityId().GetHashCode() * 2654435761u;
             Shape(voice);
             var source = GetComponent<AudioSource>();
             source.clip = UnitClip;
@@ -156,7 +156,7 @@ namespace CarParty.Audio
         /// </summary>
         void Shape(Voice v)
         {
-            var random = new System.Random(GetInstanceID());
+            var random = new System.Random(GetEntityId().GetHashCode());
             for (int c = 0; c < MaxCylinders; c++)
             {
                 cylinderAmp[c] = 1f + v.imbalance * (float)(random.NextDouble() * 2.0 - 1.0);

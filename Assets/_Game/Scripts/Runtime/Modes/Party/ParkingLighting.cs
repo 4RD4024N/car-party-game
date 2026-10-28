@@ -24,10 +24,10 @@ namespace CarParty.Modes
             previousMode=RenderSettings.ambientMode;previousSky=RenderSettings.ambientSkyColor;
             previousEquator=RenderSettings.ambientEquatorColor;previousGround=RenderSettings.ambientGroundColor;
             previousProbe=RenderSettings.ambientProbe;previousFog=RenderSettings.fog;
-            foreach(var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+            foreach(var l in FindObjectsByType<Light>())
                 if(l.enabled && l.type==LightType.Directional && l!=Sun)
                 { disabled.Add(l); l.enabled=false; }
-            foreach(var c in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            foreach(var c in FindObjectsByType<Camera>())
                 if(c.enabled && !c.orthographic) {cameras.Add((c,c.clearFlags));c.clearFlags=CameraClearFlags.Skybox;}
             Apply(); applied=true;
         }

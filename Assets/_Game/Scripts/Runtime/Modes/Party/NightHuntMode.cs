@@ -603,7 +603,7 @@ namespace CarParty.Modes
                 savedReflections = RenderSettings.reflectionIntensity;
                 savedSkybox = RenderSettings.skybox;
                 savedSuns.Clear();
-                foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                foreach (var light in FindObjectsByType<Light>())
                     if (light.type == LightType.Directional && light.enabled)
                     {
                         savedSuns.Add((light, light.intensity));

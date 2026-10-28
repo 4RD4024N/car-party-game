@@ -52,11 +52,11 @@ namespace CarParty.EditorTools
             foreach (string path in Scenes.Where(File.Exists))
             {
                 EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-                var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.enabled).ToList();
+                var renderers = Object.FindObjectsByType<Renderer>().Where(r => r.enabled).ToList();
                 if (renderers.Count == 0) continue;
                 var bounds = renderers[0].bounds;
                 foreach (var r in renderers) bounds.Encapsulate(r.bounds);
-                if (!Object.FindObjectsByType<Light>(FindObjectsSortMode.None).Any(l => l.type == LightType.Directional))
+                if (!Object.FindObjectsByType<Light>().Any(l => l.type == LightType.Directional))
                 {
                     var sun = new GameObject("PreviewSun").AddComponent<Light>();
                     sun.type = LightType.Directional;
