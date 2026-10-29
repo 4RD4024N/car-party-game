@@ -9,6 +9,8 @@ namespace CarParty.EditorTools
     /// but leaves a stray quarter turn about X on those nodes (body > body_cabin, LampRig > Headlight_L...), which
     /// would stand them on end. Here that turn goes. The LampRig is exported as a mesh object holding one zero-area
     /// triangle (an empty there keeps its lamps' meshes from being turned at all); its placeholder mesh goes too.
+    /// The models' Chrome materials (bumpers, grille frames, mouldings) are toned down from mirror to brushed metal
+    /// as they import, so they stop flaring white under the party sun.
     /// <para>
     /// The turn takes that form only when Unity bakes the axis conversion into the meshes (Bake Axis Conversion, set
     /// here before every import). Left off, the conversion lands in the nodes' rotations instead, the stray turn is not
@@ -20,6 +22,23 @@ namespace CarParty.EditorTools
         static readonly Quaternion StrayTurn = Quaternion.Euler(270f, 0f, 0f);
 
         static bool IsRealCar(string path) => path.Replace('\\', '/').Contains("/Art/RealCars/");
+
+        // Bumped so every real car imports again when this postprocessor changes what it does to them.
+        public override uint GetVersion() => 2;
+
+        /// <summary>
+        /// The chrome the models are exported with (metallic 1, roughness 0.18-0.25) is a mirror: under the party sun,
+        /// the skybox and bloom, a bumper seen a little from the side is a white glare. Brought down to a brushed,
+        /// slightly worn chrome that still reads as metal but keeps its grey.
+        /// </summary>
+        const float ChromeMetallic = 0.8f, ChromeSmoothness = 0.45f;
+
+        void OnPostprocessMaterial(Material material)
+        {
+            if (!IsRealCar(assetPath) || !material.name.Contains("Chrome")) return;
+            if (material.HasFloat("_Metallic")) material.SetFloat("_Metallic", Mathf.Min(material.GetFloat("_Metallic"), ChromeMetallic));
+            if (material.HasFloat("_Smoothness")) material.SetFloat("_Smoothness", Mathf.Min(material.GetFloat("_Smoothness"), ChromeSmoothness));
+        }
 
         void OnPreprocessModel()
         {
