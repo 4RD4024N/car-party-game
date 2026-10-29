@@ -11,6 +11,10 @@ namespace CarParty.Cars
     [Serializable]
     public class SimCarProfile
     {
+        // Set by CarController on its runtime copy; V1 serialized tuning stays untouched.
+        [NonSerialized] public DrivingVersion drivingVersion;
+        [NonSerialized] public DriftV2Settings driftV2 = new();
+
         [Header("Body")]
         public float mass = 1200f;
         [Tooltip("Centre of mass above the wheel centres (m).")]

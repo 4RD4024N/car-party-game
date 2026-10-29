@@ -31,6 +31,8 @@ namespace CarParty.Cars
 
         float steerSmoothed, steerTurnRate, steerVelocity;
         float easedThrottle, driftBlend;
+        readonly DriftHandlingV2 driftV2 = new();
+        bool UseV2 => profile.drivingVersion == DrivingVersion.V2;
         bool held = true;
         Vector3 stepForce, stepTorque, stepTurn;
 
@@ -82,6 +84,7 @@ namespace CarParty.Cars
         /// <summary>Switches to another profile (a different car model): mass, balance and springs are set up again.</summary>
         public void Configure(SimCarProfile newProfile)
         {
+            if (profile.drivingVersion != newProfile.drivingVersion) Reset();
             profile = newProfile;
             ApplyProfile();
         }
@@ -105,6 +108,8 @@ namespace CarParty.Cars
         {
             steerSmoothed = steerTurnRate = steerVelocity = 0f;
             SteerAngle = 0f;
+            driftV2.Reset();
+            GroundedCount = 0;
             easedThrottle = driftBlend = 0f;
             held = true;
             foreach (var wheel in wheels) wheel.ResetSpin();
@@ -125,12 +130,22 @@ namespace CarParty.Cars
             Vector3 hullForward = body.rotation * Vector3.forward;
             float forwardSpeed = Vector3.Dot(body.linearVelocity, hullForward);
 
-            UpdateSteering(steerInput, forwardSpeed, topSpeed, dt);
-            bool initiateDrift = handbrake && Mathf.Abs(forwardSpeed) > 5f && Mathf.Abs(steerInput) > 0.15f;
-            bool powerHold = !initiateDrift && PowerSlideHeld(throttle, forwardSpeed, hullUp, hullForward);
-            float driftTarget = initiateDrift ? 1f : powerHold ? profile.powerDriftHold : 0f;
-            float driftTime = initiateDrift ? 0.12f : powerHold ? 0.2f : Mathf.Max(0.1f, profile.driftRecoveryTime);
-            driftBlend = Mathf.MoveTowards(driftBlend, driftTarget, dt / driftTime);
+            if (UseV2)
+            {
+                bool supported = GroundedCount >= 2 && (onStuntSurface || Vector3.Dot(hullUp, Vector3.up) > 0.6f);
+                SteerAngle = driftV2.Step(profile.driftV2, Quaternion.Inverse(body.rotation) * body.linearVelocity,
+                    steerInput, handbrake, supported, dt);
+                driftBlend = Mathf.Clamp01((Mathf.Abs(driftV2.SlipAngle) - 5f) / 20f);
+            }
+            else
+            {
+                UpdateSteering(steerInput, forwardSpeed, topSpeed, dt);
+                bool initiateDrift = handbrake && Mathf.Abs(forwardSpeed) > 5f && Mathf.Abs(steerInput) > 0.15f;
+                bool powerHold = !initiateDrift && PowerSlideHeld(throttle, forwardSpeed, hullUp, hullForward);
+                float driftTarget = initiateDrift ? 1f : powerHold ? profile.powerDriftHold : 0f;
+                float driftTime = initiateDrift ? 0.12f : powerHold ? 0.2f : Mathf.Max(0.1f, profile.driftRecoveryTime);
+                driftBlend = Mathf.MoveTowards(driftBlend, driftTarget, dt / driftTime);
+            }
 
             // --- Pedals: gas against the way it's rolling brakes. With no pedal, once it's slowed to a crawl a
             // light hold brake keeps it standing (on a slope too) until a pedal is touched again. ---
@@ -195,14 +210,22 @@ namespace CarParty.Cars
             for (int i = 0; i < wheels.Length; i++)
             {
                 var wheel = wheels[i];
-                bool locked = handbrake && !wheel.IsSteerable;
-                float wheelBrake = brake / wheels.Length + (locked ? handbrakeForce : 0f);
+                bool locked = (UseV2 ? driftV2.Handbrake > 0.01f : handbrake) && !wheel.IsSteerable;
+                float wheelBrake = brake / wheels.Length + (locked ? handbrakeForce * (UseV2 ? driftV2.Handbrake : 1f) : 0f);
                 bool driven = drivenSet.Contains(wheel);
                 wheel.BeginTireStep(hullUp, driveShare[i], wheelBrake, massShare, SpinMass(wheel, driven),
                     driven && profile.tractionControl, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer);
             }
             TractionControlActive = SolveTires(dt);
-            ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded, onStuntSurface);
+            if (UseV2)
+            {
+                // Source's forward push, grounded only; no V1 yaw/carve forces fighting the counter-steer.
+                if (grounded >= 2 && forwardSpeed >= 0f && easedThrottle > 0f
+                    && (onStuntSurface || Vector3.Dot(hullUp, Vector3.up) > 0.6f))
+                    body.AddForce(hullForward * profile.driftV2.forwardAcceleration * easedThrottle * driveFactor,
+                        ForceMode.Acceleration);
+            }
+            else ApplyArcadeHandling(hullUp, hullForward, forwardSpeed, handbrake, grounded, onStuntSurface);
         }
 
         /// <summary>
@@ -220,6 +243,7 @@ namespace CarParty.Cars
 
         float RearGripRatio(float forwardSpeed, bool handbrake)
         {
+            if (UseV2) return Mathf.Lerp(1f, profile.driftV2.handbrakeRearGrip, driftV2.Handbrake);
             if (handbrake) return Mathf.Lerp(1f, profile.driftRearGrip, driftBlend);
             float speed = Mathf.Abs(forwardSpeed);
             float roadHold = profile.highSpeedRearGrip * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
