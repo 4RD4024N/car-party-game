@@ -16,6 +16,11 @@ namespace CarParty.Modes
     /// seconds before starting again at the hideout. A car that ends up in the stream, the canal or the sea is put
     /// back on the street. No names over the cars: the colours and the police cars tell the teams apart.
     /// Robbers win the round by banking enough; the cops win by enough arrests or when the time runs out.
+    /// Each side has an item on the horn key (H / LB): a cop drops a spike strip behind its car (a few per round, one
+    /// more per arrest) that blows a robber's tyres - a hard brake and a crawl for a few seconds; a robber drops a
+    /// paint bomb (one per round, one more per bag banked, two at most) that blinds every cop close by: their controls
+    /// go backwards and their tracker arrows stay off for those seconds (there is no per-screen blind overlay, so the
+    /// blind is the EMP scramble).
     /// </summary>
     public class CopsAndRobbersMode : GameMode
     {
@@ -23,6 +28,29 @@ namespace CarParty.Modes
         public const string RobberBadge = "HIRSIZ";
         public static readonly Color32 PoliceBlue = new(25, 55, 150, 255);
         static readonly Color32 RobberRed = new(215, 60, 35, 255);
+
+        // ----- The horn items (host rules; see the class summary) -----
+        /// <summary>Spike strips a cop starts the round with, one more per arrest, and the most it holds.</summary>
+        public const int SpikeCharges = 2, SpikeChargesMax = 4;
+        /// <summary>Paint bombs a robber starts the round with, one more per bag banked, and the most it holds.</summary>
+        public const int PaintCharges = 1, PaintChargesMax = 2;
+        /// <summary>A strip is laid this far (m) behind the cop's car, across its heading, this long (m).</summary>
+        public const float SpikeBehind = 3f, SpikeLength = 7f;
+        /// <summary>Seconds a strip lies on the road (the same as its visual, <see cref="PartyFx.SpikeLife"/>).</summary>
+        public const float SpikeLife = PartyFx.SpikeLife;
+        /// <summary>A robber whose body is this close (m) to a strip's line is caught by it.</summary>
+        public const float SpikeReach = 1.2f;
+        /// <summary>Tyres blown: the speed left at once, the seconds flat, the crawl (m/s) the host holds it to meanwhile.</summary>
+        public const float SpikeKeepSpeed = 0.3f, FlatSeconds = 5f, FlatMaxSpeed = 10f;
+        /// <summary>Flat: every this many seconds the host sheds the speed over the crawl again (not every frame: an RPC each).</summary>
+        public const float FlatShedInterval = 0.2f;
+        /// <summary>A paint bomb's reach (m) and how long (s) a cop in it is blind (its controls reversed).</summary>
+        public const float PaintRadius = 9f, PaintBlind = 3f;
+        // A robber put somewhere else (jail, the water) moved further than this since last tick: not a drive over a strip.
+        const float SpikeTeleportJump = 15f;
+        // Bots: a cop bot lays a strip with a robber this close behind it; a robber bot with bags throws paint with a
+        // cop this close; and each bot waits this long between items.
+        const float BotSpikeBehind = 12f, BotPaintReach = 8f, BotItemCooldown = 6f;
 
         [Header("City")]
         [SerializeField] Transform[] copSpawns = System.Array.Empty<Transform>();
@@ -70,8 +98,22 @@ namespace CarParty.Modes
         [Tooltip("How long the arrows stay up each time.")]
         [SerializeField] float trackerDuration = 3f;
 
-        /// <summary>Any machine: the cops' tracker is showing now (on the server's clock, the same for every cop).</summary>
-        public bool TrackerShowing => TrackerPhase < trackerDuration;
+        /// <summary>
+        /// Any machine: the cops' tracker is showing now (on the server's clock, the same for every cop) - unless this
+        /// machine's own cop is blinded by a paint bomb (its controls scrambled, see <see cref="PaintBlind"/>): then
+        /// its arrows stay off.
+        /// </summary>
+        public bool TrackerShowing => TrackerPhase < trackerDuration && !LocalBlinded;
+
+        /// <summary>Any machine: this machine's player is a cop blinded by a paint bomb right now (its scramble is the blind).</summary>
+        public static bool LocalBlinded
+        {
+            get
+            {
+                var local = NetworkPlayer.Local;
+                return local && local.Badge == CopBadge && local.ScrambledFor > 0f;
+            }
+        }
 
         /// <summary>Seconds until the tracker shows again (0 while it's showing).</summary>
         public float TrackerIn => TrackerShowing ? 0f : trackerInterval - TrackerPhase;
@@ -94,10 +136,27 @@ namespace CarParty.Modes
             public float jailedUntil = -1f;
             public float protectedUntil;
             public float lastRespawn = -100f;
+            public int paint;             // paint bombs in hand
+            public float flatUntil = -1f; // tyres blown until (-1: fine)
+            public float nextShed;        // flat: when the host next sheds its speed
+            public Vector3 lastPosition;  // where it was last tick (for driving over a strip between ticks)
+            public bool moved;            // lastPosition is set
+        }
+
+        // A spike strip lying on the road: its line (a to b), whose it is, and when it is gone.
+        class Strip
+        {
+            public Vector3 a, b;
+            public NetworkPlayer owner;
+            public float until;
         }
 
         readonly List<NetworkPlayer> cops = new();
         readonly List<Robber> robbers = new();
+        readonly List<Strip> strips = new();
+        readonly Dictionary<NetworkPlayer, int> spikeCharges = new();
+        readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
+        readonly Dictionary<NetworkPlayer, float> botNextItem = new();
         readonly Dictionary<NetworkPlayer, float> copRespawns = new();
         readonly List<(int point, float at)> pendingLoot = new();
         readonly Dictionary<NetworkPlayer, float> wetSince = new();
@@ -285,6 +344,10 @@ namespace CarParty.Modes
             copRespawns.Clear();
             pendingLoot.Clear();
             wetSince.Clear();
+            strips.Clear();
+            spikeCharges.Clear();
+            hornHeld.Clear();
+            botNextItem.Clear();
             playing = false;
             banked = arrests = 0;
             water ??= FindWater();
@@ -303,6 +366,7 @@ namespace CarParty.Modes
             roundNumber++;
             hadCops = cops.Count > 0;
             hadRobbers = robbers.Count > 0;
+            if (PartyModeNet.Instance) PartyModeNet.Instance.ClearItems(); // last round's counts off every HUD
 
             for (int i = 0; i < cops.Count; i++)
             {
@@ -311,11 +375,15 @@ namespace CarParty.Modes
                 cop.SetTeamColor(PoliceBlue);
                 cop.SetBadge(CopBadge);
                 Place(cop, copSpawns, i);
+                spikeCharges[cop] = SpikeCharges;
+                SendCharges(cop, SpikeCharges);
             }
             for (int i = 0; i < robbers.Count; i++)
             {
                 var robber = robbers[i];
                 robber.player.SetTeamColor(RobberRed);
+                robber.paint = PaintCharges;
+                SendCharges(robber.player, PaintCharges);
                 UpdateRobber(robber);
                 Place(robber.player, robberSpawns, i);
             }
@@ -353,6 +421,15 @@ namespace CarParty.Modes
                 pendingLoot.RemoveAt(i);
                 SpawnLoot();
             }
+            strips.RemoveAll(s => now >= s.until || !s.owner);
+
+            if (playing)
+            {
+                // The horn key is the item key: a press (the replicated horn flag going up since last tick) uses it.
+                foreach (var cop in cops) if (HornPressed(cop)) UseSpikes(cop);
+                foreach (var robber in robbers) if (HornPressed(robber.player)) UsePaint(robber);
+                TickBotItems(now);
+            }
 
             foreach (var robber in robbers) TickRobber(robber, now);
             foreach (var cop in cops)
@@ -362,6 +439,179 @@ namespace CarParty.Modes
             }
 
             if (lootState) lootState.SetLoot(lootMask);
+        }
+
+        // Host: the player's horn went down since last tick (the replicated input's flag: a rising edge per player).
+        // A bot's input never carries the horn (its BotDriver sends no flag), so bots use their items in TickBotItems.
+        bool HornPressed(NetworkPlayer player)
+        {
+            bool horn = player.InputState.Horn;
+            hornHeld.TryGetValue(player, out bool held);
+            hornHeld[player] = horn;
+            return horn && !held && player.InputEnabled && player.IsInWorld;
+        }
+
+        // Host: the bots' items. A cop bot lays a strip with a robber close behind it (where the robber is heading over
+        // where it just drove); a robber bot with bags throws paint with a cop close.
+        void TickBotItems(float now)
+        {
+            foreach (var cop in cops)
+            {
+                if (!cop.IsBot || !cop.IsInWorld || !ChargesOf(cop, out int charges) || charges <= 0) continue;
+                if (botNextItem.TryGetValue(cop, out float next) && now < next) continue;
+                Vector3 position = cop.transform.position;
+                Vector3 forward = cop.transform.forward;
+                forward.y = 0f;
+                bool chased = robbers.Any(r => Catchable(r, now) && Horizontal(r.player.transform.position, position) < BotSpikeBehind
+                    && Vector3.Dot(r.player.transform.position - position, forward) < 0f);
+                if (!chased) continue;
+                botNextItem[cop] = now + BotItemCooldown;
+                UseSpikes(cop);
+            }
+            foreach (var robber in robbers)
+            {
+                var bot = robber.player;
+                if (!bot.IsBot || robber.paint <= 0 || robber.carried <= 0 || robber.jailedUntil >= 0f || !bot.IsInWorld) continue;
+                if (botNextItem.TryGetValue(bot, out float next) && now < next) continue;
+                if (!CopNear(bot.transform.position, BotPaintReach)) continue;
+                botNextItem[bot] = now + BotItemCooldown;
+                UsePaint(robber);
+            }
+        }
+
+        bool ChargesOf(NetworkPlayer cop, out int charges) => spikeCharges.TryGetValue(cop, out charges);
+
+        // ================= Items =================
+
+        /// <summary>Host: the cop lays a spike strip behind its car, across its heading (one of its charges).</summary>
+        public void UseSpikes(NetworkPlayer cop)
+        {
+            if (!playing || !cop || !cop.IsInWorld || !cops.Contains(cop)) return;
+            if (!ChargesOf(cop, out int charges) || charges <= 0) return;
+            spikeCharges[cop] = charges - 1;
+            SendCharges(cop, charges - 1);
+
+            Vector3 forward = Vector3.ProjectOnPlane(cop.transform.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.01f) forward = Vector3.forward;
+            forward.Normalize();
+            Vector3 centre = cop.transform.position - forward * SpikeBehind;
+            Vector3 across = Vector3.Cross(Vector3.up, forward); // the car's right
+            int yaw = Mathf.RoundToInt(Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg);
+            yaw = ((yaw % 360) + 360) % 360;
+            strips.Add(new Strip
+            {
+                a = centre - across * (SpikeLength * 0.5f),
+                b = centre + across * (SpikeLength * 0.5f),
+                owner = cop,
+                until = Time.time + SpikeLife,
+            });
+            // Everyone sees it lie there: the length as the size, the yaw in the colour (see PartyModeNet.SplashSpikes).
+            var net = PartyModeNet.Instance;
+            if (net) net.Splash(PartyModeNet.SplashSpikes, centre, SpikeLength, yaw);
+            Debug.Log($"[CarParty] {cop.DisplayName} laid a spike strip ({charges - 1} left)");
+        }
+
+        // Host: the robber throws a paint bomb where it is: every cop in reach is blinded (one of its charges).
+        void UsePaint(Robber robber)
+        {
+            var player = robber.player;
+            if (!playing || !player || !player.IsInWorld || robber.jailedUntil >= 0f || robber.paint <= 0) return;
+            robber.paint--;
+            SendCharges(player, robber.paint);
+            Vector3 position = player.transform.position;
+            var net = PartyModeNet.Instance;
+            if (net) net.Splash(PartyModeNet.SplashPaint, position, PaintRadius, player.Slot);
+            int blinded = 0;
+            foreach (var cop in cops)
+            {
+                if (!cop || !cop.IsInWorld || Horizontal(cop.transform.position, position) > PaintRadius) continue;
+                // "Blind": the controls go backwards (the EMP scramble) and the local tracker stays off (LocalBlinded).
+                cop.Scramble(PaintBlind);
+                blinded++;
+            }
+            Debug.Log($"[CarParty] {player.DisplayName} threw a paint bomb: {blinded} cop(s) blinded ({robber.paint} left)");
+        }
+
+        // Host: the strips a robber drove over since last tick - the first one catches it: tyres blown.
+        void TickStrips(Robber robber, Vector3 position, float now)
+        {
+            var player = robber.player;
+            Vector3 from = robber.moved && Horizontal(robber.lastPosition, position) < SpikeTeleportJump ? robber.lastPosition : position;
+            if (robber.flatUntil < 0f && now >= robber.protectedUntil)
+            {
+                for (int i = 0; i < strips.Count; i++)
+                {
+                    var strip = strips[i];
+                    if (!Crosses(strip, from, position)) continue;
+                    strips.RemoveAt(i);
+                    robber.flatUntil = now + FlatSeconds;
+                    robber.nextShed = now + FlatShedInterval;
+                    // A hard brake and a twitch of the tail; then the crawl is held below (no handling hook for it).
+                    player.Knock(Vector3.zero, Random.Range(-0.8f, 0.8f), SpikeKeepSpeed);
+                    player.PlayHitEverywhere(position, 12f);
+                    var net = PartyModeNet.Instance;
+                    if (net) net.Splash(PartyModeNet.SplashZap, position, 2f);
+                    Debug.Log($"[CarParty] {player.DisplayName} hit {(strip.owner ? strip.owner.DisplayName : "a cop")}'s spike strip");
+                    break;
+                }
+            }
+            // Flat: whatever speed it gathers over the crawl is shed again, a few times a second.
+            if (robber.flatUntil >= 0f)
+            {
+                if (now >= robber.flatUntil) robber.flatUntil = -1f;
+                else if (now >= robber.nextShed)
+                {
+                    robber.nextShed = now + FlatShedInterval;
+                    Vector3 velocity = player.Car ? player.Car.Velocity : Vector3.zero;
+                    velocity.y = 0f;
+                    float speed = velocity.magnitude;
+                    if (speed > FlatMaxSpeed) player.Knock(Vector3.zero, 0f, FlatMaxSpeed / speed);
+                }
+            }
+            robber.lastPosition = position;
+            robber.moved = true;
+        }
+
+        // The robber's drive from one tick to the next went over the strip: its body is within reach of the strip's
+        // line at either end, or the two lines cross (a fast car steps right over it between ticks).
+        static bool Crosses(Strip strip, Vector3 from, Vector3 to)
+        {
+            if (SegmentDistance(to, strip.a, strip.b) <= SpikeReach) return true;
+            if (from == to) return false;
+            if (SegmentDistance(from, strip.a, strip.b) <= SpikeReach) return true;
+            return SegmentsCross(from, to, strip.a, strip.b);
+        }
+
+        // Horizontal distance from a point to a line segment.
+        static float SegmentDistance(Vector3 point, Vector3 a, Vector3 b)
+        {
+            Vector2 p = new(point.x, point.z), s = new(a.x, a.z), e = new(b.x, b.z);
+            Vector2 line = e - s;
+            float length = line.sqrMagnitude;
+            float t = length > 0.0001f ? Mathf.Clamp01(Vector2.Dot(p - s, line) / length) : 0f;
+            return Vector2.Distance(p, s + line * t);
+        }
+
+        // Two horizontal segments cross (strictly, each straddling the other's line).
+        static bool SegmentsCross(Vector3 p1, Vector3 p2, Vector3 q1, Vector3 q2)
+        {
+            static float Side(Vector3 a, Vector3 b, Vector3 c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+            float d1 = Side(q1, q2, p1), d2 = Side(q1, q2, p2), d3 = Side(p1, p2, q1), d4 = Side(p1, p2, q2);
+            return ((d1 > 0f && d2 < 0f) || (d1 < 0f && d2 > 0f)) && ((d3 > 0f && d4 < 0f) || (d3 < 0f && d4 > 0f));
+        }
+
+        // Host: a player's item count to every machine (its own HUD shows it), by its slot (PartyModeNet.SetItem).
+        static void SendCharges(NetworkPlayer player, int charges)
+        {
+            var net = PartyModeNet.Instance;
+            if (net) net.SetItem(player.Slot, charges);
+        }
+
+        // Any machine: the item count the host set for this player, or -1 before any.
+        static int ChargesShown(NetworkPlayer player)
+        {
+            var net = PartyModeNet.Instance;
+            return net ? net.Item(player.Slot) : -1;
         }
 
         void TickRobber(Robber robber, float now)
@@ -387,6 +637,8 @@ namespace CarParty.Modes
                 return;
             }
 
+            if (playing && player.IsInWorld && !player.TeleportPending) TickStrips(robber, position, now);
+
             // Picking up the bags it drives through.
             for (int i = 0; i < lootPoints.Length && robber.carried < maxCarried; i++)
             {
@@ -408,6 +660,12 @@ namespace CarParty.Modes
                     robber.banked += robber.carried;
                     robber.carried = 0;
                     UpdateRobber(robber);
+                    // A bag banked earns a paint bomb (up to the most it holds).
+                    if (robber.paint < PaintChargesMax)
+                    {
+                        robber.paint++;
+                        SendCharges(player, robber.paint);
+                    }
                     if (GameManager.Instance) GameManager.Instance.Celebrate(position);
                     break;
                 }
@@ -443,6 +701,12 @@ namespace CarParty.Modes
 
             arrests++;
             cop.SetModeValue(cop.ModeValue + 1);
+            // An arrest earns the cop a spike strip (up to the most it holds).
+            if (ChargesOf(cop, out int charges) && charges < SpikeChargesMax)
+            {
+                spikeCharges[cop] = charges + 1;
+                SendCharges(cop, charges + 1);
+            }
             Drop(robber);
             robber.jailedUntil = now + jailTime;
             robber.player.SetInWorld(false);
@@ -544,6 +808,9 @@ namespace CarParty.Modes
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
             wetSince.Clear();
+            strips.Clear();
+            hornHeld.Clear();
+            botNextItem.Clear();
             // The cops all gone with robbers still out: theirs; the robbers all gone: the cops'.
             bool robbersWin = banked >= LootTarget || (CopsGone && !RobbersGone);
             var winners = robbersWin ? robbers.Select(r => r.player).ToList()
@@ -566,16 +833,23 @@ namespace CarParty.Modes
 
         public override string DescribeForPlayer(NetworkPlayer player)
         {
+            int charges = ChargesShown(player);
             if (player.Badge == CopBadge)
-                return TrackerShowing ? "Oklar hırsızları gösteriyor!"
-                    : $"Hırsızlara hızla vur ve tutukla!   ·   Hırsız konumu {Mathf.CeilToInt(TrackerIn)} sn sonra   ·   Sığınakta tutuklama yok";
+            {
+                string spikes = charges >= 0 ? $"   ·   H: dikenli şerit ({charges})" : string.Empty;
+                // Its own scramble is the paint bomb's blind (see LocalBlinded): only the player's own machine knows it.
+                if (player.ScrambledFor > 0f) return $"Boya bombası! Gözün kapalı, kontroller ters: {Mathf.CeilToInt(player.ScrambledFor)} sn{spikes}";
+                return TrackerShowing ? "Oklar hırsızları gösteriyor!" + spikes
+                    : $"Hırsızlara hızla vur ve tutukla!   ·   Hırsız konumu {Mathf.CeilToInt(TrackerIn)} sn sonra   ·   Sığınakta tutuklama yok{spikes}";
+            }
             if (!player.Badge.StartsWith(RobberBadge)) return string.Empty;
             if (!player.IsInWorld) return "Tutuklandın! Birazdan sığınaktan yeniden çıkıyorsun.";
+            string paint = charges >= 0 ? $"   ·   H: boya bombası ({charges})" : string.Empty;
             if (InHideout(player.transform.position))
-                return player.ModeValue > 0 ? "Sığınaktasın: çantalar kasada!" : "Sığınaktasın: burada polis seni tutuklayamaz.";
-            return player.ModeValue > 0
+                return (player.ModeValue > 0 ? "Sığınaktasın: çantalar kasada!" : "Sığınaktasın: burada polis seni tutuklayamaz.") + paint;
+            return (player.ModeValue > 0
                 ? $"{player.ModeValue} çanta sende: sığınağa ya da yeşil kaçış noktasına götür!"
-                : "Altın çantaları topla, polislere yakalanma!";
+                : "Altın çantaları topla, polislere yakalanma!") + paint;
         }
 
         // ================= Helpers =================

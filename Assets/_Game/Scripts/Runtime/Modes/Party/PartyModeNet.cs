@@ -67,9 +67,15 @@ namespace CarParty.Modes
         NetworkList<byte> cells;
         NetworkList<double> cellDeadlines;
         NetworkList<TrailPoint> trail;
+        // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset.
+        NetworkList<sbyte> slotItems;
 
-        /// <summary>The kinds of <see cref="Splash"/>: a zap of light (caught at the red light), a burst of paint.</summary>
-        public const byte SplashZap = 0, SplashPaint = 1;
+        /// <summary>
+        /// The kinds of <see cref="Splash"/>: a zap of light (caught at the red light), a burst of paint, a spike strip
+        /// lying on the road (cops and robbers: the size is its length, and the colour parameter is reused as its yaw
+        /// in degrees, 0-359, not a colour).
+        /// </summary>
+        public const byte SplashZap = 0, SplashPaint = 1, SplashSpikes = 2;
 
         /// <summary>Any machine: a <see cref="Splash"/> came in (its kind, where, how big, a colour index).</summary>
         public static event Action<byte, Vector3, float, int> Splashed;
@@ -99,6 +105,7 @@ namespace CarParty.Modes
             cells = new NetworkList<byte>();
             cellDeadlines = new NetworkList<double>();
             trail = new NetworkList<TrailPoint>();
+            slotItems = new NetworkList<sbyte>();
             if (!GetComponent<ArenaHazardView>()) gameObject.AddComponent<ArenaHazardView>();
         }
 
@@ -129,6 +136,27 @@ namespace CarParty.Modes
 
         public byte Cell(int index) => cells != null && index >= 0 && index < cells.Count ? cells[index] : (byte)0;
         public int TrailCount => trail != null ? trail.Count : 0;
+
+        /// <summary>Any machine: the item count the host set for <paramref name="slot"/> (<see cref="SetItem"/>), or -1.</summary>
+        public int Item(int slot) => slotItems != null && slot >= 0 && slot < slotItems.Count ? slotItems[slot] : -1;
+
+        /// <summary>Host: a player slot's item count for every machine's HUD (a mode's own meaning; -1 clears it).</summary>
+        public void SetItem(int slot, int count)
+        {
+            if (!IsServer || !IsSpawned || slot < 0 || slot >= MaxSlots) return;
+            while (slotItems.Count <= slot) slotItems.Add(-1);
+            sbyte value = (sbyte)Mathf.Clamp(count, -1, sbyte.MaxValue);
+            if (slotItems[slot] != value) slotItems[slot] = value;
+        }
+
+        /// <summary>Host: every slot's item count cleared (a round's start).</summary>
+        public void ClearItems()
+        {
+            if (!IsServer || !IsSpawned) return;
+            slotItems.Clear();
+        }
+
+        const int MaxSlots = 16;
         public TrailPoint Trail(int index) => trail[index];
         /// <summary>Server-clock deadline, 0 for cells without a timed collapse.</summary>
         public double CellDeadline(int index) => cellDeadlines != null && index >= 0 && index < cellDeadlines.Count ? cellDeadlines[index] : 0;

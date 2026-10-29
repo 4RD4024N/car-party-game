@@ -22,9 +22,12 @@ namespace CarParty.EditorTools
         {
             var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
 
-            // The ball is a networked scene object: kept (and its id), the old pitch around it goes.
+            // The balls are networked scene objects: kept (and their ids), the old pitch around them goes. (The second
+            // ball, the last minute's, is made by BuildFootballStadium when the scene has none.)
             var ballObject = GameObject.Find("Ball");
             if (ballObject) ballObject.transform.SetParent(null, true);
+            var ball2Object = GameObject.Find(SecondBallName);
+            if (ball2Object) ball2Object.transform.SetParent(null, true);
             foreach (var root in scene.GetRootGameObjects().Where(r => r.name is "FootballField" or "FootballStadium"
                          or "FootballSpawnPoints" or "SumoArena" or "SumoArenas" or "ArenaSpawnPoints").ToList())
                 Object.DestroyImmediate(root);
@@ -35,7 +38,7 @@ namespace CarParty.EditorTools
             var arenas = BuildSumoArenas(PlaygroundArenaTop);
 
             var footballMode = Object.FindFirstObjectByType<FootballMode>();
-            if (footballMode) Configure(footballMode, football.spawns, ("field", football.frame), ("ball", ball),
+            if (footballMode) Configure(footballMode, football.spawns, ("field", football.frame), ("ball", ball), ("ball2", football.ball2),
                 ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight));
             var sumo = Object.FindFirstObjectByType<SumoMode>();
             if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
@@ -100,11 +103,25 @@ namespace CarParty.EditorTools
 
         // ================= Football =================
 
+        /// <summary>The second ball (FootballMode.ball2), parked under the pitch until the last minute.</summary>
+        const string SecondBallName = "Ball2";
+        // How far under the pitch's centre the second ball waits out of play (FootballMode parks it there again).
+        const float SecondBallParkDepth = 30f;
+        // The sliding goal posts FootballMode moves inward as the goals narrow: one each side of each mouth, under the
+        // pitch frame, found by these names (FootballMode.GoalPostNames).
+        static readonly (string name, float side, float z)[] GoalPosts =
+        {
+            ("GoalPostRedLeft", -1f, -1f), ("GoalPostRedRight", -1f, 1f),
+            ("GoalPostBlueLeft", 1f, -1f), ("GoalPostBlueRight", 1f, 1f),
+        };
+        const float GoalPostRadius = 0.35f;
+
         /// <summary>
         /// The stadium with the pitch's centre at <paramref name="center"/>. Returns the pitch frame FootballMode works in
-        /// (+X toward Mavi's goal), the goal sizes read from the goal markers, and the starts (1, 3 Kırmızı; 2, 4 Mavi).
+        /// (+X toward Mavi's goal), the goal sizes read from the goal markers, the starts (1, 3 Kırmızı; 2, 4 Mavi) and
+        /// the second ball (the scene's, or a new one), parked under the pitch.
         /// </summary>
-        static (Transform frame, Transform[] spawns, float goalLine, float goalHalfWidth, float goalHeight)
+        static (Transform frame, Transform[] spawns, float goalLine, float goalHalfWidth, float goalHeight, Rigidbody ball2)
             BuildFootballStadium(Vector3 center, Rigidbody ball)
         {
             var root = InstantiatePrefixedModel(FootballModelPath, "FootballStadium", center).transform;
@@ -133,10 +150,49 @@ namespace CarParty.EditorTools
                 ball.transform.position = ballSpawn ? ballSpawn.position : c + Vector3.up * 2f;
             }
 
+            // The second ball: the scene's (its network id kept) or a new one, parked under the pitch out of play,
+            // with the stadium so it goes into the football map's scene with it.
+            var ball2Object = GameObject.Find(SecondBallName);
+            var ball2 = ball2Object ? ball2Object.GetComponent<Rigidbody>() : CreateFootballBall(c + Vector3.down * SecondBallParkDepth);
+            if (ball2Object) DressBall(ball2Object);
+            ball2.name = SecondBallName;
+            ball2.transform.SetParent(root, true);
+            ball2.transform.position = c + Vector3.down * SecondBallParkDepth;
+            ball2.useGravity = false; // waits in the air under the pitch until the mode brings it up
+            ball2.isKinematic = true;
+
+            // The sliding goal posts (no colliders: the modelled frame keeps the ball in): thin pillars at the mouth's
+            // edges, in the pitch frame's own space, so FootballMode slides them inward along Z as the goals narrow.
+            foreach (var (name, side, z) in GoalPosts)
+            {
+                var material = CreateMaterial(side < 0f ? "GoalPostRed" : "GoalPostBlue",
+                    side < 0f ? new Color(0.95f, 0.2f, 0.15f) : new Color(0.2f, 0.45f, 0.95f), 0.4f);
+                var post = Solid(PrimitiveType.Cylinder, name, frame, new Vector3(side * goalLine, goalHeight * 0.5f, z * goalHalfWidth),
+                    Vector3.zero, new Vector3(GoalPostRadius * 2f, goalHeight * 0.5f, GoalPostRadius * 2f), material);
+                var collider = post.GetComponent<Collider>();
+                if (collider) Object.DestroyImmediate(collider);
+            }
+
             var spawnRoot = new GameObject("FootballSpawnPoints").transform;
             var markers = FindAllPrefixed(root, "MK_SPAWN_");
             var spawns = markers.Select((m, i) => SpawnAbove(m, spawnRoot, $"Spawn_{i + 1}", 0.3f)).ToArray();
-            return (frame, spawns, goalLine, goalHalfWidth, goalHeight);
+            return (frame, spawns, goalLine, goalHalfWidth, goalHeight, ball2);
+        }
+
+        /// <summary>
+        /// The football map's scene (or the Playground, before it was split off) lacks the last minute's second ball or
+        /// the sliding goal posts: <see cref="AddArenasToPlayground"/> builds them in (for the project upkeep to call).
+        /// </summary>
+        public static bool FootballMapOutOfDate()
+        {
+            foreach (string path in new[] { $"{MapsFolder}/Map_Football.unity", PlaygroundScenePath })
+            {
+                if (!System.IO.File.Exists(path)) continue;
+                string text = System.IO.File.ReadAllText(path);
+                if (!text.Contains("m_Name: FootballStadium")) continue;
+                return !text.Contains($"m_Name: {SecondBallName}") || GoalPosts.Any(p => !text.Contains($"m_Name: {p.name}"));
+            }
+            return false;
         }
 
         /// <summary>Big, light and bouncy, simulated by the host.</summary>

@@ -15,7 +15,11 @@ namespace CarParty.Modes
     /// A pass is a hit seen on the host (the two closing on each other within the carrier's hull, a little enlarged) or a
     /// crash between the two reported by either car's own machine: a guest sees its hit first, and the host sees the
     /// guest's car a little in the past. Leaning on a car or rolling into it does not pass; the one who just handed the
-    /// bomb over cannot be given it straight back. The reset key puts a car back on its wheels where it is, now and then.
+    /// bomb over cannot be given it straight back. The carrier may also throw the bomb (the horn) to the nearest car a
+    /// short way ahead of it. The reset key puts a car back on its wheels where it is, now and then.
+    /// A big round (<see cref="TwoBombsFrom"/> cars or more at the start) plays with two bombs at once, each its own
+    /// hot potato: a car holds one at most, two carriers crashing swap nothing, and once few are left the second bomb
+    /// is not replaced when it goes off.
     /// Played in its own arena built in code, the bomb factory (BombMode.Arena.cs).
     /// </summary>
     public partial class BombMode : GameMode
@@ -36,16 +40,36 @@ namespace CarParty.Modes
 
         // Less of the round left than this when a bomb goes off: no new one (a fuse that short would be a coin toss).
         const float LastBombMinimum = 10f;
+        // This many cars (or more) at the round's start: two bombs at once...
+        const int TwoBombsFrom = 6;
+        // ...and with fewer than this many left alive, the second bomb is not replaced once it has gone off.
+        const int KeepExtraBombsFrom = 4;
+
+        // The throw (the horn): to the nearest car ahead within this reach and this many degrees of the carrier's
+        // heading; the thrower is kicked back a little, and cannot throw again for a few seconds.
+        const float ThrowRange = 14f, ThrowCone = 35f, ThrowCooldown = 4f, ThrowRecoil = 4f, ThrowImpact = 8f;
+
+        /// <summary>One lit bomb on the host: who holds it and how long its fuse has left.</summary>
+        sealed class Bomb
+        {
+            public NetworkPlayer carrier;
+            // Who handed it to the carrier (none for a fresh bomb): it cannot come straight back to them.
+            public NetworkPlayer passedBy;
+            public float fuse;
+            public float lastPassTime;
+        }
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, float> lastReset = new();
         // Host: how many times each car passed the bomb on this round (for the match's titles).
         readonly Dictionary<NetworkPlayer, int> passes = new();
-        NetworkPlayer carrier;
-        // Who handed the bomb to the carrier (none for a fresh bomb): it cannot come straight back to them.
-        NetworkPlayer passedBy;
-        float fuse;
-        float lastPassTime;
+        // The bombs lit now (one, or two in a big round), each with its own carrier.
+        readonly List<Bomb> bombs = new();
+        // Host: whether each car's horn was down last Tick (a throw is the horn going down, not held) and when it last threw.
+        readonly Dictionary<NetworkPlayer, bool> hornHeld = new();
+        readonly Dictionary<NetworkPlayer, float> lastThrow = new();
+        // How many bombs this round plays with (from the count at its start).
+        int bombsWanted = 1;
         int startingPlayers;
         bool playing, bombsDone;
 
@@ -63,9 +87,16 @@ namespace CarParty.Modes
             TimeRemaining <= 0f || bombsDone || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
 
         // No seconds on the screen: the fuse over the carrier's car is the clock.
-        public override string Status => carrier
-            ? $"Bomba: {carrier.DisplayName}   ·   Ayakta: {alive.Count}"
-            : $"Ayakta: {alive.Count}";
+        public override string Status
+        {
+            get
+            {
+                var names = bombs.Where(b => b.carrier != null).Select(b => b.carrier.DisplayName).ToList();
+                return names.Count > 0
+                    ? $"Bomba: {string.Join(", ", names)}   ·   Ayakta: {alive.Count}"
+                    : $"Ayakta: {alive.Count}";
+            }
+        }
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -79,10 +110,13 @@ namespace CarParty.Modes
             alive.Clear();
             alive.AddRange(players);
             startingPlayers = players.Count;
-            carrier = passedBy = null;
+            bombs.Clear();
+            bombsWanted = startingPlayers >= TwoBombsFrom ? 2 : 1;
             bombsDone = false;
             lastReset.Clear();
             passes.Clear();
+            hornHeld.Clear();
+            lastThrow.Clear();
             botPlans.Clear();
         }
 
@@ -96,58 +130,96 @@ namespace CarParty.Modes
 
         void OnDisable() => NetworkPlayer.CarsCollided -= OnCarsCollided;
 
-        // A crash reported between the carrier and another car passes the bomb (a crash is only reported when the two
-        // closed fast enough to shove each other: a real hit).
+        /// <summary>The bomb <paramref name="player"/> holds, or null.</summary>
+        Bomb Carrying(NetworkPlayer player)
+        {
+            if (!player) return null;
+            foreach (var bomb in bombs)
+                if (bomb.carrier == player) return bomb;
+            return null;
+        }
+
+        // A crash reported between a carrier and another car passes its bomb (a crash is only reported when the two
+        // closed fast enough to shove each other: a real hit). Two carriers crashing swap nothing.
         void OnCarsCollided(NetworkPlayer victim, NetworkPlayer by, float byInto, float victimInto)
         {
             var gm = GameManager.Instance;
-            if (!playing || !carrier || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
-            if (Time.time - lastPassTime < passCooldown) return;
-            if (victim == carrier && alive.Contains(by) && CanPassTo(by)) Pass(by);
-            else if (by == carrier && alive.Contains(victim) && CanPassTo(victim)) Pass(victim);
+            if (!playing || bombs.Count == 0 || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
+            var victimBomb = Carrying(victim);
+            var byBomb = Carrying(by);
+            if (victimBomb != null && byBomb != null) return;
+            var bomb = victimBomb ?? byBomb;
+            if (bomb == null || Time.time - bomb.lastPassTime < passCooldown) return;
+            var other = bomb == victimBomb ? by : victim;
+            if (alive.Contains(other) && CanPassTo(bomb, other)) Pass(bomb, other);
         }
 
-        // Not straight back to the car that just handed it over.
-        bool CanPassTo(NetworkPlayer p) => p != passedBy || Time.time - lastPassTime >= passBackCooldown;
+        // Not to a car holding a bomb of its own, and not straight back to the car that just handed this one over.
+        bool CanPassTo(Bomb bomb, NetworkPlayer p) =>
+            Carrying(p) == null && (p != bomb.passedBy || Time.time - bomb.lastPassTime >= passBackCooldown);
 
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
             alive.RemoveAll(p => !p);
+            bombs.RemoveAll(b => !b.carrier);
 
             foreach (var p in alive.ToList())
                 if (p.transform.position.y < FallY && !p.TeleportPending) Eliminate(p, explode: false);
             if (playing) TickHazards();
 
-            if (!carrier && alive.Count > 0)
-            {
-                // Too little of the round left for a fair fuse: no new bomb, the survivors have made it.
-                if (TimeRemaining < LastBombMinimum) bombsDone = true;
-                else GiveBomb(alive[Random.Range(0, alive.Count)]);
-            }
-            if (!carrier) return;
+            LightBombs();
+            if (bombs.Count == 0) return;
 
-            fuse -= deltaTime;
-            if (fuse <= 0f)
+            foreach (var bomb in bombs.ToList())
             {
-                Eliminate(carrier, explode: true);
-                return;
+                bomb.fuse -= deltaTime;
+                if (bomb.fuse <= 0f)
+                {
+                    Eliminate(bomb.carrier, explode: true);
+                    continue;
+                }
+                // The fuse left, in tenths of a second, for every machine's bomb over the car.
+                int tenths = Mathf.CeilToInt(bomb.fuse * 10f);
+                if (bomb.carrier.ModeValue != tenths) bomb.carrier.SetModeValue(tenths);
             }
-            // The fuse left, in tenths of a second, for every machine's bomb over the car.
-            int tenths = Mathf.CeilToInt(fuse * 10f);
-            if (carrier.ModeValue != tenths) carrier.SetModeValue(tenths);
 
-            if (Time.time - lastPassTime < passCooldown) return;
-            var touched = Touching(carrier);
-            if (touched) Pass(touched);
+            TickThrows();
+
+            foreach (var bomb in bombs.ToList())
+            {
+                if (Time.time - bomb.lastPassTime < passCooldown) continue;
+                var touched = Touching(bomb);
+                if (touched) Pass(bomb, touched);
+            }
+        }
+
+        // As many bombs lit as the round plays with (the second only while enough cars are left for it), each to a
+        // random survivor holding none; with too little of the round left for a fair fuse no new one is lit, and with
+        // none left burning the survivors have made it.
+        void LightBombs()
+        {
+            int wanted = alive.Count >= KeepExtraBombsFrom ? bombsWanted : 1;
+            while (bombs.Count < wanted)
+            {
+                var free = alive.Where(p => Carrying(p) == null).ToList();
+                if (free.Count == 0) break;
+                if (TimeRemaining < LastBombMinimum)
+                {
+                    if (bombs.Count == 0) bombsDone = true;
+                    break;
+                }
+                GiveBomb(free[Random.Range(0, free.Count)]);
+            }
         }
 
         static readonly Collider[] Near = new Collider[24];
 
         // The nearest other live car within reach of the carrier's hull that the two are closing on fast enough to call
         // it a hit (either one driving into the other), on the host's view.
-        NetworkPlayer Touching(NetworkPlayer from)
+        NetworkPlayer Touching(Bomb bomb)
         {
+            var from = bomb.carrier;
             if (!from.Car) return null;
             // The whole body (roof and all), a little grown: a touch anywhere on it passes the bomb.
             var (middle, extents, rotation) = from.Car.BodyBox(passReach);
@@ -159,7 +231,7 @@ namespace CarParty.Modes
             {
                 var body = Near[i].attachedRigidbody;
                 var p = body ? body.GetComponent<NetworkPlayer>() : null;
-                if (!p || p == from || !alive.Contains(p) || !p.IsInWorld || !CanPassTo(p)) continue;
+                if (!p || p == from || !alive.Contains(p) || !p.IsInWorld || !CanPassTo(bomb, p)) continue;
                 Vector3 gap = p.transform.position - from.transform.position;
                 gap.y = 0f;
                 Vector3 closing = fromVelocity - (p.Car ? p.Car.Velocity : Vector3.zero);
@@ -177,26 +249,110 @@ namespace CarParty.Modes
 
         void GiveBomb(NetworkPlayer player)
         {
-            // Never longer than the round: the last bomb goes off as the time runs out, whoever has it then.
-            fuse = Mathf.Min(Random.Range(fuseSeconds.x, fuseSeconds.y), TimeRemaining);
-            carrier = player;
-            passedBy = null;
-            carrier.SetBadge(Badge);
-            carrier.SetHandlingBoost(true);
-            lastPassTime = Time.time;
+            var bomb = new Bomb
+            {
+                // Never longer than the round: the last bomb goes off as the time runs out, whoever has it then.
+                fuse = Mathf.Min(Random.Range(fuseSeconds.x, fuseSeconds.y), TimeRemaining),
+                carrier = player,
+                passedBy = null,
+                lastPassTime = Time.time,
+            };
+            bombs.Add(bomb);
+            player.SetBadge(Badge);
+            player.SetHandlingBoost(true);
         }
 
-        void Pass(NetworkPlayer to)
+        void Pass(Bomb bomb, NetworkPlayer to)
         {
-            carrier.SetBadge(string.Empty);
-            carrier.SetHandlingBoost(false);
-            carrier.SetModeValue(0);
-            passes[carrier] = passes.GetValueOrDefault(carrier) + 1;
-            passedBy = carrier;
-            carrier = to;
-            carrier.SetBadge(Badge);
-            carrier.SetHandlingBoost(true);
-            lastPassTime = Time.time;
+            var from = bomb.carrier;
+            from.SetBadge(string.Empty);
+            from.SetHandlingBoost(false);
+            from.SetModeValue(0);
+            passes[from] = passes.GetValueOrDefault(from) + 1;
+            bomb.passedBy = from;
+            bomb.carrier = to;
+            to.SetBadge(Badge);
+            to.SetHandlingBoost(true);
+            bomb.lastPassTime = Time.time;
+        }
+
+        // ================= The throw (host) =================
+
+        // The horn going down in a carrier's car throws its bomb; a bot carrier throws whenever it can. Every live car's
+        // horn is remembered so a car that takes the bomb with its horn already down does not throw it at once.
+        void TickThrows()
+        {
+            foreach (var p in alive)
+            {
+                if (!p) continue;
+                bool horn = p.InputState.Horn;
+                bool rising = horn && !hornHeld.GetValueOrDefault(p);
+                hornHeld[p] = horn;
+                var bomb = Carrying(p);
+                if (bomb == null) continue;
+                if (rising) TryThrow(bomb);
+                else if (p.IsBot) BotThrow(bomb);
+            }
+        }
+
+        // A bot carrier throws at a car in its cone that is not close enough to ram anyway.
+        const float BotThrowMinGap = 5f;
+
+        void BotThrow(Bomb bomb)
+        {
+            var target = ThrowTarget(bomb);
+            if (!target) return;
+            Vector3 gap = target.transform.position - bomb.carrier.transform.position;
+            gap.y = 0f;
+            if (gap.magnitude >= BotThrowMinGap) TryThrow(bomb);
+        }
+
+        // Instant: the bomb goes to the nearest car in the cone ahead (none there: nothing happens), the thrower is
+        // kicked back a little and everyone sees the catch as a hit. The one who caught it cannot pass it straight
+        // back (passedBy), as after any pass.
+        bool TryThrow(Bomb bomb)
+        {
+            var from = bomb.carrier;
+            if (!from || !from.Car || !from.IsInWorld) return false;
+            if (Time.time - bomb.lastPassTime < passCooldown) return false;
+            if (lastThrow.TryGetValue(from, out float last) && Time.time - last < ThrowCooldown) return false;
+            var target = ThrowTarget(bomb);
+            if (!target) return false;
+            lastThrow[from] = Time.time;
+            Vector3 forward = from.transform.forward;
+            forward.y = 0f;
+            forward = forward.sqrMagnitude > 0.01f ? forward.normalized : Vector3.forward;
+            Pass(bomb, target);
+            from.Knock(-forward * ThrowRecoil, 0f);
+            target.PlayHitEverywhere(target.transform.position + Vector3.up, ThrowImpact);
+            Debug.Log($"[CarParty] Bomb thrown by {from.DisplayName} to {target.DisplayName}");
+            return true;
+        }
+
+        // The nearest live car the bomb may go to within the throw's reach and cone ahead of the carrier, or null.
+        NetworkPlayer ThrowTarget(Bomb bomb)
+        {
+            var from = bomb.carrier;
+            Vector3 position = from.transform.position;
+            Vector3 forward = from.transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.01f) return null;
+            forward.Normalize();
+            float cosCone = Mathf.Cos(ThrowCone * Mathf.Deg2Rad);
+            NetworkPlayer best = null;
+            float bestDistance = float.MaxValue;
+            foreach (var p in alive)
+            {
+                if (!p || p == from || !p.IsInWorld || !CanPassTo(bomb, p)) continue;
+                Vector3 to = p.transform.position - position;
+                to.y = 0f;
+                float distance = to.magnitude;
+                if (distance < 0.1f || distance > ThrowRange || distance >= bestDistance) continue;
+                if (Vector3.Dot(to / distance, forward) < cosCone) continue;
+                bestDistance = distance;
+                best = p;
+            }
+            return best;
         }
 
         void Eliminate(NetworkPlayer player, bool explode)
@@ -207,14 +363,15 @@ namespace CarParty.Modes
             player.SetHandlingBoost(false);
             player.SetInWorld(false);
             alive.Remove(player);
-            if (carrier == player) carrier = null; // the next Tick hands a fresh bomb to a survivor
+            bombs.RemoveAll(b => b.carrier == player); // the next Tick lights a fresh bomb for a survivor
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             alive.Remove(player);
-            if (carrier == player) carrier = null;
-            if (passedBy == player) passedBy = null;
+            bombs.RemoveAll(b => b.carrier == player);
+            foreach (var bomb in bombs)
+                if (bomb.passedBy == player) bomb.passedBy = null;
         }
 
         // The reset key: back on its wheels where it is (no running from the bomb with it), once every few seconds.
@@ -253,31 +410,34 @@ namespace CarParty.Modes
             return here + Vector3.up * 2f;
         }
 
-        // The bomb carrier hunts the easiest car to catch - near, with little room to run, not racing away - and dashes
-        // straight in once close; everyone else runs where there is room, sidestepping when it closes in.
+        // A bomb carrier hunts the easiest car to catch - near, with little room to run, not racing away, holding no
+        // bomb of its own - and dashes straight in once close; everyone else runs from the nearest carrier where there
+        // is room, sidestepping when it closes in.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
-            if (!alive.Contains(bot) || !carrier) return BotGoal.None;
+            if (!alive.Contains(bot) || bombs.Count == 0) return BotGoal.None;
             // Thought over a few times a second, not every frame (the room is felt with sphere casts); a pass of the
             // bomb is a new situation at once.
-            bool isCarrier = bot == carrier;
+            var own = Carrying(bot);
+            bool isCarrier = own != null;
             if (botPlans.TryGetValue(bot, out var plan) && Time.time < plan.until && plan.carrier == isCarrier) return plan.goal;
-            var goal = isCarrier ? HuntWithTheBomb(bot) : RunFromTheBomb(bot);
+            var goal = isCarrier ? HuntWithTheBomb(bot, own) : RunFromTheBomb(bot);
             botPlans[bot] = (goal, Time.time + (isCarrier ? 0.1f : 0.18f), isCarrier);
             return goal;
         }
 
         readonly Dictionary<NetworkPlayer, (BotGoal goal, float until, bool carrier)> botPlans = new();
 
-        BotGoal HuntWithTheBomb(NetworkPlayer bot)
+        BotGoal HuntWithTheBomb(NetworkPlayer bot, Bomb bomb)
         {
             Vector3 position = bot.transform.position;
             NetworkPlayer best = null;
             float bestCost = float.MaxValue;
-            bool desperate = fuse < Mathf.Lerp(6f, 14f, Aggression(bot)); // little time left (sooner for the bold): whoever is nearest
+            bool desperate = bomb.fuse < Mathf.Lerp(6f, 14f, Aggression(bot)); // little time left (sooner for the bold): whoever is nearest
             foreach (var p in alive)
             {
-                if (!p || p == bot || !p.IsInWorld) continue;
+                // Another carrier is no catch: a hit between the two passes nothing.
+                if (!p || p == bot || !p.IsInWorld || Carrying(p) != null) continue;
                 Vector3 to = p.transform.position - position;
                 to.y = 0f;
                 float distance = to.magnitude;
@@ -292,7 +452,7 @@ namespace CarParty.Modes
                     cost += 0.4f * Mathf.Max(0f, Vector3.Dot(velocity, away));
                 }
                 // The one who just handed it over cannot take it back yet: anyone else first.
-                if (!CanPassTo(p)) cost += 60f;
+                if (!CanPassTo(bomb, p)) cost += 60f;
                 if (cost < bestCost)
                 {
                     bestCost = cost;
@@ -305,7 +465,7 @@ namespace CarParty.Modes
             // further: where it is going.
             Vector3 aim = Intercept(bot, best, gap < 10f ? 0.35f : 1.4f);
             // Only it left, and not yet to be hit again: shadow it, ready to strike the moment it can be.
-            if (!CanPassTo(best))
+            if (!CanPassTo(bomb, best))
             {
                 Vector3 back = position - best.transform.position;
                 back.y = 0f;
@@ -330,13 +490,34 @@ namespace CarParty.Modes
             return best;
         }
 
+        // The bomb nearest the bot (by its carrier), or null with none lit.
+        Bomb NearestBomb(Vector3 position)
+        {
+            Bomb nearest = null;
+            float best = float.MaxValue;
+            foreach (var bomb in bombs)
+            {
+                if (!bomb.carrier) continue;
+                float d = (bomb.carrier.transform.position - position).sqrMagnitude;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = bomb;
+                }
+            }
+            return nearest;
+        }
+
         BotGoal RunFromTheBomb(NetworkPlayer bot)
         {
-            // The best of twelve headings: away from the carrier, with room to keep going (no running into a corner),
-            // off the line it is driving down when it is close (a sidestep, not a straight run it will catch), and not
-            // far from the middle.
+            // The best of twelve headings: away from the nearest carrier, with room to keep going (no running into a
+            // corner), off the line it is driving down when it is close (a sidestep, not a straight run it will
+            // catch), and not far from the middle.
             Vector3 center = this.center;
             Vector3 position = bot.transform.position;
+            var bomb = NearestBomb(position);
+            if (bomb == null) return BotGoal.None;
+            var carrier = bomb.carrier;
             Vector3 away = position - carrier.transform.position;
             away.y = 0f;
             float danger = away.magnitude;
@@ -363,7 +544,7 @@ namespace CarParty.Modes
                 }
             }
             // The fuse nearly out and the carrier close: everything into getting away.
-            bool panic = danger < 14f && fuse < 10f;
+            bool panic = danger < 14f && bomb.fuse < 10f;
             return BotGoal.DriveTo(best, danger < 25f ? 26f : 22f, boost: danger < 12f || panic);
         }
 
@@ -372,21 +553,26 @@ namespace CarParty.Modes
             playing = false;
             StopHazards();
             NetworkPlayer.CarsCollided -= OnCarsCollided;
-            // The time is up with the bomb still lit (its fuse is cut to the round, so this is the same moment): it goes
-            // off, and only the others have made it.
-            if (carrier && TimeRemaining <= 0f && alive.Count > 1) Eliminate(carrier, explode: true);
-            if (carrier)
+            // The time is up with a bomb still lit (its fuse is cut to the round, so this is the same moment): it goes
+            // off, and only the others have made it. Two lit: the shorter fuse first, and never the last car standing.
+            if (TimeRemaining <= 0f)
+                foreach (var bomb in bombs.OrderBy(b => b.fuse).ToList())
+                    if (bomb.carrier && alive.Count > 1) Eliminate(bomb.carrier, explode: true);
+            foreach (var bomb in bombs)
             {
-                carrier.SetBadge(string.Empty);
-                carrier.SetHandlingBoost(false);
-                carrier.SetModeValue(0);
+                if (!bomb.carrier) continue;
+                bomb.carrier.SetBadge(string.Empty);
+                bomb.carrier.SetHandlingBoost(false);
+                bomb.carrier.SetModeValue(0);
             }
-            carrier = null;
+            bombs.Clear();
             return new List<NetworkPlayer>(alive); // the last survivor (or everyone left when time runs out)
         }
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.Badge == Badge ? "BOMBA SENDE! Birine hızla çarp, bomba geçsin! (Aracın daha çevik)" : "Bombacıdan kaç!";
+            player.Badge == Badge
+                ? "BOMBA SENDE! Birine hızla çarp, bomba geçsin! (Aracın daha çevik)  ·  H: bombayı öndekine fırlat"
+                : "Bombacıdan kaç!";
 
         // The fuse's last seconds, for the one holding the bomb only (from the replicated badge and fuse tenths).
         public override (string main, string sub) CenterText(NetworkPlayer local)
@@ -424,8 +610,9 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, BombIcon> icons = new();
         MaterialPropertyBlock block;
 
-        // A bomb over whoever has the badge, its fuse burning down as the fuse runs out (the host replicates it in
-        // tenths of a second as the carrier's ModeValue); in the last seconds it flashes red, quicker and quicker.
+        // A bomb over whoever has the badge (one a carrier: two bombs lit, two icons), its fuse burning down as the fuse
+        // runs out (the host replicates it in tenths of a second as the carrier's ModeValue); in the last seconds it
+        // flashes red, quicker and quicker.
         void Update()
         {
             AnimateStatue();
@@ -457,37 +644,28 @@ namespace CarParty.Modes
 
         const float WarnSeconds = 8f;    // the ticking starts (nothing on the screen: everyone reads the fuse)
 
-        NetworkPlayer ticking;
-        float nextTick;
+        // When each carrier's bomb ticks next (only those in their last seconds are in it).
+        readonly Dictionary<NetworkPlayer, float> nextTicks = new();
 
-        /// <summary>The carrier and its fuse left, as every machine sees it (no carrier, or not known yet: null, 0).</summary>
-        (NetworkPlayer carrier, float secondsLeft) Fuse()
-        {
-            foreach (var p in icons.Keys)
-                if (p && p.ModeValue > 0) return (p, p.ModeValue / 10f);
-            return (null, 0f);
-        }
-
-        // The bomb's timer ticks from the carrier for the last eight seconds, faster and higher the closer the end:
+        // Every bomb's timer ticks from its carrier for the last eight seconds, faster and higher the closer the end:
         // about once a second at first, a frantic rattle at the very end. The carrier hears it in its ears too.
         void Warn(bool playing)
         {
-            var (bomb, left) = playing ? Fuse() : ((NetworkPlayer)null, 0f);
-            if (!bomb || left > WarnSeconds)
+            foreach (var gone in nextTicks.Keys.Where(p => !p || !playing || !icons.ContainsKey(p) || p.ModeValue <= 0 || p.ModeValue / 10f > WarnSeconds).ToList())
+                nextTicks.Remove(gone);
+            if (!playing) return;
+            foreach (var bomb in icons.Keys)
             {
-                ticking = null;
-                return;
+                if (!bomb || bomb.ModeValue <= 0) continue;
+                float left = bomb.ModeValue / 10f;
+                if (left > WarnSeconds) continue;
+                if (!nextTicks.TryGetValue(bomb, out float next)) nextTicks[bomb] = next = Time.time;
+                if (Time.time < next) continue;
+                float urgency = 1f - left / WarnSeconds;
+                nextTicks[bomb] = Time.time + Mathf.Lerp(0.9f, 0.1f, urgency * urgency);
+                Audio.SoundBank.PlayAt(Audio.SoundBank.BombTick, bomb.transform.position + Vector3.up * BombHeight, Mathf.Lerp(0.7f, 1f, urgency));
+                if (bomb == NetworkPlayer.Local) Audio.SoundBank.Play2D(Audio.SoundBank.BombTick, Mathf.Lerp(0.35f, 0.7f, urgency));
             }
-            if (bomb != ticking)
-            {
-                ticking = bomb;
-                nextTick = Time.time;
-            }
-            if (Time.time < nextTick) return;
-            float urgency = 1f - left / WarnSeconds;
-            nextTick = Time.time + Mathf.Lerp(0.9f, 0.1f, urgency * urgency);
-            Audio.SoundBank.PlayAt(Audio.SoundBank.BombTick, bomb.transform.position + Vector3.up * BombHeight, Mathf.Lerp(0.7f, 1f, urgency));
-            if (bomb == NetworkPlayer.Local) Audio.SoundBank.Play2D(Audio.SoundBank.BombTick, Mathf.Lerp(0.35f, 0.7f, urgency));
         }
 
         void Animate(BombIcon icon, float secondsLeft)

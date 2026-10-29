@@ -19,7 +19,15 @@ namespace CarParty.Modes
     /// <para>
     /// Points are the damage a car deals, and a bonus (and some of its engine mended) for each car it wrecks. A car that
     /// deals nothing for <see cref="IdleGrace"/> seconds overheats: its engine wears, but never through, so hiding by
-    /// the wall does not win; the last <see cref="SuddenDeath"/> seconds every hit does double damage.
+    /// the wall does not win; the last <see cref="SuddenDeath"/> seconds every hit does double damage. A hit landed
+    /// with the nose (the attacker's front zone toward the victim) pays <see cref="NoseBonus"/> times the points - the
+    /// damage is the same, the risk to the engine is the reward.
+    /// </para>
+    /// <para>
+    /// From <see cref="KitAt"/> seconds in, and every <see cref="KitEvery"/> after, a repair kit drops near the middle
+    /// of the bowl for <see cref="KitLife"/> seconds: the first car to reach it mends every zone by <see cref="KitHeal"/>.
+    /// The kit is replicated as the party net's phase (<see cref="PartyModeNet.SetPhase"/>: <see cref="KitPhase"/>
+    /// while one is up, its spot in <see cref="PartyModeNet.Pick"/>), and every machine draws it from that.
     /// </para>
     /// <para>
     /// The damage is the host's: by zone on every car (<see cref="NetworkPlayer.SetWear"/>), what of the car still holds
@@ -61,6 +69,31 @@ namespace CarParty.Modes
         const string HotTag = " · ISINIYOR";
         // ModeValue carries both: what of the car holds (0 .. 100) plus points times this.
         const int PointsUnit = 1000;
+        // Added to the held part of ModeValue while the car's last hit was a nose hit (the flash on its own screen).
+        const int NoseFlag = 500;
+
+        /// <summary>Points a hit landed with the nose (the attacker's front zone) is worth, times the damage.</summary>
+        public const float NoseBonus = 1.5f;
+        const float NoseFlash = 1.2f;     // s the nose hit is shown to the driver
+
+        /// <summary>Seconds into the round the first repair kit drops, and between the ones after it.</summary>
+        public const float KitAt = 60f, KitEvery = 45f;
+        /// <summary>Seconds a repair kit lies there for the taking.</summary>
+        public const float KitLife = 15f;
+        /// <summary>Damage mended on every zone of the car that takes a kit.</summary>
+        public const float KitHeal = 45f;
+        /// <summary><see cref="PartyModeNet.Phase"/> while a kit is up (0: none).</summary>
+        public const int KitPhase = 1;
+        const float KitReach = 2.5f;      // m from the kit a car's body takes it
+        const float KitHover = 1.2f;      // m over the floor the kit floats
+        const float BotWantsKit = 60f;    // a bot holding less than this goes for the kit
+        // Where a kit may drop, from the bowl's middle: within 8 m, clear of the tyre stacks and the wrecks.
+        static readonly Vector2[] KitSpots =
+        {
+            new(0f, 0f), new(6f, 4f), new(-5f, 3f), new(6f, -4f), new(-6f, -4f), new(0f, 7f), new(0f, -7f), new(8f, 0f), new(-8f, 0f),
+        };
+        static readonly Color KitWhite = new(0.95f, 0.95f, 0.95f);
+        static readonly Color KitRed = new(0.95f, 0.12f, 0.1f);
 
         // The zones of a car, and how much each is worth: a full zone (ZoneMax) is wrecked; the front is the engine.
         const int Front = 0, Rear = 1, Left = 2, Right = 3;
@@ -86,6 +119,15 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> points = new();
         readonly Dictionary<NetworkPlayer, float> lastDealt = new();
         readonly Dictionary<NetworkPlayer, (int value, bool hot)> shown = new();
+        // Host: until when each car's last hit shows as a nose hit.
+        readonly Dictionary<NetworkPlayer, float> noseUntil = new();
+        // Host: the kit up now (its spot, -1 none), when it goes, and how far into the round the next one drops.
+        int kitSpot = -1;
+        float kitUntil, nextKitAt;
+        // Every machine: the kit drawn (from the replicated phase), and the spot it is drawn at.
+        Transform kit;
+        int kitShown = -1;
+        Material kitGlow;
         int starting;
         bool playing;
         string verdict;
@@ -180,6 +222,10 @@ namespace CarParty.Modes
         {
             foreach (var m in paint) if (m) Destroy(m);
             paint.Clear();
+            if (kitGlow) Destroy(kitGlow);
+            kitGlow = null;
+            kit = null; // under the root
+            kitShown = -1;
             if (root) Destroy(root.gameObject);
             root = null;
         }
@@ -252,6 +298,54 @@ namespace CarParty.Modes
             }
         }
 
+        // ================= The repair kit (every machine, from the replicated phase) =================
+
+        Vector3 KitPosition(int spot)
+        {
+            var s = KitSpots[Mathf.Clamp(spot, 0, KitSpots.Length - 1)];
+            return center + new Vector3(s.x, 0f, s.y);
+        }
+
+        void Update()
+        {
+            if (!root) return;
+            var net = PartyModeNet.Instance;
+            var gm = GameManager.Instance;
+            bool up = net && gm && gm.IsSpawned && gm.Mode == this && gm.State == GameState.Playing
+                      && net.Phase == KitPhase && net.PhaseRemaining > 0f;
+            int spot = up ? Mathf.Clamp(net.Pick, 0, KitSpots.Length - 1) : -1;
+            if (spot != kitShown)
+            {
+                if (kit) Destroy(kit.gameObject);
+                kit = spot >= 0 ? BuildKit(spot) : null;
+                kitShown = spot;
+            }
+            if (!kit) return;
+            // Bobbing and spinning, so it is seen from across the bowl.
+            float t = Time.time;
+            kit.SetPositionAndRotation(KitPosition(spot) + Vector3.up * (KitHover + Mathf.Sin(t * 3f) * 0.25f), Quaternion.Euler(0f, t * 90f, 0f));
+        }
+
+        // A bright box with a red cross on its top and sides, a beam of light over it; nothing of it collides.
+        Transform BuildKit(int spot)
+        {
+            var box = new GameObject("RepairKit").transform;
+            box.SetParent(root, false);
+            Vector3 at = KitPosition(spot) + Vector3.up * KitHover;
+            box.position = at;
+            ArenaKit.Box(box, "KitBox", at, new Vector3(1.6f, 1f, 1.6f), KitWhite, collider: false);
+            ArenaKit.Box(box, "KitCross", at + Vector3.up * 0.51f, new Vector3(1.1f, 0.06f, 0.3f), KitRed, collider: false);
+            ArenaKit.Box(box, "KitCross", at + Vector3.up * 0.51f, new Vector3(0.3f, 0.06f, 1.1f), KitRed, collider: false);
+            ArenaKit.Box(box, "KitCross", at, new Vector3(1.66f, 0.3f, 0.3f), KitRed, collider: false);
+            ArenaKit.Box(box, "KitCross", at, new Vector3(0.3f, 0.3f, 1.66f), KitRed, collider: false);
+            if (!kitGlow) kitGlow = ArenaKit.Glow(new Color(0.4f, 1f, 0.5f, 0.35f), 3f);
+            var beam = ArenaKit.Cylinder(box, "KitBeam", at + Vector3.up * 6f, 0.8f, 12f, KitWhite);
+            var look = beam.GetComponent<Renderer>();
+            look.sharedMaterial = kitGlow;
+            look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return box;
+        }
+
         // The bowl is a cage nobody sees: the wall's own 2.2 m, then colliders only up to 16 m and a lid over it all. A
         // hard hit used to throw cars over the wall or into the sky - out of the bowl, a wreck.
         const float WallTop = 2.2f, CageHeight = 16f;
@@ -295,8 +389,12 @@ namespace CarParty.Modes
             points.Clear();
             lastDealt.Clear();
             shown.Clear();
+            noseUntil.Clear();
             verdict = null;
             playing = false;
+            kitSpot = -1;
+            nextKitAt = KitAt;
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // whatever the mode before left in it
             starting = alive.Count;
             everyone.Clear();
             everyone.AddRange(alive);
@@ -335,12 +433,16 @@ namespace CarParty.Modes
             Vector3 from = by.Car ? by.Car.ClosestBodyPoint(victim.transform.position) : by.transform.position;
             int zone = ZoneFacing(victim, from);
             float taken = Damage(victim, zone, Mathf.Min(damage, maxHit) * (doubled ? 2f : 1f) * ZoneWeakness[zone]);
-            // The one who did it gets the credit: the damage as points, a real hit cools its engine, a wreck pays more.
+            // The one who did it gets the credit: the damage as points (more for a hit with the nose - its own engine
+            // in the way), a real hit cools its engine, a wreck pays more.
             bool credited = by != victim && alive.Contains(by) && zones.ContainsKey(by);
             if (credited)
             {
-                points[by] = points.GetValueOrDefault(by) + taken;
+                Vector3 toward = victim.Car ? victim.Car.ClosestBodyPoint(by.transform.position) : victim.transform.position;
+                bool nose = ZoneFacing(by, toward) == Front;
+                points[by] = points.GetValueOrDefault(by) + taken * (nose ? NoseBonus : 1f);
                 if (taken >= IdleHit) lastDealt[by] = Time.time;
+                if (nose && taken >= IdleHit) noseUntil[by] = Time.time + NoseFlash;
             }
             if (Integrity(victim) <= 0f)
             {
@@ -364,7 +466,8 @@ namespace CarParty.Modes
                 p.SetWear(z[Front] / ZoneMax, z[Rear] / ZoneMax, z[Left] / ZoneMax, z[Right] / ZoneMax);
             int value = Mathf.CeilToInt(Integrity(p));
             bool hot = Overheated(p);
-            p.SetModeValue(Mathf.Clamp(value, 0, PointsUnit - 1) + Points(p) * PointsUnit);
+            int held = Mathf.Clamp(value, 0, NoseFlag - 1) + (Time.time < noseUntil.GetValueOrDefault(p) ? NoseFlag : 0);
+            p.SetModeValue(held + Points(p) * PointsUnit);
             if (shown.TryGetValue(p, out var last) && last.value == value && last.hot == hot) return;
             shown[p] = (value, hot);
             p.SetBadge(hot ? $"SAĞLAM %{value}{HotTag}" : $"SAĞLAM %{value}");
@@ -395,6 +498,55 @@ namespace CarParty.Modes
                 if (Overheated(p) && Integrity(p) > 2f) Damage(p, Front, IdleDrain * deltaTime);
                 Show(p);
             }
+            TickKit();
+        }
+
+        // ================= The repair kit (host) =================
+
+        float Elapsed => roundTimeLimit - TimeRemaining;
+
+        void TickKit()
+        {
+            if (kitSpot >= 0)
+            {
+                // The first car whose body reaches it takes it (the nearest, were two to reach it in one frame).
+                Vector3 at = KitPosition(kitSpot);
+                var taker = alive.Where(p => p && p.IsInWorld && p.Car && p.Car.BodyDistance(at) <= KitReach)
+                    .OrderBy(p => p.Car.BodyDistance(at)).FirstOrDefault();
+                if (taker) TakeKit(taker);
+                else if (Time.time >= kitUntil) RemoveKit();
+                return;
+            }
+            // The next kit when its time comes - not in the dying seconds, where nobody could reach it.
+            if (Elapsed >= nextKitAt && TimeRemaining > KitLife) DropKit();
+        }
+
+        void DropKit()
+        {
+            kitSpot = Random.Range(0, KitSpots.Length);
+            kitUntil = Time.time + KitLife;
+            nextKitAt += KitEvery;
+            var net = PartyModeNet.Instance;
+            if (net) net.SetPhase(KitPhase, KitLife, kitSpot);
+            Debug.Log($"[CarParty] Derby: repair kit at spot {kitSpot}, {Seconds(TimeRemaining)} s left");
+        }
+
+        void TakeKit(NetworkPlayer p)
+        {
+            if (zones.TryGetValue(p, out var z))
+                for (int i = 0; i < z.Length; i++) z[i] = Mathf.Max(0f, z[i] - KitHeal);
+            Show(p);
+            var net = PartyModeNet.Instance;
+            if (net) net.Splash(PartyModeNet.SplashPaint, KitPosition(kitSpot) + Vector3.up * 0.5f, 5f, p.Slot);
+            Debug.Log($"[CarParty] Derby: {p.DisplayName} took the repair kit, holds {Mathf.CeilToInt(Integrity(p))}%");
+            RemoveKit();
+        }
+
+        void RemoveKit()
+        {
+            kitSpot = -1;
+            var net = PartyModeNet.Instance;
+            if (net) net.SetPhase(0, 0f);
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)
@@ -419,12 +571,14 @@ namespace CarParty.Modes
             points.Remove(player);
             lastDealt.Remove(player);
             shown.Remove(player);
+            noseUntil.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
             playing = false;
             NetworkPlayer.CarsCollided -= OnCarsCollided;
+            RemoveKit();
             var standing = alive.Where(p => p).ToList();
             if (TeamPlay)
             {
@@ -469,6 +623,8 @@ namespace CarParty.Modes
             if (!playing || !alive.Contains(bot)) return BotGoal.None;
             float mine = Integrity(bot);
             Vector3 position = bot.transform.position;
+            // A kit up and the bot worn: the kit before any hunting.
+            if (kitSpot >= 0 && mine < BotWantsKit) return BotGoal.DriveTo(KitPosition(kitSpot), 24f, boost: true);
             // Wounded with a car coming at it: out of the way, toward open ground - unless hiding would overheat it
             // (nothing dealt for a while) or it is the sudden death, when every hit counts double: then it fights.
             var hunter = NearestOpponent(bot, p => alive.Contains(p) && Opponents(bot, p));
@@ -527,7 +683,8 @@ namespace CarParty.Modes
 
         // ================= HUD (every machine, from replicated state) =================
 
-        static int HealthOf(NetworkPlayer p) => p.ModeValue % PointsUnit;
+        static int HealthOf(NetworkPlayer p) => p.ModeValue % PointsUnit % NoseFlag;
+        static bool NoseHitOf(NetworkPlayer p) => p.ModeValue % PointsUnit >= NoseFlag;
         static int PointsOf(NetworkPlayer p) => p.ModeValue / PointsUnit;
 
         public override string DescribeForPlayer(NetworkPlayer player)
@@ -539,15 +696,20 @@ namespace CarParty.Modes
                    $"Puanın {PointsOf(player)}   ·   Motorunu koru, yandan ve arkadan vur   ·   Takıldıysan R (motora hasar)";
         }
 
-        // Overheating (for the car's own driver), and sudden death: announced for its first seconds, then a small line.
+        // A nose hit just landed and overheating (for the car's own driver), a kit up, and sudden death: announced for
+        // its first seconds, then a small line.
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {
             var gm = GameManager.Instance;
             if (!gm || gm.Mode != this || gm.State != GameState.Playing || !local) return (string.Empty, string.Empty);
+            if (local.IsInWorld && NoseHitOf(local)) return ("BURUN VURUŞU x1.5", "Önden vurmak daha çok puan");
             if (local.IsInWorld && local.Badge.EndsWith(HotTag)) return ("MOTOR ISINIYOR!", "Birine çarp, yoksa motor yıpranır");
             float left = gm.RoundTimeRemaining;
-            if (left <= 0f || left > SuddenDeath) return (string.Empty, string.Empty);
-            return (left > SuddenDeath - 3f ? "ANİ ÖLÜM!" : string.Empty, "Her çarpma iki kat hasar");
+            if (left > 0f && left <= SuddenDeath) return (left > SuddenDeath - 3f ? "ANİ ÖLÜM!" : string.Empty, "Her çarpma iki kat hasar");
+            var net = PartyModeNet.Instance;
+            if (net && net.Phase == KitPhase && net.PhaseRemaining > 0f)
+                return (net.PhaseRemaining > KitLife - 3f ? "TAMİR KİTİ!" : string.Empty, $"Ortadaki kiti kap: her bölge +{KitHeal:0}   ·   {Seconds(net.PhaseRemaining)} sn");
+            return (string.Empty, string.Empty);
         }
     }
 }

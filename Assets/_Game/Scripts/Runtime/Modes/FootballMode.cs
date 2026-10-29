@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Networking;
 using CarParty.Players;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -14,6 +15,13 @@ namespace CarParty.Modes
     /// The first team to <see cref="goalsToWin"/> goals wins the round, or the one ahead when the time runs out (level:
     /// nobody). After a goal that does not end it, everyone goes back to their half and waits a moment, the ball on the
     /// spot, for the kick-off.
+    /// <para>
+    /// The last minute: from <see cref="NarrowFrom"/> seconds left the goals narrow to <see cref="NarrowTo"/> of their
+    /// width by the end (the posts slide in on every machine), and at <see cref="SecondBallAt"/> a second ball comes up
+    /// onto the spot (a scene object parked under the pitch, see <see cref="ball2"/>); both count for goals, the one
+    /// that scored going back to the spot. A boosting car's hard hit sets a ball on fire (<see cref="FireSpeed"/>): the
+    /// first other car it touches is knocked away.
+    /// </para>
     /// </summary>
     public class FootballMode : GameMode
     {
@@ -22,6 +30,9 @@ namespace CarParty.Modes
 
         [SerializeField] Transform field;
         [SerializeField] Rigidbody ball;
+        [Tooltip("The second ball of the last minute, parked under the pitch until then (an older scene without one: " +
+                 "no second ball).")]
+        [SerializeField] Rigidbody ball2;
         [Tooltip("Distance from the field centre to each goal line along X.")]
         [SerializeField] float goalLine = 22f;
         [SerializeField] float goalHalfWidth = 4f;
@@ -32,20 +43,101 @@ namespace CarParty.Modes
         [Tooltip("Seconds everyone waits in their half after a goal before the kick-off.")]
         [SerializeField] float kickoffPause = 2.5f;
 
+        // ================= The last minute =================
+
+        /// <summary>Seconds left when the second ball comes into play.</summary>
+        public const float SecondBallAt = 45f;
+        /// <summary>Seconds left when the goals start narrowing, linearly to <see cref="NarrowTo"/> of their width at 0.</summary>
+        public const float NarrowFrom = 60f;
+        /// <summary>The goal mouth's half width at the end, as a share of the full one.</summary>
+        public const float NarrowTo = 0.6f;
+        // How far under the pitch's centre the second ball waits out of play (where the builder parked it).
+        const float SecondBallParkDepth = 30f;
+        // How long the second ball's arrival stays on everyone's line.
+        const float SecondBallShown = 3f;
+        // The sliding goal posts under the pitch frame (built by PrototypeBuilder.BuildFootballStadium), by name, and
+        // the side of the mouth each stands on (the sign of its local Z). An older scene without them: no sliding.
+        static readonly (string name, float z)[] GoalPostNames =
+        {
+            ("GoalPostRedLeft", -1f), ("GoalPostRedRight", 1f), ("GoalPostBlueLeft", -1f), ("GoalPostBlueRight", 1f),
+        };
+
+        // ================= Fire shots =================
+
+        /// <summary>A boosting car's hit that leaves the ball at least this fast (m/s) sets it on fire.</summary>
+        public const float FireSpeed = 22f;
+        /// <summary>How long a ball burns (s) unless it touches another car first, which puts it out.</summary>
+        public const float FireSeconds = 2.5f;
+        // The ball's speed must have risen this much (m/s) within FireWindow seconds: a hit, not a long run-up.
+        const float FireJump = 8f;
+        const float FireWindow = 0.3f;
+        // A boosting car on the ball up to this long before the jump is the shooter (a proxy's speed lags the touch).
+        const float FireTouchGrace = 0.35f;
+        // The knock a burning ball gives the first other car: m/s away from it along the ground, and up; the hit's size.
+        const float FirePush = 14f;
+        const float FireLift = 4f;
+        const float FireHitImpact = 16f;
+        static readonly Color FireColor = new(1f, 0.45f, 0.08f);
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        /// <summary>
+        /// What each ball carries. Host: its last toucher (the scorer). Every machine, from replicated state (the
+        /// proxy's velocity, who boosts): its speed lately and the boosting car last on it, so a fire shot is found on
+        /// each machine alike; its fire and the tint showing it.
+        /// </summary>
+        class BallState
+        {
+            public readonly Rigidbody Body;
+            public readonly NetworkProp Prop;
+            public readonly Renderer[] Renderers;
+            public NetworkPlayer LastTouch;
+            public readonly Queue<(float time, float speed)> Speeds = new();
+            public NetworkPlayer BoostToucher;
+            public float BoostTouchedAt = float.NegativeInfinity;
+            public NetworkPlayer Shooter;
+            public float FireUntil;
+            public bool Tinted;
+
+            public BallState(Rigidbody body)
+            {
+                Body = body;
+                Prop = body.GetComponent<NetworkProp>();
+                Renderers = body.GetComponentsInChildren<Renderer>(true);
+            }
+
+            public bool OnFire => Time.time < FireUntil;
+            /// <summary>The ball's world velocity: the body's on the host, the proxy's estimate elsewhere.</summary>
+            public Vector3 Velocity => Prop ? Prop.Velocity : Body.linearVelocity;
+            /// <summary>How far from the ball's middle a car's body counts as touching it.</summary>
+            public float Reach => Body.transform.lossyScale.x * 0.5f + TouchSlack;
+        }
+
         // Host: the last team to score (and until when its goal is on everyone's line), the score, and the kick-off wait.
         string scoringTeam;
         float goalShownUntil;
         int redGoals, blueGoals;
         bool kickoff;
         float kickoffAt;
+        // Host: the ball that scored last, put on the spot again at the kick-off.
+        Rigidbody kickoffBall;
+        // Host: the second ball is in play (the last minute), and until when its arrival is on everyone's line.
+        bool secondBallIn;
+        float secondBallShownUntil;
         // Host, for bots: who plays the ball for each team, kept until another is clearly nearer (no flip-flopping).
         readonly Dictionary<string, NetworkPlayer> strikers = new();
         // Host: this round's Kırmızı (everyone else plays for Mavi).
         HashSet<NetworkPlayer> red = new();
-        // Host: the last car to touch the ball, and each one's goals this round (a goal is the last toucher's when it
-        // plays for the team that scored; for the match's titles).
-        NetworkPlayer lastTouch;
+        // Host: each car's goals this round (a goal is the last toucher's when it plays for the team that scored; for
+        // the match's titles).
         readonly Dictionary<NetworkPlayer, int> goals = new();
+        // Every machine: the balls' states (made again when the map's balls change), the fire tint, the sliding posts
+        // found under the pitch frame they were looked up in, and the frame Tick last ran (the host, while it does).
+        BallState first, second;
+        MaterialPropertyBlock fireBlock;
+        Transform postsField;
+        readonly List<(Transform post, float z)> posts = new();
+        int lastTickFrame = -10;
         // How far from the ball's middle a car's body counts as touching it (the ball's radius, from its scale, plus a little).
         const float TouchSlack = 0.6f;
 
@@ -55,9 +147,10 @@ namespace CarParty.Modes
 
         public override string DisplayName => "FUTBOL";
         public override bool PlaysInTeams => true;
-        public override string Instructions => GoalsToWin <= 1
+        public override string Instructions => (GoalsToWin <= 1
             ? "Topu rakip takımın rengindeki kaleye sok! İlk gol turu kazandırır."
-            : $"Topu rakip takımın rengindeki kaleye sok! {GoalsToWin} gol atan takım turu kazanır.";
+            : $"Topu rakip takımın rengindeki kaleye sok! {GoalsToWin} gol atan takım turu kazanır.")
+            + " Son dakikada kaleler daralır ve ikinci top gelir; turboyla sert vuruş topu ateşler!";
         public override bool IsRoundOver => redGoals >= GoalsToWin || blueGoals >= GoalsToWin || TimeRemaining <= 0f;
 
         /// <summary>This mode's own goals to win a round (the room's settings may ask for another number).</summary>
@@ -68,13 +161,25 @@ namespace CarParty.Modes
 
         public override string Status => scoringTeam != null && Time.time < goalShownUntil
             ? $"GOOOL! {scoringTeam} attı!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
-            : $"KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
+            : Time.time < secondBallShownUntil
+                ? $"İKİNCİ TOP SAHADA!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
+                : $"KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in goals)
                 if (p && count > 0) yield return ("Golcü", "gol", p, count);
         }
+
+        /// <summary>
+        /// The goal mouth's half width with <paramref name="timeLeft"/> seconds to play: the full one until
+        /// <see cref="NarrowFrom"/>, then narrowing to <see cref="NarrowTo"/> of it by the end.
+        /// </summary>
+        public float GoalHalfWidthAt(float timeLeft) =>
+            goalHalfWidth * Mathf.Lerp(1f, NarrowTo, 1f - Mathf.Clamp01(timeLeft / NarrowFrom));
+
+        // Host: the goal mouth's half width now (the goal check, the bots' aim).
+        float HalfWidthNow => GoalHalfWidthAt(TimeRemaining);
 
         /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
         public string TeamOf(NetworkPlayer player)
@@ -105,21 +210,30 @@ namespace CarParty.Modes
             return SpawnSpots.Among(marks, Teams.IndexInTeam(team, player), 0f);
         }
 
+        // Host, for bots: the ball a bot plays - the nearer of the two while the second is in.
+        Rigidbody BallFor(NetworkPlayer bot)
+        {
+            if (!secondBallIn || !ball2) return ball;
+            Vector3 at = bot.transform.position;
+            return (ball2.position - at).sqrMagnitude < (ball.position - at).sqrMagnitude ? ball2 : ball;
+        }
+
         // Bots get round behind the ball (on the side away from the goal they attack), then drive it in.
         // Kırmızı attacks Mavi's goal at +X, Mavi Kırmızı's at -X.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!ball || !field || kickoff) return BotGoal.None;
+            var played = BallFor(bot);
             string team = TeamOf(bot);
             float side = team == RedTeam ? 1f : -1f;
             Vector3 goal = field.TransformPoint(new Vector3(side * (goalLine + 1f), 0f, 0f));
             Vector3 ownGoal = field.TransformPoint(new Vector3(-side * goalLine, 0f, 0f));
             // Where the ball is going, not where it is: further ahead the longer the bot takes to get there.
-            Vector3 rolling = ball.linearVelocity;
+            Vector3 rolling = played.linearVelocity;
             rolling.y = 0f;
-            float toBall = Vector3.Distance(bot.transform.position, ball.position);
+            float toBall = Vector3.Distance(bot.transform.position, played.position);
             float ownSpeed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
-            Vector3 b = ball.position + rolling * Mathf.Clamp(toBall / Mathf.Max(8f, ownSpeed + 4f), 0.2f, 1.2f);
+            Vector3 b = played.position + rolling * Mathf.Clamp(toBall / Mathf.Max(8f, ownSpeed + 4f), 0.2f, 1.2f);
             // Roles: the team's nearest to the ball plays it; of the rest, the one nearest its own goal guards it
             // (between the ball and the goal), the others wait behind the ball to one side for a rebound.
             var mates = Players.Where(p => p && p.IsInWorld && TeamOf(p) == team).ToList();
@@ -145,7 +259,7 @@ namespace CarParty.Modes
                 if (theirs && supporters.FirstOrDefault() == bot)
                     return BotGoal.DriveTo(Intercept(bot, theirs, 1f), 26f, boost: true);
                 Vector3 across = Vector3.Cross(Vector3.up, attack.normalized) * (bot.Slot % 2 == 0 ? 1f : -1f);
-                return BotGoal.DriveTo(goal - attack.normalized * 8f + across * goalHalfWidth, 18f);
+                return BotGoal.DriveTo(goal - attack.normalized * 8f + across * HalfWidthNow, 18f);
             }
             Vector3 toGoal = goal - b;
             toGoal.y = 0f;
@@ -154,7 +268,10 @@ namespace CarParty.Modes
             fromBall.y = 0f;
             float behind = -Vector3.Dot(fromBall, dir);
             Vector3 approachDir = -fromBall.normalized;
-            if (behind > 1.5f && Vector3.Angle(approachDir, dir) < 30f)
+            float angle = Vector3.Angle(approachDir, dir);
+            // Lined up behind the ball toward their goal (or nearly, close to it): boost through it - a boosting hit
+            // that hard sets the ball on fire (FireSpeed).
+            if (behind > 1.5f && (angle < 30f || (angle < 45f && fromBall.magnitude < 12f)))
                 return BotGoal.DriveTo(b + dir * 3f, 26f, boost: true);
             Vector3 lateral = Vector3.Cross(Vector3.up, dir);
             Vector3 spot = b - dir * 6f;
@@ -174,18 +291,19 @@ namespace CarParty.Modes
             Vector3 fromBall = position - b;
             fromBall.y = 0f;
             bool goalSide = Vector3.Dot(fromBall, toGoal.normalized) > 1f;
+            float halfWidth = HalfWidthNow;
             if (!goalSide)
             {
                 Vector3 lateral = Vector3.Cross(Vector3.up, toGoal.normalized);
                 float sideOf = Vector3.Dot(fromBall, lateral) >= 0f ? 1f : -1f;
-                return BotGoal.DriveTo(ownGoal - toGoal.normalized * 3f + lateral * sideOf * (goalHalfWidth + 3f), 22f, boost: true);
+                return BotGoal.DriveTo(ownGoal - toGoal.normalized * 3f + lateral * sideOf * (halfWidth + 3f), 22f, boost: true);
             }
             // Close, or coming at the goal fast: out to it and clear it.
             bool shot = Vector3.Dot(rolling, toGoal.normalized) > 6f;
             if (fromGoal.magnitude < 20f || shot) return BotGoal.DriveTo(b, 24f, boost: true);
             Vector3 spot = ownGoal + fromGoal.normalized * Mathf.Min(8f, fromGoal.magnitude * 0.3f);
             Vector3 local = field.InverseTransformPoint(spot);
-            local.z = Mathf.Clamp(local.z, -goalHalfWidth, goalHalfWidth);
+            local.z = Mathf.Clamp(local.z, -halfWidth, halfWidth);
             return BotGoal.DriveTo(field.TransformPoint(local), 0f);
         }
 
@@ -194,77 +312,104 @@ namespace CarParty.Modes
             base.BeginRound(players);
             scoringTeam = null;
             goalShownUntil = 0f;
+            secondBallShownUntil = 0f;
             redGoals = blueGoals = 0;
             kickoff = false;
+            kickoffBall = null;
             strikers.Clear();
-            lastTouch = null;
             goals.Clear();
             foreach (var p in players)
             {
                 p.SetBadge(TeamOf(p));
                 p.SetTeamColor(TeamOf(p) == RedTeam ? NetworkPlayer.SlotColors[0] : NetworkPlayer.SlotColors[1]);
             }
-            ResetBall();
+            if (ball) PutOut(Track(ref first, ball));
+            ResetBall(ball);
+            ParkSecondBall();
         }
 
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            lastTickFrame = Time.frameCount;
             if (!field || !ball) return;
             if (kickoff)
             {
                 if (Time.time < kickoffAt) return;
-                // The kick-off: the ball on the spot again (whatever nudged it), everyone off.
+                // The kick-off: the ball that scored on the spot again (whatever nudged it), everyone off.
                 kickoff = false;
-                ResetBall();
+                ResetBall(kickoffBall ? kickoffBall : ball);
                 foreach (var p in Players) if (p && p.IsInWorld) p.SetInputEnabled(true);
                 return;
             }
-            Vector3 local = field.InverseTransformPoint(ball.position);
+            // The last minute: the second ball up onto the spot (none wired: it stays a one-ball game).
+            if (ball2 && !secondBallIn && TimeRemaining <= SecondBallAt)
+            {
+                secondBallIn = true;
+                secondBallShownUntil = Time.time + SecondBallShown;
+                ReleaseSecondBall();
+                Debug.Log("[CarParty] Football: the second ball is in play.");
+            }
+            if (Play(Track(ref first, ball))) return;
+            if (secondBallIn && ball2) Play(Track(ref second, ball2));
+        }
+
+        // Host: one ball's turn - fallen out below the pitch: back on the spot; its touches and its fire; in a goal
+        // mouth past the line: a goal. True when it scored (the round may be over, or the kick-off wait on).
+        bool Play(BallState s)
+        {
+            Vector3 local = field.InverseTransformPoint(s.Body.position);
             if (local.y < ballOutHeight)
             {
-                ResetBall();
-                return;
+                PutOut(s);
+                ResetBall(s.Body);
+                return false;
             }
-            NoteTouch();
+            NoteTouch(s);
+            UpdateFire(s, host: true);
 
-            bool inGoalMouth = Mathf.Abs(local.z) < goalHalfWidth && local.y < goalHeight;
-            if (!inGoalMouth) return;
-            if (local.x > goalLine + 0.8f) Score(RedTeam);
-            else if (local.x < -goalLine - 0.8f) Score(BlueTeam);
+            bool inGoalMouth = Mathf.Abs(local.z) < HalfWidthNow && local.y < goalHeight;
+            if (!inGoalMouth) return false;
+            if (local.x > goalLine + 0.8f) Score(RedTeam, s);
+            else if (local.x < -goalLine - 0.8f) Score(BlueTeam, s);
+            else return false;
+            return true;
         }
 
         // Host: the car whose body is on the ball now (the nearest, with several) is the last to have touched it.
-        void NoteTouch()
+        void NoteTouch(BallState s)
         {
             if (Players == null) return;
-            float reach = ball.transform.lossyScale.x * 0.5f + TouchSlack;
+            float reach = s.Reach;
             NetworkPlayer nearest = null;
             float best = reach;
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
-                float d = Blasts.BodyDistance(p, ball.position);
+                float d = Blasts.BodyDistance(p, s.Body.position);
                 if (d > best) continue;
                 best = d;
                 nearest = p;
             }
-            if (nearest) lastTouch = nearest;
+            if (nearest) s.LastTouch = nearest;
         }
 
-        void Score(string team)
+        void Score(string team, BallState s)
         {
             scoringTeam = team;
             goalShownUntil = Time.time + 3f;
             if (team == RedTeam) redGoals++;
             else blueGoals++;
             // The scorer: the last one on the ball, when it plays for the side that scored (an own goal is nobody's).
-            if (lastTouch && TeamOf(lastTouch) == team) goals[lastTouch] = goals.GetValueOrDefault(lastTouch) + 1;
-            lastTouch = null;
-            if (GameManager.Instance) GameManager.Instance.Celebrate(ball.position);
+            if (s.LastTouch && TeamOf(s.LastTouch) == team) goals[s.LastTouch] = goals.GetValueOrDefault(s.LastTouch) + 1;
+            s.LastTouch = null;
+            if (GameManager.Instance) GameManager.Instance.Celebrate(s.Body.position);
+            PutOut(s);
             if (IsRoundOver) return;
-            // Not the last: back to the halves, the ball on the spot, a moment's wait for the kick-off.
-            ResetBall();
+            // Not the last: back to the halves, the ball that scored on the spot (the other stays where it is), a
+            // moment's wait for the kick-off.
+            ResetBall(s.Body);
+            kickoffBall = s.Body;
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
@@ -275,15 +420,185 @@ namespace CarParty.Modes
             kickoffAt = Time.time + kickoffPause;
         }
 
-        void ResetBall()
+        void ResetBall(Rigidbody b)
         {
+            if (!b || !field) return;
             var position = field.position + Vector3.up * 2f;
-            ball.linearVelocity = Vector3.zero;
-            ball.angularVelocity = Vector3.zero;
-            ball.position = position;
-            ball.transform.position = position;
-            if (ball.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
-                networkTransform.Teleport(position, Quaternion.identity, ball.transform.localScale);
+            b.linearVelocity = Vector3.zero;
+            b.angularVelocity = Vector3.zero;
+            b.position = position;
+            b.transform.position = position;
+            TeleportNet(b, position);
+        }
+
+        // Host: the second ball down under the pitch, still and out of play, until the last minute.
+        void ParkSecondBall()
+        {
+            secondBallIn = false;
+            if (!ball2 || !field) return;
+            PutOut(Track(ref second, ball2));
+            var position = field.position + Vector3.down * SecondBallParkDepth;
+            if (!ball2.isKinematic)
+            {
+                ball2.linearVelocity = Vector3.zero;
+                ball2.angularVelocity = Vector3.zero;
+            }
+            ball2.isKinematic = true;
+            ball2.useGravity = false;
+            ball2.position = position;
+            ball2.transform.position = position;
+            TeleportNet(ball2, position);
+        }
+
+        // Host: the second ball simulated again and up on the spot.
+        void ReleaseSecondBall()
+        {
+            ball2.isKinematic = false;
+            ball2.useGravity = true;
+            ResetBall(ball2);
+        }
+
+        static void TeleportNet(Rigidbody b, Vector3 position)
+        {
+            if (b.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
+                networkTransform.Teleport(position, Quaternion.identity, b.transform.localScale);
+        }
+
+        // ================= Fire shots (every machine) =================
+
+        // The state of a ball, made again when the map's ball changes (the map loaded afresh); null without a ball.
+        static BallState Track(ref BallState state, Rigidbody body)
+        {
+            if (!body) return null;
+            if (state == null || state.Body != body) state = new BallState(body);
+            return state;
+        }
+
+        // Every machine (the host from Tick, the others from Update, by the same rule from replicated state): a boosting
+        // car on the ball whose speed then jumps to FireSpeed sets it on fire; the first other car it touches puts it
+        // out - knocked away by the host.
+        void UpdateFire(BallState s, bool host)
+        {
+            if (s == null) return;
+            float now = Time.time;
+            NetworkPlayer nearest = null;
+            float best = s.Reach;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || !p.IsInWorld) continue;
+                float d = Blasts.BodyDistance(p, s.Body.position);
+                if (d > best) continue;
+                best = d;
+                nearest = p;
+            }
+            if (nearest && nearest.IsBoosting)
+            {
+                s.BoostToucher = nearest;
+                s.BoostTouchedAt = now;
+            }
+
+            float speed = s.Velocity.magnitude;
+            s.Speeds.Enqueue((now, speed));
+            while (s.Speeds.Count > 0 && now - s.Speeds.Peek().time > FireWindow) s.Speeds.Dequeue();
+            float lowest = speed;
+            foreach (var (_, v) in s.Speeds) lowest = Mathf.Min(lowest, v);
+
+            if (s.OnFire)
+            {
+                if (nearest && nearest != s.Shooter)
+                {
+                    if (host)
+                    {
+                        Blasts.Strike(nearest, s.Body.position, FirePush, FireLift, 1f);
+                        nearest.PlayHitEverywhere(Blasts.HullPoint(nearest, s.Body.position), FireHitImpact);
+                        Debug.Log($"[CarParty] Football: the burning ball knocked {nearest.name} away.");
+                    }
+                    PutOut(s);
+                }
+            }
+            else if (speed >= FireSpeed && speed - lowest >= FireJump && s.BoostToucher && now - s.BoostTouchedAt <= FireTouchGrace)
+            {
+                s.Shooter = s.BoostToucher;
+                s.FireUntil = now + FireSeconds;
+                Tint(s, true);
+                if (host) Debug.Log($"[CarParty] Football: fire shot by {s.Shooter.name} at {speed:0} m/s.");
+            }
+            if (!s.OnFire && s.Tinted) Tint(s, false);
+        }
+
+        // The ball's fire out and its shot forgotten (a reset, a goal, the knock).
+        void PutOut(BallState s)
+        {
+            if (s == null) return;
+            s.Shooter = null;
+            s.FireUntil = 0f;
+            s.BoostToucher = null;
+            s.Speeds.Clear();
+            if (s.Tinted) Tint(s, false);
+        }
+
+        // The ball's look: orange and glowing while on fire, its own again after.
+        void Tint(BallState s, bool on)
+        {
+            s.Tinted = on;
+            fireBlock ??= new MaterialPropertyBlock();
+            foreach (var r in s.Renderers)
+            {
+                if (!r) continue;
+                if (!on)
+                {
+                    r.SetPropertyBlock(null);
+                    continue;
+                }
+                r.GetPropertyBlock(fireBlock);
+                fireBlock.SetColor(BaseColorId, FireColor);
+                fireBlock.SetColor(EmissionColorId, FireColor * 2f);
+                r.SetPropertyBlock(fireBlock);
+            }
+        }
+
+        // ================= Presentation (every machine) =================
+
+        void Update()
+        {
+            var gm = GameManager.Instance;
+            bool playing = gm && gm.Mode == this && gm.State == GameState.Playing && field;
+            if (field) UpdatePosts(playing ? GoalHalfWidthAt(gm.RoundTimeRemaining) : goalHalfWidth);
+            // The host finds the fire shots in Tick, with the knock; the others here, for the look.
+            bool hosting = Time.frameCount - lastTickFrame <= 1;
+            if (!playing)
+            {
+                // Between rounds: no ball burns (a client's tint would otherwise outlast the round).
+                if (first != null && first.Tinted) Tint(first, false);
+                if (second != null && second.Tinted) Tint(second, false);
+                return;
+            }
+            if (hosting) return;
+            if (ball) UpdateFire(Track(ref first, ball), host: false);
+            // The second ball is in play once it is up from under the pitch (the host alone knows the time it came).
+            if (ball2 && field.InverseTransformPoint(ball2.position).y > ballOutHeight) UpdateFire(Track(ref second, ball2), host: false);
+        }
+
+        // The sliding posts (found under the pitch frame by name, when the scene has them) at the mouth's edges now.
+        void UpdatePosts(float halfWidth)
+        {
+            if (postsField != field)
+            {
+                postsField = field;
+                posts.Clear();
+                foreach (var (name, z) in GoalPostNames)
+                {
+                    var post = field.Find(name);
+                    if (post) posts.Add((post, z));
+                }
+            }
+            foreach (var (post, z) in posts)
+            {
+                if (!post) continue;
+                Vector3 local = post.localPosition;
+                local.z = z * halfWidth;
+                post.localPosition = local;
+            }
         }
 
         // A car gone mid-round: off its team and out of the bots' roles; the lists it may still sit in are read with
@@ -291,13 +606,22 @@ namespace CarParty.Modes
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             red.Remove(player);
-            if (lastTouch == player) lastTouch = null;
+            foreach (var state in new[] { first, second })
+            {
+                if (state == null) continue;
+                if (state.LastTouch == player) state.LastTouch = null;
+                if (state.BoostToucher == player) state.BoostToucher = null;
+                if (state.Shooter == player) state.Shooter = null;
+            }
             foreach (var team in strikers.Where(s => s.Value == player).Select(s => s.Key).ToList()) strikers.Remove(team);
         }
 
         public override List<NetworkPlayer> EndRound()
         {
             kickoff = false;
+            kickoffBall = null;
+            if (ball) PutOut(Track(ref first, ball));
+            ParkSecondBall();
             string winner = redGoals > blueGoals ? RedTeam : blueGoals > redGoals ? BlueTeam : null;
             var winners = winner == null || Players == null
                 ? new List<NetworkPlayer>()

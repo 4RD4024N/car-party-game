@@ -932,6 +932,7 @@ MonoBehaviour:
   mapScenes: []
   field: {fileID: 0}
   ball: {fileID: 0}
+  ball2: {fileID: 0}
   goalLine: 35
   goalHalfWidth: 7
   goalHeight: 6

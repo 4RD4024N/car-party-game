@@ -12,7 +12,8 @@ namespace CarParty.Modes
     /// Drive over the other team's flag to take it, bring it to your base while your own flag is home to score.
     /// A carrier rammed by an opponent (or falling off) drops the flag where it is; the owners drive over their dropped
     /// flag to send it home, and a flag left lying goes home by itself after a while. The reset key puts a car back on
-    /// its wheels where it is, now and then (a carrier drops the flag there): no free ride home. First to
+    /// its wheels where it is, now and then (a carrier drops the flag there): no free ride home. A carrier has no
+    /// boost (the host keeps its tank empty) but can pass the flag to a teammate by touching it. First to
     /// <see cref="capturesToWin"/> captures, or the most when time runs out, takes the round.
     /// The host runs it and replicates the flags through <see cref="PartyModeNet"/>; every machine draws them.
     /// </summary>
@@ -23,6 +24,11 @@ namespace CarParty.Modes
         public const string CarrierBadge = "BAYRAK";
         static readonly Color32 Red = new(230, 60, 50, 255);
         static readonly Color32 Blue = new(40, 120, 240, 255);
+        // Seconds after a pass before the same flag can be passed again: two cars scraping along each other (and
+        // the second report of one touch, from the other car's machine) must not hand it back and forth.
+        const float PassCooldown = 1.5f;
+        // The share of a full tank taken from the carrier every tick its tank holds anything: all of it.
+        const float CarrierBoostDrain = 1f;
 
         [Header("Arena")]
         [SerializeField] Vector3 center = new(0f, 300f, 1000f);
@@ -52,6 +58,7 @@ namespace CarParty.Modes
             public float droppedAt;
             public NetworkPlayer lastCarrier;
             public float lastDropTime = -10f;
+            public float lastPassTime = -10f;
         }
 
         Flag redFlag, blueFlag;
@@ -60,8 +67,8 @@ namespace CarParty.Modes
         int redCaptures, blueCaptures;
         bool playing;
         readonly Dictionary<NetworkPlayer, float> lastReset = new();
-        // Host, for the match's titles: captures and carriers knocked loose, per player this round.
-        readonly Dictionary<NetworkPlayer, int> captures = new(), tackles = new();
+        // Host, for the match's titles: captures, carriers knocked loose and flags passed on, per player this round.
+        readonly Dictionary<NetworkPlayer, int> captures = new(), tackles = new(), passes = new();
 
         // Every machine: the local player's last look at the flags, for a short announcement when they change hands.
         bool wasCarrier;
@@ -75,7 +82,8 @@ namespace CarParty.Modes
         public override string DisplayName => "BAYRAK KAPMA";
         public override bool PlaysInTeams => true;
         public override string Instructions =>
-            "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür.";
+            "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür. " +
+            "Taşıyan boost kullanamaz; takım arkadaşına dokunarak pas verir.";
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -83,6 +91,8 @@ namespace CarParty.Modes
                 if (p && count > 0) yield return ("Bayrakçı", "bayrak", p, count);
             foreach (var (p, count) in tackles)
                 if (p && count > 0) yield return ("Bayrak Düşüren", "düşürme", p, count);
+            foreach (var (p, count) in passes)
+                if (p && count > 0) yield return ("Paslaşan", "pas", p, count);
         }
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
@@ -221,6 +231,7 @@ namespace CarParty.Modes
             lastReset.Clear();
             captures.Clear();
             tackles.Clear();
+            passes.Clear();
             redFlag = new Flag { team = RedTeam, home = BaseOf(RedTeam) + Vector3.up * 0.1f };
             blueFlag = new Flag { team = BlueTeam, home = BaseOf(BlueTeam) + Vector3.up * 0.1f };
             redFlag.position = redFlag.home;
@@ -262,6 +273,8 @@ namespace CarParty.Modes
                 if (flag.carrier)
                 {
                     flag.position = flag.carrier.transform.position;
+                    // No boost with the flag: whatever the tank holds (it refills by itself) is taken each tick.
+                    if (flag.carrier.BoostNormalized > 0f) flag.carrier.AddBoost(-CarrierBoostDrain);
                     continue;
                 }
                 if (!flag.atHome && now - flag.droppedAt > dropReturnTime)
@@ -280,9 +293,7 @@ namespace CarParty.Modes
                     }
                     if (p == flag.lastCarrier && now - flag.lastDropTime < regrabDelay) continue;
                     if (Flags().Any(f => f.carrier == p)) continue;
-                    flag.carrier = p;
-                    flag.atHome = false;
-                    p.SetBadge(CarrierBadge);
+                    GiveTo(flag, p);
                     break;
                 }
             }
@@ -315,13 +326,48 @@ namespace CarParty.Modes
         {
             var gm = GameManager.Instance;
             if (!playing || !gm || gm.Mode != this || gm.State != GameState.Playing) return;
-            if (TeamOf(victim) == TeamOf(by)) return;
+            if (TeamOf(victim) == TeamOf(by))
+            {
+                // Teammates touching, at any speed: the one carrying hands the flag to the other.
+                foreach (var flag in Flags())
+                {
+                    if (flag.carrier == victim) Pass(flag, by);
+                    else if (flag.carrier == by) Pass(flag, victim);
+                }
+                return;
+            }
             // Whichever report this is, the one carrying is knocked loose by the other one driving into them.
             foreach (var flag in Flags())
             {
                 if (flag.carrier == victim && byInto >= dropRamSpeed) Tackle(flag, by);
                 else if (flag.carrier == by && victimInto >= dropRamSpeed) Tackle(flag, victim);
             }
+        }
+
+        // The flag changes hands within the team: as a pickup, the badges following it; at most once per PassCooldown
+        // for this flag, and only to a teammate in play who carries nothing.
+        void Pass(Flag flag, NetworkPlayer to)
+        {
+            var from = flag.carrier;
+            if (!from || !to || to == from || !to.IsInWorld || to.TeleportPending) return;
+            if (Time.time - flag.lastPassTime < PassCooldown) return;
+            if (Flags().Any(f => f.carrier == to)) return;
+            flag.lastPassTime = Time.time;
+            GiveTo(flag, to);
+            passes[from] = passes.GetValueOrDefault(from) + 1;
+            Debug.Log($"[CarParty] CTF: {from.DisplayName} passed the {flag.team} flag to {to.DisplayName}.");
+            Publish();
+        }
+
+        // The flag taken up by a player (off the ground, or from a teammate): the badges say who carries it; the
+        // replicated carriers follow at the next Publish.
+        void GiveTo(Flag flag, NetworkPlayer player)
+        {
+            var previous = flag.carrier;
+            if (previous && previous != player && previous.IsSpawned) previous.SetBadge(TeamOf(previous));
+            flag.carrier = player;
+            flag.atHome = false;
+            player.SetBadge(CarrierBadge);
         }
 
         // A carrier knocked loose by an opponent: the flag drops where it is, and the tackle counts toward a title.
@@ -500,7 +546,8 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             ulong own = net ? (team == RedTeam ? net.RedCarrier : net.BlueCarrier) : PartyModeNet.Nobody;
             if (player.Badge == CarrierBadge)
-                return own != PartyModeNet.Nobody ? "Bayrak sende! Ama kendi bayrağınız çalındı: geri alın!" : "Bayrak sende! Kendi üssüne götür!";
+                return (own != PartyModeNet.Nobody ? "Bayrak sende! Ama kendi bayrağınız çalındı: geri alın!" : "Bayrak sende! Kendi üssüne götür!")
+                    + "   ·   Bayrakla boost yok, dokunarak pas ver";
             return $"Takımın: {team}   ·   " + (own != PartyModeNet.Nobody ? "Bayrağınız çalındı, taşıyana çarp!" : "Rakibin bayrağını kap!");
         }
 

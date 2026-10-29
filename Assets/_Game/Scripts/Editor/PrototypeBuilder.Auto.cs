@@ -145,7 +145,9 @@ namespace CarParty.EditorTools
             bool weaponsChanged = WeaponModelsOutOfDate(text);
             // The sumo islands' model redrawn (more starts, a bigger ring) since their scenes were made.
             bool sumoChanged = !mapsInside && SumoMapsOutOfDate();
-            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged && !sumoChanged) return;
+            // The football stadium drawn anew (the second ball, the goal posts) since its scene was made.
+            bool footballChanged = !mapsInside && FootballMapOutOfDate();
+            if (!modesMissing && !mapsInside && !artChanged && !weaponsChanged && !sumoChanged && !footballChanged) return;
 
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
@@ -158,7 +160,9 @@ namespace CarParty.EditorTools
                     EditorSceneManager.MarkSceneDirty(scene);
                     EditorSceneManager.SaveScene(scene);
                 }
-                if (mapsInside) SplitMapsIntoScenes();
+                // The stadium built again into the Playground (with the sumo arenas, as the menu does), then split off.
+                if (footballChanged) AddArenasToPlayground();
+                if (mapsInside || footballChanged) SplitMapsIntoScenes();
                 if (sumoChanged) RebuildSumoMaps();
             }
             finally

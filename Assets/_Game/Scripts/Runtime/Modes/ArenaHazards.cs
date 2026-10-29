@@ -19,11 +19,17 @@ namespace CarParty.Modes
     /// <see cref="B"/>, shoving whatever is in its way.</item>
     /// <item><see cref="Drop"/>: a container (turned <see cref="Yaw"/>) falls on <see cref="B"/> from high up, a ring
     /// <see cref="Size"/> wide marked where; landed, it stays as an obstacle until the next one.</item>
+    /// <item><see cref="Riser"/>: a round patch of the floor <see cref="Size"/> across at <see cref="A"/> heaves up
+    /// <see cref="B"/>.y metres over the warning (a ring marks it), stands, and sinks back by the end of
+    /// <see cref="Duration"/>; cars on it are lifted and slide off its slope.</item>
+    /// <item><see cref="Bar"/>: a beam <see cref="Size"/> long, <see cref="B"/>.y tall, comes up out of the floor at
+    /// <see cref="A"/> along <see cref="Yaw"/> over the warning, turns about its middle for <see cref="Duration"/>
+    /// (shoving what it meets) and sinks away at the end of it.</item>
     /// </list>
     /// </summary>
     public struct ArenaHazard : IEquatable<ArenaHazard>, INetworkSerializeByMemcpy
     {
-        public const byte None = 0, Gust = 1, Boulder = 2, Drop = 3;
+        public const byte None = 0, Gust = 1, Boulder = 2, Drop = 3, Riser = 4, Bar = 5;
 
         public byte Kind;
         public ushort Id;
@@ -49,7 +55,18 @@ namespace CarParty.Modes
         static readonly Color WarnRed = new(1f, 0.15f, 0.08f);
         static readonly Color Rock = new(0.4f, 0.36f, 0.32f);
         static readonly Color ContainerRed = new(0.62f, 0.18f, 0.14f);
+        static readonly Color Concrete = new(0.55f, 0.52f, 0.48f);
+        static readonly Color BarYellow = new(0.85f, 0.62f, 0.1f);
         const float DropHeight = 26f;
+
+        /// <summary>Seconds the bar takes for one full turn about its middle.</summary>
+        public const float BarTurnSeconds = 9f;
+        /// <summary>Seconds at the end of a bar's duration over which it sinks back into the floor.</summary>
+        public const float BarSink = 1f;
+        /// <summary>Seconds at the end of a riser's duration over which it sinks back into the floor.</summary>
+        public const float RiserSink = 1.5f;
+        const float BarThickness = 0.8f;  // m across the beam
+        const float Buried = 0.05f;       // m below the floor the top of a sunk riser or bar sits
 
         PartyModeNet net;
         ushort shownId;
@@ -82,6 +99,8 @@ namespace CarParty.Modes
                 case ArenaHazard.Gust: ShowGust(hazard, t); break;
                 case ArenaHazard.Boulder: ShowBoulder(hazard, t); break;
                 case ArenaHazard.Drop: ShowDrop(hazard, t); break;
+                case ArenaHazard.Riser: ShowRiser(hazard, t); break;
+                case ArenaHazard.Bar: ShowBar(hazard, t); break;
             }
         }
 
@@ -118,6 +137,24 @@ namespace CarParty.Modes
                     ArenaKit.Dress(thing, BombMode.ContainerKeys[0]);
                     thing.transform.SetPositionAndRotation(hazard.B + Vector3.up * (1.3f + DropHeight), Quaternion.Euler(0f, hazard.Yaw, 0f));
                     break;
+                case ArenaHazard.Riser:
+                    // A flattened ball, its upper half the dome that comes up through the floor: a real slope to slide off.
+                    marker = RingMarker(hazard.A, hazard.Size * 0.5f);
+                    thing = Body(PrimitiveType.Sphere, "Riser", new Vector3(hazard.Size, hazard.B.y * 2f, hazard.Size), Concrete, out thingBody);
+                    ConvexCollider(thing);
+                    ArenaKit.Dress(thing, "HazardRiser");
+                    thing.transform.position = hazard.A + Vector3.down * (hazard.B.y + Buried);
+                    break;
+                case ArenaHazard.Bar:
+                {
+                    var turn = Quaternion.Euler(0f, hazard.Yaw, 0f);
+                    Vector3 arm = turn * Vector3.forward * (hazard.Size * 0.5f);
+                    marker = PathMarker(hazard.A - arm, hazard.A + arm, BarThickness + 0.8f);
+                    thing = Body(PrimitiveType.Cube, "Bar", new Vector3(BarThickness, hazard.B.y, hazard.Size), BarYellow, out thingBody);
+                    ArenaKit.Dress(thing, "HazardBar");
+                    thing.transform.SetPositionAndRotation(hazard.A + Vector3.down * (hazard.B.y * 0.5f + Buried), turn);
+                    break;
+                }
             }
         }
 
@@ -233,6 +270,79 @@ namespace CarParty.Modes
             }
         }
 
+        // ---------- The riser ----------
+
+        void ShowRiser(ArenaHazard hazard, float t)
+        {
+            if (!thing) return;
+            if (!warned && t >= -hazard.Warn)
+            {
+                warned = true;
+                SoundBank.PlayAt(SoundBank.Alarm, hazard.A, 0.8f);
+            }
+            if (t < 0f) Pulse(t);
+            else if (!struck)
+            {
+                // Up: a thud as it comes to rest.
+                struck = true;
+                SoundBank.PlayAt(SoundBank.Bump, hazard.A, 0.7f);
+                if (marker) Destroy(marker);
+            }
+            // The ball's middle at the floor when fully up (its top B.y above it), buried out of sight when down.
+            float up = Raised(hazard, t, RiserSink);
+            Move(hazard.A + Vector3.up * Mathf.Lerp(-(hazard.B.y + Buried), 0f, up), Quaternion.identity);
+            if (t > hazard.Duration + 0.5f)
+            {
+                Destroy(thing);
+                thing = null;
+            }
+        }
+
+        // ---------- The bar ----------
+
+        void ShowBar(ArenaHazard hazard, float t)
+        {
+            if (!thing) return;
+            if (!warned && t >= -hazard.Warn)
+            {
+                warned = true;
+                SoundBank.PlayAt(SoundBank.Alarm, hazard.A, 0.8f);
+            }
+            if (t < 0f) Pulse(t);
+            else if (!struck)
+            {
+                struck = true;
+                SoundBank.PlayAt(SoundBank.Clank, hazard.A, 0.9f);
+                if (marker) Destroy(marker);
+            }
+            // Its middle half its height over the floor when up, its top just under the floor when down; turning
+            // from the moment it is up.
+            float up = Raised(hazard, t, BarSink);
+            float y = Mathf.Lerp(-(hazard.B.y * 0.5f + Buried), hazard.B.y * 0.5f, up);
+            Move(hazard.A + Vector3.up * y, Quaternion.Euler(0f, BarYaw(hazard, t), 0f));
+            if (t > hazard.Duration + 0.5f)
+            {
+                Destroy(thing);
+                thing = null;
+            }
+        }
+
+        /// <summary>
+        /// The bar's heading <paramref name="t"/> seconds after it struck (its <see cref="ArenaHazard.Yaw"/> until then):
+        /// a full turn clockwise from above every <see cref="BarTurnSeconds"/>, until it sinks. The bots read it too.
+        /// </summary>
+        public static float BarYaw(ArenaHazard hazard, float t) =>
+            hazard.Yaw + 360f * Mathf.Clamp(t, 0f, hazard.Duration) / BarTurnSeconds;
+
+        // How far up a thing that rises over its warning and sinks over the last seconds of its duration is: 0 buried
+        // .. 1 all the way up, eased at both ends.
+        static float Raised(ArenaHazard hazard, float t, float sink)
+        {
+            float x = t < 0f ? 1f + t / Mathf.Max(0.1f, hazard.Warn) : (hazard.Duration - t) / Mathf.Max(0.1f, sink);
+            x = Mathf.Clamp01(x);
+            return x * x * (3f - 2f * x);
+        }
+
         // ================= Felt (cars simulated here) =================
 
         void FixedUpdate()
@@ -295,6 +405,18 @@ namespace CarParty.Modes
             body.isKinematic = true;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             return go;
+        }
+
+        // The primitive's own collider swapped for its mesh's convex hull, so a flattened ball collides as the dome it
+        // looks (a sphere collider would stay round whatever the scale).
+        static void ConvexCollider(GameObject go)
+        {
+            var own = go.GetComponent<Collider>();
+            if (own) Destroy(own);
+            var filter = go.GetComponent<MeshFilter>();
+            var hull = go.AddComponent<MeshCollider>();
+            hull.convex = true;
+            hull.sharedMesh = filter ? filter.sharedMesh : null;
         }
 
         // A red ring on the ground where something will land.

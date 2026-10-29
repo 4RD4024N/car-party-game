@@ -13,7 +13,8 @@ namespace CarParty.Modes
     /// course walled on both sides. Points come while the car slides on the course - more the faster and the wider the
     /// angle - into a combo whose multiplier grows with every flick from one side to the other (up to x5), twice as fast
     /// in the glowing drift zones at the corners. A combo is kept once the car straightens up for a moment; a crash (the
-    /// walls too) or a spin loses it. The most points at the end wins.
+    /// walls too) or a spin loses it. A tandem - sliding within a few metres of a rival who is sliding too - makes the
+    /// combo grow half as fast again. The most points at the end wins.
     /// <para>
     /// The points are counted where the car is simulated (<see cref="DriftRun"/>): each player's own machine, which
     /// reports them to the host (<see cref="NetworkPlayer.ReportToMode"/>, checked for plausible growth); the host counts
@@ -54,7 +55,20 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, DriftRun> botRuns = new();
         readonly Dictionary<NetworkPlayer, (int banked, int combo, float at)> reports = new();
         readonly Dictionary<NetworkPlayer, int> botCursor = new();
+        readonly Dictionary<NetworkPlayer, float> tandemSeconds = new(); // for the title, estimated here for every car
         bool playing;
+
+        /// <summary>Tandem: a rival sliding within this many metres of a sliding car speeds its combo up (see <see cref="DriftRun.TandemBonus"/>).</summary>
+        public const float TandemRange = 8f;
+        // A rival's slide is read off its visible motion (its body is moved by the network here, reporting no velocity):
+        // fast enough, and its nose this far off the way it is going (short of a spin).
+        const float TandemMinSpeed = 6f, TandemMinAngle = 12f, TandemMaxAngle = 110f;
+        const float TeleportJump = 20f; // a bigger step between frames is a teleport, not motion
+
+        // Every machine: each car's motion from its position frame to frame (proxies alike), for the tandem check.
+        readonly Dictionary<NetworkPlayer, (Vector3 lastPos, Vector3 velocity)> motion = new();
+        readonly List<NetworkPlayer> staleMotion = new();
+        int motionFrame = -1;
 
         // Every machine: this player's own run.
         readonly DriftRun localRun = new();
@@ -76,10 +90,13 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
+            {
                 yield return ("Drift Kralı", "drift puanı", p, p.ModeValue);
+                if (tandemSeconds.TryGetValue(p, out float seconds) && seconds > 0f) yield return ("Tandem", "saniye", p, seconds);
+            }
         }
         public override string Instructions =>
-            "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; sağdan sola (ya da soldan sağa) geçtikçe çarpan artar, bölgelerde 2 kat. Duvara çarpar ya da dönersen kombo gider.";
+            "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; sağdan sola (ya da soldan sağa) geçtikçe çarpan artar, bölgelerde 2 kat, kayan bir rakibin dibinde (tandem) 1,5 kat. Duvara çarpar ya da dönersen kombo gider.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         public override string Status
@@ -376,6 +393,8 @@ namespace CarParty.Modes
             botRuns.Clear();
             reports.Clear();
             botCursor.Clear();
+            tandemSeconds.Clear();
+            motion.Clear();
             foreach (var p in players)
             {
                 if (!p) continue;
@@ -395,6 +414,7 @@ namespace CarParty.Modes
         {
             base.Tick(deltaTime);
             if (!playing) return;
+            TrackMotion();
             foreach (var p in Players)
             {
                 if (!p || !p.IsInWorld) continue;
@@ -403,10 +423,78 @@ namespace CarParty.Modes
                     PlaceAtSpawn(p);
                     continue;
                 }
+                bool tandem = InTandem(p);
+                // The title: seconds in a tandem, read off the visible motion for every car alike (the host sees them
+                // all; the players' own machines report nothing of it).
+                if (tandem && SlidingVisibly(p))
+                {
+                    tandemSeconds.TryGetValue(p, out float seconds);
+                    tandemSeconds[p] = seconds + deltaTime;
+                }
                 if (!botRuns.TryGetValue(p, out var run) || !p.Car) continue;
-                run.Step(p.Car, deltaTime, InZone(p.transform.position), OnCourse(p.transform.position));
+                run.Step(p.Car, deltaTime, InZone(p.transform.position), OnCourse(p.transform.position), tandem);
                 p.SetModeValue((int)(run.Banked + run.Combo));
             }
+        }
+
+        // ================= Tandem (every machine) =================
+
+        // Each car in the world: how it moved since last frame, smoothed a little (a proxy is stepped by the network,
+        // its own body reporting no velocity). Once a frame, whoever asks first (the host's Tick, this machine's Update).
+        void TrackMotion()
+        {
+            if (motionFrame == Time.frameCount) return;
+            motionFrame = Time.frameCount;
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || !p.IsInWorld) continue;
+                Vector3 position = p.transform.position;
+                if (motion.TryGetValue(p, out var m))
+                {
+                    Vector3 step = position - m.lastPos;
+                    Vector3 velocity = step.sqrMagnitude > TeleportJump * TeleportJump ? Vector3.zero
+                        : Vector3.Lerp(m.velocity, step / dt, 0.5f);
+                    motion[p] = (position, velocity);
+                }
+                else motion[p] = (position, Vector3.zero);
+            }
+            // Gone (left, or out of the world): forgotten, so a car coming back starts from a stand.
+            staleMotion.Clear();
+            foreach (var p in motion.Keys)
+                if (!p || !p.IsInWorld) staleMotion.Add(p);
+            foreach (var p in staleMotion) motion.Remove(p);
+        }
+
+        /// <summary>Any machine: <paramref name="player"/>'s car is sliding, as far as its visible motion tells.</summary>
+        public bool SlidingVisibly(NetworkPlayer player)
+        {
+            if (!player || !motion.TryGetValue(player, out var m)) return false;
+            Vector3 velocity = m.velocity;
+            velocity.y = 0f;
+            if (velocity.magnitude < TandemMinSpeed) return false;
+            Vector3 forward = player.transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.01f) return false;
+            float angle = Vector3.Angle(forward, velocity);
+            return angle >= TandemMinAngle && angle < TandemMaxAngle;
+        }
+
+        /// <summary>Any machine: a rival of <paramref name="player"/> is sliding within <see cref="TandemRange"/> of it.</summary>
+        public bool InTandem(NetworkPlayer player)
+        {
+            if (!player) return false;
+            Vector3 at = player.transform.position;
+            foreach (var other in NetworkPlayer.All)
+            {
+                if (!other || other == player || !other.IsInWorld) continue;
+                Vector3 to = other.transform.position - at;
+                to.y = 0f;
+                if (to.sqrMagnitude > TandemRange * TandemRange) continue;
+                if (SlidingVisibly(other)) return true;
+            }
+            return false;
         }
 
         /// <summary>Host: a player's machine reports its banked points and the combo going now.</summary>
@@ -415,7 +503,8 @@ namespace CarParty.Modes
             if (!playing || player.IsBot) return;
             float now = Time.time;
             reports.TryGetValue(player, out var last);
-            // Nothing like a real drift scores faster than this: a report claiming more is held to it.
+            // Nothing like a real drift scores faster than this (a zone and a tandem together at the top multiplier,
+            // see DriftRun.MaxRate): a report claiming more is held to it.
             float since = last.at > 0f ? now - last.at : 1f;
             // Only the time really gone by: reports sent in a burst get nothing extra (the totals are cumulative, so a
             // report held back by the network is made up by the next).
@@ -440,6 +529,7 @@ namespace CarParty.Modes
             if (botRuns.TryGetValue(player, out var run)) run.Detach();
             botRuns.Remove(player);
             reports.Remove(player);
+            motion.Remove(player);
         }
 
         public override List<NetworkPlayer> EndRound()
@@ -479,7 +569,8 @@ namespace CarParty.Modes
                 localRun.Attach(localCar);
             }
             EnsureCourse();
-            localRun.Step(localCar, Time.deltaTime, InZone(localCar.transform.position), OnCourse(localCar.transform.position));
+            TrackMotion();
+            localRun.Step(localCar, Time.deltaTime, InZone(localCar.transform.position), OnCourse(localCar.transform.position), InTandem(local));
             if (Time.time >= nextReport)
             {
                 nextReport = Time.time + 0.3f;
@@ -502,7 +593,8 @@ namespace CarParty.Modes
             if (localRun.Combo > 0f)
                 return ($"<color=#FFD24A>{Points((int)localRun.Combo)}</color>",
                     $"DRİFT  x{localRun.Chain}{(localRun.Chain < DriftRun.MaxChain ? $"   ·   yön değiştir → x{localRun.Chain + 1}" : string.Empty)}" +
-                    $"{(localRun.InZone ? "   ·   <color=#FFB020>2X BÖLGE</color>" : string.Empty)}");
+                    $"{(localRun.InZone ? "   ·   <color=#FFB020>2X BÖLGE</color>" : string.Empty)}" +
+                    $"{(localRun.InTandem ? $"   ·   <color=#4AE0FF>TANDEM x{DriftRun.TandemBonus:0.#}</color>" : string.Empty)}");
             if (now - localRun.LostAt < 1.5f) return ("<color=#FF4A3A>KOMBO GİTTİ!</color>", localRun.LostBySpin ? "Döndün" : "Çarptın");
             if (now - localRun.BankedAt < 1.5f) return ($"<color=#5CFF7A>+{Points((int)localRun.LastBanked)}</color>", "Kombo kaydedildi");
             float left = gm.RoundTimeRemaining;
@@ -577,8 +669,10 @@ namespace CarParty.Modes
     {
         /// <summary>The highest multiplier.</summary>
         public const int MaxChain = 5;
-        /// <summary>The most points a second any drift can make (the host holds reports to it).</summary>
-        public const float MaxRate = 45f * 6f * MaxChain * 2f;
+        /// <summary>The combo grows this much faster in a tandem (a rival sliding alongside, see <see cref="DriftMode.TandemRange"/>).</summary>
+        public const float TandemBonus = 1.5f;
+        /// <summary>The most points a second any drift can make - a zone and a tandem together at the top multiplier (the host holds reports to it).</summary>
+        public const float MaxRate = 45f * 6f * MaxChain * 2f * TandemBonus;
         const float MinSpeed = 7f, MinAngle = 12f, SpinAngle = 110f, BankAfter = 1.1f;
         /// <summary>
         /// Seconds a slide must hold one side before a flick out of it counts: a wiggle of the wheel at the edge of a
@@ -593,6 +687,8 @@ namespace CarParty.Modes
         public float LostAt { get; private set; } = -10f;
         public bool LostBySpin { get; private set; }
         public bool InZone { get; private set; }
+        /// <summary>A rival is sliding alongside: the combo grows <see cref="TandemBonus"/> times as fast while this car slides.</summary>
+        public bool InTandem { get; private set; }
         /// <summary>The combo's multiplier: x1, and one more for every change of side in the slide, up to x5.</summary>
         public int Chain => 1 + Mathf.Min(MaxChain - 1, switches);
 
@@ -617,6 +713,7 @@ namespace CarParty.Modes
         {
             Banked = Combo = LastBanked = gapTime = sideTime = 0f;
             switches = side = 0;
+            InZone = InTandem = false;
             BankedAt = LostAt = -10f;
         }
 
@@ -625,9 +722,10 @@ namespace CarParty.Modes
             if (impact > 4.5f) Lose(false);
         }
 
-        public void Step(CarController car, float dt, bool inZone, bool onCourse)
+        public void Step(CarController car, float dt, bool inZone, bool onCourse, bool tandem = false)
         {
             InZone = inZone;
+            InTandem = tandem;
             Vector3 velocity = car.Velocity;
             velocity.y = 0f;
             float speed = velocity.magnitude;
@@ -654,7 +752,7 @@ namespace CarParty.Modes
                 side = now;
                 sideTime += dt;
                 float rate = Mathf.Min(speed, 45f) * Mathf.Sin(Mathf.Min(angle, 90f) * Mathf.Deg2Rad) * 6f;
-                Combo += rate * Chain * (inZone ? 2f : 1f) * dt;
+                Combo += rate * Chain * (inZone ? 2f : 1f) * (tandem ? TandemBonus : 1f) * dt;
             }
             else if (Combo > 0f)
             {
