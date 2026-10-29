@@ -47,6 +47,13 @@ namespace CarParty.Tests
             var hall=Object.FindFirstObjectByType<ParkingHallView>();Assert.IsNotNull(hall);
             Assert.AreEqual("Map_Parking",hall.gameObject.scene.name);Assert.IsTrue(MapLinks.IsReady("Map_Parking"));
             Assert.AreEqual(144,hall.Bays.Length);Assert.AreEqual(8,hall.Starts.Length);
+            Assert.IsNotNull(LightmapSettings.lightProbes, "Additive parking load must expose baked car lighting.");
+            Assert.Greater(LightmapSettings.lightProbes.count, 0, "Cars need baked light samples after loading the map.");
+            var reflections = hall.GetComponentsInChildren<ReflectionProbe>();
+            Assert.IsTrue(reflections.All(p => p.texture != null), "Parking reflection captures must be available.");
+            foreach (var bay in hall.Bays)
+                Assert.IsTrue(reflections.Any(p => p.bounds.Contains(hall.transform.TransformPoint(bay.position) + Vector3.up)),
+                    "Every parking bay must remain inside a local reflection volume.");
             Assert.AreEqual(144,PartyModeNet.Instance.CellCount);
             Assert.IsFalse(mode.MapShown,"The procedural fallback must not build over the authored mall.");
             Assert.Greater(Enumerable.Range(0,144).Count(i=>PartyModeNet.Instance.Cell(i)==1),0);

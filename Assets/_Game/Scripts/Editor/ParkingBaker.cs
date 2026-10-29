@@ -125,7 +125,8 @@ namespace CarParty.EditorTools
             sun.intensity = 2.0f;
             sun.lightmapBakeType = LightmapBakeType.Mixed;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.85f;
+            // The roof should fully block direct sun; indirect light keeps the hall visible.
+            sun.shadowStrength = 1f;
             sun.shadowBias = 0.025f;
             sun.bounceIntensity = 1.4f;
             sun.transform.rotation = Quaternion.Euler(16f, -35f, 0f);
@@ -198,10 +199,12 @@ namespace CarParty.EditorTools
                 var p = pGo.AddComponent<ReflectionProbe>();
                 p.mode = ReflectionProbeMode.Baked;
                 p.resolution = 256;
-                p.size = new Vector3(38f, 7f, 48f);
-                p.center = Vector3.zero;
+                // Cover the southern bays down to z=-69, including a full blend margin.
+                // Keep the baked capture position; extend only its influence/projection box.
+                p.size = new Vector3(46f, 7f, z < 0 ? 64f : 48f);
+                p.center = new Vector3(0f, 0f, z < 0 ? -8f : 0f);
                 p.boxProjection = true;
-                p.blendDistance = 2f;
+                p.blendDistance = 4f;
                 p.farClipPlane = 200f;
                 p.hdr = true;
                 p.clearFlags = ReflectionProbeClearFlags.Skybox;

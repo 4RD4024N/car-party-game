@@ -56,7 +56,7 @@ namespace CarParty.EditorTools
                 mat.SetFloat("_Smoothness",1-info.roughness);mat.SetColor("_EmissionColor",ColorOf(info.emissionColor)*info.emission);
                 mat.SetFloat("_TileSize",info.tileSize);mat.SetFloat("_UseTexture",string.IsNullOrEmpty(info.texture)?0:1);
                 bool satinFloor=info.name=="Floor | satin concrete";
-                mat.SetFloat("_RoughMin",satinFloor?.28f:.65f);mat.SetFloat("_RoughMax",satinFloor?.48f:.95f);mat.SetFloat("_BumpDistance",string.IsNullOrEmpty(info.texture)?0:.012f);
+                mat.SetFloat("_RoughMin",satinFloor?.35f:.65f);mat.SetFloat("_RoughMax",satinFloor?.64f:.95f);mat.SetFloat("_BumpDistance",string.IsNullOrEmpty(info.texture)?0:.012f);
                 mat.SetFloat("_Cull",(float)CullMode.Off);
                 if(!string.IsNullOrEmpty(info.texture))
                 {
@@ -128,6 +128,7 @@ namespace CarParty.EditorTools
             var lobbyLamp=new GameObject("LobbyWarmLight").AddComponent<Light>();
             lobbyLamp.transform.SetParent(root.transform,false);lobbyLamp.transform.localPosition=new Vector3(22.5f,4.6f,24);
             lobbyLamp.type=LightType.Point;lobbyLamp.color=new Color(1,.78f,.52f);lobbyLamp.intensity=5;lobbyLamp.range=10;
+            BuildEntranceAccent(root.transform);
             lighting.Apply();
             var links=new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>{new(){target=Hierarchy(mode.transform),component=$"{typeof(ParkingMode).FullName}, {typeof(ParkingMode).Assembly.GetName().Name}",field="hall",values=new Object[]{hall}}});
@@ -151,6 +152,42 @@ namespace CarParty.EditorTools
             if(SceneView.lastActiveSceneView)SceneView.lastActiveSceneView.LookAt(camera.transform.position+camera.transform.forward*18,camera.transform.rotation,18);
             File.WriteAllText(Report+"/import-result.txt",$"PASS {DateTime.UtcNow:O}\nScene loaded: {scene.name}\nParkingMode.MapScene: {mode.MapScene}\nBays: {hall.Bays.Length}\nSpawns: {hall.Starts.Length}\nMesh groups: {manifest.groups.Length}\nTriangles: {triangles}\nMaterials: {mats.Count}\nStatic floor, barrier and runtime binding validation: PASS\n");
             Debug.Log("[CarParty] Parking mall loaded and connected: 144 bays, 8 spawns, occupancy indicators, colliders and skybox.");
+        }
+        static void BuildEntranceAccent(Transform root)
+        {
+            var rig = new GameObject("EntranceLightingAccent").transform;
+            rig.SetParent(root, false);
+            foreach (float z in new[] { -11f, 10f })
+                AccentLight(rig, "AisleSoftFill", new Vector3(22.5f, 4.4f, z), new Color(.76f,.86f,1f), 5f);
+            AccentLight(rig, "EntranceWarmFill", new Vector3(22.5f, 3.8f, 21f), new Color(1f,.78f,.54f), 7f);
+
+            var charcoal = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Rubber___charcoal.mat");
+            var metal = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Galvanised_steel.mat");
+            var teal = AssetDatabase.LoadAssetAtPath<Material>(Art + "/Materials/Zone_A___signature.mat");
+            AccentBox(rig, "EntranceWayfindingSign", new Vector3(22.5f,4.35f,15.5f), new Vector3(4.8f,.72f,.12f), charcoal);
+            foreach (float x in new[] {20.7f,24.3f})
+                AccentBox(rig, "SignHanger", new Vector3(x,5.05f,15.5f), new Vector3(.045f,.72f,.045f), metal);
+            AccentBox(rig, "SignColorBand", new Vector3(22.5f,4.665f,15.425f), new Vector3(4.7f,.06f,.018f), teal);
+            var label = new GameObject("EntranceLabel");
+            label.transform.SetParent(rig, false);
+            label.transform.localPosition = new Vector3(22.5f,4.35f,15.42f);
+            var text = label.AddComponent<TextMesh>();
+            text.text = "AVM GİRİŞİ"; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
+            text.fontSize = 64; text.characterSize = .075f; text.color = new Color(1f,.95f,.8f);
+        }
+        static void AccentLight(Transform root, string name, Vector3 position, Color color, float intensity)
+        {
+            var go = new GameObject(name); go.transform.SetParent(root, false);
+            go.transform.localPosition = position; go.transform.localRotation = Quaternion.Euler(90f,0f,0f);
+            var light = go.AddComponent<Light>(); light.type = LightType.Spot; light.spotAngle = 105f;
+            light.innerSpotAngle = 60f; light.color = color; light.intensity = intensity; light.range = 8f;
+            light.shadows = LightShadows.None; light.lightmapBakeType = LightmapBakeType.Realtime;
+        }
+        static void AccentBox(Transform root, string name, Vector3 position, Vector3 size, Material material)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.name = name;
+            go.transform.SetParent(root, false); go.transform.localPosition = position; go.transform.localScale = size;
+            Object.DestroyImmediate(go.GetComponent<Collider>()); go.GetComponent<Renderer>().sharedMaterial = material;
         }
         static void Box(Transform root,string name,Vector3 position,Vector3 size)
         {var go=new GameObject(name);go.transform.SetParent(root,false);go.transform.localPosition=position;go.AddComponent<BoxCollider>().size=size;}

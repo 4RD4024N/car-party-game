@@ -34,8 +34,8 @@ Material:
     - _Cull: 0
     - _DstBlend: 0
     - _Metallic: 0
-    - _RoughMax: 0.48
-    - _RoughMin: 0.28
+    - _RoughMax: 0.64
+    - _RoughMin: 0.35
     - _Smoothness: 0.62
     - _SrcBlend: 1
     - _TileSize: 10
