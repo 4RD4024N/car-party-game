@@ -40,6 +40,7 @@ namespace CarParty.Tests
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(CarPrefabPath);
             var car = Object.Instantiate(prefab).GetComponent<CarController>();
             car.GetComponent<CarInput>().enabled = false;
+            car.SetDrivingVersion(DrivingVersion.V1); // Existing tests retain the original handling contract.
             car.Teleport(position, Quaternion.Euler(0f, yaw, 0f));
             Assert.IsNotNull(car.Sim, "the car prefab drives on the simulation physics");
             return car;
@@ -58,6 +59,78 @@ namespace CarParty.Tests
         {
             Vector3 p = car.Body.position, v = car.Body.linearVelocity;
             Assert.IsFalse(float.IsNaN(p.x + p.y + p.z + v.x + v.y + v.z), $"{car.name} has NaN state");
+        }
+
+        [UnityTest]
+        public IEnumerator DrivingVersion_LiveSessionSwitchUpdatesExistingAndNewCars()
+        {
+            try
+            {
+                var car = SpawnCar(Origin + Vector3.up * 0.6f);
+                yield return Drive(car, 1f, 0f, 1f);
+                Vector3 position = car.Body.position, velocity = car.Body.linearVelocity;
+                CarController.SetSessionDrivingVersion(DrivingVersion.V2);
+                Assert.AreEqual(DrivingVersion.V1, car.Sim.Profile.drivingVersion, "free drive stays V1");
+                Assert.AreEqual(DrivingVersion.V2, car.SelectedDriftVersion, "choice is remembered for Drift mode");
+                Assert.AreEqual(position, car.Body.position, "switch does not respawn the car");
+                Assert.AreEqual(velocity, car.Body.linearVelocity, "switch preserves body momentum");
+                car.SetHandling(CarHandling.DriftMode);
+                Assert.AreEqual(DrivingVersion.V2, car.Sim.Profile.drivingVersion, "mode changes retain the choice");
+                var next = SpawnCar(Origin + new Vector3(10f, 0.6f, 0f));
+                Assert.AreEqual(DrivingVersion.V1, next.Sim.Profile.drivingVersion, "new normal cars stay V1");
+                next.SetHandling(CarHandling.DriftMode);
+                Assert.AreEqual(DrivingVersion.V2, next.Sim.Profile.drivingVersion, "new drift cars inherit the session");
+                foreach (var handling in new[] { CarHandling.Normal, CarHandling.Agile, CarHandling.Drift })
+                {
+                    car.SetHandling(handling);
+                    Assert.AreEqual(DrivingVersion.V1, car.Sim.Profile.drivingVersion, "leaving Drift restores V1");
+                    var expected = SpawnCar(Origin + new Vector3(20f, 0.6f, 0f));
+                    expected.SetHandling(handling);
+                    Assert.AreEqual(expected.Sim.Profile.power, car.Sim.Profile.power);
+                    Assert.AreEqual(expected.Sim.Profile.frontDriveShare, car.Sim.Profile.frontDriveShare);
+                    Assert.AreEqual(expected.Sim.Profile.tractionControl, car.Sim.Profile.tractionControl);
+                    Object.Destroy(expected.gameObject);
+                    car.SetHandling(CarHandling.DriftMode);
+                    Assert.AreEqual(DrivingVersion.V2, car.Sim.Profile.drivingVersion, "returning to Drift restores selected V2");
+                }
+                car.gameObject.SetActive(false);
+                CarController.SetSessionDrivingVersion(DrivingVersion.V1);
+                Assert.AreEqual(DrivingVersion.V1, next.Sim.Profile.drivingVersion);
+                car.gameObject.SetActive(true);
+                Assert.AreEqual(DrivingVersion.V1, car.Sim.Profile.drivingVersion, "pooled cars inherit on enable");
+                CarController.SetSessionDrivingVersion(null);
+                Assert.AreEqual(DrivingVersion.V1, car.DrivingVersion, "clearing returns to the car's saved selection");
+            }
+            finally { CarController.SetSessionDrivingVersion(null); }
+        }
+
+        [UnityTest]
+        public IEnumerator V2_DrivesAndSwitchesBackToOriginalProfile()
+        {
+            var car = SpawnCar(Origin + Vector3.up * 0.6f);
+            car.SetHandling(CarHandling.DriftMode);
+            var original = car.Sim.Profile.Clone();
+            car.SetDrivingVersion(DrivingVersion.V2);
+            Assert.AreEqual(DrivingVersion.V2, car.Sim.Profile.drivingVersion);
+            Assert.AreEqual(0f, car.Sim.Profile.frontDriveShare);
+            Assert.IsFalse(car.Sim.Profile.tractionControl);
+            yield return Drive(car, 0f, 0f, 1f);
+            yield return Drive(car, 1f, 0f, 3f);
+            Assert.Greater(car.ForwardSpeed, 5f);
+            yield return Drive(car, 0f, 1f, 0.8f, true);
+            float slip = Mathf.Abs(Mathf.Atan2(Vector3.Dot(car.Body.linearVelocity, car.transform.right), car.ForwardSpeed) * Mathf.Rad2Deg);
+            Debug.Log($"[DriftV2] handbrake slip {slip:F1}, speed {car.ForwardSpeed:F1}, steer {car.Sim.SteerAngle:F1}");
+            Assert.Greater(slip, 8f, "V2 handbrake actually initiates a slide");
+            Assert.Greater(Vector3.Dot(car.transform.up, Vector3.up), 0.8f, "V2 stays upright");
+            yield return Drive(car, 1f, -0.25f, 1f);
+            AssertFinite(car);
+            Assert.Less(Mathf.Abs(car.Sim.SteerAngle), 65.01f);
+            car.SetDrivingVersion(DrivingVersion.V1);
+            Assert.AreEqual(original.frontDriveShare, car.Sim.Profile.frontDriveShare);
+            Assert.AreEqual(original.driftYawAssist, car.Sim.Profile.driftYawAssist);
+            Assert.AreEqual(original.power, car.Sim.Profile.power);
+            Assert.AreEqual(original.driftMomentum, car.Sim.Profile.driftMomentum);
+            Assert.AreEqual(0f, car.Sim.SteerAngle);
         }
 
         [UnityTest]

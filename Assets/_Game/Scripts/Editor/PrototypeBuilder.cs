@@ -242,6 +242,7 @@ namespace CarParty.EditorTools
 
             var car = root.AddComponent<CarController>();
             var so = new SerializedObject(car);
+            so.FindProperty("drivingVersion").enumValueIndex = (int)DrivingVersion.V2;
             var wheels = so.FindProperty("wheels");
             wheels.arraySize = WheelSetup.Length;
             for (int i = 0; i < WheelSetup.Length; i++)

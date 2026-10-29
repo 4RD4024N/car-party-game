@@ -379,7 +379,7 @@ namespace CarParty.Modes
             foreach (var p in players)
             {
                 if (!p) continue;
-                p.SetHandling(CarHandling.Drift);
+                p.SetHandling(CarHandling.DriftMode);
                 if (p.IsBot && p.Car)
                 {
                     var run = new DriftRun();

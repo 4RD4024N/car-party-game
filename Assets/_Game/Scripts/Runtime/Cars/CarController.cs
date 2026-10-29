@@ -16,6 +16,8 @@ namespace CarParty.Cars
         /// helpers that pull a slide straight turned down, and a power slide that holds while the throttle is in.
         /// </summary>
         Drift,
+        /// <summary>Drift competition: permits the selected V1/V2 preset; other modes' drift mutator remains V1.</summary>
+        DriftMode,
     }
 
     /// <summary>
@@ -59,6 +61,9 @@ namespace CarParty.Cars
         [Header("Physics model")]
         [Tooltip("Simulation tyres and suspension (SimCarPhysics). Off: the original arcade forces below.")]
         [SerializeField] bool useSimPhysics = true;
+        [Tooltip("V1: original handling. V2: chillDrift counter-steering. Applies to simulation physics.")]
+        [SerializeField] DrivingVersion drivingVersion = DrivingVersion.V1;
+        [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // Migrate saved profiles when handling defaults change, retaining their motor and tyre tuning.
         const int SimProfileVersion = 8;
@@ -311,6 +316,7 @@ namespace CarParty.Cars
             if (pendingChassis.HasValue) ApplyChassis(pendingChassis.Value);
             if (hullPoints != null) ApplyHullShape();
             if (tuning != null) ApplyTuning(tuning);
+            else if (DrivingVersion == DrivingVersion.V2) ConfigureSim();
         }
 
         // ================= Chassis (per model) =================
@@ -682,6 +688,33 @@ namespace CarParty.Cars
             if (awake) ConfigureSim();
         }
 
+        /// <summary>The chosen drift preset; remembered even outside Drift mode.</summary>
+        public DrivingVersion SelectedDriftVersion => SessionDrivingVersion ?? drivingVersion;
+
+        /// <summary>All other modes retain their original handling.</summary>
+        public DrivingVersion DrivingVersion => Handling == CarHandling.DriftMode ? SelectedDriftVersion : DrivingVersion.V1;
+
+        /// <summary>Temporary selection for this running game; saved scene/prefab defaults stay intact.</summary>
+        public static DrivingVersion? SessionDrivingVersion { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetDrivingSession() => SessionDrivingVersion = null;
+
+        public static void SetSessionDrivingVersion(DrivingVersion? version)
+        {
+            if (SessionDrivingVersion == version) return;
+            SessionDrivingVersion = version;
+            foreach (var car in All)
+                if (car && car.awake) car.ConfigureSim();
+        }
+
+        public void SetDrivingVersion(DrivingVersion version)
+        {
+            if (drivingVersion == version) return;
+            drivingVersion = version;
+            if (awake) ConfigureSim();
+        }
+
         /// <summary>The drift setup's extra steering lock, for catching a slide with opposite lock.</summary>
         const float DriftSteerLockScale = 1.4f;
 
@@ -689,8 +722,9 @@ namespace CarParty.Cars
         {
             if (sim == null) return;
             var profile = tuning != null ? tuning.Apply(simProfile) : simProfile.Clone();
-            sim.MaxSteerAngle = Handling == CarHandling.Drift ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
-            if (Handling == CarHandling.Drift)
+            bool driftHandling = Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
+            sim.MaxSteerAngle = driftHandling ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
+            if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {
                 // Rear-biased (a front-driven car keeps a little pull at the front so it still goes), a near-locked
                 // differential so both rear tyres spin up together, more power to hold a slide.
@@ -725,6 +759,15 @@ namespace CarParty.Cars
                 profile.steerLateralAccel *= 1.3f;
                 profile.highSpeedSteerShare = Mathf.Min(1f, profile.highSpeedSteerShare * 1.35f);
                 profile.steerInRate *= 1.2f;
+            }
+            profile.drivingVersion = DrivingVersion;
+            profile.driftV2 = driftV2 ?? new DriftV2Settings();
+            if (DrivingVersion == DrivingVersion.V2)
+            {
+                // The original is rear driven. Keep model power/mass, replace only handling helpers.
+                profile.frontDriveShare = 0f;
+                profile.tractionControl = false;
+                profile.stabilityControl = false;
             }
             if (Handling == CarHandling.Agile)
             {
@@ -791,7 +834,11 @@ namespace CarParty.Cars
             }
         }
 
-        void OnEnable() => All.Add(this);
+        void OnEnable()
+        {
+            All.Add(this);
+            if (awake && SessionDrivingVersion.HasValue) ConfigureSim();
+        }
         void OnDisable() => All.Remove(this);
 
         public void SetInput(float throttle, float steer, bool handbrake, bool boost)

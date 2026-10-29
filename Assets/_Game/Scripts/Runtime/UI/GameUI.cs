@@ -499,6 +499,23 @@ namespace CarParty.UI
             var list = With(new VisualElement(), "settings");
             into.Add(list);
             into = list;
+            into.Add(Text("DRİFT MODU SÜRÜŞÜ", "section"));
+            into.Add(Text("Yalnızca Drift modunda uygulanır; diğer modlar ve serbest sürüş orijinal sürüşü kullanır. Seçim bu oturum boyunca geçerli. " +
+                          "Online oyunda yalnızca bu cihazın simüle ettiği araçları etkiler.", "muted"));
+            var drivingV1 = Btn("V1 · Orijinal", () => { }, "chip");
+            var drivingV2 = Btn("V2 · chillDrift", () => { }, "chip");
+            void MarkDriving()
+            {
+                var versions = CarController.All.Where(c => c && c.Simulate).Select(c => c.SelectedDriftVersion).Distinct().ToArray();
+                DrivingVersion? selected = CarController.SessionDrivingVersion
+                    ?? (versions.Length == 1 ? versions[0] : (DrivingVersion?)null);
+                drivingV1.EnableInClassList("chip--active", selected == DrivingVersion.V1);
+                drivingV2.EnableInClassList("chip--active", selected == DrivingVersion.V2);
+            }
+            drivingV1.clicked += () => { CarController.SetSessionDrivingVersion(DrivingVersion.V1); MarkDriving(); };
+            drivingV2.clicked += () => { CarController.SetSessionDrivingVersion(DrivingVersion.V2); MarkDriving(); };
+            MarkDriving();
+            into.Add(With(Row(drivingV1, drivingV2), "chips"));
             into.Add(Text("SES", "section"));
             into.Add(VolumeSlider("Ana ses", GameSettings.MasterVolume, v => GameSettings.MasterVolume = v));
             into.Add(VolumeSlider("Araba sesleri", GameSettings.CarVolume, v => GameSettings.CarVolume = v));
