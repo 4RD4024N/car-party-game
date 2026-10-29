@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Floor___satin_concrete
-  m_Shader: {fileID: 4800000, guid: 651845ee8980240cc950033741c83360, type: 3}
+  m_Shader: {fileID: 4800000, guid: a53b372e5d27e4aa28a1040c1a11ed64, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []

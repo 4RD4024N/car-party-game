@@ -135,6 +135,7 @@ namespace CarParty.EditorTools
             var camera=new GameObject("EditorPreviewCamera").AddComponent<Camera>();camera.gameObject.tag="EditorOnly";camera.enabled=false;
             camera.transform.position=origin+new Vector3(-17,2.7f,-8);camera.transform.LookAt(origin+new Vector3(12,2.5f,-20));camera.fieldOfView=74;camera.farClipPlane=400;camera.clearFlags=CameraClearFlags.Skybox;
             Validate(hall,origin);
+            ParkingDecalBuilder.Build(root);
             AssetDatabase.SaveAssets();EditorSceneManager.SaveScene(scene,Map);EditorSceneManager.SaveScene(pg);
             var builds=EditorBuildSettings.scenes.ToList();var entry=builds.FirstOrDefault(b=>b.path==Map);
             if(entry==null)builds.Add(new EditorBuildSettingsScene(Map,true));else entry.enabled=true;EditorBuildSettings.scenes=builds.ToArray();
