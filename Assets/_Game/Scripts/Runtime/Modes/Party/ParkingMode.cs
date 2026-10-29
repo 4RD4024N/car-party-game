@@ -14,8 +14,8 @@ namespace CarParty.Modes
     /// backwards one more again. A bay taken is lost to the rest, so the others shove, steal or race for the next one.
     /// After a short break new bays light up; the most points at the end of the round wins.
     /// <para>
-    /// The bays and the parked cars come from one layout, the same on every machine; which bays are lit and who took
-    /// them is the host's (<see cref="PartyModeNet"/> cells: 0 off, 1 lit, 2 + the slot of the car that took it).
+    /// The host replicates parked-car appearances and the targets (cells: 0 inactive, 1 available,
+    /// 2 + the slot of the player that took it). Each machine builds the same stationary obstacles locally.
     /// </para>
     /// </summary>
     public class ParkingMode : GameMode
@@ -67,6 +67,7 @@ namespace CarParty.Modes
 
         // Every machine: the bays' marks as shown.
         readonly Dictionary<int, (GameObject marks, Material material, byte shown)> shownBays = new();
+        readonly Dictionary<int, (GameObject car, Material material, byte appearance)> parkedCars = new();
         // Every machine: this player's points before the turn going now (what a bay taken in it earned: the difference).
         int turnStartValue;
 
@@ -106,6 +107,7 @@ namespace CarParty.Modes
                 if (bay.material) Destroy(bay.material);
             }
             shownBays.Clear();
+            ClearParkedCars();
             foreach (var m in paint) if (m) Destroy(m);
             paint.Clear();
             if (root) Destroy(root.gameObject);
@@ -167,7 +169,8 @@ namespace CarParty.Modes
                 var bay = bays[i];
                 bay.blocked = true;
                 bays[i] = bay;
-                ParkedCar(library, bay, random);
+                ParkedCar(library, bay, random, out var material);
+                if (material) paint.Add(material);
             }
 
             // A barrier all round, booths in the corners, lamps down the aisles.
@@ -207,18 +210,51 @@ namespace CarParty.Modes
             stop.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        void ParkedCar(CarModelLibrary library, Bay bay, System.Random random)
+        GameObject ParkedCar(CarModelLibrary library, Bay bay, System.Random random, out Material material)
         {
             int model = library.Selectable(random.Next(library.Count));
             var car = new GameObject("ParkedCar").transform;
             car.SetParent(root, false);
             bool reversed = random.NextDouble() < 0.4;
             car.SetPositionAndRotation(bay.middle, Quaternion.LookRotation(reversed ? -bay.into : bay.into));
-            var bounds = TrafficCar.Dress(car, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out var material);
-            if (material) paint.Add(material);
+            var bounds = TrafficCar.Dress(car, library, model, TrafficSim.Palette[random.Next(TrafficSim.Palette.Length)], out _, out material);
             var box = car.gameObject.AddComponent<BoxCollider>();
             box.center = bounds.center;
             box.size = bounds.size;
+            return car.gameObject;
+        }
+
+        void ClearParkedCars()
+        {
+            foreach (var item in parkedCars.Values)
+            {
+                if (item.car) { item.car.SetActive(false); Destroy(item.car); }
+                if (item.material) Destroy(item.material);
+            }
+            parkedCars.Clear();
+        }
+
+        // Reconstruct the host's static obstacles from the replicated bay/appearance list.
+        void SyncParkedCars(PartyModeNet net, bool mine)
+        {
+            if (!hall || !mine || net.ParkedCarCount != bays.Count)
+            { ClearParkedCars(); return; }
+            var library = Library;
+            for (int i = 0; i < bays.Count; i++)
+            {
+                byte appearance = net.ParkedCar(i);
+                if (parkedCars.TryGetValue(i, out var existing))
+                {
+                    if (existing.appearance == appearance && existing.car) continue;
+                    if (existing.car) { existing.car.SetActive(false); Destroy(existing.car); }
+                    if (existing.material) Destroy(existing.material);
+                    parkedCars.Remove(i);
+                }
+                if (appearance == 0 || !library || library.Count == 0) continue;
+                var car = ParkedCar(library, bays[i], new System.Random(appearance), out var material);
+                car.name = $"ParkedCar_{i}";
+                parkedCars[i] = (car, material, appearance);
+            }
         }
 
         static CarModelLibrary Library
@@ -244,12 +280,15 @@ namespace CarParty.Modes
             }
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == bays.Count;
+            SyncParkedCars(net, mine);
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 6f);
             // Points only come while bays are lit: what this player had before them is its count outside that.
             if (NetworkPlayer.Local && (!mine || net.Phase != Parking)) turnStartValue = NetworkPlayer.Local.ModeValue;
             for (int i = 0; i < bays.Count; i++)
             {
                 byte cell = mine ? net.Cell(i) : (byte)0;
+                // A client can receive target and obstacle updates separately; never show a car's bay as available.
+                if (hall && mine && net.ParkedCar(i) != 0) cell = 0;
                 if (hall) hall.ShowState(i, cell);
                 shownBays.TryGetValue(i, out var shown);
                 if (cell == 0)
@@ -345,7 +384,9 @@ namespace CarParty.Modes
             if (net)
             {
                 net.ResetCells(bays.Count);
+                net.ResetParkedCars(hall ? bays.Count : 0);
                 for (int i = 0; i < bays.Count; i++) net.SetCell(i, 0);
+                PopulateParkedCars(net);
             }
         }
 
@@ -368,7 +409,7 @@ namespace CarParty.Modes
             // About one bay for every two cars, spread over the park.
             int count = Mathf.Max(1, (Players.Count(p => p) + 1) / 2);
             // Not one a car already stands in (one left there last turn would take it for nothing).
-            var free = Enumerable.Range(0, bays.Count).Where(i => !bays[i].blocked && !Occupied(bays[i]))
+            var free = Enumerable.Range(0, bays.Count).Where(i => !bays[i].blocked && net.ParkedCar(i) == 0 && !Occupied(bays[i]))
                 .OrderBy(_ => Random.value).ToList();
             var picked = new List<int>();
             foreach (int i in free)
@@ -380,6 +421,18 @@ namespace CarParty.Modes
             foreach (int i in picked) net.SetCell(i, Lit);
             net.SetPhase(Parking, turnTime);
             phaseEnds = Time.time + turnTime;
+        }
+
+        void PopulateParkedCars(PartyModeNet net)
+        {
+            if (!hall || net.ParkedCarCount != bays.Count || !Library) return;
+            // The layout is chosen once before the countdown; leave player spawn areas clear.
+            for (int i = 0; i < bays.Count; i++)
+            {
+                if (NearPlayer(bays[i], 7f)) continue;
+                net.SetParkedCar(i, Random.value < .28f ? (byte)Random.Range(1, 256) : (byte)0);
+            }
+            SyncParkedCars(net, true);
         }
 
         public override void Tick(float deltaTime)
@@ -431,7 +484,7 @@ namespace CarParty.Modes
             neat = backwards = false;
             for (int i = 0; i < bays.Count; i++)
             {
-                if (net.Cell(i) != Lit) continue;
+                if (net.Cell(i) != Lit || net.ParkedCar(i) != 0 || bays[i].blocked) continue;
                 if (Fit(p.transform, bays[i], out neat, out backwards) == Fitting.Parked) return i;
             }
             return -1;
@@ -467,6 +520,18 @@ namespace CarParty.Modes
             return false;
         }
 
+        bool NearPlayer(Bay bay, float distance)
+        {
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld) continue;
+                Vector3 delta = p.transform.position - bay.middle;
+                delta.y = 0f;
+                if (delta.sqrMagnitude < distance * distance) return true;
+            }
+            return false;
+        }
+
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             motion.Forget(player);
@@ -479,7 +544,11 @@ namespace CarParty.Modes
         {
             playing = false;
             var net = PartyModeNet.Instance;
-            if (net) for (int i = 0; i < net.CellCount; i++) net.SetCell(i, 0);
+            if (net)
+            {
+                for (int i = 0; i < net.CellCount; i++) net.SetCell(i, 0);
+                net.ResetParkedCars(0);
+            }
             var scored = (Players ?? new List<NetworkPlayer>()).Where(p => p).ToList();
             int best = scored.Count > 0 ? scored.Max(p => p.ModeValue) : 0;
             return best > 0 ? scored.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();

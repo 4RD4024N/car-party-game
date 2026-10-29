@@ -24,10 +24,10 @@ namespace CarParty.Modes
             { displayed = new byte[Bays.Length]; Array.Fill(displayed, byte.MaxValue); }
             if (displayed[index] == state) return;
             displayed[index] = state;
-            Color color = state == 1 ? new Color(.04f, 1f, .18f) : state >= 2 ? new Color(1f, .035f, .015f) : new Color(.035f,.045f,.04f);
+            Color color = state == 1 ? new Color(.04f, 1f, .18f) : new Color(1f, .035f, .015f);
             properties ??= new MaterialPropertyBlock();
             properties.SetColor("_BaseColor", color);
-            properties.SetColor("_EmissionColor", state == 0 ? Color.black : color * 2f);
+            properties.SetColor("_EmissionColor", color * 2f);
             foreach (var renderer in Bays[index].indicators)
                 if (renderer) renderer.SetPropertyBlock(properties);
         }

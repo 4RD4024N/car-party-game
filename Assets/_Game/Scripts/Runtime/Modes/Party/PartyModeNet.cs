@@ -65,6 +65,8 @@ namespace CarParty.Modes
         // The arena's live hazard (any mode with one: the bomb factory's crane, sumo's wind and boulder).
         readonly NetworkVariable<ArenaHazard> hazard = new();
         NetworkList<byte> cells;
+        // Parking: zero is empty; a nonzero appearance seed identifies a parked car in that bay.
+        NetworkList<byte> parkedCars;
         NetworkList<double> cellDeadlines;
         NetworkList<TrailPoint> trail;
         // A small count per player slot, for the HUD (a cop's spike strips, a robber's paint bombs); -1 unset.
@@ -103,6 +105,7 @@ namespace CarParty.Modes
         {
             Instance = this;
             cells = new NetworkList<byte>();
+            parkedCars = new NetworkList<byte>();
             cellDeadlines = new NetworkList<double>();
             trail = new NetworkList<TrailPoint>();
             slotItems = new NetworkList<sbyte>();
@@ -135,6 +138,21 @@ namespace CarParty.Modes
         void OnMazeSeed(int previous, int current) => MazeSeedChanged?.Invoke(current);
 
         public byte Cell(int index) => cells != null && index >= 0 && index < cells.Count ? cells[index] : (byte)0;
+        public int ParkedCarCount => parkedCars != null ? parkedCars.Count : 0;
+        public byte ParkedCar(int index) => parkedCars != null && index >= 0 && index < parkedCars.Count ? parkedCars[index] : (byte)0;
+
+        public void ResetParkedCars(int count)
+        {
+            if (!IsServer) return;
+            parkedCars.Clear();
+            for (int i = 0; i < count; i++) parkedCars.Add(0);
+        }
+
+        public void SetParkedCar(int index, byte appearance)
+        {
+            if (IsServer && index >= 0 && index < parkedCars.Count && parkedCars[index] != appearance)
+                parkedCars[index] = appearance;
+        }
         public int TrailCount => trail != null ? trail.Count : 0;
 
         /// <summary>Any machine: the item count the host set for <paramref name="slot"/> (<see cref="SetItem"/>), or -1.</summary>

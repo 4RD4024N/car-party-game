@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using CarParty.Core;
 using CarParty.Modes;
 using CarParty.Networking;
@@ -42,7 +43,19 @@ namespace CarParty.Tests
             yield return Until(()=>NetworkPlayer.All.Count==8,10,"eight players");
             var gm=GameManager.Instance;gm.SelectMode(gm.Modes.ToList().IndexOf(mode));
             NetworkPlayer.Local.ToggleReady();yield return Until(()=>NetworkPlayer.Local.IsReady,3,"ready");
-            gm.RequestStartMatch();yield return Until(()=>gm.State==GameState.Playing,35,"parking map and round");
+            gm.RequestStartMatch();
+            yield return Until(()=>gm.State==GameState.Countdown,35,"parking countdown");
+            var countdownHall = Object.FindFirstObjectByType<ParkingHallView>();
+            Assert.IsNotNull(countdownHall);
+            var countdownNet = PartyModeNet.Instance;
+            Assert.AreEqual(144, countdownNet.ParkedCarCount);
+            var countdownCars = Enumerable.Range(0,144).Select(countdownNet.ParkedCar).ToArray();
+            Assert.Greater(countdownCars.Count(c => c != 0), 0, "Cars must already exist during the countdown.");
+            foreach (int i in Enumerable.Range(0,144).Where(i => countdownCars[i] != 0))
+                Assert.IsNotNull(countdownHall.transform.Find($"ParkingRoundMarks/ParkedCar_{i}"), "Parked cars must be visible during the countdown.");
+            yield return Until(()=>gm.State==GameState.Playing,35,"parking round");
+            CollectionAssert.AreEqual(countdownCars, Enumerable.Range(0,144).Select(countdownNet.ParkedCar).ToArray(),
+                "Starting play must not replace the countdown's parked cars.");
             yield return new WaitForSeconds(.75f);
             var hall=Object.FindFirstObjectByType<ParkingHallView>();Assert.IsNotNull(hall);
             Assert.AreEqual("Map_Parking",hall.gameObject.scene.name);Assert.IsTrue(MapLinks.IsReady("Map_Parking"));
@@ -55,6 +68,27 @@ namespace CarParty.Tests
                 Assert.IsTrue(reflections.Any(p => p.bounds.Contains(hall.transform.TransformPoint(bay.position) + Vector3.up)),
                     "Every parking bay must remain inside a local reflection volume.");
             Assert.AreEqual(144,PartyModeNet.Instance.CellCount);
+            Assert.AreEqual(144,PartyModeNet.Instance.ParkedCarCount);
+            var net = PartyModeNet.Instance;
+            Assert.Greater(Enumerable.Range(0,144).Count(i => net.ParkedCar(i) != 0), 0, "There should be parked cars.");
+            Assert.IsTrue(Enumerable.Range(0,144).All(i => net.ParkedCar(i) == 0 || net.Cell(i) != 1), "A parked car's bay must never be a target.");
+            int blockedBay = Enumerable.Range(0,144).First(i => net.ParkedCar(i) != 0);
+            byte originalCell = net.Cell(blockedBay);
+            var local = NetworkPlayer.Local;
+            var originalPosition = local.transform.position;
+            local.transform.position = hall.transform.TransformPoint(hall.Bays[blockedBay].position);
+            net.SetCell(blockedBay, 1); // Even an inconsistent target must never be scored as parked.
+            object[] fitArgs = { local, net, false, false };
+            int result = (int)typeof(ParkingMode).GetMethod("ParkedIn", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(mode, fitArgs);
+            Assert.AreEqual(-1, result, "An occupied bay cannot be claimed, even if marked as a target.");
+            net.SetCell(blockedBay, originalCell);
+            local.transform.position = originalPosition;
+            foreach (int i in Enumerable.Range(0,144).Where(i => net.ParkedCar(i) != 0))
+            {
+                var car = hall.transform.Find($"ParkingRoundMarks/ParkedCar_{i}");
+                Assert.IsNotNull(car, $"Parked car {i} must be visible.");
+                Assert.IsNotNull(car.GetComponent<BoxCollider>(), $"Parked car {i} must block driving.");
+            }
             Assert.IsFalse(mode.MapShown,"The procedural fallback must not build over the authored mall.");
             Assert.Greater(Enumerable.Range(0,144).Count(i=>PartyModeNet.Instance.Cell(i)==1),0);
             foreach(var p in NetworkPlayer.All)
@@ -65,11 +99,21 @@ namespace CarParty.Tests
                 Assert.IsNotEmpty(hall.Bays[i].indicators);
                 hall.Bays[i].indicators[0].GetPropertyBlock(block);
                 if(PartyModeNet.Instance.Cell(i)==1)Assert.Greater(block.GetColor("_EmissionColor").g,1);
+                else Assert.Greater(block.GetColor("_EmissionColor").r,1,"Every non-target bay has a red indicator.");
             }
             hall.ShowState(0,2);hall.Bays[0].indicators[0].GetPropertyBlock(block);
             Assert.Greater(block.GetColor("_EmissionColor").r,1,"Taken bay lamp must be red.");
+            var previousCars = Enumerable.Range(0,144).Select(net.ParkedCar).ToArray();
+            typeof(ParkingMode).GetMethod("NextTurn", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(mode, null);
+            CollectionAssert.AreEqual(previousCars, Enumerable.Range(0,144).Select(net.ParkedCar).ToArray(),
+                "Parked cars must remain in place between turns of the same minigame.");
+            Assert.IsTrue(Enumerable.Range(0,144).All(i => net.ParkedCar(i) == 0 || net.Cell(i) != 1), "New targets must also be empty.");
+            yield return null;
             Physics.SyncTransforms();
             Assert.IsTrue(Physics.Raycast(hall.transform.position+new Vector3(65,1,-11),Vector3.right,5),"Closed ramp blocks cars.");
+            mode.BeginRound(NetworkPlayer.All.Where(p => p && p.IsInWorld).ToList());
+            Assert.IsTrue(Enumerable.Range(0,144).Any(i => net.ParkedCar(i) != previousCars[i]),
+                "Starting a new minigame must choose a new parked layout.");
             SessionManager.Instance.LeaveRoom();
             yield return Until(()=>!NetworkManager.Singleton || !NetworkManager.Singleton.IsListening,10,"leave room");
             yield return Until(()=>!SceneManager.GetSceneByName("Map_Parking").isLoaded,15,"parking unload");
