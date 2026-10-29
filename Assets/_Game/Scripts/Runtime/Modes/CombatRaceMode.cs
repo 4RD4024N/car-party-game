@@ -39,6 +39,8 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> ghostUntil = new();
         readonly Dictionary<NetworkPlayer, float> mirrorUntil = new();
         readonly Dictionary<NetworkPlayer, float> botThinkAt = new();
+        // Host: cars struck by each player's power-ups this round (for the match's titles; not cleared with the weapons).
+        readonly Dictionary<NetworkPlayer, int> hits = new();
         int nextId;
         float clock;
 
@@ -49,10 +51,32 @@ namespace CarParty.Modes
         public override string Instructions =>
             $"Yoldaki kutulardan güçlendirici topla: F ileri, G geri ateşle! Kapılardan geçip {Laps} turu ilk bitiren kazanır.";
 
+        // The race's line, and how many cars hold a power-up right now (their badges name it).
+        public override string Status
+        {
+            get
+            {
+                int armed = 0;
+                if (Players != null)
+                    foreach (var p in Players)
+                        if (p && p.IsInWorld && !string.IsNullOrEmpty(p.Badge)) armed++;
+                return armed > 0 ? $"{base.Status}   ·   Silahlı: {armed}" : base.Status;
+            }
+        }
+
+        // The race's gates, and on top the power-up hits landed.
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var feat in base.RoundFeats()) yield return feat;
+            foreach (var (p, count) in hits)
+                if (p && count > 0) yield return ("Keskin Nişancı", "isabet", p, count);
+        }
+
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
             ClearWeapons();
+            hits.Clear();
             clock = 0f;
             foreach (var p in players) if (p) p.SetBadge(string.Empty);
             PlacePickups();
@@ -77,6 +101,14 @@ namespace CarParty.Modes
             ghostUntil.Remove(player);
             mirrorUntil.Remove(player);
             botThinkAt.Remove(player);
+            hits.Remove(player);
+        }
+
+        /// <summary>Host: <paramref name="by"/>'s power-up struck <paramref name="victim"/> (another car): one for the titles.</summary>
+        void Hit(NetworkPlayer by, NetworkPlayer victim)
+        {
+            if (!by || !victim || by == victim) return;
+            hits[by] = hits.GetValueOrDefault(by) + 1;
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)
@@ -270,7 +302,11 @@ namespace CarParty.Modes
                         break;
                     }
                     bool struck = target && !Untouchable(target);
-                    if (struck) target.Scramble(Weapons.EmpTime);
+                    if (struck)
+                    {
+                        target.Scramble(Weapons.EmpTime);
+                        Hit(player, target);
+                    }
                     if (net) net.Emp(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, struck);
                     break;
                 }
@@ -322,6 +358,7 @@ namespace CarParty.Modes
                             target.Knock(to.normalized * 3f, 0f, Weapons.HookDrag - 0.12f);
                         }
                         target.PlayHitEverywhere(CombatRaceNet.AimPoint(target), 5f);
+                        Hit(player, target);
                     }
                     if (net) net.Hook(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, caught);
                     break;
@@ -465,6 +502,7 @@ namespace CarParty.Modes
                     Debug.Log($"[CombatRace] {shot.kind} {(struck ? "hit " + struck.DisplayName : hitWorld ? "hit the world" : "spent")} " +
                               $"after {shot.age:F2} s, {Vector3.Distance(point, shot.start):F0} m");
                 Blast(point, struck, shot.velocity, shot.kind == WeaponType.Homing ? 0.85f : 1f);
+                if (struck && !Untouchable(struck)) Hit(shot.owner, struck);
                 // The leader missile: the lead's car is thrown and loses most of its speed.
                 if (leaderMissile && struck && !Untouchable(struck)) struck.Knock(Vector3.up * 5f, RandomSign() * 2f, 0.25f);
                 if (net) net.Explode(shot.id, point, struck ? 6f : 4.5f);
@@ -565,6 +603,7 @@ namespace CarParty.Modes
                         {
                             Blasts.Strike(p, drop.position, 3f, 9f, 0.45f);
                             p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 18f);
+                            Hit(drop.owner, p);
                         }
                         if (net) net.Explode(drop.id, drop.position + Vector3.up * 0.5f, 6f);
                         drops.RemoveAt(i);
@@ -573,7 +612,11 @@ namespace CarParty.Modes
                     // Oil: every car crossing it spins out, once every couple of seconds.
                     if (drop.lastHit.TryGetValue(p, out float last) && clock - last < 2f) continue;
                     drop.lastHit[p] = clock;
-                    if (!Shielded(p)) p.Knock(Vector3.zero, RandomSign() * 3.2f, 0.8f);
+                    if (!Shielded(p))
+                    {
+                        p.Knock(Vector3.zero, RandomSign() * 3.2f, 0.8f);
+                        Hit(drop.owner, p);
+                    }
                 }
             }
         }
@@ -621,6 +664,7 @@ namespace CarParty.Modes
                 float share = 1f - d / Weapons.ShockReach;
                 Blasts.Strike(p, centre, 14f * share, 4f * share, Mathf.Lerp(1f, 0.85f, share));
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 8f * share);
+                Hit(source, p);
             }
             if (net) net.Shock(centre);
         }

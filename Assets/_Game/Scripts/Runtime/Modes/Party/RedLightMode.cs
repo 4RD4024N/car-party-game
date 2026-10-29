@@ -88,6 +88,15 @@ namespace CarParty.Modes
         public override string Instructions =>
             "Yeşilde bas gaza, sarıda yavaşla, kırmızıda KIPIRDAMA! Kırmızıda hareket eden (yavaşça sürünen de) başa döner. Sarı bazen yeşile döner. Bitişe ilk varan kazanır.";
 
+        // Who got over the line, and how far up the strip everyone stood at the end (ModeValue: 0..100 %, see Tick).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var p in finished)
+                if (p) yield return ("Bitirici", "bitiş", p, 1f);
+            foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))
+                yield return ("Yol Alan", "% yol", p, p.ModeValue);
+        }
+
         public override bool IsRoundOver
         {
             get

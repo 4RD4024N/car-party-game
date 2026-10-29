@@ -39,6 +39,8 @@ namespace CarParty.Modes
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, float> lastReset = new();
+        // Host: how many times each car passed the bomb on this round (for the match's titles).
+        readonly Dictionary<NetworkPlayer, int> passes = new();
         NetworkPlayer carrier;
         // Who handed the bomb to the carrier (none for a fresh bomb): it cannot come straight back to them.
         NetworkPlayer passedBy;
@@ -65,6 +67,12 @@ namespace CarParty.Modes
             ? $"Bomba: {carrier.DisplayName}   ·   Ayakta: {alive.Count}"
             : $"Ayakta: {alive.Count}";
 
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, count) in passes)
+                if (p && count > 0) yield return ("Bombacı", "pas", p, count);
+        }
+
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
@@ -74,6 +82,7 @@ namespace CarParty.Modes
             carrier = passedBy = null;
             bombsDone = false;
             lastReset.Clear();
+            passes.Clear();
             botPlans.Clear();
         }
 
@@ -182,6 +191,7 @@ namespace CarParty.Modes
             carrier.SetBadge(string.Empty);
             carrier.SetHandlingBoost(false);
             carrier.SetModeValue(0);
+            passes[carrier] = passes.GetValueOrDefault(carrier) + 1;
             passedBy = carrier;
             carrier = to;
             carrier.SetBadge(Badge);
@@ -378,7 +388,20 @@ namespace CarParty.Modes
         public override string DescribeForPlayer(NetworkPlayer player) =>
             player.Badge == Badge ? "BOMBA SENDE! Birine hızla çarp, bomba geçsin! (Aracın daha çevik)" : "Bombacıdan kaç!";
 
+        // The fuse's last seconds, for the one holding the bomb only (from the replicated badge and fuse tenths).
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            if (!local || !local.IsInWorld || local.Badge != Badge) return (string.Empty, string.Empty);
+            int tenths = local.ModeValue;
+            if (tenths <= 0 || tenths > LastCallTenths) return (string.Empty, string.Empty);
+            return ("BOMBA PATLIYOR!", "Hemen birine çarp!");
+        }
+
         const string Badge = "BOMBA";
+        // The fuse left (tenths of a second) under which the carrier gets the big warning.
+        const int LastCallTenths = 50;
 
         // ================= The bomb over the carrier (every machine) =================
 

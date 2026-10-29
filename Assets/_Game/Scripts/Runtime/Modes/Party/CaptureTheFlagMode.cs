@@ -60,6 +60,14 @@ namespace CarParty.Modes
         int redCaptures, blueCaptures;
         bool playing;
         readonly Dictionary<NetworkPlayer, float> lastReset = new();
+        // Host, for the match's titles: captures and carriers knocked loose, per player this round.
+        readonly Dictionary<NetworkPlayer, int> captures = new(), tackles = new();
+
+        // Every machine: the local player's last look at the flags, for a short announcement when they change hands.
+        bool wasCarrier;
+        ulong ownCarrierSeen = PartyModeNet.Nobody;
+        string announce = string.Empty, announceSub = string.Empty;
+        float announceUntil;
 
         Transform root;
         Transform redVisual, blueVisual;
@@ -68,6 +76,14 @@ namespace CarParty.Modes
         public override bool PlaysInTeams => true;
         public override string Instructions =>
             "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür.";
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, count) in captures)
+                if (p && count > 0) yield return ("Bayrakçı", "bayrak", p, count);
+            foreach (var (p, count) in tackles)
+                if (p && count > 0) yield return ("Bayrak Düşüren", "düşürme", p, count);
+        }
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
         public override string Status => $"KIRMIZI {redCaptures}  -  {blueCaptures} MAVİ   ·   {Seconds(TimeRemaining)} sn";
@@ -203,6 +219,8 @@ namespace CarParty.Modes
             redCaptures = blueCaptures = 0;
             playing = false;
             lastReset.Clear();
+            captures.Clear();
+            tackles.Clear();
             redFlag = new Flag { team = RedTeam, home = BaseOf(RedTeam) + Vector3.up * 0.1f };
             blueFlag = new Flag { team = BlueTeam, home = BaseOf(BlueTeam) + Vector3.up * 0.1f };
             redFlag.position = redFlag.home;
@@ -280,6 +298,7 @@ namespace CarParty.Modes
                 if (team == RedTeam) redCaptures++;
                 else blueCaptures++;
                 carrier.SetModeValue(carrier.ModeValue + 1);
+                captures[carrier] = captures.GetValueOrDefault(carrier) + 1;
                 ReturnHome(flag);
                 if (GameManager.Instance) GameManager.Instance.Celebrate(carrier.transform.position);
             }
@@ -300,9 +319,16 @@ namespace CarParty.Modes
             // Whichever report this is, the one carrying is knocked loose by the other one driving into them.
             foreach (var flag in Flags())
             {
-                if (flag.carrier == victim && byInto >= dropRamSpeed) Drop(flag, Time.time);
-                else if (flag.carrier == by && victimInto >= dropRamSpeed) Drop(flag, Time.time);
+                if (flag.carrier == victim && byInto >= dropRamSpeed) Tackle(flag, by);
+                else if (flag.carrier == by && victimInto >= dropRamSpeed) Tackle(flag, victim);
             }
+        }
+
+        // A carrier knocked loose by an opponent: the flag drops where it is, and the tackle counts toward a title.
+        void Tackle(Flag flag, NetworkPlayer by)
+        {
+            Drop(flag, Time.time);
+            if (by) tackles[by] = tackles.GetValueOrDefault(by) + 1;
         }
 
         void Drop(Flag flag, float now)
@@ -476,6 +502,38 @@ namespace CarParty.Modes
             if (player.Badge == CarrierBadge)
                 return own != PartyModeNet.Nobody ? "Bayrak sende! Ama kendi bayrağınız çalındı: geri alın!" : "Bayrak sende! Kendi üssüne götür!";
             return $"Takımın: {team}   ·   " + (own != PartyModeNet.Nobody ? "Bayrağınız çalındı, taşıyana çarp!" : "Rakibin bayrağını kap!");
+        }
+
+        // A short announcement the moment the local player takes the flag, or its team's flag is taken (from the badge
+        // and the replicated carriers; the rest of the time the HUD line says it).
+        const float AnnounceSeconds = 2.5f;
+
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            var net = PartyModeNet.Instance;
+            if (!gm || !net || !local || gm.Mode != this || gm.State != GameState.Playing)
+            {
+                wasCarrier = false;
+                ownCarrierSeen = PartyModeNet.Nobody;
+                announceUntil = 0f;
+                return (string.Empty, string.Empty);
+            }
+            bool carrier = local.Badge == CarrierBadge;
+            ulong ownCarrier = TeamOf(local) == RedTeam ? net.RedCarrier : net.BlueCarrier;
+            if (carrier && !wasCarrier) Announce("BAYRAK SENDE!", "Kendi üssüne götür");
+            else if (!carrier && ownCarrier != PartyModeNet.Nobody && ownCarrierSeen == PartyModeNet.Nobody)
+                Announce("BAYRAĞINIZ ÇALINDI!", "Taşıyana çarp, bayrağı düşür");
+            wasCarrier = carrier;
+            ownCarrierSeen = ownCarrier;
+            return Time.time < announceUntil ? (announce, announceSub) : (string.Empty, string.Empty);
+        }
+
+        void Announce(string main, string sub)
+        {
+            announce = main;
+            announceSub = sub;
+            announceUntil = Time.time + AnnounceSeconds;
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

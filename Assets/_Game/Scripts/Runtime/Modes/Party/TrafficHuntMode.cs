@@ -81,6 +81,13 @@ namespace CarParty.Modes
 
         public override string DisplayName => "TRAFİKTE SAKLAMBAÇ";
         public override bool PlaysInTeams => true;
+
+        // A catch is counted on the police car (its ModeValue, zeroed by the GameManager at every round's start).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var p in hunters)
+                if (p && p.ModeValue > 0) yield return ("Sivil Polis", "yakalama", p, p.ModeValue);
+        }
         public override string Instructions =>
             "Kaçaklar: trafiğe karış, polise yakalanmadan süreyi doldur! 10 km/s altında ya da aynı yerde 5 sn kalırsan yerin görünür. " +
             "Polis: kaçakları bul ve dokun; masum arabaya çarparsan ceza yersin. Son 30 sn'de telsiz tüm kaçakları kısa süre gösterir.";

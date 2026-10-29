@@ -52,6 +52,7 @@ namespace CarParty.Modes
         readonly Dictionary<int, double> crumbleAt = new();
         readonly List<int> expiredCells = new();
         readonly Dictionary<NetworkPlayer, float> botRethink = new();
+        readonly Dictionary<NetworkPlayer, float> aliveFor = new(); // seconds each car stayed on the floor (for the match's titles)
         int startingPlayers;
         int closingRings;
 
@@ -64,6 +65,13 @@ namespace CarParty.Modes
         public override string Instructions => "Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, seconds) in aliveFor)
+                if (p && seconds > 0f) yield return ("Hayatta Kalan", "saniye", p, seconds);
+        }
+
         public override string Status
         {
             get
@@ -233,6 +241,7 @@ namespace CarParty.Modes
             standingOn.Clear();
             standingSince.Clear();
             crumbleAt.Clear();
+            aliveFor.Clear();
             botRoutes.Clear();
             botRethink.Clear();
             var net = PartyModeNet.Instance;
@@ -260,6 +269,7 @@ namespace CarParty.Modes
                     alive.RemoveAt(n);
                     continue;
                 }
+                aliveFor[p] = aliveFor.GetValueOrDefault(p) + deltaTime;
                 int cell = CellAt(p.transform.position);
                 standingOn.TryGetValue(p, out int previous);
                 bool known = standingOn.ContainsKey(p);

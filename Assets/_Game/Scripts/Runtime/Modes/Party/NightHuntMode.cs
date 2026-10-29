@@ -76,6 +76,7 @@ namespace CarParty.Modes
         readonly HashSet<NetworkPlayer> hunters = new();
         readonly List<NetworkPlayer> hiding = new();
         readonly List<NetworkPlayer> caught = new();
+        readonly List<NetworkPlayer> escaped = new(); // hiders still free as the round ended (for the match's titles)
         readonly Dictionary<NetworkPlayer, float> lastRespawn = new();
         readonly Dictionary<NetworkPlayer, int> botPlace = new(); // a hiding bot's hiding place (index in hidingPlaces)
         int roundNumber, nextToll;
@@ -110,6 +111,15 @@ namespace CarParty.Modes
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (hiding.Count == 0 || (hadHunters && hunters.Count(h => h) == 0)));
+
+        // A hunter's ModeValue is its catches this round (see Catch); the hiders still free at the end got away.
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var h in hunters)
+                if (h && h.ModeValue > 0) yield return ("Avcı", "yakalama", h, h.ModeValue);
+            foreach (var p in escaped)
+                if (p) yield return ("Kaçak", "kurtuluş", p, 1f);
+        }
 
         public override string Status
         {
@@ -196,6 +206,7 @@ namespace CarParty.Modes
             base.BeginRound(players);
             hiding.Clear();
             caught.Clear();
+            escaped.Clear();
             lastRespawn.Clear();
             botPlace.Clear();
             lastClue.Clear();
@@ -373,6 +384,8 @@ namespace CarParty.Modes
                 p.SetModelOverride();
                 if (!p.IsInWorld) p.SetInWorld(true);
             }
+            escaped.Clear();
+            escaped.AddRange(hiding.Where(p => p)); // read by RoundFeats just after this
             hiding.Clear();
             caught.Clear();
             return winners;

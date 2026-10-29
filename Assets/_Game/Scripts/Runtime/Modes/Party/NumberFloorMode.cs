@@ -58,6 +58,7 @@ namespace CarParty.Modes
         int picked;
         int cycle;
         byte[] labels;
+        readonly Dictionary<NetworkPlayer, int> survivedPicks = new(); // numbers each car outlasted this round (for the match's titles)
 
         Transform root;
         GameObject[] cellObjects;
@@ -74,6 +75,12 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
         public override string Status => $"Ayakta: {alive.Count}   ·   Tur {cycle + 1}";
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, picks) in survivedPicks)
+                if (p && picks > 0) yield return ("Sayı Ustası", "tur", p, picks);
+        }
 
         int CellCount => cellsPerSide * cellsPerSide;
         float Half => cellsPerSide * cellSize * 0.5f;
@@ -245,6 +252,7 @@ namespace CarParty.Modes
             cycle = 0;
             picked = 0;
             labels = new byte[CellCount];
+            survivedPicks.Clear();
             botTargets.Clear();
             botReaction.Clear();
             var net = PartyModeNet.Instance;
@@ -284,6 +292,10 @@ namespace CarParty.Modes
             switch (phase)
             {
                 case Shuffle:
+                    // Whoever is still up as the next number comes outlasted the last one (the fallen are out by now).
+                    if (cycle > 0)
+                        foreach (var p in alive)
+                            if (p && p.IsInWorld) survivedPicks[p] = survivedPicks.GetValueOrDefault(p) + 1;
                     Pick(net);
                     StartPhase(Reveal, RevealTimeNow);
                     break;

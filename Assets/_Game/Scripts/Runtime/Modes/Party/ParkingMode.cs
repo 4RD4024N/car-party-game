@@ -75,6 +75,13 @@ namespace CarParty.Modes
             "Yanan park yerine ilk sen park et! Düz ve ortada duran +1, geri geri park eden +1 puan alır. Kapılan yer kaybedilir.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
+        // A player's ModeValue is its parking points this round (see Tick).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))
+                yield return ("Usta Vale", "puan", p, p.ModeValue);
+        }
+
         public override string Status
         {
             get

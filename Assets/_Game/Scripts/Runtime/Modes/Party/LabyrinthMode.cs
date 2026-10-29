@@ -78,6 +78,12 @@ namespace CarParty.Modes
         public override bool IsRoundOver => TimeRemaining <= 0f || (roundStarted && racing.Count == 0);
         public override string Status => $"{StyleName}   ·   Çıkan: {finished.Count}/{finished.Count + racing.Count}   ·   {Seconds(TimeRemaining)} sn";
 
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var p in finished)
+                if (p) yield return ("Labirent Faresi", "çıkış", p, 1f);
+        }
+
         // This round's kind of maze, in a few words (and whether it has more than one way out).
         string StyleName => (Style switch
         {

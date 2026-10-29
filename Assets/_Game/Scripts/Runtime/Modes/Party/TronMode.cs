@@ -112,6 +112,14 @@ namespace CarParty.Modes
 
         public override string DisplayName => "TRON";
 
+        // The trail each car laid (its ModeValue, metres), kept by those who crashed until the next round zeroes it.
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            if (Players == null) yield break;
+            foreach (var p in Players)
+                if (p && p.ModeValue > 0) yield return ("Işık Duvarı", "metre", p, p.ModeValue);
+        }
+
         // Cold and hard: blue-shifted, deeper blacks, the neon standing out.
         public override ScreenGrade Grade => new()
         {

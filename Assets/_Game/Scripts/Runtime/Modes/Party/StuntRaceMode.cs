@@ -70,6 +70,12 @@ namespace CarParty.Modes
             }
         }
 
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, count) in reached)
+                if (p && count > 0) yield return ("Akrobat", "kontrol noktası", p, count);
+        }
+
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildMaps();
 
@@ -364,6 +370,17 @@ namespace CarParty.Modes
             int rank = standings.IndexOf(player) + 1;
             string place = standings.Count > 1 && rank > 0 ? $"Sıra {rank}/{standings.Count}   ·   " : "";
             return $"{place}Kontrol noktası {player.ModeValue}/{Goal}   ·   Düşersen ya da Backspace: son kontrol noktası";
+        }
+
+        // The first car is in and the clock is cut short (afterFirst): the ones still racing see what is left to come
+        // in, from replicated state (a finisher is out of the world with every checkpoint reached).
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing || !local || !local.IsInWorld) return (string.Empty, string.Empty);
+            int goal = Goal;
+            if (goal <= 0 || !NetworkPlayer.All.Any(p => p && !p.IsInWorld && p.ModeValue >= goal)) return (string.Empty, string.Empty);
+            return (Seconds(gm.RoundTimeRemaining), "Birinci bitirdi: sıran için bitişe yetiş!");
         }
     }
 }

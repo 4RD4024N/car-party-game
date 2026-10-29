@@ -42,6 +42,12 @@ namespace CarParty.Modes
         readonly Dictionary<string, NetworkPlayer> strikers = new();
         // Host: this round's Kırmızı (everyone else plays for Mavi).
         HashSet<NetworkPlayer> red = new();
+        // Host: the last car to touch the ball, and each one's goals this round (a goal is the last toucher's when it
+        // plays for the team that scored; for the match's titles).
+        NetworkPlayer lastTouch;
+        readonly Dictionary<NetworkPlayer, int> goals = new();
+        // How far from the ball's middle a car's body counts as touching it (the ball's radius, from its scale, plus a little).
+        const float TouchSlack = 0.6f;
 
         /// <summary>The pitch's frame: centre at the kick-off spot, +X toward Mavi's goal.</summary>
         public Transform Field => field;
@@ -63,6 +69,12 @@ namespace CarParty.Modes
         public override string Status => scoringTeam != null && Time.time < goalShownUntil
             ? $"GOOOL! {scoringTeam} attı!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
             : $"KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, count) in goals)
+                if (p && count > 0) yield return ("Golcü", "gol", p, count);
+        }
 
         /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
         public string TeamOf(NetworkPlayer player)
@@ -185,6 +197,8 @@ namespace CarParty.Modes
             redGoals = blueGoals = 0;
             kickoff = false;
             strikers.Clear();
+            lastTouch = null;
+            goals.Clear();
             foreach (var p in players)
             {
                 p.SetBadge(TeamOf(p));
@@ -212,11 +226,30 @@ namespace CarParty.Modes
                 ResetBall();
                 return;
             }
+            NoteTouch();
 
             bool inGoalMouth = Mathf.Abs(local.z) < goalHalfWidth && local.y < goalHeight;
             if (!inGoalMouth) return;
             if (local.x > goalLine + 0.8f) Score(RedTeam);
             else if (local.x < -goalLine - 0.8f) Score(BlueTeam);
+        }
+
+        // Host: the car whose body is on the ball now (the nearest, with several) is the last to have touched it.
+        void NoteTouch()
+        {
+            if (Players == null) return;
+            float reach = ball.transform.lossyScale.x * 0.5f + TouchSlack;
+            NetworkPlayer nearest = null;
+            float best = reach;
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld) continue;
+                float d = Blasts.BodyDistance(p, ball.position);
+                if (d > best) continue;
+                best = d;
+                nearest = p;
+            }
+            if (nearest) lastTouch = nearest;
         }
 
         void Score(string team)
@@ -225,6 +258,9 @@ namespace CarParty.Modes
             goalShownUntil = Time.time + 3f;
             if (team == RedTeam) redGoals++;
             else blueGoals++;
+            // The scorer: the last one on the ball, when it plays for the side that scored (an own goal is nobody's).
+            if (lastTouch && TeamOf(lastTouch) == team) goals[lastTouch] = goals.GetValueOrDefault(lastTouch) + 1;
+            lastTouch = null;
             if (GameManager.Instance) GameManager.Instance.Celebrate(ball.position);
             if (IsRoundOver) return;
             // Not the last: back to the halves, the ball on the spot, a moment's wait for the kick-off.
@@ -248,6 +284,15 @@ namespace CarParty.Modes
             ball.transform.position = position;
             if (ball.TryGetComponent(out NetworkTransform networkTransform) && networkTransform.IsSpawned)
                 networkTransform.Teleport(position, Quaternion.identity, ball.transform.localScale);
+        }
+
+        // A car gone mid-round: off its team and out of the bots' roles; the lists it may still sit in are read with
+        // null checks (EndRound, GetBotGoal), and a kick-off wait runs on for whoever is left.
+        public override void OnPlayerLeft(NetworkPlayer player)
+        {
+            red.Remove(player);
+            if (lastTouch == player) lastTouch = null;
+            foreach (var team in strikers.Where(s => s.Value == player).Select(s => s.Key).ToList()) strikers.Remove(team);
         }
 
         public override List<NetworkPlayer> EndRound()

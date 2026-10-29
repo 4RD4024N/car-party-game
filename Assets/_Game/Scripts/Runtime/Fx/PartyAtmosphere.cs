@@ -223,8 +223,10 @@ namespace CarParty.Fx
             var colorAdj = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
             if (colorAdj != null)
             {
-                OverrideParameter(colorAdj, "postExposure", 0.22f);
-                OverrideParameter(colorAdj, "contrast", 15f);
+                // Exposure and contrast kept moderate: stacked with the 1.35 sun they pushed every light surface
+                // (chrome, rims, white paint) up against the clip and into the bloom.
+                OverrideParameter(colorAdj, "postExposure", 0.12f);
+                OverrideParameter(colorAdj, "contrast", 10f);
                 OverrideParameter(colorAdj, "saturation", 20f);
             }
 
@@ -232,7 +234,8 @@ namespace CarParty.Fx
             var bloom = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
             if (bloom != null)
             {
-                OverrideParameter(bloom, "threshold", 0.92f);
+                // Above 1 so only what truly emits (lamps, sparks, the sign, the sun) blooms - not light paint or metal.
+                OverrideParameter(bloom, "threshold", 1.1f);
                 OverrideParameter(bloom, "intensity", 0.65f);
                 OverrideParameter(bloom, "scatter", 0.68f);
                 OverrideParameter(bloom, "highQualityFiltering", true);

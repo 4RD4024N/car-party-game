@@ -49,6 +49,7 @@ namespace CarParty.Modes
         readonly List<NetworkPlayer> finished = new();
         readonly Dictionary<NetworkPlayer, Vector3> lastSafe = new();
         readonly Dictionary<NetworkPlayer, float> stalledUntil = new();
+        readonly Dictionary<NetworkPlayer, int> blownUp = new(); // mines driven onto, per player, for the match's titles
         bool playing;
 
         float HalfWidth => columns * cell * 0.5f;
@@ -78,6 +79,14 @@ namespace CarParty.Modes
                 string lead = finished.Count > 0 ? $"{finished[0].DisplayName} bitirdi!" : leader ? $"Önde: {leader.DisplayName} %{leader.ModeValue}" : string.Empty;
                 return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
             }
+        }
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var p in finished)
+                if (p) yield return ("Tarla Geçen", "bitiş", p, 1f);
+            foreach (var (p, count) in blownUp)
+                if (p && count > 0) yield return ("Mayın Yiyen", "mayın", p, count);
         }
 
         protected override bool BuildsMap => true;
@@ -203,6 +212,7 @@ namespace CarParty.Modes
             finished.Clear();
             lastSafe.Clear();
             stalledUntil.Clear();
+            blownUp.Clear();
             playing = false;
             LayMines();
             var net = PartyModeNet.Instance;
@@ -297,6 +307,7 @@ namespace CarParty.Modes
             }
             victim.SetInputEnabled(false);
             stalledUntil[victim] = Time.time + stallSeconds;
+            blownUp[victim] = blownUp.GetValueOrDefault(victim) + 1;
         }
 
         public override void OnRespawnRequested(NetworkPlayer player)

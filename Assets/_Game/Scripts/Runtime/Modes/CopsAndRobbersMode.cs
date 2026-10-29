@@ -112,6 +112,15 @@ namespace CarParty.Modes
         public override string DisplayName => "HIRSIZ POLİS";
         public override bool PlaysInTeams => true;
 
+        // A cop's arrests (its replicated ModeValue, zeroed at the round's start) and a robber's bags banked.
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var cop in cops)
+                if (cop && cop.ModeValue > 0) yield return ("Kelepçe", "tutuklama", cop, cop.ModeValue);
+            foreach (var robber in robbers)
+                if (robber.player && robber.banked > 0) yield return ("Soyguncu", "çanta", robber.player, robber.banked);
+        }
+
         /// <summary>The streets for bots: the city's respawn, loot, drop-off and spawn markers, linked where clear.</summary>
         public override BotNavGraph Navigation => navigation ??= new BotNavGraph(
             respawnPoints.Concat(lootPoints).Concat(dropZones).Concat(copSpawns).Concat(robberSpawns));

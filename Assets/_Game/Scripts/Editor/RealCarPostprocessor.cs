@@ -24,20 +24,26 @@ namespace CarParty.EditorTools
         static bool IsRealCar(string path) => path.Replace('\\', '/').Contains("/Art/RealCars/");
 
         // Bumped so every real car imports again when this postprocessor changes what it does to them.
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         /// <summary>
         /// The chrome the models are exported with (metallic 1, roughness 0.18-0.25) is a mirror: under the party sun,
         /// the skybox and bloom, a bumper seen a little from the side is a white glare. Brought down to a brushed,
-        /// slightly worn chrome that still reads as metal but keeps its grey.
+        /// slightly worn chrome that still reads as metal but keeps its grey. The rims (metallic 0.6, smoothness
+        /// 0.65) are the next brightest surface and flash the same way as the wheel turns; they get the same treatment.
         /// </summary>
         const float ChromeMetallic = 0.8f, ChromeSmoothness = 0.45f;
+        const float RimMetallic = 0.6f, RimSmoothness = 0.4f;
 
         void OnPostprocessMaterial(Material material)
         {
-            if (!IsRealCar(assetPath) || !material.name.Contains("Chrome")) return;
-            if (material.HasFloat("_Metallic")) material.SetFloat("_Metallic", Mathf.Min(material.GetFloat("_Metallic"), ChromeMetallic));
-            if (material.HasFloat("_Smoothness")) material.SetFloat("_Smoothness", Mathf.Min(material.GetFloat("_Smoothness"), ChromeSmoothness));
+            if (!IsRealCar(assetPath)) return;
+            float metallic, smoothness;
+            if (material.name.Contains("Chrome")) (metallic, smoothness) = (ChromeMetallic, ChromeSmoothness);
+            else if (material.name == "Rim") (metallic, smoothness) = (RimMetallic, RimSmoothness);
+            else return;
+            if (material.HasFloat("_Metallic")) material.SetFloat("_Metallic", Mathf.Min(material.GetFloat("_Metallic"), metallic));
+            if (material.HasFloat("_Smoothness")) material.SetFloat("_Smoothness", Mathf.Min(material.GetFloat("_Smoothness"), smoothness));
         }
 
         void OnPreprocessModel()

@@ -83,6 +83,13 @@ namespace CarParty.Modes
 
         int LapOf(int passed, int gateCount) => Mathf.Clamp((passed - 1) / Mathf.Max(1, gateCount) + 1, 1, laps);
 
+        // The gates each car passed this round (progress is kept through EndRound; cleared in BeginRound).
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            foreach (var (p, passed) in progress)
+                if (p && passed > 0) yield return ("Pist Canavarı", "kapı", p, passed);
+        }
+
         public override void PrepareRound()
         {
             if (tracks) track = tracks.Pick();

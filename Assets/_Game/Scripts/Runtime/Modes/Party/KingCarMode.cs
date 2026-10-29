@@ -41,6 +41,7 @@ namespace CarParty.Modes
         // Host
         readonly HashSet<NetworkPlayer> red = new();
         NetworkPlayer redKing, blueKing;
+        NetworkPlayer catcher; // who caught the other king this round, for the match's titles
         int roundNumber;
         int winner; // 0 none yet, 1 Kırmızı, 2 Mavi
         bool playing, bothKings;
@@ -59,6 +60,11 @@ namespace CarParty.Modes
             2 => "Kırmızı kral yakalandı! MAVİ kazandı",
             _ => $"Kralını koru, onlarınkini yakala   ·   {Seconds(TimeRemaining)} sn",
         };
+
+        public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
+        {
+            if (catcher) yield return ("Kral Avcısı", "yakalama", catcher, 1f);
+        }
 
         protected override bool BuildsMap => true;
         protected override void BuildMap() => BuildCourtyard();
@@ -243,6 +249,7 @@ namespace CarParty.Modes
         {
             base.BeginRound(players);
             winner = 0;
+            catcher = null;
             playing = false;
             bothKings = redKing && blueKing;
             foreach (var p in players)
@@ -279,6 +286,7 @@ namespace CarParty.Modes
             bool aKing = a == redKing || a == blueKing, bKing = b == redKing || b == blueKing;
             if (!aKing && !bKing) return;
             NetworkPlayer caught = aKing && bKing ? Slower(a, b) : aKing ? a : b;
+            catcher = caught == a ? b : a;
             winner = caught == redKing ? 2 : 1;
             caught.PlayHitEverywhere(caught.transform.position + Vector3.up, 20f);
         }
@@ -499,6 +507,24 @@ namespace CarParty.Modes
                 return "Sen KRALSIN! Karşı takımdan kimse sana dokunmasın"
                        + (enemy < float.MaxValue ? $"   ·   En yakın rakip {Mathf.RoundToInt(enemy)} m" : string.Empty) + kingHint;
             return "Taçlı arabalar kral: kendi kralını koru, karşı kralı yakala" + kingHint;
+        }
+
+        // How near (m) an enemy must be for the king's own screen to shout at it.
+        const float WarnReach = 15f;
+
+        // The king, with an enemy about to reach it: a warning to run (from the badges and positions every machine sees).
+        public override (string main, string sub) CenterText(NetworkPlayer local)
+        {
+            var gm = GameManager.Instance;
+            if (!gm || !local || gm.Mode != this || gm.State != GameState.Playing || !IsKing(local) || !local.IsInWorld)
+                return (string.Empty, string.Empty);
+            float nearest = float.MaxValue;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || p == local || !p.IsInWorld || (!IsRed(p) && !IsBlue(p)) || SameTeam(p, local)) continue;
+                nearest = Mathf.Min(nearest, Flat(p.transform.position - local.transform.position).magnitude);
+            }
+            return nearest < WarnReach ? ("KAÇ!", $"Rakip {Mathf.RoundToInt(nearest)} m yakında") : (string.Empty, string.Empty);
         }
     }
 }
