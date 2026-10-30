@@ -554,6 +554,9 @@ namespace CarParty.Modes
             return best > 0 ? scored.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
+        // The places behind the winner: the parking points.
+        public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
+
         // The bay each bot is going for, so two don't race for the same one.
         readonly Dictionary<NetworkPlayer, int> botClaims = new();
 

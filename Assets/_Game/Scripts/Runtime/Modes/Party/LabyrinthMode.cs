@@ -849,6 +849,18 @@ namespace CarParty.Modes
             return winners;
         }
 
+        // The places behind the winner: the ones out in the order they came out, then the rest by how much nearer
+        // their exit they got than they started (no nearer: nowhere).
+        public override float Placing(NetworkPlayer player)
+        {
+            int through = finished.IndexOf(player);
+            if (through >= 0) return 1000f - through;
+            if (!player || !player.IsInWorld || templateToExit == null || templatePath == null || templatePath.Count == 0) return 0f;
+            int cells = ToExit(player.transform.position);
+            if (cells == int.MaxValue) return 0f;
+            return Mathf.Max(0, templateToExit.GetValueOrDefault(templatePath[0]) - cells);
+        }
+
         // Host, for bots: a wrong turn being tried (the cell it leads to), and the forks already decided.
         readonly Dictionary<NetworkPlayer, Vector2Int?> botDetour = new();
         readonly Dictionary<NetworkPlayer, Dictionary<Vector2Int, int>> botDetourWay = new();

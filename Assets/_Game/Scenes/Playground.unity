@@ -854,7 +854,7 @@ MonoBehaviour:
   - {fileID: 614448296}
   lobbySpawnPoints: []
   lobbyScene: Map_Lobby
-  pointsToWin: 3
+  targetPoints: 12
   minPlayersToStart: 1
   lobbyRespawnHeight: -11
   countdownDuration: 3

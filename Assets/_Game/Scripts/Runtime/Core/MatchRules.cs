@@ -46,7 +46,7 @@ namespace CarParty.Core
 
         /// <summary>How well the bots drive and how quick they react (see <see cref="BotDifficulty"/>; 0: normal).</summary>
         public byte BotLevel;
-        /// <summary>Round wins a player needs to win the match (0: the game's own, see <see cref="PointsValue"/>).</summary>
+        /// <summary>Match points a player needs to win the match (0: the game's own, see <see cref="PointsValue"/>).</summary>
         public byte Points;
         /// <summary>Every round's clock, in percent of the mode's own (0: 100).</summary>
         public byte RoundTime;
@@ -63,7 +63,7 @@ namespace CarParty.Core
         public byte HillRed;
         /// <summary>A twist on the rounds (see <see cref="MutatorChance"/>; 0: none).</summary>
         public byte Mutators;
-        /// <summary>The ones two or more round wins behind the leader get a stronger boost that fills faster.</summary>
+        /// <summary>The ones two round wins' points or more behind the leader get a stronger boost that fills faster.</summary>
         public bool CatchUp;
         /// <summary>No final round when several reach the target alone at once: they all win, as before.</summary>
         public bool NoFinal;
@@ -78,8 +78,8 @@ namespace CarParty.Core
 
         public MutatorChance MutatorRate => Mutators <= (byte)MutatorChance.Always ? (MutatorChance)Mutators : MutatorChance.Off;
 
-        public const int MinPoints = 1, MaxPoints = 10;
-        /// <summary>The round wins the match takes: the host's, or <paramref name="standard"/>.</summary>
+        public const int MinPoints = 3, MaxPoints = 30, PointsStep = 3;
+        /// <summary>The match points the match takes: the host's, or <paramref name="standard"/>.</summary>
         public int PointsValue(int standard) => Points == 0 ? standard : Mathf.Clamp(Points, MinPoints, MaxPoints);
 
         public const int MinRoundTime = 50, MaxRoundTime = 200, RoundTimeStep = 25, DefaultRoundTime = 100;

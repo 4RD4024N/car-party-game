@@ -319,6 +319,9 @@ namespace CarParty.Modes
             return held.Where(h => h.Key && Mathf.Approximately(h.Value, best)).Select(h => h.Key).ToList();
         }
 
+        // The places behind the winner: the time each held the ring.
+        public override float Placing(NetworkPlayer player) => player ? held.GetValueOrDefault(player) : 0f;
+
         // ================= The arena's hazards (host) =================
 
         // Every 12-18 s, two seconds' warning first: a gust across the ring that pushes every car the same way, or -

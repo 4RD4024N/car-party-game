@@ -123,7 +123,29 @@ namespace CarParty.Tests
         }
 
         [UnityTest]
-        public IEnumerator LastGroundedPlayer_ScoresOnePoint()
+        public IEnumerator LastOutBeforeTheWinner_ScoresSecondPlace()
+        {
+            // Two fall together first, a third a moment later; the fourth stays on the floor and wins.
+            foreach (var p in new[] { players[1], players[2] })
+                p.Teleport(mode.CellCenter(mode.CellAt(p.transform.position)) - Vector3.up * 20f, Quaternion.identity);
+            yield return new WaitForSeconds(1.1f);
+            mode.Tick(0f);
+            mode.TrackPlacings(1f);
+            Assert.IsFalse(mode.IsRoundOver, "two still on the floor");
+            players[3].Teleport(mode.CellCenter(mode.CellAt(players[3].transform.position)) - Vector3.up * 20f, Quaternion.identity);
+            yield return new WaitForSeconds(1.1f);
+            mode.Tick(0f);
+            mode.TrackPlacings(1f);
+            Assert.IsTrue(mode.IsRoundOver);
+            FinishRound();
+            Assert.AreEqual(GameManager.WinPoints, players[0].Score);
+            Assert.AreEqual(GameManager.PlacePoints[0], players[3].Score, "out last of the rest: second place");
+            Assert.AreEqual(0, players[1].Score, "a tie that reaches last place scores nothing");
+            Assert.AreEqual(0, players[2].Score);
+        }
+
+        [UnityTest]
+        public IEnumerator LastGroundedPlayer_WinsTheRound()
         {
             foreach (var p in players.Skip(1))
                 p.Teleport(mode.CellCenter(mode.CellAt(p.transform.position)) - Vector3.up * 20f, Quaternion.identity);
@@ -131,7 +153,7 @@ namespace CarParty.Tests
             mode.Tick(0f);
             Assert.IsTrue(mode.IsRoundOver);
             FinishRound();
-            Assert.AreEqual(1, players[0].Score);
+            Assert.AreEqual(GameManager.WinPoints, players[0].Score);
             Assert.AreEqual(1, gm.RoundWinners.Count());
             Assert.IsTrue(players.Skip(1).All(p => p.Score == 0));
         }

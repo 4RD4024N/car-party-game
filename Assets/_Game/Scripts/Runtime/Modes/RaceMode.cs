@@ -230,6 +230,15 @@ namespace CarParty.Modes
             return leader && progress.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
+        // The places behind the winner: where each stood in the race when it ended (not past the start: nowhere).
+        public override float Placing(NetworkPlayer player)
+        {
+            if (Players == null || progress.GetValueOrDefault(player) <= 0) return 0f;
+            var standings = Standings(track, Players);
+            int index = standings.IndexOf(player);
+            return index < 0 ? 0f : standings.Count - index;
+        }
+
         public override string DescribeForPlayer(NetworkPlayer player)
         {
             var shown = PresentedTrack(player);

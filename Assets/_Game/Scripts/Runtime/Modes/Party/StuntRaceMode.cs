@@ -304,6 +304,18 @@ namespace CarParty.Modes
             return leader && reached.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
+        // The places behind the winner: the ones through in the order they came in, then the rest by how far they got
+        // (past no checkpoint: nowhere).
+        public override float Placing(NetworkPlayer player)
+        {
+            int through = finished.IndexOf(player);
+            if (through >= 0) return 1000f - through;
+            if (Players == null || reached.GetValueOrDefault(player) <= 0) return 0f;
+            var standings = Standings(Players.Where(p => p && !finished.Contains(p)));
+            int index = standings.IndexOf(player);
+            return index < 0 ? 0f : standings.Count - index;
+        }
+
         // Bots drive the centre line within their active checkpoint segment, flat out.
         public override bool BotsMindTheEdge => false; // the gaps are jumped
 

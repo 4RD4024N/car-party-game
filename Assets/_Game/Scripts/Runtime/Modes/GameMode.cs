@@ -178,8 +178,54 @@ namespace CarParty.Modes
         /// <summary>Host: the player asked to be put back on track (reset key). Ignored by default.</summary>
         public virtual void OnRespawnRequested(NetworkPlayer player) { }
 
-        /// <summary>Returns the players who earn a point this round (may be empty for a draw).</summary>
+        /// <summary>Returns the players who win this round (may be empty for a draw).</summary>
         public abstract List<NetworkPlayer> EndRound();
+
+        // Host: when each player of the round went out of the world (seconds into the round), while it is still out.
+        readonly Dictionary<NetworkPlayer, float> outAt = new();
+        float roundClock;
+
+        /// <summary>Host: <paramref name="player"/> was put in this round (not one watching it, nor joined since).</summary>
+        public bool PlayedRound(NetworkPlayer player)
+        {
+            if (Players == null || !player) return false;
+            foreach (var p in Players) if (p == player) return true;
+            return false;
+        }
+
+        /// <summary>Host, as a round begins (the GameManager): nobody out yet.</summary>
+        public void ResetPlacings()
+        {
+            outAt.Clear();
+            roundClock = 0f;
+        }
+
+        /// <summary>
+        /// Host, every frame of the round and once more just before <see cref="EndRound"/> (the GameManager): who is out
+        /// of the world and since when - one back in (the crown's respawn) is in again.
+        /// </summary>
+        public void TrackPlacings(float deltaTime)
+        {
+            roundClock += deltaTime;
+            if (Players == null) return;
+            foreach (var p in Players)
+            {
+                if (!p) continue;
+                if (p.IsInWorld) outAt.Remove(p);
+                else outAt.TryAdd(p, roundClock);
+            }
+        }
+
+        /// <summary>
+        /// Host, just after <see cref="EndRound"/>: how far <paramref name="player"/> got this round, higher better - for
+        /// the match points of second and third place (a tie shares the place; 0 or less: got nowhere, no points). By
+        /// default how long it lasted (<see cref="Lasted"/>): the last-one-standing modes. A mode that keeps a score, or
+        /// a race, says so.
+        /// </summary>
+        public virtual float Placing(NetworkPlayer player) => Lasted(player);
+
+        /// <summary>Host: seconds <paramref name="player"/> stayed in this round (in to its end: a little more than all of it).</summary>
+        protected float Lasted(NetworkPlayer player) => player && outAt.TryGetValue(player, out float at) ? at : roundClock + 1f;
 
         /// <summary>Host: where a bot should drive now and how (see <see cref="BotGoal"/>); none = sit still.</summary>
         public virtual BotGoal GetBotGoal(NetworkPlayer bot) => BotGoal.None;

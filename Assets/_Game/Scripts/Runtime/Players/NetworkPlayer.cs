@@ -34,6 +34,23 @@ namespace CarParty.Players
             new(0.91f, 0.12f, 0.39f),
         };
 
+        /// <summary>
+        /// The paints a player may pick in the garage (<see cref="ColorChoice"/>): the room's colours, then the ones a level
+        /// opens (<see cref="Progression.Unlocks"/>). Named in <see cref="PlayerProfile.ColorNames"/>.
+        /// </summary>
+        public static readonly Color[] PaintColors =
+        {
+            SlotColors[0], SlotColors[1], SlotColors[2], SlotColors[3], SlotColors[4], SlotColors[5], SlotColors[6], SlotColors[7],
+            new(0.06f, 0.06f, 0.07f),
+            new(0.92f, 0.92f, 0.90f),
+            new(0.62f, 0.64f, 0.68f),
+            new(0.42f, 0.03f, 0.10f),
+            new(0.05f, 0.11f, 0.33f),
+            new(0.00f, 0.27f, 0.15f),
+            new(0.62f, 0.95f, 0.10f),
+            new(0.88f, 0.66f, 0.12f),
+        };
+
         const byte BoostSteps = 20;
         const float TeleportRetryDelay = 1f;
         static readonly List<NetworkPlayer> all = new();
@@ -106,7 +123,7 @@ namespace CarParty.Players
         public int Slot => slot.Value;
         public Color Color =>
             teamColor.Value.a > 0 ? teamColor.Value
-            : colorIndex.Value >= 0 ? SlotColors[colorIndex.Value % SlotColors.Length]
+            : colorIndex.Value >= 0 ? PaintColors[colorIndex.Value % PaintColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
         /// <summary>The round trip from this player's machine to the host, in ms (0: the host's own player or a bot).</summary>
@@ -783,7 +800,7 @@ namespace CarParty.Players
             // A model only a mode hands out (the night hunt's creature) is nobody's own car.
             if (library) model = library.Selectable(model);
             carModel.Value = (byte)model;
-            colorIndex.Value = (sbyte)(color >= 0 && color < SlotColors.Length ? color : PlayerProfile.AutoColor);
+            colorIndex.Value = (sbyte)(color >= 0 && color < PaintColors.Length ? color : PlayerProfile.AutoColor);
         }
 
         // ================= Emotes =================

@@ -341,6 +341,13 @@ namespace CarParty.Modes
             return best > 0 ? all.Where(p => p.ModeValue == best).ToList() : new List<NetworkPlayer>();
         }
 
+        // The places behind the winner: the ones in, in the order they came in, then the rest by how far up the strip.
+        public override float Placing(NetworkPlayer player)
+        {
+            int through = finished.IndexOf(player);
+            return through >= 0 ? 1000f - through : player ? player.ModeValue : 0f;
+        }
+
         /// <summary>Bots: how many rows ahead they plan their way through the squares.</summary>
         const int PlanRows = 10;
         // Bots, what a square costs to drive over: crossed or blown is known safe (a mine under a square goes off the

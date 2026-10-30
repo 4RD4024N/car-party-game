@@ -91,7 +91,7 @@ namespace CarParty.Tests
             var hideout = GameObject.Find("DropZone_MK_HIDEOUT").transform;
             host.Teleport(hideout.position + Vector3.up * 0.6f, Quaternion.identity);
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "banked the loot");
-            Assert.AreEqual(1, host.Score, "the robbers won the round");
+            Assert.AreEqual(GameManager.WinPoints, host.Score, "the robbers won the round");
         }
 
         [UnityTest]

@@ -48,7 +48,10 @@ Minigamede elenince otomatik olarak yaşayan bir oyuncuyu (botlar dahil) izlersi
 ## Mini oyunlar
 Host oda panelindeki **MİNİ OYUNLAR** listesinden maça girecek modları açıp kapatır. Her tur açık modlardan biri
 oynanır: hepsi karışık sırayla birer kez, sonra yeni bir karışık sıra (iki ya da daha çok mod açıkken aynı mod üst üste
-gelmez). İlk **3 puana** ulaşan şampiyon olur. Tur süresi moda göre 75 sn (Dyno) ile 5 dk (Sayı Kapmaca) arasındadır.
+gelmez). Turu kazanan **3**, ikinci **2**, üçüncü **1** puan alır (turun sonuncusu hiç almaz; takımlı modlarda kazanan takımın herkesi 3 alır, beraberlik puansızdır). İlk **12 puana** ulaşan şampiyon olur (oda ayarı: 3–30).
+
+### Seviye ve kilitler
+Her oynanan tur, kazanılan puan, biten maç, şampiyonluk, ünvan ve yeni rekor XP verir (`Players/Progression`, bu bilgisayarda saklanır; botlara karşı oynanan maçlar da sayılır). Seviyeler garajda araba ve boya açar: Spor Sedan (2), Mercedes W124 (3), siyah/beyaz boya (4), L300 (5), Charger (6), Delta Integrale (8), Formula (10), Fütüristik (12), Countach (15), altın boya (20). Kilitli olanlar garajda görünür ama seçilemez. Maç sonu ekranında XP çubuğu dolar ve açılanlar gösterilir. Editörde: **Car Party → Progression → Unlock Everything / Reset To Level 1**. Tur süresi moda göre 75 sn (Dyno) ile 5 dk (Sayı Kapmaca) arasındadır.
 
 Takımlı modlarda takımlar oda ayarındaki boyutlara göre slotlara eşit yayılarak kurulur (aşağıdaki **Oyun ayarları**).
 

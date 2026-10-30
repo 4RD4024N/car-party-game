@@ -78,7 +78,7 @@ namespace CarParty.Tests
 
             player.Teleport(mode.Center + Vector3.right * (mode.HalfSpan + 6f) + Vector3.up * 0.6f, Quaternion.identity);
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "out of the maze");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
         }
 
         [UnityTest]
@@ -167,7 +167,7 @@ namespace CarParty.Tests
                 yield return WaitUntil(() => player.ModeValue >= reached || gm.State != GameState.Playing, 2f, $"checkpoint {i}");
             }
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "finish");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
         }
 
         [UnityTest]
@@ -237,7 +237,7 @@ namespace CarParty.Tests
             yield return WaitUntil(() => player.ModeValue == 120, 2f, "power counted");
             player.ReportToMode(150, 3);
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "the run over");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
         }
     }
 }

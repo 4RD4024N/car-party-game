@@ -550,6 +550,9 @@ namespace CarParty.Modes
             return best > 0 ? totals.Where(t => t.Value == best).Select(t => t.Key).ToList() : new List<NetworkPlayer>();
         }
 
+        // The places behind the winner: the points drifted.
+        public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
+
         // ================= This machine's own run =================
 
         void Update()

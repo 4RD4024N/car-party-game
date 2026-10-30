@@ -1269,6 +1269,9 @@ namespace CarParty.Modes
             return runs.Where(r => r.Key && r.Value.peak == best).Select(r => r.Key).ToList();
         }
 
+        // The places behind the winner: the best power each made.
+        public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
+
         public override string DescribeForPlayer(NetworkPlayer player) => $"Rekor Dyno gücün: {player.ModeValue} HP";
     }
 }

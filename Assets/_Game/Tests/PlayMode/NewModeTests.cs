@@ -70,7 +70,7 @@ namespace CarParty.Tests
             yield return Wait.Until(() => player.ModeValue >= 4, 2f, "the cells counted");
             EndSoon(mode);
             yield return Wait.Until(() => gm.State == GameState.RoundEnd, 3f, "the whistle");
-            Assert.AreEqual(1, player.Score, "the most paint wins");
+            Assert.AreEqual(GameManager.WinPoints, player.Score, "the most paint wins");
         }
 
         [UnityTest]
@@ -94,7 +94,7 @@ namespace CarParty.Tests
             yield return Wait.Until(() => player.InputEnabled, 3f, "let go again");
             player.Teleport(mode.FinishPoint + Vector3.up * 0.6f, Quaternion.identity);
             yield return Wait.Until(() => gm.State == GameState.RoundEnd, 3f, "over the line");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
         }
 
         [UnityTest]
@@ -119,7 +119,7 @@ namespace CarParty.Tests
             Assert.Less(player.ModeValue, 10_000, "an impossible jump is held back");
             EndSoon(mode);
             yield return Wait.Until(() => gm.State == GameState.RoundEnd, 3f, "the whistle");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
         }
 
         [UnityTest]

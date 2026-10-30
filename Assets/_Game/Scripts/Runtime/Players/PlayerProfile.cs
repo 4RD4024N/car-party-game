@@ -8,7 +8,10 @@ namespace CarParty.Players
         public const int AutoColor = -1;
 
         public static readonly string[] ColorNames =
-            { "Kırmızı", "Mavi", "Sarı", "Yeşil", "Mor", "Turuncu", "Turkuaz", "Pembe" };
+            {
+                "Kırmızı", "Mavi", "Sarı", "Yeşil", "Mor", "Turuncu", "Turkuaz", "Pembe",
+                "Siyah", "Beyaz", "Gümüş", "Bordo", "Gece Mavisi", "Yarış Yeşili", "Limon", "Altın",
+            };
 
         const string ModelKey = "carparty.carModel";
         const string ColorKey = "carparty.carColor";
@@ -23,7 +26,7 @@ namespace CarParty.Players
             }
         }
 
-        /// <summary>Index into <see cref="NetworkPlayer.SlotColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>
+        /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>
         public static int ColorIndex
         {
             get => PlayerPrefs.GetInt(ColorKey, AutoColor);

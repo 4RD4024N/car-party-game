@@ -59,6 +59,12 @@ namespace CarParty.UI
         Button roomGarageButton;
         Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
         Label resultsTitle, resultsFooter;
+        // The results' XP: the bar filling from the match's start, the reasons, what a level reached opened.
+        VisualElement resultsXp, resultsXpFill, resultsGains;
+        Label resultsLevel, resultsXpNote, resultsUnlocked;
+        float resultsXpSince = -1f;
+        int resultsShownLevel;
+        string resultsGainsSignature;
         ScrollView roomList;
         Label roomListHeader;
         IReadOnlyList<RoomInfo> shownRooms;
@@ -150,12 +156,27 @@ namespace CarParty.UI
             loadingPanel.BringToFront(); // over every other panel while it is up
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
             ApplyOfflineLook();
+            Progression.LeveledUp += OnLeveledUp;
             intro = IntroSequence.TryPlay(gameObject, root);
         }
 
         void OnDisable() => CarInput.Blocked = false;
 
-        void OnDestroy() => RoomChat.Changed -= MarkChatDirty;
+        void OnDestroy()
+        {
+            RoomChat.Changed -= MarkChatDirty;
+            Progression.LeveledUp -= OnLeveledUp;
+        }
+
+        // A level reached mid-match: a line in the feed (at the match's end the results' XP bar shows it instead).
+        void OnLeveledUp(int level, List<Progression.Unlock> opened)
+        {
+            var gm = GameManager.Instance;
+            if (feed == null || (gm && gm.State == GameState.MatchEnd)) return;
+            string what = opened.Count > 0 ? "Açıldı: " + string.Join(", ", opened.Select(u => u.Name)) : "seviye atladın";
+            feed.Push($"SEVİYE {level}!", what, new Color(1f, 0.78f, 0.17f));
+            SoundBank.Play2D(SoundBank.UiReady, 0.7f);
+        }
 
         void MarkChatDirty() => chatDirty = true;
 
@@ -431,6 +452,7 @@ namespace CarParty.UI
         VisualElement BuildStats()
         {
             var list = With(new VisualElement(), "settings");
+            list.Add(LevelBlock());
             list.Add(Text("MAÇLAR", "section"));
             int matches = PlayerStats.MatchesPlayed, won = PlayerStats.MatchesWon;
             list.Add(StatRow("Oynanan maç", matches.ToString()));
@@ -453,6 +475,31 @@ namespace CarParty.UI
             if (!any) list.Add(Text("Rekor tutulan bir oyun yok.", "muted"));
             list.Add(Text("Sadece bu bilgisayarda, senin oyunların. Botlara karşı oynadıkların da sayılır.", "muted"));
             return list;
+        }
+
+        /// <summary>
+        /// This machine's player's level (<see cref="Progression"/>): the number, the bar to the next, and what the next
+        /// level that opens anything opens.
+        /// </summary>
+        static VisualElement LevelBlock()
+        {
+            int xp = Progression.Xp, level = Progression.LevelAt(xp);
+            var block = With(new VisualElement(), "level-block");
+            var head = With(new VisualElement(), "level-head");
+            head.Add(Text($"SEVİYE {level}", "level-number"));
+            string into = level >= Progression.MaxLevel ? "en üst seviye"
+                : $"{xp - Progression.XpAtLevel(level)} / {Progression.XpToNext(level)} XP";
+            head.Add(Text(into, "level-xp"));
+            block.Add(head);
+            var bar = With(new VisualElement(), "level-bar");
+            var fill = With(new VisualElement(), "level-fill");
+            fill.style.width = Length.Percent(Progression.LevelProgress(xp) * 100f);
+            bar.Add(fill);
+            block.Add(bar);
+            var (next, opens) = Progression.NextUnlock();
+            if (next > 0)
+                block.Add(Text($"Seviye {next}: {string.Join(", ", opens.Select(u => u.Name))}", "level-next"));
+            return block;
         }
 
         static VisualElement StatRow(string name, string value)
@@ -812,10 +859,14 @@ namespace CarParty.UI
             int modelCount = library ? library.Count : 1;
             var buttons = new List<Button>();
             Button auto = null;
+            // A locked car being looked at (-1: none, the car driven is shown): its name and stats, not driven.
+            int browsed = -1;
 
+            garage.Add(LevelBlock());
             garage.Add(Text("ARABA", "section"));
             var modelName = Text("", "picker-name");
             var modelSummary = Text("", "muted");
+            var modelLock = Text("", "garage-lock");
             // Speed, acceleration, grip and weight as bars of five, each in its own colour.
             var modelStats = With(new VisualElement(), "stat-grid");
             var statPips = new List<VisualElement[]>();
@@ -831,6 +882,7 @@ namespace CarParty.UI
                 statPips.Add(five);
             }
             garage.Add(Row(Btn("◀", () => ChangeModel(-1), "btn-small"), modelName, Btn("▶", () => ChangeModel(1), "btn-small")));
+            garage.Add(modelLock);
             garage.Add(modelSummary);
             garage.Add(modelStats);
 
@@ -838,12 +890,14 @@ namespace CarParty.UI
             var swatches = With(new VisualElement(), "chips");
             auto = Btn("Otomatik", () => ApplyLook(CurrentModel(), PlayerProfile.AutoColor), "swatch", "swatch-auto");
             swatches.Add(auto);
-            for (int i = 0; i < NetworkPlayer.SlotColors.Length; i++)
+            for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
             {
                 int index = i;
-                var swatch = Btn("", () => ApplyLook(CurrentModel(), index), "swatch");
-                swatch.style.backgroundColor = NetworkPlayer.SlotColors[i];
-                swatch.tooltip = PlayerProfile.ColorNames[i];
+                var swatch = Btn("", () =>
+                {
+                    if (Progression.IsPaintOpen(index)) ApplyLook(CurrentModel(), index);
+                }, "swatch");
+                swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
                 swatches.Add(swatch);
                 buttons.Add(swatch);
             }
@@ -851,8 +905,12 @@ namespace CarParty.UI
 
             void Refresh()
             {
-                int model = CurrentModel();
+                int model = browsed >= 0 ? browsed : CurrentModel();
+                bool locked = browsed >= 0;
                 modelName.text = library ? library[model].displayName : "—";
+                modelName.EnableInClassList("picker-name--locked", locked);
+                modelLock.text = locked && library ? $"KİLİTLİ  ·  Seviye {Progression.CarLevel(library[model].displayName)}'te açılır" : "";
+                Show(modelLock, locked);
                 var tuning = library ? library[model].tuning : null;
                 modelSummary.text = tuning != null ? tuning.summary : "";
                 Show(modelStats, tuning != null);
@@ -864,15 +922,35 @@ namespace CarParty.UI
                 }
                 int color = CurrentColor();
                 auto.EnableInClassList("swatch--active", color == PlayerProfile.AutoColor);
-                for (int i = 0; i < buttons.Count; i++) buttons[i].EnableInClassList("swatch--active", i == color);
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    bool open = Progression.IsPaintOpen(i);
+                    buttons[i].EnableInClassList("swatch--active", i == color);
+                    buttons[i].EnableInClassList("swatch--locked", !open);
+                    buttons[i].text = open ? "" : Progression.PaintLevel(i).ToString();
+                    buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : $"{PlayerProfile.ColorNames[i]}: Seviye {Progression.PaintLevel(i)}'te açılır";
+                }
             }
 
-            void ChangeModel(int step) =>
-                ApplyLook(library ? library.Step(CurrentModel(), step) : (CurrentModel() + step + modelCount) % modelCount, CurrentColor());
+            // Every car is shown, the locked ones too (what a level will open), but only an open one is driven.
+            void ChangeModel(int step)
+            {
+                int from = browsed >= 0 ? browsed : CurrentModel();
+                int next = library ? library.Step(from, step) : (from + step + modelCount) % modelCount;
+                if (Progression.IsCarOpen(library, next))
+                {
+                    browsed = -1;
+                    ApplyLook(next, CurrentColor());
+                    return;
+                }
+                browsed = next == CurrentModel() ? -1 : next;
+                Refresh();
+            }
 
             void ApplyLook(int model, int color)
             {
                 var local = NetworkPlayer.Local;
+                browsed = -1;
                 if (local) local.ChangeLook(model, color);
                 else
                 {
@@ -896,9 +974,9 @@ namespace CarParty.UI
         {
             var offline = FindAnyObjectByType<OfflineOnly>();
             if (!offline || !offline.TryGetComponent(out CarVisuals visuals)) return;
-            visuals.SetModel(PlayerProfile.CarModel);
-            int color = PlayerProfile.ColorIndex;
-            visuals.SetColor(color >= 0 ? NetworkPlayer.SlotColors[color] : NetworkPlayer.SlotColors[0]);
+            visuals.SetModel(Progression.OpenModel(visuals.Library, PlayerProfile.CarModel));
+            int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
+            visuals.SetColor(color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0]);
         }
 
         // ================= Room =================
@@ -1228,11 +1306,11 @@ namespace CarParty.UI
             roomRules.Clear();
             Show(roomRulesSection, true); // the boost is in every game
 
-            // The match: how many round wins it takes, how long a round runs, the tie-break final and the twists.
+            // The match: how many points it takes, how long a round runs, the tie-break final and the twists.
             int points = gm.PointsToWin;
-            roomRules.Add(StepRow("KAZANMAK İÇİN TUR", $"{points} tur kazanan şampiyon", host,
+            roomRules.Add(StepRow("ŞAMPİYONLUK PUANI", $"{points} puana ulaşan şampiyon", host,
                 points > MatchRules.MinPoints, points < MatchRules.MaxPoints,
-                step => EditRules((ref MatchRules r) => r.Points = (byte)Mathf.Clamp(points + step, MatchRules.MinPoints, MatchRules.MaxPoints)),
+                step => EditRules((ref MatchRules r) => r.Points = (byte)Mathf.Clamp(points + step * MatchRules.PointsStep, MatchRules.MinPoints, MatchRules.MaxPoints)),
                 rules.Points == 0, () => EditRules((ref MatchRules r) => r.Points = 0)));
             int length = rules.RoundTimePercent;
             roomRules.Add(StepRow("TUR SÜRESİ", length == MatchRules.DefaultRoundTime ? "Normal" : $"%{length}", host,
@@ -1624,6 +1702,24 @@ namespace CarParty.UI
             resultsPanel.Add(resultsTitle);
             resultsRows = new VisualElement();
             resultsPanel.Add(resultsRows);
+
+            resultsXp = With(new VisualElement(), "level-block", "results-xp");
+            var head = With(new VisualElement(), "level-head");
+            resultsLevel = Text("", "level-number");
+            resultsXpNote = Text("", "level-xp");
+            head.Add(resultsLevel);
+            head.Add(resultsXpNote);
+            resultsXp.Add(head);
+            var bar = With(new VisualElement(), "level-bar");
+            resultsXpFill = With(new VisualElement(), "level-fill");
+            bar.Add(resultsXpFill);
+            resultsXp.Add(bar);
+            resultsGains = With(new VisualElement(), "xp-gains");
+            resultsXp.Add(resultsGains);
+            resultsUnlocked = Text("", "level-up");
+            resultsXp.Add(resultsUnlocked);
+            resultsPanel.Add(resultsXp);
+
             resultsSummary = new VisualElement();
             resultsPanel.Add(resultsSummary);
             resultsFooter = Text("", "muted");
@@ -1633,8 +1729,62 @@ namespace CarParty.UI
             root.Add(resultsPanel);
         }
 
+        // The match's XP (Progression): the bar fills from where the match began to now, a level at a time, and every
+        // level it passes says so - with a fanfare and what it opened.
+        void RefreshResultsXp()
+        {
+            int start = Progression.MatchStartXp, now = Progression.Xp;
+            var local = NetworkPlayer.Local;
+            bool earned = local && !local.IsBot && now > start && Progression.MatchGains.Count > 0;
+            Show(resultsXp, earned);
+            if (!earned) return;
+            if (resultsXpSince < 0f)
+            {
+                resultsXpSince = Time.unscaledTime;
+                resultsShownLevel = Progression.LevelAt(start);
+                resultsUnlocked.text = string.Empty;
+                Show(resultsUnlocked, false);
+                resultsGainsSignature = null;
+            }
+
+            string gainsSignature = string.Join("|", Progression.MatchGains.Select(g => $"{g.reason}:{g.xp}"));
+            if (gainsSignature != resultsGainsSignature)
+            {
+                resultsGainsSignature = gainsSignature;
+                resultsGains.Clear();
+                foreach (var (reason, xp) in Progression.MatchGains)
+                {
+                    var row = With(new VisualElement(), "xp-gain");
+                    row.Add(Text(reason, "xp-gain-name"));
+                    row.Add(Text($"+{xp}", "xp-gain-value"));
+                    resultsGains.Add(row);
+                }
+            }
+
+            // A moment for the panel to come in (and the match's own XP to be counted), then the bar runs.
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Time.unscaledTime - resultsXpSince - 0.8f) / 2.4f));
+            int shown = Mathf.RoundToInt(Mathf.Lerp(start, now, t));
+            int level = Progression.LevelAt(shown);
+            if (level > resultsShownLevel)
+            {
+                var opened = new List<string>();
+                for (int l = Progression.LevelAt(start) + 1; l <= level; l++)
+                    opened.AddRange(Progression.OpenedAt(l).Select(u => u.Name));
+                resultsShownLevel = level;
+                resultsUnlocked.text = opened.Count > 0 ? $"SEVİYE ATLADIN!  Açıldı: {string.Join(", ", opened)}" : "SEVİYE ATLADIN!";
+                Show(resultsUnlocked, true);
+                resultsXp.AddToClassList("results-xp--up");
+                resultsXp.schedule.Execute(() => resultsXp.RemoveFromClassList("results-xp--up")).ExecuteLater(400);
+                SoundBank.Play2D(SoundBank.Fanfare, 0.55f);
+            }
+            SetText(resultsLevel, $"SEVİYE {level}");
+            SetText(resultsXpNote, $"+{shown - start} XP");
+            resultsXpFill.style.width = Length.Percent(Progression.LevelProgress(shown) * 100f);
+        }
+
         void RefreshResults(GameManager gm)
         {
+            RefreshResultsXp();
             var champions = gm.MatchChampions;
             SetText(resultsTitle, champions.Count > 0
                 ? $"{string.Join(" & ", champions.Select(c => c.DisplayName))} ŞAMPİYON!" : "MAÇ BİTTİ");
@@ -1933,6 +2083,7 @@ namespace CarParty.UI
 
             Show(resultsPanel, inMatch && state == GameState.MatchEnd);
             if (inMatch && state == GameState.MatchEnd) RefreshResults(gm);
+            else resultsXpSince = -1f;
 
             var local = NetworkPlayer.Local;
             string mine = inMatch && state == GameState.Playing && local ? gm.Mode.DescribeForPlayer(local) : string.Empty;

@@ -487,6 +487,9 @@ namespace CarParty.Modes
             return best > 0 ? scored.Where(pair => counts[pair.Value] == best).Select(pair => pair.Key).ToList() : new List<NetworkPlayer>();
         }
 
+        // The places behind the winner: the floor painted.
+        public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
+
         // ================= HUD (every machine) =================
 
         int PaintOfLocal(NetworkPlayer player)

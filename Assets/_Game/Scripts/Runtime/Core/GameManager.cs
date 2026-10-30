@@ -65,7 +65,8 @@ namespace CarParty.Core
         [SerializeField] string lobbyScene = string.Empty;
 
         [Header("Rules")]
-        [SerializeField, Min(1)] int pointsToWin = 3;
+        [Tooltip("Match points that make the champion (see WinPoints / PlacePoints); the host may change it in the room.")]
+        [SerializeField, Min(1)] int targetPoints = 12;
         [Tooltip("Set to 2+ for real matches; 1 lets a host test alone.")]
         [SerializeField, Min(1)] int minPlayersToStart = 1;
         [SerializeField] float lobbyRespawnHeight = -10f;
@@ -106,6 +107,10 @@ namespace CarParty.Core
         // Every machine: the round (and the match end) whose result this machine's stats already have.
         int countedRound = -1, playedRound = -1;
         bool countedMatch;
+        // Every machine: this machine's player's match points as the round being played began, and whether this match's
+        // XP is being counted yet (see Progression).
+        int scoreBeforeRound;
+        bool matchBegun;
         float statusRefreshTimer;
         // Server: the modes still to come before the list is shuffled again.
         readonly List<int> playlist = new();
@@ -130,7 +135,15 @@ namespace CarParty.Core
         public MatchRules Rules => rules.Value;
         /// <summary>Live round info from the host's mode (leader, timer, score...).</summary>
         public string ModeStatus => modeStatus.Value.ToString();
-        public int PointsToWin => Rules.PointsValue(pointsToWin);
+        public int PointsToWin => Rules.PointsValue(targetPoints);
+
+        /// <summary>Match points for winning a round (the whole winning team, in a team mode).</summary>
+        public const int WinPoints = 3;
+        /// <summary>
+        /// Match points for second and third place in a round played each for themselves (see <see cref="GameMode.Placing"/>):
+        /// never for the last of the round, so two players alone play for the win only.
+        /// </summary>
+        public static readonly int[] PlacePoints = { 2, 1 };
         /// <summary>This round's twist (none on most rounds, see <see cref="MatchRules.Mutators"/>).</summary>
         public RoundMutator Mutator => mutator.Value;
         /// <summary>This round is the final between the players tied at the target.</summary>
@@ -146,7 +159,7 @@ namespace CarParty.Core
         };
 
         /// <summary>
-        /// With the host's catch-up on: <paramref name="player"/> is two or more round wins behind the leader (it gets
+        /// With the host's catch-up on: <paramref name="player"/> is two round wins (2 x WinPoints) or more behind the leader (it gets
         /// a stronger boost, see <see cref="NetworkPlayer"/>). Every machine works it out from the replicated scores.
         /// </summary>
         public bool IsTrailing(NetworkPlayer player)
@@ -154,7 +167,7 @@ namespace CarParty.Core
             if (!player || !Rules.CatchUp || IsFinalRound || Players.Count < 2) return false;
             int best = 0;
             foreach (var p in Players) if (p && p.Score > best) best = p.Score;
-            return best - player.Score >= 2;
+            return best - player.Score >= 2 * WinPoints;
         }
         /// <summary>The countdown's own seconds (3-2-1); the mode's card is up for the rest of the countdown state before it.</summary>
         public float CountdownSeconds => countdownDuration;
@@ -295,6 +308,7 @@ namespace CarParty.Core
                     break;
 
                 case GameState.Playing:
+                    Mode.TrackPlacings(Time.deltaTime);
                     Mode.Tick(Time.deltaTime);
                     // A mode that cut its clock short (the rest's last stretch once the first is in): the clock shown
                     // everywhere follows it.
@@ -501,6 +515,7 @@ namespace CarParty.Core
                 if (plays) playing.Add(p);
             }
             Mode.BeginRound(playing);
+            Mode.ResetPlacings();
             Mode.ScaleRoundTime(Rules.RoundTimeScale);
             RefreshStatus(force: true);
             roundNumber.Value++;
@@ -548,13 +563,23 @@ namespace CarParty.Core
         // ================= This machine's stats (every machine) =================
 
         // Half a second into a round's end (its winners and scores are in by then): the round, and the best score in a
-        // mode that keeps one, go to this machine's player's stats; half a second into the match's end, the match.
+        // mode that keeps one, go to this machine's player's stats and XP (Progression); half a second into the match's
+        // end, the match and its titles.
         void CountForStats()
         {
             var local = NetworkPlayer.Local;
             if (!local || local.IsBot) return;
+            if (State != GameState.Lobby && !matchBegun)
+            {
+                matchBegun = true;
+                Progression.BeginMatch();
+            }
             // In the world while the round ran: it played it (not only watched it, joined mid-match or out of a final).
-            if (State == GameState.Playing && local.IsInWorld) playedRound = roundNumber.Value;
+            if (State == GameState.Playing && local.IsInWorld)
+            {
+                playedRound = roundNumber.Value;
+                scoreBeforeRound = local.Score;
+            }
             if (State == GameState.RoundEnd && countedRound != roundNumber.Value && StateTimeRemaining < roundEndDuration - 0.5f)
             {
                 countedRound = roundNumber.Value;
@@ -562,22 +587,34 @@ namespace CarParty.Core
                 if (playedRound == roundNumber.Value)
                 {
                     PlayerStats.AddRound(RoundWinners.Contains(local));
+                    Progression.Add("Oynanan turlar", Progression.RoundXp);
+                    int points = local.Score - scoreBeforeRound;
+                    if (points > 0) Progression.Add("Kazanılan puanlar", points * Progression.PointXp);
                     if (Mode && !string.IsNullOrEmpty(Mode.RecordKey))
                     {
                         int value = Mode.RecordValue(local);
                         if (PlayerStats.OfferRecord(Mode.RecordKey, $"{Mode.RecordName}: {value} {Mode.RecordUnit}", value))
+                        {
                             RoomChat.AddNotice($"YENİ REKOR! {Mode.RecordName}: {value} {Mode.RecordUnit}");
+                            Progression.Add("Yeni rekor", Progression.RecordXp);
+                        }
                     }
                 }
             }
             if (State == GameState.MatchEnd && !countedMatch && StateTimeRemaining < matchEndDuration - 0.5f)
             {
                 countedMatch = true;
-                PlayerStats.AddMatch(MatchChampions.Contains(local));
+                bool champion = MatchChampions.Contains(local);
+                PlayerStats.AddMatch(champion);
+                Progression.Add("Maç tamamlandı", Progression.MatchXp);
+                if (champion) Progression.Add("Şampiyonluk", Progression.ChampionXp);
+                int titles = Awards.Count(a => a.who == local.DisplayName);
+                if (titles > 0) Progression.Add("Ünvanlar", titles * Progression.TitleXp);
             }
             if (State == GameState.Lobby)
             {
                 countedMatch = false;
+                matchBegun = false;
                 countedRound = playedRound = -1;
             }
         }
@@ -640,15 +677,17 @@ namespace CarParty.Core
         void EndRound()
         {
             bool teams = Mode.PlaysInTeams; // asked first: a mode lets its teams go as the round ends
+            Mode.TrackPlacings(0f); // who was still in at the very end
             var winners = Mode.EndRound();
             NoteRound(winners);
             RefreshStatus(force: true);
             roundWinnerIds.Clear();
             foreach (var winner in winners)
             {
-                winner.SetScore(winner.Score + 1);
+                winner.SetScore(winner.Score + WinPoints);
                 roundWinnerIds.Add(winner.NetworkObjectId);
             }
+            ScorePlaces(winners, teams);
             SetInputEnabled(false);
 
             // The bots react like players: the winners cheer, now and then a loser fumes.
@@ -679,6 +718,26 @@ namespace CarParty.Core
             matchWinnerId.Value = reached ? leaders[0].player.NetworkObjectId : NoPlayer;
 
             SetState(GameState.RoundEnd, roundEndDuration);
+        }
+
+        // Second and third place's points, in a round played each for themselves that someone won (a draw scores
+        // nobody, a team round only the team that won it, a final only its winner): by the mode's Placing, a tie sharing
+        // the place, never the last of the round nor one that got nowhere.
+        void ScorePlaces(List<NetworkPlayer> winners, bool teams)
+        {
+            if (winners.Count == 0 || teams || finalRound.Value) return;
+            var played = Players.Where(p => p && Mode.PlayedRound(p)).ToList();
+            var rest = played.Where(p => !winners.Contains(p)).Select(p => (player: p, placing: Mode.Placing(p)))
+                .Where(r => float.IsFinite(r.placing) && r.placing > 0f).ToList();
+            foreach (var (player, placing) in rest)
+            {
+                int ahead = rest.Count(r => r.placing > placing);
+                int level = rest.Count(r => r.placing == placing);
+                int place = winners.Count + 1 + ahead; // the winners share first place
+                // The round's last scores nothing, nor a tie that reaches down to last place (all out at once).
+                if (ahead >= PlacePoints.Length || place + level - 1 >= played.Count) continue;
+                player.SetScore(player.Score + PlacePoints[ahead]);
+            }
         }
 
         void ReturnToLobby()

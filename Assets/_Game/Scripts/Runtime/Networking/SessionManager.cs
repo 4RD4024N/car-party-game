@@ -391,8 +391,8 @@ namespace CarParty.Networking
                 protocolVersion = ProtocolVersion,
                 playerName = LocalPlayerName,
                 steamId = SteamBootstrap.LocalSteamId.m_SteamID,
-                carModel = Players.PlayerProfile.CarModel,
-                colorIndex = Players.PlayerProfile.ColorIndex,
+                carModel = Players.Progression.OpenModel(Players.Progression.FindLibrary(), Players.PlayerProfile.CarModel),
+                colorIndex = Players.Progression.OpenPaint(Players.PlayerProfile.ColorIndex),
             }.ToBytes();
             return true;
         }

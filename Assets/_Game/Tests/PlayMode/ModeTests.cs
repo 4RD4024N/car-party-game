@@ -84,7 +84,7 @@ namespace CarParty.Tests
             ball.position = mode.Field.TransformPoint(new Vector3(mode.GoalLine + 2f, 1.6f, 0f));
             ball.linearVelocity = Vector3.zero;
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "goal");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
             Assert.That(gm.ModeStatus, Does.Contain("GOOOL"));
         }
 
@@ -103,7 +103,7 @@ namespace CarParty.Tests
                 yield return WaitUntil(() => player.ModeValue > i || gm.State != GameState.Playing, 2f, $"gate {i}");
             }
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 2f, "finish");
-            Assert.AreEqual(1, player.Score);
+            Assert.AreEqual(GameManager.WinPoints, player.Score);
         }
 
         [UnityTest]
