@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
@@ -116,6 +117,8 @@ namespace CarParty.Players
         }
 
         BotSetup pendingBot;
+        // Owner: this round's twist turns the steering the wrong way round.
+        bool mirrored;
 
         public CarController Car => car;
         public string DisplayName => displayName.Value.ToString();
@@ -173,8 +176,67 @@ namespace CarParty.Players
         /// </summary>
         public string SettingsKey => IsBot ? "bot." + DisplayName : SteamId != 0 ? SteamId.ToString() : "name." + DisplayName;
 
-        /// <summary>Owner: seconds left with the controls turned backwards (an EMP), 0 when they are fine.</summary>
+        /// <summary>Owner: seconds left with the controls scrambled (an EMP, a paint bomb), 0 when they are fine.</summary>
         public float ScrambledFor => Mathf.Max(0f, scrambledUntil - Time.time);
+
+        // Owner, while scrambled: which way each of W, A, S, D drives now (see KeyWays), or null for all of them
+        // backwards.
+        int[] keyMap;
+
+        /// <summary>The ways a car is driven, in the order of their keys: W ahead, A left, S back, D right.</summary>
+        public static readonly string[] KeyNames = { "W", "A", "S", "D" };
+        public static readonly string[] KeyWays = { "İLERİ", "SOL", "GERİ", "SAĞ" };
+
+        /// <summary>
+        /// Every way to shuffle the four keys where none keeps its own way - but the plain reverse (W and S, A and D
+        /// swapped), which is what the other scrambles are.
+        /// </summary>
+        static readonly int[][] KeyShuffles = AllKeyShuffles();
+
+        static int[][] AllKeyShuffles()
+        {
+            var all = new List<int[]>();
+            for (int a = 0; a < 4; a++)
+            for (int b = 0; b < 4; b++)
+            for (int c = 0; c < 4; c++)
+            for (int d = 0; d < 4; d++)
+            {
+                int[] map = { a, b, c, d };
+                if (map.Distinct().Count() != 4 || a == 0 || b == 1 || c == 2 || d == 3) continue;
+                if (a == 2 && b == 3 && c == 0 && d == 1) continue;
+                all.Add(map);
+            }
+            return all.ToArray();
+        }
+
+        /// <summary>
+        /// Owner, while the keys are shuffled: what each key does now ("W: SAĞ   A: GERİ ..."), or null when they are
+        /// not (fine, or plainly backwards).
+        /// </summary>
+        public string KeyMapText
+        {
+            get
+            {
+                if (keyMap == null || ScrambledFor <= 0f) return null;
+                var parts = new string[4];
+                for (int i = 0; i < 4; i++) parts[i] = $"{KeyNames[i]}: {KeyWays[keyMap[i]]}";
+                return string.Join("   ", parts);
+            }
+        }
+
+        // Throttle and steering as the shuffled keys drive the car: each key's share of the input goes to the way it
+        // is mapped to (an analogue stick's too, a direction at a time).
+        static readonly float[] remapped = new float[4];
+
+        public static (float throttle, float steer) RemapKeys(float throttle, float steer, int[] map)
+        {
+            System.Array.Clear(remapped, 0, 4);
+            remapped[map[0]] += Mathf.Max(0f, throttle);
+            remapped[map[1]] += Mathf.Max(0f, -steer);
+            remapped[map[2]] += Mathf.Max(0f, -throttle);
+            remapped[map[3]] += Mathf.Max(0f, steer);
+            return (Mathf.Clamp(remapped[0] - remapped[2], -1f, 1f), Mathf.Clamp(remapped[3] - remapped[1], -1f, 1f));
+        }
 
         /// <summary>Server: true right after a teleport was requested, while the owner has not applied it yet.</summary>
         public bool TeleportPending => Time.time - lastTeleportRequest < TeleportRetryDelay;
@@ -309,6 +371,7 @@ namespace CarParty.Players
                 UpdateHitEchoWindow();
                 // The room's boost settings, on the car this machine drives (bots too: the host drives them).
                 var gm = GameManager.Instance;
+                mirrored = false;
                 if (gm && gm.IsSpawned)
                 {
                     var rules = gm.Rules;
@@ -328,6 +391,11 @@ namespace CarParty.Players
                         refill *= 1.5f;
                     }
                     car.SetBoostRules(power, refill, delay);
+                    // The round's twists on the car's physics: the moon's gravity, ice, the turbo engine.
+                    var twist = inRound ? gm.Mutator : RoundMutator.None;
+                    car.SetRoundTwist(twist == RoundMutator.LowGravity ? 0.4f : 1f, twist == RoundMutator.Ice ? 0.45f : 1f,
+                        twist == RoundMutator.Turbo ? 1.5f : 1f);
+                    mirrored = inRound && twist == RoundMutator.MirrorSteer && !IsBot;
                     // The shut exhaust, where this round's mode allows it for this player (the night hunt's hiders).
                     bool muffle = gm.Mode && gm.State is GameState.Countdown or GameState.Playing && gm.Mode.AllowsMuffle(this);
                     car.SetMuffleRules(muffle, rules.MuffleSecondsValue, rules.MuffleRefillValue);
@@ -339,8 +407,16 @@ namespace CarParty.Players
             // Hit by an EMP: the car obeys backwards (W brakes, A steers right) until it wears off. The owner drives the
             // physics, so only there; a bot is owned by the host and gets it too.
             bool scrambled = IsOwner && Time.time < scrambledUntil;
-            car.SetInput(scrambled ? -current.Throttle : current.Throttle, scrambled ? -current.Steer : current.Steer,
-                current.Handbrake, current.Boost);
+            float throttle = current.Throttle, steer = current.Steer;
+            if (scrambled && keyMap != null) (throttle, steer) = RemapKeys(throttle, steer, keyMap); // the EMP's shuffle
+            else if (scrambled)
+            {
+                throttle = -throttle;
+                steer = -steer;
+            }
+            // The round's mirrored steering, on a player's own car (a bot would not know).
+            if (IsOwner && mirrored) steer = -steer;
+            car.SetInput(throttle, steer, current.Handbrake, current.Boost);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
@@ -632,20 +708,36 @@ namespace CarParty.Players
             if (float.IsFinite(share)) car.AddBoost(Mathf.Clamp(share, -1f, 1f));
         }
 
-        /// <summary>Server: turn this car's controls backwards for <paramref name="seconds"/> (an EMP), where it is driven.</summary>
-        public void Scramble(float seconds)
+        /// <summary>
+        /// Server: scramble this car's controls for <paramref name="seconds"/>, where it is driven: all of them backwards
+        /// (a paint bomb), or with <paramref name="shuffleKeys"/> W, A, S and D each doing another one's job, at random (an
+        /// EMP; another hit while scrambled shuffles them again).
+        /// </summary>
+        public void Scramble(float seconds, bool shuffleKeys = false)
         {
             if (!IsServer) return;
-            if (IsOwner) scrambledUntil = Time.time + seconds;
-            else ScrambleRpc(seconds);
+            if (IsOwner) ApplyScramble(seconds, shuffleKeys);
+            else ScrambleRpc(seconds, shuffleKeys);
         }
 
         // Host only: these move or blind another player's car.
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-        void ScrambleRpc(float seconds)
+        void ScrambleRpc(float seconds, bool shuffleKeys) => ApplyScramble(seconds, shuffleKeys);
+
+        void ApplyScramble(float seconds, bool shuffleKeys)
         {
             if (!float.IsFinite(seconds)) return;
             scrambledUntil = Time.time + Mathf.Clamp(seconds, 0f, 10f);
+            if (!shuffleKeys)
+            {
+                keyMap = null;
+                return;
+            }
+            // A new shuffle, never the one it may still be under.
+            int[] next;
+            do next = KeyShuffles[UnityEngine.Random.Range(0, KeyShuffles.Length)];
+            while (KeyShuffles.Length > 1 && keyMap != null && next.SequenceEqual(keyMap));
+            keyMap = next;
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]

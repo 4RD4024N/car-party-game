@@ -161,6 +161,31 @@ namespace CarParty.Tests
             yield return Shot("14_pause");
         }
 
+        // A round with a twist: the card's plate, the banner under 3-2-1 and a moment into the round, the chip after.
+        [UnityTest]
+        public IEnumerator MutatorScreens()
+        {
+            yield return Press("TEK OYUNCU");
+            yield return WaitUntil(() => NetworkPlayer.All.Count == 4, 6f, "bots");
+            var gm = GameManager.Instance;
+            var rules = gm.Rules;
+            rules.Mutators = (byte)MatchRules.MutatorChance.Always;
+            gm.SetRules(rules);
+            gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is BombMode));
+            yield return new WaitForSeconds(0.2f);
+            yield return Press("Maçı Başlat (F1)");
+            yield return WaitUntil(() => gm.State == GameState.Countdown, 20f, "countdown");
+            Assert.AreNotEqual(RoundMutator.None, gm.Mutator);
+            yield return new WaitForSeconds(0.9f);
+            yield return Shot("30_twist_card");
+            yield return WaitUntil(() => gm.StateTimeRemaining < gm.CountdownSeconds - 0.8f, 10f, "3-2-1");
+            yield return Shot("31_twist_countdown");
+            yield return WaitUntil(() => gm.State == GameState.Playing, 10f, "playing");
+            yield return Shot("32_twist_round_start");
+            yield return new WaitForSeconds(2.6f);
+            yield return Shot("33_twist_chip");
+        }
+
         // A round's end: the winner's banner, the standings, the confetti (a goal in a one-goal football round).
         [UnityTest]
         public IEnumerator RoundEndScreen()

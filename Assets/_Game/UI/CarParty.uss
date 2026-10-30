@@ -182,6 +182,69 @@
     align-self: stretch;
 }
 
+/* This round's twist: a solid yellow plate slammed onto the card between the rule and the footer. */
+.round-card-twist {
+    font-size: 32px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(20, 20, 24);
+    background-color: var(--accent);
+    border-radius: 3px;
+    border-width: 3px;
+    border-color: rgb(20, 20, 24);
+    padding: 8px 16px;
+    margin-top: 14px;
+    align-self: stretch;
+}
+
+/* Under 3-2-1: the twist again, big, black on the game's yellow like a road sign. */
+.twist-banner {
+    align-items: center;
+    background-color: var(--accent);
+    border-width: 4px;
+    border-color: rgb(20, 20, 24);
+    border-radius: 6px;
+    padding: 10px 40px 14px 40px;
+    margin-top: 8px;
+    max-width: 1300px;
+}
+
+.twist-banner-tag {
+    font-size: 22px;
+    letter-spacing: 6px;
+    color: rgba(20, 20, 24, 0.75);
+    -unity-font-style: bold;
+}
+
+.twist-banner-name {
+    font-size: 76px;
+    letter-spacing: 2px;
+    color: rgb(20, 20, 24);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.twist-banner-hint {
+    font-size: 30px;
+    color: rgb(20, 20, 24);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* For the rest of the round: a small reminder under the clock. */
+.twist-chip {
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: rgb(20, 20, 24);
+    background-color: var(--accent);
+    border-radius: 3px;
+    padding: 3px 14px;
+    margin-top: 6px;
+    -unity-font-style: bold;
+}
+
 .round-card-footer {
     font-size: 21px;
     -unity-text-align: middle-center;

@@ -88,6 +88,12 @@ namespace CarParty.UI
         Button loadingCancel;
         Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText, muffleText;
         ModeCard modeCard;
+        // The round's twist: a banner under 3-2-1 (and a little into the round), then a chip under the clock.
+        VisualElement twistBanner;
+        Label twistName, twistHint, twistChip;
+        float twistSince = float.NegativeInfinity;
+        bool wasPlaying;
+        const float TwistBannerAfterStart = 2.5f;
         VisualElement muffleRow, muffleFill;
         string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
         readonly HashSet<ulong> readyShown = new();
@@ -1729,6 +1735,43 @@ namespace CarParty.UI
             root.Add(resultsPanel);
         }
 
+        // The round's twist where nobody misses it: a banner under 3-2-1 that throbs with every number and stays a
+        // moment into the round, then a chip under the clock for the rest of it.
+        void RefreshTwist(GameManager gm, bool inMatch, GameState state, bool card)
+        {
+            bool playing = inMatch && state == GameState.Playing;
+            if (playing && !wasPlaying) twistSince = Time.unscaledTime;
+            wasPlaying = playing;
+            var twist = inMatch && gm ? gm.Mutator : RoundMutator.None;
+            bool twisted = twist != RoundMutator.None && inMatch && state is GameState.Countdown or GameState.Playing;
+            float intoRound = playing ? Time.unscaledTime - twistSince : 0f;
+            bool banner = twisted && !card && (state == GameState.Countdown || intoRound < TwistBannerAfterStart);
+            Show(twistBanner, banner);
+            Show(twistChip, twisted && playing && !banner);
+            if (!twisted) return;
+
+            string name = GameManager.MutatorTitle(twist);
+            SetText(twistName, name);
+            SetText(twistHint, GameManager.MutatorHint(twist));
+            SetText(twistChip, $"MUTATÖR: {name}");
+            if (!banner) return;
+            float pulse;
+            if (state == GameState.Countdown)
+            {
+                // With every number of 3-2-1, a beat.
+                float left = gm.StateTimeRemaining;
+                float beat = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
+                pulse = 1f + 0.12f * beat * beat;
+                twistBanner.style.opacity = 1f;
+            }
+            else
+            {
+                pulse = 1f + 0.03f * Mathf.Sin(intoRound * 10f);
+                twistBanner.style.opacity = Mathf.Clamp01((TwistBannerAfterStart - intoRound) / 0.5f);
+            }
+            twistBanner.style.scale = new Scale(new Vector3(pulse, pulse, 1f));
+        }
+
         // The match's XP (Progression): the bar fills from where the match began to now, a level at a time, and every
         // level it passes says so - with a fanfare and what it opened.
         void RefreshResultsXp()
@@ -1857,6 +1900,8 @@ namespace CarParty.UI
             hudStatus = Text("", "hud-text", "hud-status");
             hudTop.Add(hudTitle);
             hudTop.Add(hudStatus);
+            twistChip = Text("", "twist-chip");
+            hudTop.Add(twistChip);
             hud.Add(hudTop);
 
             hudCenter = With(new VisualElement(), "hud-center");
@@ -1864,6 +1909,14 @@ namespace CarParty.UI
             announce = Text("", "hud-text", "announce");
             subAnnounce = Text("", "hud-text", "sub-announce");
             hudCenter.Add(countdown);
+            twistBanner = With(new VisualElement(), "twist-banner");
+            twistBanner.pickingMode = PickingMode.Ignore;
+            twistBanner.Add(Text("MUTATÖR", "twist-banner-tag"));
+            twistName = Text("", "twist-banner-name");
+            twistHint = Text("", "twist-banner-hint");
+            twistBanner.Add(twistName);
+            twistBanner.Add(twistHint);
+            hudCenter.Add(twistBanner);
             hudCenter.Add(announce);
             hudCenter.Add(subAnnounce);
             hud.Add(hudCenter);
@@ -2058,6 +2111,7 @@ namespace CarParty.UI
                 countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
                 countdown.style.opacity = 1f - punch * 0.6f;
             }
+            RefreshTwist(gm, inMatch, state, card);
 
             // The round's end is the RoundShow's (the banner, the standings).
             bool roundEnd = inMatch && state == GameState.RoundEnd;

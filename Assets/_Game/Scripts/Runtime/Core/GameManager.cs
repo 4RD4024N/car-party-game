@@ -12,8 +12,24 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Core
 {
-    /// <summary>A round's twist (the host's <see cref="MatchRules.Mutators"/>): the same for every car in it.</summary>
-    public enum RoundMutator : byte { None, SameCar, DriftPhysics, EndlessBoost }
+    /// <summary>
+    /// A round's twist (the host's <see cref="MatchRules.Mutators"/>): the same for every car in it. New ones go last,
+    /// so the others keep the numbers they are sent as.
+    /// </summary>
+    public enum RoundMutator : byte
+    {
+        None, SameCar, DriftPhysics, EndlessBoost,
+        /// <summary>The moon's gravity: long, floating jumps.</summary>
+        LowGravity,
+        /// <summary>Ice under every tyre.</summary>
+        Ice,
+        /// <summary>A much stronger engine and a higher top speed.</summary>
+        Turbo,
+        /// <summary>The steering the wrong way round (the players' cars, not the bots').</summary>
+        MirrorSteer,
+        /// <summary>Car-on-car crashes bounce like bumper cars.</summary>
+        BumperCars,
+    }
 
     /// <summary>The match's states. Loading came last, so the others keep the numbers they were sent as.</summary>
     public enum GameState { Lobby, Countdown, Playing, RoundEnd, MatchEnd, Loading }
@@ -155,6 +171,32 @@ namespace CarParty.Core
             RoundMutator.SameCar => "Herkes aynı araba",
             RoundMutator.DriftPhysics => "Drift fiziği",
             RoundMutator.EndlessBoost => "Sınırsız boost",
+            RoundMutator.LowGravity => "Ay yerçekimi",
+            RoundMutator.Ice => "Buz pisti",
+            RoundMutator.Turbo => "Turbo motor",
+            RoundMutator.MirrorSteer => "Ters direksiyon",
+            RoundMutator.BumperCars => "Çarpışan arabalar",
+            _ => string.Empty,
+        };
+
+        /// <summary>The twist's name in capitals, the Turkish way (ı to I, i to İ).</summary>
+        public static string MutatorTitle(RoundMutator value) =>
+            MutatorName(value).ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+
+        /// <summary>How many twists there are (<see cref="RoundMutator.None"/> not counted).</summary>
+        public static readonly int MutatorCount = Enum.GetValues(typeof(RoundMutator)).Length - 1;
+
+        /// <summary>The twist's rule in a few words, for the mode's card.</summary>
+        public static string MutatorHint(RoundMutator value) => value switch
+        {
+            RoundMutator.SameCar => "Bu turda herkes aynı arabayı sürüyor",
+            RoundMutator.DriftPhysics => "Arka kayıyor, el freniyle drift",
+            RoundMutator.EndlessBoost => "Boost hemen doluyor",
+            RoundMutator.LowGravity => "Uzun zıplamalar, havada süzülme",
+            RoundMutator.Ice => "Lastikler tutmuyor, erken fren yap",
+            RoundMutator.Turbo => "Çok daha güçlü motor, çok daha yüksek hız",
+            RoundMutator.MirrorSteer => "Sağ sola, sol sağa döner",
+            RoundMutator.BumperCars => "Çarpışmalar lastik top gibi sektirir",
             _ => string.Empty,
         };
 
@@ -269,6 +311,7 @@ namespace CarParty.Core
             state.OnValueChanged -= OnStateChanged;
             map.OnValueChanged -= OnMapChanged;
             NetworkPlayer.Despawned -= OnPlayerDespawned;
+            CarParty.Cars.CarController.BouncyCrashes = false;
             foreach (var m in modes) if (m) m.HideMap();
         }
 
@@ -283,6 +326,8 @@ namespace CarParty.Core
             if (!IsSpawned) return;
             ReportMapReady();
             CountForStats();
+            // The bumper cars' crashes, worked out alike on every machine (both cars of a crash need it).
+            CarParty.Cars.CarController.BouncyCrashes = Mutator == RoundMutator.BumperCars && State is GameState.Countdown or GameState.Playing;
             if (!IsServer) return;
 
             switch (State)
@@ -621,12 +666,19 @@ namespace CarParty.Core
 
         // The round's twist from the host's setting: on some rounds (a third) or all, one of them at random - never
         // in a final, nor in a mode it would spoil (the dyno's rollers, the drift king's own setup).
+        RoundMutator lastMutator;
+
         RoundMutator PickMutator()
         {
             var rate = Rules.MutatorRate;
             if (rate == MatchRules.MutatorChance.Off || finalRound.Value || !Mode || !Mode.AllowsMutators) return RoundMutator.None;
             if (rate == MatchRules.MutatorChance.Sometimes && UnityEngine.Random.value > 0.34f) return RoundMutator.None;
-            return (RoundMutator)UnityEngine.Random.Range(1, 4);
+            // Not the same twist twice in a row where there is a choice.
+            bool skipLast = lastMutator != RoundMutator.None && MutatorCount > 1;
+            var pick = (RoundMutator)UnityEngine.Random.Range(1, MutatorCount + (skipLast ? 0 : 1));
+            if (skipLast && pick >= lastMutator) pick++; // every one but the last, alike
+            lastMutator = pick;
+            return pick;
         }
 
         // One of the models a player can pick, for "everyone in the same car" (-1: none to be found).

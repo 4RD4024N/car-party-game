@@ -668,10 +668,46 @@ namespace CarParty.Cars
             topSpeed = baseTopSpeed * value.topSpeedScale;
             topReverseSpeed = baseTopReverseSpeed * Mathf.Min(1f, value.topSpeedScale);
             boostAcceleration = baseBoostAcceleration * value.boostScale;
-            gearbox.Configure(value.gearCount, value.shiftTime, topSpeed);
+            gearbox.Configure(value.gearCount, value.shiftTime, topSpeed * TwistTopSpeed);
             ConfigureSim();
             TuningChanged?.Invoke();
         }
+
+        // ================= The round's twist (Core.RoundMutator) =================
+
+        // Times the car's own, where it is simulated: gravity, the tyres' grip, the engine's power (and with it some
+        // top speed).
+        float twistGravity = 1f, twistGrip = 1f, twistEngine = 1f;
+
+        /// <summary>The top speed the round's engine twist gives, times the car's own: part of the power's gain.</summary>
+        float TwistTopSpeed => 1f + (twistEngine - 1f) * 0.6f;
+
+        /// <summary>
+        /// The round's twist on this car (1 each: none): <paramref name="gravity"/> pulling it down, the tyres'
+        /// <paramref name="grip"/> and the <paramref name="engine"/>'s power, each times its own. The machine simulating
+        /// the car sets it every frame from the replicated twist.
+        /// </summary>
+        public void SetRoundTwist(float gravity, float grip, float engine)
+        {
+            gravity = float.IsFinite(gravity) ? Mathf.Clamp(gravity, 0.1f, 3f) : 1f;
+            grip = float.IsFinite(grip) ? Mathf.Clamp(grip, 0.1f, 3f) : 1f;
+            engine = float.IsFinite(engine) ? Mathf.Clamp(engine, 0.25f, 3f) : 1f;
+            twistGravity = gravity;
+            if (Mathf.Approximately(grip, twistGrip) && Mathf.Approximately(engine, twistEngine)) return;
+            twistGrip = grip;
+            twistEngine = engine;
+            if (!awake) return;
+            if (tuning != null) gearbox.Configure(tuning.gearCount, tuning.shiftTime, topSpeed * TwistTopSpeed);
+            else gearbox.Configure(5, 0.25f, topSpeed * TwistTopSpeed);
+            ConfigureSim();
+        }
+
+        /// <summary>
+        /// Every machine, from the replicated twist (the GameManager): car-on-car crashes bounce like bumper cars - the
+        /// one hit leaves with more than the rammer's speed. Static, so both cars of a crash work it out alike.
+        /// </summary>
+        public static bool BouncyCrashes { get; set; }
+        const float BouncyRestitution = 1.25f;
 
         /// <summary>The mode's handling setup on this car (see <see cref="CarHandling"/>).</summary>
         public CarHandling Handling { get; private set; }
@@ -784,6 +820,19 @@ namespace CarParty.Cars
                 profile.sidewaysStability *= 1.4f;
                 profile.power *= 1.1f;
                 profile.maxDrivePerKg *= 1.15f;
+            }
+            // The round's twist: ice under the tyres (less grip, and the helpers that hold the car straight with it),
+            // a stronger engine.
+            if (!Mathf.Approximately(twistGrip, 1f))
+            {
+                profile.tireFriction *= twistGrip;
+                profile.sidewaysStability *= twistGrip;
+                profile.corneringAssist *= twistGrip;
+            }
+            if (!Mathf.Approximately(twistEngine, 1f))
+            {
+                profile.power *= twistEngine;
+                profile.maxDrivePerKg *= twistEngine;
             }
             sim.Configure(profile);
         }
@@ -990,7 +1039,7 @@ namespace CarParty.Cars
 
         // Top speed now: the shut exhaust holds the car down; another car's slipstream lets it run a little past it; a
         // battered engine (Wear) holds it lower.
-        float SpeedLimit => (IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed * (1f + DraftTopSpeed * Draft)) * WearTopSpeed;
+        float SpeedLimit => (IsMuffled ? Mathf.Min(topSpeed, MuffledTopSpeed) : topSpeed * TwistTopSpeed * (1f + DraftTopSpeed * Draft)) * WearTopSpeed;
 
         // ================= Wear (crash damage by zone: the demolition derby) =================
 
@@ -1172,6 +1221,8 @@ namespace CarParty.Cars
             lastAngularVelocity = simulate ? rb.angularVelocity : Vector3.zero;
             if (!simulate || !IsInWorld) return;
             StuntSurfaceStep();
+            // The round's twist: the moon's gravity (part of the world's taken back off the car).
+            if (!Mathf.Approximately(twistGravity, 1f)) rb.AddForce(Physics.gravity * (twistGravity - 1f), ForceMode.Acceleration);
 
             float dt = Time.fixedDeltaTime;
             StepMuffle(dt);
@@ -1763,7 +1814,8 @@ namespace CarParty.Cars
         /// energy goes into crumpled metal, heat and noise. So, two cars of the same weight: one rammed at speed takes
         /// about a quarter to a third of the rammer's energy, the rammer keeps about a fifth, and half is gone.
         /// </summary>
-        public static float CrashRestitution(float closingSpeed) => Mathf.Clamp(0.5f * Mathf.Exp(-closingSpeed / 7f), 0.05f, 0.5f);
+        public static float CrashRestitution(float closingSpeed) =>
+            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.5f * Mathf.Exp(-closingSpeed / 7f), 0.05f, 0.5f);
 
         /// <summary>
         /// This car's speed along <paramref name="normal"/> (flat, pointing into this car) after a collision between

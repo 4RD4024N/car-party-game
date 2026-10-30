@@ -595,14 +595,17 @@ namespace CarParty.Modes
 
             // Threats: top centre, blinking.
             float scrambled = local.ScrambledFor;
-            string alert = scrambled > 0f ? $"EMP! KONTROLLER TERS · {Mathf.CeilToInt(scrambled)} sn"
+            // An EMP's shuffled keys: what each one does now, on a second line.
+            string keys = local.KeyMapText;
+            string alert = scrambled > 0f && keys != null ? $"EMP! TUŞLAR KARIŞTI · {Mathf.CeilToInt(scrambled)} sn\n{keys}"
+                : scrambled > 0f ? $"EMP! KONTROLLER TERS · {Mathf.CeilToInt(scrambled)} sn"
                 : lockDistance >= 0f && lockLeader ? $"LİDER FÜZESİ GELİYOR! · {Mathf.RoundToInt(lockDistance)} m"
                 : lockDistance >= 0f
                 ? $"GÜDÜMLÜ ROKET KİLİTLENDİ!  {(lockFromBehind ? "ARKADAN" : "ÖNDEN")} · {Mathf.RoundToInt(lockDistance)} m"
                 : underFire ? "TARANIYORSUN!" : null;
             if (alert == null) return;
             bool on = Mathf.Repeat(Time.time * (lockDistance >= 0f ? 4f : 3f), 1f) < 0.65f;
-            var bar = new Rect(Screen.width * 0.5f - 420f * k, 120f * k, 840f * k, 70f * k);
+            var bar = new Rect(Screen.width * 0.5f - 420f * k, 120f * k, 840f * k, (keys != null && scrambled > 0f ? 112f : 70f) * k);
             Fill(bar, scrambled > 0f ? new Color(0.4f, 0.1f, 0.7f, on ? 0.8f : 0.45f) : new Color(0.6f, 0f, 0f, on ? 0.75f : 0.35f));
             if (lockDistance >= 0f)
             {

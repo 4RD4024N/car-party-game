@@ -297,14 +297,14 @@ namespace CarParty.Modes
                     if (target && Mirrored(target))
                     {
                         bool back = !Untouchable(player);
-                        if (back) player.Scramble(Weapons.EmpTime);
+                        if (back) player.Scramble(Weapons.EmpTime, shuffleKeys: true);
                         if (net) net.Emp(target.NetworkObjectId, player.NetworkObjectId, false, back);
                         break;
                     }
                     bool struck = target && !Untouchable(target);
                     if (struck)
                     {
-                        target.Scramble(Weapons.EmpTime);
+                        target.Scramble(Weapons.EmpTime, shuffleKeys: true);
                         Hit(player, target);
                     }
                     if (net) net.Emp(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, struck);

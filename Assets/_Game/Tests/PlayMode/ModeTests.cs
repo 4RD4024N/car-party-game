@@ -1,7 +1,9 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using CarParty.Core;
 using CarParty.Modes;
 using CarParty.Networking;
@@ -125,6 +127,95 @@ namespace CarParty.Tests
             yield return null;
             Assert.AreEqual("BOMBA", player.Badge, "the only player gets the bomb");
             Assert.That(gm.ModeStatus, Does.Contain("Bomba"));
+        }
+
+        [UnityTest]
+        public IEnumerator Mutators_EveryTwistComesUp_NeverTwiceInARow()
+        {
+            var rules = gm.Rules;
+            rules.Mutators = (byte)MatchRules.MutatorChance.Always;
+            gm.SetRules(rules);
+            yield return StartMode<BombMode>();
+            Assert.AreNotEqual(RoundMutator.None, gm.Mutator, "every round has a twist");
+            var pick = typeof(GameManager).GetMethod("PickMutator", BindingFlags.Instance | BindingFlags.NonPublic);
+            var seen = new HashSet<RoundMutator>();
+            var last = RoundMutator.None;
+            for (int i = 0; i < 400; i++)
+            {
+                var twist = (RoundMutator)pick.Invoke(gm, null);
+                Assert.AreNotEqual(RoundMutator.None, twist);
+                Assert.AreNotEqual(last, twist, "never the same twist twice in a row");
+                Assert.IsNotEmpty(GameManager.MutatorName(twist), $"{twist} has a name");
+                Assert.IsNotEmpty(GameManager.MutatorHint(twist), $"{twist} has a hint");
+                seen.Add(twist);
+                last = twist;
+            }
+            Assert.AreEqual(GameManager.MutatorCount, seen.Count, "every twist comes up");
+        }
+
+        [UnityTest]
+        public IEnumerator Mutator_LowGravity_TheCarFallsSlowly()
+        {
+            yield return StartMode<BombMode>();
+            SetMutator(RoundMutator.LowGravity);
+            yield return new WaitForFixedUpdate();
+            var start = player.transform.position + Vector3.up * 40f;
+            player.Teleport(start, player.transform.rotation);
+            yield return WaitUntil(() => Vector3.Distance(player.transform.position, start) < 1f, 2f, "up in the air");
+            yield return new WaitForSeconds(0.6f);
+            float fall = -player.Car.Velocity.y;
+            Assert.Greater(fall, 0.5f, "it still falls");
+            Assert.Less(fall, -Physics.gravity.y * 0.6f * 0.6f, "slower than under the world's gravity");
+        }
+
+        [Test]
+        public void Mutator_BumperCars_CrashesBounceHarder()
+        {
+            Assert.Less(CarParty.Cars.CarController.CrashRestitution(12f), 0.5f, "a crash loses most of its bounce");
+            try
+            {
+                CarParty.Cars.CarController.BouncyCrashes = true;
+                Assert.Greater(CarParty.Cars.CarController.CrashRestitution(12f), 1f, "the one hit leaves faster");
+            }
+            finally
+            {
+                CarParty.Cars.CarController.BouncyCrashes = false;
+            }
+        }
+
+        [Test]
+        public void Emp_ShufflesTheKeys_NoneKeepsItsWay()
+        {
+            for (int hit = 0; hit < 30; hit++)
+            {
+                player.Scramble(4f, shuffleKeys: true);
+                string text = player.KeyMapText;
+                Assert.IsNotNull(text, "the shuffle is shown");
+                var ways = text.Split(new[] { "   " }, StringSplitOptions.None).Select(p => p.Split(':')[1].Trim()).ToArray();
+                Assert.AreEqual(4, ways.Distinct().Count(), "each key drives another way: " + text);
+                for (int i = 0; i < 4; i++) Assert.AreNotEqual(NetworkPlayer.KeyWays[i], ways[i], "no key keeps its own way: " + text);
+                Assert.AreNotEqual(new[] { "GERİ", "SAĞ", "İLERİ", "SOL" }, ways, "not just backwards");
+            }
+            player.Scramble(4f);
+            Assert.IsNull(player.KeyMapText, "a plain scramble (the paint bomb) is all backwards");
+        }
+
+        [Test]
+        public void Emp_ShuffledKeysDriveTheirNewWay()
+        {
+            // W turns right, A goes back, S turns left, D goes ahead.
+            int[] map = { 3, 2, 1, 0 };
+            Assert.AreEqual((0f, 1f), NetworkPlayer.RemapKeys(1f, 0f, map), "W");
+            Assert.AreEqual((-1f, 0f), NetworkPlayer.RemapKeys(0f, -1f, map), "A");
+            Assert.AreEqual((0f, -1f), NetworkPlayer.RemapKeys(-1f, 0f, map), "S");
+            Assert.AreEqual((1f, 0f), NetworkPlayer.RemapKeys(0f, 1f, map), "D");
+            Assert.AreEqual((1f, 1f), NetworkPlayer.RemapKeys(1f, 1f, map), "W and D together");
+        }
+
+        void SetMutator(RoundMutator value)
+        {
+            var field = typeof(GameManager).GetField("mutator", BindingFlags.Instance | BindingFlags.NonPublic);
+            ((NetworkVariable<RoundMutator>)field.GetValue(gm)).Value = value;
         }
     }
 }

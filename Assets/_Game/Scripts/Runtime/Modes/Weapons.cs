@@ -65,7 +65,7 @@ namespace CarParty.Modes
             WeaponType.Shockwave => "F/G: etrafındakileri savur",
             WeaponType.Nitro => "F/G: ateşle",
             WeaponType.Shield => "F/G: kalkanı aç",
-            WeaponType.Emp => "F: öndekinin kontrollerini ters çevir · G: arkadakinin",
+            WeaponType.Emp => "F: öndekinin WASD tuşlarını karıştır · G: arkadakinin",
             WeaponType.Teleport => "F: öndekiyle yer değiştir · G: arkadakiyle",
             WeaponType.Leader => "F/G: lidere fırlat",
             WeaponType.Hook => "F: öndekine takıl, yavaşlat · G: arkadakini çek",

@@ -16,10 +16,12 @@ namespace CarParty.UI
         public enum Icon { Flag, Bomb, Ring, Crown, Ball, Siren, Swirl, Light, Drop, Grid, Moon, Bolt, Gauge, Target, Burst, Warning, Star }
 
         readonly VisualElement badge;
-        readonly Label title, rule, footer, ribbon;
+        readonly Label title, rule, twist, footer, ribbon;
         Icon icon;
         Color accent = Color.white;
         int shownRound = -1;
+        // This card's twist has slammed in (with its sound) already.
+        bool twistLanded;
         GameMode shownMode;
 
         public ModeCard()
@@ -40,6 +42,10 @@ namespace CarParty.UI
             rule = new Label { pickingMode = PickingMode.Ignore };
             rule.AddToClassList("round-card-rule");
             Add(rule);
+            // This round's twist and what it does (only when there is one).
+            twist = new Label { pickingMode = PickingMode.Ignore };
+            twist.AddToClassList("round-card-twist");
+            Add(twist);
             footer = new Label { pickingMode = PickingMode.Ignore };
             footer.AddToClassList("round-card-footer");
             Add(footer);
@@ -68,11 +74,14 @@ namespace CarParty.UI
                 ribbon.style.display = ModeIntro.IsNew(gm.Mode) ? DisplayStyle.Flex : DisplayStyle.None;
                 title.style.color = accent;
                 rule.text = FirstSentence(gm.Mode.Instructions);
-                // A final, or this round's twist, under the rule.
-                string extra = gm.IsFinalRound ? "   ·   FİNAL: eşitliği bozan tur"
-                    : gm.Mutator != RoundMutator.None ? $"   ·   MUTATÖR: {GameManager.MutatorName(gm.Mutator).ToUpperInvariant()}" : string.Empty;
+                // This round's twist under the rule, then the round and the target (or the final).
+                bool twisted = gm.Mutator != RoundMutator.None;
+                twist.text = twisted
+                    ? $"MUTATÖR: {GameManager.MutatorTitle(gm.Mutator)}\n<size=22>{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
+                twist.style.display = twisted ? DisplayStyle.Flex : DisplayStyle.None;
+                twistLanded = !twisted;
                 footer.text = gm.IsFinalRound ? $"FİNAL   ·   Sadece berabere kalanlar oynuyor, kazanan şampiyon"
-                    : $"TUR {Mathf.Max(1, gm.RoundNumber)}   ·   {gm.PointsToWin} puan alan şampiyon{extra}";
+                    : $"TUR {Mathf.Max(1, gm.RoundNumber)}   ·   {gm.PointsToWin} puan alan şampiyon";
                 style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = accent;
                 badge.MarkDirtyRepaint();
                 SoundBank.Play2D(SoundBank.CardIn, 0.8f);
@@ -90,7 +99,24 @@ namespace CarParty.UI
             style.translate = new Translate(Length.Percent(-50), Length.Percent(-50 - leave * 30f));
             // The badge turns a little while it pops in.
             badge.style.rotate = new Rotate(Angle.Degrees(Mathf.Lerp(-25f, 0f, pop)));
+
+            // The twist slams onto the card a moment after it is in: from big and tilted down onto it, with a hit; then
+            // it throbs so it cannot be missed.
+            float slam = Mathf.Clamp01((age - TwistDelay) / 0.22f);
+            float twistScale = age < TwistDelay ? 0f : Mathf.Lerp(1.8f, 1f, slam * slam) + 0.04f * Mathf.Sin((age - TwistDelay) * 9f) * slam;
+            twist.style.scale = new Scale(new Vector3(twistScale, twistScale, 1f));
+            twist.style.rotate = new Rotate(Angle.Degrees(Mathf.Lerp(-8f, -1.5f, slam)));
+            twist.style.opacity = age < TwistDelay ? 0f : Mathf.Clamp01(slam * 2f);
+            if (!twistLanded && age >= TwistDelay + 0.18f)
+            {
+                twistLanded = true;
+                SoundBank.Play2D(SoundBank.Clank, 0.9f);
+                SoundBank.Play2D(SoundBank.UiBoostReady, 0.7f);
+            }
         }
+
+        /// <summary>Seconds into the card before the round's twist slams onto it.</summary>
+        const float TwistDelay = 0.55f;
 
         static float EaseOutBack(float t)
         {
