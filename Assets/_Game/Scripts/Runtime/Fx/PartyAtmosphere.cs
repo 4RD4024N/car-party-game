@@ -234,10 +234,10 @@ namespace CarParty.Fx
             var bloom = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
             if (bloom != null)
             {
-                // Above 1 so only what truly emits (lamps, sparks, the sign, the sun) blooms - not light paint or metal.
-                OverrideParameter(bloom, "threshold", 1.1f);
-                OverrideParameter(bloom, "intensity", 0.65f);
-                OverrideParameter(bloom, "scatter", 0.68f);
+                // Reflected HDR highlights can bloom too; keep the halo subtle as cars turn under the sun.
+                OverrideParameter(bloom, "threshold", 1.4f);
+                OverrideParameter(bloom, "intensity", 0f);
+                OverrideParameter(bloom, "scatter", 0.5f);
                 OverrideParameter(bloom, "highQualityFiltering", true);
             }
 

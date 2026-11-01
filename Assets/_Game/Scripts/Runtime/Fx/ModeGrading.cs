@@ -18,7 +18,7 @@ namespace CarParty.Fx
     public sealed class ModeGrading : MonoBehaviour
     {
         // The base look's own values (PartyAtmosphere): this volume overrides them, so it starts from them.
-        const float BaseExposure = 0.22f, BaseContrast = 15f, BaseSaturation = 20f, BaseVignette = 0.16f;
+        const float BaseExposure = 0.12f, BaseContrast = 10f, BaseSaturation = 20f, BaseVignette = 0.16f;
         const float BoostVignette = 0.14f;
         const float EaseSeconds = 0.8f;
 
@@ -53,6 +53,8 @@ namespace CarParty.Fx
             white = profile.Add<WhiteBalance>(true);
             colour = profile.Add<ColorAdjustments>(true);
             corners = profile.Add<Vignette>(true);
+            // Explicitly override lower-priority map volumes too: no bloom flashes during driving.
+            profile.Add<Bloom>(true).intensity.Override(0f);
             corners.smoothness.Override(0.35f);
             Apply(ScreenGrade.Neutral, 0f);
         }

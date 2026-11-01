@@ -24,7 +24,7 @@ namespace CarParty.EditorTools
         static bool IsRealCar(string path) => path.Replace('\\', '/').Contains("/Art/RealCars/");
 
         // Bumped so every real car imports again when this postprocessor changes what it does to them.
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 5;
 
         /// <summary>
         /// The chrome the models are exported with (metallic 1, roughness 0.18-0.25) is a mirror: under the party sun,
@@ -38,12 +38,30 @@ namespace CarParty.EditorTools
         void OnPostprocessMaterial(Material material)
         {
             if (!IsRealCar(assetPath)) return;
-            float metallic, smoothness;
+            LimitHighlights(material);
+        }
+
+        static void LimitHighlights(Material material)
+        {
+            // No view-dependent glints on any car surface, including lenses and glass.
+            // Keep diffuse lighting and lamp emission; disable direct specular and reflection probes.
+            if (material.HasProperty("_SpecularHighlights")) material.SetFloat("_SpecularHighlights", 0f);
+            if (material.HasProperty("_EnvironmentReflections")) material.SetFloat("_EnvironmentReflections", 0f);
+            if (material.HasProperty("_GlossyReflections")) material.SetFloat("_GlossyReflections", 0f);
+            material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            material.EnableKeyword("_GLOSSYREFLECTIONS_OFF");
+            float metallic = 1f, smoothness;
             if (material.name.Contains("Chrome")) (metallic, smoothness) = (ChromeMetallic, ChromeSmoothness);
-            else if (material.name == "Rim") (metallic, smoothness) = (RimMetallic, RimSmoothness);
+            else if (material.name.StartsWith("Rim")) (metallic, smoothness) = (RimMetallic, RimSmoothness);
+            else if (material.name.StartsWith("CarPaint")) smoothness = 0.5f;
+            else if (material.name.StartsWith("Glass")) smoothness = 0.75f;
             else return;
             if (material.HasFloat("_Metallic")) material.SetFloat("_Metallic", Mathf.Min(material.GetFloat("_Metallic"), metallic));
             if (material.HasFloat("_Smoothness")) material.SetFloat("_Smoothness", Mathf.Min(material.GetFloat("_Smoothness"), smoothness));
+            // FBX materials can still use Standard properties before URP material conversion.
+            if (material.HasFloat("_Glossiness")) material.SetFloat("_Glossiness", Mathf.Min(material.GetFloat("_Glossiness"), smoothness));
+            if (material.HasFloat("_GlossMapScale")) material.SetFloat("_GlossMapScale", Mathf.Min(material.GetFloat("_GlossMapScale"), smoothness));
         }
 
         void OnPreprocessModel()
@@ -55,6 +73,9 @@ namespace CarParty.EditorTools
         void OnPostprocessModel(GameObject root)
         {
             if (!IsRealCar(assetPath)) return;
+            foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+                foreach (var material in renderer.sharedMaterials)
+                    if (material && !AssetDatabase.Contains(material)) LimitHighlights(material);
             int fixedNodes = 0;
             foreach (var node in root.GetComponentsInChildren<Transform>(true))
             {

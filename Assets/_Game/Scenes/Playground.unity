@@ -1913,7 +1913,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.DriftMode
   roundTimeLimit: 150
   spawnPoints: []
-  mapScene: 
+  mapScene: Map_Drift_Port
   mapScenes: []
   center: {x: -1400, y: 300, z: -2600}
   halfSize: {x: 152, y: 118}

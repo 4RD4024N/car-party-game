@@ -33,7 +33,7 @@ namespace CarParty.EditorTools
             (typeof(MineRaceMode), new (string, object)[] { ("roundTimeLimit", 180f) }),
             (typeof(PaintMode), new (string, object)[] { ("roundTimeLimit", 120f) }),
             (typeof(RedLightMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
-            (typeof(DriftMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
+            (typeof(DriftMode), new (string, object)[] { ("roundTimeLimit", 150f), ("mapScene", "Map_Drift_Port") }),
             (typeof(TronMode), new (string, object)[] { ("roundTimeLimit", 150f) }),
         };
 
