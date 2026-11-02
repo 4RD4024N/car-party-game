@@ -118,14 +118,29 @@ namespace CarParty.Modes
 
         protected override bool BuildsMap => true;
         protected override bool BuildsOverScene => HasMapSceneSet;
+
+        /// <summary>
+        /// The port by night this time (its lights on), or by day: the host tosses a coin each time the port comes up and
+        /// keeps it while the port stays up, so every machine - told with the map - agrees round after round.
+        /// </summary>
+        public override int PickMapChoice() => !HasMapSceneSet ? 0 : MapShown ? MapChoice : UnityEngine.Random.Range(0, 2);
+
+        /// <summary>Every machine: this round's port is at night.</summary>
+        public bool Night => HasMapSceneSet && MapChoice == 1;
+
         protected override void BuildMap()
         {
-            if (HasMapSceneSet) BuildPortMarks();
+            if (HasMapSceneSet)
+            {
+                Fx.PortDaylight.Night = Night;
+                BuildPortMarks();
+            }
             else BuildPark();
         }
 
         protected override void ClearMap()
         {
+            Fx.PortDaylight.Night = false;
             if (root) Destroy(root.gameObject);
             root = null;
             // Built with the map, not shared: gone with it.

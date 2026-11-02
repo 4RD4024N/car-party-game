@@ -64,6 +64,9 @@ namespace CarParty.Modes
         /// <summary>Every machine: this round is on map number <paramref name="choice"/> (see <see cref="PickMapChoice"/>).</summary>
         public void SetMapChoice(int choice) => mapChoice = choice;
 
+        /// <summary>Every machine: the map number this round is on, as the host picked it.</summary>
+        protected int MapChoice => mapChoice;
+
         /// <summary>This mode builds its own arena in code when its map is shown (<see cref="BuildMap"/>).</summary>
         protected virtual bool BuildsMap => false;
 
