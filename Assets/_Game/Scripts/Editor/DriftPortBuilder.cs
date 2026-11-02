@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -35,7 +35,7 @@ namespace CarParty.EditorTools
         const string MeshesPath = Folder + "/DriftPortMeshes.asset";
         const string RootPrefix = "Drift Port #";
         /// <summary>Raise when the builder makes the map differently: the map is built again.</summary>
-        const int Version = 6;
+        const int Version = 7;
         static readonly Vector3 DefaultCenter = new(-1400f, 300f, -2600f);
 
         // The causeway across, metres out from the middle line.
@@ -136,6 +136,8 @@ namespace CarParty.EditorTools
             Bays(root, plan, kit);
             Dress(root, track, ground, plan);
             Life(root, plan, ground, kit);
+            NightLights(root, track, kit);
+            Sound(root, track, ground);
             kit.Save();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -1131,11 +1133,13 @@ namespace CarParty.EditorTools
                 Renderer(bay, "Shed roof", meshes.roof, kit.Roof, ShadowCastingMode.On);
 
                 var truck = Group(bay, "Truck");
+                truck.gameObject.AddComponent<PortVehicleSound>().Configure(PortVehicleSound.Kind.Diesel, false, 6f, 0.45f);
                 Renderer(truck, "Cab", meshes.truck[0], Kit.Paint("Truck_Cab" + k, cabs[k % cabs.Length], 0.45f), ShadowCastingMode.On);
                 Renderer(truck, "Chassis", meshes.truck[1], kit.Black, ShadowCastingMode.On);
                 Renderer(truck, "Glass", meshes.truck[2], kit.Glass, ShadowCastingMode.Off);
                 Renderer(truck, "Deck", meshes.truck[3], kit.Iron, ShadowCastingMode.On);
                 var forklift = Group(bay, "Forklift");
+                forklift.gameObject.AddComponent<PortVehicleSound>().Configure(PortVehicleSound.Kind.Diesel, true, 3f, 0.25f);
                 Renderer(forklift, "Body", meshes.fork[0], kit.Yellow, ShadowCastingMode.On);
                 Renderer(forklift, "Tyres and seat", meshes.fork[1], kit.Black, ShadowCastingMode.On);
                 Renderer(forklift, "Mast", meshes.fork[2], kit.Iron, ShadowCastingMode.On);
@@ -1299,6 +1303,7 @@ namespace CarParty.EditorTools
                         cables.Add(c);
                     }
                 var s = Renderer(hoist, "Spreader", meshes.spreader, kit.Yellow, ShadowCastingMode.On).transform;
+                s.gameObject.AddComponent<PortVehicleSound>().Configure(PortVehicleSound.Kind.Motor, false, 2.5f, 0.5f);
                 Renderer(s, "Head", meshes.head, kit.Black, ShadowCastingMode.On);
                 var box = Container(hoist);
                 var work = hoist.gameObject.AddComponent<PortCraneHoist>();
@@ -1331,6 +1336,7 @@ namespace CarParty.EditorTools
                 for (int n = 0; n < 2; n++)
                 {
                     var hauler = Group(loop, "Container truck");
+                    hauler.gameObject.AddComponent<PortVehicleSound>().Configure(PortVehicleSound.Kind.Diesel, false, 5f, 0.45f);
                     Renderer(hauler, "Cab", truckMeshes[0], Kit.Paint("Hauler_Cab" + (k * 2 + n), cabs[(k * 2 + n) % cabs.Length], 0.45f), ShadowCastingMode.On);
                     Renderer(hauler, "Chassis", truckMeshes[1], kit.Black, ShadowCastingMode.On);
                     Renderer(hauler, "Glass", truckMeshes[2], kit.Glass, ShadowCastingMode.Off);
@@ -1367,6 +1373,7 @@ namespace CarParty.EditorTools
                 run.SetLocalPositionAndRotation(at + Vector3.up * LandTop, Quaternion.LookRotation(along));
                 Renderer(run, "Lane", kit.Mesh(Strip2(RunLength), "RunLane" + k), kit.Asphalt, ShadowCastingMode.Off);
                 var forklift = Group(run, "Forklift");
+                forklift.gameObject.AddComponent<PortVehicleSound>().Configure(PortVehicleSound.Kind.Diesel, true, 3f, 0.25f);
                 Renderer(forklift, "Body", forkMeshes[0], kit.Yellow, ShadowCastingMode.On);
                 Renderer(forklift, "Tyres and seat", forkMeshes[1], kit.Black, ShadowCastingMode.On);
                 Renderer(forklift, "Mast", forkMeshes[2], kit.Iron, ShadowCastingMode.On);
@@ -1436,6 +1443,127 @@ namespace CarParty.EditorTools
                 Cube(glass, new Vector3(side * 1.2f - 0.015f, 2.1f, 6.2f), new Vector3(side * 1.2f + 0.015f, 2.85f, 7.15f));
                 foreach (float z in new[] { 6.4f, 4.2f, -5.4f, -6.6f }) Wheel(dark, new Vector3(side * 1.05f, 0.5f, z), 0.5f, 0.4f);
             }
+        }
+
+        // ================= Night (PortDaylight brings it round) =================
+
+        const float LighthouseLamp = 0.8f + 15f + 1.3f; // its lamp room's middle, over the rock
+
+        // The lights that come on as night falls: a lamp on every floodlight, lamp posts along the course (turns about,
+        // reaching over the barrier), the lighthouse's beam; and the daylight that dims the rest.
+        static void NightLights(Transform root, Track t, Kit kit)
+        {
+            var parent = Group(root, "Night lights");
+            var lamps = new List<Light>();
+            var glow = new MeshBuilder();
+            var posts = new MeshBuilder();
+            Light Lamp(Vector3 at, Quaternion facing, float range, float angle, float intensity)
+            {
+                var light = new GameObject("Lamp").AddComponent<Light>();
+                light.transform.SetParent(parent, false);
+                light.transform.SetLocalPositionAndRotation(at, facing);
+                light.type = LightType.Spot;
+                light.range = range;
+                light.spotAngle = angle;
+                light.intensity = intensity;
+                light.color = new Color(1f, 0.88f, 0.7f);
+                light.shadows = LightShadows.None;
+                light.enabled = false; // PortDaylight turns them on at night
+                lamps.Add(light);
+                return light;
+            }
+            var bar = new MeshBuilder();
+            Cube(bar, new Vector3(-2f, -0.18f, -0.3f), new Vector3(2f, 0.18f, 0.3f));
+            var head = new MeshBuilder();
+            Cube(head, new Vector3(-0.32f, -0.09f, -0.55f), new Vector3(0.32f, 0.09f, 0.55f));
+            var arm = new MeshBuilder();
+            Cube(arm, new Vector3(-0.06f, -0.06f, 0f), new Vector3(0.06f, 0.06f, 2.5f));
+
+            // The floodlights: their heads lit, a broad lamp down over what they stand by.
+            foreach (var flood in root.GetComponentsInChildren<Transform>(true).Where(x => x.name == "Floodlight"))
+            {
+                float s = flood.localScale.y;
+                Vector3 top = flood.position - root.position + Vector3.up * (6.8f * s);
+                glow.Append(bar, top, flood.rotation);
+                Lamp(top - Vector3.up * 0.4f, flood.rotation * Quaternion.Euler(70f, 0f, 0f), 40f, 110f, 140f); // falling off with the square of the distance: bright up there
+            }
+
+            // Lamp posts along the course, turn about either side, on the apron behind the barrier.
+            int k = 0;
+            for (float along = 20f; along < t.length; along += 48f, k++)
+            {
+                int i = t.SampleAt(along);
+                float side = k % 2 == 0 ? 1f : -1f;
+                Vector3 foot = t.At(i, side * (BarrierIn + 0.8f + 0.35f)), over = -t.right[i] * side;
+                var facing = Quaternion.LookRotation(over);
+                Cylinder(posts, foot, 0.14f, 0.1f, 8.5f, 6);
+                posts.Append(arm, foot + Vector3.up * 8.3f, facing);
+                Vector3 lamp = foot + Vector3.up * 8.2f + over * 2.3f;
+                glow.Append(head, lamp, facing);
+                Lamp(lamp - Vector3.up * 0.15f, Quaternion.LookRotation(Vector3.down, over), 26f, 120f, 70f);
+            }
+
+            var glowRenderer = Renderer(parent, "Lamp glows", kit.Mesh(glow, "LampGlows"), kit.Glow, ShadowCastingMode.Off).GetComponent<MeshRenderer>();
+            Renderer(parent, "Lamp posts", kit.Mesh(posts, "LampPosts"), kit.Iron, ShadowCastingMode.On);
+
+            // The lighthouse's beam: two cones, opposite ways, turning with a narrow lamp along one.
+            var beam = Group(parent, "Lighthouse beam");
+            beam.localPosition = new Vector3(Lighthouse.x, LighthouseLamp, Lighthouse.y);
+            var cone = new MeshBuilder();
+            const int sides = 14;
+            const float from = 1.2f, to = 75f, r0 = 0.9f, r1 = 8f;
+            for (int n = 0; n < sides; n++)
+            {
+                float a0 = n * Mathf.PI * 2f / sides, a1 = (n + 1) * Mathf.PI * 2f / sides;
+                Vector3 d0 = new(0f, Mathf.Cos(a0), Mathf.Sin(a0)), d1 = new(0f, Mathf.Cos(a1), Mathf.Sin(a1));
+                cone.Quad(new Vector3(from, 0f, 0f) + d0 * r0, new Vector3(to, 0f, 0f) + d0 * r1, new Vector3(to, 0f, 0f) + d1 * r1, new Vector3(from, 0f, 0f) + d1 * r0,
+                    new Vector2(n / (float)sides, 0f), new Vector2(n / (float)sides, 1f), new Vector2((n + 1f) / sides, 1f), new Vector2((n + 1f) / sides, 0f), d0 + d1);
+            }
+            var coneMesh = kit.Mesh(cone, "BeamCone");
+            var beams = new List<Renderer>();
+            foreach (float yaw in new[] { 0f, 180f })
+            {
+                var one = Renderer(beam, "Beam", coneMesh, kit.Beam, ShadowCastingMode.Off);
+                one.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                beams.Add(one.GetComponent<MeshRenderer>());
+            }
+            var sweep = new GameObject("Beam lamp").AddComponent<Light>();
+            sweep.transform.SetParent(beam, false);
+            sweep.transform.localRotation = Quaternion.LookRotation(Vector3.right);
+            sweep.type = LightType.Spot;
+            sweep.range = 160f;
+            sweep.spotAngle = 9f;
+            sweep.intensity = 900f;
+            sweep.color = new Color(1f, 0.95f, 0.8f);
+            sweep.shadows = LightShadows.None;
+            beam.gameObject.SetActive(false);
+
+            var glows = new List<Renderer> { glowRenderer };
+            var lighthouseLamp = root.Find("Harbour/Lighthouse lamp");
+            if (lighthouseLamp) glows.Add(lighthouseLamp.GetComponent<MeshRenderer>());
+            var sea = new[] { root.Find("Sea/Sea"), root.Find("Sea/Open sea") }.Where(x => x).Select(x => (Renderer)x.GetComponent<MeshRenderer>()).ToArray();
+            var day = Group(root, "Daylight").gameObject.AddComponent<PortDaylight>();
+            day.Configure(lamps.ToArray(), glows.ToArray(), beam, beams.ToArray(), sea);
+        }
+
+        // The sound: the swell against the quay walls on the sea side of the course, gulls, bells, the ship's horn.
+        static void Sound(Transform root, Track t, Ground ground)
+        {
+            var group = Group(root, "Harbour sound");
+            var spots = new List<Transform>();
+            for (float along = 30f; along < t.length; along += 90f)
+            {
+                Vector3 at = t.At(t.SampleAt(along), ground.outside * (Edge + 4f));
+                if (ground.Contains(Flat(at))) continue; // a bay closed off: land there
+                var spot = Group(group, "Surf");
+                spot.localPosition = new Vector3(at.x, WaterLevel + 0.5f, at.z);
+                spots.Add(spot);
+            }
+            var sways = root.GetComponentsInChildren<PortSway>(true);
+            group.gameObject.AddComponent<PortAudio>().Configure(spots.ToArray(),
+                root.GetComponentsInChildren<PortGulls>(true).Select(g => g.transform).ToArray(),
+                sways.Where(s => s.name == "Buoy").Select(s => s.transform).ToArray(),
+                sways.Where(s => s.name.StartsWith("CargoShip")).Select(s => s.transform).FirstOrDefault());
         }
 
         // ================= The models =================
@@ -1686,7 +1814,7 @@ namespace CarParty.EditorTools
         {
             public static Kit Current;
             readonly List<Mesh> meshes = new();
-            public readonly Material Asphalt, Yard, Coping, Wall, Barrier, Iron, Red, White, Black, Green, Yellow, Lamp, Water, Roof, Glass, Wood, Carton, Tarp, Grey;
+            public readonly Material Asphalt, Yard, Coping, Wall, Barrier, Iron, Red, White, Black, Green, Yellow, Lamp, Water, Roof, Glass, Wood, Carton, Tarp, Grey, Glow, Beam;
             public readonly Material[] ContainerPaints, ContainerFrames;
             public readonly Material ContainerSteel, ContainerMarks, ShedWall;
 
@@ -1714,6 +1842,31 @@ namespace CarParty.EditorTools
                 Carton = Paint("Cargo_Carton", new Color(0.72f, 0.56f, 0.36f), 0.2f);
                 Tarp = Paint("Cargo_Tarp", new Color(0.15f, 0.35f, 0.6f), 0.3f);
                 Grey = Paint("Paint_Grey", new Color(0.55f, 0.57f, 0.6f), 0.3f);
+                // The lamps' faces (their glow set by PortDaylight as night comes) and the lighthouse's beam: an
+                // additive cone fading along its length.
+                Glow = Paint("Lamp_Glow", new Color(1f, 0.96f, 0.88f), 0.5f);
+                Glow.EnableKeyword("_EMISSION");
+                Glow.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+                Beam = AssetDatabase.LoadAssetAtPath<Material>(Folder + "/Beam_Additive.mat");
+                if (!Beam)
+                {
+                    Beam = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+                    AssetDatabase.CreateAsset(Beam, Folder + "/Beam_Additive.mat");
+                }
+                Beam.SetFloat("_Surface", 1f);
+                Beam.SetFloat("_Blend", 2f);
+                Beam.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                Beam.SetFloat("_DstBlend", (float)BlendMode.One);
+                Beam.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
+                Beam.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
+                Beam.SetFloat("_ZWrite", 0f);
+                Beam.SetFloat("_Cull", 0f);
+                Beam.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                Beam.SetOverrideTag("RenderType", "Transparent");
+                Beam.renderQueue = (int)RenderQueue.Transparent;
+                Beam.SetTexture("_BaseMap", Texture("Beam_Fade", 64, (u, v) => Mathf.Pow(1f - v, 1.4f) * Mathf.Clamp01(v * 12f), normalMap: false));
+                Beam.SetColor("_BaseColor", new Color(1f, 0.92f, 0.7f) * 0.35f);
+                EditorUtility.SetDirty(Beam);
                 Lamp = Paint("Lighthouse_Lamp", new Color(1f, 0.85f, 0.45f), 0.8f);
                 Lamp.EnableKeyword("_EMISSION");
                 Lamp.SetColor("_EmissionColor", new Color(1f, 0.8f, 0.4f) * 4f);
@@ -2007,6 +2160,17 @@ namespace CarParty.EditorTools
             Vector3 come = track.Dir(lane - 9);
             Shot("09_lane_chase", track.p[(lane - 14 + track.Count) % track.Count] - come * 8f + Vector3.up * 3f, track.p[lane] + Vector3.up * 1.5f);
             Shot("10_harbour_air", new Vector3(-20f, 120f, -190f), new Vector3(-20f, 0f, 10f));
+            // At night: the daylight shown to this camera, then given back.
+            var daylight = Object.FindFirstObjectByType<PortDaylight>();
+            if (daylight)
+            {
+                daylight.Show(true, camera);
+                Shot("14_night_overview", new Vector3(-150f, 230f, -390f), new Vector3(10f, 0f, 0f));
+                Shot("15_night_start", s - f * 30f + Vector3.up * 3.2f, s + f * 20f + Vector3.up * 1f);
+                Shot("16_night_lighthouse", new Vector3(200f, 12f, -40f), new Vector3(250f, 10f, 40f));
+                Shot("17_night_harbour", new Vector3(-20f, 120f, -190f), new Vector3(-20f, 0f, 10f));
+                daylight.Show(false, null);
+            }
             camera.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             camera.orthographic = true;
             camera.orthographicSize = 230f;
