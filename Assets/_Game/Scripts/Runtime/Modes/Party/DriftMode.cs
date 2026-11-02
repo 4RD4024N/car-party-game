@@ -42,16 +42,17 @@ namespace CarParty.Modes
         // scene-local metres: they drive scoring, spawns and the bots on every peer, not just the visible route.
         static readonly Vector2[] PortControls =
         {
-            new(-57f, -39f), new(57f, -39f), new(57f, -6f), new(19f, -6f),
-            new(19f, 27f), new(57f, 27f), new(57f, 51f), new(-57f, 51f),
-            new(-57f, 27f), new(-19f, 27f), new(-19f, -6f), new(-57f, -6f),
+            new(-90f, -90f), new(90f, -90f), new(90f, -45f), new(45f, -45f),
+            new(45f, 0f), new(90f, 0f), new(90f, 45f), new(45f, 45f),
+            new(45f, 90f), new(-45f, 90f), new(-45f, 45f), new(-90f, 45f),
+            new(-90f, 0f), new(-45f, 0f), new(-45f, -45f), new(-90f, -45f),
         };
 
         // Map_Drift_Port's ground and lane layout are expanded horizontally; props retain their size.
-        const float PortLayoutScale = 1.2f;
+        const float PortLayoutScale = 1.44f;
         float ActiveCourseWidth => HasMapSceneSet ? 11.6f * PortLayoutScale : courseWidth;
         float ActiveZoneRadius => HasMapSceneSet ? 5f * PortLayoutScale : zoneRadius;
-        float ActiveStartDistance => HasMapSceneSet ? 95f * PortLayoutScale : 120f;
+        float ActiveStartDistance => HasMapSceneSet ? 90f * PortLayoutScale : 120f;
 
         static readonly Color Tarmac = new(0.16f, 0.16f, 0.18f);
         static readonly Color CourseTarmac = new(0.24f, 0.24f, 0.27f);
