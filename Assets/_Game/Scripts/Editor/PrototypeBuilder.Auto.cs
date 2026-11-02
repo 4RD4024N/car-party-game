@@ -22,6 +22,8 @@ namespace CarParty.EditorTools
     /// scenes (<see cref="SplitMapsIntoScenes"/>).</item>
     /// <item>The sumo islands' model (Art/Arenas/SumoArenas.fbx) with other starts or another ring than their scenes:
     /// the islands built again and split off (<see cref="RebuildSumoMaps"/>).</item>
+    /// <item>The drift course (DriftPortTrack) or its map builder changed since Map_Drift_Port was built: the port built
+    /// again around the course (<see cref="DriftPortBuilder"/>).</item>
     /// <item>Code changed during Play mode compiles once play stops, not in the middle of it (a reload mid-play
     /// leaves the running game broken).</item>
     /// </list>
@@ -32,7 +34,7 @@ namespace CarParty.EditorTools
         // Imports the upkeep caused itself (a model's import settings set again): not news.
         static readonly HashSet<string> SelfImports = new(StringComparer.OrdinalIgnoreCase);
         // carsDue: look at the cars; carNews: a model really came in or changed (fit again even if the list matches).
-        static bool carsDue, carNews, playgroundDue, waitingLogged;
+        static bool carsDue, carNews, playgroundDue, driftPortDue, waitingLogged;
         static double nextTry;
 
         /// <summary>EditorPrefs: Preferences → General → Script Changes While Playing (1: recompile after finished playing).</summary>
@@ -50,6 +52,7 @@ namespace CarParty.EditorTools
             // After every compile and at start-up: a new mode in the code, a map to split, a car not in the library.
             playgroundDue = true;
             carsDue = true;
+            driftPortDue = true;
             EditorApplication.update -= RunDueUpkeep;
             EditorApplication.update += RunDueUpkeep;
         }
@@ -73,7 +76,7 @@ namespace CarParty.EditorTools
 
         static void RunDueUpkeep()
         {
-            if (!carsDue && !playgroundDue) return;
+            if (!carsDue && !playgroundDue && !driftPortDue) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating
                 || BuildPipeline.isBuildingPlayer || EditorApplication.timeSinceStartup < nextTry) return;
             nextTry = EditorApplication.timeSinceStartup + 1.5;
@@ -107,6 +110,11 @@ namespace CarParty.EditorTools
                 playgroundDue = false;
                 Try("playground", UpdatePlayground);
             }
+            if (driftPortDue)
+            {
+                driftPortDue = false;
+                Try("drift port", DriftPortBuilder.BuildIfOutOfDate);
+            }
         }
 
         static void Try(string what, Action work)
@@ -126,6 +134,7 @@ namespace CarParty.EditorTools
         public static void RunUpkeepOnce()
         {
             UpdatePlayground();
+            DriftPortBuilder.BuildIfOutOfDate();
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }
 
