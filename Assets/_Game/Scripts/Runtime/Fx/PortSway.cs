@@ -27,7 +27,7 @@ namespace CarParty.Fx
 
         void Update()
         {
-            float a = (Time.time + phase) * Mathf.PI * 2f / period;
+            float a = (PortClock.Now + phase) * Mathf.PI * 2f / period;
             transform.SetLocalPositionAndRotation(basePosition + Vector3.up * (Mathf.Sin(a) * bob),
                 baseRotation * Quaternion.Euler(Mathf.Sin(a * 0.83f + 1f) * pitch, 0f, Mathf.Sin(a * 1.07f) * roll));
         }

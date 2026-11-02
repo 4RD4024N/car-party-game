@@ -37,7 +37,7 @@ namespace CarParty.Fx
         [Tooltip("Seconds into the round at the start, so the bays don't all move together.")]
         [SerializeField] float offset;
 
-        void Update() => Show(Time.time + offset);
+        void Update() => Show(PortClock.Now + offset);
 
         /// <summary>Everything where it is <paramref name="time"/> seconds into the bay's rounds.</summary>
         public void Show(float time)

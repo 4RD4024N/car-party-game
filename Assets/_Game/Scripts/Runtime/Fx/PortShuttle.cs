@@ -27,7 +27,7 @@ namespace CarParty.Fx
             this.offset = offset;
         }
 
-        void Update() => Show(Time.time + offset);
+        void Update() => Show(PortClock.Now + offset);
 
         public void Show(float time)
         {

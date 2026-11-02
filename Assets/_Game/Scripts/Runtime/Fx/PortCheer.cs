@@ -28,7 +28,7 @@ namespace CarParty.Fx
 
         void Update()
         {
-            float t = Time.time;
+            float t = PortClock.Now;
             for (int i = 0; i < people.Length; i++)
             {
                 float seed = i * 1.618f;
