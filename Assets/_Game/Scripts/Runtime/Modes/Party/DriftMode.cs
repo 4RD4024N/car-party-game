@@ -38,21 +38,12 @@ namespace CarParty.Modes
             new(-126f, -22f), new(-134f, -52f),
         };
 
-        // The authored port's barrier openings follow the orthogonal cargo-yard lanes. Keep these points in
-        // scene-local metres: they drive scoring, spawns and the bots on every peer, not just the visible route.
-        static readonly Vector2[] PortControls =
-        {
-            new(-90f, -90f), new(90f, -90f), new(90f, -45f), new(45f, -45f),
-            new(45f, 0f), new(90f, 0f), new(90f, 45f), new(45f, 45f),
-            new(45f, 90f), new(-45f, 90f), new(-45f, 45f), new(-90f, 45f),
-            new(-90f, 0f), new(-45f, 0f), new(-45f, -45f), new(-90f, -45f),
-        };
-
-        // Map_Drift_Port's ground and lane layout are expanded horizontally; props retain their size.
-        const float PortLayoutScale = 1.44f;
-        float ActiveCourseWidth => HasMapSceneSet ? 11.6f * PortLayoutScale : courseWidth;
-        float ActiveZoneRadius => HasMapSceneSet ? 5f * PortLayoutScale : zoneRadius;
-        float ActiveStartDistance => HasMapSceneSet ? 90f * PortLayoutScale : 120f;
+        // On Map_Drift_Port the course is the port's causeway (DriftPortTrack, which the map is built around); the
+        // cars stand further apart on its grid.
+        const float PortZoneRadius = 7.2f, PortGridSpacing = 1.44f;
+        float ActiveCourseWidth => HasMapSceneSet ? DriftPortTrack.Width : courseWidth;
+        float ActiveZoneRadius => HasMapSceneSet ? PortZoneRadius : zoneRadius;
+        float ActiveStartDistance => HasMapSceneSet ? DriftPortTrack.StartDistance : 120f;
 
         static readonly Color Tarmac = new(0.16f, 0.16f, 0.18f);
         static readonly Color CourseTarmac = new(0.24f, 0.24f, 0.27f);
@@ -148,23 +139,20 @@ namespace CarParty.Modes
         {
             if (course != null) return;
             course = new List<Vector3>();
-            var controls = HasMapSceneSet ? PortControls : Controls;
-            int n = controls.Length;
-            for (int i = 0; i < n; i++)
+            if (HasMapSceneSet)
+                foreach (var p in DriftPortTrack.Line(3f)) course.Add(center + new Vector3(p.x, 0f, p.y));
+            else
             {
-                Vector2 p0 = controls[(i - 1 + n) % n], p1 = controls[i], p2 = controls[(i + 1) % n], p3 = controls[(i + 2) % n];
-                if (HasMapSceneSet)
+                int n = Controls.Length;
+                for (int i = 0; i < n; i++)
                 {
-                    p0 *= PortLayoutScale;
-                    p1 *= PortLayoutScale;
-                    p2 *= PortLayoutScale;
-                    p3 *= PortLayoutScale;
-                }
-                int steps = Mathf.Max(4, Mathf.RoundToInt(Vector2.Distance(p1, p2) / 3f));
-                for (int s = 0; s < steps; s++)
-                {
-                    Vector2 p = HasMapSceneSet ? Vector2.Lerp(p1, p2, s / (float)steps) : CatmullRom(p0, p1, p2, p3, s / (float)steps);
-                    course.Add(center + new Vector3(p.x, 0f, p.y));
+                    Vector2 p0 = Controls[(i - 1 + n) % n], p1 = Controls[i], p2 = Controls[(i + 1) % n], p3 = Controls[(i + 2) % n];
+                    int steps = Mathf.Max(4, Mathf.RoundToInt(Vector2.Distance(p1, p2) / 3f));
+                    for (int s = 0; s < steps; s++)
+                    {
+                        Vector2 p = CatmullRom(p0, p1, p2, p3, s / (float)steps);
+                        course.Add(center + new Vector3(p.x, 0f, p.y));
+                    }
                 }
             }
             along = new List<float> { 0f };
@@ -246,7 +234,8 @@ namespace CarParty.Modes
             return false;
         }
 
-        // The authored port already has its own floor and barriers. Only the scoring-zone markings are generated.
+        // The port's causeway, barriers and sea come with its scene (built around the same line by the editor). Only the
+        // scoring-zone markings are made here.
         void BuildPortMarks()
         {
             EnsureCourse();
@@ -422,7 +411,7 @@ namespace CarParty.Modes
         {
             EnsureCourse();
             int i = Mathf.Abs(slot);
-            float spacingScale = HasMapSceneSet ? PortLayoutScale : 1f;
+            float spacingScale = HasMapSceneSet ? PortGridSpacing : 1f;
             var at = PointAlong(ActiveStartDistance - (6f + (i / 2) * 9f) * spacingScale);
             Vector3 right = at.rotation * Vector3.right;
             return new Pose(at.position + right * ((i % 2 == 0 ? -1f : 1f) * ActiveCourseWidth * 0.22f) + Vector3.up * 0.6f, at.rotation);
@@ -702,8 +691,8 @@ namespace CarParty.Modes
                 : Mathf.Lerp(26f, 14f, Mathf.InverseLerp(10f, 60f, turn))) * Mathf.Lerp(0.9f, 1.1f, Aggression(bot));
             // A bump loses the combo: round the others. The boost only to get going again (a slide can't hold it).
             var goal = BotGoal.DriveTo(target.position + right * lateral, wanted, boost: speed < 14f && turn < 8f).AvoidingCars();
-            // The port has tight right-angle junctions: enter those under control rather than kicking the rear out
-            // directly into the outside barrier. The longer straights can still be driven as drift sections.
+            // The port's corners are tight (down to a hairpin) and walled: enter those under control rather than kicking
+            // the rear out directly into the outside barrier. The longer straights can still be driven as drift sections.
             return HasMapSceneSet && turn > 10f ? goal : goal.Drifting();
         }
 
