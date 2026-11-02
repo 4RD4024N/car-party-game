@@ -22,6 +22,9 @@ namespace CarParty.Players
         const float Height = 3.2f;     // over the car's origin, above the light bar
         const float Spacing = 0.9f;    // between stacked arrows (one per robber)
         const float PopTime = 0.2f;
+        const int LabelSize = 48;
+
+        static Font LabelFont => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         class Arrow
         {
@@ -33,7 +36,7 @@ namespace CarParty.Players
         CarVisuals visuals;
         readonly List<Arrow> arrows = new();
         readonly List<NetworkPlayer> targets = new();
-        bool wasShowing;
+        bool wasShowing, wasCountdownCop;
         float shownFor;
 
         void Awake()
@@ -45,6 +48,13 @@ namespace CarParty.Players
         void LateUpdate()
         {
             var gm = GameManager.Instance;
+            // The label's glyphs at its size are drawn the first time they're used (40 ms and more): in the
+            // countdown, not when the first arrows pop up mid-chase.
+            bool countdownCop = gm && gm.State == GameState.Countdown && gm.Mode is CopsAndRobbersMode
+                                && player.IsSpawned && player == NetworkPlayer.Local && player.Badge == CopsAndRobbersMode.CopBadge;
+            if (countdownCop && !wasCountdownCop) WarmLabelFont();
+            wasCountdownCop = countdownCop;
+
             var mode = gm && gm.State == GameState.Playing ? gm.Mode as CopsAndRobbersMode : null;
             bool cop = mode && player.IsSpawned && player == NetworkPlayer.Local && player.IsInWorld
                        && player.Badge == CopsAndRobbersMode.CopBadge && player.InputEnabled;
@@ -129,9 +139,9 @@ namespace CarParty.Players
             labelObject.transform.SetParent(root, false);
             labelObject.transform.localPosition = new Vector3(0f, 0.55f, 0f);
             var label = labelObject.AddComponent<TextMesh>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = LabelFont;
             label.font = font;
-            label.fontSize = 48;
+            label.fontSize = LabelSize;
             label.characterSize = 0.06f;
             label.anchor = TextAnchor.LowerCenter;
             label.alignment = TextAlignment.Center;
@@ -143,6 +153,15 @@ namespace CarParty.Players
 
             root.gameObject.SetActive(false);
             return new Arrow { root = root, pivot = pivot, label = label };
+        }
+
+        // Everything a label can show: the distances and everyone's names.
+        static void WarmLabelFont()
+        {
+            var text = new System.Text.StringBuilder(" 0123456789m");
+            foreach (var p in NetworkPlayer.All)
+                if (p) text.Append(p.DisplayName);
+            LabelFont.RequestCharactersInTexture(text.ToString(), LabelSize, FontStyle.Bold);
         }
 
         static void Part(Transform parent, Vector3 position, Quaternion rotation, Vector3 scale, Material material, MaterialPropertyBlock block)
