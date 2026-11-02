@@ -103,3 +103,6 @@ __pycache__/
 /ArtSource/ZFix/_build/zfix_v2[01].py
 /ArtSource/ZFix/_build/zscan.py
 /ArtSource/ZFix/_build/zscan_v4.py
+
+# Unity Profiler captures (hundreds of MB each)
+/ProfilerCaptures/
