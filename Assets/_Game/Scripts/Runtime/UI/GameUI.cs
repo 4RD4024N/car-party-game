@@ -95,7 +95,7 @@ namespace CarParty.UI
         bool wasPlaying;
         const float TwistBannerAfterStart = 2.5f;
         VisualElement muffleRow, muffleFill;
-        string playersSignature, scoreboardSignature, modesSignature, rulesSignature, resultsSignature;
+        string playersSignature, modesSignature, rulesSignature, resultsSignature;
         readonly HashSet<ulong> readyShown = new();
 
         // A mini game's card under the pointer in the room: its name and rules in a box beside it.
@@ -124,6 +124,20 @@ namespace CarParty.UI
         bool boostFlashArmed;
 
         CarController offlineCar;
+        float nextOfflineCarLook;
+
+        // The HUD's texts are made again only when what they show changes (built every frame, they were most of the
+        // UI's garbage): the numbers last shown, the help's inputs, the mode's lines a few times a second.
+        int shownSpeed = int.MinValue, shownRefill = int.MinValue, shownClock = int.MinValue, shownCountdown = int.MinValue;
+        CarParty.Modes.GameMode shownClockMode;
+        (View view, bool menu, bool match, string camera, bool spectating) helpInputs;
+        string helpMarked = string.Empty;
+        float nextModeLines;
+        int scoreboardHash;
+        readonly List<(VisualElement fill, NetworkPlayer player)> scoreFills = new();
+        static readonly string[] Dots = { ".", "..", "..." };
+        static readonly string[] LoadingMapTitles = { "HARİTA YÜKLENİYOR.", "HARİTA YÜKLENİYOR..", "HARİTA YÜKLENİYOR..." };
+        static readonly string[] LoadingLobbyTitles = { "LOBİ YÜKLENİYOR.", "LOBİ YÜKLENİYOR..", "LOBİ YÜKLENİYOR..." };
         Cameras.ChaseCamera chaseCamera;
         float orbitAngle;
         IntroSequence intro;
@@ -203,9 +217,8 @@ namespace CarParty.UI
             if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null)
             {
                 var keys = Keyboard.current;
-                var digits = new[] { keys.digit1Key, keys.digit2Key, keys.digit3Key, keys.digit4Key };
-                for (int i = 0; i < digits.Length; i++)
-                    if (digits[i].wasPressedThisFrame) NetworkPlayer.Local.SendEmote(i);
+                for (int i = 0; i < 4; i++)
+                    if (keys[Key.Digit1 + i].wasPressedThisFrame) NetworkPlayer.Local.SendEmote(i);
             }
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying)
             {
@@ -2006,8 +2019,9 @@ namespace CarParty.UI
             RefreshShow(gm, inMatch, state);
 
             // Speedometer and boost of the car this machine drives.
-            if (!offlineCar && view == View.Main)
+            if (!offlineCar && view == View.Main && Time.unscaledTime >= nextOfflineCarLook)
             {
+                nextOfflineCarLook = Time.unscaledTime + 0.5f;
                 var driver = FindAnyObjectByType<LocalCarDriver>();
                 if (driver) offlineCar = driver.GetComponent<CarController>();
             }
@@ -2016,7 +2030,12 @@ namespace CarParty.UI
             Show(speedo, myCar && myCar.IsInWorld && view != View.Connecting && !(view is View.Room or View.Main && menuOpen));
             if (myCar)
             {
-                SetText(speed, $"{Mathf.Abs(myCar.ForwardSpeed) * 3.6f:0}");
+                int kmh = Mathf.RoundToInt(Mathf.Abs(myCar.ForwardSpeed) * 3.6f);
+                if (kmh != shownSpeed)
+                {
+                    shownSpeed = kmh;
+                    SetText(speed, kmh.ToString());
+                }
                 float boost = NetworkPlayer.Local ? NetworkPlayer.Local.BoostNormalized : myCar.BoostNormalized;
                 boostFill.style.width = Length.Percent(boost * 100f);
                 if (boost < 0.95f) boostFlashArmed = true;
@@ -2040,7 +2059,12 @@ namespace CarParty.UI
                 // Waiting since the last boost: grey once run dry, the seconds to the refill under the bar either way.
                 float wait = myCar.BoostEmptyFor;
                 boostFill.EnableInClassList("bar-fill--empty", wait > 0f && boost <= 0.001f);
-                SetText(boostText, wait > 0f ? $"DOLUM {Mathf.CeilToInt(wait)} sn" : string.Empty);
+                int refill = wait > 0f ? Mathf.CeilToInt(wait) : 0;
+                if (refill != shownRefill)
+                {
+                    shownRefill = refill;
+                    SetText(boostText, refill > 0 ? $"DOLUM {refill} sn" : string.Empty);
+                }
                 Show(boostText, wait > 0f);
             }
 
@@ -2049,14 +2073,14 @@ namespace CarParty.UI
             // In the room with its park not here yet (opening the room, back from a match).
             bool park = view == View.Room && gm && gm.LobbyLoading;
             Show(loadingPanel, loading || joining || park);
-            string dots = new string('.', 1 + (int)(Time.unscaledTime * 2f) % 3);
+            int dot = (int)(Time.unscaledTime * 2f) % 3;
             if (loading)
             {
                 var mode = gm.Mode;
                 var icon = mode ? ModeIcon(mode) : null;
                 loadingLogo.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, mode ? mode.DisplayName : string.Empty);
-                SetText(loadingTitle, "HARİTA YÜKLENİYOR" + dots);
+                SetText(loadingTitle, LoadingMapTitles[dot]);
             }
             else if (joining)
             {
@@ -2065,13 +2089,13 @@ namespace CarParty.UI
                     ? session.StatusMessage.TrimEnd('.') : "Bağlanılıyor";
                 loadingLogo.style.backgroundImage = new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, string.Empty);
-                SetText(loadingTitle, status + dots);
+                SetText(loadingTitle, status + Dots[dot]);
             }
             else if (park)
             {
                 loadingLogo.style.backgroundImage = new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, string.Empty);
-                SetText(loadingTitle, "LOBİ YÜKLENİYOR" + dots);
+                SetText(loadingTitle, LoadingLobbyTitles[dot]);
             }
             Show(loadingMode, loading);
             Show(loadingCancel, joining);
@@ -2086,7 +2110,13 @@ namespace CarParty.UI
             if (inMatch)
             {
                 int t = Mathf.CeilToInt(state == GameState.Playing ? gm.RoundTimeRemaining : gm.Mode.TimeRemaining);
-                SetText(hudTitle, state == GameState.Playing ? $"{gm.Mode.DisplayName}   {t / 60}:{t % 60:00}" : gm.Mode.DisplayName);
+                int clock = state == GameState.Playing ? t : -1;
+                if (clock != shownClock || gm.Mode != shownClockMode)
+                {
+                    shownClock = clock;
+                    shownClockMode = gm.Mode;
+                    SetText(hudTitle, clock >= 0 ? $"{gm.Mode.DisplayName}   {t / 60}:{t % 60:00}" : gm.Mode.DisplayName);
+                }
                 // The last ten seconds: the clock goes red and ticks, a beat on every second.
                 bool hurry = state == GameState.Playing && t <= 10 && t > 0;
                 hudTitle.EnableInClassList("hud-title--hurry", hurry);
@@ -2096,7 +2126,8 @@ namespace CarParty.UI
                     SoundBank.Play2D(SoundBank.BombTick, t <= 3 ? 0.7f : 0.45f);
                 }
                 lastTimerSecond = hurry ? t : -1;
-                SetText(hudStatus, state == GameState.Countdown ? gm.Mode.Instructions : gm.ModeStatus);
+                if (Time.unscaledTime >= nextModeLines || state != GameState.Playing)
+                    SetText(hudStatus, state == GameState.Countdown ? gm.Mode.Instructions : gm.ModeStatus);
                 Show(hudStatus, !string.IsNullOrEmpty(hudStatus.text));
             }
 
@@ -2104,7 +2135,12 @@ namespace CarParty.UI
             if (inMatch && state == GameState.Countdown)
             {
                 float left = gm.StateTimeRemaining;
-                SetText(countdown, Mathf.CeilToInt(left).ToString());
+                int number = Mathf.CeilToInt(left);
+                if (number != shownCountdown)
+                {
+                    shownCountdown = number;
+                    SetText(countdown, number.ToString());
+                }
                 // Each number punches in big and settles in its first quarter second.
                 float punch = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
                 float scale = 1f + 0.45f * punch * punch;
@@ -2120,7 +2156,7 @@ namespace CarParty.UI
                 Show(announce, false);
                 Show(subAnnounce, false);
             }
-            else if (NetworkPlayer.Local)
+            else if (NetworkPlayer.Local && Time.unscaledTime >= nextModeLines)
             {
                 // The mode's big middle text: the number to stand on, the key to press...
                 var (main, sub) = gm.Mode.CenterText(NetworkPlayer.Local);
@@ -2139,13 +2175,23 @@ namespace CarParty.UI
             if (inMatch && state == GameState.MatchEnd) RefreshResults(gm);
             else resultsXpSince = -1f;
 
-            var local = NetworkPlayer.Local;
-            string mine = inMatch && state == GameState.Playing && local ? gm.Mode.DescribeForPlayer(local) : string.Empty;
-            if (chaseCamera && chaseCamera.IsSpectating)
-                mine = chaseCamera.SpectatedPlayer ? $"İZLEYİCİ · {chaseCamera.SpectatedPlayer.DisplayName}" : "İZLEYİCİ · Turun bitmesi bekleniyor";
-            SetText(personal, mine);
-            Show(personal, !string.IsNullOrEmpty(mine));
+            // The mode's lines (its status, the middle text, this player's) a few times a second: they are new strings
+            // every time they are asked for.
+            if (Time.unscaledTime >= nextModeLines)
+            {
+                nextModeLines = Time.unscaledTime + 0.1f;
+                var local = NetworkPlayer.Local;
+                string mine = inMatch && state == GameState.Playing && local ? gm.Mode.DescribeForPlayer(local) : string.Empty;
+                if (chaseCamera && chaseCamera.IsSpectating)
+                    mine = chaseCamera.SpectatedPlayer ? $"İZLEYİCİ · {chaseCamera.SpectatedPlayer.DisplayName}" : "İZLEYİCİ · Turun bitmesi bekleniyor";
+                SetText(personal, mine);
+                Show(personal, !string.IsNullOrEmpty(mine));
+            }
 
+            // The key hints, marked up again only when what they list changes.
+            var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating);
+            if (inputs == helpInputs && hint.text == helpMarked) return;
+            helpInputs = inputs;
             string help = view switch
             {
                 View.Main when !menuOpen => "WASD / Oklar: Sür   ·   Space: El freni   ·   Shift: Boost   ·   Backspace: Başa dön   ·   Esc: Menü\nH: Korna   ·   N: Far   ·   J/L: Sinyal   ·   K: Dörtlü   ·   1-4: Emote",
@@ -2155,7 +2201,8 @@ namespace CarParty.UI
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
                 help += (help.Length > 0 ? "\n" : "") + $"C: Kamera ({chaseCamera.ModeName})   ·   Mouse: Etrafa bak" + (inMatch ? "   ·   1-4: Emote" : "")
                     + (chaseCamera.IsSpectating ? "   ·   Q/E: Oyuncu değiştir" : "");
-            SetText(hint, KeyHints(help));
+            helpMarked = KeyHints(help);
+            SetText(hint, helpMarked);
             Show(hint, help.Length > 0);
         }
 
@@ -2238,11 +2285,15 @@ namespace CarParty.UI
 
         void RefreshScoreboard(GameManager gm)
         {
-            string signature = string.Join("|", gm.Players.Select(p => $"{p.DisplayName}:{p.Score}:{p.IsInWorld}:{p.Color}")) + gm.PointsToWin;
-            if (signature != scoreboardSignature)
+            // What the rows show, as a number (a string of it every frame was garbage every frame).
+            int hash = gm.PointsToWin * 31 + gm.Players.Count;
+            foreach (var p in gm.Players)
+                if (p) hash = HashCode.Combine(hash, p.DisplayName, p.Score, p.IsInWorld, p.Color);
+            if (hash != scoreboardHash)
             {
-                scoreboardSignature = signature;
+                scoreboardHash = hash;
                 scoreboard.Clear();
+                scoreFills.Clear();
                 // Eight players in slimmer rows: the board stays out of the way of the road.
                 scoreboard.EnableInClassList("scoreboard--compact", gm.Players.Count > 4);
                 foreach (var p in gm.Players)
@@ -2254,8 +2305,8 @@ namespace CarParty.UI
                     name.style.unityTextAlign = TextAnchor.MiddleLeft;
                     var bar = With(new VisualElement(), "bar", "bar-small");
                     var fill = With(new VisualElement(), "bar-fill");
-                    fill.name = "boost";
                     bar.Add(fill);
+                    scoreFills.Add((fill, p));
                     var row = With(Row(dot, name, With(new Label($"{p.Score}/{gm.PointsToWin}"), "score-value", "hud-text"), bar), "score-row");
                     row.style.borderLeftColor = p.Color;
                     row.EnableInClassList("score-out", !p.IsInWorld);
@@ -2272,9 +2323,8 @@ namespace CarParty.UI
                     scoresShown[p.NetworkObjectId] = p.Score;
                 }
             }
-            foreach (var row in scoreboard.Children())
-                if (row.userData is NetworkPlayer p && p)
-                    row.Q("boost").style.width = Length.Percent(p.BoostNormalized * 100f);
+            foreach (var (fill, p) in scoreFills)
+                if (p) fill.style.width = Length.Percent(p.BoostNormalized * 100f);
         }
 
         // ================= Menu visibility =================
