@@ -25,7 +25,7 @@ namespace CarParty.Fx
 
         CarController car;
         CarDamage damage;
-        ParticleSystem flame, smoke, sparks;
+        ParticleSystem flame, flameCore, smoke, sparks;
 
         /// <summary>The additive glow (boost flame, sparks): also lights the police light bar.</summary>
         public Material GlowMaterial => glowMaterial;
@@ -44,10 +44,19 @@ namespace CarParty.Fx
         {
             car = GetComponent<CarController>();
             glowMaterial = Brighter(glowMaterial, 2.4f);
-            flame = CreateSystem("BoostFlame", glowMaterial, transform, new Vector3(0f, 0.6f, -1.85f));
+            // The library's flipbooks (Blender-rendered fire and smoke) when there is one; else the plain soft sprite.
+            var nozzle = new Vector3(0f, 0.6f, -1.85f);
+            flame = CreateSystem("BoostFlame", glowMaterial, transform, nozzle);
             ConfigureFlame(flame);
+            if (FxLibrary.Dress(flame, FxKind.Fire, 0.25f))
+            {
+                RichFlame(flame);
+                flameCore = CreateSystem("BoostCore", glowMaterial, transform, nozzle);
+                if (FxLibrary.Dress(flameCore, FxKind.Flare)) ConfigureFlameCore(flameCore);
+            }
             smoke = CreateSystem("TyreSmoke", smokeMaterial, null, Vector3.zero);
             ConfigureSmoke(smoke);
+            if (FxLibrary.Dress(smoke, FxKind.Smoke, 0.2f)) RichSmoke(smoke);
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
             car.Bumped += OnBumped;
@@ -76,6 +85,11 @@ namespace CarParty.Fx
         {
             if (damage || TryGetComponent(out damage)) damage.Hit(point, impact);
             float strength = Mathf.Clamp01(impact / 20f);
+            if (FxBursts.Impact(point, strength))
+            {
+                SoundBank.PlayImpact(point, impact);
+                return;
+            }
             var emit = new ParticleSystem.EmitParams { position = point, applyShapeToPosition = true };
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));
             SoundBank.PlayImpact(point, impact);
@@ -84,6 +98,11 @@ namespace CarParty.Fx
         public void PlayExplosion()
         {
             var position = transform.position + Vector3.up;
+            if (FxBursts.Explosion(position, 5.5f))
+            {
+                SoundBank.PlayBig(SoundBank.BombBlast, position, 1f, 15f, 220f);
+                return;
+            }
             var fire = new ParticleSystem.EmitParams
             {
                 position = position, applyShapeToPosition = true, startSize = 2.2f, startLifetime = 0.7f,
@@ -113,10 +132,24 @@ namespace CarParty.Fx
         {
             var emission = flame.emission;
             emission.enabled = car.IsBoosting && car.IsInWorld;
+            if (flameCore)
+            {
+                var core = flameCore.emission;
+                core.enabled = emission.enabled;
+            }
 
             float slide = Mathf.Abs(Vector3.Dot(transform.right, car.Velocity));
             bool braking = car.Handbrake && Mathf.Abs(car.ForwardSpeed) > 6f;
             bool sliding = car.IsInWorld && (slide > SlideThreshold || braking);
+
+            // What the tyres are on (looked at now and then): earth and grass throw dust and bits, a road smokes.
+            if (smokeIsRich && car.IsInWorld && Time.time >= groundCheckAt)
+            {
+                groundCheckAt = Time.time + 0.2f;
+                ground = GroundSurface.At(transform.position);
+            }
+            bool soft = smokeIsRich && ground != Ground.Road;
+            float speed = car.Velocity.magnitude;
 
             int smokingWheels = 0;
             foreach (var wheel in car.Wheels)
@@ -128,9 +161,75 @@ namespace CarParty.Fx
                 {
                     smokingWheels++;
                     EmitSmoke(WheelContact(wheel), slide);
+                    if (soft) Kick(WheelContact(wheel), 9f + slide);
+                }
+                else if (soft && wheel.grounded && speed > 7f && car.IsInWorld)
+                {
+                    // Just driving over soft ground: a thin dust trail and the odd clod.
+                    EmitDust(WheelContact(wheel), speed);
+                    Kick(WheelContact(wheel), speed * 0.25f);
                 }
             }
             if (smokingWheels == 0) smokeAccumulator = 0f;
+            UpdateLanding();
+        }
+
+        Ground ground;
+        float groundCheckAt, kickAccumulator, dustAccumulator, airTime, fallSpeed;
+
+        void Kick(Vector3 position, float rate)
+        {
+            kickAccumulator += Time.deltaTime * rate;
+            int count = Mathf.FloorToInt(kickAccumulator);
+            if (count <= 0) return;
+            kickAccumulator -= count;
+            FxBursts.Clods(position + Vector3.up * 0.1f, -transform.forward * 3f + car.Velocity * 0.3f, count, ground);
+        }
+
+        void EmitDust(Vector3 position, float speed)
+        {
+            dustAccumulator += Time.deltaTime * Mathf.Lerp(2f, 7f, Mathf.InverseLerp(7f, 30f, speed));
+            int count = Mathf.FloorToInt(dustAccumulator);
+            if (count <= 0) return;
+            dustAccumulator -= count;
+            var tint = GroundSurface.DustColor(ground);
+            tint.a *= 0.6f;
+            var emit = new ParticleSystem.EmitParams
+            {
+                position = position + Vector3.up * 0.4f,
+                applyShapeToPosition = true,
+                velocity = car.Velocity * 0.15f + Random.insideUnitSphere * 0.6f + Vector3.up * 0.4f,
+                startColor = tint,
+            };
+            smoke.Emit(emit, count);
+        }
+
+        // A hard landing after a jump: dust blown out round the car (sparks too, if it came down very hard).
+        void UpdateLanding()
+        {
+            if (!smokeIsRich || !car.IsInWorld)
+            {
+                airTime = 0f;
+                return;
+            }
+            if (car.GroundedWheelCount == 0)
+            {
+                airTime += Time.deltaTime;
+                fallSpeed = Mathf.Max(fallSpeed, -car.Velocity.y);
+                return;
+            }
+            if (airTime > 0.35f && fallSpeed > 4f)
+            {
+                float hard = Mathf.InverseLerp(4f, 16f, fallSpeed);
+                var landed = GroundSurface.At(transform.position);
+                var tint = GroundSurface.DustColor(landed);
+                tint.a = Mathf.Lerp(0.35f, 0.7f, hard);
+                FxBursts.Dust(transform.position + Vector3.up * 0.2f, Mathf.Lerp(3f, 6f, hard), tint);
+                if (landed != Ground.Road) FxBursts.Clods(transform.position, Vector3.zero, Mathf.RoundToInt(Mathf.Lerp(4f, 14f, hard)), landed);
+                else if (hard > 0.5f) FxBursts.Impact(transform.position + Vector3.up * 0.15f, hard * 0.6f);
+            }
+            airTime = 0f;
+            fallSpeed = 0f;
         }
 
         void EmitSmoke(Vector3 position, float slide)
@@ -140,8 +239,17 @@ namespace CarParty.Fx
             if (count <= 0) return;
             smokeAccumulator -= count;
             var emit = new ParticleSystem.EmitParams { position = position + Vector3.up * 0.6f, applyShapeToPosition = true };
+            if (smokeIsRich)
+            {
+                // Bigger flipbook puffs: fewer of them, carried a little along with the car; off soft ground, dust.
+                emit.velocity = car.Velocity * 0.25f + Random.insideUnitSphere * 0.8f + Vector3.up * 0.5f;
+                count = Mathf.Max(1, count / 2);
+                if (ground != Ground.Road) emit.startColor = GroundSurface.DustColor(ground);
+            }
             smoke.Emit(emit, count);
         }
+
+        bool smokeIsRich;
 
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
@@ -177,6 +285,14 @@ namespace CarParty.Fx
             var go = new GameObject("SkidMark");
             var trail = go.AddComponent<TrailRenderer>();
             trail.sharedMaterial = skidMaterial;
+            var library = FxLibrary.Instance;
+            if (library && library.Tread)
+            {
+                // The tyre's tread, repeating every ~0.6 m along the mark.
+                trail.sharedMaterial = library.Tread;
+                trail.textureMode = LineTextureMode.Tile;
+                trail.textureScale = new Vector2(1.6f, 1f);
+            }
             trail.alignment = LineAlignment.TransformZ;
             trail.time = SkidMarkLifetime;
             trail.minVertexDistance = 0.25f;
@@ -251,6 +367,75 @@ namespace CarParty.Fx
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.1f));
             system.Play();
+        }
+
+        static void RichFlame(ParticleSystem system)
+        {
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.16f, 0.3f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(6f, 10f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.55f, 0.95f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.78f, 0.4f), new Color(1f, 0.5f, 0.18f));
+            var emission = system.emission;
+            emission.rateOverTime = 110f;
+            var size = system.sizeOverLifetime;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.35f, 1f), new Keyframe(1f, 0.6f)));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+        }
+
+        // A white-blue glow sitting in the nozzle under the flame.
+        static void ConfigureFlameCore(ParticleSystem system)
+        {
+            var main = system.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = 0.07f;
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.1f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(0.65f, 0.8f, 1f, 0.9f);
+            main.maxParticles = 20;
+            var emission = system.emission;
+            emission.enabled = false;
+            emission.rateOverTime = 45f;
+            system.Play();
+        }
+
+        void RichSmoke(ParticleSystem system)
+        {
+            smokeIsRich = true;
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.3f, 2.1f);
+            main.startSize = new ParticleSystem.MinMaxCurve(1.1f, 1.7f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new Color(0.92f, 0.92f, 0.92f, 0.55f);
+            main.gravityModifier = -0.04f;
+            var size = system.sizeOverLifetime;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(1f, 2.3f)));
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+            var limit = system.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 1000f;
+            limit.drag = 1.6f;
+            limit.multiplyDragByParticleSize = false;
+            limit.multiplyDragByParticleVelocity = true;
+            var noise = system.noise;
+            noise.enabled = true;
+            noise.strength = 0.5f;
+            noise.frequency = 0.3f;
+            noise.scrollSpeed = 0.25f;
+            var colour = system.colorOverLifetime;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0.6f, 0.55f), new GradientAlphaKey(0f, 1f) });
+            colour.color = fade;
         }
 
         static void ConfigureSmoke(ParticleSystem system)

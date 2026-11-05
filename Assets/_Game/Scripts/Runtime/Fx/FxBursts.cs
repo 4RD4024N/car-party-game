@@ -1,0 +1,597 @@
+using UnityEngine;
+
+namespace CarParty.Fx
+{
+    /// <summary>
+    /// The one-off effects every mode shares, drawn with the <see cref="FxLibrary"/>'s flipbooks: an explosion
+    /// (flash, fireball, sooty smoke, shockwave ring on the ground, sparks, embers, flung debris) and a hit's sparks
+    /// and dust. One set of particle systems serves every burst (each burst only emits into them). Look only, each
+    /// machine its own; sounds and camera shakes stay with the callers. Every call is false (nothing drawn) without
+    /// a library, so the caller can fall back to its old look.
+    /// </summary>
+    public static class FxBursts
+    {
+        static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti;
+        static FxClock clock;
+        static GameObject root;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => root = null;
+
+        static bool Ready()
+        {
+            if (root) return true;
+            if (!FxLibrary.Instance || !Application.isPlaying) return false;
+            root = new GameObject("[Fx] Bursts");
+            Object.DontDestroyOnLoad(root);
+            flash = Flash();
+            fireball = Fireball();
+            fire = Fire();
+            smoke = Smoke();
+            sparks = Sparks();
+            embers = Embers();
+            ring = Ring();
+            debris = Debris();
+            blobs = Blobs();
+            tintSparks = TintSparks();
+            tracers = Tracers();
+            fireworks = Fireworks();
+            confetti = Confetti();
+            clock = root.AddComponent<FxClock>();
+            return true;
+        }
+
+        // ================= Bursts =================
+
+        /// <summary>
+        /// An explosion at <paramref name="point"/> about <paramref name="size"/> metres across (a car's: ~5).
+        /// </summary>
+        public static bool Explosion(Vector3 point, float size)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 0.5f, 20f) / 5f;
+
+            Emit(flash, point, Vector3.zero, size * 1.7f, 0.24f, new Color(1f, 0.82f, 0.55f, 1f));
+
+            // The fireball: a cluster of growing puffs, pushed out and slowing.
+            int balls = Mathf.Clamp(Mathf.RoundToInt(9 * Mathf.Sqrt(s)), 5, 14);
+            for (int i = 0; i < balls; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.8f + 0.1f;
+                var at = point + dir * Random.Range(0.1f, 0.6f) * s;
+                Emit(fireball, at, dir * Random.Range(2f, 6f) * s + Vector3.up * 1.2f * s,
+                    size * Random.Range(0.5f, 0.75f), Random.Range(1.5f, 2.1f), Color.white);
+            }
+            // Its glow: bright licks of fire over the fireball for its first half second.
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(10 * Mathf.Sqrt(s)), 6, 16); i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.7f + 0.15f;
+                Emit(fire, point + dir * Random.Range(0.1f, 0.5f) * s, dir * Random.Range(3f, 7f) * s,
+                    size * Random.Range(0.45f, 0.7f), Random.Range(0.45f, 0.75f), new Color(1f, Random.Range(0.55f, 0.75f), 0.3f, 1f));
+            }
+            // The smoke it leaves: slower, bigger, longer, rising.
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(7 * s), 4, 12); i++)
+            {
+                var dir = Random.insideUnitSphere;
+                Emit(smoke, point + dir * 0.8f * s + Vector3.up * 0.4f * s,
+                    new Vector3(dir.x, 0f, dir.z) * 1.8f * s + Vector3.up * Random.Range(1.5f, 3f) * s,
+                    size * Random.Range(0.55f, 0.85f), Random.Range(2.8f, 4.2f), new Color(0.42f, 0.4f, 0.38f, 0.6f));
+            }
+            // The shockwave, flat on the ground under the blast.
+            if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
+                Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.6f, 0.5f, new Color(1f, 0.8f, 0.55f, 0.75f));
+
+            int sparkCount = Mathf.Clamp(Mathf.RoundToInt(60 * s), 20, 120);
+            for (int i = 0; i < sparkCount; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y);
+                Emit(sparks, point, dir * Random.Range(6f, 20f) * Mathf.Sqrt(s), Random.Range(0.06f, 0.14f),
+                    Random.Range(0.5f, 1.2f), new Color(1f, Random.Range(0.55f, 0.9f), 0.3f, 1f));
+            }
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(30 * s), 10, 60); i++)
+            {
+                var dir = Random.insideUnitSphere;
+                Emit(embers, point + dir * s, dir * 3f * s + Vector3.up * Random.Range(1f, 4f),
+                    Random.Range(0.05f, 0.1f), Random.Range(1.5f, 3f), new Color(1f, 0.45f, 0.12f, 1f));
+            }
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(8 * s), 4, 16); i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) + 0.4f;
+                Emit(debris, point + dir * 0.3f, dir.normalized * Random.Range(5f, 13f) * Mathf.Sqrt(s),
+                    Random.Range(0.06f, 0.18f) * Mathf.Sqrt(s), Random.Range(1.8f, 2.8f), Color.white, true);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// A hit at <paramref name="point"/>, <paramref name="strength"/> 0 (a scrape) to 1 (a crash): sparks thrown
+        /// out, a flash and for a hard one a puff of dust.
+        /// </summary>
+        public static bool Impact(Vector3 point, float strength)
+        {
+            if (!Ready()) return false;
+            strength = Mathf.Clamp01(strength);
+            int count = Mathf.RoundToInt(Mathf.Lerp(10f, 50f, strength));
+            for (int i = 0; i < count; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.7f + 0.15f;
+                Emit(sparks, point, dir * Random.Range(4f, 9f + 9f * strength), Random.Range(0.04f, 0.1f),
+                    Random.Range(0.25f, 0.7f), new Color(1f, Random.Range(0.7f, 1f), 0.45f, 1f));
+            }
+            Emit(flash, point, Vector3.zero, Mathf.Lerp(0.9f, 2.6f, strength), 0.1f, new Color(1f, 0.9f, 0.7f, 1f));
+            if (strength > 0.3f)
+                for (int i = 0; i < 1 + Mathf.RoundToInt(strength * 3f); i++)
+                    Emit(smoke, point + Random.insideUnitSphere * 0.3f, Random.insideUnitSphere * 1.5f + Vector3.up * 0.6f,
+                        Random.Range(0.8f, 1.5f) * (0.6f + strength), Random.Range(0.9f, 1.4f), new Color(0.75f, 0.72f, 0.68f, 0.55f));
+            return true;
+        }
+
+        /// <summary>
+        /// A paint bomb bursting at <paramref name="point"/>, its paint reaching <paramref name="radius"/> metres:
+        /// drops of paint flung out and falling, a cloud of it, a ring of it running over the ground.
+        /// </summary>
+        public static bool Paint(Vector3 point, float radius, Color color)
+        {
+            if (!Ready()) return false;
+            color.a = 1f;
+            float r = Mathf.Clamp(radius, 1f, 20f);
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(r * 9f), 25, 110); i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 1.2f + 0.3f;
+                float speed = Random.Range(0.35f, 1f) * Mathf.Sqrt(r) * 4.5f;
+                var tint = Color.Lerp(color, Color.white, Random.Range(0f, 0.15f));
+                Emit(blobs, point + Vector3.up * 0.4f, dir.normalized * speed, Random.Range(0.07f, 0.22f),
+                    Random.Range(1f, 1.8f), tint, true);
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.5f;
+                Emit(smoke, point + dir * 0.5f + Vector3.up * 0.5f, dir * r * 0.9f + Vector3.up * 0.8f,
+                    r * Random.Range(0.35f, 0.55f), Random.Range(0.7f, 1.1f), new Color(color.r, color.g, color.b, 0.85f));
+            }
+            Emit(flash, point + Vector3.up * 0.8f, Vector3.zero, r * 1.2f, 0.18f, Color.Lerp(color, Color.white, 0.5f));
+            if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
+                Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, r * 2.4f, 0.55f, color);
+            return true;
+        }
+
+        /// <summary>A bolt of lightning from the sky striking <paramref name="point"/>: the flickering bolt, a
+        /// flash, a ring and cold sparks off the ground.</summary>
+        public static bool Zap(Vector3 point, float size, Color color)
+        {
+            if (!Ready()) return false;
+            var library = FxLibrary.Instance;
+            var beam = library ? library.Get(FxKind.Beam) : null;
+            if (beam) FxBolt.Strike(point, point + Vector3.up * 22f, Mathf.Clamp(size, 1f, 6f) * 0.4f, color, beam, 0.45f);
+            Emit(flash, point + Vector3.up * 0.4f, Vector3.zero, size * 2.2f, 0.3f, color);
+            Emit(ring, point + Vector3.up * 0.1f, Vector3.zero, size * 2.8f, 0.4f, color);
+            for (int i = 0; i < 40; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.8f + 0.2f;
+                Emit(tintSparks, point + Vector3.up * 0.2f, dir * Random.Range(4f, 12f), Random.Range(0.05f, 0.11f),
+                    Random.Range(0.3f, 0.8f), Color.Lerp(color, Color.white, Random.Range(0f, 0.5f)));
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// A burst of a power-up's light at <paramref name="point"/> (<paramref name="size"/> metres): a flash, a ring
+        /// round it and sparks of its colour flung out. No bang: the callers' sounds.
+        /// </summary>
+        public static bool Burst(Vector3 point, float size, Color color, int sparkCount = 30)
+        {
+            if (!Ready()) return false;
+            color.a = 1f;
+            Emit(flash, point, Vector3.zero, size * 1.4f, 0.3f, Color.Lerp(color, Color.white, 0.35f));
+            Emit(ring, point, Vector3.zero, size * 2f, 0.45f, color);
+            for (int i = 0; i < sparkCount; i++)
+                Emit(tintSparks, point, Random.onUnitSphere * Random.Range(3f, 9f) * Mathf.Sqrt(size * 0.5f), Random.Range(0.05f, 0.12f),
+                    Random.Range(0.35f, 0.9f), Color.Lerp(color, Color.white, Random.Range(0f, 0.6f)));
+            return true;
+        }
+
+        /// <summary>A round from a gun: a streak of light flying from <paramref name="from"/> to <paramref name="to"/>,
+        /// a flash at the muzzle and, if it <paramref name="strikes"/>, sparks where it lands.</summary>
+        public static bool Tracer(Vector3 from, Vector3 to, Color color, float speed, bool strikes)
+        {
+            if (!Ready()) return false;
+            Vector3 path = to - from;
+            float distance = path.magnitude;
+            if (distance < 0.01f) return true;
+            float life = Mathf.Max(0.04f, distance / speed);
+            Emit(tracers, from, path / life, Random.Range(0.2f, 0.26f), life, Color.Lerp(color, Color.white, 0.5f));
+            Emit(flash, from + path.normalized * 0.4f, Vector3.zero, Random.Range(0.9f, 1.3f), 0.06f, Color.Lerp(color, Color.white, 0.4f));
+            for (int i = 0; i < 3; i++)
+                Emit(tintSparks, from, (path.normalized + Random.insideUnitSphere * 0.4f) * Random.Range(6f, 12f), 0.05f, 0.12f, color);
+            if (strikes)
+                clock.After(life, () =>
+                {
+                    for (int i = 0; i < 6; i++)
+                        Emit(sparks, to, (Random.onUnitSphere - path.normalized * 0.6f) * Random.Range(3f, 7f), Random.Range(0.04f, 0.08f),
+                            Random.Range(0.2f, 0.45f), new Color(1f, 0.85f, 0.5f, 1f));
+                    Emit(flash, to, Vector3.zero, 0.7f, 0.06f, new Color(1f, 0.85f, 0.6f, 1f));
+                });
+            return true;
+        }
+
+        /// <summary>Runs <paramref name="action"/> <paramref name="seconds"/> from now (false without a library).</summary>
+        public static bool After(float seconds, System.Action action)
+        {
+            if (!Ready()) return false;
+            clock.After(seconds, action);
+            return true;
+        }
+
+        /// <summary>How long a firework's shell climbs before it bursts.</summary>
+        public const float FireworkClimb = 1.1f;
+
+        /// <summary>A firework: a shell climbing from <paramref name="from"/> and bursting at the top into a sphere of
+        /// trailing sparks of <paramref name="color"/>.</summary>
+        public static bool Firework(Vector3 from, float height, Color color)
+        {
+            if (!Ready()) return false;
+            const float climb = FireworkClimb;
+            float speed = height / climb + 0.5f * 9.81f * 0.35f * climb;
+            Emit(fireworks, from, Vector3.up * speed + Random.insideUnitSphere * 1.5f, 0.4f, climb, new Color(1f, 0.85f, 0.6f, 1f));
+            Vector3 top = from + Vector3.up * height;
+            clock.After(climb, () =>
+            {
+                Emit(flash, top, Vector3.zero, height * 0.6f, 0.35f, Color.Lerp(color, Color.white, 0.5f));
+                for (int i = 0; i < 70; i++)
+                    Emit(fireworks, top, Random.onUnitSphere * Random.Range(9f, 12f), Random.Range(0.3f, 0.45f), Random.Range(1.3f, 2f),
+                        Color.Lerp(color, Color.white, Random.Range(0f, 0.3f)));
+            });
+            return true;
+        }
+
+        /// <summary>A scrap of confetti from <paramref name="point"/> (give or take <paramref name="spread"/>), tumbling
+        /// and fluttering down.</summary>
+        public static bool Confetti(Vector3 point, Vector3 velocity, float spread, Color color)
+        {
+            if (!Ready()) return false;
+            Emit(confetti, point + Random.insideUnitSphere * spread, velocity + Random.insideUnitSphere * 2f, Random.Range(0.14f, 0.26f),
+                Random.Range(4f, 6.5f), color, true);
+            return true;
+        }
+
+        /// <summary>Bits a tyre throws up off soft ground (earth, torn grass): <paramref name="count"/> of them,
+        /// flung along <paramref name="velocity"/> and falling.</summary>
+        public static bool Clods(Vector3 point, Vector3 velocity, int count, Ground ground)
+        {
+            if (!Ready()) return false;
+            for (int i = 0; i < count; i++)
+                Emit(blobs, point + Random.insideUnitSphere * 0.15f, velocity + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f),
+                    Random.Range(0.04f, 0.1f), Random.Range(0.6f, 1.1f), GroundSurface.BitsColor(ground), true);
+            return true;
+        }
+
+        /// <summary>A puff of dust where something lands (<paramref name="size"/> metres across).</summary>
+        public static bool Dust(Vector3 point, float size, Color color)
+        {
+            if (!Ready()) return false;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i / 8f * Mathf.PI * 2f + Random.Range(-0.3f, 0.3f);
+                var dir = new Vector3(Mathf.Cos(a), 0.15f, Mathf.Sin(a));
+                Emit(smoke, point + dir * size * 0.2f, dir * Random.Range(2f, 4f) * size * 0.4f,
+                    size * Random.Range(0.35f, 0.55f), Random.Range(0.8f, 1.3f), color);
+            }
+            return true;
+        }
+
+        static void Emit(ParticleSystem system, Vector3 position, Vector3 velocity, float size, float life, Color color,
+            bool tumble = false)
+        {
+            if (!system) return;
+            var p = new ParticleSystem.EmitParams
+            {
+                position = position,
+                velocity = velocity,
+                startSize = size,
+                startLifetime = life,
+                startColor = color,
+                rotation = Random.Range(0f, 360f),
+            };
+            if (tumble) p.rotation3D = new Vector3(Random.Range(0f, 360f), Random.Range(0f, 360f), Random.Range(0f, 360f));
+            system.Emit(p, 1);
+        }
+
+        // ================= The systems =================
+
+        static ParticleSystem Create(string name, FxKind kind, int max)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(root.transform, false);
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = system.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.playOnAwake = false;
+            main.maxParticles = max;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+            var emission = system.emission;
+            emission.enabled = false;
+            var shape = system.shape;
+            shape.enabled = false;
+            FxLibrary.Dress(system, kind);
+            system.Play();
+            return system;
+        }
+
+        static Gradient Fade(params (float t, float a)[] alpha)
+        {
+            var keys = new GradientAlphaKey[alpha.Length];
+            for (int i = 0; i < alpha.Length; i++) keys[i] = new GradientAlphaKey(alpha[i].a, alpha[i].t);
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) }, keys);
+            return g;
+        }
+
+        static void SizeCurve(ParticleSystem system, params Keyframe[] keys)
+        {
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(keys));
+        }
+
+        static void Drag(ParticleSystem system, float drag)
+        {
+            var limit = system.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 1000f;
+            limit.drag = drag;
+            limit.multiplyDragByParticleSize = false;
+            limit.multiplyDragByParticleVelocity = true;
+        }
+
+        static void Collide(ParticleSystem system, float bounce, float dampen)
+        {
+            var collision = system.collision;
+            collision.enabled = true;
+            collision.type = ParticleSystemCollisionType.World;
+            collision.mode = ParticleSystemCollisionMode.Collision3D;
+            collision.quality = ParticleSystemCollisionQuality.Medium;
+            collision.bounce = bounce;
+            collision.dampen = dampen;
+            collision.lifetimeLoss = 0.15f;
+            collision.radiusScale = 0.5f;
+            collision.enableDynamicColliders = false;
+            collision.collidesWith = Physics.DefaultRaycastLayers;
+        }
+
+        static ParticleSystem Flash()
+        {
+            var system = Create("Flash", FxKind.Flare, 32);
+            SizeCurve(system, new Keyframe(0f, 0.5f), new Keyframe(0.25f, 1f), new Keyframe(1f, 0.8f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 1f), (0.3f, 0.8f), (1f, 0f));
+            return system;
+        }
+
+        static ParticleSystem Fireball()
+        {
+            var system = Create("Fireball", FxKind.Explosion, 160);
+            var main = system.main;
+            main.gravityModifier = -0.06f;
+            SizeCurve(system, new Keyframe(0f, 0.55f, 0f, 3f), new Keyframe(0.35f, 1f), new Keyframe(1f, 1.25f));
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-0.5f, 0.5f);
+            Drag(system, 2.2f);
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 1f), (0.45f, 0.8f), (1f, 0f));
+            return system;
+        }
+
+        static ParticleSystem Fire()
+        {
+            var system = Create("Fire", FxKind.Fire, 120);
+            var main = system.main;
+            main.gravityModifier = -0.15f;
+            SizeCurve(system, new Keyframe(0f, 0.5f, 0f, 3f), new Keyframe(0.4f, 1f), new Keyframe(1f, 1.1f));
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-1f, 1f);
+            Drag(system, 3f);
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.4f, 0.12f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.9f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+            return system;
+        }
+
+        static ParticleSystem Smoke()
+        {
+            var system = Create("Smoke", FxKind.Smoke, 300);
+            var main = system.main;
+            main.gravityModifier = -0.03f;
+            SizeCurve(system, new Keyframe(0f, 0.5f, 0f, 2f), new Keyframe(1f, 1.6f));
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-0.35f, 0.35f);
+            Drag(system, 1.4f);
+            var noise = system.noise;
+            noise.enabled = true;
+            noise.strength = 0.6f;
+            noise.frequency = 0.25f;
+            noise.scrollSpeed = 0.2f;
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 0f), (0.08f, 1f), (0.6f, 0.75f), (1f, 0f));
+            return system;
+        }
+
+        static ParticleSystem Sparks()
+        {
+            var system = Create("Sparks", FxKind.Spark, 800);
+            var main = system.main;
+            main.gravityModifier = 1.4f;
+            Drag(system, 0.6f);
+            Collide(system, 0.35f, 0.3f);
+            SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(1f, 0.2f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.6f, 0.25f), 0.45f),
+                    new GradientColorKey(new Color(0.9f, 0.18f, 0.05f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+            return system;
+        }
+
+        static ParticleSystem Embers()
+        {
+            var system = Create("Embers", FxKind.Spark, 300);
+            var main = system.main;
+            main.gravityModifier = -0.08f;
+            Drag(system, 1.2f);
+            var noise = system.noise;
+            noise.enabled = true;
+            noise.strength = 1.5f;
+            noise.frequency = 0.6f;
+            noise.scrollSpeed = 0.5f;
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.8f, 0.4f), 0f), new GradientColorKey(new Color(1f, 0.3f, 0.08f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+            return system;
+        }
+
+        static ParticleSystem Ring()
+        {
+            var system = Create("Shockwave", FxKind.Ring, 16);
+            SizeCurve(system, new Keyframe(0f, 0.1f, 0f, 4f), new Keyframe(1f, 1f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 1f), (0.4f, 0.7f), (1f, 0f));
+            return system;
+        }
+
+        static ParticleSystem Blobs()
+        {
+            var system = Create("PaintDrops", FxKind.Blob, 400);
+            var main = system.main;
+            main.gravityModifier = 2.2f;
+            main.startRotation3D = true;
+            Collide(system, 0.05f, 0.85f);
+            var collision = system.collision;
+            collision.lifetimeLoss = 0.6f; // a drop that hits the ground is soon gone: it became the floor's paint
+            // Squashed along its flight a little, shrinking away at the end.
+            SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.1f, 1f), new Keyframe(0.75f, 0.9f), new Keyframe(1f, 0f));
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return system;
+        }
+
+        // Sparks in the colour they are given (fading only).
+        static ParticleSystem TintSparks()
+        {
+            var system = Create("TintSparks", FxKind.Spark, 600);
+            var main = system.main;
+            main.gravityModifier = 1.2f;
+            Drag(system, 0.8f);
+            Collide(system, 0.4f, 0.3f);
+            SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(1f, 0.2f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.8f, 0.8f, 0.8f), 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+            return system;
+        }
+
+        static ParticleSystem Tracers()
+        {
+            var system = Create("Tracers", FxKind.Spark, 300);
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.velocityScale = 0.014f;
+            renderer.lengthScale = 1f;
+            return system;
+        }
+
+        static ParticleSystem Fireworks()
+        {
+            var system = Create("Fireworks", FxKind.Spark, 1500);
+            var main = system.main;
+            main.gravityModifier = 0.35f;
+            Drag(system, 1.3f);
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.velocityScale = 0.02f;
+            var trails = system.trails;
+            trails.enabled = true;
+            trails.ratio = 1f;
+            trails.lifetime = 0.22f;
+            trails.minVertexDistance = 0.3f;
+            trails.dieWithParticles = false;
+            trails.inheritParticleColor = true;
+            trails.widthOverTrail = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+            renderer.trailMaterial = renderer.sharedMaterial;
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 1f), (0.7f, 0.9f), (1f, 0f));
+            // A twinkle at the end of the burst.
+            SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.7f, 0.8f), new Keyframe(0.85f, 1.3f), new Keyframe(1f, 0f));
+            return system;
+        }
+
+        static ParticleSystem Confetti()
+        {
+            var system = Create("Confetti", FxKind.Blob, 2000);
+            var library = FxLibrary.Instance;
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            if (library && library.ConfettiMesh) renderer.mesh = library.ConfettiMesh;
+            var main = system.main;
+            main.gravityModifier = 0.09f;
+            main.startRotation3D = true;
+            Drag(system, 2.2f);
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.separateAxes = true;
+            spin.x = new ParticleSystem.MinMaxCurve(-7f, 7f);
+            spin.y = new ParticleSystem.MinMaxCurve(-4f, 4f);
+            spin.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
+            var noise = system.noise;
+            noise.enabled = true;
+            noise.strength = 1.2f;
+            noise.frequency = 0.35f;
+            noise.scrollSpeed = 0.3f;
+            SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0f));
+            Collide(system, 0f, 0.95f);
+            var collision = system.collision;
+            collision.lifetimeLoss = 0f;
+            return system;
+        }
+
+        static ParticleSystem Debris()
+        {
+            var system = Create("Debris", FxKind.Debris, 200);
+            var main = system.main;
+            main.gravityModifier = 2f;
+            main.startRotation3D = true;
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.separateAxes = true;
+            spin.x = new ParticleSystem.MinMaxCurve(-8f, 8f);
+            spin.y = new ParticleSystem.MinMaxCurve(-8f, 8f);
+            spin.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
+            Collide(system, 0.3f, 0.45f);
+            SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f));
+            return system;
+        }
+    }
+}

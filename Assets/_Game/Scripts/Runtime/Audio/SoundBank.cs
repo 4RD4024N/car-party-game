@@ -116,7 +116,14 @@ namespace CarParty.Audio
             int n = ImpactLayers(impact, ImpactScratch);
             for (int i = 0; i < n; i++) PlayAt(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2);
         }
-        public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.6f, ExplosionSample);
+        public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.9f, ExplosionSample());
+        /// <summary>A firework bursting high up: a sharp pop and a shower of crackles.</summary>
+        public static AudioClip Firework => firework ? firework : firework = Build("Firework", 1.6f, FireworkSample());
+        /// <summary>A paint bomb bursting: a wet slap and the paint splattering down.</summary>
+        public static AudioClip Splat => splat ? splat : splat = Build("Splat", 0.9f, SplatSample());
+        /// <summary>A bolt of lightning striking: a tearing crack and the thunder rolling after it.</summary>
+        public static AudioClip Thunder => thunder ? thunder : thunder = Build("Thunder", 2.2f, ThunderSample());
+        static AudioClip firework, splat, thunder;
         public static AudioClip Beep => beep ? beep : beep = Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
         /// <summary>A bomb's timer in its last seconds: a hard click and a short, piercing beep.</summary>
         public static AudioClip BombTick => bombTick ? bombTick : bombTick = Build("BombTick", 0.11f, BombTickSample);
@@ -412,13 +419,101 @@ namespace CarParty.Audio
             return clunk + beep;
         }
 
-        static float explosionLow;
-
-        static float ExplosionSample(float t)
+        /// <summary>
+        /// A blast (a rocket's, a mine's, a party bomb's): a snap, a roar closing from bright to dull, a deep thump
+        /// dropping in pitch, grit raining down and a short dark rumble - the bomb blast's layers, quicker.
+        /// </summary>
+        static Func<float, float> ExplosionSample()
         {
-            explosionLow += (Noise() - explosionLow) * Mathf.Lerp(0.5f, 0.04f, Mathf.Clamp01(t * 2f));
-            float rumble = Mathf.Sin(2f * Mathf.PI * 45f * t) * Mathf.Exp(-t * 3f) * 0.5f;
-            return (explosionLow * 1.8f + rumble) * Mathf.Exp(-t * 2.2f) * Attack(t, 0.005f);
+            var random = new System.Random(4242);
+            float N() => (float)(random.NextDouble() * 2.0 - 1.0);
+            float roarLow = 0f, roarLower = 0f, rumbleLow = 0f, rumbleLower = 0f, debrisLow = 0f, grain = 0f;
+            return t =>
+            {
+                float crack = N() * Mathf.Exp(-t * 200f) * 1.2f;
+                float open = Mathf.Lerp(0.6f, 0.035f, Mathf.Clamp01(t / 0.6f));
+                roarLow += (N() - roarLow) * open;
+                roarLower += (roarLow - roarLower) * 0.005f;
+                float roar = (roarLow - roarLower) * Mathf.Exp(-t * 3.4f) * 2f;
+                float thumpHz = Mathf.Lerp(95f, 38f, Mathf.Clamp01(t / 0.4f));
+                float thump = Mathf.Sin(2f * Mathf.PI * thumpHz * t) * Mathf.Exp(-t * 5f) * 1f;
+                float hail = Mathf.Clamp01((t - 0.08f) / 0.08f) * Mathf.Exp(-t * 2.4f);
+                if (random.NextDouble() < 0.0016 * hail) grain = (float)(0.3 + random.NextDouble() * 0.7);
+                grain *= 0.99f;
+                float n = N();
+                debrisLow += (n - debrisLow) * 0.4f;
+                float debris = (n - debrisLow) * grain * 0.7f;
+                rumbleLow += (N() - rumbleLow) * 0.025f;
+                rumbleLower += (rumbleLow - rumbleLower) * 0.002f;
+                float rumble = (rumbleLow - rumbleLower) * Mathf.Clamp01(t / 0.15f) * Mathf.Exp(-t * 1.8f) * 2.4f;
+                return SoftClip((crack + roar + thump + debris + rumble) * 0.85f) * Attack(t, 0.0008f) * Release(t, 1.9f, 0.3f);
+            };
+        }
+
+        static Func<float, float> FireworkSample()
+        {
+            var random = new System.Random(808);
+            float N() => (float)(random.NextDouble() * 2.0 - 1.0);
+            float low = 0f, lower = 0f, crackle = 0f, crackleHp = 0f;
+            return t =>
+            {
+                // The pop: a hard snap with a hollow body under it.
+                float pop = N() * Mathf.Exp(-t * 120f) + Mathf.Sin(2f * Mathf.PI * 70f * t) * Mathf.Exp(-t * 14f) * 0.8f;
+                low += (N() - low) * Mathf.Lerp(0.4f, 0.05f, Mathf.Clamp01(t / 0.3f));
+                lower += (low - lower) * 0.01f;
+                float boom = (low - lower) * Mathf.Exp(-t * 5f) * 1.2f;
+                // The crackle: a shower of tiny snaps starting a moment after, thinning out.
+                float shower = Mathf.Clamp01((t - 0.25f) / 0.1f) * Mathf.Exp(-(t - 0.25f) * 2.2f);
+                if (random.NextDouble() < 0.006 * shower) crackle = (float)(0.4 + random.NextDouble() * 0.6) * (random.NextDouble() < 0.5 ? -1f : 1f);
+                crackle *= 0.9f;
+                crackleHp += (crackle - crackleHp) * 0.5f;
+                float snaps = (crackle - crackleHp) * 1.4f;
+                return SoftClip(pop + boom + snaps) * 0.8f * Attack(t, 0.0005f) * Release(t, 1.6f, 0.2f);
+            };
+        }
+
+        static Func<float, float> SplatSample()
+        {
+            var random = new System.Random(515);
+            float N() => (float)(random.NextDouble() * 2.0 - 1.0);
+            float low = 0f, band = 0f, drip = 0f, dripLow = 0f;
+            return t =>
+            {
+                // The slap: wet, mid-heavy noise, its filter closing fast; a soft low "plop" under it.
+                low += (N() - low) * Mathf.Lerp(0.5f, 0.08f, Mathf.Clamp01(t / 0.15f));
+                band += (low - band) * 0.06f;
+                float slap = (low - band) * Mathf.Exp(-t * 11f) * 2.2f;
+                float plop = Mathf.Sin(2f * Mathf.PI * Mathf.Lerp(220f, 90f, Mathf.Clamp01(t / 0.12f)) * t) * Mathf.Exp(-t * 18f) * 0.7f;
+                // The splatter: drops landing, little ticks of filtered noise.
+                float rain = Mathf.Clamp01((t - 0.08f) / 0.05f) * Mathf.Exp(-t * 4f);
+                if (random.NextDouble() < 0.004 * rain) drip = (float)(0.3 + random.NextDouble() * 0.5);
+                drip *= 0.985f;
+                float n = N();
+                dripLow += (n - dripLow) * 0.25f;
+                float drops = dripLow * drip * 1.2f;
+                return SoftClip(slap + plop + drops) * 0.85f * Attack(t, 0.002f) * Release(t, 0.9f, 0.15f);
+            };
+        }
+
+        static Func<float, float> ThunderSample()
+        {
+            var random = new System.Random(1337);
+            float N() => (float)(random.NextDouble() * 2.0 - 1.0);
+            float tear = 0f, rollLow = 0f, rollLower = 0f, crackleHp = 0f;
+            return t =>
+            {
+                // The crack: bright noise in a few jagged bursts over the first tenth of a second.
+                float bursts = Mathf.Exp(-t * 40f) + 0.6f * Mathf.Exp(-Mathf.Abs(t - 0.05f) * 120f) + 0.4f * Mathf.Exp(-Mathf.Abs(t - 0.09f) * 120f);
+                float n = N();
+                crackleHp += (n - crackleHp) * 0.6f;
+                tear = (n - crackleHp) * bursts * 1.4f;
+                // The thunder: dark noise rolling on, swelling and fading in waves.
+                rollLow += (N() - rollLow) * 0.03f;
+                rollLower += (rollLow - rollLower) * 0.003f;
+                float waves = 0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 2.3f * t) * Mathf.Sin(2f * Mathf.PI * 0.9f * t + 0.5f);
+                float roll = (rollLow - rollLower) * Mathf.Clamp01(t / 0.12f) * Mathf.Exp(-t * 1.3f) * 3.4f * waves;
+                return SoftClip(tear + roll) * 0.85f * Attack(t, 0.0005f) * Release(t, 2.2f, 0.4f);
+            };
         }
 
         static float BombTickSample(float t)

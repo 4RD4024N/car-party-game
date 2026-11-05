@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 882c7dadcca70c34f807780c05637797, type: 3}
+  m_Name: FxLibrary
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Fx.FxLibrary
+  version: 4
+  smoke: {fileID: 2100000, guid: ae9c8068e943fbe44b6feaf06e10d921, type: 2}
+  explosion: {fileID: 2100000, guid: 1f6852d18b499714eb2ccd04d80ab057, type: 2}
+  fire: {fileID: 2100000, guid: 26cdfdfe8e1043b4e8bebf55244d84eb, type: 2}
+  spark: {fileID: 2100000, guid: dbd5ee829f6824f488c2575f12f0d62f, type: 2}
+  flare: {fileID: 2100000, guid: bfc32a08aa44c8946a8e64787032266e, type: 2}
+  ring: {fileID: 2100000, guid: a47e04cf8b0129540af6b21e84043333, type: 2}
+  debris: {fileID: 2100000, guid: bb1e6f812690e2d4ea8dec1bf31c0526, type: 2}
+  blob: {fileID: 2100000, guid: 63f425b337c400443af732f61386b774, type: 2}
+  beam: {fileID: 2100000, guid: e08315df6f33ea1419252e3a49391440, type: 2}
+  tread: {fileID: 2100000, guid: 8ca31112857e6b341be649f20e8b47a2, type: 2}
+  debrisMesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  blobMesh: {fileID: 10200, guid: 0000000000000000e000000000000000, type: 0}
+  shield: {fileID: 2100000, guid: 4353d192971d269429d2e8ee5aa5447c, type: 2}
+  confettiMesh: {fileID: 4300000, guid: a0c08657c7a71a542a8995e5241fbeb6, type: 2}

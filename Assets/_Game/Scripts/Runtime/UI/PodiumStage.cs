@@ -102,6 +102,8 @@ namespace CarParty.UI
 
             confetti = Confetti(stage, StageAt + Vector3.up * 13f);
             confetti.Emit(260);
+            Cannons();
+            nextFirework = 0.6f;
             // The horn is the match audio's (match end); the fanfare is the podium's.
             SoundBank.Play2D(SoundBank.Fanfare, 0.8f);
         }
@@ -174,6 +176,16 @@ namespace CarParty.UI
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.Local;
             renderer.sharedMaterial = ArenaKit.Fade(Color.white);
+            // With the effects library: lit paper cards that catch the light as they tumble, not flat squares.
+            var library = CarParty.Fx.FxLibrary.Instance;
+            if (library && library.ConfettiMesh && library.Get(CarParty.Fx.FxKind.Blob))
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.mesh = library.ConfettiMesh;
+                renderer.sharedMaterial = library.Get(CarParty.Fx.FxKind.Blob);
+                renderer.alignment = ParticleSystemRenderSpace.World;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.18f, 0.32f);
+            }
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             system.Play();
             return system;
@@ -203,8 +215,39 @@ namespace CarParty.UI
 
             // The winner's car turns slowly on its step; the others sit.
             if (cars.Count > 0 && cars[0]) cars[0].rotation = Quaternion.Euler(0f, 200f + t * 25f, 0f);
-            // A fresh burst of confetti now and then.
-            if (confetti && Mathf.Repeat(t, 4f) < Time.deltaTime) confetti.Emit(120);
+            // A fresh burst of confetti now and then, and fireworks going up behind the stage.
+            if (confetti && Mathf.Repeat(t, 4f) < Time.deltaTime)
+            {
+                confetti.Emit(120);
+                Cannons();
+            }
+            if (t >= nextFirework)
+            {
+                nextFirework = t + Random.Range(0.45f, 1.1f);
+                var colour = NetworkPlayer.SlotColors[Random.Range(0, NetworkPlayer.SlotColors.Length)];
+                var from = StageAt + new Vector3(Random.Range(-16f, 16f), 1f, Random.Range(9f, 14f));
+                float rise = Random.Range(10f, 16f);
+                if (CarParty.Fx.FxBursts.Firework(from, rise, Color.Lerp(colour, Color.white, 0.15f)))
+                    CarParty.Fx.FxBursts.After(CarParty.Fx.FxBursts.FireworkClimb,
+                        () => SoundBank.PlayBig(SoundBank.Firework, from + Vector3.up * rise, 0.5f, 20f, 120f));
+            }
+        }
+
+        float nextFirework;
+
+        // Two confetti cannons, one each side of the steps, firing up and in over the cars.
+        void Cannons()
+        {
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var from = StageAt + new Vector3(side * 8.5f, 0.6f, -1.5f);
+                for (int i = 0; i < 70; i++)
+                {
+                    var colour = NetworkPlayer.SlotColors[Random.Range(0, NetworkPlayer.SlotColors.Length)];
+                    var velocity = new Vector3(-side * Random.Range(2f, 6f), Random.Range(11f, 17f), Random.Range(-2.5f, 1.5f));
+                    if (!CarParty.Fx.FxBursts.Confetti(from, velocity, 0.4f, colour)) return;
+                }
+            }
         }
 
         void Clear()

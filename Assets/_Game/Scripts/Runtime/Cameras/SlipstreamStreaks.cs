@@ -101,7 +101,7 @@ namespace CarParty.Cameras
 
         // A soft white dot on the particles' see-through shader (the one the smoke uses): stretched along its flight
         // it is a line with soft sides and soft ends, whichever way the stretch takes the texture.
-        static Material StreakMaterial()
+        internal static Material StreakMaterial()
         {
             var material = Modes.ArenaKit.Fade(Color.white);
             const int size = 32;

@@ -17,6 +17,12 @@ namespace CarParty.Modes
 
         public static void Explosion(Vector3 point, float size)
         {
+            if (CarParty.Fx.FxBursts.Explosion(point, size))
+            {
+                SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.45f + size * 0.08f));
+                ShakeNear(point);
+                return;
+            }
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             DestroyImmediate(go.GetComponent<Collider>());
             go.name = "Explosion";
@@ -30,12 +36,15 @@ namespace CarParty.Modes
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.localScale = Vector3.one * size * 0.3f;
             SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.45f + size * 0.08f));
+            ShakeNear(point);
+        }
+
+        static void ShakeNear(Vector3 point)
+        {
             var local = NetworkPlayer.Local;
-            if (local)
-            {
-                float d = Vector3.Distance(local.transform.position, point);
-                if (d < 30f) CameraShake.Add(0.7f * (1f - d / 30f));
-            }
+            if (!local) return;
+            float d = Vector3.Distance(local.transform.position, point);
+            if (d < 30f) CameraShake.Add(0.7f * (1f - d / 30f));
         }
 
         /// <summary>A buried mine: a brief hot flash, then a column and low spreading ring of sand.</summary>
@@ -167,6 +176,15 @@ namespace CarParty.Modes
                 return;
             }
             bool zap = kind == PartyModeNet.SplashZap;
+            var paint = NetworkPlayer.SlotColors[Mathf.Abs(color) % NetworkPlayer.SlotColors.Length];
+            if (zap ? CarParty.Fx.FxBursts.Zap(point, size, new Color(0.7f, 0.85f, 1f)) : CarParty.Fx.FxBursts.Paint(point, size, paint))
+            {
+                SoundBank.PlayAt(zap ? SoundBank.Zap : SoundBank.Splat, point, zap ? 1f : 0.9f);
+                if (zap) SoundBank.PlayBig(SoundBank.Thunder, point, 0.7f, 12f, 160f);
+                var near = NetworkPlayer.Local;
+                if (zap && near && Vector3.Distance(near.transform.position, point) < 6f) CameraShake.Add(0.45f);
+                return;
+            }
             var go = GameObject.CreatePrimitive(zap ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
             DestroyImmediate(go.GetComponent<Collider>());
             go.name = zap ? "Zap" : "PaintBurst";

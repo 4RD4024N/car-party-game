@@ -161,6 +161,7 @@ namespace CarParty.Modes
                 view.spin = new GameObject("Spin").transform;
                 view.spin.SetParent(view.root.transform, false);
                 Dress(view);
+                CarParty.Fx.FxEmitters.Sparkle(view.root.transform, 1.3f, new Color(1f, 0.95f, 0.7f));
                 pickups.Add(view);
             }
         }
@@ -170,7 +171,12 @@ namespace CarParty.Modes
         {
             if (index < 0 || index >= pickups.Count) return;
             var view = pickups[index];
-            if (!active && view.root.activeSelf) SoundBank.PlayAt(SoundBank.PowerUp, view.home, 0.8f);
+            if (!active && view.root.activeSelf)
+            {
+                SoundBank.PlayAt(SoundBank.PowerUp, view.home, 0.8f);
+                var taken = view.type == WeaponType.None ? Color.HSVToRGB(Random.value, 0.5f, 1f) : Weapons.Color(view.type);
+                CarParty.Fx.FxBursts.Burst(view.home, 2.6f, taken, 40);
+            }
             // Always redressed: a box can turn from a known power-up into a "?" one with the same kind byte twice.
             view.type = (WeaponType)kind;
             Dress(view);
@@ -194,7 +200,22 @@ namespace CarParty.Modes
                 go = Shape(PrimitiveType.Capsule, $"Projectile_{id}", colour, new Vector3(0.5f, 1.1f, 0.5f));
                 go.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
-            // The exhaust: a hot glowing core at the tail, a light, and a long fading trail of the power-up's colour.
+            // The exhaust: fire, a hot core and a smoke trail left hanging in the air (the library's), and a light.
+            var exhaust = CarParty.Fx.FxEmitters.RocketExhaust(go.transform, Vector3.back * 0.55f, colour, leader ? 1.3f : 1f);
+            if (exhaust)
+            {
+                var exhaustLight = exhaust.AddComponent<Light>();
+                exhaustLight.type = LightType.Point;
+                exhaustLight.color = Color.Lerp(colour, new Color(1f, 0.6f, 0.25f), 0.5f);
+                exhaustLight.range = 9f;
+                exhaustLight.intensity = 3f;
+                exhaustLight.shadows = LightShadows.None;
+                go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
+                projectiles[id] = new ProjectileView { go = go, kind = type, position = position, velocity = velocity, target = target, shooter = shooter };
+                SoundBank.PlayAt(SoundBank.Launch, position, 0.9f);
+                CarParty.Fx.FxBursts.Burst(position, 1.6f, Color.Lerp(colour, new Color(1f, 0.7f, 0.3f), 0.5f), 12);
+                return;
+            }
             var flame = Shape(PrimitiveType.Sphere, "Exhaust", Color.Lerp(colour, Color.white, 0.55f), Vector3.one * 0.55f, 0f, glow: true);
             flame.transform.SetParent(go.transform, false);
             flame.transform.localPosition = Vector3.back * 0.85f;
@@ -224,7 +245,7 @@ namespace CarParty.Modes
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ExplodeRpc(int id, Vector3 point, float size)
         {
-            if (projectiles.Remove(id, out var view) && view.go) Destroy(view.go);
+            if (projectiles.Remove(id, out var view)) DestroyProjectile(view.go);
             if (drops.Remove(id, out var drop) && drop) Destroy(drop);
             fakes.Remove(id);
             Blast(point, size, new Color(1f, 0.55f, 0.15f));
@@ -275,7 +296,8 @@ namespace CarParty.Modes
         {
             var car = Find(player);
             if (!car) return;
-            var go = Model(shieldModel, "Shield");
+            var bubble = CarParty.Fx.FxShieldBubble.Create(car.transform, Vector3.up * 0.7f, new Vector3(4.6f, 3f, 6f), Weapons.Color(WeaponType.Shield));
+            var go = bubble ? bubble.gameObject : Model(shieldModel, "Shield");
             if (!go) go = Shape(PrimitiveType.Sphere, "Shield", Weapons.Color(WeaponType.Shield), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
             go.transform.SetParent(car.transform, false);
             go.transform.localPosition = Vector3.up * 0.7f;
@@ -290,6 +312,8 @@ namespace CarParty.Modes
             if (!go) go = Shape(PrimitiveType.Cylinder, "Shockwave", Weapons.Color(WeaponType.Shockwave), new Vector3(1f, 0.05f, 1f), 0f, glow: true);
             go.transform.position = position + Vector3.up * 0.5f;
             flashes.Add(new FlashView { t = go.transform, life = 0.45f, size = Weapons.ShockRadius * 2f });
+            CarParty.Fx.FxBursts.Burst(position + Vector3.up * 0.6f, Weapons.ShockRadius, Weapons.Color(WeaponType.Shockwave), 50);
+            CarParty.Fx.FxBursts.Dust(position + Vector3.up * 0.2f, Weapons.ShockRadius, new Color(0.85f, 0.83f, 0.8f, 0.5f));
             SoundBank.PlayAt(SoundBank.Explosion, position, 0.6f);
             ShakeIfNear(position, 20f, 0.5f);
         }
@@ -307,6 +331,13 @@ namespace CarParty.Modes
             var flames = new GameObject[2];
             for (int i = 0; i < 2; i++)
             {
+                var jetAt = new Vector3(bounds.center.x + (i == 0 ? -0.35f : 0.35f) * bounds.extents.x, bounds.min.y + 0.35f, bounds.min.z - 0.1f);
+                var jet = CarParty.Fx.FxEmitters.Jet(car.transform, jetAt, colour);
+                if (jet)
+                {
+                    flames[i] = jet;
+                    continue;
+                }
                 var flame = Shape(PrimitiveType.Capsule, "NitroFlame", Color.Lerp(colour, Color.white, 0.35f), new Vector3(0.35f, 1f, 0.35f), 0f, glow: true);
                 // The capsule (2 m long) lies along the car with its front end at the pivot, so it only grows backwards.
                 flame.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -334,13 +365,32 @@ namespace CarParty.Modes
             arc.positionCount = 12;
             arc.startWidth = 0.35f;
             arc.endWidth = 0.2f;
-            var material = Glow(Weapons.Color(WeaponType.Emp));
+            var library = CarParty.Fx.FxLibrary.Instance;
+            var beam = library ? library.Get(CarParty.Fx.FxKind.Beam) : null;
+            if (beam)
+            {
+                arc.startWidth = 0.9f;
+                arc.endWidth = 0.6f;
+                arc.alignment = LineAlignment.View;
+                arc.startColor = arc.endColor = Weapons.Color(WeaponType.Emp);
+            }
+            var material = beam ? beam : Glow(Weapons.Color(WeaponType.Emp));
             if (material) arc.sharedMaterial = material; else arc.enabled = false;
             var view = new EmpView { arc = arc, shooter = shooter, target = target, backward = backward };
             var victim = Find(target);
             if (struck && victim)
             {
                 // Sparks crackling round the zapped car while its controls are scrambled.
+                CarParty.Fx.FxBursts.Burst(AimPoint(victim), 3f, Weapons.Color(WeaponType.Emp), 30);
+                var crackle = CarParty.Fx.FxEmitters.Crackle(victim.transform, BodyBounds(victim), Weapons.Color(WeaponType.Emp), Weapons.EmpTime);
+                if (crackle)
+                {
+                    SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 1f);
+                    if (victim == NetworkPlayer.Local) CameraShake.Add(0.35f);
+                    SoundBank.PlayAt(SoundBank.Zap, from.transform.position, 0.6f);
+                    emps.Add(view);
+                    return;
+                }
                 view.sparks = Shape(PrimitiveType.Sphere, "EmpSparks", Weapons.Color(WeaponType.Emp), new Vector3(3.2f, 2.2f, 5f), 0f, glow: true);
                 view.sparks.transform.SetParent(victim.transform, false);
                 view.sparks.transform.localPosition = Vector3.up * 0.8f;
@@ -402,14 +452,20 @@ namespace CarParty.Modes
                 n.age += dt;
                 if (!n.car || n.age > 1.4f)
                 {
-                    foreach (var f in n.flames) if (f) Destroy(f);
+                    foreach (var f in n.flames)
+                        if (f && f.name == "FxJet") CarParty.Fx.FxEmitters.Release(f, 0.5f);
+                        else if (f) Destroy(f);
                     nitros.RemoveAt(i);
                     continue;
                 }
                 // Roaring out long, then dying down, flickering all the while.
                 float length = Mathf.Lerp(2.6f, 0.4f, n.age / 1.4f) * (0.8f + 0.4f * Random.value);
                 foreach (var f in n.flames)
-                    if (f) f.transform.localScale = new Vector3(1f, 1f, length);
+                {
+                    if (!f) continue;
+                    if (f.name == "FxJet") CarParty.Fx.FxEmitters.SetStrength(f, 1f - n.age / 1.4f);
+                    else f.transform.localScale = new Vector3(1f, 1f, length);
+                }
             }
 
             for (int i = emps.Count - 1; i >= 0; i--)
@@ -466,7 +522,7 @@ namespace CarParty.Modes
                 p.go.transform.SetPositionAndRotation(p.position, Quaternion.LookRotation(p.velocity));
                 var exhaust = p.go.transform.Find("Exhaust");
                 if (exhaust) exhaust.localScale = Vector3.one * ((0.85f + 0.3f * Random.value) / RocketScale);
-                if (p.age > (leader ? Weapons.LeaderLife : Weapons.HomingLife) + 1f) { Destroy(p.go); finished.Add(pair.Key); }
+                if (p.age > (leader ? Weapons.LeaderLife : Weapons.HomingLife) + 1f) { DestroyProjectile(p.go); finished.Add(pair.Key); }
             }
             foreach (int id in finished) projectiles.Remove(id);
 
@@ -512,11 +568,13 @@ namespace CarParty.Modes
                 var s = shields[i];
                 if (s.go && time < s.until)
                 {
+                    if (s.go.GetComponent<CarParty.Fx.FxShieldBubble>()) continue; // pulses by itself
                     float pulse = 1f + 0.04f * Mathf.Sin(time * 9f);
                     s.go.transform.localScale = Vector3.one * pulse;
                     continue;
                 }
-                if (s.go) Destroy(s.go);
+                if (s.go && s.go.TryGetComponent(out CarParty.Fx.FxShieldBubble fading)) fading.Drop();
+                else if (s.go) Destroy(s.go);
                 shields.RemoveAt(i);
             }
 
@@ -736,6 +794,7 @@ namespace CarParty.Modes
         void Shoot(Vector3 from, Vector3 to)
         {
             var colour = Weapons.Color(WeaponType.Gun);
+            if (CarParty.Fx.FxBursts.Tracer(from, to, colour, BulletSpeed, true)) return;
             var bullet = Shape(PrimitiveType.Capsule, "Tracer", Color.Lerp(colour, Color.white, 0.4f), new Vector3(0.14f, 0.45f, 0.14f), 0f, glow: true);
             bullet.transform.GetChild(0).localRotation = Quaternion.Euler(90f, 0f, 0f);
             bullet.transform.SetPositionAndRotation(from, Quaternion.LookRotation(to - from));
@@ -1084,6 +1143,7 @@ namespace CarParty.Modes
         // A burst of the teleport's light at a point (no bang, no shake): where a car vanished, where it came out.
         void Shimmer(Vector3 point, float size)
         {
+            if (CarParty.Fx.FxBursts.Burst(point, size * 0.6f, Weapons.Color(WeaponType.Teleport), Mathf.RoundToInt(size * 10f))) return;
             var go = Shape(PrimitiveType.Sphere, "Teleport", Weapons.Color(WeaponType.Teleport), Vector3.one, 0f, glow: true);
             go.transform.position = point;
             flashes.Add(new FlashView { t = go.transform, life = 0.5f, size = size });
@@ -1117,6 +1177,7 @@ namespace CarParty.Modes
         /// <summary>A flash of a power-up's colour at a point (no bang, no shake).</summary>
         void Pulse(Vector3 point, float size, Color colour)
         {
+            if (CarParty.Fx.FxBursts.Burst(point, size * 0.6f, colour, 25)) return;
             var go = Shape(PrimitiveType.Sphere, "Pulse", colour, Vector3.one, 0f, glow: true);
             go.transform.position = point;
             flashes.Add(new FlashView { t = go.transform, life = 0.45f, size = size });
@@ -1276,8 +1337,10 @@ namespace CarParty.Modes
         {
             var car = Find(player);
             if (!car) return;
-            // A silver bubble, like the shield's.
-            var go = Shape(PrimitiveType.Sphere, "Mirror", Weapons.Color(WeaponType.Mirror), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
+            // A silver bubble, like the shield's (fuller: it shines).
+            var bubble = CarParty.Fx.FxShieldBubble.Create(car.transform, Vector3.up * 0.7f, new Vector3(4.6f, 3f, 6f),
+                Color.Lerp(Weapons.Color(WeaponType.Mirror), Color.white, 0.5f), 0.14f);
+            var go = bubble ? bubble.gameObject : Shape(PrimitiveType.Sphere, "Mirror", Weapons.Color(WeaponType.Mirror), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
             go.transform.SetParent(car.transform, false);
             go.transform.localPosition = Vector3.up * 0.7f;
             shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds });
@@ -1294,6 +1357,7 @@ namespace CarParty.Modes
             if (!ring) ring = Shape(PrimitiveType.Cylinder, "JumpRing", Weapons.Color(WeaponType.Jump), new Vector3(1f, 0.05f, 1f), 0f, glow: true);
             ring.transform.position = car.transform.position + Vector3.up * 0.2f;
             flashes.Add(new FlashView { t = ring.transform, life = 0.4f, size = 6f });
+            CarParty.Fx.FxBursts.Dust(car.transform.position + Vector3.up * 0.2f, 4f, new Color(0.88f, 0.86f, 0.82f, 0.55f));
             SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.8f);
             SoundBank.PlayAt(SoundBank.Bump, car.transform.position, 0.7f);
             if (car == NetworkPlayer.Local) CameraShake.Add(0.25f);
@@ -1306,7 +1370,7 @@ namespace CarParty.Modes
             if (!projectiles.Remove(id, out var view)) return;
             Pulse(view.position, 3.5f, Weapons.Color(WeaponType.Mirror));
             SoundBank.PlayAt(SoundBank.Clank, view.position, 0.9f);
-            if (view.go) Destroy(view.go);
+            DestroyProjectile(view.go);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1321,6 +1385,12 @@ namespace CarParty.Modes
             var go = new GameObject($"Drop_{id}");
             go.transform.SetParent(Root, false);
             go.transform.position = centre;
+            if (SmokeParticles(go, centre))
+            {
+                smokes[id] = new SmokeView { go = go, centre = centre, puffs = new Transform[0], drift = new Vector3[0] };
+                SoundBank.PlayAt(SoundBank.Backfire, centre, 0.6f);
+                return go;
+            }
             var material = ArenaKit.Fade(new Color(0.62f, 0.63f, 0.66f, 0f));
             const int count = 11;
             var view = new SmokeView { go = go, material = material, centre = centre, puffs = new Transform[count], drift = new Vector3[count] };
@@ -1358,7 +1428,8 @@ namespace CarParty.Modes
                 var v = pair.Value;
                 if (!v.go || !drops.ContainsKey(pair.Key))
                 {
-                    if (v.go) Destroy(v.go);
+                    if (v.go && v.material == null) CarParty.Fx.FxEmitters.Release(v.go, 3.5f);
+                    else if (v.go) Destroy(v.go);
                     if (v.material) Destroy(v.material);
                     (gone ??= new List<int>()).Add(pair.Key);
                     continue;
@@ -1366,8 +1437,8 @@ namespace CarParty.Modes
                 v.age += dt;
                 float grow = Mathf.SmoothStep(0.3f, 1f, Mathf.Clamp01(v.age / 0.8f));
                 float alpha = 0.72f * Mathf.Clamp01(v.age / 0.3f) * Mathf.Clamp01((Weapons.SmokeLife - v.age) / 2f);
-                ArenaKit.SetColor(v.material, new Color(0.62f, 0.63f, 0.66f, alpha));
-                v.go.transform.localScale = Vector3.one * grow;
+                if (v.material) ArenaKit.SetColor(v.material, new Color(0.62f, 0.63f, 0.66f, alpha));
+                if (v.material) v.go.transform.localScale = Vector3.one * grow;
                 for (int i = 0; i < v.puffs.Length; i++)
                     if (v.puffs[i]) v.puffs[i].localPosition += v.drift[i] * dt;
                 if (local && local.IsInWorld && alpha > 0.2f && !IsGhost(local, time))
@@ -1381,6 +1452,55 @@ namespace CarParty.Modes
             float want = time < blindUntil ? 1f : 0f;
             // Into the grey quickly, out of it slowly.
             smokeAmount = Mathf.MoveTowards(smokeAmount, want, dt * (want > smokeAmount ? 4f : 0.9f));
+        }
+
+        /// <summary>
+        /// The cloud as the library's smoke: big flipbook puffs billowing out over the cloud's ground and kept coming for
+        /// its life (the dropped cloud is removed by the host; its puffs then thin away). False without a library.
+        /// </summary>
+        static bool SmokeParticles(GameObject go, Vector3 centre)
+        {
+            if (!CarParty.Fx.FxLibrary.Instance) return false;
+            var system = go.AddComponent<ParticleSystem>();
+            system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (!CarParty.Fx.FxLibrary.Dress(system, CarParty.Fx.FxKind.Smoke, 0.25f))
+            {
+                Destroy(system);
+                return false;
+            }
+            var main = system.main;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 160;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3f, 4.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.3f, 1.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(5f, 8f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.7f, 0.71f, 0.74f, 0.85f), new Color(0.58f, 0.6f, 0.64f, 0.85f));
+            main.gravityModifier = -0.01f;
+            var emission = system.emission;
+            emission.enabled = true;
+            emission.rateOverTime = 14f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 14) });
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = Weapons.SmokeRadius * 0.65f;
+            shape.scale = new Vector3(1f, 0.35f, 1f);
+            shape.position = Vector3.up * 1.6f;
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f, 0f, 2f), new Keyframe(1f, 1.3f)));
+            var spin = system.rotationOverLifetime;
+            spin.enabled = true;
+            spin.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.85f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
+            system.Play();
+            return true;
         }
 
         /// <summary>A trap laid as a "?" box: it bobs, spins and shimmers just like a real one, and goes off like a mine.</summary>
@@ -1399,6 +1519,12 @@ namespace CarParty.Modes
 
         void Blast(Vector3 point, float size, Color color)
         {
+            if (CarParty.Fx.FxBursts.Explosion(point, size))
+            {
+                SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.4f + size * 0.08f));
+                ShakeIfNear(point, 25f, 0.6f);
+                return;
+            }
             var go = Shape(PrimitiveType.Sphere, "Blast", color, Vector3.one, 0f, glow: true);
             go.transform.position = point;
             flashes.Add(new FlashView { t = go.transform, life = 0.4f, size = size });
@@ -1591,6 +1717,19 @@ namespace CarParty.Modes
             return go;
         }
 
+        /// <summary>A projectile gone: its exhaust's smoke left to thin out in the air, the rest away now.</summary>
+        static void DestroyProjectile(GameObject go)
+        {
+            if (!go) return;
+            var exhaust = go.transform.Find("FxExhaust");
+            if (exhaust)
+            {
+                foreach (var light in exhaust.GetComponents<Light>()) Destroy(light);
+                CarParty.Fx.FxEmitters.Release(exhaust.gameObject, 2f);
+            }
+            Destroy(go);
+        }
+
         /// <summary>A stand-in shape (until the models come): a coloured primitive under a pivot, its base at <paramref name="lift"/>.</summary>
         GameObject Shape(PrimitiveType type, string name, Color color, Vector3 size, float lift = 0f, bool glow = false)
         {
@@ -1645,7 +1784,7 @@ namespace CarParty.Modes
         {
             foreach (var p in pickups) if (p.root) Destroy(p.root);
             pickups.Clear();
-            foreach (var p in projectiles.Values) if (p.go) Destroy(p.go);
+            foreach (var p in projectiles.Values) DestroyProjectile(p.go);
             projectiles.Clear();
             foreach (var d in drops.Values) if (d) Destroy(d);
             drops.Clear();

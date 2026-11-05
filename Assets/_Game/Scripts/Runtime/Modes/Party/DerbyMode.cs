@@ -278,8 +278,12 @@ namespace CarParty.Modes
                     box.center = bounds.center;
                     box.size = bounds.size;
                     // Smoke rising from it (a model only: nothing shows without one).
-                    var smoke = ArenaKit.Box(root, "WreckSmoke", wreck.position + Vector3.up * 3.5f, new Vector3(2f, 5f, 2f), Tyre, collider: false);
-                    if (!ArenaKit.Dress(smoke, "DerbySmoke")) Destroy(smoke);
+                    // Real smoke and flames where there is the effects library; else the modelled column.
+                    if (!CarParty.Fx.FxEmitters.SmokeColumn(root, wreck.position + Vector3.up * 1.2f))
+                    {
+                        var smoke = ArenaKit.Box(root, "WreckSmoke", wreck.position + Vector3.up * 3.5f, new Vector3(2f, 5f, 2f), Tyre, collider: false);
+                        if (!ArenaKit.Dress(smoke, "DerbySmoke")) Destroy(smoke);
+                    }
                 }
 
             // Outside: stands on the long sides, floodlights at the four corners (looks only).

@@ -4,6 +4,7 @@ using System.Text;
 using CarParty.Audio;
 using CarParty.Cameras;
 using CarParty.Cars;
+using CarParty.Fx;
 using CarParty.Core;
 using CarParty.Players;
 using UnityEngine;
@@ -739,7 +740,14 @@ namespace CarParty.Modes
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
                 new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.12f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
-            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            if (FxLibrary.Dress(ps, FxKind.Smoke, 0.2f))
+            {
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                var spin = ps.rotationOverLifetime;
+                spin.enabled = true;
+                spin.z = new ParticleSystem.MinMaxCurve(-0.5f, 0.5f);
+            }
+            else go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
             ps.Play();
             return ps;
         }
@@ -771,7 +779,8 @@ namespace CarParty.Modes
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 1f) },
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.35f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
-            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            if (FxLibrary.Dress(ps, FxKind.Fire, 0.3f)) main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            else go.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
             ps.Play();
             return ps;
         }

@@ -743,6 +743,8 @@ namespace CarParty.Modes
             icon.glow.color = SparkColor;
             icon.glow.range = 3.5f;
             icon.glow.shadows = LightShadows.None;
+            // The burning tip as sparks spitting out and a wisp of smoke (the effects library), the glowing ball hidden.
+            if (CarParty.Fx.FxEmitters.Fuse(spark.transform, 1f)) spark.GetComponent<Renderer>().enabled = false;
 
             foreach (var r in icon.root.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return icon;

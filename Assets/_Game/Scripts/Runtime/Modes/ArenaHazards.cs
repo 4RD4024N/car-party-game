@@ -472,7 +472,7 @@ namespace CarParty.Modes
             renderer.velocityScale = 0.12f;
             renderer.lengthScale = 2f;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.sharedMaterial = ArenaKit.Fade(Color.white);
+            renderer.sharedMaterial = CarParty.Cameras.SlipstreamStreaks.StreakMaterial(); // soft-sided lines, not hard white strips
             system.Play();
             return system;
         }

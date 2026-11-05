@@ -81,7 +81,21 @@ namespace CarParty.Modes
         Color32[] texels;
         float[] grain;
         byte[] shown;
-        readonly Dictionary<int, (GameObject go, Material material)> bombViews = new();
+        // A bomb on its way down and then waiting on the floor: the bomb, its parachute (gone on landing), the target
+        // ring on the floor under it, and when it came into view.
+        sealed class BombView
+        {
+            public GameObject root, bomb, chute, target;
+            public Material material, targetMaterial;
+            public float shownAt, landedAt = -1f;
+        }
+
+        readonly Dictionary<int, BombView> bombViews = new();
+        // Host: when each bomb is down on the floor (no taking it before).
+        readonly Dictionary<int, float> bombLandsAt = new();
+
+        /// <summary>A bomb's drop: from this high above its spot, under a parachute, over this many seconds.</summary>
+        const float BombFallHeight = 24f, BombFallTime = 3.2f, BombHover = 1.6f;
         readonly int[] shownCounts = new int[9];
 
         public Vector3 Center => center;
@@ -227,11 +241,7 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
-            foreach (var view in bombViews.Values)
-            {
-                if (view.go) Destroy(view.go);
-                if (view.material) Destroy(view.material);
-            }
+            foreach (var view in bombViews.Values) DestroyView(view);
             bombViews.Clear();
             if (root) Destroy(root.gameObject);
             if (texture) Destroy(texture);
@@ -278,26 +288,74 @@ namespace CarParty.Modes
                 texture.SetPixels32(texels);
                 texture.Apply(false);
             }
-            // The bombs bob and shimmer through every paint.
+            // The bombs drift down under their parachutes, then bob and shimmer through every paint.
             float time = Time.time;
-            foreach (var (index, view) in bombViews)
+            foreach (var (index, view) in bombViews) AnimateBomb(index, view, time);
+        }
+
+        void AnimateBomb(int index, BombView view, float time)
+        {
+            if (!view.root) return;
+            var colour = Color.Lerp(PaintColor(1 + (int)(time * 2f) % 8), PaintColor(1 + ((int)(time * 2f) + 1) % 8), time * 2f % 1f);
+            ArenaKit.SetColor(view.material, colour);
+            view.bomb.transform.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
+            Vector3 spot = CellCenter(index);
+            float t = (time - view.shownAt) / BombFallTime;
+            if (t < 1f)
             {
-                if (!view.go) continue;
-                view.go.transform.position = CellCenter(index) + Vector3.up * (1.6f + Mathf.Sin(time * 3f + index) * 0.35f);
-                view.go.transform.Rotate(0f, 120f * Time.deltaTime, 0f);
-                ArenaKit.SetColor(view.material, Color.Lerp(PaintColor(1 + (int)(time * 2f) % 8), PaintColor(1 + ((int)(time * 2f) + 1) % 8), time * 2f % 1f));
+                // Falling: steady, slowing a touch near the floor, swaying under the canopy.
+                float height = BombHover + (BombFallHeight - BombHover) * Mathf.Pow(1f - t, 1.15f);
+                view.root.transform.SetPositionAndRotation(spot + Vector3.up * height,
+                    Quaternion.Euler(Mathf.Sin(time * 1.7f + index) * 9f, 0f, Mathf.Cos(time * 1.3f + index) * 9f));
+                // The target on the floor: tightening and firming up as the bomb comes down.
+                if (view.target)
+                {
+                    view.target.transform.localScale = Vector3.one * Mathf.Lerp(7f, 3.2f, t) * (1f + 0.06f * Mathf.Sin(time * 8f));
+                    ArenaKit.SetColor(view.targetMaterial, new Color(colour.r, colour.g, colour.b, Mathf.Lerp(0.25f, 0.85f, t)));
+                }
+                return;
             }
+            if (view.landedAt < 0f)
+            {
+                view.landedAt = time;
+                if (view.target) Destroy(view.target);
+                if (view.targetMaterial) Destroy(view.targetMaterial);
+                view.target = null;
+                view.targetMaterial = null;
+                CarParty.Fx.FxBursts.Dust(spot + Vector3.up * 0.2f, 4f, new Color(0.95f, 0.95f, 0.95f, 0.5f));
+                CarParty.Audio.SoundBank.PlayAt(CarParty.Audio.SoundBank.MineDrop, spot, 0.6f);
+            }
+            // Landed: the parachute sags down and away, the bob grows in from still.
+            float since = time - view.landedAt;
+            if (view.chute)
+            {
+                float k = Mathf.Clamp01(since / 0.7f);
+                view.chute.transform.localScale = new Vector3(1f + k * 0.4f, Mathf.Max(0.02f, 1f - k), 1f + k * 0.4f);
+                view.chute.transform.localPosition = new Vector3(k * 1.2f, -k * 1.4f, 0f);
+                if (k >= 1f)
+                {
+                    Destroy(view.chute);
+                    view.chute = null;
+                }
+            }
+            float bob = Mathf.Sin(time * 3f + index) * 0.35f * Mathf.Clamp01(since / 0.6f);
+            view.root.transform.SetPositionAndRotation(spot + Vector3.up * (BombHover + bob),
+                Quaternion.Slerp(view.root.transform.rotation, Quaternion.identity, Time.deltaTime * 6f));
         }
 
         void ShowBomb(int index)
         {
             HideBomb(index);
+            var view = new BombView { shownAt = Time.time };
+            view.root = new GameObject("PaintBomb");
+            view.root.transform.SetParent(root, false);
+            view.root.transform.position = CellCenter(index) + Vector3.up * BombFallHeight;
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             DestroyImmediate(go.GetComponent<Collider>());
-            go.name = "PaintBomb";
-            go.transform.SetParent(root, false);
-            go.transform.position = CellCenter(index) + Vector3.up * 1.6f;
+            go.name = "Bomb";
+            go.transform.SetParent(view.root.transform, false);
             go.transform.localScale = Vector3.one * 2f;
+            view.bomb = go;
             var material = new Material(ArenaKit.Lit(Color.white)) { name = "PaintBomb" };
             go.GetComponent<Renderer>().sharedMaterial = material;
             var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -306,15 +364,78 @@ namespace CarParty.Modes
             cap.transform.localPosition = new Vector3(0f, 0.5f, 0f);
             cap.transform.localScale = new Vector3(0.3f, 0.12f, 0.3f);
             cap.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.15f, 0.15f, 0.18f));
-            bombViews[index] = (go, material);
+            view.material = material;
+            view.chute = Parachute(view.root.transform);
+            view.target = Target(CellCenter(index), out view.targetMaterial);
+            bombViews[index] = view;
+        }
+
+        // A parachute over the bomb: a white canopy (a flattened ball) with a red band round its rim, and four cords
+        // down to the bomb's cap.
+        static GameObject Parachute(Transform bomb)
+        {
+            var chute = new GameObject("Parachute");
+            chute.transform.SetParent(bomb, false);
+            const float top = 4.2f, radius = 2.4f;
+            for (int i = 0; i < 2; i++)
+            {
+                var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                DestroyImmediate(canopy.GetComponent<Collider>());
+                canopy.name = i == 0 ? "Canopy" : "Band";
+                canopy.transform.SetParent(chute.transform, false);
+                canopy.transform.localPosition = Vector3.up * (top - i * 0.25f);
+                canopy.transform.localScale = i == 0 ? new Vector3(radius * 2f, 1.5f, radius * 2f) : new Vector3(radius * 2.02f, 0.5f, radius * 2.02f);
+                canopy.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(i == 0 ? new Color(0.95f, 0.95f, 0.92f) : new Color(0.95f, 0.3f, 0.25f));
+            }
+            for (int i = 0; i < 4; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 0.5f;
+                Vector3 rim = new Vector3(Mathf.Cos(a) * radius * 0.9f, top - 0.3f, Mathf.Sin(a) * radius * 0.9f), knot = Vector3.up * 1.05f;
+                var cord = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                DestroyImmediate(cord.GetComponent<Collider>());
+                cord.name = "Cord";
+                cord.transform.SetParent(chute.transform, false);
+                cord.transform.localPosition = (rim + knot) * 0.5f;
+                cord.transform.localRotation = Quaternion.FromToRotation(Vector3.up, rim - knot);
+                cord.transform.localScale = new Vector3(0.05f, (rim - knot).magnitude * 0.5f, 0.05f);
+                cord.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.2f, 0.2f, 0.22f));
+            }
+            return chute;
+        }
+
+        // The ring on the floor where a bomb will land (the effects' shockwave ring, see-through, in the bomb's colour).
+        GameObject Target(Vector3 spot, out Material material)
+        {
+            material = null;
+            var library = CarParty.Fx.FxLibrary.Instance;
+            var ring = library ? library.Get(CarParty.Fx.FxKind.Ring) : null;
+            if (!ring) return null;
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            DestroyImmediate(quad.GetComponent<Collider>());
+            quad.name = "BombTarget";
+            quad.transform.SetParent(root, false);
+            quad.transform.SetPositionAndRotation(spot + Vector3.up * 0.06f, Quaternion.Euler(90f, 0f, 0f));
+            material = ArenaKit.Fade(Color.white);
+            material.SetTexture("_BaseMap", ring.GetTexture("_BaseMap"));
+            var renderer = quad.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return quad;
         }
 
         void HideBomb(int index)
         {
             if (!bombViews.TryGetValue(index, out var view)) return;
-            if (view.go) Destroy(view.go);
-            if (view.material) Destroy(view.material);
+            DestroyView(view);
             bombViews.Remove(index);
+        }
+
+        static void DestroyView(BombView view)
+        {
+            if (view.root) Destroy(view.root);
+            if (view.target) Destroy(view.target);
+            if (view.material) Destroy(view.material);
+            if (view.targetMaterial) Destroy(view.targetMaterial);
         }
 
         // ================= Round (host) =================
@@ -336,6 +457,7 @@ namespace CarParty.Modes
             paintOf.Clear();
             System.Array.Clear(counts, 0, counts.Length);
             bombs.Clear();
+            bombLandsAt.Clear();
             playing = false;
             int rank = 0;
             foreach (var p in players.Where(p => p).OrderBy(p => p.Slot))
@@ -415,10 +537,12 @@ namespace CarParty.Modes
             for (int n = bombs.Count - 1; n >= 0; n--)
             {
                 int i = bombs[n];
+                if (bombLandsAt.TryGetValue(i, out float lands) && Time.time < lands) continue; // still coming down
                 // Taken by the body driving through it (its nose, its flank), not only by its middle.
                 Vector3 at = CellCenter(i) + Vector3.up * 1.6f;
                 if (player ? Blasts.BodyDistance(player, at) > 1.4f : Flat(at - position).sqrMagnitude > 3.2f * 3.2f) continue;
                 bombs.RemoveAt(n);
+                bombLandsAt.Remove(i);
                 net.SetCell(i, (byte)(net.Cell(i) & PaintMask));
                 PaintDisc(net, CellCenter(i), bombRadius * cellSize, paint);
                 net.Splash(PartyModeNet.SplashPaint, CellCenter(i) + Vector3.up * 0.3f, bombRadius * cellSize, paint - 1);
@@ -458,6 +582,7 @@ namespace CarParty.Modes
             }
             if (best < 0) return;
             bombs.Add(best);
+            bombLandsAt[best] = Time.time + BombFallTime;
             net.SetCell(best, (byte)(net.Cell(best) | BombBit));
         }
 

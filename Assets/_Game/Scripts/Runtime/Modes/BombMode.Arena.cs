@@ -165,6 +165,7 @@ namespace CarParty.Modes
             statueGlow.color = SparkColor;
             statueGlow.range = 14f;
             statueGlow.shadows = LightShadows.None;
+            if (CarParty.Fx.FxEmitters.Fuse(spark.transform, 4f)) spark.GetComponent<Renderer>().enabled = false;
             foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
             {
                 var facing = Quaternion.Euler(0f, yaw, 0f);
