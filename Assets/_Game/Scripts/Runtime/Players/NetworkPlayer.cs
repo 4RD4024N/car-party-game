@@ -694,6 +694,17 @@ namespace CarParty.Players
             else BlastRpc(local, velocityChange, keepSpeed);
         }
 
+        /// <summary>Server: soften repeated bouncing once the mine-blasted car lands on its owning machine.</summary>
+        public void SettleAfterMine()
+        {
+            if (!IsServer) return;
+            if (IsOwner) car.SettleAfterMine();
+            else SettleAfterMineRpc();
+        }
+
+        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
+        void SettleAfterMineRpc() => car.SettleAfterMine();
+
         /// <summary>Server: boost into (or, below 0, out of) this car's tank - a share of a full one - where it is driven.</summary>
         public void AddBoost(float share)
         {

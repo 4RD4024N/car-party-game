@@ -230,6 +230,42 @@ namespace CarParty.Cars
         /// <summary>Extra visual body pitch (x, deg) and roll (y, deg) while standing on dyno rollers.</summary>
         public Vector2 StandInBodyTilt { get; set; }
         public void KickBodyLean(float pitchImpulse, float rollImpulse = 0f) => leanVelocity += new Vector2(pitchImpulse, rollImpulse);
+
+        float mineLandingAfter, mineLandingDeadline, mineSettleUntil;
+
+        /// <summary>Let the mine's first jump happen, then soften the rocking and bouncing after landing.</summary>
+        public void SettleAfterMine()
+        {
+            if (!simulate) return;
+            mineLandingAfter = Time.time + 0.35f;
+            mineLandingDeadline = Time.time + 4f;
+            mineSettleUntil = 0f;
+        }
+
+        void StepMineLanding(float dt)
+        {
+            if (mineLandingDeadline > 0f && Time.time >= mineLandingAfter)
+            {
+                if (GroundedWheelCount > 0)
+                {
+                    mineSettleUntil = Time.time + 1.15f;
+                    mineLandingDeadline = 0f;
+                }
+                else if (Time.time >= mineLandingDeadline) mineLandingDeadline = 0f;
+            }
+            if (Time.time >= mineSettleUntil) return;
+            // Preserve steering yaw, but damp pitch and roll that make the car rock repeatedly.
+            Vector3 spin = rb.angularVelocity;
+            float damping = Mathf.Exp(-4f * dt);
+            rb.angularVelocity = new Vector3(spin.x * damping, spin.y, spin.z * damping);
+            // Once grounded, curb further upward rebounds without changing the first airborne arc.
+            if (GroundedWheelCount > 0 && rb.linearVelocity.y > 0.5f)
+            {
+                Vector3 velocity = rb.linearVelocity;
+                velocity.y = Mathf.Lerp(velocity.y, 0.5f, 1f - Mathf.Exp(-7f * dt));
+                rb.linearVelocity = velocity;
+            }
+        }
         public float TopSpeed => topSpeed;
         public float Throttle => InputEnabled ? throttleInput : 0f;
         public bool Handbrake => InputEnabled && handbrakeInput;
@@ -1225,6 +1261,7 @@ namespace CarParty.Cars
             if (!Mathf.Approximately(twistGravity, 1f)) rb.AddForce(Physics.gravity * (twistGravity - 1f), ForceMode.Acceleration);
 
             float dt = Time.fixedDeltaTime;
+            StepMineLanding(dt);
             StepMuffle(dt);
             HoldToMuffledSpeed(dt);
             StepDraft(dt);

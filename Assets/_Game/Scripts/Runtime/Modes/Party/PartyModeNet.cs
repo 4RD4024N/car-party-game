@@ -251,6 +251,19 @@ namespace CarParty.Modes
             PartyFx.Explosion(point, Mathf.Clamp(size, 0.5f, 20f));
         }
 
+        /// <summary>Host: a mine explosion with a sand plume, reproduced locally for everyone.</summary>
+        public void MineBoom(Vector3 point, float size)
+        {
+            if (IsServer && IsSpawned) MineBoomRpc(point, size);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void MineBoomRpc(Vector3 point, float size)
+        {
+            if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z) || !float.IsFinite(size)) return;
+            PartyFx.MineExplosion(point, Mathf.Clamp(size, 0.5f, 20f));
+        }
+
         public void SetStuntMap(int map)
         {
             if (IsServer) stuntMap.Value = (byte)Mathf.Clamp(map, 0, 255);
