@@ -34,7 +34,8 @@ namespace CarParty.Modes
         const float RailHeight = 1f;
         const float RailWidth = 0.6f;
         const float Thickness = 0.7f;
-        const float SampleStep = 1.5f;
+        /// <summary>About how far apart (m) the road's centre-line points are (<see cref="Line"/>).</summary>
+        public const float SampleStep = 1f;
 
         // The road's cross-section, closed, in (right, up) around its centre line: the road top first, then the rails.
         static readonly Vector2[] Profile =
@@ -68,6 +69,10 @@ namespace CarParty.Modes
         int pieceCount;
         // The speed hint the piece being swept gives its points (see LineSpeed).
         float pieceSpeed = float.MaxValue;
+        // The road's runs: pieces joined end to end (no gap between them), their meshes made one collider each (see
+        // BuildColliders).
+        readonly List<List<Mesh>> runs = new();
+        bool collidersBuilt;
 
         public StuntTrack(string name, Vector3 start, Vector3 direction)
         {
@@ -112,6 +117,40 @@ namespace CarParty.Modes
             Sweep(length, t => (p0 + f * (length * t), Vector3.up), true);
             for (int i = 0; i < sweepers; i++)
                 Sweeper(p0 + f * (length * (i + 1) / (sweepers + 1)), i % 2 == 0 ? 70f : -85f);
+            return this;
+        }
+
+        /// <summary>
+        /// A straight with a speed pad (<see cref="StuntBoostPad"/>) on its middle third: glowing chevrons that fling a car
+        /// on toward the next stunt.
+        /// </summary>
+        public StuntTrack BoostStraight(float length)
+        {
+            Vector3 p0 = position, f = heading;
+            Straight(length);
+            float padLength = Mathf.Min(14f, length * 0.45f);
+            var rotation = Quaternion.LookRotation(f);
+            var pad = new GameObject("BoostPad");
+            pad.transform.SetParent(Root, false);
+            pad.transform.SetPositionAndRotation(p0 + f * (length * 0.5f) + Vector3.up * 0.04f, rotation);
+            var material = ArenaKit.Glow(new Color(0.15f, 0.95f, 1f), 3f);
+            var chevrons = new List<Renderer>();
+            int rows = Mathf.Max(2, Mathf.FloorToInt(padLength / 3.5f));
+            for (int k = 0; k < rows; k++)
+            {
+                float z = -padLength * 0.5f + (k + 0.5f) * padLength / rows;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    // One arm of a chevron pointing down the road.
+                    var arm = ArenaKit.Box(pad.transform, "Chevron", pad.transform.TransformPoint(new Vector3(side * 1.6f, 0f, z)),
+                        new Vector3(3.8f, 0.04f, 0.7f), Color.white, rotation * Quaternion.Euler(0f, side * -32f, 0f), collider: false);
+                    var r = arm.GetComponent<Renderer>();
+                    r.sharedMaterial = material;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    chevrons.Add(r);
+                }
+            }
+            pad.AddComponent<StuntBoostPad>().Configure(HalfWidth * 2f, padLength, chevrons.ToArray(), material);
             return this;
         }
 
@@ -229,6 +268,8 @@ namespace CarParty.Modes
         /// <summary>The finish: a gate over the last checkpoint, plus start arch and visual gates on intermediate checkpoints.</summary>
         public StuntTrack Finish()
         {
+            BuildColliders();
+            Supports();
             var gateColor = new Color(0.15f, 0.92f, 1f);
             var accentColor = new Color(1f, 0.85f, 0.2f);
             if (Checkpoints.Count > 0)
@@ -325,6 +366,8 @@ namespace CarParty.Modes
             var go = new GameObject($"Piece_{pieceCount}");
             go.transform.SetParent(Root, false);
             var mesh = BuildMesh(frames, capStart: !hasLastFrame, capEnd: !checkpoint);
+            if (!hasLastFrame || runs.Count == 0) runs.Add(new List<Mesh>());
+            runs[^1].Add(mesh);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterials = new[]
             {
@@ -332,7 +375,6 @@ namespace CarParty.Modes
                 ArenaKit.Lit(railColor),
                 ArenaKit.Lit(StripeColor),
             };
-            go.AddComponent<MeshCollider>().sharedMesh = mesh;
             go.AddComponent<StuntSurface>();
             pieceCount++;
 
@@ -351,6 +393,107 @@ namespace CarParty.Modes
             }
         }
 
+        /// <summary>
+        /// The road's colliders: one for each unbroken run of pieces, their meshes joined and the shared vertices welded.
+        /// Piece against piece, a car crossing the seam caught the edge of the next one and hopped (two colliders know
+        /// nothing of each other); in one mesh the physics knows the edge for an inner one, flat road, and lets it be.
+        /// </summary>
+        public void BuildColliders()
+        {
+            if (collidersBuilt) return;
+            collidersBuilt = true;
+            for (int r = 0; r < runs.Count; r++)
+            {
+                var parts = new List<CombineInstance>();
+                foreach (var mesh in runs[r])
+                    for (int s = 0; s < mesh.subMeshCount; s++)
+                        parts.Add(new CombineInstance { mesh = mesh, subMeshIndex = s, transform = Matrix4x4.identity });
+                var joined = new Mesh { name = $"StuntRoad_{r}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                joined.CombineMeshes(parts.ToArray(), true, false);
+                var go = new GameObject($"RoadCollider_{r}");
+                go.transform.SetParent(Root, false);
+                var collider = go.AddComponent<MeshCollider>();
+                collider.cookingOptions = MeshColliderCookingOptions.WeldColocatedVertices | MeshColliderCookingOptions.EnableMeshCleaning
+                                          | MeshColliderCookingOptions.CookForFasterSimulation | MeshColliderCookingOptions.UseFastMidphase;
+                collider.sharedMesh = joined;
+                go.AddComponent<StuntSurface>();
+            }
+        }
+
+        /// <summary>
+        /// What holds the track up, for looks: steel pillars from under the flat road down into a sea of cloud below
+        /// the lowest of it (none where other road is underneath, none under loops and wall rides).
+        /// </summary>
+        void Supports()
+        {
+            Physics.SyncTransforms();
+            float cloud = LowestY - 55f;
+            var steel = new Color(0.2f, 0.22f, 0.26f);
+            var band = new Color(0.95f, 0.75f, 0.2f);
+            float since = 12f;
+            Vector3 min = Vector3.one * float.MaxValue, max = Vector3.one * float.MinValue;
+            for (int i = 1; i < Line.Count; i++)
+            {
+                Vector3 p = Line[i];
+                min = Vector3.Min(min, p);
+                max = Vector3.Max(max, p);
+                since += Vector3.Distance(p, Line[i - 1]);
+                if (since < 26f || LineUp[i].y < 0.97f) continue;
+                Vector3 under = p - Vector3.up * (Thickness + 0.05f);
+                // Another stretch of road underneath (a spiral's lower turn): no pillar through it.
+                if (Physics.Raycast(under, Vector3.down, under.y - cloud, ~0, QueryTriggerInteraction.Ignore)) continue;
+                since = 0f;
+                float height = under.y - cloud;
+                var pillar = ArenaKit.Box(Root, "Pillar", under + Vector3.down * (height * 0.5f), new Vector3(1.4f, height, 1.4f), steel, collider: false);
+                pillar.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                ArenaKit.Box(Root, "PillarCap", under + Vector3.down * 0.4f, new Vector3(3.2f, 0.8f, 2.2f), steel,
+                    Quaternion.LookRotation(Flat(Line[i] - Line[i - 1])), collider: false);
+                ArenaKit.Box(Root, "PillarBand", under + Vector3.down * 3f, new Vector3(1.5f, 0.5f, 1.5f), band, collider: false)
+                    .GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (min.x > max.x) return;
+            // The cloud sea: a soft white layer, wider than the track all round.
+            Vector3 middle = (min + max) * 0.5f;
+            Vector3 size = max - min + new Vector3(400f, 0f, 400f);
+            var sea = ArenaKit.Box(Root, "CloudSea", new Vector3(middle.x, cloud, middle.z), new Vector3(size.x, 0.2f, size.z), Color.white, collider: false);
+            var r = sea.GetComponent<Renderer>();
+            cloudMaterial = ArenaKit.Glow(new Color(0.93f, 0.95f, 1f, 0.92f), 1.05f);
+            r.sharedMaterial = cloudMaterial;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            // A clear high sky over this track (and only this one: the others are near), its haze hiding the cloud's edge.
+            float radius = 0f;
+            foreach (var q in Line) radius = Mathf.Max(radius, Vector3.Distance(new Vector3(q.x, middle.y, q.z), middle));
+            var air = new GameObject("Sky");
+            air.transform.SetParent(Root, false);
+            air.transform.position = middle;
+            air.AddComponent<CarParty.Fx.DriftAtmosphere>()
+                .Within(Mathf.Min(radius + 80f, 440f))
+                .ClearToSky()
+                .Configure(new Vector3(42f, -30f, 0f), new Color(1f, 0.96f, 0.88f), 1.5f, new Color(0.78f, 0.87f, 0.98f), 0.0022f,
+                    new Color(0.5f, 0.72f, 0.96f), new Color(0.55f, 0.72f, 1f), new Color(0.9f, 0.9f, 0.95f), new Color(0.8f, 0.84f, 0.9f), 1.1f);
+            // Puffs of cloud on it here and there.
+            var random = new System.Random(Line.Count);
+            for (int k = 0; k < 40; k++)
+            {
+                Vector3 at = new(min.x - 150f + (float)random.NextDouble() * (size.x - 100f), cloud + 2f,
+                    min.z - 150f + (float)random.NextDouble() * (size.z - 100f));
+                float w = 20f + (float)random.NextDouble() * 40f;
+                var puff = ArenaKit.Cylinder(Root, "CloudPuff", at, w, 6f + (float)random.NextDouble() * 8f, Color.white);
+                var pr = puff.GetComponent<Renderer>();
+                pr.sharedMaterial = cloudMaterial;
+                pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        Material cloudMaterial;
+
+        /// <summary>Lets go of what the track made that is not an asset (its cloud's material).</summary>
+        public void Dispose()
+        {
+            if (cloudMaterial) Object.Destroy(cloudMaterial);
+        }
+
         static Mesh BuildMesh((Vector3 p, Vector3 f, Vector3 u)[] frames, bool capStart, bool capEnd)
         {
             var vertices = new List<Vector3>();
@@ -360,11 +503,14 @@ namespace CarParty.Modes
             int count = frames.Length;
 
             // Road top surface split into 3 coplanar strips (left lane, center dashed stripe, right lane) so there is zero Z-fighting or collider step.
+            // Each lane in three: on a twisting road (a bank, a wall ride) a wide quad folds along its diagonal into a
+            // ridge a wheel feels; narrow ones stay all but flat.
+            float lane = (HalfWidth - StripeHalfWidth) / 3f;
             (float x0, float x1, bool center)[] roadStrips =
             {
-                (-HalfWidth, -StripeHalfWidth, false),
+                (-HalfWidth, -HalfWidth + lane, false), (-HalfWidth + lane, -HalfWidth + 2f * lane, false), (-HalfWidth + 2f * lane, -StripeHalfWidth, false),
                 (-StripeHalfWidth, StripeHalfWidth, true),
-                (StripeHalfWidth, HalfWidth, false),
+                (StripeHalfWidth, StripeHalfWidth + lane, false), (StripeHalfWidth + lane, StripeHalfWidth + 2f * lane, false), (StripeHalfWidth + 2f * lane, HalfWidth, false),
             };
             foreach (var (x0, x1, center) in roadStrips)
             {
@@ -379,7 +525,7 @@ namespace CarParty.Modes
                 for (int i = 0; i < count - 1; i++)
                 {
                     int v = baseIndex + i * 2;
-                    var target = center && (i / 2) % 2 == 0 ? stripeTriangles : roadTriangles;
+                    var target = center && (i / 3) % 2 == 0 ? stripeTriangles : roadTriangles;
                     target.Add(v); target.Add(v + 2); target.Add(v + 1);
                     target.Add(v + 1); target.Add(v + 2); target.Add(v + 3);
                 }

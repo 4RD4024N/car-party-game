@@ -20,7 +20,8 @@ namespace CarParty.Modes
     /// A big round (<see cref="TwoBombsFrom"/> cars or more at the start) plays with two bombs at once, each its own
     /// hot potato: a car holds one at most, two carriers crashing swap nothing, and once few are left the second bomb
     /// is not replaced when it goes off.
-    /// Played in its own arena built in code, the bomb factory (BombMode.Arena.cs).
+    /// Played in one of three arenas built in code, a new one each time it comes up: the bomb factory
+    /// (BombMode.Arena.cs), the scrapyard and the quarry (BombMode.Yards.cs).
     /// </summary>
     public partial class BombMode : GameMode
     {
@@ -81,7 +82,7 @@ namespace CarParty.Modes
             Temperature = 24f, Tint = 4f, Saturation = 8f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.06f,
             Filter = new Color(1.05f, 0.97f, 0.9f),
         };
-        public override string Instructions => "Bombayı başkasına hızla çarparak geçir! Süre bitince bomba kimdeyse patlar.";
+        public override string Instructions => $"{ArenaName}: bombayı başkasına hızla çarparak geçir! Süre bitince bomba kimdeyse patlar.";
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || bombsDone || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
@@ -93,8 +94,8 @@ namespace CarParty.Modes
             {
                 var names = bombs.Where(b => b.carrier != null).Select(b => b.carrier.DisplayName).ToList();
                 return names.Count > 0
-                    ? $"Bomba: {string.Join(", ", names)}   ·   Ayakta: {alive.Count}"
-                    : $"Ayakta: {alive.Count}";
+                    ? $"{ArenaName}   ·   Bomba: {string.Join(", ", names)}   ·   Ayakta: {alive.Count}"
+                    : $"{ArenaName}   ·   Ayakta: {alive.Count}";
             }
         }
 

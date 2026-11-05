@@ -83,5 +83,20 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Drift_Port.unity
     guid: a78bcc33f66cc4cbcb350d80bb40e81f
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Port_CoopPreview.unity
+    guid: df063e4c9be844a8c8d98c3b851229ce
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Pass.unity
+    guid: 1fddb504bc5bd09478257abd9f649782
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Canyon.unity
+    guid: d8cd7991f7f716040b02aaa51b8b726f
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Football_Beach.unity
+    guid: 52952815dba175147adca0da5c9ed364
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Football_Street.unity
+    guid: 6b3ae500c3bf04042aa6497d7cd27942
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

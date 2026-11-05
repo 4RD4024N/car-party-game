@@ -1,0 +1,405 @@
+{
+ "count": 25,
+ "parts": [
+  {
+   "key": "ScrapFloor",
+   "target": [
+    144,
+    144,
+    1.0
+   ],
+   "measured": [
+    144.0,
+    144.0,
+    1.0
+   ],
+   "tris": 892,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapFence",
+   "target": [
+    1.5,
+    10,
+    3.2
+   ],
+   "measured": [
+    1.5,
+    10.0,
+    3.2
+   ],
+   "tris": 876,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapCubeRed",
+   "target": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "measured": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "tris": 314,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapCubeBlue",
+   "target": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "measured": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "tris": 314,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapCubeGreen",
+   "target": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "measured": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "tris": 314,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapCubeWhite",
+   "target": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "measured": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "tris": 314,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapCubeYellow",
+   "target": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "measured": [
+    2.2,
+    4.0,
+    1.4
+   ],
+   "tris": 314,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapHulk",
+   "target": [
+    2.0,
+    4.4,
+    1.4
+   ],
+   "measured": [
+    2.0,
+    4.4,
+    1.4
+   ],
+   "tris": 154,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapTyrePile",
+   "target": [
+    8,
+    8,
+    3.2
+   ],
+   "measured": [
+    8.0,
+    8.0,
+    3.2
+   ],
+   "tris": 3682,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapCrusher",
+   "target": [
+    12,
+    6,
+    5
+   ],
+   "measured": [
+    12.0,
+    6.0,
+    5.0
+   ],
+   "tris": 460,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapHandler",
+   "target": [
+    10,
+    4,
+    12
+   ],
+   "measured": [
+    10.0,
+    4.0,
+    12.0
+   ],
+   "tris": 396,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "ScrapMagnet",
+   "target": [
+    2.6,
+    2.6,
+    1.2
+   ],
+   "measured": [
+    2.6,
+    2.6,
+    1.2
+   ],
+   "tris": 216,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryFloor",
+   "target": [
+    144,
+    144,
+    1.0
+   ],
+   "measured": [
+    144.0,
+    144.0,
+    1.0
+   ],
+   "tris": 3080,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryCliff",
+   "target": [
+    2,
+    10,
+    8
+   ],
+   "measured": [
+    2.0,
+    10.0,
+    8.0
+   ],
+   "tris": 912,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryLedge",
+   "target": [
+    2,
+    10,
+    3.2
+   ],
+   "measured": [
+    2.0,
+    10.0,
+    3.2
+   ],
+   "tris": 428,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryBenchTop",
+   "target": [
+    16,
+    10,
+    0.5
+   ],
+   "measured": [
+    16.0,
+    10.0,
+    0.5
+   ],
+   "tris": 52,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryRamp",
+   "target": [
+    8,
+    10,
+    0.5
+   ],
+   "measured": [
+    8.0,
+    10.0,
+    0.5
+   ],
+   "tris": 252,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryCrusher",
+   "target": [
+    10,
+    10,
+    10
+   ],
+   "measured": [
+    10.0,
+    10.0,
+    10.0
+   ],
+   "tris": 3278,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryConveyor",
+   "target": [
+    2.2,
+    10,
+    1.2
+   ],
+   "measured": [
+    2.2,
+    10.0,
+    1.2
+   ],
+   "tris": 636,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryTrestle",
+   "target": [
+    2.4,
+    1.2,
+    6
+   ],
+   "measured": [
+    2.4,
+    1.2,
+    6.0
+   ],
+   "tris": 1212,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryGravelPile",
+   "target": [
+    10,
+    10,
+    5
+   ],
+   "measured": [
+    10.0,
+    10.0,
+    5.0
+   ],
+   "tris": 442,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryTruck",
+   "target": [
+    5,
+    10,
+    5.2
+   ],
+   "measured": [
+    5.0,
+    10.0,
+    5.2
+   ],
+   "tris": 1128,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryExcavator",
+   "target": [
+    4.5,
+    9,
+    5
+   ],
+   "measured": [
+    4.5,
+    9.0,
+    5.0
+   ],
+   "tris": 204,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryTNT",
+   "target": [
+    1.2,
+    1.2,
+    1.0
+   ],
+   "measured": [
+    1.2,
+    1.2,
+    1.0
+   ],
+   "tris": 92,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "QuarryRocks",
+   "target": [
+    6,
+    6,
+    2.5
+   ],
+   "measured": [
+    6.0,
+    6.0,
+    2.5
+   ],
+   "tris": 280,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

@@ -42,13 +42,34 @@ namespace CarParty.Modes
         public string MapKeyFor(int choice)
         {
             string scene = SceneFor(choice);
-            return !string.IsNullOrEmpty(scene) ? scene : BuildsMap ? "code:" + GetType().Name : string.Empty;
+            if (!string.IsNullOrEmpty(scene)) return scene;
+            if (!BuildsMap) return string.Empty;
+            // A mode with several arenas built in code: each its own key, so another one is loaded (built) in its turn.
+            int layout = CodeMapCount > 1 ? Mathf.Abs(choice) % CodeMapCount : 0;
+            return "code:" + GetType().Name + (layout > 0 ? "#" + layout : string.Empty);
         }
+
+        /// <summary>
+        /// How many arenas this mode builds in code (its <see cref="MapChoice"/> picks one, see the bomb's): 1 for one.
+        /// </summary>
+        protected virtual int CodeMapCount => 1;
 
         // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields -
         // unless it builds onto one (the dyno's stations in its baked workshop).
         string SceneFor(int choice) => BuildsMap && !BuildsOverScene ? string.Empty
-            : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(choice, 0, mapScenes.Length - 1)] : mapScene;
+            : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(SceneIndexFor(choice), 0, mapScenes.Length - 1)] : mapScene;
+
+        /// <summary>
+        /// Which of mapScenes a map choice is on: the choice itself, unless a mode packs more into its number (the drift
+        /// mode's night, see DriftMode.PickMapChoice).
+        /// </summary>
+        protected virtual int SceneIndexFor(int choice) => choice;
+
+        /// <summary>How many scenes this mode's map is one of (mapScenes; 0 for a single mapScene).</summary>
+        protected int MapSceneCount => mapScenes.Length;
+
+        /// <summary>The scene of map number <paramref name="index"/> of mapScenes (the single mapScene when there are none).</summary>
+        protected string MapSceneAt(int index) => mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(index, 0, mapScenes.Length - 1)] : mapScene;
 
         /// <summary>Host, before a round: which of its maps it is played on (another than last time where it can).</summary>
         public virtual int PickMapChoice()
@@ -88,10 +109,17 @@ namespace CarParty.Modes
         /// <summary>Any machine, when this mode's map is to be played on: builds an arena made in code.</summary>
         public void ShowMap()
         {
-            if (MapShown || !BuildsMap) return;
+            if (!BuildsMap) return;
+            // Up already: the same arena stays; another of this mode's arenas (a new map choice) is built in its place.
+            if (MapShown && shownKey == MapKey) return;
+            if (MapShown) HideMap();
             MapShown = true;
+            shownKey = MapKey;
             BuildMap();
         }
+
+        // The key of the arena built now (see ShowMap).
+        string shownKey;
 
         /// <summary>Any machine, when another map (or the room) takes over: takes the arena down again.</summary>
         public void HideMap()

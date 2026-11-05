@@ -67,6 +67,7 @@ namespace CarParty.Fx
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
+            if (tyreSmokeMaterial) Destroy(tyreSmokeMaterial);
             foreach (var trail in skidMarks.Values)
                 if (trail) Destroy(trail.gameObject, SkidMarkLifetime);
         }
@@ -200,6 +201,7 @@ namespace CarParty.Fx
                 applyShapeToPosition = true,
                 velocity = car.Velocity * 0.15f + Random.insideUnitSphere * 0.6f + Vector3.up * 0.4f,
                 startColor = tint,
+                startLifetime = Random.Range(1.4f, 2.4f), // a passing trail of dust, not a drift's cloud
             };
             smoke.Emit(emit, count);
         }
@@ -239,17 +241,29 @@ namespace CarParty.Fx
             if (count <= 0) return;
             smokeAccumulator -= count;
             var emit = new ParticleSystem.EmitParams { position = position + Vector3.up * 0.6f, applyShapeToPosition = true };
-            if (smokeIsRich)
+            if (!smokeIsRich)
             {
-                // Bigger flipbook puffs: fewer of them, carried a little along with the car; off soft ground, dust.
-                emit.velocity = car.Velocity * 0.25f + Random.insideUnitSphere * 0.8f + Vector3.up * 0.5f;
-                count = Mathf.Max(1, count / 2);
-                if (ground != Ground.Road) emit.startColor = GroundSurface.DustColor(ground);
+                smoke.Emit(emit, count);
+                return;
             }
-            smoke.Emit(emit, count);
+            // Low by the tyre, flung out flat - backwards off the spinning tread and out to the side the car slides
+            // from - keeping only a little of the car's own speed.
+            count = Mathf.Max(1, count / 2);
+            Vector3 side = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+            float sliding = Vector3.Dot(car.Velocity, side);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 spread = Random.insideUnitCircle * 3.2f;
+                emit.position = position + Vector3.up * 0.3f;
+                emit.velocity = car.Velocity * 0.12f - transform.forward * Random.Range(0.5f, 2f) - side * (sliding * 0.15f)
+                                + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.05f, 0.35f);
+                if (ground != Ground.Road) emit.startColor = GroundSurface.DustColor(ground);
+                smoke.Emit(emit, 1);
+            }
         }
 
         bool smokeIsRich;
+        Material tyreSmokeMaterial;
 
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
@@ -406,35 +420,57 @@ namespace CarParty.Fx
             system.Play();
         }
 
+        // Tyre smoke that hangs about like the real thing: thick low clouds rolling out sideways along the ground,
+        // barely rising, growing wider than tall and thinning slowly over several seconds.
         void RichSmoke(ParticleSystem system)
         {
             smokeIsRich = true;
+            // The flipbook's own shading is a cloud lit from above; burnt rubber smoke reads whiter: a brighter copy.
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            tyreSmokeMaterial = Brighter(renderer.sharedMaterial, 1.35f);
+            renderer.sharedMaterial = tyreSmokeMaterial;
             var main = system.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.3f, 2.1f);
-            main.startSize = new ParticleSystem.MinMaxCurve(1.1f, 1.7f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5.5f);
+            main.startSize3D = true;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(1.3f, 1.9f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(1f, 1.4f);
+            main.startSizeZ = 1f;
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(0.92f, 0.92f, 0.92f, 0.55f);
-            main.gravityModifier = -0.04f;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.9f, 0.9f, 0.92f, 0.42f), new Color(0.8f, 0.8f, 0.82f, 0.5f));
+            main.gravityModifier = -0.006f;
+            main.maxParticles = 1200;
             var size = system.sizeOverLifetime;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(1f, 2.3f)));
+            size.enabled = true;
+            size.separateAxes = true;
+            // Swelling fast as it leaves the tyre, then spreading on slowly: much wider than it gets tall.
+            size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 3f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 3.4f)));
+            size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(0.3f, 1.2f), new Keyframe(1f, 2f)));
+            size.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
-            spin.z = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
+            spin.z = new ParticleSystem.MinMaxCurve(-0.2f, 0.2f);
+            // Thrown out hard by the tyre, then slowed by the air and left hanging where it was laid.
             var limit = system.limitVelocityOverLifetime;
             limit.enabled = true;
             limit.limit = 1000f;
-            limit.drag = 1.6f;
+            limit.drag = 1.05f;
             limit.multiplyDragByParticleSize = false;
             limit.multiplyDragByParticleVelocity = true;
+            // Drifting and curling a little, sideways more than up.
             var noise = system.noise;
             noise.enabled = true;
-            noise.strength = 0.5f;
-            noise.frequency = 0.3f;
-            noise.scrollSpeed = 0.25f;
+            noise.separateAxes = true;
+            noise.strengthX = 0.45f;
+            noise.strengthY = 0.08f;
+            noise.strengthZ = 0.45f;
+            noise.frequency = 0.12f;
+            noise.scrollSpeed = 0.1f;
+            noise.octaveCount = 2;
             var colour = system.colorOverLifetime;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.1f), new GradientAlphaKey(0.6f, 0.55f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.75f, 0.35f),
+                    new GradientAlphaKey(0.4f, 0.75f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
         }
 

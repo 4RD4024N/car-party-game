@@ -109,11 +109,13 @@ namespace CarParty.EditorTools
             {
                 playgroundDue = false;
                 Try("playground", UpdatePlayground);
+                Try("football pitches", BuildFootballThemesIfOutOfDate);
             }
             if (driftPortDue)
             {
                 driftPortDue = false;
                 Try("drift port", DriftPortBuilder.BuildIfOutOfDate);
+                Try("drift maps", DriftMapBuilder.BuildIfOutOfDate);
             }
         }
 
@@ -134,7 +136,9 @@ namespace CarParty.EditorTools
         public static void RunUpkeepOnce()
         {
             UpdatePlayground();
+            BuildFootballThemesIfOutOfDate();
             DriftPortBuilder.BuildIfOutOfDate();
+            DriftMapBuilder.BuildIfOutOfDate();
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }
 

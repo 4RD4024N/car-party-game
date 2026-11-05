@@ -38,12 +38,13 @@ namespace CarParty.Modes
             new(-126f, -22f), new(-134f, -52f),
         };
 
-        // On Map_Drift_Port the course is the port's causeway (DriftPortTrack, which the map is built around); the
-        // cars stand further apart on its grid.
-        const float PortZoneRadius = 7.2f, PortGridSpacing = 1.44f;
-        float ActiveCourseWidth => HasMapSceneSet ? DriftPortTrack.Width : courseWidth;
-        float ActiveZoneRadius => HasMapSceneSet ? PortZoneRadius : zoneRadius;
-        float ActiveStartDistance => HasMapSceneSet ? DriftPortTrack.StartDistance : 120f;
+        // On a drift map (the port, the pass, the canyon) the course is the one its scene was built round
+        // (DriftCourses); without a scene, the park's own (Controls).
+        DriftCourse Course => HasMapSceneSet ? DriftCourses.ForScene(MapScene) ?? DriftCourses.Port : null;
+        float ActiveCourseWidth => Course?.Width ?? courseWidth;
+        float ActiveZoneRadius => Course?.ZoneRadius ?? zoneRadius;
+        float ActiveStartDistance => Course?.StartDistance ?? 120f;
+        float ActiveGridSpacing => Course?.GridSpacing ?? 1f;
 
         static readonly Color Tarmac = new(0.16f, 0.16f, 0.18f);
         static readonly Color CourseTarmac = new(0.24f, 0.24f, 0.27f);
@@ -120,20 +121,33 @@ namespace CarParty.Modes
         protected override bool BuildsOverScene => HasMapSceneSet;
 
         /// <summary>
-        /// The port by night this time (its lights on), or by day: the host tosses a coin each time the port comes up and
-        /// keeps it while the port stays up, so every machine - told with the map - agrees round after round.
+        /// Which drift map this round (another than last time, see <see cref="GameMode.PickMapChoice"/>), and for the
+        /// port by night or by day: the host tosses a coin each time the port comes up and keeps it while the map stays
+        /// up, so every machine - told with the map - agrees round after round. The night rides in the number: a map's
+        /// index plus the map count for its night.
         /// </summary>
-        public override int PickMapChoice() => !HasMapSceneSet ? 0 : MapShown ? MapChoice : UnityEngine.Random.Range(0, 2);
+        public override int PickMapChoice()
+        {
+            if (!HasMapSceneSet) return 0;
+            if (MapShown) return MapChoice;
+            int scene = base.PickMapChoice();
+            int count = Mathf.Max(1, MapSceneCount);
+            var course = DriftCourses.ForScene(MapSceneAt(scene)) ?? DriftCourses.Port;
+            bool night = course.HasNight && UnityEngine.Random.value < 0.5f;
+            return scene + (night ? count : 0);
+        }
 
-        /// <summary>Every machine: this round's port is at night.</summary>
-        public bool Night => HasMapSceneSet && MapChoice == 1;
+        protected override int SceneIndexFor(int choice) => choice % Mathf.Max(1, MapSceneCount);
+
+        /// <summary>Every machine: this round's map is at night (only the port has a night).</summary>
+        public bool Night => HasMapSceneSet && (Course?.HasNight ?? false) && MapChoice >= Mathf.Max(1, MapSceneCount);
 
         protected override void BuildMap()
         {
             if (HasMapSceneSet)
             {
                 Fx.PortDaylight.Night = Night;
-                BuildPortMarks();
+                BuildCourseMarks();
             }
             else BuildPark();
         }
@@ -150,12 +164,18 @@ namespace CarParty.Modes
 
         // ================= The course (every machine) =================
 
+        // Which map the course was laid for: a round on another map lays it again.
+        string courseFor;
+
         void EnsureCourse()
         {
-            if (course != null) return;
+            string key = HasMapSceneSet ? MapScene : "park";
+            if (course != null && courseFor == key) return;
+            courseFor = key;
+            zones.Clear();
             course = new List<Vector3>();
             if (HasMapSceneSet)
-                foreach (var p in DriftPortTrack.Line(3f)) course.Add(center + new Vector3(p.x, 0f, p.y));
+                foreach (var p in Course.Line3(3f)) course.Add(center + p);
             else
             {
                 int n = Controls.Length;
@@ -249,18 +269,19 @@ namespace CarParty.Modes
             return false;
         }
 
-        // The port's causeway, barriers and sea come with its scene (built around the same line by the editor). Only the
+        // The map's road, barriers and land come with its scene (built around the same line by the editor). Only the
         // scoring-zone markings are made here.
-        void BuildPortMarks()
+        void BuildCourseMarks()
         {
             EnsureCourse();
-            root = ArenaKit.Root("DriftPortMarks");
+            root = ArenaKit.Root("DriftCourseMarks");
             var marks = new FlatMarks();
             foreach (var zone in zones)
                 for (int k = 0; k < 24; k++)
                 {
                     float angle = k * Mathf.PI * 2f / 24f;
-                    Vector3 point = zone + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * ActiveZoneRadius + Vector3.up * 0.08f;
+                    Vector3 point = zone + new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * ActiveZoneRadius;
+                    point.y = course[Nearest(point)].y + 0.08f; // on the road where it climbs
                     marks.Add(ZoneColor, point, 0.4f, 1.2f, angle * Mathf.Rad2Deg + 90f);
                 }
             marks.Build(root);
@@ -426,7 +447,7 @@ namespace CarParty.Modes
         {
             EnsureCourse();
             int i = Mathf.Abs(slot);
-            float spacingScale = HasMapSceneSet ? PortGridSpacing : 1f;
+            float spacingScale = ActiveGridSpacing;
             var at = PointAlong(ActiveStartDistance - (6f + (i / 2) * 9f) * spacingScale);
             Vector3 right = at.rotation * Vector3.right;
             return new Pose(at.position + right * ((i % 2 == 0 ? -1f : 1f) * ActiveCourseWidth * 0.22f) + Vector3.up * 0.6f, at.rotation);

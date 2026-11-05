@@ -16,7 +16,7 @@ namespace CarParty.Modes
     /// The host decides the cells (<see cref="PartyModeNet"/>), every machine draws them and takes the gone ones out
     /// of its physics.
     /// </summary>
-    public class SpleefMode : GameMode
+    public partial class SpleefMode : GameMode
     {
         [Header("Floor")]
         [SerializeField] Vector3 center = new(-500f, 300f, 400f);
@@ -77,7 +77,7 @@ namespace CarParty.Modes
         SpleefArenaArt arenaArt;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
-        public override string Instructions => "Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
+        public override string Instructions => ArenaName + ": Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
 
@@ -160,6 +160,7 @@ namespace CarParty.Modes
         {
             arenaArt?.Dispose();
             arenaArt = null;
+            DisposeScenery();
             floorView?.Dispose();
             floorView = null;
             if (root)
@@ -182,12 +183,10 @@ namespace CarParty.Modes
             {
                 int i = z * ArenaSide + x;
                 var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
-                    new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), (x + z) % 2 == 0 ? SolidA : SolidB, art: "SpleefCell");
+                    new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), CellColor(x, z), CellTurn(x, z), art: CellArt);
                 cellObjects[i] = cell;
             }
-            // A rim far below so the fall is seen against something (no collider).
-            ArenaKit.Box(root, "Abyss", center - Vector3.up * 60f, new Vector3(Half * 3f, 1f, Half * 3f), new Color(0.08f, 0.1f, 0.18f), collider: false);
-            arenaArt = new SpleefArenaArt(root, center, Half);
+            BuildScenery();
             floorView = new SpleefFloorView(cellObjects);
         }
 
@@ -267,6 +266,7 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!net) return;
             net.ResetCells(CellCount);
+            CarveFloor(net);
             PlaceLaunchers(net, players);
         }
 
@@ -281,7 +281,7 @@ namespace CarParty.Modes
             var candidates = new List<int>();
             for (int i = 0; i < CellCount; i++)
             {
-                if (RingOf(i) < 1) continue;
+                if (RingOf(i) < 1 || PartyModeNet.StateOf(net.Cell(i)) != PartyModeNet.Solid) continue;
                 int x = i % ArenaSide, z = i / ArenaSide;
                 bool nearStart = false;
                 foreach (int s in starts)

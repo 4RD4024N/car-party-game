@@ -879,6 +879,7 @@ MonoBehaviour:
   mapScene: Map_Ground
   mapScenes: []
   center: {x: 1800, y: 300, z: 2400}
+  onlyArena: -1
   fuseSeconds: {x: 28, y: 38}
   passReach: 0.6
   passCooldown: 1
@@ -928,8 +929,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.FootballMode
   roundTimeLimit: 90
   spawnPoints: []
-  mapScene: Map_Football
-  mapScenes: []
+  mapScene: 
+  mapScenes:
+  - Map_Football
+  - Map_Football_Beach
+  - Map_Football_Street
   field: {fileID: 0}
   ball: {fileID: 0}
   ball2: {fileID: 0}
@@ -1230,6 +1234,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: -500, y: 300, z: -100}
   cellsPerSide: 10
   cellSize: 5
@@ -1259,6 +1264,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: -500, y: 300, z: 400}
   cellsPerSide: 25
   cellSize: 8
@@ -1293,6 +1299,7 @@ MonoBehaviour:
   fallBelowTrack: 30
   afterFirst: 20
   respawnRunway: 26
+  onlyMap: -1
 --- !u!114 &614448286
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1309,6 +1316,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: -500, y: 300, z: -600}
   quadrantCells: 15
   cellSize: 7
@@ -1378,6 +1386,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: 0, y: 300, z: 1000}
   size: {x: 140, y: 76}
   baseDistance: 56
@@ -1475,12 +1484,82 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 712bf678de0f4ac488ec514fc9393ab9, type: 3}
   - key: CtfFloor
     model: {fileID: 919132149155446097, guid: 5aef954da5a1e534790bba93bd2e4fd3, type: 3}
+  - key: CtfForestCampfire
+    model: {fileID: 919132149155446097, guid: 6cf81c5008fe1034a8a51f1fc010e1c6, type: 3}
+  - key: CtfForestFlankLong
+    model: {fileID: 919132149155446097, guid: 3eb7bed3b4ebc134cb77b5def40fe6f1, type: 3}
+  - key: CtfForestFlankShort
+    model: {fileID: 919132149155446097, guid: 25fbbdcb53902064c9edbb728770ceda, type: 3}
+  - key: CtfForestFloor
+    model: {fileID: 919132149155446097, guid: b43656572d69b474184e9561be2fee15, type: 3}
+  - key: CtfForestMiddle
+    model: {fileID: 919132149155446097, guid: 6d4a3b44bc8604a4893e27da518587ac, type: 3}
+  - key: CtfForestRamp
+    model: {fileID: 919132149155446097, guid: 50e455deb74de4246aaf603243f4c02f, type: 3}
+  - key: CtfForestTent
+    model: {fileID: 919132149155446097, guid: 8da1b895c8b047f46aa215f6ef0a70d7, type: 3}
+  - key: CtfForestTree
+    model: {fileID: 919132149155446097, guid: 80545ba02161326439458d2937baf572, type: 3}
+  - key: CtfForestWall
+    model: {fileID: 919132149155446097, guid: 6becd22f6ca414048afaa4b6db6877c9, type: 3}
+  - key: CtfMarsAntenna
+    model: {fileID: 919132149155446097, guid: fb63b99bffedd9940874f5d9e1eff8d5, type: 3}
+  - key: CtfMarsDome
+    model: {fileID: 919132149155446097, guid: 1f43932b7f97bb041bd85a971c32ced4, type: 3}
+  - key: CtfMarsFlankLong
+    model: {fileID: 919132149155446097, guid: 22889f3e7d3f14f49bedfdd5dc8492c4, type: 3}
+  - key: CtfMarsFlankShort
+    model: {fileID: 919132149155446097, guid: f1caa50ac2571d540abc28492690cfb5, type: 3}
+  - key: CtfMarsFloor
+    model: {fileID: 919132149155446097, guid: aa2d6f0a330b8c74ab9b637f066ed85b, type: 3}
+  - key: CtfMarsMiddle
+    model: {fileID: 919132149155446097, guid: d6db4fadcc3af3c408694b75d6935860, type: 3}
+  - key: CtfMarsRamp
+    model: {fileID: 919132149155446097, guid: f1613067024debb41b81d5809153c87b, type: 3}
+  - key: CtfMarsRock
+    model: {fileID: 919132149155446097, guid: 3e84a0bd0109f354aa6fc84f49dccec6, type: 3}
+  - key: CtfMarsRover
+    model: {fileID: 919132149155446097, guid: cfb0fbb320348e34c89159e532b919da, type: 3}
+  - key: CtfMarsWall
+    model: {fileID: 919132149155446097, guid: 855947ee5a18ee54da78f69e15d27e78, type: 3}
   - key: CtfRamp
     model: {fileID: 919132149155446097, guid: f289b60d23190e74f923951af1f7ac06, type: 3}
   - key: CtfWall
     model: {fileID: 919132149155446097, guid: 655a9483fc4ceeb4c904f82c7f655567, type: 3}
   - key: DerbyBarrier
     model: {fileID: 919132149155446097, guid: 1c524153b58f9f44da881a6d95ccf056, type: 3}
+  - key: DerbyDockCrane
+    model: {fileID: 919132149155446097, guid: 5eb0ee0deb11f534f8e27499545dd8cc, type: 3}
+  - key: DerbyDockFlag
+    model: {fileID: 919132149155446097, guid: 6855542e6dd12cf44b5cbacf6ea3d6ca, type: 3}
+  - key: DerbyDockFloor
+    model: {fileID: 919132149155446097, guid: ef380a684ced6414297cfcda3ddd77a6, type: 3}
+  - key: DerbyDockLight
+    model: {fileID: 919132149155446097, guid: da173a490a650474f8e8a8d6a6f19fc2, type: 3}
+  - key: DerbyDockShip
+    model: {fileID: 919132149155446097, guid: 4db5d57f124d13c45bef378fd6e900bd, type: 3}
+  - key: DerbyDockStand
+    model: {fileID: 919132149155446097, guid: f266215f39228cc4c92172c6b50c7220, type: 3}
+  - key: DerbyDockWall
+    model: {fileID: 919132149155446097, guid: cc86c4bdc1be25f45b4624dbb946dde0, type: 3}
+  - key: DerbyFarmBale
+    model: {fileID: 919132149155446097, guid: 7e99f14491e98004085aedc3d1379287, type: 3}
+  - key: DerbyFarmBarn
+    model: {fileID: 919132149155446097, guid: cbe2022d26023f0458d25690ddbe5841, type: 3}
+  - key: DerbyFarmFence
+    model: {fileID: 919132149155446097, guid: 53e1e7fdd99bdaf43ba5e1e6365f5fe3, type: 3}
+  - key: DerbyFarmFlag
+    model: {fileID: 919132149155446097, guid: 1ec984c6a427ff24e94791c4d3b9a65e, type: 3}
+  - key: DerbyFarmFloor
+    model: {fileID: 919132149155446097, guid: 4c8b4222aefeba74689f6585efec4a65, type: 3}
+  - key: DerbyFarmLight
+    model: {fileID: 919132149155446097, guid: d2d3e7e6e7936554899e59784368bfd0, type: 3}
+  - key: DerbyFarmSilo
+    model: {fileID: 919132149155446097, guid: 5400b2ac918ac2642ac010da69c4ddbb, type: 3}
+  - key: DerbyFarmStand
+    model: {fileID: 919132149155446097, guid: 54cec41994fc00f4c8f47675f884422f, type: 3}
+  - key: DerbyFarmTractor
+    model: {fileID: 919132149155446097, guid: 8da7dc7d2aa618b4d8b8fd30edc3c466, type: 3}
   - key: DerbyFlag
     model: {fileID: 919132149155446097, guid: bd90f9a28a4d84b4396e817c75e9eedd, type: 3}
   - key: DerbyFloor
@@ -1607,12 +1686,46 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 34405cf1e5e39094aaf56438e2a03778, type: 3}
   - key: KingCrown
     model: {fileID: 919132149155446097, guid: 8b6590f198849ce43855d9a31c38e42b, type: 3}
+  - key: KingDesertFloor
+    model: {fileID: 919132149155446097, guid: 64cc16997aa27c24d84583bdcf0911dc, type: 3}
+  - key: KingDesertGate
+    model: {fileID: 919132149155446097, guid: f4455f646c5af8c43bb97be85efde363, type: 3}
+  - key: KingDesertHouse
+    model: {fileID: 919132149155446097, guid: 62561159353d87d46ab238119da55bc6, type: 3}
+  - key: KingDesertPalm
+    model: {fileID: 919132149155446097, guid: d30e1ad1d4728aa42a6408f6bc2b1279, type: 3}
+  - key: KingDesertStall
+    model: {fileID: 919132149155446097, guid: c16ce9db1babb9240812b6e1da9fedd7, type: 3}
+  - key: KingDesertTower
+    model: {fileID: 919132149155446097, guid: 17d6c808c4d213d4da3b8c5b7e766fe0, type: 3}
+  - key: KingDesertWall
+    model: {fileID: 919132149155446097, guid: f46bdca9bc103c041afc4488b4778d8c, type: 3}
+  - key: KingDesertWell
+    model: {fileID: 919132149155446097, guid: 9695eee532caaea4fb22df1b8686bec9, type: 3}
   - key: KingFloor
     model: {fileID: 919132149155446097, guid: 59e6fdc33507cc44b84c39666db8ebf6, type: 3}
   - key: KingGate
     model: {fileID: 919132149155446097, guid: e00205eea78704e4bb8673777b1fd4c5, type: 3}
   - key: KingHedge
     model: {fileID: 919132149155446097, guid: f65a0b95b63a78d499395a97208179e9, type: 3}
+  - key: KingIceBlock
+    model: {fileID: 919132149155446097, guid: 29b6b8ef340aac04990668b0666f9e5b, type: 3}
+  - key: KingIceCrystal
+    model: {fileID: 919132149155446097, guid: 2e02325eefe9a354788127dcb6f3c288, type: 3}
+  - key: KingIceFloor
+    model: {fileID: 919132149155446097, guid: c9c7a14a33f2324459e35fafb7e489bc, type: 3}
+  - key: KingIceGate
+    model: {fileID: 919132149155446097, guid: e738f7e793389f24c9ce9febd9eb19c8, type: 3}
+  - key: KingIceIgloo
+    model: {fileID: 919132149155446097, guid: 3e9036712b7650f4dbd25e58881afe0a, type: 3}
+  - key: KingIcePine
+    model: {fileID: 919132149155446097, guid: 42228d91401390f4ab101ce0e9a598da, type: 3}
+  - key: KingIceSnowman
+    model: {fileID: 919132149155446097, guid: 65e736bdd38403c44ba515abef234ea6, type: 3}
+  - key: KingIceTower
+    model: {fileID: 919132149155446097, guid: dc413ff9a6af7d143bc61c0369032323, type: 3}
+  - key: KingIceWall
+    model: {fileID: 919132149155446097, guid: 702e70297e375844ab2eb350ad0d45ec, type: 3}
   - key: KingPillar
     model: {fileID: 919132149155446097, guid: c8bfc27b4173ac64fb41449f666448c4, type: 3}
   - key: KingStatue
@@ -1625,10 +1738,26 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 41793e2075339fa4db9487be1064aa3d, type: 3}
   - key: MazeBlock
     model: {fileID: 919132149155446097, guid: 19e3bebfaf8abfc4dba7cc1a69c90488, type: 3}
+  - key: MazeCornBlock
+    model: {fileID: 919132149155446097, guid: 19c368edebf5cdc43971b08f5083d841, type: 3}
+  - key: MazeCornFloor
+    model: {fileID: 919132149155446097, guid: 3d23d8f44b5aaf942b332d039d3959d0, type: 3}
+  - key: MazeCornWall
+    model: {fileID: 919132149155446097, guid: 42f9ab2a0aac9564b9f7ed3d660f8bce, type: 3}
   - key: MazeExit
     model: {fileID: 919132149155446097, guid: 59f76675800b15c44a0411011c8eaa18, type: 3}
   - key: MazeFloor
     model: {fileID: 919132149155446097, guid: cec3c897772d443428721c3ba894a2f7, type: 3}
+  - key: MazeTempleBlock
+    model: {fileID: 919132149155446097, guid: 3c9b66a1e36d7cf43af2fd6eca273382, type: 3}
+  - key: MazeTempleFloor
+    model: {fileID: 919132149155446097, guid: dbacedded1a93314cb59f25d7feba768, type: 3}
+  - key: MazeTempleStatue
+    model: {fileID: 919132149155446097, guid: cd5ba5dc5a488ff49bc6fa412cf2cac1, type: 3}
+  - key: MazeTempleUrn
+    model: {fileID: 919132149155446097, guid: c492c755458d7234da981c9d3882193e, type: 3}
+  - key: MazeTempleWall
+    model: {fileID: 919132149155446097, guid: 7c9fe30ed7469754ba7b21696caafe36, type: 3}
   - key: MazeWall
     model: {fileID: 919132149155446097, guid: 0bacb39b1bd5e3c488e6f1474d7b0567, type: 3}
   - key: MineArchPost
@@ -1651,6 +1780,22 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: b7a2e9ddcde5bb84eb6c76c0fd36de49, type: 3}
   - key: NumberCell
     model: {fileID: 919132149155446097, guid: 129d27c982e1d3d49bdd899abd88f249, type: 3}
+  - key: NumberDiscoBall
+    model: {fileID: 919132149155446097, guid: fd87fca47d4feb54a816f53326d2cc9b, type: 3}
+  - key: NumberDiscoCell
+    model: {fileID: 919132149155446097, guid: 8cd1015bad48e514a8ace7dc16da3e26, type: 3}
+  - key: NumberDiscoSpeaker
+    model: {fileID: 919132149155446097, guid: 6efaf43337f430746a871dd3b5245b0f, type: 3}
+  - key: NumberPondFrog
+    model: {fileID: 919132149155446097, guid: 3cdad2fdf4e80ba4c866b3ccbcc16495, type: 3}
+  - key: NumberPondLily
+    model: {fileID: 919132149155446097, guid: 63f762ae9cd5182408bdd9d991303ce0, type: 3}
+  - key: NumberPondReeds
+    model: {fileID: 919132149155446097, guid: 3ea0cf7281c48c44199d8e32bcaadc2d, type: 3}
+  - key: NumberPondRock
+    model: {fileID: 919132149155446097, guid: c2884d1c9f820c341a33e5d8b24f9a14, type: 3}
+  - key: NumberRaftCell
+    model: {fileID: 919132149155446097, guid: b2aecacece86baf468fdde63f26c05f1, type: 3}
   - key: PaintPot
     model: {fileID: 919132149155446097, guid: b0a19e015bde584419ac7050cc1ed359, type: 3}
   - key: PaintRim
@@ -1669,6 +1814,46 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 819d2f4fd6c3030478b0833f002336d3, type: 3}
   - key: ParkWheelStop
     model: {fileID: 919132149155446097, guid: 7d4cb2a0f39c6fd469e5768a21d1115e, type: 3}
+  - key: QuarryBenchTop
+    model: {fileID: 919132149155446097, guid: 885a7a9a88b4ebe4fab65ff7b51eded9, type: 3}
+  - key: QuarryCliff
+    model: {fileID: 919132149155446097, guid: f16fd02f2ccc19f4a85735b1227569f9, type: 3}
+  - key: QuarryConveyor
+    model: {fileID: 919132149155446097, guid: 62b9d20f88080a5458801603b00af1e8, type: 3}
+  - key: QuarryCrusher
+    model: {fileID: 919132149155446097, guid: 6c9d19b1d7049e341aed6729559803e3, type: 3}
+  - key: QuarryExcavator
+    model: {fileID: 919132149155446097, guid: d5d1e9a4da9257740a9d636def26c916, type: 3}
+  - key: QuarryFloor
+    model: {fileID: 919132149155446097, guid: 8c5b9d589dbc1424880d322cb487d8e0, type: 3}
+  - key: QuarryGravelPile
+    model: {fileID: 919132149155446097, guid: c843096977c9b7b4b9fc5efce6a454e9, type: 3}
+  - key: QuarryLedge
+    model: {fileID: 919132149155446097, guid: 0f1e5750180a26444b9b098746f95316, type: 3}
+  - key: QuarryRamp
+    model: {fileID: 919132149155446097, guid: b41fa8d1a8548334daffa8a163143f24, type: 3}
+  - key: QuarryRocks
+    model: {fileID: 919132149155446097, guid: 77470072f0dd55e4f90d9202e127b4c5, type: 3}
+  - key: QuarryTNT
+    model: {fileID: 919132149155446097, guid: ad894cbc31f0156458e568f0f5eff3f1, type: 3}
+  - key: QuarryTrestle
+    model: {fileID: 919132149155446097, guid: 6873480e22e70e442975395a004414f4, type: 3}
+  - key: QuarryTruck
+    model: {fileID: 919132149155446097, guid: 164866cc8c8ea6743b81232c6e127667, type: 3}
+  - key: RedLightCityBarrier
+    model: {fileID: 919132149155446097, guid: 35142627283d4624cbd29540f3fecd4e, type: 3}
+  - key: RedLightCityBlock
+    model: {fileID: 919132149155446097, guid: 3e4f73da6f9658b4b91f2fd049dd787d, type: 3}
+  - key: RedLightCityCones
+    model: {fileID: 919132149155446097, guid: 174e091679110a44e8e9a1a102ed56a1, type: 3}
+  - key: RedLightCityFloor
+    model: {fileID: 919132149155446097, guid: 979ceca638d005c41925deac1ee4414c, type: 3}
+  - key: RedLightCityLamp
+    model: {fileID: 919132149155446097, guid: 1de51c60f829c4649aa7416f2e371998, type: 3}
+  - key: RedLightCityTree
+    model: {fileID: 919132149155446097, guid: 6032bfb7ea77a5a4d90b6552d0b252d6, type: 3}
+  - key: RedLightCityWall
+    model: {fileID: 919132149155446097, guid: 41507917e0d762d45ab49fc562e0a064, type: 3}
   - key: RedLightFloor
     model: {fileID: 919132149155446097, guid: b16b00504a9657b4993df001e3d2d4b3, type: 3}
   - key: RedLightGantry
@@ -1679,6 +1864,18 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 668ed8017720bb641bf934cb90494942, type: 3}
   - key: RedLightHousing
     model: {fileID: 919132149155446097, guid: db836cd2fd1359d41ac65015e4147f48, type: 3}
+  - key: RedLightSiteCrane
+    model: {fileID: 919132149155446097, guid: cc2480bfcd217d044b66c8769d69bc14, type: 3}
+  - key: RedLightSiteFloor
+    model: {fileID: 919132149155446097, guid: 7921c15a8e1583640836da71d2e8b649, type: 3}
+  - key: RedLightSitePallet
+    model: {fileID: 919132149155446097, guid: 0253a79f660c50e408d32a964100de0b, type: 3}
+  - key: RedLightSitePipe
+    model: {fileID: 919132149155446097, guid: 37caad5703b39d84a9f1a894c089902b, type: 3}
+  - key: RedLightSiteScaffold
+    model: {fileID: 919132149155446097, guid: 1c0b8330b3b50ab4880dab18916f8dad, type: 3}
+  - key: RedLightSiteWall
+    model: {fileID: 919132149155446097, guid: a3144e2fa04662146b681e4a3b57971b, type: 3}
   - key: RedLightStand
     model: {fileID: 919132149155446097, guid: eab5b7e9505999e4282806513af6e011, type: 3}
   - key: RedLightWall
@@ -1687,8 +1884,48 @@ MonoBehaviour:
     model: {fileID: 919132149155446097, guid: 603dc142d8a561245a4a9138ac4be11a, type: 3}
   - key: RedLightWatcherHead
     model: {fileID: 919132149155446097, guid: 362073d6841847b48bb79084c74b0be4, type: 3}
+  - key: ScrapCrusher
+    model: {fileID: 919132149155446097, guid: 4591557d31c88f84d9de936d97cd5a97, type: 3}
+  - key: ScrapCubeBlue
+    model: {fileID: 919132149155446097, guid: aa6bdcb712233e44b9e8544cdf8e55da, type: 3}
+  - key: ScrapCubeGreen
+    model: {fileID: 919132149155446097, guid: 6b31c607a8454cd49a15222dab89b4e1, type: 3}
+  - key: ScrapCubeRed
+    model: {fileID: 919132149155446097, guid: 1c497925b2581f04aa70fb982ced37fd, type: 3}
+  - key: ScrapCubeWhite
+    model: {fileID: 919132149155446097, guid: d96e51610e673ba4b894d90500cfd738, type: 3}
+  - key: ScrapCubeYellow
+    model: {fileID: 919132149155446097, guid: dc6faf68cb7f8934d83d4a3423edf71a, type: 3}
+  - key: ScrapFence
+    model: {fileID: 919132149155446097, guid: a3546a04cff3a6f4b859b50d938f9d03, type: 3}
+  - key: ScrapFloor
+    model: {fileID: 919132149155446097, guid: eef73655e99b26f40a24573ca47768ad, type: 3}
+  - key: ScrapHandler
+    model: {fileID: 919132149155446097, guid: 7588d7b390ebbf44ab762d2233f988ee, type: 3}
+  - key: ScrapHulk
+    model: {fileID: 919132149155446097, guid: d8fe9e00ce3e5f4449527af3ee2054d0, type: 3}
+  - key: ScrapMagnet
+    model: {fileID: 919132149155446097, guid: b7778bf35b6aa8c469afd73cb1d438f1, type: 3}
+  - key: ScrapTyrePile
+    model: {fileID: 919132149155446097, guid: 82604c4f6bb50c6468c24bcb639efcb1, type: 3}
   - key: SpleefCell
     model: {fileID: 919132149155446097, guid: 1ccf16166d83f19498ad79f97ee9a2e8, type: 3}
+  - key: SpleefIceberg
+    model: {fileID: 919132149155446097, guid: c8ad39b5556cb974fbcfc0d08f33cdbf, type: 3}
+  - key: SpleefIceCell
+    model: {fileID: 919132149155446097, guid: a283094f912cb36409e6f0b8a0f50ff5, type: 3}
+  - key: SpleefLavaCell
+    model: {fileID: 919132149155446097, guid: 241939ee5a5ce9447b5b93c9fd6a1c70, type: 3}
+  - key: SpleefLavaRocks
+    model: {fileID: 919132149155446097, guid: 9db563dd4bada8440ba6b451ce9eb93a, type: 3}
+  - key: SpleefLavaSpire
+    model: {fileID: 919132149155446097, guid: dd41ed3f770534f439df2d64c601b88c, type: 3}
+  - key: SpleefLavaVolcano
+    model: {fileID: 919132149155446097, guid: 24f57ce6b76c4244896a42946cc608b3, type: 3}
+  - key: SpleefPenguins
+    model: {fileID: 919132149155446097, guid: bf64aa881c6f263418372b28fe218678, type: 3}
+  - key: SpleefSnowPeak
+    model: {fileID: 919132149155446097, guid: a72314d290da22f428851fdff186ef3f, type: 3}
   - key: StuntCheckpointPost
     model: {fileID: 919132149155446097, guid: 2985af8a5db5b074b9b7a77ffb3751cf, type: 3}
   - key: StuntFinishBanner
@@ -1794,6 +2031,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: -2400, y: 300, z: 1300}
   catchReach: 0.4
 --- !u!114 &614448293
@@ -1812,6 +2050,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: -1200, y: 300, z: 1200}
   radius: {x: 50, y: 34}
   damagePerSpeed: 3.2
@@ -1913,8 +2152,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Modes.DriftMode
   roundTimeLimit: 150
   spawnPoints: []
-  mapScene: Map_Drift_Port
-  mapScenes: []
+  mapScene: 
+  mapScenes:
+  - Map_Drift_Port
+  - Map_Drift_Pass
+  - Map_Drift_Canyon
   center: {x: -1400, y: 300, z: -2600}
   halfSize: {x: 152, y: 118}
   courseWidth: 18
@@ -1935,6 +2177,7 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes: []
+  onlyArena: -1
   center: {x: -2600, y: 300, z: -1400}
   lanes: 8
   laneWidth: 5

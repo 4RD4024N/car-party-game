@@ -18,7 +18,7 @@ namespace CarParty.Modes
     /// Teams and kings are badges, which every machine sees: the crowns over the kings are each machine's own.
     /// </para>
     /// </summary>
-    public class KingCarMode : GameMode
+    public partial class KingCarMode : GameMode
     {
         public const string RedBadge = "KIRMIZI", BlueBadge = "MAVİ", KingSuffix = " KRAL";
 
@@ -51,7 +51,7 @@ namespace CarParty.Modes
 
         public override string DisplayName => "KRAL ARABASI";
         public override bool PlaysInTeams => true;
-        public override string Instructions => "Kralını koru, karşı takımın kralına dokun! Taçlı araba kraldır; kralı yakalanan takım kaybeder.";
+        public override string Instructions => ArenaName + ": Kralını koru, karşı takımın kralına dokun! Taçlı araba kraldır; kralı yakalanan takım kaybeder.";
         public override bool IsRoundOver => TimeRemaining <= 0f || winner != 0 || (playing && bothKings && (!redKing || !blueKing));
 
         public override string Status => winner switch
@@ -67,7 +67,6 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildCourtyard();
 
         protected override void ClearMap()
         {
@@ -90,7 +89,8 @@ namespace CarParty.Modes
             {
                 if (navigation != null || !root) return navigation;
                 Physics.SyncTransforms();
-                var points = new List<Vector3> { At(-25f, 0f, 0.5f), At(25f, 0f, 0.5f), At(-50f, 0f, 0.5f), At(50f, 0f, 0.5f) };
+                var points = new List<Vector3>();
+                foreach (var (x, z) in ArenaRoadPoints()) points.Add(At(x, z, 0.5f));
                 foreach (float s in new[] { -1f, 1f })
                 {
                     foreach (var (x, z) in new[]
@@ -98,10 +98,9 @@ namespace CarParty.Modes
                                  (0f, 74f), (-12f, 70f), (12f, 70f), (-12f, 79f), (12f, 79f), // inside the castle
                                  (0f, 66f), (0f, 56f), // the gate, in and out
                                  (-30f, 56f), (30f, 56f), (-40f, 74f), (40f, 74f), (-50f, 45f), (50f, 45f), // round its outside
-                                 (-15f, 30f), (15f, 30f), (0f, 30f), (0f, 42f), (-50f, 20f), (50f, 20f), // the hedge rows' gap
-                                 (-18f, 12f), (18f, 12f), (0f, 20f), // round the middle hedge
                              })
                         points.Add(At(x, s * z, 0.5f));
+                    foreach (var (x, z) in ArenaHalfPoints()) points.Add(At(x, s * z, 0.5f));
                 }
                 return navigation = new BotNavGraph(points);
             }

@@ -147,29 +147,39 @@ namespace CarParty.EditorTools
         // ================= The course =================
 
         /// <summary>The middle line in the map's own metres, with which way is right and how far along each sample is.</summary>
-        sealed class Track
+        internal sealed class Track
         {
             public readonly Vector3[] p, right;
             public readonly float[] along, turn; // turn: degrees over the samples either side, + to the right
             public readonly float length;
             public int Count => p.Length;
 
-            public Track(List<Vector2> line)
+            public Track(List<Vector2> line) : this(line.Select(v => new Vector3(v.x, 0f, v.y)).ToList()) { }
+
+            /// <summary>A line that may climb and fall (y its height): right stays level, turns are read on the flat.</summary>
+            public Track(List<Vector3> line)
             {
                 int n = line.Count;
-                p = line.Select(v => new Vector3(v.x, 0f, v.y)).ToArray();
+                p = line.ToArray();
                 right = new Vector3[n];
                 along = new float[n];
                 turn = new float[n];
                 for (int i = 0; i < n; i++)
                 {
-                    Vector3 d = (p[(i + 1) % n] - p[(i - 1 + n) % n]).normalized;
+                    Vector3 d = p[(i + 1) % n] - p[(i - 1 + n) % n];
+                    d.y = 0f;
+                    d.Normalize();
                     right[i] = new Vector3(d.z, 0f, -d.x);
                     if (i > 0) along[i] = along[i - 1] + Vector3.Distance(p[i - 1], p[i]);
                 }
                 length = along[n - 1] + Vector3.Distance(p[n - 1], p[0]);
                 for (int i = 0; i < n; i++)
-                    turn[i] = Vector3.SignedAngle(Dir(i - 4), Dir(i + 4), Vector3.up);
+                {
+                    Vector3 a = Dir(i - 4), b = Dir(i + 4);
+                    a.y = 0f;
+                    b.y = 0f;
+                    turn[i] = Vector3.SignedAngle(a, b, Vector3.up);
+                }
             }
 
             public Vector3 Dir(int i)
@@ -241,7 +251,7 @@ namespace CarParty.EditorTools
         }
 
         // Quads between two lines parallel to the course, s metres out (right +) at height y; uv in metres / tile.
-        static void Strip(MeshBuilder mb, Track t, float s0, float s1, float y0, float y1, float tile, Func<int, Vector3> facing,
+        internal static void Strip(MeshBuilder mb, Track t, float s0, float s1, float y0, float y1, float tile, Func<int, Vector3> facing,
             Func<int, bool> keep = null)
         {
             for (int i = 0; i < t.Count; i++)
@@ -337,7 +347,7 @@ namespace CarParty.EditorTools
             Renderer(parent, "Start", kit.Mesh(black, "MarksBlack"), kit.Black, ShadowCastingMode.Off);
         }
 
-        static void Flat(MeshBuilder mb, Vector3 corner, Vector3 a, Vector3 b) =>
+        internal static void Flat(MeshBuilder mb, Vector3 corner, Vector3 a, Vector3 b) =>
             mb.Quad(corner, corner + b, corner + a + b, corner + a, Vector2.zero, Vector2.up, Vector2.one, Vector2.right, Vector3.up);
 
         // ================= Land and sea =================
@@ -598,7 +608,7 @@ namespace CarParty.EditorTools
             Cylinder(mb, at + Vector3.up * 0.8f, 0.5f, 0.12f, 1.4f, 6);
         }
 
-        static void Cylinder(MeshBuilder mb, Vector3 bottom, float r0, float r1, float height, int sides)
+        internal static void Cylinder(MeshBuilder mb, Vector3 bottom, float r0, float r1, float height, int sides)
         {
             for (int k = 0; k < sides; k++)
             {
@@ -840,7 +850,7 @@ namespace CarParty.EditorTools
             return Rect.MinMaxRect(points.Min(p => p.x), points.Min(p => p.y), points.Max(p => p.x), points.Max(p => p.y));
         }
 
-        static float Yaw(Vector3 forward) => Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+        internal static float Yaw(Vector3 forward) => Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
 
         // The closed roads' tarmac and lines, and yellow bays round the yards.
         static void InfieldGround(Transform root, Plan plan, Kit kit)
@@ -1042,7 +1052,7 @@ namespace CarParty.EditorTools
                 Vector2.zero, Vector2.right, Vector2.one, Vector2.up, Vector3.forward);
         }
         // An axis-aligned box from min to max (in a piece's own space), flat-shaded.
-        static void Cube(MeshBuilder mb, Vector3 min, Vector3 max)
+        internal static void Cube(MeshBuilder mb, Vector3 min, Vector3 max)
         {
             Vector3 c = (min + max) * 0.5f, h = (max - min) * 0.5f;
             void Face(Vector3 n, Vector3 u, Vector3 v, float hu, float hv)
@@ -1719,7 +1729,7 @@ namespace CarParty.EditorTools
             Renderer(parent, "Lighthouse lamp", kit.Mesh(lamp, "LighthouseLamp"), kit.Lamp, ShadowCastingMode.Off);
         }
 
-        static GameObject Model(Transform parent, string name, Vector3 position, float yaw, float scale = 1f, bool mirror = false)
+        internal static GameObject Model(Transform parent, string name, Vector3 position, float yaw, float scale = 1f, bool mirror = false)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Art}/Prefabs/Individual/{name}.prefab");
             if (!asset)
@@ -1737,14 +1747,14 @@ namespace CarParty.EditorTools
 
         // ================= Pieces =================
 
-        static Transform Group(Transform parent, string name)
+        internal static Transform Group(Transform parent, string name)
         {
             var go = new GameObject(name).transform;
             go.SetParent(parent, false);
             return go;
         }
 
-        static GameObject Renderer(Transform parent, string name, Mesh mesh, Material material, ShadowCastingMode shadows)
+        internal static GameObject Renderer(Transform parent, string name, Mesh mesh, Material material, ShadowCastingMode shadows)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -1756,7 +1766,7 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>Quads and triangles with flat normals, for one mesh.</summary>
-        sealed class MeshBuilder
+        internal sealed class MeshBuilder
         {
             public readonly List<Vector3> vertices = new();
             public readonly List<Vector3> normals = new();
@@ -1810,7 +1820,7 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>The materials and textures (made once into PortGenerated, the Art/Drift ones used as they are) and the meshes made this build.</summary>
-        sealed class Kit
+        internal sealed class Kit
         {
             public static Kit Current;
             readonly List<Mesh> meshes = new();
@@ -1915,7 +1925,7 @@ namespace CarParty.EditorTools
                 Water = water;
             }
 
-            static Material Existing(string path)
+            internal static Material Existing(string path)
             {
                 var m = AssetDatabase.LoadAssetAtPath<Material>($"{Art}/{path}");
                 if (!m) Debug.LogWarning($"[CarParty] Drift port: material {path} missing");
@@ -1923,7 +1933,7 @@ namespace CarParty.EditorTools
             }
 
             // A copy of one of the art's materials (its textures) in another colour.
-            static Material Tinted(string path, string name, Color color)
+            internal static Material Tinted(string path, string name, Color color)
             {
                 var source = Existing(path);
                 string copyPath = $"{Folder}/{name}.mat";
@@ -2072,10 +2082,11 @@ namespace CarParty.EditorTools
             public Material[] ContainerLook(int paint) => new[] { ContainerPaints[paint], ContainerFrames[paint], ContainerSteel, ContainerMarks };
 
             /// <summary>The meshes into one asset beside the materials (the scene refers to them there).</summary>
-            public void Save()
+            public void Save(string path = MeshesPath)
             {
-                AssetDatabase.CreateAsset(meshes[0], MeshesPath);
-                foreach (var mesh in meshes.Skip(1)) AssetDatabase.AddObjectToAsset(mesh, MeshesPath);
+                AssetDatabase.DeleteAsset(path);
+                AssetDatabase.CreateAsset(meshes[0], path);
+                foreach (var mesh in meshes.Skip(1)) AssetDatabase.AddObjectToAsset(mesh, path);
                 AssetDatabase.SaveAssets();
                 Current = null;
             }

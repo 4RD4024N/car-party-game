@@ -61,6 +61,11 @@ namespace CarParty.Tests
                 Vector3 right = car.right, fwd = car.forward;
                 var spot = car.position + right * 7f;
                 string parts = Environment.GetEnvironmentVariable("FX_PARTS") ?? "";
+                if (parts.Contains("smoke"))
+                {
+                    yield return DriftSmoke(car);
+                    yield break;
+                }
                 if (parts.Contains("combat"))
                 {
                     yield return Combat(car, spot);
@@ -154,6 +159,32 @@ namespace CarParty.Tests
                     Color.HSVToRGB(Random.value, 0.75f, 1f));
             yield return Seconds(1.3f);
             yield return Shots("fireworks", 0.1f, 0.6f, 1.6f);
+        }
+
+        // A drift's tyre smoke: the car's own smoke laid along an arc for two seconds (as its rear tyres would), then
+        // watched as it hangs and thins.
+        IEnumerator DriftSmoke(Transform car)
+        {
+            var fx = car.GetComponent<CarFx>();
+            var emitSmoke = typeof(CarFx).GetMethod("EmitSmoke", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Vector3 right = car.right, fwd = car.forward, centre = car.position + right * 8f;
+            Aim(centre - fwd * 10f - right * 7f + Vector3.up * 2.4f, centre + Vector3.up * 0.8f);
+            float t = 0f;
+            int shot = 0;
+            float[] shots = { 1f, 2f, 3.5f, 5f, 7f };
+            while (shot < shots.Length)
+            {
+                t += Time.deltaTime;
+                if (t < 2f)
+                {
+                    float a = t / 2f * Mathf.PI * 1.2f;
+                    var at = centre + (right * Mathf.Cos(a) + fwd * Mathf.Sin(a)) * 6f;
+                    emitSmoke.Invoke(fx, new object[] { at, 12f });
+                    emitSmoke.Invoke(fx, new object[] { at + fwd * 1.5f, 12f });
+                }
+                if (t >= shots[shot]) yield return Shots($"smoke_{shots[shot++]:0.0}", 0f);
+                else yield return null;
+            }
         }
 
         void Aim(Vector3 from, Vector3 at) => cam.transform.SetPositionAndRotation(from, Quaternion.LookRotation(at - from));

@@ -41,7 +41,7 @@ namespace CarParty.Modes
     /// more cars running, then more points).
     /// </para>
     /// </summary>
-    public class DerbyMode : GameMode
+    public partial class DerbyMode : GameMode
     {
         [Header("Arena")]
         [SerializeField] Vector3 center = new(-1200f, 300f, 1200f);
@@ -188,9 +188,9 @@ namespace CarParty.Modes
         int Points(NetworkPlayer p) => Mathf.FloorToInt(points.GetValueOrDefault(p));
 
         public override string DisplayName => "DEMOLITION DERBY";
-        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.DerbyTeams && !GameManager.Instance.IsFinalRound
+        public override string Instructions => ArenaName + ": " + (GameManager.Instance && GameManager.Instance.Rules.DerbyTeams && !GameManager.Instance.IsFinalRound
             ? "Takım derby: rakip takımı hurdaya çevir, takım arkadaşına çarpmak hasar vermez! Motorunu koru, yandan ve arkadan vur. Arabası çalışan son takım kazanır."
-            : "Çarp, ez, hurdaya çevir! Hasar vurulan yere gelir: önden yiyen motor gücünü kaybeder, yandan yiyen o tarafa çeker. Motoru giden elenir. Son ayakta kalan kazanır.";
+            : "Çarp, ez, hurdaya çevir! Hasar vurulan yere gelir: önden yiyen motor gücünü kaybeder, yandan yiyen o tarafa çeker. Motoru giden elenir. Son ayakta kalan kazanır.");
         public override bool IsRoundOver => TimeRemaining <= 0f
             || (TeamPlay ? RedAlive == 0 || BlueAlive == 0 : starting > 1 ? alive.Count <= 1 : alive.Count == 0);
 
@@ -216,7 +216,6 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildBowl();
 
         protected override void ClearMap()
         {
@@ -240,7 +239,7 @@ namespace CarParty.Modes
             root = ArenaKit.Root("DerbyBowl");
             var random = new System.Random(808);
             float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
-            ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(radius.x * 2f + 30f, 1f, radius.y * 2f + 30f), Dirt, art: "DerbyFloor");
+            ArenaKit.Box(root, "Floor", center + Vector3.down * 0.5f, new Vector3(radius.x * 2f + 30f, 1f, radius.y * 2f + 30f), ThemeFloorColor, art: ThemeArt("Floor"));
 
             // The wall: concrete blocks round the oval, a ring of tyres inside it.
             const int segments = 44;
@@ -251,12 +250,12 @@ namespace CarParty.Modes
                 Vector3 mid = (p0 + p1) * 0.5f;
                 float length = Vector3.Distance(p0, p1) + 0.4f;
                 var turn = Quaternion.LookRotation(p1 - p0);
-                ArenaKit.Box(root, "DerbyWall", mid + Vector3.up * 1.1f, new Vector3(1.2f, 2.2f, length), Concrete, turn, art: "DerbyBarrier");
+                ArenaKit.Box(root, "DerbyWall", mid + Vector3.up * 1.1f, new Vector3(1.2f, 2.2f, length), ThemeWallColor, turn, art: ThemeArt("Barrier"));
                 // Over the wall, unseen, up to the lid: a car thrown high stays in the bowl.
                 Invisible("DerbyWallAbove", mid + Vector3.up * (WallTop + (CageHeight - WallTop) * 0.5f),
                     new Vector3(1.2f, CageHeight - WallTop, length), turn);
                 if (i % 2 == 0)
-                    ArenaKit.Cylinder(root, "TyreWall", OnOval((a0 + a1) * 0.5f, 0.995f) + Vector3.up * 0.6f, 1.4f, 1.2f, Tyre, collider: true, art: "DerbyTires");
+                    ArenaKit.Cylinder(root, "TyreWall", OnOval((a0 + a1) * 0.5f, 0.995f) + Vector3.up * 0.6f, 1.4f, 1.2f, ThemeTyreColor, collider: true, art: ThemeArt("Tires"));
             }
 
             // The lid: an unseen slab over the whole bowl, thick enough that nothing tunnels through it.
@@ -264,7 +263,7 @@ namespace CarParty.Modes
 
             // In the bowl: a few tyre stacks and two wrecks to ram each other round.
             foreach (var (x, z) in new[] { (-22f, 0f), (22f, 0f), (0f, -14f), (0f, 14f) })
-                ArenaKit.Cylinder(root, "TyreStack", center + new Vector3(x, 0.9f, z), 2.4f, 1.8f, Tyre, collider: true, art: "DerbyTires");
+                ArenaKit.Cylinder(root, "TyreStack", center + new Vector3(x, 0.9f, z), 2.4f, 1.8f, ThemeTyreColor, collider: true, art: ThemeArt("Tires"));
             var library = Library;
             if (library)
                 foreach (var (x, z, yaw) in new[] { (-10f, 5f, 30f), (12f, -6f, 200f) })
@@ -290,16 +289,17 @@ namespace CarParty.Modes
             foreach (float side in new[] { -1f, 1f })
                 for (int k = -1; k <= 1; k++)
                     ArenaKit.Box(root, "Stand", center + new Vector3(k * 30f, 4f, side * (radius.y + 12f)), new Vector3(28f, 8f, 10f), Concrete,
-                        Quaternion.LookRotation(new Vector3(0f, 0f, -side)), collider: false, art: "DerbyStand");
+                        Quaternion.LookRotation(new Vector3(0f, 0f, -side)), collider: false, art: ThemeArt("Stand"));
             foreach (float sx in new[] { -1f, 1f })
                 foreach (float sz in new[] { -1f, 1f })
                     ArenaKit.Box(root, "Floodlight", center + new Vector3(sx * (radius.x + 6f), 9f, sz * (radius.y + 6f)), new Vector3(3f, 18f, 3f), Concrete,
-                        Quaternion.LookRotation(new Vector3(-sx, 0f, -sz)), collider: false, art: "DerbyLight");
+                        Quaternion.LookRotation(new Vector3(-sx, 0f, -sz)), collider: false, art: ThemeArt("Light"));
             for (int i = 0; i < 8; i++)
             {
                 float a = R(0f, Mathf.PI * 2f);
-                ArenaKit.Box(root, "Flag", OnOval(a, 1.12f) + Vector3.up * 2.5f, new Vector3(0.8f, 5f, 0.2f), new Color(0.9f, 0.2f, 0.15f), collider: false, art: "DerbyFlag");
+                ArenaKit.Box(root, "Flag", OnOval(a, 1.12f) + Vector3.up * 2.5f, new Vector3(0.8f, 5f, 0.2f), new Color(0.9f, 0.2f, 0.15f), collider: false, art: ThemeArt("Flag"));
             }
+            ThemeScenery();
         }
 
         // ================= The repair kit (every machine, from the replicated phase) =================

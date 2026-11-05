@@ -1,0 +1,328 @@
+{
+ "count": 19,
+ "parts": [
+  {
+   "key": "CtfForestFloor",
+   "target": [
+    140.0,
+    76.0,
+    1.0
+   ],
+   "raw": [
+    140.0,
+    76.0,
+    1.0
+   ],
+   "max_dev_pct": 0.0,
+   "tris": 5334,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestWall",
+   "target": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "raw": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "max_dev_pct": 0.0,
+   "tris": 1076,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestMiddle",
+   "target": [
+    8.0,
+    14.0,
+    3.0
+   ],
+   "raw": [
+    8.027,
+    13.97,
+    3.04
+   ],
+   "max_dev_pct": 1.33,
+   "tris": 438,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestFlankLong",
+   "target": [
+    14.0,
+    4.0,
+    3.0
+   ],
+   "raw": [
+    14.032,
+    4.0,
+    3.0
+   ],
+   "max_dev_pct": 0.23,
+   "tris": 900,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestFlankShort",
+   "target": [
+    4.0,
+    10.0,
+    3.0
+   ],
+   "raw": [
+    4.002,
+    10.144,
+    3.0
+   ],
+   "max_dev_pct": 1.44,
+   "tris": 2458,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestRamp",
+   "target": [
+    10.0,
+    8.0,
+    0.5
+   ],
+   "raw": [
+    10.0,
+    8.0,
+    0.5
+   ],
+   "max_dev_pct": 0.0,
+   "tris": 1460,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestTree",
+   "target": [
+    6.0,
+    6.0,
+    11.0
+   ],
+   "raw": [
+    5.921,
+    6.031,
+    11.0
+   ],
+   "max_dev_pct": 1.31,
+   "tris": 218,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestTent",
+   "target": [
+    4.0,
+    4.0,
+    3.0
+   ],
+   "raw": [
+    4.0,
+    3.95,
+    3.0
+   ],
+   "max_dev_pct": 1.25,
+   "tris": 402,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfForestCampfire",
+   "target": [
+    2.0,
+    2.0,
+    1.2
+   ],
+   "raw": [
+    1.978,
+    1.989,
+    1.2
+   ],
+   "max_dev_pct": 1.11,
+   "tris": 533,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsFloor",
+   "target": [
+    140.0,
+    76.0,
+    1.0
+   ],
+   "raw": [
+    140.0,
+    76.0,
+    1.0
+   ],
+   "max_dev_pct": 0.0,
+   "tris": 7025,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsWall",
+   "target": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "raw": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "max_dev_pct": 0.0,
+   "tris": 366,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsMiddle",
+   "target": [
+    8.0,
+    14.0,
+    3.0
+   ],
+   "raw": [
+    8.0,
+    13.97,
+    3.003
+   ],
+   "max_dev_pct": 0.21,
+   "tris": 2064,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsFlankLong",
+   "target": [
+    14.0,
+    4.0,
+    3.0
+   ],
+   "raw": [
+    14.0,
+    4.02,
+    3.0
+   ],
+   "max_dev_pct": 0.5,
+   "tris": 1672,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsFlankShort",
+   "target": [
+    4.0,
+    10.0,
+    3.0
+   ],
+   "raw": [
+    3.98,
+    10.0,
+    2.984
+   ],
+   "max_dev_pct": 0.54,
+   "tris": 576,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsRamp",
+   "target": [
+    10.0,
+    8.0,
+    0.5
+   ],
+   "raw": [
+    10.0,
+    8.0,
+    0.501
+   ],
+   "max_dev_pct": 0.1,
+   "tris": 386,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsDome",
+   "target": [
+    16.0,
+    16.0,
+    8.0
+   ],
+   "raw": [
+    16.0,
+    16.03,
+    8.024
+   ],
+   "max_dev_pct": 0.3,
+   "tris": 1742,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsRover",
+   "target": [
+    3.0,
+    5.0,
+    2.2
+   ],
+   "raw": [
+    3.0,
+    5.053,
+    2.179
+   ],
+   "max_dev_pct": 1.06,
+   "tris": 846,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsRock",
+   "target": [
+    6.0,
+    6.0,
+    3.0
+   ],
+   "raw": [
+    5.936,
+    5.869,
+    2.978
+   ],
+   "max_dev_pct": 2.18,
+   "tris": 249,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfMarsAntenna",
+   "target": [
+    3.0,
+    3.0,
+    10.0
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    10.0
+   ],
+   "max_dev_pct": 0.0,
+   "tris": 1304,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

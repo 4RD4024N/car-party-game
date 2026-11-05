@@ -19,7 +19,7 @@ namespace CarParty.Modes
     /// the speed it sees (the owner's own for its cars, the replicated motion for the others).
     /// </para>
     /// </summary>
-    public class RedLightMode : GameMode
+    public partial class RedLightMode : GameMode
     {
         [Header("Strip")]
         [SerializeField] Vector3 center = new(-2600f, 300f, -1400f);
@@ -58,6 +58,8 @@ namespace CarParty.Modes
         static readonly Color RedLamp = new(1f, 0.18f, 0.12f);
 
         float HalfWidth => lanes * laneWidth * 0.5f;
+        // The last yellow quarter line each car has passed (0: none yet): where it is put back when caught.
+        readonly Dictionary<NetworkPlayer, int> reachedQuarter = new();
         float HalfLength => length * 0.5f;
 
         // Host
@@ -86,7 +88,7 @@ namespace CarParty.Modes
         // A sunny playground: warm, a touch more colour.
         public override ScreenGrade Grade => new() { Temperature = 10f, Saturation = 10f, Contrast = 4f, Filter = Color.white };
         public override string Instructions =>
-            "Yeşilde bas gaza, sarıda yavaşla, kırmızıda KIPIRDAMA! Kırmızıda hareket eden (yavaşça sürünen de) başa döner. Sarı bazen yeşile döner. Bitişe ilk varan kazanır.";
+            ArenaName + ": Yeşilde bas gaza, sarıda yavaşla, kırmızıda KIPIRDAMA! Kırmızıda hareket eden (yavaşça sürünen de) geçtiği son sarı çizgiye döner. Sarı bazen yeşile döner. Bitişe ilk varan kazanır.";
 
         // Who got over the line, and how far up the strip everyone stood at the end (ModeValue: 0..100 %, see Tick).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
@@ -119,7 +121,6 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildStrip();
 
         protected override void ClearMap()
         {
@@ -140,7 +141,7 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("RedLightStrip");
             float total = length + 70f;
-            ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, 5f), new Vector3(HalfWidth * 2f + 2f, 1f, total), Asphalt, art: "RedLightFloor");
+            ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, 5f), new Vector3(HalfWidth * 2f + 2f, 1f, total), ThemeFloorColor, art: ThemeArt("Floor"));
             var marks = new FlatMarks();
             for (int lane = 1; lane < lanes; lane++)
                 for (float z = -HalfLength; z < HalfLength; z += 10f)
@@ -159,12 +160,12 @@ namespace CarParty.Modes
             railMaterial = ArenaKit.Fade(GreenLamp);
             foreach (float s in new[] { -1f, 1f })
             {
-                ArenaKit.Box(root, "Wall", center + new Vector3(s * (HalfWidth + 0.6f), 1.2f, 5f), new Vector3(1.2f, 2.4f, total), Wall, art: "RedLightWall");
+                SideWall(center + new Vector3(s * (HalfWidth + 0.6f), 1.2f, 5f), total, s);
                 var rail = ArenaKit.Box(root, "LightRail", center + new Vector3(s * (HalfWidth + 0.6f), 2.55f, 5f), new Vector3(0.7f, 0.3f, total), Color.white, collider: false);
                 rail.GetComponent<Renderer>().sharedMaterial = railMaterial;
             }
-            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall, "RedLightWall");
-            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall, "RedLightWall");
+            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), ThemeWallColor, ThemeArt("Wall"));
+            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), ThemeWallColor, ThemeArt("Wall"));
 
             // Hay bales on the way: the same on every machine.
             var random = new System.Random(5309);
@@ -172,8 +173,7 @@ namespace CarParty.Modes
             {
                 float x = ((float)random.NextDouble() * 2f - 1f) * (HalfWidth - 4f);
                 float z = -HalfLength + 40f + (float)random.NextDouble() * (length - 70f);
-                var bale = ArenaKit.Cylinder(root, "HayBale", center + new Vector3(x, 1.1f, z), 2.2f, 2.6f, Straw, collider: true, art: "RedLightHayBale");
-                bale.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                Obstacle(i, center + new Vector3(x, 0f, z), random);
             }
 
             // The light over the finish: a gantry, a housing facing the cars, three lamps.
@@ -237,6 +237,8 @@ namespace CarParty.Modes
             }
             headYaw = 180f;
             head.rotation = Quaternion.Euler(0f, headYaw, 0f);
+            Checkpoints();
+            ThemeScenery();
         }
 
         // Every machine: the lamps, the rails and the watcher follow the host's light; a sound as it changes.
@@ -288,6 +290,7 @@ namespace CarParty.Modes
             stalledUntil.Clear();
             caughtCount.Clear();
             redAnchor.Clear();
+            reachedQuarter.Clear();
             playing = false;
             lastAmberFaked = false;
             SetLight(Idle, 0f);
@@ -355,6 +358,8 @@ namespace CarParty.Modes
                     continue;
                 }
                 p.SetModeValue(Mathf.Clamp(Mathf.FloorToInt((local.z + HalfLength) * 100f / length), 0, 99));
+                int passed = Mathf.Clamp(Mathf.FloorToInt((local.z + HalfLength) / (length / 4f)), 0, 3);
+                if (passed > reachedQuarter.GetValueOrDefault(p)) reachedQuarter[p] = passed;
 
                 if (!watching)
                 {
@@ -377,7 +382,8 @@ namespace CarParty.Modes
             }
         }
 
-        // Caught moving on red (a beam strikes the car) or off the strip: back to the start, held there a moment.
+        // Caught moving on red (a beam strikes the car) or off the strip: back to the last checkpoint it passed (the
+        // yellow quarter lines; the start before the first), held there a moment.
         void SendBack(NetworkPlayer p, bool caught)
         {
             var net = PartyModeNet.Instance;
@@ -385,8 +391,14 @@ namespace CarParty.Modes
             caughtCount[p] = caughtCount.GetValueOrDefault(p) + (caught ? 1 : 0);
             movingFor[p] = 0f;
             redAnchor.Remove(p);
-            PlaceAtSpawn(p);
-            p.SetModeValue(0);
+            int quarter = reachedQuarter.GetValueOrDefault(p);
+            if (quarter > 0)
+            {
+                int lane = Mathf.Abs(p.Slot) % lanes;
+                p.Teleport(center + new Vector3(LaneX(lane), 0.6f, -HalfLength + quarter * length / 4f - 4f), Quaternion.identity);
+            }
+            else PlaceAtSpawn(p);
+            p.SetModeValue(quarter * 25);
             p.SetInputEnabled(false);
             stalledUntil[p] = Time.time + caughtStall;
         }
@@ -398,6 +410,7 @@ namespace CarParty.Modes
             stalledUntil.Remove(player);
             caughtCount.Remove(player);
             redAnchor.Remove(player);
+            reachedQuarter.Remove(player);
             botReaction.Remove(player);
         }
 

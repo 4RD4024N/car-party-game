@@ -1995,6 +1995,9 @@ namespace CarParty.Cars
         {
             if (kerbStepHeight <= 0f || collision.contactCount == 0 || Time.time - lastStepUp < 0.15f) return;
             if (collision.rigidbody && !collision.rigidbody.isKinematic) return; // loose props move out of the way
+            // A stunt road is one smooth sweep, no kerbs on it: what the body brushes there (a bend's rail, a crest)
+            // is never something to be lifted onto.
+            if (collision.collider && collision.collider.GetComponentInParent<StuntSurface>()) return;
             if (Vector3.Dot(transform.up, Vector3.up) < 0.8f || GroundedWheelCount < 2) return;
             Vector3 flatVelocity = new(lastVelocity.x, 0f, lastVelocity.z);
             float throttle = Throttle; // none while the input is off (a countdown): a held key climbs nothing

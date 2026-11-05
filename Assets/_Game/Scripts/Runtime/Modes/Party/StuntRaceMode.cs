@@ -25,8 +25,10 @@ namespace CarParty.Modes
         [SerializeField] float afterFirst = 20f;
         [Tooltip("Put back at a checkpoint: this much flat road behind it to get up to speed on (m), where there is.")]
         [SerializeField] float respawnRunway = 26f;
+        [Tooltip("Always this map (its number in the list), to try one out; -1: another each time.")]
+        [SerializeField] int onlyMap = -1;
 
-        static readonly string[] MapNames = { "Gökyüzü Pisti", "Duvar Ustası", "Spiral Kule" };
+        static readonly string[] MapNames = { "Gökyüzü Pisti", "Duvar Ustası", "Spiral Kule", "Uçuş Hattı", "Yılan Yolu" };
 
         readonly List<StuntTrack> maps = new();
         int map;
@@ -81,7 +83,12 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
-            foreach (var track in maps) if (track != null && track.Root) Destroy(track.Root.gameObject);
+            foreach (var track in maps)
+            {
+                if (track == null) continue;
+                track.Dispose();
+                if (track.Root) Destroy(track.Root.gameObject);
+            }
             maps.Clear();
         }
 
@@ -108,14 +115,29 @@ namespace CarParty.Modes
                 .Straight(45f).Turn(360f, 30f, 30f, 25f).Straight(30f).Jump(18f, 22f, 26f, 8f, 38f)
                 .Turn(-120f, 35f, 50f).Straight(20f).Loop(16f).Hill(50f, -20f).WallRide(60f, 80f, 1f)
                 .Turn(90f, 30f, 40f).Straight(36f, sweepers: 2).Finish());
+
+            // 4. The flight line: speed pads into ever longer jumps, a banked chicane between, a drop, a loop to finish.
+            maps.Add(new StuntTrack("StuntMap_Flight", Start(3), Vector3.forward)
+                .Straight(40f).BoostStraight(36f).Jump(16f, 18f, 20f, 3f, 32f).BoostStraight(30f).Jump(18f, 22f, 28f, 6f, 36f)
+                .Turn(60f, 32f, 35f).Turn(-120f, 32f, 40f).Turn(60f, 32f, 35f).Straight(20f).Hill(55f, -16f)
+                .BoostStraight(34f).Jump(20f, 24f, 34f, 8f, 40f).Straight(20f, sweepers: 1).Loop(15f).Straight(30f)
+                .Turn(-90f, 36f, 40f).BoostStraight(40f).Finish());
+
+            // 5. The snake: rides from wall to wall, a climbing corkscrew of bends, speed pads into a double loop.
+            maps.Add(new StuntTrack("StuntMap_Snake", Start(4), Vector3.forward)
+                .Straight(40f).Turn(45f, 30f, 35f).WallRide(55f, 80f, -1f).Turn(-90f, 30f, 45f).WallRide(55f, 80f, 1f).Turn(45f, 30f, 35f)
+                .Straight(20f, sweepers: 1).Turn(270f, 28f, 35f, 20f).Straight(24f).BoostStraight(36f).Loop(14f, 14f).Straight(16f)
+                .BoostStraight(30f).Loop(15f, -14f).Straight(26f).Hill(50f, -18f).Jump(18f, 20f, 24f, 5f, 34f)
+                .Turn(120f, 34f, 45f).BoostStraight(40f).Finish());
         }
 
         // ================= Round (host) =================
 
         public override void PrepareRound()
         {
-            // A different map from last time.
-            map = maps.Count > 1 ? (lastMap + 1 + Random.Range(0, maps.Count - 1)) % maps.Count : 0;
+            // A different map from last time (or the one asked for, to try it out).
+            map = onlyMap >= 0 && maps.Count > 0 ? onlyMap % maps.Count
+                : maps.Count > 1 ? (lastMap + 1 + Random.Range(0, maps.Count - 1)) % maps.Count : 0;
             lastMap = map;
             var net = PartyModeNet.Instance;
             if (net) net.SetStuntMap(map);
@@ -330,8 +352,8 @@ namespace CarParty.Modes
             int done = Mathf.Clamp(reached.GetValueOrDefault(bot), 0, Goal);
             int next = Mathf.Min(Goal, done + 1);
             // From a little behind the checkpoint reached (a bot put back stands on the runway before it).
-            int startIndex = Mathf.Max(done > 0 ? track.Checkpoints[done - 1].lineIndex : 0, track.Checkpoints[done].lineIndex - 24);
-            int endIndex = Mathf.Min(line.Count - 1, track.Checkpoints[next].lineIndex + 4);
+            int startIndex = Mathf.Max(done > 0 ? track.Checkpoints[done - 1].lineIndex : 0, track.Checkpoints[done].lineIndex - Mathf.CeilToInt(36f / StuntTrack.SampleStep));
+            int endIndex = Mathf.Min(line.Count - 1, track.Checkpoints[next].lineIndex + Mathf.CeilToInt(6f / StuntTrack.SampleStep));
 
             Vector3 position = bot.transform.position;
             Vector3 botForward = bot.transform.forward;
@@ -353,14 +375,14 @@ namespace CarParty.Modes
             }
             // Looking further ahead the faster it goes (a few metres at speed only weaves it into the rails).
             float pace = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
-            var target = line[Mathf.Min(endIndex, nearest + Mathf.CeilToInt(Mathf.Clamp(pace * 0.8f, 9f, 28f) / 1.5f))];
+            var target = line[Mathf.Min(endIndex, nearest + Mathf.CeilToInt(Mathf.Clamp(pace * 0.8f, 9f, 28f) / StuntTrack.SampleStep))];
 
             // Flat out, but braking in time for a tight banked bend ahead (it used to take every hairpin at full speed
             // into the rails): the slowest the road ahead allows, given the room left to slow down for it.
             const float MaxSpeed = 34f, Braking = 7f;
             float speed = bot.Car ? Mathf.Abs(bot.Car.ForwardSpeed) : 0f;
             float wanted = MaxSpeed, distance = 0f, clear = float.MaxValue;
-            int look = Mathf.CeilToInt(Mathf.Max(30f, speed * 2f) / 1.5f);
+            int look = Mathf.CeilToInt(Mathf.Max(30f, speed * 2f) / StuntTrack.SampleStep);
             for (int i = nearest; i < Mathf.Min(line.Count, track.LineSpeed.Count, nearest + look); i++)
             {
                 if (i > nearest) distance += Vector3.Distance(line[i], line[i - 1]);

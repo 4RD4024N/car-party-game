@@ -19,7 +19,7 @@ namespace CarParty.Modes
     /// Once a round, a player may smash the inner wall ahead with the horn: the same wall opens in all eight regions
     /// (the maze stays fair), replicated through <see cref="PartyModeNet"/>'s cells.
     /// </summary>
-    public class LabyrinthMode : GameMode
+    public partial class LabyrinthMode : GameMode
     {
         [Header("Maze")]
         [SerializeField] Vector3 center = new(-500f, 300f, -600f);
@@ -100,7 +100,7 @@ namespace CarParty.Modes
         float savedFogStart, savedFogEnd, savedFogDensity;
 
         public override string DisplayName => "LABİRENT";
-        public override string Instructions => "Sisli labirentten çık! Herkesin kendi yolu var, ilk çıkan kazanır. Süre ilerledikçe ipucu gelir; kimse çıkamazsa çıkışa en yakın kazanır. Kornayla bir kez önündeki duvarı kırabilirsin.";
+        public override string Instructions => ArenaName + ": Sisli labirentten çık! Herkesin kendi yolu var, ilk çıkan kazanır. Süre ilerledikçe ipucu gelir; kimse çıkamazsa çıkışa en yakın kazanır. Kornayla bir kez önündeki duvarı kırabilirsin.";
         public override bool ShowNameTags => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (roundStarted && racing.Count == 0);
         public override string Status => $"{StyleName}   ·   Çıkan: {finished.Count}/{finished.Count + racing.Count}   ·   {Seconds(TimeRemaining)} sn";
@@ -162,7 +162,7 @@ namespace CarParty.Modes
         {
             floorRoot = ArenaKit.Root("LabyrinthArena");
             float span = HalfSpan * 2f + cellSize * 8f;
-            ArenaKit.Box(floorRoot, "Floor", center - Vector3.up * 0.5f, new Vector3(span, 1f, span), FloorColor, art: "MazeFloor");
+            ArenaKit.Box(floorRoot, "Floor", center - Vector3.up * 0.5f, new Vector3(span, 1f, span), ThemeFloorColor, art: FloorArt);
             // A low rim far outside: out of the maze is out of the round, but nobody drops off the world meanwhile.
             float rim = span * 0.5f;
             for (int side = 0; side < 4; side++)
@@ -170,7 +170,7 @@ namespace CarParty.Modes
                 Vector3 normal = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
                 Vector3 along = Vector3.Cross(Vector3.up, normal);
                 ArenaKit.LongBox(floorRoot, "Rim", center + normal * rim + Vector3.up * 1.5f,
-                    Abs(along * span + normal * 1f + Vector3.up * 3f), WallColor, "MazeWall");
+                    Abs(along * span + normal * 1f + Vector3.up * 3f), ThemeWallColor, WallArt);
             }
         }
 
@@ -487,8 +487,9 @@ namespace CarParty.Modes
                 {
                     var g = MapCell(new Vector2Int(i, i), region);
                     ArenaKit.Box(wallRoot, "Block", CellWorld(g) + Vector3.up * wallHeight * 0.5f,
-                        new Vector3(cellSize, wallHeight, cellSize), WallColor, art: "MazeBlock");
+                        new Vector3(cellSize, wallHeight, cellSize), ThemeWallColor, art: BlockArt);
                 }
+            ThemeDecor();
         }
 
         static void Runs(System.Func<int, bool> closed, int count, System.Action<int, int> run)
@@ -506,8 +507,28 @@ namespace CarParty.Modes
             }
         }
 
-        GameObject Wall(Vector3 offset, Vector3 size) =>
-            ArenaKit.LongBox(wallRoot, "Wall", center + offset + Vector3.up * size.y * 0.5f, size, WallColor, "MazeWall");
+        // A wall: one piece in the garden maze (its model stretched to the run), pieces a cell long in the themed ones
+        // (their models are a cell's length, and would smear across a long run). The first piece is the one returned
+        // (an inner wall is a cell long: one piece).
+        GameObject Wall(Vector3 offset, Vector3 size)
+        {
+            float longSide = Mathf.Max(size.x, size.z);
+            float piece = cellSize + wallThickness;
+            if (Arena == 0 || longSide <= piece * 1.2f)
+                return ArenaKit.LongBox(wallRoot, "Wall", center + offset + Vector3.up * size.y * 0.5f, size, ThemeWallColor, WallArt);
+            int pieces = Mathf.CeilToInt(longSide / piece);
+            float each = longSide / pieces;
+            Vector3 along = size.x > size.z ? Vector3.right : Vector3.forward;
+            GameObject first = null;
+            for (int i = 0; i < pieces; i++)
+            {
+                Vector3 at = offset + along * ((i + 0.5f) * each - longSide * 0.5f);
+                Vector3 one = size.x > size.z ? new Vector3(each + 0.01f, size.y, size.z) : new Vector3(size.x, size.y, each + 0.01f);
+                var go = ArenaKit.LongBox(wallRoot, "Wall", center + at + Vector3.up * size.y * 0.5f, one, ThemeWallColor, WallArt);
+                first ??= go;
+            }
+            return first;
+        }
 
         // ================= Wall break (every machine) =================
 
@@ -694,9 +715,9 @@ namespace CarParty.Modes
                 savedFogDensity = RenderSettings.fogDensity;
                 RenderSettings.fog = true;
                 RenderSettings.fogMode = FogMode.Linear;
-                RenderSettings.fogColor = fogColor;
-                RenderSettings.fogStartDistance = fogStart;
-                RenderSettings.fogEndDistance = fogEnd;
+                RenderSettings.fogColor = ThemeFog.colour;
+                RenderSettings.fogStartDistance = ThemeFog.start;
+                RenderSettings.fogEndDistance = ThemeFog.end;
             }
             else
             {

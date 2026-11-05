@@ -41,7 +41,37 @@ namespace CarParty.Modes
         BotNavGraph navigation;
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildFactory();
+
+        // The arenas: the factory, the scrapyard, the quarry - this round's from the map choice (every machine alike).
+        const int Arenas = 3;
+        const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2;
+        static readonly string[] ArenaNames = { "Bomba Fabrikası", "Hurdalık", "Taş Ocağı" };
+        protected override int CodeMapCount => Arenas;
+        int Arena => Mathf.Abs(MapChoice) % Arenas;
+        string ArenaName => ArenaNames[Arena];
+        int lastArena = -1;
+        [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry), to try one out; -1: another each time.")]
+        [SerializeField] int onlyArena = -1;
+
+        /// <summary>Host, before a round: another arena than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (onlyArena >= 0) return onlyArena % Arenas;
+            int pick = Random.Range(0, lastArena >= 0 ? Arenas - 1 : Arenas);
+            if (lastArena >= 0 && pick >= lastArena) pick++;
+            lastArena = pick;
+            return pick;
+        }
+
+        protected override void BuildMap()
+        {
+            switch (Arena)
+            {
+                case ScrapyardArena: BuildScrapyard(); break;
+                case QuarryArena: BuildQuarry(); break;
+                default: BuildFactory(); break;
+            }
+        }
 
         protected override void ClearMap()
         {
@@ -453,7 +483,11 @@ namespace CarParty.Modes
         double landsAt = double.MaxValue;
         Vector3 landsOn;
 
-        void StartHazards() => crane.Reset(first: 15f);
+        void StartHazards()
+        {
+            crane.Reset(first: 15f);
+            boulders.Reset(first: 12f);
+        }
 
         void StopHazards()
         {
@@ -465,6 +499,11 @@ namespace CarParty.Modes
         {
             var net = PartyModeNet.Instance;
             if (!net || !MapShown) return;
+            if (Arena == QuarryArena)
+            {
+                TickQuarryHazards();
+                return;
+            }
             if (net.ServerNow >= landsAt)
             {
                 landsAt = double.MaxValue;
@@ -479,10 +518,11 @@ namespace CarParty.Modes
                 }
             }
             if (!crane.Due) return;
-            int spot = Random.Range(0, DropSpots.Length - 1);
+            var spots = Arena == ScrapyardArena ? ScrapDropSpots : DropSpots;
+            int spot = Random.Range(0, spots.Length - 1);
             if (spot >= lastSpot && lastSpot >= 0) spot++; // never twice on the same spot
-            lastSpot = spot;
-            var local = DropSpots[spot];
+            lastSpot = Mathf.Min(spot, spots.Length - 1);
+            var local = spots[lastSpot];
             Vector3 at = At(local.x, local.y);
             // On the outside lane it lands along the lane (a block in it, not a wall across into the yard); elsewhere
             // any way round.
@@ -515,6 +555,7 @@ namespace CarParty.Modes
             {
                 if (navigation != null || !arenaRoot) return navigation;
                 Physics.SyncTransforms();
+                if (Arena != FactoryArena) return navigation = new BotNavGraph(Arena == ScrapyardArena ? ScrapyardNav() : QuarryNav());
                 var points = new List<Vector3>();
                 for (int k = 0; k < 8; k++)
                 {

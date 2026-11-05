@@ -122,9 +122,9 @@ namespace CarParty.EditorTools
         /// the second ball (the scene's, or a new one), parked under the pitch.
         /// </summary>
         static (Transform frame, Transform[] spawns, float goalLine, float goalHalfWidth, float goalHeight, Rigidbody ball2)
-            BuildFootballStadium(Vector3 center, Rigidbody ball)
+            BuildFootballStadium(Vector3 center, Rigidbody ball, string modelPath = FootballModelPath)
         {
-            var root = InstantiatePrefixedModel(FootballModelPath, "FootballStadium", center).transform;
+            var root = InstantiatePrefixedModel(modelPath, "FootballStadium", center).transform;
             var fieldCenter = FindPrefixed(root, "MK_FIELD_CENTER");
             var red = FindPrefixed(root, "MK_GOAL_RED");
             var blue = FindPrefixed(root, "MK_GOAL_BLUE");

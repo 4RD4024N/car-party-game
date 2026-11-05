@@ -17,7 +17,7 @@ namespace CarParty.Modes
     /// <see cref="capturesToWin"/> captures, or the most when time runs out, takes the round.
     /// The host runs it and replicates the flags through <see cref="PartyModeNet"/>; every machine draws them.
     /// </summary>
-    public class CaptureTheFlagMode : GameMode
+    public partial class CaptureTheFlagMode : GameMode
     {
         public const string RedTeam = "KIRMIZI";
         public const string BlueTeam = "MAVİ";
@@ -81,7 +81,7 @@ namespace CarParty.Modes
 
         public override string DisplayName => "BAYRAK KAPMA";
         public override bool PlaysInTeams => true;
-        public override string Instructions =>
+        public override string Instructions => ArenaName + ": " +
             "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür. " +
             "Taşıyan boost kullanamaz; takım arkadaşına dokunarak pas verir.";
 
@@ -119,7 +119,6 @@ namespace CarParty.Modes
         public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance);
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildArena();
 
         protected override void ClearMap()
         {

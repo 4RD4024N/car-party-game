@@ -15,7 +15,7 @@ namespace CarParty.Modes
     /// is out. Fewer cells carry the picked number each time, and the shuffle and the reveal get shorter. The last car
     /// standing (on a cell, not still falling) scores.
     /// </summary>
-    public class NumberFloorMode : GameMode
+    public partial class NumberFloorMode : GameMode
     {
         public const int Idle = 0, Shuffle = 1, Reveal = 2, Vanish = 3;
 
@@ -69,7 +69,7 @@ namespace CarParty.Modes
         float[] flickerOffset;
 
         public override string DisplayName => "SAYI KAPMACA";
-        public override string Instructions => "Ekrandaki sayı yazan kareye geç! Diğer kareler yok olur, her turda süre kısalır. Son kalan kazanır.";
+        public override string Instructions => ArenaName + ": Ekrandaki sayı yazan kareye geç! Diğer kareler yok olur, her turda süre kısalır. Son kalan kazanır.";
         // The last car standing wins only once it really stands: when the floor goes from under two cars they cross the
         // fall line a frame or two apart, and the first one gone must not hand the round to the other, falling too.
         public override bool IsRoundOver =>
@@ -98,13 +98,13 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildFloor();
 
         protected override void ClearMap()
         {
             if (root) Destroy(root.gameObject);
             root = null;
             if (fadeMaterials != null) foreach (var m in fadeMaterials) if (m) Destroy(m);
+            DisposeScenery();
             cellObjects = null; // Update waits for a floor again
         }
 
@@ -124,7 +124,7 @@ namespace CarParty.Modes
             {
                 Vector3 c = CellCenter(i);
                 var cell = ArenaKit.Box(root, $"Cell_{i}", c - Vector3.up * 0.5f, new Vector3(cellSize - 0.08f, 1f, cellSize - 0.08f), CellColor,
-                    art: "NumberCell");
+                    art: CellArt);
                 cellObjects[i] = cell;
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
@@ -132,7 +132,7 @@ namespace CarParty.Modes
                 cellLabels[i].fontSize = 128; // the digit fills most of the cell, still crisp
                 flickerOffset[i] = (float)random.NextDouble() * 10f;
             }
-            ArenaKit.Box(root, "Abyss", center - Vector3.up * 50f, new Vector3(Half * 4f, 1f, Half * 4f), new Color(0.1f, 0.06f, 0.16f), collider: false);
+            BuildScenery();
         }
 
         Vector3 CellCenter(int index)
