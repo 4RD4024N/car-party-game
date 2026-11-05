@@ -84,7 +84,7 @@ namespace CarParty.EditorTools
             var held = Enumerable.Range(0, library.Count).Select(i => library[i].model).ToList();
             if (held.Any(m => !m)) return true;
             var names = held.Select(m => m.name).ToHashSet();
-            return AllCarModels().Any(m => !names.Contains(m.file)
+            return ImportedCarsOutOfDate(library) || AllCarModels().Any(m => !names.Contains(m.file)
                 && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
         }
 
@@ -328,6 +328,7 @@ namespace CarParty.EditorTools
                 entries.Add(FitModel(asset, name, colormap, real, file));
             }
 
+            AppendImportedVehicles(entries);
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
             if (!library)
             {

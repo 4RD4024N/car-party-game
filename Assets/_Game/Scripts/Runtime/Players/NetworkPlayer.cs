@@ -416,7 +416,7 @@ namespace CarParty.Players
             }
             // The round's mirrored steering, on a player's own car (a bot would not know).
             if (IsOwner && mirrored) steer = -steer;
-            car.SetInput(throttle, steer, current.Handbrake, current.Boost);
+            car.SetInput(throttle, steer, current.Handbrake, current.Boost, current.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);

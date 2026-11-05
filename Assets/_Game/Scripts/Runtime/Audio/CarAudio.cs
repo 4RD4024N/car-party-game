@@ -212,6 +212,8 @@ namespace CarParty.Audio
             UpdateTires(dt);
         }
 
+        float burnoutRevs;
+
         void UpdateEngine(float dt)
         {
             float mix = EngineMix(dt);
@@ -232,6 +234,10 @@ namespace CarParty.Audio
             float pull = braking ? 0f : Mathf.Abs(throttle);
             if (car.IsBoosting) pull = 1f;
             float revs = Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm);
+            bool revvingBurnout = car.IsBurningOut && car.GroundedWheelCount > 0;
+            burnoutRevs = Mathf.MoveTowards(burnoutRevs, revvingBurnout ? .8f : 0f, dt * (revvingBurnout ? .5f : 1.5f));
+            if (revvingBurnout) pull = Mathf.Max(pull, .85f);
+            revs = Mathf.Max(revs, burnoutRevs);
             float drive = gearbox.DriveFactor;
 
             // Bouncing off the limiter in the last gear is a drone nobody wants to hear for long. The car stays held
@@ -289,6 +295,19 @@ namespace CarParty.Audio
             if (car.GroundedWheelCount == 0)
             {
                 tires.Update(0f, 0f, 1f, 0, heavy, volume, dt);
+                return;
+            }
+
+            if (car.IsBurningOut && car.BurnoutIntensity > .12f)
+            {
+                foreach (var wheel in car.Wheels)
+                {
+                    if (!wheel.grounded || !car.IsBurnoutWheel(wheel)) continue;
+                    tires.Place(transform.InverseTransformPoint(wheel.anchor.position) - Vector3.up * (wheel.suspensionLength + car.WheelRadius), dt);
+                    break;
+                }
+                float spin = Mathf.InverseLerp(.12f, 1f, car.BurnoutIntensity);
+                tires.Update(Mathf.Lerp(.8f, 2f, spin), Mathf.Lerp(.5f, 10f, spin), 1f, 2, heavy, volume, dt);
                 return;
             }
 

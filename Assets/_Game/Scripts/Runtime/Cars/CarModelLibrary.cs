@@ -57,7 +57,62 @@ namespace CarParty.Cars
         [SerializeField] Texture2D colormap;
 
         public int Count => models.Length;
-        public Entry this[int index] => models[Mathf.Clamp(index, 0, models.Length - 1)];
+        public Entry this[int index]
+        {
+            get
+            {
+                var entry = models[Mathf.Clamp(index, 0, models.Length - 1)];
+                ConfigureImported(entry);
+                return entry;
+            }
+        }
+
+        // Imported prefabs have their body colour in their first material slot. Keep the other
+        // slots (glass, trim and lamp masks) intact. The sentinel also upgrades existing libraries.
+        static void ConfigureImported(Entry entry)
+        {
+            if (!entry.model || entry.paintMaterial != "__NoImportedPaintOverride__") return;
+            var skin = entry.model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            if (skin && skin.sharedMaterials.Length > 0 && skin.sharedMaterials[0])
+                entry.paintMaterial = skin.sharedMaterials[0].name;
+            string name = entry.model.name;
+            var t = new CarTuning();
+            if (name.Contains("SportClassic"))
+            {
+                t.summary = "Hızlı ve çevik klasik spor otomobil.";
+                t.massScale = .85f; t.powerScale = 1.22f; t.launchScale = 1.1f; t.gripScale = 1.12f;
+                t.steerScale = 1.1f; t.frontDriveShare = 0f; t.topSpeedScale = 1.13f; t.centerOfMassOffset = -.08f; t.engineSound = EngineSound.Sport;
+            }
+            else if (name.Contains("Muscle"))
+            {
+                t.summary = "Güçlü motor, kaymaya yatkın arka çekiş.";
+                t.massScale = 1.16f; t.powerScale = 1.3f; t.launchScale = 1.15f; t.gripScale = .94f;
+                t.frontDriveShare = 0f; t.topSpeedScale = 1.1f; t.engineSound = EngineSound.V8;
+            }
+            else if (name.Contains("Truck") || name.Contains("Cargo"))
+            {
+                t.summary = "Ağır ve dayanıklı; virajlarda daha yavaş.";
+                t.massScale = 1.65f; t.powerScale = 1.12f; t.launchScale = .85f; t.gripScale = .92f;
+                t.steerScale = .85f; t.frontDriveShare = 0f; t.topSpeedScale = .87f; t.centerOfMassOffset = .08f; t.engineSound = EngineSound.Diesel;
+            }
+            else if (name.Contains("Offroad") || name.Contains("SUV") || name.Contains("Pickup"))
+            {
+                t.summary = "Dengeli dört çeker; yüksek ve sağlam gövde.";
+                t.massScale = 1.24f; t.powerScale = 1.12f; t.launchScale = 1.04f; t.gripScale = 1.06f;
+                t.steerScale = .94f; t.topSpeedScale = .95f; t.frontDriveShare = .5f; t.centerOfMassOffset = .06f;
+            }
+            else if (name.Contains("Van") || name.Contains("Hearse"))
+            {
+                t.summary = "Ağır ve dengeli klasik taşıt.";
+                t.frontDriveShare = 0f; t.massScale = 1.2f; t.powerScale = 1.02f; t.launchScale = .93f; t.steerScale = .93f; t.topSpeedScale = .94f;
+            }
+            else
+            {
+                t.summary = "Dengeli ve kolay kontrol edilen sedan.";
+                t.frontDriveShare = 0f; t.massScale = 1.02f; t.gripScale = 1.04f; t.steerScale = 1.03f;
+            }
+            entry.tuning = t;
+        }
 
         /// <summary>A player may drive model <paramref name="index"/> by choice (not one only a mode hands out).</summary>
         public bool IsSelectable(int index) => index >= 0 && index < models.Length && models[index].selectable;

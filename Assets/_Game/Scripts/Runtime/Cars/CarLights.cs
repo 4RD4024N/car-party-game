@@ -68,7 +68,7 @@ namespace CarParty.Cars
         Transform rig;
         Renderer[] headlights, frontSignals;
         // Per side (left, right): the body's own rear lens (both brake and signal), or the rig's brake and rear signal lamps.
-        Renderer[] rearBrake, rearSignal;
+        Renderer[] rearBrake, rearSignal, reverseLights;
         Light[] beams;
         Quaternion[] beamAims;
         CarInputState state;
@@ -99,6 +99,18 @@ namespace CarParty.Cars
 
         void LateUpdate()
         {
+            // Imported prefabs retain their authored lamp surfaces and material-based stop lights.
+            var body = transform.Find("Body");
+            var imported = body ? body.GetComponent<ImportedLampTest>() : null;
+            if (imported)
+            {
+                bool importedVisible = car.IsInWorld;
+                bool importedBraking = state.Burnout || CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed);
+                bool importedReversing = car.ForwardSpeed < -0.5f ||
+                    (car.InputEnabled && state.Throttle < -0.05f && car.ForwardSpeed <= 0.5f);
+                imported.Apply(importedVisible && state.Headlights, importedVisible && importedBraking, importedVisible && importedReversing, importedVisible && TailLights);
+                return;
+            }
             var currentRig = transform.Find("Body/LampRig");
             if (rig != currentRig || (rig && headlights == null)) Bind(currentRig);
             if (!rig) return;
@@ -107,18 +119,23 @@ namespace CarParty.Cars
             rig.gameObject.SetActive(visible);
             if (!visible)
             {
-                for (int side = 0; side < 2; side++) Set(rearBrake[side], Red, false, 0f);
+                for (int side = 0; side < 2; side++)
+                {
+                    Set(rearBrake[side], Red, false, 0f);
+                    Set(reverseLights[side], White, false, 0f);
+                }
                 return;
             }
 
-            bool braking = state.Handbrake ||
-                (state.Throttle < -0.05f && car.ForwardSpeed > 0.5f) ||
-                (state.Throttle > 0.05f && car.ForwardSpeed < -0.5f);
+            bool braking = state.Burnout || CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed);
             bool flash = Mathf.Repeat(Time.time * 1.7f, 1f) < 0.5f;
             bool left = flash && (state.Signal == CarTurnSignal.Left || state.Signal == CarTurnSignal.Hazards);
             bool right = flash && (state.Signal == CarTurnSignal.Right || state.Signal == CarTurnSignal.Hazards);
             bool tail = TailLights && (braking || state.Headlights);
             float tailIntensity = braking ? 3f : 0.7f;
+            // Reverse begins at a standstill on negative throttle, and stays lit while moving backwards.
+            bool reversing = car.ForwardSpeed < -0.5f ||
+                (car.InputEnabled && state.Throttle < -0.05f && car.ForwardSpeed <= 0.5f);
 
             Set(headlights[0], White, state.Headlights, 2.5f);
             Set(headlights[1], White, state.Headlights, 2.5f);
@@ -126,6 +143,7 @@ namespace CarParty.Cars
             Set(frontSignals[1], Amber, right, 2.6f);
             for (int side = 0; side < 2; side++)
             {
+                Set(reverseLights[side], White, reversing, 2.5f);
                 bool signal = side == 0 ? left : right;
                 if (rearSignal[side] == rearBrake[side])
                 {
@@ -223,6 +241,8 @@ namespace CarParty.Cars
             // Left and right by where they actually are on the car, not by name (the import may mirror the rig).
             frontSignals = BySide(Find("TurnFront_L"), Find("TurnFront_R"));
             rearBrake = BySide(Find("Brake_L"), Find("Brake_R"));
+            // Optional until a model supplies its own reverse lenses.
+            reverseLights = BySide(Find("Reverse_L", optional: true), Find("Reverse_R", optional: true));
             // A car with no rear indicators of its own (a small classic) blinks amber in its tail lamps instead.
             rearSignal = BySide(Find("TurnRear_L", optional: true), Find("TurnRear_R", optional: true));
             for (int side = 0; side < 2; side++)

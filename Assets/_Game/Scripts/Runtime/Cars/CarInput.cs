@@ -28,6 +28,13 @@ namespace CarParty.Cars
         /// wish; the owner sends whether the car really is muffled now (<see cref="WithMuffle"/>), which every machine hears.
         /// </summary>
         public bool Muffle => (flags & 64) != 0;
+        public bool Burnout => (flags & 128) != 0;
+        public CarInputState WithBurnout(bool burnout)
+        {
+            var state = this;
+            state.flags = (byte)(burnout ? flags | 128 : flags & ~128);
+            return state;
+        }
 
         /// <summary>The same input with the exhaust shut or open.</summary>
         public CarInputState WithMuffle(bool muffle)
@@ -124,7 +131,21 @@ namespace CarParty.Cars
                 Blocked ? 0f : steer.ReadValue<float>(),
                 !Blocked && handbrake.IsPressed(),
                 !Blocked && boost.IsPressed(),
-                !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld);
+                !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld).WithBurnout(BurnoutHeld);
+        }
+
+        // Read the opposing controls separately: the Throttle axis cancels them when both are held.
+        static bool BurnoutHeld
+        {
+            get
+            {
+                if (Blocked) return false;
+                var keyboard = Keyboard.current;
+                var gamepad = Gamepad.current;
+                return (keyboard != null && ((keyboard.wKey.isPressed && keyboard.sKey.isPressed) ||
+                    (keyboard.upArrowKey.isPressed && keyboard.downArrowKey.isPressed))) ||
+                    (gamepad != null && gamepad.rightTrigger.ReadValue() > .2f && gamepad.leftTrigger.ReadValue() > .2f);
+            }
         }
 
         /// <summary>Alt (either) or the gamepad's left stick pressed in: shut the exhaust while held (where a mode allows).</summary>

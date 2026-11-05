@@ -128,6 +128,9 @@ namespace CarParty.Cars
         Vector3[] OutlineOf(CarModelLibrary.Entry entry)
         {
             if (!body || !entry.model) return null;
+            // These vehicles use a skinned mesh; their MeshFilters contain lamp overlays only.
+            // Use the fitted chassis box rather than building a collider around the lamps.
+            if (body.GetComponent<ImportedLampTest>()) return null;
             var key = ((Object)entry.model, entry.scale, entry.localPosition);
             if (Outlines.TryGetValue(key, out var cached)) return cached;
 
@@ -301,6 +304,9 @@ namespace CarParty.Cars
         {
             var entry = library[modelIndex];
             var instance = Instantiate(entry.model, parent);
+            // Show-only bodies must not react to the showroom's keyboard lamp controls.
+            var previewLamps = instance.GetComponent<ImportedLampTest>();
+            if (previewLamps) previewLamps.enabled = false;
             instance.name = BodyName;
             var body = instance.transform;
             body.localPosition = entry.localPosition;

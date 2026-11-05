@@ -163,6 +163,8 @@ namespace CarParty.Cars
         MaterialPropertyBlock propertyBlock;
 
         float throttleInput;
+        bool burnoutInput;
+        float burnoutSpin;
         float steerInput;
         bool handbrakeInput;
         bool boostInput;
@@ -268,7 +270,21 @@ namespace CarParty.Cars
         }
         public float TopSpeed => topSpeed;
         public float Throttle => InputEnabled ? throttleInput : 0f;
+        /// <summary>Opposing the direction of travel applies the service brake, not engine power.</summary>
+        public static bool IsServiceBraking(float throttle, float forwardSpeed) =>
+            (throttle < -0.05f && forwardSpeed > 0.5f) || (throttle > 0.05f && forwardSpeed < -0.5f);
         public bool Handbrake => InputEnabled && handbrakeInput;
+        public bool BurnoutBraking => InputEnabled && burnoutInput;
+        public bool IsBurningOut => BurnoutBraking && IsInWorld && Mathf.Abs(ForwardSpeed) < 3f;
+        /// <summary>Smoothed visual tyre spin, shared by wheels, sound and effects.</summary>
+        public float BurnoutIntensity => burnoutSpin;
+        public bool IsBurnoutWheel(Wheel wheel)
+        {
+            float front = tuning != null ? tuning.frontDriveShare : .4f;
+            // Older arcade profiles use small cross-axle shares even on their FWD/RWD cars.
+            // Treat strongly biased profiles as one driven axle; balanced profiles are AWD.
+            return wheel.steers ? front >= .35f : front <= .65f;
+        }
 
         /// <summary>True where this car's physics runs (its owner). False makes the body a kinematic proxy.</summary>
         public bool Simulate
@@ -926,8 +942,9 @@ namespace CarParty.Cars
         }
         void OnDisable() => All.Remove(this);
 
-        public void SetInput(float throttle, float steer, bool handbrake, bool boost)
+        public void SetInput(float throttle, float steer, bool handbrake, bool boost, bool burnout = false)
         {
+            burnoutInput = burnout;
             throttleInput = Mathf.Clamp(throttle, -1f, 1f);
             steerInput = Mathf.Clamp(steer, -1f, 1f);
             handbrakeInput = handbrake;
@@ -1266,6 +1283,7 @@ namespace CarParty.Cars
             HoldToMuffledSpeed(dt);
             StepDraft(dt);
             float throttle = InputEnabled ? throttleInput : 0f;
+            if (BurnoutBraking) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             // Crash damage (the derby's wear): a weaker engine, a steering pull.
             if (Wear != Vector4.zero)
@@ -1546,12 +1564,19 @@ namespace CarParty.Cars
                 GroundedWheelCount = grounded;
             }
 
+            bool drivenGrounded = false;
+            foreach (var wheel in wheels)
+                if (wheel.grounded && IsBurnoutWheel(wheel)) { drivenGrounded = true; break; }
+            float strength = tuning != null ? Mathf.Clamp(tuning.powerScale / Mathf.Max(.3f, tuning.massScale * tuning.gripScale), .35f, 1.25f) : 1f;
+            float targetSpin = IsBurningOut && drivenGrounded ? Mathf.Clamp01(strength) : 0f;
+            burnoutSpin = Mathf.MoveTowards(burnoutSpin, targetSpin, dt * (targetSpin > burnoutSpin ? .45f : 1.5f));
             UpdateBodyLean(dt);
 
             foreach (var wheel in wheels)
             {
                 if (!wheel.visual) continue;
                 float rolling = (simulate && sim != null ? wheel.rollingSpeed : speed) + StandInTreadSpeed;
+                if (wheel.grounded && IsBurnoutWheel(wheel)) rolling = Mathf.Lerp(rolling, 12f, burnoutSpin);
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
                 wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * wheelSpinScale, 360f);
                 wheel.visual.position = transform.TransformPoint(
@@ -1591,6 +1616,14 @@ namespace CarParty.Cars
             Vector2 target = GroundedWheelCount > 0
                 ? new Vector2(-local.z * pitchPerG * arcadeBodyPitchScale, local.x * rollPerG * arcadeBodyRollScale)
                 : Vector2.zero;
+            // Torque loads the driven axle and rocks the body against its suspension.
+            // The lean spring below smooths this in and out, including when the pedals are released.
+            if (burnoutSpin > 0f && GroundedWheelCount > 0)
+            {
+                float frontShare = tuning != null ? tuning.frontDriveShare : .4f;
+                float pitch = frontShare >= .65f ? .65f : -1.1f;
+                target += new Vector2(pitch * burnoutSpin, Mathf.Sin(Time.time * 15f) * .24f * burnoutSpin);
+            }
             target += StandInBodyTilt;
             target = Vector2.ClampMagnitude(target, maxBodyLean);
             // A lightly under-damped spring: the body settles with a hint of sway.
