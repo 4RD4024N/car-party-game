@@ -151,7 +151,7 @@ MonoBehaviour:
   currentVehicleInstance: {fileID: 964908023}
   spawnRotation: {x: -90, y: 0, z: -90}
   ambientBrightness: 0
-  frontIntensity: 10
+  frontIntensity: 5
   frontRange: 22
   frontSpotAngle: 110
   frontInnerAngle: 69.6
@@ -168,8 +168,10 @@ MonoBehaviour:
   rearPitchAngle: 17
   rearColor: {r: 1, g: 0.05, b: 0.02, a: 1}
   rearShadows: 0
+  halogenWarmUp: 0.183
+  halogenCoolDown: 0.22
   reverseEmission: 1.41
-  headlightsOn: 1
+  headlightsOn: 0
   brakeOn: 0
   reverseOn: 0
 --- !u!4 &292851636
@@ -469,11 +471,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2066423919501167489, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2308650771266165180, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4226446656051826243, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Name
@@ -485,7 +487,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5579380849828346168, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5579380849828346168, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Intensity
@@ -497,11 +499,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5931747771777706113, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5931747771777706113, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Intensity
-      value: 10
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 5931747771777706113, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_SpotAngle
@@ -517,11 +519,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6026965017808400500, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6026965017808400500, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Intensity
-      value: 10
+      value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 6026965017808400500, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_SpotAngle
@@ -553,7 +555,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8046134395905589709, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8046134395905589709, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
       propertyPath: m_Intensity
@@ -635,7 +637,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 0.95, b: 0.84, a: 1}
-  m_Intensity: 0.96
+  m_Intensity: 0.03
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.802082

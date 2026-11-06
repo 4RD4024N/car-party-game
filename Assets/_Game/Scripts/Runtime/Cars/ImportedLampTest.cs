@@ -11,11 +11,20 @@ namespace CarParty.Cars
         [SerializeField] Renderer reverse;
         [SerializeField] Light[] beams;
         [SerializeField] Light[] rearBeams;
+        [SerializeField] float frontLight = 10.0f;
+        [SerializeField] float frontEmission = 2.5f;
         [SerializeField] float tailRunningLight = 0.25f;
         [SerializeField] float brakeLight = 1.0f;
         [SerializeField] float tailEmission = 0.84f;
         [SerializeField] float brakeEmission = 2.6f;
         [SerializeField] float reverseEmission = 1.41f;
+        [Header("Halogen Stop & Headlight Effect")]
+        [Tooltip("Rise time (seconds) for halogen stop light and headlight filaments to heat up to full brightness.")]
+        [SerializeField] float halogenWarmUp = 0.10f;
+        [Tooltip("Cool-down time (seconds) for halogen filaments to fade out.")]
+        [SerializeField] float halogenCoolDown = 0.22f;
+        float currentBrakeGlow;
+        float currentHeadlightGlow;
         static bool headlamps;
         static int lastFrame = -1;
         MaterialPropertyBlock properties;
@@ -118,15 +127,82 @@ namespace CarParty.Cars
         public void Apply(bool headlightsOn, bool braking, bool reverseOn, bool tailLightsEnabled = true,
             float? customTailRunningLight = null, float? customBrakeLight = null,
             float? customTailEmission = null, float? customBrakeEmission = null,
-            float? customReverseEmission = null)
+            float? customReverseEmission = null,
+            float? customHalogenWarmUp = null, float? customHalogenCoolDown = null,
+            float? customFrontLight = null, float? customFrontEmission = null)
         {
             EnsureBrakePalette();
-            Set(front, headlightsOn, new Color(1f, .9f, .72f), 2.5f);
-            bool tailActive = tailLightsEnabled && (braking || headlightsOn);
+
+            float warmUp = customHalogenWarmUp ?? halogenWarmUp;
+            float coolDown = customHalogenCoolDown ?? halogenCoolDown;
+
+            // 1. Headlight halogen thermal response (warm-up / cool-down)
+            float targetHeadlight = headlightsOn ? 1f : 0f;
+            if (Application.isPlaying)
+            {
+                if (warmUp <= 0f && targetHeadlight > currentHeadlightGlow)
+                {
+                    currentHeadlightGlow = targetHeadlight;
+                }
+                else if (coolDown <= 0f && targetHeadlight < currentHeadlightGlow)
+                {
+                    currentHeadlightGlow = targetHeadlight;
+                }
+                else
+                {
+                    float dt = Mathf.Min(Time.deltaTime, 0.1f);
+                    float speed = targetHeadlight > currentHeadlightGlow
+                        ? (2.2f / Mathf.Max(0.01f, warmUp))
+                        : (2.2f / Mathf.Max(0.01f, coolDown));
+                    currentHeadlightGlow = Mathf.Lerp(currentHeadlightGlow, targetHeadlight, 1f - Mathf.Exp(-speed * dt));
+                    if (Mathf.Abs(currentHeadlightGlow - targetHeadlight) < 0.002f)
+                        currentHeadlightGlow = targetHeadlight;
+                }
+            }
+            else
+            {
+                currentHeadlightGlow = targetHeadlight;
+            }
+
+            bool headlightsActive = currentHeadlightGlow > 0.005f;
+            float frontEm = customFrontEmission ?? frontEmission;
+            Set(front, headlightsActive, new Color(1f, .9f, .72f), frontEm * currentHeadlightGlow);
+
+            // 2. Brake halogen thermal response (warm-up / cool-down)
+            float targetBrake = braking ? 1f : 0f;
+            if (Application.isPlaying)
+            {
+                if (warmUp <= 0f && targetBrake > currentBrakeGlow)
+                {
+                    currentBrakeGlow = targetBrake;
+                }
+                else if (coolDown <= 0f && targetBrake < currentBrakeGlow)
+                {
+                    currentBrakeGlow = targetBrake;
+                }
+                else
+                {
+                    float dt = Mathf.Min(Time.deltaTime, 0.1f);
+                    float speed = targetBrake > currentBrakeGlow
+                        ? (2.2f / Mathf.Max(0.01f, warmUp))
+                        : (2.2f / Mathf.Max(0.01f, coolDown));
+                    currentBrakeGlow = Mathf.Lerp(currentBrakeGlow, targetBrake, 1f - Mathf.Exp(-speed * dt));
+                    if (Mathf.Abs(currentBrakeGlow - targetBrake) < 0.002f)
+                        currentBrakeGlow = targetBrake;
+                }
+            }
+            else
+            {
+                currentBrakeGlow = targetBrake;
+            }
+
+            bool runningLightActive = tailLightsEnabled && headlightsActive;
+            bool tailActive = tailLightsEnabled && (runningLightActive || currentBrakeGlow > 0.005f);
 
             float tailEm = customTailEmission ?? tailEmission;
             float brakeEm = customBrakeEmission ?? brakeEmission;
-            float emissionIntensity = braking ? brakeEm : (headlightsOn && tailLightsEnabled ? tailEm : 0f);
+            float baseEm = tailLightsEnabled ? (tailEm * currentHeadlightGlow) : 0f;
+            float emissionIntensity = Mathf.Lerp(baseEm, brakeEm, currentBrakeGlow);
 
             if (paletteIndex >= 0 && paletteBody)
             {
@@ -135,7 +211,7 @@ namespace CarParty.Cars
                 if (rear) rear.enabled = false;
                 properties ??= new MaterialPropertyBlock();
                 paletteBody.GetPropertyBlock(properties, paletteIndex);
-                properties.SetColor("_EmissionColor", new Color(1f, .025f, .01f) * emissionIntensity);
+                properties.SetColor("_EmissionColor", new Color(1f, .025f, .01f) * (tailLightsEnabled ? emissionIntensity : 0f));
                 paletteBody.SetPropertyBlock(properties, paletteIndex);
             }
             else Set(rear, tailActive, new Color(1f, .025f, .01f), emissionIntensity);
@@ -143,12 +219,23 @@ namespace CarParty.Cars
             float revEm = customReverseEmission ?? reverseEmission;
             Set(reverse, reverseOn, new Color(0.95f, 0.95f, 0.92f), revEm);
 
-            if (beams != null) foreach (var light in beams) if (light) light.enabled = headlightsOn;
+            if (beams != null)
+            {
+                float frontLightVal = customFrontLight ?? frontLight;
+                foreach (var light in beams)
+                {
+                    if (!light) continue;
+                    light.enabled = headlightsActive;
+                    if (headlightsActive) light.intensity = frontLightVal * currentHeadlightGlow;
+                }
+            }
+
             if (rearBeams != null)
             {
                 float tailLightVal = customTailRunningLight ?? tailRunningLight;
                 float brakeLightVal = customBrakeLight ?? brakeLight;
-                float lightIntensity = braking ? brakeLightVal : tailLightVal;
+                float baseLightVal = tailLightsEnabled ? (tailLightVal * currentHeadlightGlow) : 0f;
+                float lightIntensity = Mathf.Lerp(baseLightVal, brakeLightVal, currentBrakeGlow);
                 foreach (var light in rearBeams)
                 {
                     if (!light) continue;

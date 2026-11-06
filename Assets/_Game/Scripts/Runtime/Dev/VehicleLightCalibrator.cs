@@ -52,6 +52,12 @@ namespace CarParty.Dev
         public Color rearColor = new(1f, 0.05f, 0.02f);
         public LightShadows rearShadows = LightShadows.None;
 
+        [Header("Halogen Stop Effect")]
+        [Tooltip("Rise time (seconds) for halogen stop light filament to heat up to full brightness.")]
+        [Range(0f, 0.5f)] public float halogenWarmUp = 0.10f;
+        [Tooltip("Cool-down time (seconds) for halogen stop light filament to fade out.")]
+        [Range(0f, 0.8f)] public float halogenCoolDown = 0.22f;
+
         [Header("Reverse Light")]
         [Range(0f, 5f)] public float reverseEmission = 1.41f;
 
@@ -145,7 +151,9 @@ namespace CarParty.Dev
                 lampTest.Apply(headlightsOn, brakeOn, reverseOn, true,
                     tailRunningLightIntensity, brakeLightIntensity,
                     tailRunningLensEmission, brakeLensEmission,
-                    reverseEmission);
+                    reverseEmission,
+                    halogenWarmUp, halogenCoolDown,
+                    frontIntensity);
             }
 
             // 4. Cars using CarLights

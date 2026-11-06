@@ -267,6 +267,9 @@ namespace CarParty.EditorTools
                         var pTailEm = so.FindProperty("tailEmission"); if (pTailEm != null) pTailEm.floatValue = c.tailRunningLensEmission;
                         var pBrakeEm = so.FindProperty("brakeEmission"); if (pBrakeEm != null) pBrakeEm.floatValue = c.brakeLensEmission;
                         var pRevEm = so.FindProperty("reverseEmission"); if (pRevEm != null) pRevEm.floatValue = c.reverseEmission;
+                        var pFrontLight = so.FindProperty("frontLight"); if (pFrontLight != null) pFrontLight.floatValue = c.frontIntensity;
+                        var pWarmUp = so.FindProperty("halogenWarmUp"); if (pWarmUp != null) pWarmUp.floatValue = c.halogenWarmUp;
+                        var pCoolDown = so.FindProperty("halogenCoolDown"); if (pCoolDown != null) pCoolDown.floatValue = c.halogenCoolDown;
                         so.ApplyModifiedProperties();
                         EditorUtility.SetDirty(test);
                     }

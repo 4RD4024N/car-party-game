@@ -592,6 +592,8 @@ MonoBehaviour:
   tailEmission: 0.84
   brakeEmission: 2.6
   reverseEmission: 1.41
+  halogenWarmUp: 0.183
+  halogenCoolDown: 0.22
 --- !u!1 &6483726640908406440
 GameObject:
   m_ObjectHideFlags: 0
@@ -671,7 +673,7 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 0.92, b: 0.8, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 22
   m_SpotAngle: 110
   m_InnerSpotAngle: 69.6
@@ -993,7 +995,7 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 0.92, b: 0.8, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 22
   m_SpotAngle: 110
   m_InnerSpotAngle: 69.6
