@@ -18,7 +18,7 @@ namespace CarParty.Cars
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
-        static readonly Color White = new(0.88f, 0.94f, 1f);
+        static readonly Color White = new(1f, 0.92f, 0.8f);
 
         /// <summary>
         /// Every car's headlight beams on this machine. A dark mode (the night hunt) swaps in its own while it is on
@@ -45,9 +45,17 @@ namespace CarParty.Cars
             [Tooltip("A torch's uneven pool (hot middle, a reflector ring) rather than a flat disc.")] public bool torch;
             [Tooltip("The beams cast shadows: nothing lit behind a wall, long shadows off what they hit.")] public bool shadows;
 
-            public static BeamStyle Default => new() { intensity = 2.2f, range = 24f, spread = 48f, innerSpread = 32f };
+            public static BeamStyle Default => new()
+            {
+                intensity = 10f,
+                range = 22f,
+                spread = 110f,
+                innerSpread = 69.6f,
+                pitch = 5.3f,
+                shadows = true
+            };
         }
-        static readonly Color Red = new(1f, 0.055f, 0.025f);
+        static readonly Color Red = new(1f, 0.05f, 0.02f);
         static readonly Color Amber = new(1f, 0.48f, 0.025f);
 
         const string LensName = "RearLens";
@@ -69,7 +77,7 @@ namespace CarParty.Cars
         Renderer[] headlights, frontSignals;
         // Per side (left, right): the body's own rear lens (both brake and signal), or the rig's brake and rear signal lamps.
         Renderer[] rearBrake, rearSignal, reverseLights;
-        Light[] beams;
+        Light[] beams, rearBeams;
         Quaternion[] beamAims;
         CarInputState state;
 
@@ -132,7 +140,7 @@ namespace CarParty.Cars
             bool left = flash && (state.Signal == CarTurnSignal.Left || state.Signal == CarTurnSignal.Hazards);
             bool right = flash && (state.Signal == CarTurnSignal.Right || state.Signal == CarTurnSignal.Hazards);
             bool tail = TailLights && (braking || state.Headlights);
-            float tailIntensity = braking ? 3f : 0.7f;
+            float tailIntensity = braking ? 2.6f : 0.84f;
             // Reverse begins at a standstill on negative throttle, and stays lit while moving backwards.
             bool reversing = car.ForwardSpeed < -0.5f ||
                 (car.InputEnabled && state.Throttle < -0.05f && car.ForwardSpeed <= 0.5f);
@@ -143,7 +151,7 @@ namespace CarParty.Cars
             Set(frontSignals[1], Amber, right, 2.6f);
             for (int side = 0; side < 2; side++)
             {
-                Set(reverseLights[side], White, reversing, 2.5f);
+                Set(reverseLights[side], White, reversing, 1.41f);
                 bool signal = side == 0 ? left : right;
                 if (rearSignal[side] == rearBrake[side])
                 {
@@ -172,6 +180,22 @@ namespace CarParty.Cars
                     beams[i].cookie = style.torch ? TorchCookie : null;
                     beams[i].shadows = style.shadows ? LightShadows.Soft : LightShadows.None;
                     beams[i].transform.localRotation = beamAims[i] * Quaternion.Euler(style.pitch, 0f, 0f);
+                }
+            }
+            if (rearBeams != null)
+            {
+                float rearLevel = braking ? 1.0f : 0.25f;
+                for (int i = 0; i < rearBeams.Length; i++)
+                {
+                    if (!rearBeams[i]) continue;
+                    rearBeams[i].enabled = tail;
+                    if (tail)
+                    {
+                        rearBeams[i].intensity = rearLevel;
+                        rearBeams[i].range = 2.07f;
+                        rearBeams[i].spotAngle = 120f;
+                        rearBeams[i].innerSpotAngle = 84.7f;
+                    }
                 }
             }
         }
@@ -261,7 +285,7 @@ namespace CarParty.Cars
             }
 
             foreach (Transform child in rig)
-                if (child.name == "HeadlightBeam") Destroy(child.gameObject);
+                if (child.name == "HeadlightBeam" || child.name == "BrakeBeam") Destroy(child.gameObject);
             beams = new Light[2];
             beamAims = new Quaternion[2];
             for (int i = 0; i < beams.Length; i++)
@@ -280,10 +304,37 @@ namespace CarParty.Cars
                 beam.intensity = Beam.intensity;
                 beam.range = Beam.range;
                 beam.spotAngle = Beam.spread;
-                beam.shadows = LightShadows.None;
+                beam.innerSpotAngle = Mathf.Min(Beam.innerSpread, Beam.spread - 1f);
+                beam.shadows = Beam.shadows ? LightShadows.Soft : LightShadows.None;
                 beam.shadowNearPlane = 0.3f;
                 beam.enabled = false;
+                holder.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
                 beams[i] = beam;
+            }
+
+            rearBeams = new Light[2];
+            for (int i = 0; i < rearBeams.Length; i++)
+            {
+                if (!rearBrake[i]) continue;
+                var holder = new GameObject("BrakeBeam");
+                holder.transform.SetParent(rig);
+                var filter = rearBrake[i].GetComponent<MeshFilter>();
+                Vector3 center = filter && filter.sharedMesh ? rearBrake[i].transform.TransformPoint(filter.sharedMesh.bounds.center) : rearBrake[i].transform.position;
+                holder.transform.position = center - transform.forward * 0.02f;
+                var rearDir = (-transform.forward + Vector3.down * Mathf.Tan(17f * Mathf.Deg2Rad)).normalized;
+                holder.transform.rotation = Quaternion.LookRotation(rearDir);
+                var beam = holder.AddComponent<Light>();
+                beam.type = LightType.Spot;
+                beam.color = Red;
+                beam.intensity = 0.25f;
+                beam.range = 2.07f;
+                beam.spotAngle = 120f;
+                beam.innerSpotAngle = 84.7f;
+                beam.shadows = LightShadows.None;
+                beam.shadowNearPlane = 0.2f;
+                beam.enabled = false;
+                holder.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalLightData>();
+                rearBeams[i] = beam;
             }
         }
 

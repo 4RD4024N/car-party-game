@@ -164,11 +164,30 @@ namespace CarParty.EditorTools
                         var holder = new GameObject("HeadlightBeam"); holder.transform.SetParent(rig.transform, false);
                         holder.transform.SetPositionAndRotation(position + forward * .04f, Quaternion.LookRotation((forward + Vector3.down * .05f).normalized));
                         var beam = holder.AddComponent<Light>(); beam.type = LightType.Spot; beam.color = new Color(1f, .92f, .8f);
-                        beam.range = 18f; beam.spotAngle = 48f; beam.intensity = 2.2f; beam.shadows = LightShadows.None; beam.enabled = false;
+                        beam.range = 32f; beam.spotAngle = 55f; beam.innerSpotAngle = 24f; beam.intensity = 12f; beam.shadows = LightShadows.Soft; beam.enabled = false;
                         beams.Add(beam);
                     }
                 }
-                model.AddComponent<ImportedLampTest>().Configure(lamps[0], lamps[1], lamps[2], beams.ToArray());
+                var rearBeams = new List<Light>();
+                if (selected[1].Count > 0)
+                {
+                    Vector3 sideAxis = Vector3.Cross(Vector3.up, forward).normalized;
+                    Vector3 backward = -forward;
+                    float middle = selected[1].Select(p => Vector3.Dot(model.transform.TransformPoint(p), sideAxis)).Average();
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var points = selected[1].Select(model.transform.TransformPoint)
+                            .Where(p => (Vector3.Dot(p, sideAxis) < middle) == (side == 0)).ToArray();
+                        if (points.Length == 0) continue;
+                        var position = points.Aggregate(Vector3.zero, (sum, p) => sum + p) / points.Length;
+                        var holder = new GameObject("BrakeBeam"); holder.transform.SetParent(rig.transform, false);
+                        holder.transform.SetPositionAndRotation(position + backward * .02f, Quaternion.LookRotation((backward + Vector3.down * 0.7f).normalized));
+                        var beam = holder.AddComponent<Light>(); beam.type = LightType.Spot; beam.color = new Color(1f, .05f, .02f);
+                        beam.range = 2.2f; beam.spotAngle = 50f; beam.innerSpotAngle = 20f; beam.intensity = 1.4f; beam.shadows = LightShadows.None; beam.enabled = false;
+                        rearBeams.Add(beam);
+                    }
+                }
+                model.AddComponent<ImportedLampTest>().Configure(lamps[0], lamps[1], lamps[2], beams.ToArray(), rearBeams.ToArray());
                 Debug.Log($"[Lamp masks] {model.name}: front={selected[0].Count/3}, brake={selected[1].Count/3}, reverse={selected[2].Count/3}");
                 count++;
             }

@@ -685,6 +685,7 @@ GameObject:
   - component: {fileID: 5211730011617648926}
   - component: {fileID: 6620904522788499146}
   - component: {fileID: 8535150032891595075}
+  - component: {fileID: 1810319748678407823}
   m_Layer: 0
   m_Name: Car
   m_TagString: Untagged
@@ -1088,6 +1089,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Audio.CarAudio
   engineVolume: 0.35
   tireVolume: 0.35
+--- !u!114 &1810319748678407823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5260267536978825311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0ffeec0ffeec0ffeec0ffeec0ffee01, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarLights
 --- !u!1 &5467430193165246259
 GameObject:
   m_ObjectHideFlags: 0

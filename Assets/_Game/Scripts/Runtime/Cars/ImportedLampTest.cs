@@ -10,6 +10,12 @@ namespace CarParty.Cars
         [SerializeField] Renderer rear;
         [SerializeField] Renderer reverse;
         [SerializeField] Light[] beams;
+        [SerializeField] Light[] rearBeams;
+        [SerializeField] float tailRunningLight = 0.25f;
+        [SerializeField] float brakeLight = 1.0f;
+        [SerializeField] float tailEmission = 0.84f;
+        [SerializeField] float brakeEmission = 2.6f;
+        [SerializeField] float reverseEmission = 1.41f;
         static bool headlamps;
         static int lastFrame = -1;
         MaterialPropertyBlock properties;
@@ -89,8 +95,8 @@ namespace CarParty.Cars
             if (brakePalette) Destroy(brakePalette);
         }
 
-        public void Configure(Renderer frontLens, Renderer rearLens, Renderer reverseLens, Light[] frontBeams)
-        { front = frontLens; rear = rearLens; reverse = reverseLens; beams = frontBeams; }
+        public void Configure(Renderer frontLens, Renderer rearLens, Renderer reverseLens, Light[] frontBeams, Light[] backBeams = null)
+        { front = frontLens; rear = rearLens; reverse = reverseLens; beams = frontBeams; rearBeams = backBeams; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() { headlamps = false; lastFrame = -1; }
@@ -109,10 +115,19 @@ namespace CarParty.Cars
             Apply(headlamps, keys.bKey.isPressed, keys.rKey.isPressed);
         }
 
-        public void Apply(bool headlightsOn, bool braking, bool reverseOn, bool tailLightsEnabled = true)
+        public void Apply(bool headlightsOn, bool braking, bool reverseOn, bool tailLightsEnabled = true,
+            float? customTailRunningLight = null, float? customBrakeLight = null,
+            float? customTailEmission = null, float? customBrakeEmission = null,
+            float? customReverseEmission = null)
         {
             EnsureBrakePalette();
             Set(front, headlightsOn, new Color(1f, .9f, .72f), 2.5f);
+            bool tailActive = tailLightsEnabled && (braking || headlightsOn);
+
+            float tailEm = customTailEmission ?? tailEmission;
+            float brakeEm = customBrakeEmission ?? brakeEmission;
+            float emissionIntensity = braking ? brakeEm : (headlightsOn && tailLightsEnabled ? tailEm : 0f);
+
             if (paletteIndex >= 0 && paletteBody)
             {
                 // Illuminate the red texels on the original material, including the wrapped side lens.
@@ -120,12 +135,27 @@ namespace CarParty.Cars
                 if (rear) rear.enabled = false;
                 properties ??= new MaterialPropertyBlock();
                 paletteBody.GetPropertyBlock(properties, paletteIndex);
-                properties.SetColor("_EmissionColor", new Color(1f, .025f, .01f) * (tailLightsEnabled ? (braking ? 3f : headlightsOn ? .45f : 0f) : 0f));
+                properties.SetColor("_EmissionColor", new Color(1f, .025f, .01f) * emissionIntensity);
                 paletteBody.SetPropertyBlock(properties, paletteIndex);
             }
-            else Set(rear, tailLightsEnabled && (braking || headlightsOn), new Color(1f, .025f, .01f), braking ? 3f : .65f);
-            Set(reverse, reverseOn, Color.white, 2.5f);
+            else Set(rear, tailActive, new Color(1f, .025f, .01f), emissionIntensity);
+
+            float revEm = customReverseEmission ?? reverseEmission;
+            Set(reverse, reverseOn, new Color(0.95f, 0.95f, 0.92f), revEm);
+
             if (beams != null) foreach (var light in beams) if (light) light.enabled = headlightsOn;
+            if (rearBeams != null)
+            {
+                float tailLightVal = customTailRunningLight ?? tailRunningLight;
+                float brakeLightVal = customBrakeLight ?? brakeLight;
+                float lightIntensity = braking ? brakeLightVal : tailLightVal;
+                foreach (var light in rearBeams)
+                {
+                    if (!light) continue;
+                    light.enabled = tailActive;
+                    if (tailActive) light.intensity = lightIntensity;
+                }
+            }
         }
 
         void Set(Renderer lamp, bool on, Color color, float intensity)
