@@ -126,26 +126,26 @@ namespace CarParty.Cars
                 if (hazards.WasPressedThisFrame())
                     signal = signal == CarTurnSignal.Hazards ? CarTurnSignal.Off : CarTurnSignal.Hazards;
             }
+            ReadPedals(out float gas, out float brake);
+            bool both = !Blocked && gas > .05f && brake > .05f;
             return new CarInputState(
-                Blocked ? 0f : throttle.ReadValue<float>(),
+                Blocked ? 0f : both ? gas : throttle.ReadValue<float>(),
                 Blocked ? 0f : steer.ReadValue<float>(),
                 !Blocked && handbrake.IsPressed(),
                 !Blocked && boost.IsPressed(),
-                !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld).WithBurnout(BurnoutHeld);
+                !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld).WithBurnout(both);
         }
 
-        // Read the opposing controls separately: the Throttle axis cancels them when both are held.
-        static bool BurnoutHeld
+        // Preserve analog gas while braking; an axis alone cancels W+S / opposing triggers.
+        static void ReadPedals(out float gas, out float brake)
         {
-            get
-            {
-                if (Blocked) return false;
-                var keyboard = Keyboard.current;
-                var gamepad = Gamepad.current;
-                return (keyboard != null && ((keyboard.wKey.isPressed && keyboard.sKey.isPressed) ||
-                    (keyboard.upArrowKey.isPressed && keyboard.downArrowKey.isPressed))) ||
-                    (gamepad != null && gamepad.rightTrigger.ReadValue() > .2f && gamepad.leftTrigger.ReadValue() > .2f);
-            }
+            var keyboard = Keyboard.current;
+            var gamepad = Gamepad.current;
+            gas = keyboard != null && (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) ? 1f : 0f;
+            brake = keyboard != null && (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) ? 1f : 0f;
+            if (gamepad == null) return;
+            gas = Mathf.Max(gas, gamepad.rightTrigger.ReadValue());
+            brake = Mathf.Max(brake, gamepad.leftTrigger.ReadValue());
         }
 
         /// <summary>Alt (either) or the gamepad's left stick pressed in: shut the exhaust while held (where a mode allows).</summary>

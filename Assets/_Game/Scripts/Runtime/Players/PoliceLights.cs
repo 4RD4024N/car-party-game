@@ -77,14 +77,14 @@ namespace CarParty.Players
 
             float roof = 0f, front = 0f, back = 0f;
             bool any = false;
-            foreach (var filter in body.GetComponentsInChildren<MeshFilter>())
+            void MeasureMesh(Mesh mesh, Transform part)
             {
-                if (!filter.sharedMesh || filter.name.StartsWith("wheel")) continue;
-                var b = filter.sharedMesh.bounds;
+                if (!mesh || part.name.StartsWith("wheel")) return;
+                var b = mesh.bounds;
                 for (int i = 0; i < 8; i++)
                 {
                     var corner = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i < 4 ? b.min.z : b.max.z);
-                    var local = transform.InverseTransformPoint(filter.transform.TransformPoint(corner));
+                    var local = transform.InverseTransformPoint(part.TransformPoint(corner));
                     if (!any || local.y > roof)
                     {
                         roof = local.y;
@@ -94,6 +94,17 @@ namespace CarParty.Players
                     back = Mathf.Min(back, local.z);
                     any = true;
                 }
+            }
+            foreach (var filter in body.GetComponentsInChildren<MeshFilter>())
+            {
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (renderer && !renderer.enabled) continue;
+                MeasureMesh(filter.sharedMesh, filter.transform);
+            }
+            foreach (var skin in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.enabled) continue;
+                MeasureMesh(skin.sharedMesh, skin.transform);
             }
             if (!any) return;
 

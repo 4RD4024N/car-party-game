@@ -127,5 +127,143 @@ namespace CarParty.Tests
             Assert.AreEqual(slow.Fov, fast.Fov, 0.05f);
             Assert.AreEqual(slow.Pushback, fast.Pushback, 0.05f);
         }
+
+        [Test]
+        public void DrivingFeedback_TopSpeedSwayStartsNearCarTopSpeedAndClearsInReverse()
+        {
+            var motion = new DrivingCameraMotion();
+            const float carTopSpeed = 24f;
+            motion.Reset(Vector3.zero, Quaternion.identity, carTopSpeed);
+            Assert.AreEqual(Vector3.zero, motion.SwayOffset(1f));
+            Assert.AreEqual(Vector3.zero, motion.SwayAngles(1f));
+
+            // Below 68% of top speed (~16.3 m/s), top-speed sway remains silent.
+            for (int i = 0; i < 60; i++)
+                motion.Step(Vector3.forward * 14f, Quaternion.identity, 1f, false, 1f / 60f, carTopSpeed);
+            Assert.AreEqual(0f, motion.TopSpeedRatio, 0.001f);
+            Assert.AreEqual(Vector3.zero, motion.SwayOffset(1.5f));
+
+            // Near top speed (~23.5 m/s), subtle sway engages smoothly and stays bounded.
+            for (int i = 0; i < 90; i++)
+                motion.Step(Vector3.forward * 23.5f, Quaternion.identity, 1f, false, 1f / 60f, carTopSpeed);
+            Assert.Greater(motion.TopSpeedRatio, 0.8f);
+            bool swayed = false, rolled = false;
+            for (int i = 0; i < 60; i++)
+            {
+                Vector3 sway = motion.SwayOffset(i / 30f);
+                Vector3 angles = motion.SwayAngles(i / 30f);
+                swayed |= sway.sqrMagnitude > 0.00001f;
+                rolled |= angles.sqrMagnitude > 0.0001f;
+                Assert.LessOrEqual(Mathf.Abs(sway.x), motion.highSpeedSway * 1.05f);
+                Assert.LessOrEqual(Mathf.Abs(angles.z), motion.highSpeedSwayRoll * 1.05f);
+            }
+            Assert.IsTrue(swayed);
+            Assert.IsTrue(rolled);
+        }
+
+        [Test]
+        public void LaunchFeedback_PreloadAndWheelspinProduceCameraSway()
+        {
+            var cue = new CarParty.Cars.LaunchFeedback { preload = 0.85f, kick = 0f, tail = 0f };
+            bool movedPreload = false;
+            for (int i = 0; i < 30; i++)
+            {
+                float t = i * 0.03f;
+                Vector3 pos = cue.CameraSwayOffset(t);
+                Vector3 rot = cue.CameraSwayAngles(t);
+                Assert.AreEqual(0f, pos.z, 0.0001f, "longitudinal recoil stays governed by CameraTravel");
+                movedPreload |= pos.sqrMagnitude > 0.000001f && rot.sqrMagnitude > 0.0001f;
+            }
+            Assert.IsTrue(movedPreload, "W+S burnout preload vibrates and rocks the camera");
+
+            var launchCue = new CarParty.Cars.LaunchFeedback { preload = 0f, kick = 0.7f, tail = 0.5f };
+            Assert.Greater(launchCue.CameraSwayOffset(0.27f).sqrMagnitude, 0.000001f);
+            Assert.Greater(launchCue.CameraSwayAngles(0.27f).sqrMagnitude, 0.0001f);
+
+            // Sustained wheelspin keeps minimal sway alive even after initial clutch kick decays.
+            var postKickCue = new CarParty.Cars.LaunchFeedback { preload = 0f, kick = 0f, tail = 0f };
+            Assert.Greater(postKickCue.CameraSwayOffset(0.55f, 0.6f).sqrMagnitude, 0.000001f);
+            Assert.Less(postKickCue.CameraSwayOffset(0.55f, 0.6f).magnitude, 0.025f, "launch sway remains minimal");
+        }
+
+#if UNITY_EDITOR
+        [Test]
+        public void ChaseAndSharedCameras_CloseModeHoodAnchorsAndOverviewSnapWorkAcrossVehicles()
+        {
+            CollectionAssert.AreEqual(
+                new[] { CarCameraMode.Hood, CarCameraMode.Close, CarCameraMode.Follow, CarCameraMode.Far, CarCameraMode.Overview },
+                (CarCameraMode[])System.Enum.GetValues(typeof(CarCameraMode)),
+                "camera modes are ordered from closest to farthest without Fixed");
+
+            var library = UnityEditor.AssetDatabase.LoadAssetAtPath<CarParty.Cars.CarModelLibrary>("Assets/_Game/Art/CarKit/CarModelLibrary.asset");
+            Assert.IsNotNull(library);
+
+            int sedanIndex = -1, truckIndex = -1;
+            for (int i = 0; i < library.Count; i++)
+            {
+                Assert.Greater(library[i].hoodCamera.y, 0.4f, library[i].displayName + " has valid hoodCamera height");
+                Assert.Greater(library[i].hoodCamera.z, 0.5f, library[i].displayName + " has valid hoodCamera forward offset");
+                if (library[i].displayName == "Sedan") sedanIndex = i;
+                if (library[i].displayName == "Tır") truckIndex = i;
+            }
+            Assert.GreaterOrEqual(sedanIndex, 0);
+            Assert.GreaterOrEqual(truckIndex, 0);
+            Assert.Greater(library[truckIndex].hoodCamera.y, library[sedanIndex].hoodCamera.y + 0.8f, "semi-truck hood camera sits at cab height");
+            Assert.Greater(library[truckIndex].hoodCamera.z, library[sedanIndex].hoodCamera.z + 1.2f, "semi-truck hood camera sits in front of cab windshield");
+
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Game/Prefabs/Cars/Car.prefab");
+            var carObj = Object.Instantiate(prefab, new Vector3(120f, 2f, -85f), Quaternion.Euler(0f, 35f, 0f));
+            var camObj = new GameObject("CameraModeTest");
+            var chase = camObj.AddComponent<ChaseCamera>();
+            var shared = camObj.AddComponent<SharedCamera>();
+            try
+            {
+                var car = carObj.GetComponent<CarParty.Cars.CarController>();
+                var visuals = carObj.GetComponent<CarParty.Cars.CarVisuals>();
+                chase.InputBlocked = true;
+                chase.Target = car.transform;
+
+                chase.SetMode(CarCameraMode.Follow);
+                chase.CompleteTransition();
+                Vector3 followPos = camObj.transform.position;
+                float followDist = Vector3.Distance(followPos, chase.LastFocus);
+
+                // Switching modes starts a smooth transition instead of snapping in a single frame.
+                chase.SetMode(CarCameraMode.Close);
+                Assert.IsTrue(chase.IsTransitioning, "switching camera modes begins a smooth transition");
+                Assert.AreEqual(followDist, Vector3.Distance(camObj.transform.position, chase.LastFocus), 0.25f, "starts from previous camera pose");
+                chase.StepTransition(0.21f);
+                float midDist = Vector3.Distance(camObj.transform.position, chase.LastFocus);
+                chase.CompleteTransition();
+                float closeDist = Vector3.Distance(camObj.transform.position, chase.LastFocus);
+                Assert.That(midDist, Is.InRange(closeDist + 0.05f, followDist - 0.05f), "transition smoothly interpolates between modes");
+
+                chase.SetMode(CarCameraMode.Far);
+                chase.CompleteTransition();
+                float farDist = Vector3.Distance(camObj.transform.position, chase.LastFocus);
+                Assert.Less(closeDist, followDist * 0.75f, "Close mode sits tighter than Follow");
+                Assert.Greater(farDist, followDist * 1.5f, "Far mode sits further than Follow");
+
+                visuals.SetModel(truckIndex);
+                Assert.IsNotNull(car.HoodCameraAnchor, "HoodCamera anchor bound on vehicle body");
+                chase.SetMode(CarCameraMode.Hood);
+                chase.CompleteTransition();
+                Assert.Less(Vector3.Distance(camObj.transform.position, car.HoodCameraAnchor.position), 0.15f, "Hood mode snaps to vehicle's HoodCamera anchor");
+
+                // Switching to Overview should target the followed car and transition smoothly into it.
+                chase.SetMode(CarCameraMode.Overview);
+                chase.CompleteTransition();
+                shared.StepView();
+                Vector3 toCar = car.transform.position - camObj.transform.position;
+                Assert.Less(toCar.magnitude, 60f, "Overview camera snaps onto the active car instead of (0,0,0)");
+                Assert.Greater(Vector3.Dot(camObj.transform.forward, toCar.normalized), 0.9f, "Overview camera looks directly at the active car");
+            }
+            finally
+            {
+                Object.DestroyImmediate(camObj);
+                Object.DestroyImmediate(carObj);
+            }
+        }
+#endif
     }
 }

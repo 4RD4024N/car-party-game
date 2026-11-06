@@ -27,6 +27,7 @@ namespace CarParty.Cars
         readonly List<SimWheel[]> allAxles = new();
         readonly HashSet<SimWheel> drivenSet = new();
         readonly float[] driveShare;
+        readonly SimEngine engine = new();
         float wheelbase = 2.4f;
 
         float steerSmoothed, steerTurnRate, steerVelocity;
@@ -45,6 +46,15 @@ namespace CarParty.Cars
         public float DriftBlend => driftBlend;
         public bool TractionControlActive { get; private set; }
         public bool StabilityControlActive { get; private set; }
+        public SimEngine Engine => engine;
+        public float ReleasedForce { get; private set; }
+        // Independent of flywheel torque: a slipping rear tyre regains its lateral bite progressively.
+        const float RearLaunchRecoverySeconds = 1.9f;
+        public float RearLaunchSlip { get; private set; }
+        public float LaunchBlend { get; private set; }
+        public bool PreparingLaunch { get; private set; }
+        public bool IsDriven(CarController.Wheel wheel) => wheel.driven &&
+            (wheel.steers ? profile.frontDriveShare > 0f : profile.frontDriveShare < 1f);
 
         public SimCarPhysics(Transform transform, Rigidbody body, IReadOnlyList<CarController.Wheel> sourceWheels,
             float wheelRadius, LayerMask groundMask, SimCarProfile profile)
@@ -110,9 +120,18 @@ namespace CarParty.Cars
             SteerAngle = 0f;
             driftV2.Reset();
             GroundedCount = 0;
-            easedThrottle = driftBlend = 0f;
+            driftBlend = 0f;
+            CancelLaunch();
             held = true;
             foreach (var wheel in wheels) wheel.ResetSpin();
+        }
+
+        public void CancelLaunch()
+        {
+            engine.Reset();
+            ReleasedForce = LaunchBlend = RearLaunchSlip = 0f;
+            easedThrottle = 0f;
+            PreparingLaunch = false;
         }
 
         /// <summary>
@@ -122,13 +141,28 @@ namespace CarParty.Cars
         /// </summary>
         public void Step(float throttle, float steerInput, bool handbrake,
             float topSpeed, float topReverseSpeed, float dt, float driveFactor = 1f, float boostDrive = 0f,
-            Vector3 stuntAcceleration = default, bool onStuntSurface = false)
+            Vector3 stuntAcceleration = default, bool onStuntSurface = false, bool serviceBrake = false,
+            float gearTopSpeed = 20f, bool allowPreparedLaunch = true)
         {
             stepForce = stuntAcceleration * body.mass;
             stepTorque = stepTurn = Vector3.zero;
             Vector3 hullUp = body.rotation * Vector3.up;
             Vector3 hullForward = body.rotation * Vector3.forward;
             float forwardSpeed = Vector3.Dot(body.linearVelocity, hullForward);
+            bool wasPreparing = PreparingLaunch;
+            PreparingLaunch = allowPreparedLaunch && !handbrake && serviceBrake && throttle > .05f && Mathf.Abs(forwardSpeed) < profile.launchPrepareSpeed
+                && GroundedCount >= 2;
+            LaunchBlend = PreparingLaunch ? 1f : !allowPreparedLaunch || throttle <= .05f || handbrake || serviceBrake || GroundedCount < 2
+                ? 0f : Mathf.MoveTowards(LaunchBlend, 0f, dt / .65f);
+            if (!allowPreparedLaunch || serviceBrake || handbrake || throttle <= .05f || GroundedCount < 2)
+                RearLaunchSlip = 0f;
+            else if (wasPreparing)
+            {
+                foreach (var wheel in wheels)
+                    if (wheel.IsGrounded && !wheel.IsSteerable && IsDriven(wheel.Source))
+                        RearLaunchSlip = Mathf.Max(RearLaunchSlip, Mathf.InverseLerp(.5f, 4f, wheel.SurfaceSpeed - wheel.ForwardSpeed));
+            }
+            else RearLaunchSlip = Mathf.MoveTowards(RearLaunchSlip, 0f, dt / RearLaunchRecoverySeconds);
 
             if (UseV2)
             {
@@ -166,6 +200,11 @@ namespace CarParty.Cars
             if (pedal || boostDrive > 0f) held = false; // boosting from a standstill lets the hold go too
             else if (Mathf.Abs(forwardSpeed) < 0.5f) held = true;
             if (held) brake = Mathf.Max(brake, brakeForce * profile.holdBrakeShare);
+            if (serviceBrake)
+            {
+                brake = brakeForce;
+                accelerator = PreparingLaunch ? Mathf.Max(0f, throttle) : 0f;
+            }
             // No forward speed limit for now: power against aero drag sets the top speed. Reverse keeps a soft
             // limiter over the last 2 m/s: never cut in one step.
             if (accelerator < 0f)
@@ -175,10 +214,45 @@ namespace CarParty.Cars
             easedThrottle = Mathf.MoveTowards(easedThrottle, accelerator, dt / Mathf.Max(0.01f, profile.throttleRampTime));
             float tread = DrivenTreadSpeed(forwardSpeed);
             float maxDrive = profile.maxDrivePerKg * body.mass;
-            float drive = Mathf.Min(maxDrive, profile.power / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor + boostDrive;
+            // Normal driving (including both drift presets) keeps its original arcade motor, with top-end breathing at road speed.
+            float highSpeedPower = profile.power * (1f + 0.18f * Mathf.InverseLerp(14f, 28f, Mathf.Abs(tread)));
+            float drive = Mathf.Min(maxDrive, highSpeedPower / Mathf.Max(Mathf.Abs(tread), 1f)) * easedThrottle * driveFactor;
+            if (serviceBrake) drive = 0f;
+            ReleasedForce = 0f;
+            if (LaunchBlend > 0f)
+            {
+                float launchForce = Mathf.Min(maxDrive, profile.power / Mathf.Max(1f, profile.launchPowerSpeed));
+                if (PreparingLaunch)
+                    drive = engine.Prepare(easedThrottle, tread, gearTopSpeed, launchForce, profile.power,
+                        profile.engineInertia, driveFactor, dt);
+                else
+                {
+                    // The launch clutch still limits pull on a heavy car. Hand back to its
+                    // usual arcade force continuously as the clutch finishes engaging.
+                    float coupledDrive = Mathf.Min(launchForce, profile.power / Mathf.Max(Mathf.Abs(tread), 1f))
+                        * easedThrottle * driveFactor;
+                    drive = Mathf.Lerp(drive, coupledDrive, LaunchBlend);
+                    ReleasedForce = engine.Release(easedThrottle, tread, gearTopSpeed, launchForce, profile.engineInertia,
+                        driveFactor * LaunchBlend, dt);
+                    drive += ReleasedForce;
+                }
+            }
+            else engine.Reset();
+            if (!serviceBrake) drive += boostDrive;
             // Off the throttle the motor holds it back, coming in as the throttle goes out (not with the clutch out).
+            float brakeCut = 1f - Mathf.Clamp01(brake / Mathf.Max(1f, brakeForce));
             drive -= Mathf.Sign(forwardSpeed) * profile.engineBrakePerKg * body.mass
-                     * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle)) * driveFactor;
+                     * Mathf.Clamp01(Mathf.Abs(forwardSpeed) / 2f) * (1f - Mathf.Abs(easedThrottle)) * brakeCut * driveFactor;
+
+            if (PreparingLaunch && wheels.Length > 0)
+            {
+                // Driveline reaction loads the suspension while the brakes oppose the motor.
+                // Use delivered torque, so a disconnected clutch cannot rock the chassis.
+                Vector3 reaction = Vector3.Cross(hullUp, hullForward) *
+                    (drive * wheels[0].Radius * profile.pitchTransfer * (profile.frontDriveShare - .5f));
+                body.AddTorque(reaction, ForceMode.Force);
+                stepTorque += reaction;
+            }
 
             ApplyDriveResistance(hullUp);
 
@@ -193,6 +267,10 @@ namespace CarParty.Cars
                 wheel.RelaxationLength = profile.relaxationLength;
                 float friction = wheel.IsSteerable ? profile.tireFriction * profile.steeredWheelGrip
                     : profile.tireFriction * RearGripRatio(forwardSpeed, handbrake);
+                // At high revs the brake-loaded drive axle breaks away more readily.
+                // Leave the axle holding the car at its full static grip.
+                if (PreparingLaunch && !IsHoldingAxle(wheel) && IsDriven(wheel.Source))
+                    friction *= Mathf.Lerp(1f, .79f, Mathf.InverseLerp(.72f, .92f, engine.Rpm));
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
                 AddedForce(wheel.SuspensionForce, wheel.SuspensionAnchor);
                 if (wheel.IsGrounded) grounded++;
@@ -212,15 +290,25 @@ namespace CarParty.Cars
                 var wheel = wheels[i];
                 bool locked = (UseV2 ? driftV2.Handbrake > 0.01f : handbrake) && !wheel.IsSteerable;
                 float wheelBrake = brake / wheels.Length + (locked ? handbrakeForce * (UseV2 ? driftV2.Handbrake : 1f) : 0f);
-                bool driven = drivenSet.Contains(wheel);
+                bool driven = drivenSet.Contains(wheel) && (LaunchBlend == 0f || IsDriven(wheel.Source));
+                if (PreparingLaunch)
+                {
+                    // Keep the opposite axle braked; AWD holds its front axle while the rear can slip.
+                    // This is brake torque at the tyres, not a frozen body or a counteracting launch impulse.
+                    // Regulate current creep only. Integrating unsigned speed used to
+                    // leave brake pressure latched on the spinning axle after stopping.
+                    float correction = Mathf.InverseLerp(.04f, .45f, Mathf.Abs(forwardSpeed));
+                    wheelBrake = brake / wheels.Length * (IsHoldingAxle(wheel) ? 2f : .06f + 2f * correction);
+                }
                 wheel.BeginTireStep(hullUp, driveShare[i], wheelBrake, massShare, SpinMass(wheel, driven),
-                    driven && profile.tractionControl, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer);
+                    driven && profile.tractionControl && !PreparingLaunch, profile.antiLock && !locked, profile.pitchTransfer, profile.rollTransfer,
+                    wheel.IsSteerable ? 0f : RearLaunchSlip);
             }
             TractionControlActive = SolveTires(dt);
             if (UseV2)
             {
                 // Source's forward push, grounded only; no V1 yaw/carve forces fighting the counter-steer.
-                if (grounded >= 2 && forwardSpeed >= 0f && easedThrottle > 0f
+                if (!serviceBrake && grounded >= 2 && forwardSpeed >= 0f && easedThrottle > 0f
                     && (onStuntSurface || Vector3.Dot(hullUp, Vector3.up) > 0.6f))
                     body.AddForce(hullForward * profile.driftV2.forwardAcceleration * easedThrottle * driveFactor,
                         ForceMode.Acceleration);
@@ -240,6 +328,8 @@ namespace CarParty.Cars
             float slip = Mathf.Atan2(Mathf.Abs(Vector3.Dot(body.linearVelocity, right)), forwardSpeed) * Mathf.Rad2Deg;
             return slip > (driftBlend > 0.3f ? 8f : 13f);
         }
+
+        bool IsHoldingAxle(SimWheel wheel) => profile.frontDriveShare >= .65f ? !wheel.IsSteerable : wheel.IsSteerable;
 
         float RearGripRatio(float forwardSpeed, bool handbrake)
         {
@@ -297,7 +387,7 @@ namespace CarParty.Cars
             }
             if (handbrake) return;
             float stabilize = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 12f, slip)) * (1f - driftBlend);
-            body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * stabilize,
+            body.AddForce(-right * Mathf.Clamp(sideSpeed * profile.sidewaysStability, -5f, 5f) * stabilize * (1f - .7f * RearLaunchSlip),
                 ForceMode.Acceleration);
             float roadBlend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(8f, 20f, speed));
             float rate = Mathf.Lerp(profile.yawRateLowSpeed, profile.yawRateHighSpeed,
@@ -311,7 +401,7 @@ namespace CarParty.Cars
             {
                 float slideFade = 1f - Mathf.Clamp01(slip / 18f) * 0.85f * (1f - roadBlend);
                 float yawError = desiredYaw - Vector3.Dot(body.angularVelocity, up);
-                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * slideFade * (1f - driftBlend),
+                float yawAcceleration = Mathf.Clamp(yawError * profile.yawAssist * slideFade * (1f - driftBlend) * (1f - .7f * RearLaunchSlip),
                     -profile.yawAssistLimit, profile.yawAssistLimit);
                 body.AddTorque(up * yawAcceleration, ForceMode.Acceleration);
             }
@@ -497,6 +587,7 @@ namespace CarParty.Cars
             int count = 0;
             foreach (var wheel in drivenSet)
             {
+                if (LaunchBlend > 0f && !IsDriven(wheel.Source)) continue;
                 total += wheel.SurfaceSpeedOr(ground);
                 count++;
             }

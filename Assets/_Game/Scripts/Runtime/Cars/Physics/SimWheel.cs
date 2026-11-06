@@ -125,7 +125,8 @@ namespace CarParty.Cars
             ForwardSpeed = Vector3.Dot(body.GetPointVelocity(hit.point), wheelForward);
             Load = suspensionForce;
             nominalLoad = massShare * UnityEngine.Physics.gravity.magnitude;
-            tireFrictionNow = tireFriction;
+            var surface = hit.collider.GetComponentInParent<TireSurface>();
+            tireFrictionNow = tireFriction * (surface ? surface.Grip : 1f);
 
             contactPoint = hit.point;
             contactForward = wheelForward;
@@ -151,6 +152,8 @@ namespace CarParty.Cars
         public void ResetSpin()
         {
             surfaceKnown = false;
+            SurfaceSpeed = Slip = Slide = CombinedSlip = SlipSpeed = LoadShare = 0f;
+            IsGrounded = false;
             lateralSlip = 0f;
             longitudinalDeflection = 0f;
             springLength = suspensionTravel;
@@ -181,15 +184,17 @@ namespace CarParty.Cars
         bool stepGrounded, stepCut;
         float stepPeakX, stepPeakY, stepTanPeak, stepDampTime, stepDampTimeX, stepDrive, stepBrake, stepSpinMass;
         bool stepTractionControl, stepAntiLock;
+        float tractionControlDriveShare;
         Vector3 stepLongitudinalPoint, stepLateralPoint;
         float stepGround, stepSide;
+        public float LateralSlipSpeed => stepGrounded ? stepSide : 0f;
 
         /// <summary>
         /// Before the substeps. driveForce: what its differential hands it; brakeForce: its own brake; spinMass: its
         /// turning inertia as a mass at the tread (kg). pitch/rollTransfer: 1 = forces act at the ground.
         /// </summary>
         public void BeginTireStep(Vector3 hullUp, float driveForce, float brakeForce, float massShare, float spinMass,
-            bool tractionControl, bool antiLock, float pitchTransfer, float rollTransfer)
+            bool tractionControl, bool antiLock, float pitchTransfer, float rollTransfer, float rearLaunchSlip = 0f)
         {
             stepCut = false;
             stepGrounded = IsGrounded;
@@ -197,6 +202,7 @@ namespace CarParty.Cars
             stepDrive = driveForce;
             stepBrake = brakeForce;
             stepTractionControl = tractionControl;
+            tractionControlDriveShare = Mathf.Lerp(.3f, .78f, rearLaunchSlip);
             stepAntiLock = antiLock;
             if (!surfaceKnown)
             {
@@ -213,7 +219,7 @@ namespace CarParty.Cars
             }
             float peak = PeakForce();
             stepPeakX = peak;
-            stepPeakY = peak;
+            stepPeakY = peak * (1f - .54f * rearLaunchSlip);
             stepTanPeak = Mathf.Tan(Mathf.Max(1f, PeakSlipAngleDeg) * Mathf.Deg2Rad);
             float cornering = Mathf.Max(1f, stepPeakY) * CurveShape * CurveStiffness / stepTanPeak;
             stepDampTime = 2f * LowSpeedDamping * Mathf.Sqrt(Mathf.Max(1f, massShare) / (cornering * Mathf.Max(0.05f, RelaxationLength)));
@@ -269,17 +275,21 @@ namespace CarParty.Cars
             float drive = stepDrive;
             if (stepTractionControl && ratio * drive > 0f && Mathf.Abs(ratio) > peakRatio * 1.5f)
             {
-                drive *= 0.3f;
+                drive *= tractionControlDriveShare;
                 stepCut = true;
             }
             // Anti-lock: a braked wheel locking up has its brake let off for a moment.
             float brake = stepBrake;
-            if (stepAntiLock && ratio * ground < 0f && Mathf.Abs(ratio) > peakRatio * 1.5f && rolling > 2f)
-                brake *= 0.25f;
-            float roadPull = LongitudinalForce(ratio / peakRatio, slipY, stepPeakX);
+            if (stepAntiLock && ratio * ground < 0f && Mathf.Abs(ratio) > peakRatio * 1.85f && rolling > 2f)
+                brake *= 0.30f;
+            bool brakingAtSpeed = stepBrake > 0.01f && rolling > 2.5f && (ratio * ground < 0f || Mathf.Abs(tread) < rolling * 0.85f);
+            float activePeakX = brakingAtSpeed
+                ? stepPeakX * Mathf.Lerp(0.74f, 0.48f, Mathf.InverseLerp(10f, 38f, rolling))
+                : stepPeakX;
+            float roadPull = LongitudinalForce(ratio / peakRatio, slipY, activePeakX);
             float combined = Mathf.Sqrt((ratio / peakRatio) * (ratio / peakRatio) + slipY * slipY);
             // How much harder the road pulls per m/s more of tread (none past the peak).
-            float stiffness = combined <= 1f ? stepPeakX * CurveShape * CurveStiffness / peakRatio * (along + dampX) / sigmaX : 0f;
+            float stiffness = combined <= 1f ? activePeakX * CurveShape * CurveStiffness / peakRatio * (along + dampX) / sigmaX : 0f;
             float inertia = stepSpinMass + h * stiffness;
             float next = tread + h * (drive - roadPull) / inertia;
             // The brake turns against the tread: it can stop it, not turn it back.
@@ -293,8 +303,11 @@ namespace CarParty.Cars
             // Both through the curve together (the friction ellipse): Curve(s)/s, its slope at 0.
             float total = Mathf.Sqrt(slipX * slipX + slipY * slipY);
             float share = total > 1e-5f ? Curve(total) / total : CurveShape * CurveStiffness;
-            Vector3 longitudinal = contactForward * (stepPeakX * share * slipX);
-            Vector3 lateral = contactRight * (-stepPeakY * share * slipY);
+            float latSlipX = brakingAtSpeed ? Mathf.Clamp(slipX, -1.6f, 1.6f) : slipX;
+            float latTotal = Mathf.Sqrt(latSlipX * latSlipX + slipY * slipY);
+            float latShare = latTotal > 1e-5f ? Curve(latTotal) / latTotal : CurveShape * CurveStiffness;
+            Vector3 longitudinal = contactForward * (activePeakX * share * slipX);
+            Vector3 lateral = contactRight * (-stepPeakY * latShare * slipY);
             force = longitudinal + lateral;
             torque = Vector3.Cross(stepLongitudinalPoint - centerOfMass, longitudinal) + Vector3.Cross(stepLateralPoint - centerOfMass, lateral);
         }

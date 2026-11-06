@@ -74,6 +74,7 @@ namespace CarParty.Fx
 
         void LateUpdate()
         {
+            if (IsVehicleShowcase()) return;
             // Ensure Camera.main always has post-processing enabled even if cameras are recreated.
             var mainCam = Camera.main;
             if (mainCam && mainCam != lastMainCamera)
@@ -106,9 +107,11 @@ namespace CarParty.Fx
             }
         }
 
+        static bool IsVehicleShowcase() => SceneManager.GetActiveScene().path == "Assets/_Game/Scenes/VehicleShowcase.unity";
+
         public static void ApplyAll()
         {
-            if (Application.isBatchMode) return;
+            if (Application.isBatchMode || IsVehicleShowcase()) return;
             ApplySkyboxAndLighting();
             ApplyPipelineShadowSettings();
             if (Application.isPlaying)

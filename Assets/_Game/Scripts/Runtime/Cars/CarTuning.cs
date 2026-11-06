@@ -85,6 +85,8 @@ namespace CarParty.Cars
             p.handbrakePerKg *= handbrakeScale;
             p.downforceArea *= downforceScale;
             p.antiRollStiffness *= antiRollScale;
+            float speedScale = Mathf.Max(0.5f, topSpeedScale);
+            p.dragArea /= speedScale * speedScale;
             return p;
         }
 

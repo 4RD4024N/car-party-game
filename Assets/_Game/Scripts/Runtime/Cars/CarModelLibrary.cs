@@ -49,6 +49,8 @@ namespace CarParty.Cars
             [Tooltip("Wheel anchors, car space: front-left, front-right, back-left, back-right.")]
             public Vector3[] wheelAnchors = Array.Empty<Vector3>();
             public float wheelRadius;
+            [Tooltip("Hood camera mount point in car space (used when the model has no HoodCamera child transform).")]
+            public Vector3 hoodCamera;
         }
 
         [SerializeField] Entry[] models = Array.Empty<Entry>();

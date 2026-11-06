@@ -146,15 +146,17 @@ namespace CarParty.Fx
             int smokingWheels = 0;
             foreach (var wheel in car.Wheels)
             {
-                bool burnoutWheel = car.IsBurningOut && car.BurnoutIntensity > .12f && car.IsBurnoutWheel(wheel);
-                if (wheel.steers && !burnoutWheel) continue;
-                bool marking = (sliding || burnoutWheel) && wheel.grounded;
+                bool physical = car.HasTireFeedback && !car.UsesDriftHandling;
+                bool marking = car.IsInWorld && wheel.grounded && (physical
+                    ? wheel.slide > .12f && wheel.slipSpeed > .5f : !wheel.steers && sliding);
                 UpdateSkidMark(wheel, marking);
                 if (marking)
                 {
                     smokingWheels++;
-                    EmitSmoke(WheelContact(wheel), burnoutWheel ? 12f : slide, burnoutWheel ? Mathf.InverseLerp(.12f, 1f, car.BurnoutIntensity) : 1f);
-                    if (soft) Kick(WheelContact(wheel), 9f + slide);
+                    float rub = physical ? wheel.slipSpeed : slide;
+                    float intensity = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : 1f;
+                    EmitSmoke(WheelContact(wheel), rub, intensity);
+                    if (soft) Kick(WheelContact(wheel), (9f + rub) * intensity);
                 }
                 else if (soft && wheel.grounded && speed > 7f && car.IsInWorld)
                 {

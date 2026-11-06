@@ -75,6 +75,7 @@ namespace CarParty.EditorTools
                 obj.transform.position += offset;
                 bounds = skin.bounds;
                 var anchors = wheels.Select(w => new Vector3(w.position.x, AnchorHeight, w.position.z)).ToArray();
+                Vector3 hoodCamera = FindHoodCamera(obj, obj.transform.position, obj.transform.rotation, scale);
                 return new CarModelLibrary.Entry
                 {
                     displayName = ImportedVehicleNames[prefab.name], model = prefab, selectable = true,
@@ -85,7 +86,8 @@ namespace CarParty.EditorTools
                     hullCenter = new Vector3(bounds.center.x, (HullBottom + HullTop) * .5f, bounds.center.z),
                     hullSize = new Vector3(Mathf.Max(.5f, bounds.size.x - 2f * HullInset), HullTop - HullBottom,
                         Mathf.Max(.5f, bounds.size.z - 2f * HullInset)),
-                    wheelAnchors = anchors, wheelRadius = radius, tuning = new CarTuning { summary = "Klasik araç; özgün gövde ve ışıklar." },
+                    wheelAnchors = anchors, wheelRadius = radius, hoodCamera = hoodCamera,
+                    tuning = new CarTuning { summary = "Klasik araç; özgün gövde ve ışıklar." },
                 };
             }
             finally { UnityEngine.Object.DestroyImmediate(obj); }

@@ -15,6 +15,7 @@ namespace CarParty.Cars
     {
         const string BodyName = "Body";
         const string LampRigName = "LampRig";
+        public const string HoodCameraName = "HoodCamera";
         /// <summary>A realistic model's paint material, unless its library entry names another (CarModelLibrary.Entry.paintMaterial).</summary>
         public const string DefaultPaintMaterial = "CarPaint";
 
@@ -230,14 +231,43 @@ namespace CarParty.Cars
         {
             if (!library || library.Count == 0 || !body) return;
             var entry = library[model];
+            EnsureHoodCamera(entry);
             var visuals = new List<Transform>();
             foreach (string node in entry.wheelNodes) visuals.Add(FindDeep(body, node));
             var car = GetComponent<CarController>();
-            if (Application.isPlaying) car.BindBody(body);
+            car.BindBody(body);
             // A new body starts undented (and the old body's dented copies go with it).
             if (Application.isPlaying && TryGetComponent(out CarDamage damage)) damage.Bind(body, entry.wheelNodes);
             if (visuals.TrueForAll(v => v)) car.BindWheelVisuals(visuals);
             if (Application.isPlaying) car.ApplyTuning(entry.tuning);
+        }
+
+        void EnsureHoodCamera(CarModelLibrary.Entry entry)
+        {
+            var hood = FindDeep(body, HoodCameraName);
+            if (!hood)
+            {
+                hood = new GameObject(HoodCameraName).transform;
+                hood.SetParent(body, false);
+                Vector3 localPos = entry.hoodCamera.sqrMagnitude > 0.01f ? entry.hoodCamera : DefaultHoodCamera();
+                hood.position = transform.TransformPoint(localPos);
+                hood.rotation = transform.rotation;
+            }
+        }
+
+        Vector3 DefaultHoodCamera()
+        {
+            Bounds b = new Bounds(transform.position, Vector3.zero);
+            bool any = false;
+            foreach (var r in body.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.Contains("Lamp") || r.name.Contains("Beam")) continue;
+                if (!any) { b = r.bounds; any = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            if (!any) return new Vector3(0f, 1.05f, 1.15f);
+            Vector3 localMax = transform.InverseTransformPoint(b.max);
+            return new Vector3(0f, Mathf.Clamp(localMax.y * 0.78f, 0.52f, 2.2f), Mathf.Clamp(localMax.z * 0.58f, 0.85f, 2.85f));
         }
 
         /// <summary>Runtime only: a per-car material with the painted colormap (edit mode shows the stock colours).</summary>
