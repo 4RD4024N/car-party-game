@@ -23,9 +23,9 @@
     0.0,
     0.0
    ],
-   "tris": 1852,
+   "tris": 1682,
    "uv_in_cells": true,
-   "normals_outward_pct": 73.2,
+   "normals_outward_pct": 73.9,
    "materials": [
     "M_CityPalette"
    ]
@@ -52,9 +52,9 @@
     0.0,
     0.0
    ],
-   "tris": 716,
+   "tris": 662,
    "uv_in_cells": true,
-   "normals_outward_pct": 78.2,
+   "normals_outward_pct": 76.6,
    "materials": [
     "M_CityPalette"
    ]
@@ -81,9 +81,9 @@
     0.0,
     0.0
    ],
-   "tris": 828,
+   "tris": 738,
    "uv_in_cells": true,
-   "normals_outward_pct": 71.9,
+   "normals_outward_pct": 69.7,
    "materials": [
     "M_CityPalette"
    ]
@@ -110,9 +110,9 @@
     0.0,
     0.0
    ],
-   "tris": 840,
+   "tris": 788,
    "uv_in_cells": true,
-   "normals_outward_pct": 70.5,
+   "normals_outward_pct": 68.5,
    "materials": [
     "M_CityPalette"
    ]
@@ -139,9 +139,9 @@
     0.0,
     0.0
    ],
-   "tris": 890,
+   "tris": 866,
    "uv_in_cells": true,
-   "normals_outward_pct": 64.5,
+   "normals_outward_pct": 63.7,
    "materials": [
     "M_CityPalette"
    ]
@@ -168,9 +168,9 @@
     0.0,
     0.0
    ],
-   "tris": 964,
+   "tris": 884,
    "uv_in_cells": true,
-   "normals_outward_pct": 74.3,
+   "normals_outward_pct": 71.9,
    "materials": [
     "M_CityPalette"
    ]

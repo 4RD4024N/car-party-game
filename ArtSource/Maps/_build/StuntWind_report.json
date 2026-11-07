@@ -1,0 +1,305 @@
+{
+ "count": 15,
+ "parts": [
+  {
+   "key": "StuntWindTurbine",
+   "target": [
+    8.0,
+    12.0,
+    92.5
+   ],
+   "raw": [
+    8.0,
+    12.0,
+    92.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    46.25
+   ],
+   "tris": 478,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindRotor",
+   "target": [
+    52.16,
+    3.2,
+    45.17
+   ],
+   "raw": [
+    52.162,
+    3.2,
+    45.173
+   ],
+   "center": [
+    0.0,
+    0.0,
+    7.413
+   ],
+   "tris": 218,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindCliff",
+   "target": [
+    30.0,
+    34.0,
+    70.7
+   ],
+   "raw": [
+    30.0,
+    34.23,
+    70.7
+   ],
+   "center": [
+    0.0,
+    0.115,
+    35.35
+   ],
+   "tris": 474,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindCliffB",
+   "target": [
+    30.0,
+    34.0,
+    70.7
+   ],
+   "raw": [
+    30.0,
+    34.0,
+    70.7
+   ],
+   "center": [
+    0.0,
+    0.0,
+    35.35
+   ],
+   "tris": 440,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindHeadland",
+   "target": [
+    170.0,
+    320.0,
+    80.0
+   ],
+   "raw": [
+    169.77,
+    313.896,
+    80.0
+   ],
+   "center": [
+    -0.115,
+    3.052,
+    40.0
+   ],
+   "tris": 268,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindRail",
+   "target": [
+    0.62,
+    6.0,
+    0.62
+   ],
+   "raw": [
+    0.62,
+    6.0,
+    0.62
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.31
+   ],
+   "tris": 52,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindPier",
+   "target": [
+    9.0,
+    4.0,
+    60.0
+   ],
+   "raw": [
+    9.1,
+    4.0,
+    60.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    30.0
+   ],
+   "tris": 80,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindSweeper",
+   "target": [
+    10.2,
+    0.9,
+    1.2
+   ],
+   "raw": [
+    10.2,
+    0.9,
+    1.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "tris": 52,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindSea",
+   "target": [
+    1020.0,
+    1400.0,
+    1.2
+   ],
+   "raw": [
+    1020.0,
+    1400.0,
+    1.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "tris": 3128,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindSockPole",
+   "target": [
+    0.5,
+    0.5,
+    7.5
+   ],
+   "raw": [
+    0.5,
+    0.5,
+    7.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    3.75
+   ],
+   "tris": 72,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindSock",
+   "target": [
+    1.2,
+    4.4,
+    1.14
+   ],
+   "raw": [
+    1.2,
+    4.4,
+    1.141
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 108,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindFan",
+   "target": [
+    22.0,
+    22.0,
+    4.0
+   ],
+   "raw": [
+    22.0,
+    22.0,
+    4.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.0
+   ],
+   "tris": 284,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindFanBlades",
+   "target": [
+    17.43,
+    18.4,
+    0.8
+   ],
+   "raw": [
+    17.435,
+    18.4,
+    0.8
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 40,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindGull",
+   "target": [
+    2.6,
+    1.2,
+    0.34
+   ],
+   "raw": [
+    2.6,
+    1.2,
+    0.34
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.17
+   ],
+   "tris": 20,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntWindPlatform",
+   "target": [
+    26.0,
+    26.0,
+    28.0
+   ],
+   "raw": [
+    26.0,
+    26.0,
+    28.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    14.0
+   ],
+   "tris": 544,
+   "uv_in_cells": true
+  }
+ ]
+}

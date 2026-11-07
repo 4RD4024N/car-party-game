@@ -164,9 +164,9 @@ namespace CarParty.Modes
             DriftPortTrack.CornerList);
 
         /// <summary>
-        /// The mountain pass: a tight, technical road on a high meadow ringed by peaks, guardrails either side - climbing
-        /// round the lake's shoulder to a crest in the north-west, falling through esses down its west side, a long level
-        /// straight under the start.
+        /// Rize's tea gardens (the scene keeps the old pass's name, see DriftTeaBuilder): a tight, technical road through
+        /// the terraces, moss-grown walls either side - climbing to a crest in the north-west, falling through esses down
+        /// its west side, a long level straight under the start.
         /// </summary>
         public static readonly DriftCourse Pass = new(PassScene, 15.6f, 140f, 7f, 1.36f, false, new Vector3[]
         {
@@ -191,7 +191,7 @@ namespace CarParty.Modes
             new(-170f, 20f, 30f), new(-230f, -30f, 24f),
         });
 
-        public static readonly DriftCourse[] All = { Port, Pass, Canyon };
+        public static readonly DriftCourse[] All = { Port, Pass, Canyon, DriftAirCourse.Course };
 
         /// <summary>The course of a map scene (by its name or path), or null for another scene.</summary>
         public static DriftCourse ForScene(string scene)

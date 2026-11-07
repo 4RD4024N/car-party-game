@@ -45,9 +45,6 @@ namespace CarParty.Modes
         [SerializeField, Min(1f)] float shrinkWarning = 4f;
         [SerializeField, Min(3)] int minimumSafeSide = 5;
 
-        static readonly Color SolidA = new(0.36f, 0.78f, 0.95f);
-        static readonly Color SolidB = new(0.30f, 0.66f, 0.90f);
-
         // Launchers: the cell label that marks one (plain cells carry 0), the share of the inner floor they take,
         // how far at least the car goes (in cells), how high above the landing cell it is dropped, the time a car
         // cannot be flung again, and the fling's hit effect.
@@ -58,6 +55,11 @@ namespace CarParty.Modes
         const float LauncherCooldown = 1.5f;
         const float LauncherHitImpact = 12f;
         const float LauncherZapSize = 3f;
+
+        // Bots by a hole: the speed they keep beside one, and the look at where the car is really going.
+        const float BotNearHoleSpeed = 7f;
+        const float BotSlideMinimumSpeed = 4f;
+        const float BotSlideLook = 0.7f;
 
         readonly List<NetworkPlayer> alive = new();
         readonly Dictionary<NetworkPlayer, int> standingOn = new();
@@ -74,10 +76,9 @@ namespace CarParty.Modes
         Transform root;
         GameObject[] cellObjects;
         SpleefFloorView floorView;
-        SpleefArenaArt arenaArt;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
-        public override string Instructions => ArenaName + ": Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
+        public override string Instructions => TwoFloors ? CrystalInstructions : ArenaName + ": Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik." + GreenhouseHint + (Arena == OperaArena ? OperaTip : string.Empty);
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
 
@@ -97,13 +98,13 @@ namespace CarParty.Modes
                     : closingRings < MaximumClosingRings
                         ? $"   ·   Daralma: {Seconds(Mathf.Max(0f, NextShrinkAt - Elapsed))} sn"
                         : "   ·   SON ALAN";
-                return $"Ayakta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{pressure}";
+                return $"{ArenaName}   ·   Ayakta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{pressure}";
             }
         }
 
         float Half => ArenaSide * cellSize * 0.5f;
         int CellCount => ArenaSide * ArenaSide;
-        int MaximumClosingRings => Mathf.Max(0, (ArenaSide - Mathf.Max(3, minimumSafeSide)) / 2);
+        int MaximumClosingRings => Arena == PuzzleArena ? PuzzleClosingRings : Mathf.Max(0, (ArenaSide - Mathf.Max(3, minimumSafeSide)) / 2);
         float Elapsed => roundTimeLimit - TimeRemaining;
         float NextShrinkAt => firstShrinkAfter + closingRings * Mathf.Max(1f, shrinkInterval);
 
@@ -117,7 +118,7 @@ namespace CarParty.Modes
             if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
             int cell = CellAt(player.transform.position);
             var net = PartyModeNet.Instance;
-            return cell >= 0 && net && PartyModeNet.StateOf(net.Cell(cell)) != PartyModeNet.Gone;
+            return GreenhouseOnPlanter(player) || (cell >= 0 && net && PartyModeNet.StateOf(net.Cell(cell)) != PartyModeNet.Gone);
         }
 
         protected override bool BuildsMap => true;
@@ -126,7 +127,7 @@ namespace CarParty.Modes
         public override void PrepareRound()
         {
             int count = NetworkPlayer.All.Count(p => p);
-            int desired = count <= 4 ? 13 : count <= 8 ? 17 : count <= 12 ? 21 : 25;
+            int desired = Arena == PuzzleArena ? PuzzleSide : count <= 4 ? 13 : count <= 8 ? 17 : count <= 12 ? 21 : 25;
             // Keep the centre on a tile, including when an inspector override is even.
             SetArenaSide(Mathf.Min(desired, (Mathf.Max(9, cellsPerSide) - 1) | 1));
         }
@@ -158,8 +159,6 @@ namespace CarParty.Modes
 
         protected override void ClearMap()
         {
-            arenaArt?.Dispose();
-            arenaArt = null;
             DisposeScenery();
             floorView?.Dispose();
             floorView = null;
@@ -177,21 +176,23 @@ namespace CarParty.Modes
         void BuildFloor()
         {
             root = ArenaKit.Root("SpleefArena");
-            cellObjects = new GameObject[CellCount];
+            cellObjects = new GameObject[TotalCells];
             for (int z = 0; z < ArenaSide; z++)
             for (int x = 0; x < ArenaSide; x++)
             {
                 int i = z * ArenaSide + x;
                 var cell = ArenaKit.Box(root, $"Cell_{x}_{z}", CellCenter(i) - Vector3.up * cellThickness * 0.5f,
                     new Vector3(cellSize - 0.08f, cellThickness, cellSize - 0.08f), CellColor(x, z), CellTurn(x, z), art: CellArt);
+                if (Arena == PuzzleArena) PuzzleDressCell(cell, x, z);
                 cellObjects[i] = cell;
             }
             BuildScenery();
-            floorView = new SpleefFloorView(cellObjects);
+            floorView = new SpleefFloorView(cellObjects, CellCount, TwoFloors ? ArenaKit.Lit(CrystalA) : null);
         }
 
         public Vector3 CellCenter(int index)
         {
+            if (TwoFloors && index >= CellCount) return CrystalLowerCellCenter(index);
             int x = index % ArenaSide, z = index / ArenaSide;
             return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
         }
@@ -203,6 +204,7 @@ namespace CarParty.Modes
         /// <summary>The floor cell under a point (-1 off the floor).</summary>
         public int CellAt(Vector3 position)
         {
+            if (CrystalAtLowerFloor(position)) return CrystalLowerCellAt(position);
             Vector3 local = position - center;
             int x = Mathf.FloorToInt((local.x + Half) / cellSize);
             int z = Mathf.FloorToInt((local.z + Half) / cellSize);
@@ -219,12 +221,12 @@ namespace CarParty.Modes
                 (gm.State == GameState.Countdown || gm.State == GameState.Playing || gm.State == GameState.RoundEnd || gm.State == GameState.MatchEnd);
             // The host fixes the width before spawning. Clients follow its replicated cell count,
             // never their changing local roster (disconnects must not resize a live arena).
-            if (current && net.CellCount > 0 && net.CellCount != CellCount)
+            if (current && net.CellCount > 0 && net.CellCount != TotalCells)
             {
-                int side = Mathf.RoundToInt(Mathf.Sqrt(net.CellCount));
-                if (side >= 9 && side * side == net.CellCount) SetArenaSide(side);
+                int side = SideForCells(net.CellCount);
+                if (side >= 9) SetArenaSide(side);
             }
-            bool mine = current && net.CellCount == CellCount;
+            bool mine = current && net.CellCount == TotalCells;
             var camera = Camera.main;
             floorView?.Draw(net, mine, mine && gm.State == GameState.Playing,
                 camera ? camera.transform.position : center,
@@ -235,6 +237,9 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
+            if (IsGreenhouse) return GreenhouseSpawn(slot);
+            if (Arena == OperaArena) return OperaSpawnPose(slot);
+            if (Arena == PuzzleArena) return PuzzleSpawnPose(slot);
             // Rank participants rather than dividing slot IDs: disconnected slots must not leave a gap in the ring.
             var players = NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot).ToList();
             int count = Mathf.Max(1, players.Count);
@@ -265,9 +270,12 @@ namespace CarParty.Modes
             botRethink.Clear();
             var net = PartyModeNet.Instance;
             if (!net) return;
-            net.ResetCells(CellCount);
+            CrystalBeginRound();
+            net.ResetCells(TotalCells);
             CarveFloor(net);
+            if (Arena == OperaArena) OperaBeginRound();
             PlaceLaunchers(net, players);
+            if (Arena == PuzzleArena) PuzzleClearBridgeLaunchers(net);
         }
 
         // Host: scatter the launchers over the inner floor, clear of the edge ring and of every car's start cell
@@ -317,7 +325,7 @@ namespace CarParty.Modes
                     alive.RemoveAt(n);
                     continue;
                 }
-                if (Fell(p, center.y - fallDepth))
+                if (Fell(p, KillPlaneY))
                 {
                     p.SetInWorld(false);
                     alive.RemoveAt(n);
@@ -337,7 +345,7 @@ namespace CarParty.Modes
                         && (!flungAt.TryGetValue(p, out double lastFling) || now - lastFling >= LauncherCooldown))
                         Fling(p, cell, net, now);
                 }
-                else if (cell >= 0 && now - standingSince[p] > campTime)
+                else if (cell >= 0 && now - standingSince[p] > CampTimeAt(cell) * SunbeamShare(cell))
                 {
                     // Parked: the cell under it goes too.
                     Crumble(cell, now);
@@ -345,12 +353,17 @@ namespace CarParty.Modes
                 }
             }
 
+            GreenhouseTick(net, now);
+
             while (closingRings < MaximumClosingRings && Elapsed >= NextShrinkAt)
             {
                 for (int i = 0; i < CellCount; i++)
                     if (RingOf(i) == closingRings) Crumble(i, now, shrinkWarning);
                 closingRings++;
             }
+
+            CrystalCloseLowerRings(now);
+            if (Arena == OperaArena) OperaTick(net, now);
 
             expiredCells.Clear();
             foreach (var pair in crumbleAt)
@@ -406,7 +419,7 @@ namespace CarParty.Modes
             if (crumbleAt.ContainsKey(index)) return;
             var net = PartyModeNet.Instance;
             if (PartyModeNet.StateOf(net.Cell(index)) != PartyModeNet.Solid) return;
-            double deadline = now + (warning > 0f ? warning : CrumbleTimeNow);
+            double deadline = now + (warning > 0f ? warning : CrumbleTimeAt(index) * SunbeamShare(index));
             crumbleAt[index] = deadline;
             net.WarnCell(index, deadline);
         }
@@ -430,7 +443,9 @@ namespace CarParty.Modes
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {
             var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing || MaximumClosingRings == 0) return (string.Empty, string.Empty);
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            if (Arena == OperaArena && OperaCenterText(out var operaMain, out var operaSub)) return (operaMain, operaSub);
+            if (MaximumClosingRings == 0) return (string.Empty, string.Empty);
             float elapsed = roundTimeLimit - gm.RoundTimeRemaining;
             float left = ClosingTimeLeft(elapsed);
             if (left > 0f)
@@ -453,7 +468,9 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (!net || !alive.Contains(bot)) return BotGoal.None;
             int here = CellAt(bot.transform.position);
+            if (CrystalAtLowerFloor(bot.transform.position)) return CrystalLowerBotGoal(bot, here, net);
             if (here < 0) return BotGoal.DriveTo(center, 8f);
+            if (BotSlidingOff(bot, here, net, out var back)) return back;
             // The cells already driven over are crumbling behind it: off the route first, then is the rest still good?
             botRoutes.TryGetValue(bot, out var route);
             int at = route != null ? route.IndexOf(here) : -1;
@@ -471,7 +488,43 @@ namespace CarParty.Modes
             // which may already be gone.
             bool straight = route.Count > 1 && route[1] - route[0] == route[0] - here;
             Vector3 next = CellCenter(route[straight ? 1 : 0]);
-            return BotGoal.DriveTo(next, straight && route.Count > 2 ? 12f : 9f);
+            return BotGoal.DriveTo(next, BotRouteSpeed(here, route, straight, net));
+        }
+
+        // How fast along the route: slower with a hole beside the cell it is on or the next one, where the car has to
+        // be able to turn without sliding off.
+        float BotRouteSpeed(int here, List<int> route, bool straight, PartyModeNet net)
+        {
+            float speed = straight && route.Count > 2 ? 12f : 9f;
+            return NearHole(here, net) || NearHole(route[0], net) ? Mathf.Min(speed, BotNearHoleSpeed) : speed;
+        }
+
+        // Where the car is really going (a car sliding through a bend is not going where it points, which is all the
+        // driver's look ahead sees): about to go into a hole, it comes back to the middle of its cell, slowly.
+        bool BotSlidingOff(NetworkPlayer bot, int here, PartyModeNet net, out BotGoal goal)
+        {
+            goal = BotGoal.None;
+            var body = bot.Car ? bot.Car.Body : null;
+            if (!body || PartyModeNet.StateOf(net.Cell(here)) == PartyModeNet.Gone) return false;
+            Vector3 velocity = Flat(body.linearVelocity);
+            if (velocity.sqrMagnitude < BotSlideMinimumSpeed * BotSlideMinimumSpeed) return false;
+            int ahead = CellAt(bot.transform.position + velocity * BotSlideLook);
+            if (ahead == here || (ahead >= 0 && PartyModeNet.StateOf(net.Cell(ahead)) != PartyModeNet.Gone)) return false;
+            goal = BotGoal.DriveTo(CellCenter(here), 4f);
+            return true;
+        }
+
+        // A hole (or the floor's end) right beside this cell, on whichever floor it is.
+        bool NearHole(int cell, PartyModeNet net)
+        {
+            int first = TwoFloors && cell >= CellCount ? CellCount : 0;
+            int side = first > 0 ? CrystalLowerSide : ArenaSide;
+            int x = (cell - first) % side, z = (cell - first) / side;
+            return x == 0 || z == 0 || x == side - 1 || z == side - 1
+                   || PartyModeNet.StateOf(net.Cell(cell - 1)) == PartyModeNet.Gone
+                   || PartyModeNet.StateOf(net.Cell(cell + 1)) == PartyModeNet.Gone
+                   || PartyModeNet.StateOf(net.Cell(cell - side)) == PartyModeNet.Gone
+                   || PartyModeNet.StateOf(net.Cell(cell + side)) == PartyModeNet.Gone;
         }
 
         readonly Dictionary<NetworkPlayer, List<int>> botRoutes = new();
@@ -479,11 +532,14 @@ namespace CarParty.Modes
         // Launchers are no part of a bot's way (a fling is a gamble); only a bot cornered by them takes one.
         List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot)
         {
-            var route = PlanRoute(start, net, bot, avoidLaunchers: true);
-            return route.Count > 0 ? route : PlanRoute(start, net, bot, avoidLaunchers: false);
+            // A worthwhile way that keeps a cell clear of every hole first; along the holes only when there is none.
+            var route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: true);
+            if (route.Count >= 3) return route;
+            route = PlanRoute(start, net, bot, avoidLaunchers: true, avoidHoles: false);
+            return route.Count > 0 ? route : PlanRoute(start, net, bot, avoidLaunchers: false, avoidHoles: false);
         }
 
-        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool avoidLaunchers)
+        List<int> PlanRoute(int start, PartyModeNet net, NetworkPlayer bot, bool avoidLaunchers, bool avoidHoles)
         {
             int n = CellCount;
             var from = new int[n];
@@ -516,6 +572,7 @@ namespace CarParty.Modes
                     if (prey is Vector3 rival && DistanceToSegment(Flat(middle), Flat(rival), Flat(center)) < 5f) score += 6f * bold;
                     if (depth[c] >= 3) score += 20f;
                     if (RingOf(c) <= closingSoon) score -= 12f;
+                    if (Arena == PuzzleArena) score += PuzzleRouteBonus(c, start, net, bold, others);
                     foreach (var o in others) score -= Mathf.Max(0f, 16f - Vector3.Distance(Flat(o), Flat(middle))) * 0.4f;
                     if (score > bestScore)
                     {
@@ -533,6 +590,8 @@ namespace CarParty.Modes
                     byte state = net.Cell(next);
                     if (depth[next] >= 0 || PartyModeNet.StateOf(state) != PartyModeNet.Solid) continue;
                     if (avoidLaunchers && IsLauncher(state)) continue;
+                    // A bridge has holes beside it by nature, and is the only way across.
+                    if (avoidHoles && NearHole(next, net) && !(Arena == PuzzleArena && PuzzleOnBridge(nx, nz))) continue;
                     depth[next] = depth[c] + 1;
                     from[next] = c;
                     queue.Enqueue(next);
@@ -554,6 +613,6 @@ namespace CarParty.Modes
         }
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.IsInWorld ? "Hep hareket et: geçtiğin ve üstünde beklediğin kareler çöker!" : "Düştün! Diğerlerini izle.";
+            CrystalAtLowerFloor(player.transform.position) && player.IsInWorld ? CrystalLowerHint : player.IsInWorld ? "Hep hareket et: geçtiğin ve üstünde beklediğin kareler çöker!" : "Düştün! Diğerlerini izle.";
     }
 }

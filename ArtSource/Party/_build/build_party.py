@@ -158,6 +158,29 @@ def slab(mb, parts, zs, mapping, side, bot=None):
                         side(t, k), hint=Mv(dv, -du, 0))
 
 
+def slab_steps(mb, parts, w0, mapping, side, bot):
+    """Like slab() but each part (pts, top_color, tag, top_w) has its own top level: one closed solid where a
+    higher part meets a lower neighbour gets a step wall from the neighbour's top to its own (no overlapping shells)."""
+    M, Mv = mapping
+    parts = [(p if _area(p) > 0 else list(reversed(p)), c, t, h) for p, c, t, h in parts]
+    owner = {}
+    for idx, (p, c, t, h) in enumerate(parts):
+        for i in range(len(p)):
+            owner[(_k(p[i]), _k(p[(i + 1) % len(p)]))] = idx
+    for p, c, t, h in parts:
+        mb.face([M(u, v, h) for u, v in p], c, hint=Mv(0, 0, 1))
+        mb.face([M(u, v, w0) for u, v in p], bot, hint=Mv(0, 0, -1))
+        n = len(p)
+        for i in range(n):
+            a, b = p[i], p[(i + 1) % n]
+            nb = owner.get((_k(b), _k(a)))
+            lo = w0 if nb is None else parts[nb][3]
+            if lo >= h - 1e-9:
+                continue
+            du, dv = b[0] - a[0], b[1] - a[1]
+            mb.face([M(a[0], a[1], lo), M(b[0], b[1], lo), M(b[0], b[1], h), M(a[0], a[1], h)], side, hint=Mv(dv, -du, 0))
+
+
 def rect(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
@@ -436,11 +459,21 @@ def b_DynoScreen():
         if i == 1 and j == 8:
             return (C.NAVY, "s")
         return (C.BLK, "s")
-    slab(mb, grid(xs, zs, f), [-0.1, 0.06], FRONT(0.0), lambda t, k: C.BLK, bot=C.BLK)
-    fx = [-24.8, -24.45, 24.45, 24.8]
-    fz = [-2.0, -1.65, 1.65, 2.0]
-    frame = grid(fx, fz, lambda i, j, x, y: None if (i == 1 and j == 1) else (C.HUB, "f"))
-    slab(mb, frame, [0.05, 0.10], FRONT(0.0), lambda t, k: C.BLK, bot=C.BLK)
+    # zfix: panel and bezel frame are one closed solid. The frame used to be a second slab (w 0.05..0.10) that
+    # overlapped the panel (w -0.1..0.06) by 1 cm, so 1 cm strips of their outer walls were coplanar. Now the
+    # border cells of the panel grid are simply extruded to the frame's front (w=0.10, HUB) and a 4 cm step wall
+    # drops to the screen face (w=0.06) - same look, no hidden doubled faces.
+    def g(i, j, x, y):
+        if i in (0, 2) or j in (0, len(zs) - 2):
+            return (C.HUB, "f", 0.10)
+        c, t = f(i, j, x, y)
+        return (c, t, 0.06)
+    cells = []
+    for i in range(len(xs) - 1):
+        for j in range(len(zs) - 1):
+            c, t, h = g(i, j, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)
+            cells.append((rect(xs[i], zs[j], xs[i + 1], zs[j + 1]), c, t, h))
+    slab_steps(mb, cells, -0.1, FRONT(0.0), C.BLK, C.BLK)
     return mb
 
 
@@ -572,8 +605,9 @@ def b_DynoTruss():
             for sz in (-1, 1):
                 yc, zc = sy * 0.48, sz * 0.43
                 mb.box(x0, x1, yc - 0.12, yc + 0.12, zc - 0.12, zc + 0.12, C.YEL)
-        mb.box(x0, x1, -0.50, 0.50, 0.34, 0.46, C.STEEL_D)
-        mb.box(x0, x1, -0.50, 0.50, -0.46, -0.34, C.STEEL_D)
+        # zfix: plates inset 3 mm from the blocks' x faces (they ran through the blocks with coplanar x faces)
+        mb.box(x0 + 0.003, x1 - 0.003, -0.50, 0.50, 0.34, 0.46, C.STEEL_D)
+        mb.box(x0 + 0.003, x1 - 0.003, -0.50, 0.50, -0.46, -0.34, C.STEEL_D)
     # 4 octagonal main tubular chords along X
     for sy in (-1, 1):
         for sz in (-1, 1):
@@ -602,7 +636,8 @@ def b_DynoTruss():
     for i in range(6):
         lx0 = -1.95 + i * 0.66
         lx1 = lx0 + 0.54
-        mb.box(lx0, lx1, -0.58, -0.42, -0.28, -0.15, C.LED if i % 2 == 0 else C.LIGHT)
+        # zfix: back face 5 mm in front of the vertical struts' faces (y=-0.42), so they don't coincide
+        mb.box(lx0, lx1, -0.58, -0.425, -0.28, -0.15, C.LED if i % 2 == 0 else C.LIGHT)
     # 4 underslung cylindrical stage Par-Can spotlights with cooling fins & barn-door shutters
     for xc in (-1.62, -0.54, 0.54, 1.62):
         # Yoke mounting bracket
@@ -619,9 +654,10 @@ def b_DynoTruss():
         ]
         cyl_axis(mb, "Z", prof, 10, C.LIGHT, C.BLK, xc, 0.0)
         # 4 barn-door light shutter flaps around the spotlight rim
+        # zfix: flap tops at -0.495 (not -0.49): the +/-y flaps touched the bottom of the lower cross strut back to back
         for s in (-1, 1):
-            mb.box(xc + s * 0.21 - 0.02, xc + s * 0.21 + 0.02, -0.14, 0.14, -0.55, -0.49, C.BLK)
-            mb.box(xc - 0.14, xc + 0.14, s * 0.21 - 0.02, s * 0.21 + 0.02, -0.55, -0.49, C.BLK)
+            mb.box(xc + s * 0.21 - 0.02, xc + s * 0.21 + 0.02, -0.14, 0.14, -0.55, -0.495, C.BLK)
+            mb.box(xc - 0.14, xc + 0.14, s * 0.21 - 0.02, s * 0.21 + 0.02, -0.55, -0.495, C.BLK)
     return mb
 
 
@@ -643,7 +679,8 @@ def b_DynoCabinet():
     # 3 columns x 4 graduated tool drawers with chrome pull handles & gold lock cylinders on both sides
     drawer_z = ((-1.08, -0.78), (-0.74, -0.50), (-0.46, -0.24), (-0.20, 0.01))
     for sx in (-1, 1):
-        dx0, dx1 = (0.65, 0.68) if sx > 0 else (-0.68, -0.65)
+        # zfix: inner face at |x|=0.655 (not 0.65) so the outer drawers don't share a plane with the corner bumpers
+        dx0, dx1 = (0.655, 0.68) if sx > 0 else (-0.68, -0.655)
         hx0, hx1 = (0.69, 0.70) if sx > 0 else (-0.70, -0.69)
         for yc in (-1.78, -0.68, 0.42):
             for z0, z1 in drawer_z:
@@ -1058,6 +1095,12 @@ def bbox_world(objs):
 # ------------------------------------------------------------------ main
 
 def main():
+    # PARTY_KEYS=DynoScreen,DynoTruss : every part is still built (Party.blend stays complete), but only these
+    # keys are exported / rendered / read back; their entries are merged into the existing party_report.json
+    keys = {k.strip() for k in os.environ.get("PARTY_KEYS", "").split(",") if k.strip()}
+    unknown = keys - {k for k, _, _ in PARTS}
+    if unknown:
+        raise SystemExit("PARTY_KEYS: unknown keys %s" % sorted(unknown))
     L.new_scene()
     try:
         bpy.ops.preferences.addon_enable(module="io_scene_fbx")
@@ -1075,6 +1118,9 @@ def main():
         ob.location = (x + w / 2, 0, 0)
         x += w + 4.0
     new_cells = L.finish(BLEND)
+    all_objs = objs
+    if keys:
+        objs = [o for o in objs if o.name in keys]
     # export
     for ob in objs:
         loc = ob.location.copy()
@@ -1109,7 +1155,7 @@ def main():
     cd.clip_start = 0.01
     cd.clip_end = 5000
     for ob in objs:
-        for o in objs:
+        for o in all_objs:
             o.hide_render = o is not ob
         mn, mx = bbox_world([ob])
         ctr = (mn + mx) / 2
@@ -1119,7 +1165,7 @@ def main():
         cam.rotation_euler = (ctr - cam.location).to_track_quat("-Z", "Y").to_euler()
         sc.render.filepath = os.path.join(RENDER_DIR, "party_" + ob.name + ".png")
         bpy.ops.render.render(write_still=True)
-    for o in objs:
+    for o in all_objs:
         o.hide_render = False
     bpy.data.objects.remove(cam)
     # FBX readback
@@ -1135,8 +1181,14 @@ def main():
                                   "materials": sorted({m.name for o in meshes for m in o.data.materials})}
         for o in new:
             bpy.data.objects.remove(o, do_unlink=True)
+    rp = os.path.join(BUILD, "party_report.json")
+    if keys and os.path.exists(rp):
+        with open(rp, encoding="utf-8") as f:
+            old = json.load(f).get("parts", {})
+        old.update({k: v for k, v in report.items() if k in keys})
+        report = old
     out = {"new_palette_cells": {k: list(v) for k, v in new_cells.items()}, "parts": report}
-    with open(os.path.join(BUILD, "party_report.json"), "w", encoding="utf-8") as f:
+    with open(rp, "w", encoding="utf-8") as f:
         json.dump(out, f, indent=1)
     print("PARTY_DONE")
 

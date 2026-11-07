@@ -252,7 +252,7 @@
     -0.0
    ],
    "within_1pct": true,
-   "tris": 1838,
+   "tris": 1484,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -282,7 +282,7 @@
     -0.0
    ],
    "within_1pct": true,
-   "tris": 1838,
+   "tris": 1484,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -312,7 +312,7 @@
     -0.0
    ],
    "within_1pct": true,
-   "tris": 1838,
+   "tris": 1484,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -342,7 +342,7 @@
     -0.0
    ],
    "within_1pct": true,
-   "tris": 1838,
+   "tris": 1484,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -372,7 +372,7 @@
     -0.0
    ],
    "within_1pct": true,
-   "tris": 1838,
+   "tris": 1484,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -402,7 +402,7 @@
     -0.0
    ],
    "within_1pct": true,
-   "tris": 1838,
+   "tris": 1484,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -432,7 +432,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 496,
+   "tris": 476,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -612,7 +612,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 258,
+   "tris": 228,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -642,7 +642,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 516,
+   "tris": 352,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -732,7 +732,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 1712,
+   "tris": 1686,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -793,7 +793,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 1812,
+   "tris": 1810,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -944,7 +944,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 1716,
+   "tris": 1700,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [

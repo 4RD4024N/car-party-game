@@ -70,6 +70,12 @@ namespace CarParty.EditorTools
                         if (!SelfImports.Remove(path)) carsDue = carNews = true;
                     }
                     else if (path.Contains("/Art/Party/") || path.Contains("/Art/Weapons/") || path.EndsWith(SumoModelPath)) playgroundDue = true;
+                    else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true; // Taç Kapma's maps (PrototypeBuilder.HillMaps)
+                    else if (path.Contains("/Art/Arenas/Cops")) playgroundDue = true; // Hırsız Polis's maps (PrototypeBuilder.CopsMaps)
+                    else if (IsSumoMapModel(path)) playgroundDue = true; // the sumo's maps (PrototypeBuilder.SumoMaps)
+                    else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true; // Park Ustası's maps (PrototypeBuilder.ParkMaps)
+                    else if (path.Contains("/Art/Arenas/RaceHighland")) playgroundDue = true; // YARIŞ İskoç Yaylaları (PrototypeBuilder.RaceHighland)
+                    else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true; // SAVAŞ YARIŞI's maps (PrototypeBuilder.CombatMaps)
                 }
             }
         }
@@ -109,13 +115,24 @@ namespace CarParty.EditorTools
             {
                 playgroundDue = false;
                 Try("playground", UpdatePlayground);
-                Try("football pitches", BuildFootballThemesIfOutOfDate);
+                Try("cops maps", BuildCopsMapsIfOutOfDate); // after the playground's: a rebuilt Playground has the city alone
+                Try("hill maps", BuildHillMapsIfOutOfDate);
+                Try("sumo maps", UpdateSumoMaps); // after the playground's: its split lists only the sumo set's parts
+                Try("football beach", BuildFootballBeachIfOutOfDate);
+                Try("football volcano", BuildFootballVolcanoIfOutOfDate);
+                Try("football ice fjord", BuildFootballIceIfOutOfDate);
+                Try("football pitches", BuildFootballThemesIfOutOfDate); // last: every football map on the mode's list, in order
+                Try("park maps", UpdateParkMaps);
+                Try("race highland", BuildRaceHighlandIfOutOfDate);
+                Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's: a rebuilt Playground's combat race has no list
             }
             if (driftPortDue)
             {
                 driftPortDue = false;
                 Try("drift port", DriftPortBuilder.BuildIfOutOfDate);
                 Try("drift maps", DriftMapBuilder.BuildIfOutOfDate);
+                Try("drift tea", DriftTeaBuilder.BuildIfOutOfDate);
+                Try("drift airfield", BuildDriftAirIfOutOfDate);
             }
         }
 
@@ -136,9 +153,17 @@ namespace CarParty.EditorTools
         public static void RunUpkeepOnce()
         {
             UpdatePlayground();
-            BuildFootballThemesIfOutOfDate();
+            BuildCopsMapsIfOutOfDate();
+            BuildHillMapsIfOutOfDate();
+            UpdateSumoMaps();
+            BuildFootballMapsIfOutOfDate();
+            UpdateParkMaps();
+            BuildRaceHighlandIfOutOfDate();
+            BuildCombatMapsIfOutOfDate();
             DriftPortBuilder.BuildIfOutOfDate();
             DriftMapBuilder.BuildIfOutOfDate();
+            DriftTeaBuilder.BuildIfOutOfDate();
+            BuildDriftAirIfOutOfDate();
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }
 

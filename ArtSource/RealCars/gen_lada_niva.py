@@ -499,6 +499,12 @@ for sx, side in ((1, "L"), (-1, "R")):
                            (sx * 0.605, sx * 0.715, RSY[0], RSY[1], 0.635, 0.715)])
     lamp("TurnRear_" + side, [(sx * 0.605, sx * 0.715, RSY[0], RSY[1], 0.785, 0.860)])
 
+# ------------------------------------------------------------------ z-fighting: pull overlapping coplanar faces 3 mm apart
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import realcar_zfix
+realcar_zfix.resolve(root)
+
 # ------------------------------------------------------------------ report + save
 mn = Vector((1e9, 1e9, 1e9))
 mx = Vector((-1e9, -1e9, -1e9))

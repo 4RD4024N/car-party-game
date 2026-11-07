@@ -19,15 +19,16 @@ using Object = UnityEngine.Object;
 namespace CarParty.Tests
 {
     /// <summary>
-    /// Football on each of its pitches (the stadium, the beach, the street cage), played by four bots for half a minute:
+    /// Football on each of its pitches (every scene in the mode's map list), played by four bots for most of a minute:
     /// the pitch asked for is the one loaded, its balls are in play, and stills of it go to Recordings/FootballMaps (or
-    /// FOOTBALL_OUT), with what the log complained about in errors.txt. Explicit: not part of a test run.
+    /// FOOTBALL_OUT), with what the log complained about in errors.txt; then a ball is dropped in each goal mouth (it must
+    /// score) and, where the map limits the goal depth, behind a goal (it must not). Explicit: not part of a test run.
     /// </summary>
     [Explicit, Category("Playtest")]
     public class FootballMapsPlaytest
     {
-        const int Width = 1600, Height = 900;
-        static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("FOOTBALL_OUT") is { Length: > 0 } o ? o : "Recordings/FootballMaps");
+        const int Width = 1280, Height = 720;
+        static readonly string Folder = Path.GetFullPath(Environment.GetEnvironmentVariable("FOOTBALL_OUT") is { Length: > 0 } o ? o : "Recordings/Wave2/football");
         readonly List<string> problems = new();
 
         [UnityTest, Timeout(int.MaxValue)]
@@ -54,7 +55,16 @@ namespace CarParty.Tests
                 var ballField = typeof(FootballMode).GetField("ball", BindingFlags.Instance | BindingFlags.NonPublic);
                 var fieldField = typeof(FootballMode).GetField("field", BindingFlags.Instance | BindingFlags.NonPublic);
                 Time.captureFramerate = 60;
-                foreach (string scene in new[] { "Map_Football_Beach", "Map_Football_Street", "Map_Football" })
+                var goalsToWinField = typeof(FootballMode).GetField("goalsToWin", BindingFlags.Instance | BindingFlags.NonPublic);
+                var redField = typeof(FootballMode).GetField("redGoals", BindingFlags.Instance | BindingFlags.NonPublic);
+                var blueField = typeof(FootballMode).GetField("blueGoals", BindingFlags.Instance | BindingFlags.NonPublic);
+                var depthField = typeof(FootballMode).GetField("goalDepth", BindingFlags.Instance | BindingFlags.NonPublic);
+                var heightField = typeof(FootballMode).GetField("goalHeight", BindingFlags.Instance | BindingFlags.NonPublic);
+                object goalsToWin = goalsToWinField.GetValue(football);
+                goalsToWinField.SetValue(football, 99);
+                string only = Environment.GetEnvironmentVariable("FOOTBALL_ONLY") ?? string.Empty;
+                bool trace = Environment.GetEnvironmentVariable("FOOTBALL_TRACE") == "1";
+                foreach (string scene in all.Where(s => only.Length == 0 || only.Split(',').Any(o => o.Length > 0 && s.IndexOf(o, StringComparison.OrdinalIgnoreCase) >= 0)).ToArray())
                 {
                     scenesField.SetValue(football, new[] { scene });
                     yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
@@ -69,16 +79,59 @@ namespace CarParty.Tests
                     Assert.IsTrue(field && field.gameObject.scene.name == scene, "The pitch frame is not this map's");
                     Assert.IsTrue(ball && ball.gameObject.scene.name == scene, "The ball is not this map's");
                     Overviews(scene, field);
-                    for (int shot = 0; shot < 3; shot++)
+                    int botGoals = 0, lastSum = 0, respawns = 0;
+                    float maxBallY = -999f, minBallY = 999f;
+                    for (int shot = 0; shot < 6; shot++)
                     {
-                        yield return PlayFor(9f);
+                        float end = Time.time + 10f;
+                        while (Time.time < end && gm.State == GameState.Playing)
+                        {
+                            int sum = (int)redField.GetValue(football) + (int)blueField.GetValue(football);
+                            if (sum != lastSum) { botGoals += Math.Max(0, sum - lastSum); lastSum = sum; Debug.Log($"[FootballMaps] {scene}: GOAL by bots, {football.Status}"); }
+                            float y = field.InverseTransformPoint(ball.position).y;
+                            maxBallY = Mathf.Max(maxBallY, y); minBallY = Mathf.Min(minBallY, y);
+                            if (trace && Time.frameCount % 60 == 0)
+                                Debug.Log($"[FootballMaps] trace {scene} ball {field.InverseTransformPoint(ball.position)} v {ball.linearVelocity.magnitude:0.0} cars "
+                                          + string.Join(" ", NetworkPlayer.All.Where(p => p).Select(p => $"{p.Slot}:{(Vector3Int.RoundToInt(field.InverseTransformPoint(p.transform.position)))}")));
+                            yield return null;
+                        }
+                        if (gm.State != GameState.Playing) break;
                         Render(Camera.main, $"{scene}_play{shot}");
                         Debug.Log($"[FootballMaps] {scene} t{shot}: ball at {field.InverseTransformPoint(ball.position)}; {football.Status}");
                     }
+                    // The goal mouths: a ball dropped just past each line must score; behind a goal with a depth limit, not.
+                    string goalChecks = string.Empty;
+                    if (gm.State == GameState.Playing)
+                    {
+                        float line = football.GoalLine, depth = (float)depthField.GetValue(football), height = (float)heightField.GetValue(football);
+                        var probes = new List<(string tag, float x, bool scores)> { ("blue mouth", line + 1.6f, true), ("red mouth", -line - 1.6f, true) };
+                        if (depth > 0f) { probes.Add(("behind blue", line + depth + 2.5f, false)); probes.Add(("behind red", -line - depth - 2.5f, false)); }
+                        foreach (var (tag, x, scores) in probes)
+                        {
+                            yield return PlayFor(4.5f); // past any kick-off wait
+                            int now = (int)redField.GetValue(football) + (int)blueField.GetValue(football);
+                            if (now > lastSum) botGoals += now - lastSum;
+                            int before = (int)redField.GetValue(football) + (int)blueField.GetValue(football);
+                            for (int f = 0; f < 20; f++)
+                            {
+                                ball.isKinematic = false;
+                                ball.linearVelocity = Vector3.zero;
+                                ball.angularVelocity = Vector3.zero;
+                                ball.position = field.TransformPoint(new Vector3(x, Mathf.Min(1.4f, height * 0.4f), 0f));
+                                yield return new WaitForFixedUpdate();
+                                if ((int)redField.GetValue(football) + (int)blueField.GetValue(football) != before) break;
+                            }
+                            bool scored = (int)redField.GetValue(football) + (int)blueField.GetValue(football) != before;
+                            lastSum = (int)redField.GetValue(football) + (int)blueField.GetValue(football);
+                            goalChecks += $" {tag}:{(scored == scores ? "ok" : (scored ? "SCORED-WRONGLY" : "NO-GOAL"))}";
+                        }
+                    }
+                    Debug.Log($"[FootballMaps] SUMMARY {scene}: bot goals {botGoals}, ball y {minBallY:0.0}..{maxBallY:0.0}, goal checks{goalChecks}; {football.Status}");
                     gm.RequestEndMatch();
                     yield return Wait(() => gm.State == GameState.Lobby && !gm.LobbyLoading, 60f);
                 }
                 scenesField.SetValue(football, all);
+                goalsToWinField.SetValue(football, goalsToWin);
             }
             finally
             {
@@ -88,8 +141,11 @@ namespace CarParty.Tests
             }
         }
 
+        static bool NoShots => Environment.GetEnvironmentVariable("FOOTBALL_NOSHOTS") == "1" || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null;
+
         static void Overviews(string name, Transform field)
         {
+            if (NoShots) return;
             var go = new GameObject("Overview camera");
             var cam = go.AddComponent<Camera>();
             if (Camera.main) cam.CopyFrom(Camera.main);
@@ -110,7 +166,7 @@ namespace CarParty.Tests
 
         static void Render(Camera cam, string name)
         {
-            if (!cam) return;
+            if (!cam || NoShots) return;
             var rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 2 };
             var previous = RenderTexture.active;
             cam.targetTexture = rt;

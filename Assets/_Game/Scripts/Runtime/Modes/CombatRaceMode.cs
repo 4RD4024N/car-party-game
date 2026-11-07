@@ -5,7 +5,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Blur-style combat race: the race (same tracks, gates and laps) with power-up boxes in rows across the road.
+    /// Blur-style combat race: the race (gates and laps as there, on tracks of its own: Map_Combat_*; onlyTrack, inherited
+    /// from <see cref="RaceMode"/>, forces one by its scene's name) with power-up boxes in rows across the road.
     /// Drive through one to take what it holds (one at a time, shown over your car), then fire it forward (F) or
     /// backward (G): rockets, a homing rocket, a gun, mines, oil, a shockwave, nitro, a shield (<see cref="WeaponType"/>).
     /// All of it runs on the host: the boxes, the flight of every projectile, who is hit. A hit car is knocked by its
@@ -49,7 +50,7 @@ namespace CarParty.Modes
 
         public override string DisplayName => "SAVAŞ YARIŞI";
         public override string Instructions =>
-            $"Yoldaki kutulardan güçlendirici topla: F ileri, G geri ateşle! Kapılardan geçip {Laps} turu ilk bitiren kazanır.";
+            $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Yoldaki kutulardan güçlendirici topla: F ileri, G geri ateşle! Kapılardan geçip {Laps} turu ilk bitiren kazanır.";
 
         // The race's line, and how many cars hold a power-up right now (their badges name it).
         public override string Status

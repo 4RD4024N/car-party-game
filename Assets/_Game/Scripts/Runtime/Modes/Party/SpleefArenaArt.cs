@@ -28,7 +28,8 @@ namespace CarParty.Modes
             for (int side = 0; side < 4; side++)
             {
                 Quaternion turn = Quaternion.Euler(0f, side * 90f, 0f);
-                Box("SuspendedFrame", turn, new Vector3(0, -5, frame), new Vector3(frame * 2f, 2.5f, 3), Steel);
+                // Between the towers, a little slimmer than them: no face shared with a tower or the next side's frame.
+                Box("SuspendedFrame", turn, new Vector3(0, -5, frame), new Vector3(frame * 2f - 3f, 2.5f, 2.6f), Steel);
                 Box("FrameLight", turn, new Vector3(0, -3.7f, frame), new Vector3(frame * 2f - 5, 0.18f, 0.35f), Cyan, true);
                 Box("CornerTower", turn, new Vector3(frame, -2, frame), new Vector3(3, 29, 3), Steel);
                 Box("TowerInset", turn, new Vector3(frame, 2, frame - 1.55f), new Vector3(0.45f, 18, 0.12f), Cyan, true);
@@ -47,7 +48,8 @@ namespace CarParty.Modes
                     $"CAR PARTY   /   SEKTÖR 0{side + 1}", 0.2f, Cyan);
 
                 // A lower service deck provides dark depth through holes, far below the elimination plane.
-                Box("LowerDeckEdge", turn, new Vector3(0, -58.8f, half * 1.2f), new Vector3(half * 2.4f, 1, 2), Trim);
+                // Two sides run through the corners, the other two stop at them: no top shared at a corner.
+                Box("LowerDeckEdge", turn, new Vector3(0, -58.8f, half * 1.2f), new Vector3(half * 2.4f + (side % 2 == 0 ? 2f : -2f), 1, 2), Trim);
                 Box("LowerDeckLight", turn, new Vector3(0, -58.2f, half * 1.2f), new Vector3(half * 2.4f - 4, 0.12f, 0.3f), Cyan, true);
             }
         }

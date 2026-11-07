@@ -1,0 +1,285 @@
+{
+ "count": 14,
+ "parts": [
+  {
+   "key": "MazeLibraryWall",
+   "dims": [
+    1,
+    8,
+    4
+   ],
+   "raw": [
+    1.0,
+    8.0,
+    4.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.0
+   ],
+   "tris": 1942,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryBlock",
+   "dims": [
+    7,
+    7,
+    4
+   ],
+   "raw": [
+    7.0,
+    7.0,
+    4.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.0
+   ],
+   "tris": 2458,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryFloor",
+   "dims": [
+    266,
+    266,
+    1
+   ],
+   "raw": [
+    266.0,
+    266.0,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    -0.5
+   ],
+   "tris": 7218,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryPivot",
+   "dims": [
+    5.9,
+    0.5,
+    3.9
+   ],
+   "raw": [
+    5.9,
+    0.5,
+    3.9
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.95
+   ],
+   "tris": 1856,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryPost",
+   "dims": [
+    0.88,
+    0.88,
+    3.92
+   ],
+   "raw": [
+    0.88,
+    0.88,
+    3.92
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.96
+   ],
+   "tris": 50,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryPivotMark",
+   "dims": [
+    4.6,
+    2.6,
+    0.02
+   ],
+   "raw": [
+    4.6,
+    2.6,
+    0.02
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.01
+   ],
+   "tris": 48,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryLadder",
+   "dims": [
+    1.2,
+    0.55,
+    3.7
+   ],
+   "raw": [
+    1.2,
+    0.55,
+    3.7
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.85
+   ],
+   "tris": 220,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryLamp",
+   "dims": [
+    0.9,
+    0.55,
+    0.75
+   ],
+   "raw": [
+    0.9,
+    0.55,
+    0.75
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.375
+   ],
+   "tris": 42,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryDesk",
+   "dims": [
+    3.0,
+    1.2,
+    1.4
+   ],
+   "raw": [
+    3.0,
+    1.2,
+    1.4
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.7
+   ],
+   "tris": 222,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryGlobeStand",
+   "dims": [
+    1.66,
+    1.66,
+    2.16
+   ],
+   "raw": [
+    1.66,
+    1.66,
+    2.165
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.078
+   ],
+   "tris": 286,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryGlobeBall",
+   "dims": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "raw": [
+    1.2,
+    1.17,
+    1.2
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 196,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryBookPile",
+   "dims": [
+    1.8,
+    1.4,
+    1.2
+   ],
+   "raw": [
+    1.8,
+    1.4,
+    1.2
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "tris": 136,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryRug",
+   "dims": [
+    5.4,
+    3.2,
+    0.02
+   ],
+   "raw": [
+    5.4,
+    3.2,
+    0.02
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.01
+   ],
+   "tris": 42,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeLibraryOuter",
+   "dims": [
+    1,
+    8,
+    5
+   ],
+   "raw": [
+    1.0,
+    8.0,
+    5.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "tris": 252,
+   "uv_in_cells": true
+  }
+ ]
+}

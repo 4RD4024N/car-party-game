@@ -1,0 +1,156 @@
+diff --git a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCity.cs b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCity.cs
+--- a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCity.cs
++++ b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCity.cs
+@@ -83,7 +83,10 @@ public sealed class Lane
+         readonly CarModelLibrary library;
+         readonly List<Material> parkedPaint = new();
+ 
+-        public TrafficCity(Vector3 center, int seed, CarModelLibrary library)
++        /// <summary>The İstanbul map's plan, when this city is that map (null on the grid).</summary>
++        public TrafficIstCity Istanbul { get; private set; }
++
++        public TrafficCity(Vector3 center, int seed, CarModelLibrary library, bool istanbul = false)
+         {
+             Center = center;
+             random = new System.Random(seed);
+@@ -93,6 +96,7 @@ public TrafficCity(Vector3 center, int seed, CarModelLibrary library)
+                 for (int j = 0; j < Side; j++)
+                     Nodes.Add(Center + new Vector3(-Half + i * Pitch, 0f, -Half + j * Pitch));
+             MakeLanes();
++            if (istanbul) Istanbul = new TrafficIstCity(this, center, seed, library);
+         }
+ 
+         float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+@@ -124,6 +128,7 @@ public void Destroy()
+             if (Root) Object.Destroy(Root.gameObject);
+             Root = null;
+             foreach (var m in parkedPaint) if (m) Object.Destroy(m);
++            Istanbul?.Destroy();
+             parkedPaint.Clear();
+             navigation = null;
+             navPoints.Clear();
+@@ -192,6 +197,11 @@ public bool Contains(Vector3 p, float margin = 0f)
+         public void Build()
+         {
+             Root = ArenaKit.Root("TrafficCity");
++            if (Istanbul != null)
++            {
++                Station = Istanbul.Build(Root, navPoints);
++                return;
++            }
+             var flat = new FlatMarks();
+ 
+             // The ground (the pavements' concrete), the streets on it, then everything on the blocks.
+diff --git a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficSim.cs b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficSim.cs
+--- a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficSim.cs
++++ b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficSim.cs
+@@ -192,6 +192,7 @@ public void HostStep(float dt, IReadOnlyList<NetworkPlayer> players)
+                     obstacles.Add(p.transform.position);
+                     obstacleIsPlayer.Add(true);
+                 }
++            city.Istanbul?.AddObstacles(obstacles, obstacleIsPlayer);
+ 
+             foreach (var a in agents) Drive(a, dt, now);
+ 
+@@ -269,6 +270,7 @@ void Drive(Agent a, float dt, float now)
+                     travel = 0f;
+                 }
+             }
++            if (city.Istanbul != null) a.pos.y = city.Istanbul.CarY(a.pos.x, a.pos.z);
+             if (a.next > 24)
+             {
+                 a.path.RemoveRange(0, a.next);
+@@ -412,7 +414,8 @@ void Extend(Agent a)
+             {
+                 // A curve from this lane's end to the next one's start, round the corner of the two lane lines.
+                 Vector3 corner = last.end + last.dir * Vector3.Dot(next.start - last.end, last.dir);
+-                float limit = Mathf.Abs(turn) > 135f ? 4f : turn > 0f ? TurnRight : TurnLeft;
++                // A street that only bends (the old town's) is taken at a good pace; the grid has none of these.
++                float limit = Mathf.Abs(turn) > 135f ? 4f : Mathf.Abs(turn) < 35f ? 11f : turn > 0f ? TurnRight : TurnLeft;
+                 for (int k = 1; k <= 6; k++)
+                 {
+                     float t = k / 6f;
+@@ -525,7 +528,9 @@ public void ClientStep()
+                 var view = agents[i].view;
+                 if (!view) continue;
+                 if (!view.gameObject.activeSelf) view.gameObject.SetActive(true);
+-                view.Move(city.Center + p, yaw);
++                Vector3 world = city.Center + p;
++                if (city.Istanbul != null) world.y = city.Istanbul.CarY(world.x, world.z);
++                view.Move(world, yaw);
+             }
+             // A hoot reported since the last one heard.
+             foreach (var r in reports)
+diff --git a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCar.cs b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCar.cs
+--- a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCar.cs
++++ b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficCar.cs
+@@ -135,7 +135,11 @@ public void SetAudible(bool audible)
+         /// <summary>Where it is this physics step (moved there, so what it meets is pushed); the first time, put there.</summary>
+         public void Move(Vector3 position, float yaw)
+         {
+-            var rotation = Quaternion.Euler(0f, yaw, 0f);
++            // Nose up or down with the slope it is driving on (a level street: none).
++            Vector3 moved = position - lastPosition;
++            float run = Mathf.Sqrt(moved.x * moved.x + moved.z * moved.z);
++            if (placed && run > 0.01f && run < 20f) grade = Mathf.Lerp(grade, -Mathf.Atan2(moved.y, run) * Mathf.Rad2Deg, 0.12f);
++            var rotation = Quaternion.Euler(grade, yaw, 0f);
+             float dt = Mathf.Max(Time.fixedDeltaTime, 1e-4f);
+             if (!placed || (position - lastPosition).sqrMagnitude > 400f)
+             {
+@@ -164,7 +168,7 @@ public void Move(Vector3 position, float yaw)
+             load = Mathf.Clamp01(0.25f + accel * 0.3f);
+         }
+ 
+-        float steer, load;
++        float steer, load, grade;
+ 
+         void LateUpdate()
+         {
+diff --git a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficHuntMode.cs b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficHuntMode.cs
+--- a/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficHuntMode.cs
++++ b/Assets/_Game/Scripts/Runtime/Modes/Party/TrafficHuntMode.cs
+@@ -80,6 +80,25 @@ public class TrafficHuntMode : GameMode
+         bool tailLightsOff;
+ 
+         public override string DisplayName => "TRAFİKTE SAKLAMBAÇ";
++
++        // The maps. INTEGRATOR: merge with the other presets; only IstanbulArena's use below matters.
++        const int Arenas = 2, IstanbulArena = 1;
++        static readonly string[] ArenaNames = { "Merkez Şehir", "İstanbul Mahallesi" };
++        protected override int CodeMapCount => Arenas;
++        int Arena => Mathf.Abs(MapChoice) % Arenas;
++        int lastArena = -1;
++        [Tooltip("Always this map (0 Merkez Şehir, 1 İstanbul Mahallesi), to try one out; -1: another each time.")]
++        [SerializeField] int onlyArena = -1;
++
++        /// <summary>Host, before a round: another map than last time.</summary>
++        public override int PickMapChoice()
++        {
++            if (onlyArena >= 0) return onlyArena % Arenas;
++            int pick = Random.Range(0, lastArena >= 0 ? Arenas - 1 : Arenas);
++            if (lastArena >= 0 && pick >= lastArena) pick++;
++            lastArena = pick;
++            return pick;
++        }
+         public override bool PlaysInTeams => true;
+ 
+         // A catch is counted on the police car (its ModeValue, zeroed by the GameManager at every round's start).
+@@ -88,7 +107,8 @@ public class TrafficHuntMode : GameMode
+             foreach (var p in hunters)
+                 if (p && p.ModeValue > 0) yield return ("Sivil Polis", "yakalama", p, p.ModeValue);
+         }
+-        public override string Instructions =>
++        public override string Instructions => ArenaNames[Arena] + ": " +
++            (Arena == IstanbulArena ? "Tramvay yakalanmaz, ceza da yazmaz: gölgesine saklan, önünde durma! " : string.Empty) +
+             "Kaçaklar: trafiğe karış, polise yakalanmadan süreyi doldur! 10 km/s altında ya da aynı yerde 5 sn kalırsan yerin görünür. " +
+             "Polis: kaçakları bul ve dokun; masum arabaya çarparsan ceza yersin. Son 30 sn'de telsiz tüm kaçakları kısa süre gösterir.";
+         public override bool ShowNameTags => false;
+@@ -118,7 +138,7 @@ public override string Status
+ 
+         protected override void BuildMap()
+         {
+-            city = new TrafficCity(center, citySeed, Library);
++            city = new TrafficCity(center, citySeed, Library, Arena == IstanbulArena);
+             city.Build();
+             if (PartyModeNet.Instance)
+             {

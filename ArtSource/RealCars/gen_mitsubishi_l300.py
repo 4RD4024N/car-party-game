@@ -394,13 +394,19 @@ def lamp(name, boxes):
     bmesh.ops.recalc_face_normals(lb, faces=lb.faces)
     new_obj(name, lb, ["LampShell"], rig)
 
-FY = (YF - 0.0115, YF - 0.0045)
-RY = (YR + 0.0045, YR + 0.0115)
+FY = (YF - 0.0125, YF - 0.0055)    # lens fronts end up 4.6 mm out (2.5 mm above the 2 mm housing, see realcar_zfix)
+RY = (YR + 0.0055, YR + 0.0125)
 for sx, side in ((1, "L"), (-1, "R")):
     lamp("Headlight_" + side, [(sx * 0.52, sx * 0.70, FY[0], FY[1], 0.78, 0.93)])
     lamp("TurnFront_" + side, [(sx * 0.725, sx * 0.815, FY[0], FY[1], 0.78, 0.93)])
     lamp("Brake_" + side, [(sx * 0.715, sx * 0.82, RY[0], RY[1], 0.80, 0.95)])
     lamp("TurnRear_" + side, [(sx * 0.715, sx * 0.82, RY[0], RY[1], 1.06, 1.19)])
+
+# ------------------------------------------------------------------ z-fighting: pull overlapping coplanar faces 3 mm apart
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import realcar_zfix
+realcar_zfix.resolve(root)
 
 # ------------------------------------------------------------------ report + save
 mn = Vector((1e9, 1e9, 1e9))

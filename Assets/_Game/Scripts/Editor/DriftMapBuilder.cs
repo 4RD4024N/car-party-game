@@ -18,7 +18,7 @@ using Kit = CarParty.EditorTools.DriftPortBuilder.Kit;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Builds the drift mode's two land maps round their courses (<see cref="DriftCourses"/>), as the port's builder
+    /// Builds the drift mode's canyon (its Pass theme is no longer listed: Map_Drift_Pass is now DriftTeaBuilder's) round its course (<see cref="DriftCourses"/>), as the port's builder
     /// does its harbour:
     /// <list type="bullet">
     /// <item><b>Map_Drift_Pass</b> - a mountain pass at golden hour: the road on a high meadow, steel guardrails either
@@ -58,7 +58,7 @@ namespace CarParty.EditorTools
 
         static readonly Spec[] Specs =
         {
-            new() { course = DriftCourses.Pass, theme = Theme.Pass, title = "Drift Pass" },
+            // Map_Drift_Pass is DriftTeaBuilder's now (Rize's tea gardens): listed here, this one would build over it.
             new() { course = DriftCourses.Canyon, theme = Theme.Canyon, title = "Drift Canyon" },
         };
 
@@ -90,7 +90,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Drift/Rebuild Pass and Canyon Maps", priority = 41)]
+        [MenuItem("Car Party/Drift/Rebuild Canyon Map", priority = 41)]
         public static void BuildAll()
         {
             foreach (var spec in Specs) Build(spec);

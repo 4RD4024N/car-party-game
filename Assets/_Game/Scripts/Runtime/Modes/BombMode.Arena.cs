@@ -15,7 +15,10 @@ namespace CarParty.Modes
     public partial class BombMode
     {
         [Header("Arena (the bomb factory)")]
-        [SerializeField] Vector3 center = new(1800f, 300f, 2400f);
+        [UnityEngine.Serialization.FormerlySerializedAs("center")]
+        [SerializeField] Vector3 factoryCenter = new(1800f, 300f, 2400f);
+        // The metro stands at its own spot (BombMode.Arena.Metro.cs); the yards share the factory's.
+        Vector3 center => Arena == MetroArena ? MetroCenter : factoryCenter;
 
         const float Half = 70f;            // the walls' inside, from the middle
         const float PlazaHalf = 12f, PlazaHeight = 1.2f;
@@ -42,15 +45,15 @@ namespace CarParty.Modes
 
         protected override bool BuildsMap => true;
 
-        // The arenas: the factory, the scrapyard, the quarry - this round's from the map choice (every machine alike).
-        const int Arenas = 3;
-        const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2;
-        static readonly string[] ArenaNames = { "Bomba Fabrikası", "Hurdalık", "Taş Ocağı" };
+        // The arenas: the factory, the scrapyard, the quarry, the metro - this round's from the map choice (every machine alike).
+        const int Arenas = 4;
+        const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2, MetroArena = 3;
+        static readonly string[] ArenaNames = { "Bomba Fabrikası", "Hurdalık", "Taş Ocağı", "Metro İstasyonu" };
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;
-        [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry, 3 metro), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         /// <summary>Host, before a round: another arena than last time.</summary>
@@ -69,6 +72,7 @@ namespace CarParty.Modes
             {
                 case ScrapyardArena: BuildScrapyard(); break;
                 case QuarryArena: BuildQuarry(); break;
+                case MetroArena: BuildMetro(); break;
                 default: BuildFactory(); break;
             }
         }
@@ -80,6 +84,7 @@ namespace CarParty.Modes
             statueSpark = null;
             statueGlow = null;
             navigation = null;
+            metroRig = null;
         }
 
         /// <summary>Below this a car has left the arena (over a wall, say) and is out.</summary>
@@ -90,6 +95,7 @@ namespace CarParty.Modes
         // Two rings round the plaza, twelve a ring, each car facing along it (no one starts nose to nose with the bomb).
         public override Pose GetSpawnPose(int slot)
         {
+            if (Arena == MetroArena) return MetroSpawnPose(slot);
             int i = Mathf.Abs(slot);
             int ring = i / 12;
             float angle = (i % 12) * 30f + ring * 15f;
@@ -134,17 +140,25 @@ namespace CarParty.Modes
                 Vector3 middle = center + outward * (Half + 0.75f);
                 // Built along its own Z (the wall model's length), turned a quarter to run along the side.
                 var along = turn * Quaternion.Euler(0f, 90f, 0f);
-                float length = Half * 2f + 3f;
+                // Two sides run through the corners, the other two stop at their inner faces: no shared faces there.
+                float length = side % 2 == 0 ? Half * 2f + 3f : Half * 2f;
                 ArenaKit.Box(arenaRoot, "Wall", middle + Vector3.up * 1.6f, new Vector3(1.5f, 3.2f, length), DarkConcrete, along, art: "BombWall");
                 if (!ArenaKit.HasModel("BombWall"))
                     ArenaKit.Box(arenaRoot, "WallCap", middle + Vector3.up * 3.3f, new Vector3(1.7f, 0.2f, length), Hazard, along, collider: false);
+                // West, by the kickers: an unseen guard on top takes the wall to 4.5 m, so no boosted jump clears it.
+                if (side == 3)
+                {
+                    var guard = ArenaKit.Box(arenaRoot, "WallGuard", middle + Vector3.up * 3.85f, new Vector3(1.5f, 1.3f, length), DarkConcrete, along);
+                    guard.GetComponent<Renderer>().enabled = false;
+                }
                 // A band of hazard stripes along the foot of the wall.
                 float yaw = side * 90f + 90f;
                 for (float s = -Half + 1f; s < Half; s += 2f)
                 {
                     Vector3 sideways = turn * Vector3.right * s;
                     marks.Add(((int)((s + Half) / 2f)) % 2 == 0 ? Hazard : HazardDark,
-                        center + outward * (Half - 1f) + sideways + Vector3.up * 0.02f, 1.6f, 2f, yaw);
+                        // Two sides' bands half a centimetre over the others': where they cross at a corner one shows.
+                        center + outward * (Half - 1f) + sideways + Vector3.up * (side % 2 == 0 ? 0.02f : 0.025f), 1.6f, 2f, yaw);
                 }
             }
         }
@@ -334,7 +348,7 @@ namespace CarParty.Modes
                 collider: false, art: "BombShedRoof");
             foreach (float px in new[] { -halfX, 0f, halfX })
             foreach (float pz in new[] { -halfZ, halfZ })
-                ArenaKit.Box(arenaRoot, "Pillar", At(x + px, z + pz, height * 0.5f), new Vector3(0.8f, height, 0.8f), Steel, art: "BombShedPillar");
+                ArenaKit.Box(arenaRoot, "Pillar", At(x + px, z + pz, height * 0.5f + 0.1f), new Vector3(0.8f, height + 0.2f, 0.8f), Steel, art: "BombShedPillar"); // into the roof, not level with the walls' tops
             // The outer walls: along x at the far z, along z at the far x, each with an 8 m door in the middle.
             foreach (float d in new[] { -1f, 1f })
             {
@@ -426,8 +440,9 @@ namespace CarParty.Modes
         {
             const float x = 48f, deck = 4.2f, halfDeck = 10f, width = 9f;
             ArenaKit.Box(arenaRoot, "BridgeDeck", At(x, 0f, deck - 0.25f), new Vector3(width, 0.5f, halfDeck * 2f), Concrete, art: "BombBridgeDeck");
-            Ramp(At(x, 26f), At(x, halfDeck, deck), width, DarkConcrete, "BombRamp");
-            Ramp(At(x, -26f), At(x, -halfDeck, deck), width, DarkConcrete, "BombRamp");
+            // A few centimetres narrower than the deck: their sides not in the deck's.
+            Ramp(At(x, 26f), At(x, halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
+            Ramp(At(x, -26f), At(x, -halfDeck, deck), width - 0.06f, DarkConcrete, "BombRamp");
             foreach (float px in new[] { -width * 0.5f + 0.5f, width * 0.5f - 0.5f })
             {
                 foreach (float pz in new[] { -halfDeck + 0.6f, halfDeck - 0.6f })
@@ -487,6 +502,7 @@ namespace CarParty.Modes
         {
             crane.Reset(first: 15f);
             boulders.Reset(first: 12f);
+            StartMetroHazards();
         }
 
         void StopHazards()
@@ -499,6 +515,12 @@ namespace CarParty.Modes
         {
             var net = PartyModeNet.Instance;
             if (!net || !MapShown) return;
+            // The trains use the hazard slot the crane's drops would.
+            if (Arena == MetroArena)
+            {
+                TickMetroHazards();
+                return;
+            }
             if (Arena == QuarryArena)
             {
                 TickQuarryHazards();
@@ -555,6 +577,7 @@ namespace CarParty.Modes
             {
                 if (navigation != null || !arenaRoot) return navigation;
                 Physics.SyncTransforms();
+                if (Arena == MetroArena) return navigation = MetroNavigation();
                 if (Arena != FactoryArena) return navigation = new BotNavGraph(Arena == ScrapyardArena ? ScrapyardNav() : QuarryNav());
                 var points = new List<Vector3>();
                 for (int k = 0; k < 8; k++)

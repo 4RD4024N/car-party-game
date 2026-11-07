@@ -1,0 +1,117 @@
+{
+ "count": 7,
+ "parts": [
+  {
+   "key": "MazeCornFieldCircle",
+   "dims": [
+    19.6,
+    19.6,
+    0.12
+   ],
+   "raw": [
+    19.714,
+    19.744,
+    0.12
+   ],
+   "tris": 1380,
+   "max": 4000,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeCornFieldCircleB",
+   "dims": [
+    19.6,
+    19.6,
+    0.12
+   ],
+   "raw": [
+    19.737,
+    19.716,
+    0.12
+   ],
+   "tris": 1660,
+   "max": 4000,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeCornFieldScarecrow",
+   "dims": [
+    5.4,
+    2.0,
+    6.2
+   ],
+   "raw": [
+    5.424,
+    2.0,
+    6.2
+   ],
+   "tris": 1023,
+   "max": 1500,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeCornFieldScarecrowBlue",
+   "dims": [
+    5.4,
+    2.0,
+    6.2
+   ],
+   "raw": [
+    5.424,
+    2.0,
+    6.2
+   ],
+   "tris": 956,
+   "max": 1500,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeCornFieldCrow",
+   "dims": [
+    0.44,
+    1.7,
+    0.48
+   ],
+   "raw": [
+    0.433,
+    1.7,
+    0.48
+   ],
+   "tris": 88,
+   "max": 1500,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeCornFieldCrowWing",
+   "dims": [
+    2.4,
+    0.73,
+    0.53
+   ],
+   "raw": [
+    2.4,
+    0.73,
+    0.53
+   ],
+   "tris": 50,
+   "max": 1500,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeCornFieldCrate",
+   "dims": [
+    2.4,
+    2.4,
+    1.64
+   ],
+   "raw": [
+    2.4,
+    2.4,
+    1.639
+   ],
+   "tris": 580,
+   "max": 1500,
+   "uv_in_cells": true
+  }
+ ]
+}

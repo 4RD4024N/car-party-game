@@ -316,7 +316,10 @@ def pickup_box():
                 o = [0.0, 0.0, 0.0]
                 o[others[0]] = s1 * cc; o[others[1]] = s2 * cc
                 bx = Ax(o, w, u)
-                lathe(mb, bx, [(-cc, hw * math.sqrt(2)), (cc, hw * math.sqrt(2))], 4, WHITE, rot=math.pi / 4)
+                # bars end inside the corner hulls but stop short of the corner centre (|t| <= cc - hw - 5 mm): the three bars
+                # meeting at a corner used to run to cc, so their outer faces overlapped coplanar inside the hull (48 hidden pairs)
+                be = cc - hw - 0.005
+                lathe(mb, bx, [(-be, hw * math.sqrt(2)), (be, hw * math.sqrt(2))], 4, WHITE, rot=math.pi / 4)
     return mb
 
 # ---------------------------------------------------------------- icons
@@ -542,10 +545,14 @@ if __name__ == "__main__":
                              "scale": [round(c, 4) for c in ob.scale], "faces": len(ob.data.polygons)}
     new = L.finish(OUT_BLEND)
     paths = {}
+    # WEAPONS_KEYS="PickupBox,Mine" -> export only these FBX (the .blend still holds every model)
+    only = [k.strip() for k in os.environ.get("WEAPONS_KEYS", "").split(",") if k.strip()]
     for ob, x in objs:
+        if only and ob.name[5:] not in only:
+            continue
         paths[ob.name[5:]] = export_one(ob)
     INFO["_palette_new_cells"] = new
-    INFO["_fbx"] = {k: os.path.getsize(v) for k, v in paths.items()}
+    INFO["_fbx"] = {ob.name[5:]: os.path.getsize(os.path.join(OUT_DIR, ob.name[5:] + ".fbx")) for ob, x in objs if os.path.exists(os.path.join(OUT_DIR, ob.name[5:] + ".fbx"))}
     INFO["_extra"] = extra
     json.dump(INFO, open(BASE + r"\ArtSource\Weapons\_build\weapons_info.json", "w", encoding="utf-8"))
     print("WEAPONS_INFO " + json.dumps(INFO))

@@ -56,6 +56,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Paint_DrivingPaintsYourColourAndTheMostWins()
         {
+            // On the first arena (the studio): the spots below are clear there (the tile courtyard has a column near one).
+            typeof(PaintMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(gm.Modes.First(m => m is PaintMode), 0);
             yield return StartMode<PaintMode>();
             var mode = (PaintMode)gm.Mode;
             var net = PartyModeNet.Instance;
@@ -76,6 +79,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator RedLight_MovingOnRedSendsYouBack_TheFinishWins()
         {
+            // On the first arena (the straight strip): the teleport below is along z, off the road on the others.
+            typeof(RedLightMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(gm.Modes.First(m => m is RedLightMode), 0);
             yield return StartMode<RedLightMode>();
             var mode = (RedLightMode)gm.Mode;
             var net = PartyModeNet.Instance;

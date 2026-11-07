@@ -1,0 +1,215 @@
+{
+ "count": 10,
+ "parts": [
+  {
+   "key": "DerbyFarmEightFloor",
+   "target": [
+    160.0,
+    88.0,
+    1.0
+   ],
+   "raw": [
+    160.0,
+    88.0,
+    1.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 2424,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightCrossing",
+   "target": [
+    24.89,
+    24.89,
+    0.035
+   ],
+   "raw": [
+    24.89,
+    24.89,
+    0.035
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.02
+   ],
+   "tris": 304,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightInfieldBarn",
+   "target": [
+    41.694,
+    34.486,
+    2.55
+   ],
+   "raw": [
+    41.694,
+    34.486,
+    2.55
+   ],
+   "center": [
+    3.577,
+    0.0,
+    1.275
+   ],
+   "tris": 1281,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightInfieldSilo",
+   "target": [
+    41.694,
+    34.486,
+    3.4
+   ],
+   "raw": [
+    41.694,
+    34.486,
+    3.4
+   ],
+   "center": [
+    -3.577,
+    0.0,
+    1.7
+   ],
+   "tris": 3240,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightMill",
+   "target": [
+    4.0,
+    4.0,
+    13.42
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    13.42
+   ],
+   "center": [
+    0.0,
+    0.0,
+    6.71
+   ],
+   "tris": 532,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightMillRotor",
+   "target": [
+    6.0,
+    0.42,
+    6.0
+   ],
+   "raw": [
+    6.0,
+    0.427,
+    6.0
+   ],
+   "center": [
+    0.0,
+    0.004,
+    0.0
+   ],
+   "tris": 772,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightCow",
+   "target": [
+    0.686,
+    2.525,
+    1.55
+   ],
+   "raw": [
+    0.686,
+    2.525,
+    1.55
+   ],
+   "center": [
+    0.0,
+    0.287,
+    0.775
+   ],
+   "tris": 196,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightCrow",
+   "target": [
+    1.4,
+    0.6,
+    0.22
+   ],
+   "raw": [
+    1.4,
+    0.6,
+    0.22
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.11
+   ],
+   "tris": 48,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightSign",
+   "target": [
+    2.249,
+    0.34,
+    3.7
+   ],
+   "raw": [
+    2.249,
+    0.34,
+    3.7
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.85
+   ],
+   "tris": 152,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyFarmEightLand",
+   "target": [
+    900.0,
+    900.0,
+    45.75
+   ],
+   "raw": [
+    900.0,
+    900.0,
+    45.75
+   ],
+   "center": [
+    0.0,
+    0.0,
+    22.875
+   ],
+   "tris": 2034,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

@@ -1,0 +1,425 @@
+{
+ "count": 21,
+ "parts": [
+  {
+   "key": "KingJoustTilt",
+   "dims": [
+    0.9,
+    10.0,
+    1.6
+   ],
+   "raw": [
+    0.9,
+    10.0,
+    1.6
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.8
+   ],
+   "tris": 116,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustTiltPost",
+   "dims": [
+    1.4,
+    1.4,
+    4.4
+   ],
+   "raw": [
+    1.4,
+    1.4,
+    4.4
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.2
+   ],
+   "tris": 92,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustWall",
+   "dims": [
+    1.5,
+    10.0,
+    3.0
+   ],
+   "raw": [
+    1.5,
+    10.0,
+    3.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "tris": 998,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustKeepWall",
+   "dims": [
+    1.5,
+    8.0,
+    6.0
+   ],
+   "raw": [
+    1.5,
+    8.0,
+    6.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    3.0
+   ],
+   "tris": 150,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustTower",
+   "dims": [
+    6.0,
+    6.0,
+    19.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    19.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    9.5
+   ],
+   "tris": 250,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustGate",
+   "dims": [
+    18.0,
+    2.4,
+    9.0
+   ],
+   "raw": [
+    18.0,
+    2.4,
+    9.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    4.5
+   ],
+   "tris": 352,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustTent",
+   "dims": [
+    6.0,
+    6.0,
+    7.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    7.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    3.5
+   ],
+   "tris": 276,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustStand",
+   "dims": [
+    12.0,
+    40.0,
+    15.0
+   ],
+   "raw": [
+    12.0,
+    40.0,
+    15.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.5
+   ],
+   "tris": 694,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustStandRoyal",
+   "dims": [
+    12.0,
+    40.0,
+    15.0
+   ],
+   "raw": [
+    12.0,
+    40.0,
+    15.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.5
+   ],
+   "tris": 660,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustCrowd",
+   "dims": [
+    7.4,
+    37.56,
+    6.15
+   ],
+   "raw": [
+    7.4,
+    37.56,
+    6.15
+   ],
+   "centre": [
+    0.65,
+    0.0,
+    6.925
+   ],
+   "tris": 1460,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustPennant",
+   "dims": [
+    0.5,
+    3.0,
+    1.4
+   ],
+   "raw": [
+    0.494,
+    3.0,
+    1.4
+   ],
+   "centre": [
+    0.003,
+    0.0,
+    0.0
+   ],
+   "tris": 32,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustPennantBlue",
+   "dims": [
+    0.5,
+    3.0,
+    1.4
+   ],
+   "raw": [
+    0.494,
+    3.0,
+    1.4
+   ],
+   "centre": [
+    0.003,
+    0.0,
+    0.0
+   ],
+   "tris": 32,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustPole",
+   "dims": [
+    0.3,
+    0.3,
+    6.0
+   ],
+   "raw": [
+    0.3,
+    0.3,
+    6.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    3.0
+   ],
+   "tris": 60,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustBunting",
+   "dims": [
+    0.12,
+    20.0,
+    1.6
+   ],
+   "raw": [
+    0.12,
+    20.008,
+    1.639
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.78
+   ],
+   "tris": 224,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustHay",
+   "dims": [
+    2.0,
+    3.0,
+    1.5
+   ],
+   "raw": [
+    2.008,
+    3.0,
+    1.5
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.75
+   ],
+   "tris": 62,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustLances",
+   "dims": [
+    1.2,
+    3.0,
+    5.0
+   ],
+   "raw": [
+    1.2,
+    3.0,
+    5.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "tris": 1386,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustQuintain",
+   "dims": [
+    1.6,
+    1.6,
+    3.6
+   ],
+   "raw": [
+    1.6,
+    1.6,
+    3.6
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.8
+   ],
+   "tris": 94,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustQuintainArm",
+   "dims": [
+    0.5,
+    6.0,
+    1.4
+   ],
+   "raw": [
+    0.5,
+    6.0,
+    1.4
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.7
+   ],
+   "tris": 112,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustFloor",
+   "dims": [
+    124.0,
+    174.0,
+    1.0
+   ],
+   "raw": [
+    124.0,
+    174.0,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 526,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustLand",
+   "dims": [
+    1400.0,
+    1400.0,
+    125.402
+   ],
+   "raw": [
+    1400.0,
+    1400.0,
+    125.402
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    62.087
+   ],
+   "tris": 5119,
+   "uv_in_cell": true
+  },
+  {
+   "key": "KingJoustCloud",
+   "dims": [
+    66.794,
+    97.483,
+    18.0
+   ],
+   "raw": [
+    66.794,
+    97.483,
+    18.0
+   ],
+   "centre": [
+    0.603,
+    -1.046,
+    9.0
+   ],
+   "tris": 405,
+   "uv_in_cell": true
+  }
+ ]
+}

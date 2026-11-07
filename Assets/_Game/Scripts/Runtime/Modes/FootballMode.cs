@@ -37,11 +37,43 @@ namespace CarParty.Modes
         [SerializeField] float goalLine = 22f;
         [SerializeField] float goalHalfWidth = 4f;
         [SerializeField] float goalHeight = 4f;
+        [Tooltip("How far past the goal line (in the frame's units) a ball can still score; 0: no limit (a map with play " +
+                 "behind its goals sets it while it is loaded, see FootballIceRink).")]
+        [SerializeField] float goalDepth = 0f;
         [SerializeField] float ballOutHeight = -6f;
         [Tooltip("Goals that win the round (or the most when the time runs out).")]
         [SerializeField] int goalsToWin = 2;
         [Tooltip("Seconds everyone waits in their half after a goal before the kick-off.")]
         [SerializeField] float kickoffPause = 2.5f;
+        [Tooltip("Always this pitch (its scene's name, e.g. Map_Football_Volcano), to try one out; empty: another each time.")]
+        [SerializeField] string onlyMap = string.Empty;
+
+        // ================= The pitches =================
+
+        // Each map scene's name on screen (an unknown scene: plain football).
+        static readonly Dictionary<string, string> MapNames = new()
+        {
+            { "Map_Football", "Stadyum" },
+            { "Map_Football_Beach", "Plaj Kupası" },
+            { "Map_Football_Street", "Sokak Kafesi" },
+            { "Map_Football_Volcano", "Volkan Kalderası" },
+            { "Map_Football_Fjord", "Buz Fiyordu" },
+        };
+
+        /// <summary>This round's pitch's name (empty for an unknown one).</summary>
+        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
+
+        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+
+        /// <summary>Host, before a round: the pitch set in <see cref="onlyMap"/>, or another than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (!string.IsNullOrEmpty(onlyMap))
+                for (int i = 0; i < MapSceneCount; i++)
+                    if (MapSceneAt(i) == onlyMap) return i;
+            return base.PickMapChoice();
+        }
 
         // ================= The last minute =================
 
@@ -147,7 +179,7 @@ namespace CarParty.Modes
 
         public override string DisplayName => "FUTBOL";
         public override bool PlaysInTeams => true;
-        public override string Instructions => (GoalsToWin <= 1
+        public override string Instructions => MapPrefix + (GoalsToWin <= 1
             ? "Topu rakip takımın rengindeki kaleye sok! İlk gol turu kazandırır."
             : $"Topu rakip takımın rengindeki kaleye sok! {GoalsToWin} gol atan takım turu kazanır.")
             + " Son dakikada kaleler daralır ve ikinci top gelir; turboyla sert vuruş topu ateşler!";
@@ -163,7 +195,7 @@ namespace CarParty.Modes
             ? $"GOOOL! {scoringTeam} attı!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
             : Time.time < secondBallShownUntil
                 ? $"İKİNCİ TOP SAHADA!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
-                : $"KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
+                : $"{MapTag}KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -333,6 +365,9 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             lastTickFrame = Time.frameCount;
             if (!field || !ball) return;
+            // A car out of the stadium (through a seam, flung over the stand) and falling: back on its kick-off spot.
+            foreach (var p in Players)
+                if (p && p.IsInWorld && !p.TeleportPending && field.InverseTransformPoint(p.transform.position).y < ballOutHeight * 2f) PlaceAtSpawn(p);
             if (kickoff)
             {
                 if (Time.time < kickoffAt) return;
@@ -370,6 +405,8 @@ namespace CarParty.Modes
 
             bool inGoalMouth = Mathf.Abs(local.z) < HalfWidthNow && local.y < goalHeight;
             if (!inGoalMouth) return false;
+            // Behind a goal (a rink with play round the back): never a goal from there.
+            if (goalDepth > 0f && Mathf.Abs(local.x) > goalLine + goalDepth) return false;
             if (local.x > goalLine + 0.8f) Score(RedTeam, s);
             else if (local.x < -goalLine - 0.8f) Score(BlueTeam, s);
             else return false;

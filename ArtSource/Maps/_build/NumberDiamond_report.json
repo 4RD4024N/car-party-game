@@ -1,0 +1,152 @@
+{
+ "count": 7,
+ "parts": [
+  {
+   "key": "NumberDiamondDjBooth",
+   "target": [
+    23.22,
+    8.5,
+    36.49
+   ],
+   "raw": [
+    23.22,
+    8.5,
+    36.49
+   ],
+   "raw_centre": [
+    -0.0,
+    0.0,
+    18.23
+   ],
+   "tris": 4924,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberDiamondDj",
+   "target": [
+    1.97,
+    1.08,
+    3.2
+   ],
+   "raw": [
+    1.97,
+    1.08,
+    3.2
+   ],
+   "raw_centre": [
+    -0.06,
+    0.24,
+    1.6
+   ],
+   "tris": 216,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberDiamondDjArm",
+   "target": [
+    0.34,
+    0.3,
+    1.5
+   ],
+   "raw": [
+    0.34,
+    0.3,
+    1.5
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    0.75
+   ],
+   "tris": 48,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberDiamondTower",
+   "target": [
+    11.12,
+    6.0,
+    37.7
+   ],
+   "raw": [
+    11.12,
+    6.0,
+    37.71
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    18.84
+   ],
+   "tris": 1356,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberDiamondCross",
+   "target": [
+    1.2,
+    104.0,
+    1.2
+   ],
+   "raw": [
+    1.2,
+    104.02,
+    1.2
+   ],
+   "raw_centre": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 1296,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberDiamondHallWall",
+   "target": [
+    45.6,
+    3.24,
+    52.0
+   ],
+   "raw": [
+    45.6,
+    3.24,
+    52.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.64,
+    26.0
+   ],
+   "tris": 1212,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberDiamondPit",
+   "target": [
+    240.0,
+    240.0,
+    0.5
+   ],
+   "raw": [
+    240.0,
+    240.0,
+    0.5
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    0.25
+   ],
+   "tris": 1298,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

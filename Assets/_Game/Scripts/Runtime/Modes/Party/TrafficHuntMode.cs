@@ -80,6 +80,35 @@ namespace CarParty.Modes
         bool tailLightsOff;
 
         public override string DisplayName => "TRAFİKTE SAKLAMBAÇ";
+
+        // The maps: all built in code, on one TrafficCity (the grid, or a preset of it).
+        const int Arenas = 4;
+        const int IstanbulArena = 1, SuburbArena = 2, TokyoArena = 3;
+        static readonly string[] ArenaNames = { "Merkez Şehir", "İstanbul Mahallesi", TrafficSubArena.DisplayName, "Neon Tokyo" };
+        // One short line for the instructions: what is different here.
+        static readonly string[] ArenaHints =
+        {
+            string.Empty,
+            "Tramvay yakalanmaz, ceza da yazmaz: gölgesine saklan, önünde durma! ",
+            "Çıkmaz sokakların tek çıkışı var: girerken iki kere düşün! ",
+            "Yollar iki katlı: rampalardan otoyola çık, polisi aşağıda bırak! ",
+        };
+        protected override int CodeMapCount => Arenas;
+        int Arena => Mathf.Abs(MapChoice) % Arenas;
+        int lastArena = -1;
+        [Tooltip("Always this map (0 Merkez Şehir, 1 İstanbul Mahallesi, 2 Banliyö, 3 Neon Tokyo), to try one out; -1: another each time.")]
+        [SerializeField] int onlyArena = -1;
+
+        /// <summary>Host, before a round: another map than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (onlyArena >= 0) return onlyArena % Arenas;
+            int pick = Random.Range(0, lastArena >= 0 ? Arenas - 1 : Arenas);
+            if (lastArena >= 0 && pick >= lastArena) pick++;
+            lastArena = pick;
+            return pick;
+        }
+
         public override bool PlaysInTeams => true;
 
         // A catch is counted on the police car (its ModeValue, zeroed by the GameManager at every round's start).
@@ -89,6 +118,7 @@ namespace CarParty.Modes
                 if (p && p.ModeValue > 0) yield return ("Sivil Polis", "yakalama", p, p.ModeValue);
         }
         public override string Instructions =>
+            ArenaNames[Arena] + ": " + ArenaHints[Arena] +
             "Kaçaklar: trafiğe karış, polise yakalanmadan süreyi doldur! 10 km/s altında ya da aynı yerde 5 sn kalırsan yerin görünür. " +
             "Polis: kaçakları bul ve dokun; masum arabaya çarparsan ceza yersin. Son 30 sn'de telsiz tüm kaçakları kısa süre gösterir.";
         public override bool ShowNameTags => false;
@@ -118,8 +148,14 @@ namespace CarParty.Modes
 
         protected override void BuildMap()
         {
-            city = new TrafficCity(center, citySeed, Library);
-            city.Build();
+            city = new TrafficCity(center, citySeed, Library, Arena == IstanbulArena);
+            if (Arena == SuburbArena) city.BuildWith((c, root, addNav) => TrafficSubArena.Build(c, root, addNav, Library));
+            else if (Arena == TokyoArena)
+            {
+                var tokyo = TrafficTokyo.Build(city, citySeed, Library);
+                city.AdoptPreset(tokyo.Root, tokyo.Station, tokyo.NavPoints, tokyo.LaneFilter);
+            }
+            else city.Build();
             if (PartyModeNet.Instance)
             {
                 PartyModeNet.Instance.TrafficReceived -= OnTraffic;

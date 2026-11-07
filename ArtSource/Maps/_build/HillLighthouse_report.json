@@ -1,0 +1,222 @@
+{
+ "objects": {},
+ "isle_tris": 996,
+ "lanes": [
+  [
+   -21.5,
+   -15.720241471748107,
+   15.418328449181049
+  ],
+  [
+   22.0,
+   -15.329193573131901,
+   14.983206468802207
+  ]
+ ],
+ "new_palette_cells": {},
+ "tris": 9200,
+ "per_object": {
+  "BLD_HillLighthouseCoast": 252,
+  "BLD_HillLighthouseVillage": 210,
+  "DECO_HillLighthouseClouds": 468,
+  "DECO_HillLighthouseFoam": 196,
+  "DECO_HillLighthouseGlass": 16,
+  "DECO_HillLighthousePoolLife": 160,
+  "DECO_HillLighthouseRingPaint": 109,
+  "DECO_HillLighthouseStacks": 395,
+  "DECO_HillLighthouseTufts": 80,
+  "MOV_HillLighthouseBoat": 108,
+  "MOV_HillLighthouseBuoy_1": 266,
+  "MOV_HillLighthouseBuoy_2": 266,
+  "MOV_HillLighthouseGulls_1": 190,
+  "MOV_HillLighthouseGulls_2": 114,
+  "MOV_HillLighthouseLamp": 92,
+  "MOV_HillLighthouseWave": 452,
+  "ROAD_HillLighthouseIsle": 996,
+  "ROAD_HillLighthousePlateau": 218,
+  "ROAD_HillLighthousePools": 168,
+  "ROAD_HillLighthouseRamp_E": 54,
+  "ROAD_HillLighthouseRamp_W": 54,
+  "SOLID_HillLighthouseBeach": 82,
+  "SOLID_HillLighthouseBoulders": 384,
+  "SOLID_HillLighthouseCurbs_E": 20,
+  "SOLID_HillLighthouseCurbs_W": 20,
+  "SOLID_HillLighthouseHut": 192,
+  "SOLID_HillLighthouseIsleSkirt": 720,
+  "SOLID_HillLighthousePlateauCliff": 240,
+  "SOLID_HillLighthouseStands": 168,
+  "SOLID_HillLighthouseTower": 1296,
+  "SOLID_HillLighthouseYard": 78,
+  "WATER_HillLighthousePoolWater": 56,
+  "WATER_HillLighthouseSea": 1080
+ },
+ "snapped": {},
+ "dims": {
+  "BLD_HillLighthouseCoast": [
+   840.0,
+   110.16,
+   38.98
+  ],
+  "BLD_HillLighthouseVillage": [
+   128.16,
+   23.18,
+   23.96
+  ],
+  "DECO_HillLighthouseClouds": [
+   458.52,
+   403.4,
+   21.88
+  ],
+  "DECO_HillLighthouseFoam": [
+   68.47,
+   35.55,
+   0.01
+  ],
+  "DECO_HillLighthouseGlass": [
+   4.2,
+   4.2,
+   2.4
+  ],
+  "DECO_HillLighthousePoolLife": [
+   27.74,
+   27.75,
+   0.18
+  ],
+  "DECO_HillLighthouseRingPaint": [
+   12.44,
+   12.44,
+   0.01
+  ],
+  "DECO_HillLighthouseStacks": [
+   237.46,
+   147.21,
+   22.0
+  ],
+  "DECO_HillLighthouseTufts": [
+   16.77,
+   17.46,
+   0.5
+  ],
+  "MOV_HillLighthouseBoat": [
+   10.6,
+   3.5,
+   15.4
+  ],
+  "MOV_HillLighthouseBuoy_1": [
+   2.46,
+   2.4,
+   3.18
+  ],
+  "MOV_HillLighthouseBuoy_2": [
+   2.46,
+   2.4,
+   3.18
+  ],
+  "MOV_HillLighthouseGulls_1": [
+   20.73,
+   25.31,
+   1.65
+  ],
+  "MOV_HillLighthouseGulls_2": [
+   16.65,
+   16.13,
+   2.23
+  ],
+  "MOV_HillLighthouseLamp": [
+   2.54,
+   1.18,
+   1.75
+  ],
+  "MOV_HillLighthouseWave": [
+   62.0,
+   7.13,
+   2.14
+  ],
+  "ROAD_HillLighthouseIsle": [
+   70.1,
+   32.77,
+   1.65
+  ],
+  "ROAD_HillLighthousePlateau": [
+   20.0,
+   19.35,
+   0.0
+  ],
+  "ROAD_HillLighthousePools": [
+   30.77,
+   28.98,
+   0.4
+  ],
+  "ROAD_HillLighthouseRamp_E": [
+   9.0,
+   7.2,
+   2.15
+  ],
+  "ROAD_HillLighthouseRamp_W": [
+   9.0,
+   7.2,
+   2.15
+  ],
+  "SOLID_HillLighthouseBeach": [
+   6.71,
+   23.29,
+   1.54
+  ],
+  "SOLID_HillLighthouseBoulders": [
+   56.28,
+   29.85,
+   2.18
+  ],
+  "SOLID_HillLighthouseCurbs_E": [
+   8.25,
+   7.14,
+   2.13
+  ],
+  "SOLID_HillLighthouseCurbs_W": [
+   8.25,
+   7.14,
+   2.13
+  ],
+  "SOLID_HillLighthouseHut": [
+   4.8,
+   4.3,
+   5.05
+  ],
+  "SOLID_HillLighthouseIsleSkirt": [
+   71.2,
+   33.87,
+   11.05
+  ],
+  "SOLID_HillLighthousePlateauCliff": [
+   20.96,
+   20.39,
+   2.3
+  ],
+  "SOLID_HillLighthouseStands": [
+   39.98,
+   10.04,
+   1.75
+  ],
+  "SOLID_HillLighthouseTower": [
+   9.59,
+   7.97,
+   26.15
+  ],
+  "SOLID_HillLighthouseYard": [
+   8.28,
+   8.19,
+   7.05
+  ],
+  "WATER_HillLighthousePoolWater": [
+   30.58,
+   28.89,
+   0.0
+  ],
+  "WATER_HillLighthouseSea": [
+   1039.98,
+   1039.86,
+   0.0
+  ]
+ },
+ "degenerate": []
+}

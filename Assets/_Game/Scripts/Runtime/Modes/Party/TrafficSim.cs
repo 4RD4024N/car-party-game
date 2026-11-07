@@ -36,8 +36,9 @@ namespace CarParty.Modes
         const float Open = 99f; // a straight's "limit": none, the car's own cruise is what holds it
         const int AudibleCars = 6;
         const float AudibleRange = 80f;
-        const int BytesPerCar = 8;
+        const int BytesPerCar = 10;
         const float Span = 256f;
+        const float LevelApart = 4.5f;
 
         struct Waypoint
         {
@@ -74,8 +75,8 @@ namespace CarParty.Modes
         readonly List<Vector3> samples = new();
         readonly List<float> sampleDistance = new();
 
-        // Clients: the host's last reports (its clock, and per car x, z, yaw, speed, flags).
-        readonly List<(double time, float[] x, float[] z, float[] yaw, float[] speed, byte[] flags)> reports = new();
+        // Clients: the host's last reports (its clock, and per car x, z, yaw, speed, flags, height).
+        readonly List<(double time, float[] x, float[] z, float[] yaw, float[] speed, byte[] flags, float[] y)> reports = new();
         double lastHornReport;
 
         /// <summary>The number of cars a seed stands for (its low byte).</summary>
@@ -192,6 +193,7 @@ namespace CarParty.Modes
                     obstacles.Add(p.transform.position);
                     obstacleIsPlayer.Add(true);
                 }
+            city.Istanbul?.AddObstacles(obstacles, obstacleIsPlayer);
 
             foreach (var a in agents) Drive(a, dt, now);
 
@@ -258,17 +260,21 @@ namespace CarParty.Modes
                 float d = delta.magnitude;
                 if (d <= travel)
                 {
-                    a.pos = new Vector3(w.p.x, a.pos.y, w.p.z);
+                    a.pos = w.p;
                     travel -= d;
                     Pass(a, w);
                     a.next++;
                 }
                 else
                 {
+                    // Up or down to the waypoint's height along the way (a ramp); level maps stay level.
+                    float rise = (w.p.y - a.pos.y) * (travel / d);
                     a.pos += delta / d * travel;
+                    a.pos.y += rise;
                     travel = 0f;
                 }
             }
+            if (city.Istanbul != null) a.pos.y = city.Istanbul.CarY(a.pos.x, a.pos.z);
             if (a.next > 24)
             {
                 a.path.RemoveRange(0, a.next);
@@ -339,6 +345,8 @@ namespace CarParty.Modes
             {
                 if (o == a.id) continue;
                 Vector3 other = obstacles[o];
+                // On another level (under or over the expressway): not in the way. More than a slope's rise over Look.
+                if (Mathf.Abs(other.y - a.pos.y) > LevelApart) continue;
                 Vector3 rel = other - a.pos;
                 rel.y = 0f;
                 if (rel.sqrMagnitude > (Look + 3f) * (Look + 3f) || Vector3.Dot(rel, a.fwd) < 0f) continue;
@@ -412,7 +420,10 @@ namespace CarParty.Modes
             {
                 // A curve from this lane's end to the next one's start, round the corner of the two lane lines.
                 Vector3 corner = last.end + last.dir * Vector3.Dot(next.start - last.end, last.dir);
-                float limit = Mathf.Abs(turn) > 135f ? 4f : turn > 0f ? TurnRight : TurnLeft;
+                corner.y = (last.end.y + next.start.y) * 0.5f;
+                // A street of the old town that only bends is taken at a good pace.
+                bool bend = city.Istanbul != null && Mathf.Abs(turn) < 35f;
+                float limit = Mathf.Abs(turn) > 135f ? 4f : bend ? 11f : turn > 0f ? TurnRight : TurnLeft;
                 for (int k = 1; k <= 6; k++)
                 {
                     float t = k / 6f;
@@ -453,6 +464,7 @@ namespace CarParty.Modes
                 Write16(data, ref o, (ushort)Mathf.RoundToInt(Mathf.Repeat(a.yaw, 360f) / 360f * 65535f));
                 data[o++] = (byte)Mathf.Clamp(Mathf.RoundToInt(a.speed * 8f), 0, 255);
                 data[o++] = (byte)(a.horn ? 1 : 0);
+                Write16(data, ref o, Quantize(d.y));
             }
             return data;
         }
@@ -476,7 +488,7 @@ namespace CarParty.Modes
             if (host || data == null || data.Length != agents.Count * BytesPerCar) return;
             if (reports.Count > 0 && time <= reports[reports.Count - 1].time) return; // late, out of order
             int n = agents.Count;
-            var report = (time, new float[n], new float[n], new float[n], new float[n], new byte[n]);
+            var report = (time, new float[n], new float[n], new float[n], new float[n], new byte[n], new float[n]);
             for (int i = 0, o = 0; i < n; i++, o += BytesPerCar)
             {
                 report.Item2[i] = Unquantize(Read16(data, o));
@@ -484,6 +496,7 @@ namespace CarParty.Modes
                 report.Item4[i] = Read16(data, o + 4) / 65535f * 360f;
                 report.Item5[i] = data[o + 6] / 8f;
                 report.Item6[i] = data[o + 7];
+                report.Item7[i] = Unquantize(Read16(data, o + 8));
             }
             reports.Add(report);
             while (reports.Count > 12) reports.RemoveAt(0);
@@ -505,13 +518,13 @@ namespace CarParty.Modes
                     var a = reports[later - 1];
                     var b = reports[later];
                     float t = (float)((at - a.time) / System.Math.Max(1e-4, b.time - a.time));
-                    p = new Vector3(Mathf.Lerp(a.x[i], b.x[i], t), 0f, Mathf.Lerp(a.z[i], b.z[i], t));
+                    p = new Vector3(Mathf.Lerp(a.x[i], b.x[i], t), Mathf.Lerp(a.y[i], b.y[i], t), Mathf.Lerp(a.z[i], b.z[i], t));
                     yaw = Mathf.LerpAngle(a.yaw[i], b.yaw[i], t);
                 }
                 else if (later == 0)
                 {
                     var a = reports[0];
-                    p = new Vector3(a.x[i], 0f, a.z[i]);
+                    p = new Vector3(a.x[i], a.y[i], a.z[i]);
                     yaw = a.yaw[i];
                 }
                 else
@@ -519,13 +532,15 @@ namespace CarParty.Modes
                     // Past the newest report: carry on a little at its speed.
                     float ahead = Mathf.Min((float)(at - newest.time), 0.4f);
                     var forward = Quaternion.Euler(0f, newest.yaw[i], 0f) * Vector3.forward;
-                    p = new Vector3(newest.x[i], 0f, newest.z[i]) + forward * newest.speed[i] * ahead;
+                    p = new Vector3(newest.x[i], newest.y[i], newest.z[i]) + forward * newest.speed[i] * ahead;
                     yaw = newest.yaw[i];
                 }
                 var view = agents[i].view;
                 if (!view) continue;
                 if (!view.gameObject.activeSelf) view.gameObject.SetActive(true);
-                view.Move(city.Center + p, yaw);
+                Vector3 world = city.Center + p;
+                if (city.Istanbul != null) world.y = city.Istanbul.CarY(world.x, world.z);
+                view.Move(world, yaw);
             }
             // A hoot reported since the last one heard.
             foreach (var r in reports)

@@ -64,13 +64,14 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine()
         {
-            // One set per track scene.
-            var tracks = Object.FindObjectsByType<RaceTrackSet>().SelectMany(s => s.Tracks).ToList();
-            Assert.AreEqual(3, tracks.Count, "three race tracks");
+            // One set per track scene (the race's own: the combat race's maps are scenes of their own too).
+            var tracks = Object.FindObjectsByType<RaceTrackSet>().Where(s => s.gameObject.scene.name.StartsWith("Map_Race"))
+                .SelectMany(s => s.Tracks).ToList();
+            Assert.AreEqual(4, tracks.Count, "four race tracks");
             var car = OfflineCar();
             foreach (var track in tracks)
             {
-                Assert.GreaterOrEqual(track.gates.Length, 12, $"{track.name}: enough gates");
+                Assert.GreaterOrEqual(track.gates.Length, 10, $"{track.name}: enough gates"); // İskoç Yaylaları has 10
                 Assert.Greater(track.path.Length, 100, $"{track.name}: the bots' centre line");
                 for (int g = 0; g < track.gates.Length; g++)
                 {

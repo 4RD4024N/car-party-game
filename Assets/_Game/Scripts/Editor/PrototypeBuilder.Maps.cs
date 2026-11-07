@@ -39,8 +39,10 @@ namespace CarParty.EditorTools
         static readonly (string scene, string[] roots, System.Type[] modes)[] MapScenes =
         {
             ("Map_City", new[] { "City" }, new[] { typeof(CopsAndRobbersMode) }),
-            ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode), typeof(KingOfTheHillMode) }),
-            ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode), typeof(CombatRaceMode) }),
+            // King of the Hill has its own maps (PrototypeBuilder.HillMaps), not the islands.
+            ("Map_Sumo", new[] { "SumoArenas" }, new[] { typeof(SumoMode) }),
+            // The combat race has its own tracks (PrototypeBuilder.CombatMaps), not the race's.
+            ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode) }),
             ("Map_Football", new[] { "FootballStadium", "FootballSpawnPoints" }, new[] { typeof(FootballMode) }),
             (LobbyMapScene, new[] { "Lobby", "LobbySpawnPoints" }, System.Array.Empty<System.Type>()),
             // The bomb builds its own arena in code (BombMode.Arena), so no mode plays on the menu's ground.
@@ -55,8 +57,8 @@ namespace CarParty.EditorTools
         /// </summary>
         static readonly (string scene, string root, System.Type set, string list, (System.Type mode, bool needsHill)[] modes)[] SplitMaps =
         {
-            ("Map_Sumo", "SumoArenas", typeof(SumoArenaSet), "arenas", new[] { (typeof(SumoMode), false), (typeof(KingOfTheHillMode), true) }),
-            ("Map_Race", "RaceTracks", typeof(RaceTrackSet), "tracks", new[] { (typeof(RaceMode), false), (typeof(CombatRaceMode), false) }),
+            ("Map_Sumo", "SumoArenas", typeof(SumoArenaSet), "arenas", new[] { (typeof(SumoMode), false) }),
+            ("Map_Race", "RaceTracks", typeof(RaceTrackSet), "tracks", new[] { (typeof(RaceMode), false) }),
         };
 
         /// <summary>A map of several still in one scene (split off before its islands / tracks were their own).</summary>

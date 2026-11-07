@@ -1,0 +1,161 @@
+{
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoPinball.fbx",
+ "tris_total": 18801,
+ "tris": {
+  "BULB_SumoPinball_a": 240,
+  "BULB_SumoPinball_b": 240,
+  "CAP_SumoPinballBumperCap_1": 150,
+  "CAP_SumoPinballBumperCap_2": 150,
+  "CAP_SumoPinballBumperCap_3": 150,
+  "CAP_SumoPinballBumperCap_4": 150,
+  "CAP_SumoPinballBumperCap_5": 150,
+  "CAP_SumoPinballBumperCap_6": 150,
+  "DECO_SumoPinball_backglass_stand": 66,
+  "DECO_SumoPinball_ballstand": 658,
+  "DECO_SumoPinball_cabinet": 108,
+  "DECO_SumoPinball_env_machines": 1302,
+  "DECO_SumoPinball_env_walls": 200,
+  "DECO_SumoPinball_legs": 552,
+  "DECO_SumoPinball_neon_backglass": 484,
+  "DECO_SumoPinball_neon_cabinet": 44,
+  "DECO_SumoPinball_neon_carpet": 7021,
+  "DECO_SumoPinball_neon_inserts": 372,
+  "DECO_SumoPinball_neon_machines": 238,
+  "DECO_SumoPinball_neon_walls": 672,
+  "DECO_SumoPinball_paint": 432,
+  "DECO_SumoPinballBackglass": 446,
+  "DECO_SumoPinballBall": 360,
+  "DMD_SumoPinball_a": 136,
+  "DMD_SumoPinball_b": 172,
+  "FLIP_SumoPinballFlipper_1": 272,
+  "FLIP_SumoPinballFlipper_2": 272,
+  "FLIPGLOW_SumoPinballFlipper_1": 2,
+  "FLIPGLOW_SumoPinballFlipper_2": 2,
+  "ROAD_SumoPinball_floor": 396,
+  "ROAD_SumoPinball_jackpot": 336,
+  "SOLID_SumoPinball_env_carpet": 46,
+  "SOLID_SumoPinball_lip": 12,
+  "SOLID_SumoPinball_posts": 780,
+  "SOLID_SumoPinballBumper_1": 256,
+  "SOLID_SumoPinballBumper_2": 256,
+  "SOLID_SumoPinballBumper_3": 256,
+  "SOLID_SumoPinballBumper_4": 256,
+  "SOLID_SumoPinballBumper_5": 256,
+  "SOLID_SumoPinballBumper_6": 256,
+  "SOLID_SumoPinballRail_1_1": 28,
+  "SOLID_SumoPinballRail_1_2": 28,
+  "SOLID_SumoPinballRail_1_3": 28,
+  "SOLID_SumoPinballRail_2_1": 28,
+  "SOLID_SumoPinballRail_2_2": 28,
+  "SOLID_SumoPinballRail_2_3": 28,
+  "SOLID_SumoPinballRail_3_1": 28,
+  "SOLID_SumoPinballRail_3_2": 28,
+  "SOLID_SumoPinballRail_3_3": 28,
+  "SOLID_SumoPinballRail_4_1": 28,
+  "SOLID_SumoPinballRail_4_2": 28,
+  "SOLID_SumoPinballRail_4_3": 28,
+  "SOLID_SumoPinballRail_5_1": 28,
+  "SOLID_SumoPinballRail_5_2": 28,
+  "SOLID_SumoPinballRail_5_3": 28,
+  "SOLID_SumoPinballRail_6_1": 28,
+  "SOLID_SumoPinballRail_6_2": 28,
+  "SOLID_SumoPinballRail_6_3": 28
+ },
+ "parts": {
+  "SumoPinballBumper (3.5 dia x 1.6)": [
+   [
+    3.5,
+    3.5,
+    0.95
+   ],
+   "cap",
+   [
+    2.9,
+    2.9,
+    0.655
+   ]
+  ],
+  "SumoPinballFlipper (8 x 2 x 1)": "8.0 long, 2.0 wide (outline), 0.03-1.14 high",
+  "SumoPinballBackglass (40 x 2 x 25)": [
+   40.0,
+   2.2,
+   25.0
+  ],
+  "SumoPinballRail (rim pieces)": [
+   4.746,
+   7.721,
+   0.5
+  ]
+ },
+ "spawns": [
+  [
+   7.849726424995575,
+   15.079184164029769,
+   0.3
+  ],
+  [
+   -7.849726424995584,
+   -15.079184164029765,
+   0.3
+  ],
+  [
+   -11.485033529466223,
+   12.533714725772109,
+   0.3
+  ],
+  [
+   11.485033529466222,
+   -12.53371472577211,
+   0.3
+  ],
+  [
+   -5.111998591572643,
+   16.21318816271986,
+   0.3
+  ],
+  [
+   5.1119985915726485,
+   -16.213188162719856,
+   0.3
+  ],
+  [
+   -16.59703212103887,
+   -3.6794734369477498,
+   0.3
+  ],
+  [
+   16.59703212103887,
+   3.679473436947741,
+   0.3
+  ]
+ ],
+ "rmax": 26.0,
+ "hill": [
+  0,
+  0,
+  0.6
+ ],
+ "hill_r": 6.0,
+ "flip": {
+  "MK_FLIPREST_1": [
+   14.274999618530273,
+   8.235749521152437e-16,
+   0.5
+  ],
+  "MK_FLIPTIP_1": [
+   16.244707107543945,
+   -4.755292892456055,
+   0.5
+  ],
+  "MK_FLIPREST_2": [
+   -14.274999618530273,
+   9.24608353849467e-16,
+   0.5
+  ],
+  "MK_FLIPTIP_2": [
+   -16.244707107543945,
+   4.755292892456055,
+   0.5
+  ]
+ }
+}

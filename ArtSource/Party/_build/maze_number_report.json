@@ -217,7 +217,7 @@
     0.0
    ],
    "raw_ok": true,
-   "tris": 420,
+   "tris": 612,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -305,7 +305,7 @@
     -0.8
    ],
    "raw_ok": true,
-   "tris": 404,
+   "tris": 398,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -349,7 +349,7 @@
     -2.6
    ],
    "raw_ok": true,
-   "tris": 870,
+   "tris": 531,
    "tris_ok": true,
    "uv_in_cells": true
   }

@@ -1,0 +1,530 @@
+{
+ "count": 25,
+ "parts": [
+  {
+   "key": "HauntZooGround",
+   "target": [
+    304,
+    304,
+    2.5
+   ],
+   "raw": [
+    304.0,
+    304.0,
+    2.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -0.25
+   ],
+   "tris": 2130,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooLake",
+   "target": [
+    77.2,
+    77.2,
+    1.815
+   ],
+   "raw": [
+    77.2,
+    77.2,
+    1.815
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.897
+   ],
+   "tris": 1719,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooAquarium",
+   "target": [
+    30,
+    20,
+    8
+   ],
+   "raw": [
+    30.0,
+    20.0,
+    8.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    4.0
+   ],
+   "tris": 1016,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooFish",
+   "target": [
+    1.4,
+    0.34,
+    0.7
+   ],
+   "raw": [
+    1.4,
+    0.34,
+    0.7
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.35
+   ],
+   "tris": 48,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooShark",
+   "target": [
+    6,
+    2.8,
+    2
+   ],
+   "raw": [
+    6.0,
+    2.8,
+    2.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tris": 87,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooAviary",
+   "target": [
+    24.16,
+    24.16,
+    16
+   ],
+   "raw": [
+    24.16,
+    24.159,
+    16.015
+   ],
+   "center": [
+    0.0,
+    0.0,
+    7.992
+   ],
+   "tris": 2639,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooBird",
+   "target": [
+    1,
+    1.6,
+    0.55
+   ],
+   "raw": [
+    1.0,
+    1.6,
+    0.55
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.275
+   ],
+   "tris": 54,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooCage",
+   "target": [
+    9,
+    7,
+    5
+   ],
+   "raw": [
+    9.0,
+    7.0,
+    5.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "tris": 689,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooCageBear",
+   "target": [
+    9,
+    7,
+    5
+   ],
+   "raw": [
+    9.0,
+    7.0,
+    5.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "tris": 681,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooGate",
+   "target": [
+    24,
+    3,
+    9
+   ],
+   "raw": [
+    24.0,
+    3.0,
+    9.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    4.5
+   ],
+   "tris": 642,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooElephantSleep",
+   "target": [
+    9.04,
+    5,
+    3.4
+   ],
+   "raw": [
+    9.044,
+    5.0,
+    3.4
+   ],
+   "center": [
+    0.022,
+    0.0,
+    1.7
+   ],
+   "tris": 446,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooKiosk",
+   "target": [
+    5,
+    5,
+    4.5
+   ],
+   "raw": [
+    5.0,
+    5.0,
+    4.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.25
+   ],
+   "tris": 140,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooReptile",
+   "target": [
+    24,
+    14.06,
+    6.05
+   ],
+   "raw": [
+    24.0,
+    14.06,
+    6.05
+   ],
+   "center": [
+    0.0,
+    0.03,
+    3.025
+   ],
+   "tris": 684,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooCroc",
+   "target": [
+    5.5,
+    1.66,
+    0.8
+   ],
+   "raw": [
+    5.5,
+    1.657,
+    0.795
+   ],
+   "center": [
+    0.0,
+    0.011,
+    0.402
+   ],
+   "tris": 322,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooOffice",
+   "target": [
+    22,
+    16,
+    6.5
+   ],
+   "raw": [
+    22.0,
+    16.0,
+    6.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    3.25
+   ],
+   "tris": 232,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooWall",
+   "target": [
+    1.2,
+    125.25,
+    3
+   ],
+   "raw": [
+    1.2,
+    125.253,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "tris": 2354,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooFence",
+   "target": [
+    0.3,
+    12,
+    1.6
+   ],
+   "raw": [
+    0.3,
+    12.0,
+    1.6
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.8
+   ],
+   "tris": 56,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooTree",
+   "target": [
+    4.87,
+    4.7,
+    7.5
+   ],
+   "raw": [
+    4.866,
+    4.7,
+    7.5
+   ],
+   "center": [
+    -0.036,
+    -0.038,
+    3.75
+   ],
+   "tris": 134,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooBaobab",
+   "target": [
+    8.17,
+    8.29,
+    9
+   ],
+   "raw": [
+    8.169,
+    8.293,
+    9.0
+   ],
+   "center": [
+    -0.035,
+    0.096,
+    4.5
+   ],
+   "tris": 411,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooWillow",
+   "target": [
+    10.18,
+    10.18,
+    9
+   ],
+   "raw": [
+    10.179,
+    10.178,
+    9.0
+   ],
+   "center": [
+    -0.0,
+    -0.001,
+    4.5
+   ],
+   "tris": 793,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooGiraffe",
+   "target": [
+    3.68,
+    0.84,
+    5.5
+   ],
+   "raw": [
+    3.675,
+    0.84,
+    5.5
+   ],
+   "center": [
+    0.713,
+    0.0,
+    2.75
+   ],
+   "tris": 260,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooFlamingo",
+   "target": [
+    0.93,
+    0.5,
+    1.7
+   ],
+   "raw": [
+    0.936,
+    0.5,
+    1.7
+   ],
+   "center": [
+    0.043,
+    0.0,
+    0.85
+   ],
+   "tris": 108,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooRock",
+   "target": [
+    6,
+    5,
+    3.2
+   ],
+   "raw": [
+    6.0,
+    5.0,
+    3.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.6
+   ],
+   "tris": 45,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooHedge",
+   "target": [
+    10,
+    1.8,
+    2.2
+   ],
+   "raw": [
+    10.0,
+    1.8,
+    2.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "tris": 162,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntZooLamp",
+   "target": [
+    1.34,
+    1.34,
+    4.6
+   ],
+   "raw": [
+    1.336,
+    1.344,
+    4.6
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.3
+   ],
+   "tris": 194,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

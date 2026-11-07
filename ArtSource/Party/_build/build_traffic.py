@@ -6,6 +6,8 @@
 #   ArtSource/Party/Traffic.blend
 #   ArtSource/Renders/traffic_<Anahtar>.png
 #   ArtSource/Party/_build/traffic_report.json
+# Sadece bazi parcalar: TRAFFIC_KEYS=TrafficTowerA,TrafficShop (virgulle). Bu durumda Traffic.blend yazilmaz,
+# rapor ilgili anahtarlar icin guncellenir.
 import bpy, bmesh, math, os, sys, json
 from mathutils import Vector
 
@@ -34,6 +36,24 @@ K = {
     "hedge": "#4F8F45", "hedge_m": "#5C9E4D", "hedge_t": "#6FAE59", "water": "#79C3E8",
     "wood": "#B07A45", "wood_l": "#C48D55", "park_blue": "#2A5FA8",
 }
+
+
+# ---------------------------------------------------------------- z-fighting korumasi
+class TMB(A.MB):
+    # hide_down: bu z duzlemlerinde asagi bakan yatay yuzler uretilmez. Zemine (z=0) oturan kutularin
+    # ve bir kademenin catisina oturan ust kademenin alt yuzleri hep gizlidir; ust uste binen bu
+    # es-duzlemli alt yuzler z-fighting sayilir. Yan yuzler z0'a indigi icin olculer degismez.
+    def __init__(self, hide_down=(0.0,)):
+        super().__init__()
+        self.hide_down = tuple(hide_down)
+
+    def face(self, pts, color, hint=None, away=None):
+        z = pts[0][2]
+        if all(abs(p[2] - z) < 1e-6 for p in pts) and any(abs(z - h) < 1e-6 for h in self.hide_down):
+            down = (hint[2] < 0) if hint is not None else (away is not None and away[2] > z)
+            if down:
+                return None
+        return super().face(pts, color, hint, away)
 
 
 # ---------------------------------------------------------------- temel sekiller
@@ -344,7 +364,7 @@ def office(mb):
     S0 = Side(0, 0, cy, hx, hy)
     lb(mb, S0, -5.4, 5.4, hy, hy + 0.55, 0.0, 3.6, K["door"])
     for u in (-5.4, -2.7, 0.0, 2.7, 5.4):
-        lb(mb, S0, u - 0.1, u + 0.1, hy, hy + 0.65, 0.0, 3.6, K["cream"])
+        lb(mb, S0, u - 0.1, u + 0.1, hy, hy + 0.65, 0.0, 3.7, K["cream"], skip=("+z", "-z"))
     b2(mb, -6.8, 6.8, 8.6, 11.0, 3.7, 4.2, K["cream"], top=K["roof"], bot=K["stone"])
     b2(mb, -6.8, 6.8, 10.8, 11.0, 4.2, 4.7, K["brick"], top=K["cream"], skip=("-z",))
     for x in (-6.2, -3.7, -1.2, 1.2, 3.7, 6.2):
@@ -421,10 +441,10 @@ def shop(mb):
             win(mb, s, uc, 4.95, 5.85, 1.3, hx, 0.18, 0.12, K["white"], K["glass"])
     for uc in (-2.4, 2.4):
         win(mb, s2, uc, 4.95, 5.85, 1.3, hy, 0.18, 0.12, K["white"], K["glass"])
-    lb(mb, s2, -0.7, 0.7, hy, hy + 0.15, 0, 2.3, K["door"])
+    lb(mb, s2, -0.7, 0.7, hy, hy + 0.15, 0, 2.3, K["door"], skip=("+z",))
     lb(mb, s2, -0.85, -0.7, hy, hy + 0.18, 0, 2.4, K["white"])
     lb(mb, s2, 0.7, 0.85, hy, hy + 0.18, 0, 2.4, K["white"])
-    lb(mb, s2, -0.85, 0.85, hy, hy + 0.18, 2.3, 2.4, K["white"])
+    lb(mb, s2, -0.7, 0.7, hy, hy + 0.18, 2.3, 2.4, K["white"], skip=("+x", "-x", "-z"))
 
 
 def police(mb):
@@ -607,12 +627,12 @@ def bench(mb):
 
 # ---------------------------------------------------------------- ANA AKIS
 PARTS = [
-    ("TrafficTowerA", tower_a, (22, 22, 42)),
-    ("TrafficTowerB", tower_b, (22, 22, 30)),
-    ("TrafficOffice", office, (22, 22, 20)),
-    ("TrafficApartment", apartment, (10, 22, 16)),
-    ("TrafficShop", shop, (10, 10, 7)),
-    ("TrafficPoliceStation", police, (44, 18, 12)),
+    ("TrafficTowerA", tower_a, (22, 22, 42), (0.0, 4.85, 26.0, 36.0)),
+    ("TrafficTowerB", tower_b, (22, 22, 30), (0.0,)),
+    ("TrafficOffice", office, (22, 22, 20), (0.0,)),
+    ("TrafficApartment", apartment, (10, 22, 16), (0.0,)),
+    ("TrafficShop", shop, (10, 10, 7), (0.0,)),
+    ("TrafficPoliceStation", police, (44, 18, 12), (0.0,)),
     ("TrafficRoofUnit", roof_unit, (3, 3, 2)),
     ("TrafficStreetLamp", street_lamp, (1.6, 0.4, 7.0)),
     ("TrafficSignal", signal, (0.6, 0.6, 4.4)),
@@ -740,9 +760,13 @@ def render_all(objs):
 
 def main():
     A.new_scene()
+    only = [k.strip() for k in os.environ.get("TRAFFIC_KEYS", "").split(",") if k.strip()]
     objs = []
-    for key, fn, dims in PARTS:
-        mb = A.MB()
+    for part in PARTS:
+        key, fn, dims = part[:3]
+        if only and key not in only:
+            continue
+        mb = TMB(part[3]) if len(part) > 3 else A.MB()
         fn(mb)
         ob = mb.build(key)
         raw = fit(ob, dims)
@@ -753,7 +777,10 @@ def main():
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
     os.makedirs(os.path.dirname(OUT_BLEND), exist_ok=True)
-    new_cells = A.finish(OUT_BLEND)
+    if only:
+        new_cells = A.save_palette()
+    else:
+        new_cells = A.finish(OUT_BLEND)
     export_all(objs)
     rep = []
     for key, ob, dims, raw in objs:
@@ -763,6 +790,12 @@ def main():
                     "raw_dev_pct": [round((raw[i] / dims[i] - 1) * 100, 2) for i in range(3)],
                     "tris": tris, "uv_in_cells": uv_ok, "normals_outward_pct": outp,
                     "materials": [m.name for m in ob.data.materials]})
+    if only and os.path.exists(OUT_REPORT):
+        with open(OUT_REPORT, encoding="utf-8") as f:
+            old = json.load(f)
+        got = {r["key"]: r for r in rep}
+        merged = [got.pop(r["key"], r) for r in old.get("parts", [])]
+        rep = merged + list(got.values())
     with open(OUT_REPORT, "w", encoding="utf-8") as f:
         json.dump({"new_palette_cells": {k: list(v) for k, v in (new_cells or {}).items()}, "parts": rep}, f, indent=1)
     print("REPORT_WRITTEN", OUT_REPORT)

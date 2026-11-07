@@ -8,7 +8,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The night hunt: hunters and hiders in a cursed village, always at night, in fog. The hunters are players (the
+    /// The night hunt: hunters and hiders on a closed map (four of them, see NightHuntMode.Arenas.cs), always at night, in fog. The hunters are players (the
     /// host's number of them, <see cref="MatchRules.Creatures"/>; a van stands in for their model), let loose from the
     /// chapel a little after the hiders scatter; a hunter touching a hider's car catches them, and the hider is out.
     /// Hiders who are still free when the time is up score; if every hider is caught, the hunters do.
@@ -23,7 +23,7 @@ namespace CarParty.Modes
     /// the night, the fog, the rings and the outlines are each machine's own, from replicated state (badges, the
     /// replicated input, <see cref="NetworkPlayer.RevealedFor"/>).
     /// </summary>
-    public class NightHuntMode : GameMode
+    public partial class NightHuntMode : GameMode
     {
         public const string HunterBadge = "YARATIK";
         public const string HiderBadge = "SAKLANAN";
@@ -70,6 +70,9 @@ namespace CarParty.Modes
         static readonly Color Rust = new(0.3f, 0.17f, 0.1f);
         static readonly Color Hay = new(0.42f, 0.36f, 0.2f);
         static readonly Color LampGlow = new(0.75f, 0.85f, 0.45f);
+        static readonly Color Bark = new(0.2f, 0.14f, 0.09f);
+        static readonly Color DarkBark = new(0.14f, 0.1f, 0.07f);
+        static readonly Color SawnWood = new(0.5f, 0.38f, 0.22f);
 
         // ---------------------------------------------------------------- state (host)
 
@@ -105,8 +108,8 @@ namespace CarParty.Modes
             Filter = new Color(0.86f, 0.9f, 1.05f),
         };
         public override string Instructions =>
-            "Karanlıkta saklan, süre bitene kadar yakalanma! Gaz ve korna ses yapar; Alt ile egzozu kapat (40 km/s'yi geçemezsin). " +
-            "Yaratıklar: saklananları bul, dokun ve yakala. Son 45 ve 20 sn'de çan çalar: saklananlar kısa süre görünür.";
+            ArenaName + ": Karanlıkta saklan, süre bitene kadar yakalanma! Gaz ve korna ses yapar; Alt ile egzozu kapat (40 km/s'yi geçemezsin). " +
+            "Yaratıklar: saklananları bul, dokun ve yakala. Son 45 ve 20 sn'de çan çalar: saklananlar kısa süre görünür." + ArenaHint;
         public override bool ShowNameTags => false;
 
         public override bool IsRoundOver =>
@@ -136,7 +139,6 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildVillage();
 
         protected override void ClearMap()
         {
@@ -157,6 +159,7 @@ namespace CarParty.Modes
             rings.Clear();
             if (root) Destroy(root.gameObject);
             root = null;
+            shroomRig = null;
             hiderSpots.Clear();
             hunterSpots.Clear();
             hidingPlaces.Clear();
@@ -399,6 +402,7 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             if (!playing || hidingPlaces.Count == 0) return BotGoal.None;
+            if (ShroomBotRoute(bot, out var down)) return down;
             Vector3 position = bot.transform.position;
             if (hunters.Contains(bot))
             {
@@ -409,6 +413,7 @@ namespace CarParty.Modes
                 {
                     if (!h || !h.IsInWorld) continue;
                     float d = Vector3.Distance(h.transform.position, position);
+                    if (ShroomHidden(h, d)) continue;
                     bool found = h.RevealedFor > 0f || d < 15f || (Noise(h) > 0.5f && d < 60f) || (h.InputState.Headlights && d < 55f);
                     if (!found) continue;
                     // One another hunter is already nearer to is theirs: spread out over the hiders found.
@@ -502,7 +507,7 @@ namespace CarParty.Modes
         {
             if (IsHunter(player))
             {
-                if (HuntersWaiting) return "Şapeldesin. Saklananlar dağılıyor...";
+                if (HuntersWaiting) return DenText + " Saklananlar dağılıyor...";
                 bool given = NetworkPlayer.All.Any(p => IsHider(p) && p.RevealedFor > 0f);
                 return given ? (BellTolled ? "Çan çaldı! Kırmızı görünen arabalara git!" : "PATTT! Biri yerini belli etti: kırmızı görünen arabaya git!")
                     : "Saklananları bul ve dokun!   ·   Gürültü halkalarını ve far ışıklarını takip et";
@@ -546,6 +551,7 @@ namespace CarParty.Modes
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {
             if (!local) return (string.Empty, string.Empty);
+            if (ShroomCenterText(local, out var shroomText)) return shroomText;
             if (!HuntersWaiting)
             {
                 // Given away (the bell, the bang): the hider must know it is seen.
@@ -808,14 +814,14 @@ namespace CarParty.Modes
                 hiderSpots.Add(At(x, z));
 
             // Middle: the chapel. East: the graveyard. West: the dead forest. South: the hamlet. North: the burnt farm.
-            // The corners east: the scrapyard (north) and the crypt hollow (south).
+            // The corners east: the lumber mill (north) and the crypt hollow (south).
             BuildChapel();
             BuildHideouts(R);
             BuildGraveyard(R);
             BuildForest(R);
             BuildHamlet(R);
             BuildFarm(R);
-            BuildScrapyard(R);
+            BuildLumberMill(R);
             BuildCryptHollow(R);
             BuildLamps();
 
@@ -1051,7 +1057,7 @@ namespace CarParty.Modes
             foreach (var (x, z, yaw) in new[] { (-70f, 20f, 30f), (17f, -140f, 90f), (-120f, -135f, 300f) })
                 Bus(At(x, z), yaw);
             foreach (var (x, z) in new[] { (110f, 150f), (122f, 150f), (134f, 151f), (150f, 112f), (150f, 100f) })
-                WreckPile(At(x, z), R(80f, 100f));
+                LogPile(At(x, z), R(80f, 100f));
             foreach (var (x, z, yaw) in new[] { (-140f, -60f, 0f), (-55f, 95f, 90f), (95f, -58f, 180f), (55f, 145f, 270f), (-48f, -140f, 0f) })
                 RuinCorner(At(x, z), yaw);
             foreach (var (x, z, yaw) in new[] { (10f, 100f, 0f), (34f, 84f, 90f) })
@@ -1168,12 +1174,38 @@ namespace CarParty.Modes
         // A tilt from where it stands (-1..1), the same on every machine.
         static float R0(Vector3 p) => Mathf.PerlinNoise(p.x * 0.13f, p.z * 0.13f) * 2f - 1f;
 
-        // Crushed cars piled two or three high: a rusty wall in the scrapyard.
-        void WreckPile(Vector3 middle, float yaw)
+        // Felled trunks piled high against the mill's edge: a wall of timber, the pale cut ends showing.
+        void LogPile(Vector3 middle, float yaw)
+        {
+            LogStack(middle, yaw, 5f, 3, 1.1f, true);
+            Reserve(middle, 5f);
+        }
+
+        /// <summary>
+        /// Logs lying along the stack's local Z in a pyramid, <paramref name="rows"/> on the ground and one fewer on each row
+        /// above; one solid box stops a car, the logs themselves have no collider.
+        /// </summary>
+        void LogStack(Vector3 middle, float yaw, float length, int rows, float thick, bool cutEnds = false)
         {
             var turn = Quaternion.Euler(0f, yaw, 0f);
-            Hut("WreckPile", middle, turn, new Vector3(2.4f, 3.4f, 5f), "HauntWreckPile", Rust, (new Vector3(0f, 1.7f, 0f), new Vector3(2.4f, 3.4f, 5f)));
-            Reserve(middle, 5f);
+            float rise = thick * 0.866f;
+            float height = thick + (rows - 1) * rise;
+            var box = ArenaKit.Box(root, "LogStack", middle + Vector3.up * height * 0.5f, new Vector3(rows * thick, height, length), Bark, turn);
+            box.GetComponent<Renderer>().enabled = false;
+            var lying = turn * Quaternion.Euler(90f, 0f, 0f);
+            for (int row = 0; row < rows; row++)
+                for (int i = 0; i < rows - row; i++)
+                {
+                    float x = (i - (rows - row - 1) * 0.5f) * thick;
+                    // Trunks are never cut quite even: each its own length, so no two ends line up.
+                    float along = ((row * 3 + i * 5) % 4 - 1.5f) * 0.09f;
+                    Vector3 at = middle + turn * new Vector3(x, thick * 0.5f + row * rise, along);
+                    var log = ArenaKit.Cylinder(root, "Log", at, thick * 0.96f, length, (row + i) % 2 == 0 ? Bark : DarkBark);
+                    log.transform.rotation = lying;
+                    if (!cutEnds) continue;
+                    var core = ArenaKit.Cylinder(root, "LogCore", at, thick * 0.76f, length + 0.05f, SawnWood);
+                    core.transform.rotation = lying;
+                }
         }
 
         // What is left of a burnt house: its back wall with the chimney still standing in the middle and the stumps of
@@ -1295,30 +1327,49 @@ namespace CarParty.Modes
             hidingPlaces.Add(At(72f, 95f));
         }
 
-        // North-east corner: the scrapyard - rows of wrecks, some stacked two high, piles of crates, fences between.
-        void BuildScrapyard(System.Func<float, float, float> R)
+        // North-east corner: the lumber mill - an open saw shed a car can slip through, rows of stacked logs, a timber
+        // fence, stacks of sawn planks and crates between.
+        void BuildLumberMill(System.Func<float, float, float> R)
         {
+            BuildSawShed(At(128f, 116f));
             for (int row = 0; row < 6; row++)
                 for (int col = 0; col < 5; col++)
                 {
                     float x = 108f + col * 9f, z = 72f + row * 13f;
                     if (!Free(x, z, 9f) || Built(x, z) || R(0f, 1f) < 0.2f) continue;
                     float yaw = 90f + R(-12f, 12f);
-                    ArenaKit.Box(root, "Wreck", At(x, z, 0.8f), new Vector3(2f, 1.6f, 4.4f), Rust, Quaternion.Euler(0f, yaw, R(-3f, 3f)), art: "HauntWreck");
-                    if (R(0f, 1f) < 0.45f)
-                        ArenaKit.Box(root, "Wreck", At(x + R(-0.3f, 0.3f), z, 2.4f), new Vector3(2f, 1.6f, 4.4f), Rust,
-                            Quaternion.Euler(R(-6f, 6f), yaw + R(-25f, 25f), R(-8f, 8f)), art: "HauntWreck");
+                    // Some waist-high, some piled over a car's roof.
+                    LogStack(At(x, z), yaw, 5f, R(0f, 1f) < 0.45f ? 3 : 2, 0.8f);
                 }
             foreach (var (x, z, length) in new[] { (103f, 105f, 60f), (130f, 92f, 30f) })
-                ArenaKit.LongBox(root, "ScrapFence", At(x, z, 0.6f), new Vector3(0.3f, 1.2f, length), Rust, "HauntFence");
+                ArenaKit.LongBox(root, "MillFence", At(x, z, 0.6f), new Vector3(0.3f, 1.2f, length), Wood, "HauntFence");
             for (int i = 0; i < 20; i++)
             {
-                float x = R(104f, 152f), z = R(66f, 152f), s = R(1.1f, 1.6f);
+                float x = R(104f, 152f), z = R(66f, 152f), s = R(1.1f, 1.6f), yaw = R(0f, 90f);
                 if (!Free(x, z) || Built(x, z)) continue;
-                ArenaKit.Box(root, "Crate", At(x, z, s * 0.5f), Vector3.one * s, Wood, Quaternion.Euler(0f, R(0f, 90f), 0f), art: "HauntCrate");
+                if (i % 2 == 0) ArenaKit.Box(root, "Crate", At(x, z, s * 0.5f), Vector3.one * s, Wood, Quaternion.Euler(0f, yaw, 0f), art: "HauntCrate");
+                else ArenaKit.Box(root, "Planks", At(x, z, s * 0.3f), new Vector3(s, s * 0.6f, s * 3f), SawnWood, Quaternion.Euler(0f, yaw, 0f));
             }
             hidingPlaces.Add(At(112f, 98f));
             hidingPlaces.Add(At(139f, 124f));
+        }
+
+        // The saw shed: a roof on four posts, open all round, a long saw bench down the middle with its round blade
+        // standing up through it and a trunk waiting on it. Hiders tuck in beside the bench.
+        void BuildSawShed(Vector3 middle)
+        {
+            const float w = 16f, l = 12f, h = 5.5f;
+            foreach (var (sx, sz) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+                ArenaKit.Box(root, "ShedPost", middle + new Vector3(sx * (w * 0.5f - 0.4f), h * 0.5f, sz * (l * 0.5f - 0.4f)), new Vector3(0.5f, h, 0.5f), Wood);
+            ArenaKit.Box(root, "ShedRoof", middle + Vector3.up * (h + 0.2f), new Vector3(w + 1f, 0.4f, l + 1f), DarkBark, collider: false);
+            ArenaKit.Box(root, "SawBench", middle + Vector3.up * 0.5f, new Vector3(7f, 1f, 1.8f), SawnWood);
+            // The blade's axis along Z: a disc standing in the bench's length.
+            var blade = ArenaKit.Cylinder(root, "SawBlade", middle + new Vector3(1.4f, 1.15f, 0f), 2.6f, 0.08f, new Color(0.5f, 0.52f, 0.55f));
+            blade.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            var trunk = ArenaKit.Cylinder(root, "SawLog", middle + new Vector3(-2f, 1.42f, 0f), 0.8f, 3f, Bark);
+            trunk.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            Reserve(middle, 11f);
+            hidingPlaces.Add(middle + new Vector3(-6f, 0f, 3f));
         }
 
         // South-east corner: the crypt hollow - an old burial ground among dead trees, its crypts in a ring round an altar.

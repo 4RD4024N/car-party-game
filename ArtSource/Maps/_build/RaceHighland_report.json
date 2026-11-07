@@ -1,0 +1,263 @@
+{
+ "viaduct_clearance_crown": 8.5,
+ "deck_over_low_road": 11.05,
+ "terrain": {
+  "tiles": 99,
+  "cells": 18375
+ },
+ "sheep": 18,
+ "scatter": {
+  "heather": 1500,
+  "boulders": 130,
+  "pines": 99
+ },
+ "checks": {
+  "road_missing": 0,
+  "ground_over_road_n": 17,
+  "ground_over_road": [
+   [
+    522,
+    7.9000000000000075,
+    0.05
+   ],
+   [
+    537,
+    7.9000000000000075,
+    0.01
+   ],
+   [
+    558,
+    7.9000000000000075,
+    0.01
+   ],
+   [
+    561,
+    7.9000000000000075,
+    0.16
+   ],
+   [
+    576,
+    6.900000000000007,
+    0.02
+   ],
+   [
+    576,
+    7.9000000000000075,
+    0.29
+   ],
+   [
+    588,
+    -7.89998945963354,
+    0.21
+   ],
+   [
+    591,
+    7.8999569813681765,
+    0.02
+   ]
+  ],
+  "rail_gaps_n": 0,
+  "rail_gaps": [],
+  "rail_top_viaduct_ok": true,
+  "headroom_min": 7.64,
+  "headroom_where": [
+   778,
+   -5.5,
+   "SOLID_RaceHighlandViaduct"
+  ],
+  "deck_over_low_road_ray": 11.06,
+  "gates": [
+   {
+    "n": "start",
+    "s": 0,
+    "to_cross": 488.4,
+    "w": 16.0,
+    "z": 1.0
+   },
+   {
+    "n": "bend1",
+    "s": 440,
+    "to_cross": 308.7,
+    "w": 14.1,
+    "z": 1.5
+   },
+   {
+    "n": "lowS",
+    "s": 668,
+    "to_cross": 105.2,
+    "w": 12.1,
+    "z": 4.9
+   },
+   {
+    "n": "lowN",
+    "s": 878,
+    "to_cross": 104.7,
+    "w": 13.0,
+    "z": 7.6
+   },
+   {
+    "n": "g_climb",
+    "s": 1067,
+    "to_cross": 283.7,
+    "w": 13.9,
+    "z": 23.0
+   },
+   {
+    "n": "g_post",
+    "s": 1429,
+    "to_cross": 494.0,
+    "w": 12.8,
+    "z": 35.9
+   },
+   {
+    "n": "east",
+    "s": 1562,
+    "to_cross": 493.2,
+    "w": 14.0,
+    "z": 32.9
+   },
+   {
+    "n": "g_far",
+    "s": 1858,
+    "to_cross": 250.2,
+    "w": 11.9,
+    "z": 22.5
+   },
+   {
+    "n": "g_west",
+    "s": 2299,
+    "to_cross": 190.1,
+    "w": 11.9,
+    "z": 11.8
+   },
+   {
+    "n": "g_turn",
+    "s": 2642,
+    "to_cross": 507.7,
+    "w": 14.7,
+    "z": 3.2
+   }
+  ],
+  "gate_order_ok": true,
+  "legs_with_a_pass": [
+   0,
+   0,
+   1,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   0
+  ],
+  "path_blocked": [],
+  "spawns": [
+   {
+    "n": "MK_SPAWN_01",
+    "above": 0.301,
+    "x": -370.9,
+    "y": -333.8
+   },
+   {
+    "n": "MK_SPAWN_02",
+    "above": 0.3,
+    "x": -374.1,
+    "y": -326.7
+   },
+   {
+    "n": "MK_SPAWN_03",
+    "above": 0.302,
+    "x": -380.8,
+    "y": -334.2
+   },
+   {
+    "n": "MK_SPAWN_04",
+    "above": 0.3,
+    "x": -384.2,
+    "y": -327.1
+   },
+   {
+    "n": "MK_SPAWN_05",
+    "above": 0.303,
+    "x": -390.8,
+    "y": -334.7
+   },
+   {
+    "n": "MK_SPAWN_06",
+    "above": 0.3,
+    "x": -394.1,
+    "y": -327.6
+   },
+   {
+    "n": "MK_SPAWN_07",
+    "above": 0.303,
+    "x": -400.8,
+    "y": -335.1
+   },
+   {
+    "n": "MK_SPAWN_08",
+    "above": 0.3,
+    "x": -404.1,
+    "y": -328.1
+   }
+  ],
+  "shortcut_open": [],
+  "shortcut_open_n": 0,
+  "fall_y": -9.0,
+  "grade_max_pct": 8.7,
+  "min_radius": 22.1,
+  "L": 2924,
+  "road_widths": [
+   8.0,
+   16.0
+  ],
+  "bank_max_deg": 4.98,
+  "bank_crossing": [
+   -0.0,
+   0.0
+  ],
+  "dims": {
+   "SOLID_RaceHighlandViaduct": [
+    60.0,
+    11.9,
+    14.15
+   ],
+   "SOLID_RaceHighlandCastleGate": [
+    10.0,
+    20.0,
+    19.0
+   ]
+  }
+ },
+ "new_palette_cells": {},
+ "tris": 112122,
+ "top_objects": [
+  [
+   "DECO_RaceHighlandFences",
+   2992
+  ],
+  [
+   "DECO_RaceHighlandPines",
+   2970
+  ],
+  [
+   "DECO_RaceHighlandHeather_01",
+   2500
+  ],
+  [
+   "DECO_RaceHighlandHeather_02",
+   2500
+  ],
+  [
+   "DECO_RaceHighlandHeather_03",
+   2500
+  ],
+  [
+   "DECO_RaceHighlandBoulders",
+   2340
+  ]
+ ],
+ "objects": 316,
+ "degenerate": []
+}

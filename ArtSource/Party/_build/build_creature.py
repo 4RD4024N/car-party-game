@@ -230,6 +230,32 @@ def build_shell(cb):
     cb.face(rings[-1], 'CarPaint', hint=(0, 1, 0))
 
 
+# ------------------------------------------------------------------ swept tube (z-fight free polylines)
+def tube(cb, pts, w, color, lift=0.0):
+    """Square-section sweep along a polyline: ONE continuous mesh with mitred joints, so consecutive segments
+    never overlap coplanar (separate beam() boxes overlap in a wedge at every bend -> z-fighting).
+    w = (width, height); lift moves every point along the section's up axis (stacks crossing tubes apart)."""
+    P = [Vector(p) for p in pts]
+    n = len(P)
+    if n < 2:
+        return
+    a, b = w[0] / 2.0, w[1] / 2.0
+    rings = []
+    for i in range(n):
+        d0 = (P[i] - P[i - 1]).normalized() if i > 0 else None
+        d1 = (P[i + 1] - P[i]).normalized() if i < n - 1 else None
+        t = (d0 + d1) if (d0 is not None and d1 is not None) else (d0 if d1 is None else d1)
+        t = t.normalized()
+        ref = Vector((0, 0, 1)) if abs(t.z) < 0.95 else Vector((1, 0, 0))
+        u = t.cross(ref).normalized()
+        v = t.cross(u).normalized()
+        if v.z < 0:
+            u, v = -u, -v
+        c = P[i] + v * lift
+        rings.append([tuple(c + u * a + v * b), tuple(c - u * a + v * b), tuple(c - u * a - v * b), tuple(c + u * a - v * b)])
+    frame_loft(cb, rings, lambda k, i: color, cap_first=color, cap_last=color)
+
+
 # ------------------------------------------------------------------ face, mouth, eyes
 def eye_profile(sx, grow=0.0):
     # slanted slit, inner end low, outer end high; sx=+1 car-left (+X)
@@ -246,7 +272,7 @@ def build_face(cb, teeth, eyes):
     obox(cb, (0, fy - 0.012, 0.855), (1.34, 0.045, 0.07), 'Flesh')
     obox(cb, (0, fy - 0.012, 0.485), (1.34, 0.045, 0.07), 'Flesh')
     for sx in (-1, 1):
-        obox(cb, (sx * 0.65, fy - 0.012, 0.67), (0.06, 0.045, 0.43), 'Flesh')
+        obox(cb, (sx * 0.65, fy - 0.012, 0.67), (0.06, 0.039, 0.43), 'Flesh')      # 3 mm thinner than the lips: no shared front/back planes
     # teeth: upper row down, lower row up
     rnd = random.Random(21)
     n = 12
@@ -281,8 +307,7 @@ def build_hood_detail(bones, flesh):
     for y in (0.0, 0.5, 1.0, 1.5, 2.0):
         zt = top_z(y)
         pts = [(-0.45, zt + 0.02), (-0.2, zt + 0.07), (0.2, zt + 0.07), (0.45, zt + 0.02)]
-        for a, b in zip(pts[:-1], pts[1:]):
-            beam(bones, (a[0], y, a[1]), (b[0], y, b[1]), 0.075, 0.075, 'Bone')
+        tube(bones, [(x, y, z) for (x, z) in pts], (0.075, 0.075), 'Bone')
     # thorns along both flanks, swept backwards
     for sx in (-1, 1):
         for k in range(10):
@@ -305,17 +330,34 @@ def build_hood_detail(bones, flesh):
                  ring_pts(x, y, zt + r * 0.95, r * 0.45, 6, rot=y * 20 + 20)]
         frame_loft(flesh, rings, lambda k, i, m=m: m, cap_last=m)
     # veins crawling over hood and roof
+    paths = []
     for seed in range(7):
         r = random.Random(seed + 40)
         x = (r.random() - 0.5) * 0.7
         y = FRONT_Y + 0.4
-        pts = []
+        xs = []
         while y < 2.2:
-            pts.append((x, y, top_z(y) + 0.012))
+            xs.append(x)
             y += 0.28
             x = max(-0.42, min(0.42, x + (r.random() - 0.5) * 0.25))
-        for a, b in zip(pts[:-1], pts[1:]):
-            beam(flesh, a, b, 0.036, 0.036, 'Vein')
+        paths.append(xs)
+    # keep veins >= GAP apart at every sample: two veins then never run (or cross) almost parallel, which would
+    # leave their side walls nearly coplanar and overlapping -> z-fighting (they still cross at steep angles)
+    GAP = 0.045
+    for i in range(len(paths[0])):
+        for s in range(1, len(paths)):
+            for _ in range(12):
+                hit = [paths[t][i] for t in range(s) if abs(paths[s][i] - paths[t][i]) < GAP - 1e-9]
+                if not hit:
+                    break
+                xt = hit[0]
+                sg = 1.0 if paths[s][i] >= xt else -1.0
+                nx = xt + sg * GAP
+                paths[s][i] = nx if abs(nx) <= 0.42 else xt - sg * GAP
+    for seed, xs in enumerate(paths):
+        pts = [(x, FRONT_Y + 0.4 + 0.28 * i, top_z(FRONT_Y + 0.4 + 0.28 * i) + 0.003) for i, x in enumerate(xs)]
+        # one swept tube per vein; each vein sits on its own 3 mm layer so crossing veins never share a plane
+        tube(flesh, pts, (0.036, 0.036), 'Vein', lift=0.003 * seed)
 
 
 # ------------------------------------------------------------------ chains, exhausts
@@ -345,7 +387,7 @@ def build_chains(cb):
 def build_exhaust(cb):
     ex = Xf(cb, G.euler_m(rx=-90))
     for x in (-0.46, 0.46):
-        cyl(ex, x, -0.44, 0.075, 2.15, 2.5, 8, 'Rust', top='FleshDark')
+        cyl(ex, x, -0.44, 0.075, 2.15, 2.5, 8, 'Rust', top='FleshDark', cap_bottom=False)   # inner end is closed by the collar cap
         cyl(ex, x, -0.44, 0.095, 2.15, 2.2, 8, 'Chain')
 
 
@@ -387,7 +429,7 @@ def build_wheel(sx):
     for j in range(5):
         t = 2 * math.pi * j / 5
         beam(R, (0.125, 0.1 * math.cos(t), 0.1 * math.sin(t)), (0.14, 0.1 * math.cos(t), 0.1 * math.sin(t)), 0.035, 0.03, 'Chain')
-    beam(R, (0.12, 0, 0), (0.14, 0, 0), 0.08, 0.0, 'Bone')
+    beam(R, (0.12, 0, 0), (0.14, 0, 0), 0.08, 0.0, 'Bone', cap0=False)     # base sits on the rim disc: no hidden back cap
     return tire
 
 

@@ -265,6 +265,98 @@ namespace CarParty.Modes
             return this;
         }
 
+        /// <summary>Rollers: <paramref name="count"/> humps <paramref name="height"/> metres tall over <paramref name="length"/>, level at both ends. Fast, the car hops from crest to crest.</summary>
+        public StuntTrack Waves(float length, int count, float height)
+        {
+            Vector3 p0 = position, f = heading;
+            Sweep(length, t => (p0 + f * (length * t) + Vector3.up * (height * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * count * t))), Vector3.up), true);
+            return this;
+        }
+
+        /// <summary>
+        /// One banked S after another: the road sways <paramref name="sway"/> metres to each side, <paramref name="waves"/>
+        /// times over <paramref name="length"/>, and leans up to <paramref name="bank"/> degrees into each bend. It ends on
+        /// the line it set out on.
+        /// </summary>
+        public StuntTrack Slalom(float length, float sway, int waves, float bank)
+        {
+            Vector3 p0 = position, f = heading, right = Right;
+            float phase = 2f * Mathf.PI * waves;
+            float k = phase / length;
+            pieceSpeed = Mathf.Sqrt(9.81f * (1.5f + Mathf.Tan(Mathf.Clamp(bank, 0f, 70f) * Mathf.Deg2Rad)) / Mathf.Max(0.001f, sway * k * k));
+            float Window(float t) => Smooth(Mathf.Min(t, 1f - t) * 5f);
+            Vector3 Across(float t) // square to the road where it is
+            {
+                const float e = 1e-3f;
+                float slope = sway * (Mathf.Sin(phase * (t + e)) * Window(t + e) - Mathf.Sin(phase * (t - e)) * Window(t - e)) / (2f * e * length);
+                return Vector3.Cross(Vector3.up, f + right * slope).normalized;
+            }
+            // Squared, so the lean passes through level gently and the road's edge never kinks where the bends change hands.
+            float Lean(float t)
+            {
+                float s = -Mathf.Sin(phase * t) * Window(t);
+                return bank * s * Mathf.Abs(s) * Mathf.Deg2Rad;
+            }
+            Sweep(length * 1.1f, t =>
+            {
+                float lean = Lean(t);
+                return (p0 + f * (length * t) + right * (sway * Mathf.Sin(phase * t) * Window(t)), Vector3.up * Mathf.Cos(lean) + Across(t) * Mathf.Sin(lean));
+            }, true, t =>
+            {
+                float lean = Lean(t);
+                return Vector3.up * (HalfWidth * Mathf.Abs(Mathf.Sin(lean))) + Across(t) * (Mathf.Sign(lean) * HalfWidth * (1f - Mathf.Cos(lean)));
+            });
+            pieceSpeed = float.MaxValue;
+            return this;
+        }
+
+        /// <summary>
+        /// A funnel: a banked turn of <paramref name="degrees"/> (positive right) that winds in from
+        /// <paramref name="outerRadius"/> to <paramref name="innerRadius"/> about a fixed centre while it climbs
+        /// <paramref name="rise"/> (negative: down). Leaves on the inner radius, level.
+        /// </summary>
+        public StuntTrack Funnel(float degrees, float outerRadius, float innerRadius, float bank, float rise)
+        {
+            float side = Mathf.Sign(degrees);
+            Vector3 p0 = position;
+            Vector3 centre = p0 + Right * (outerRadius * side);
+            Vector3 from = Flat(p0 - centre);
+            float length = Mathf.Abs(degrees) * Mathf.Deg2Rad * (outerRadius + innerRadius) * 0.5f;
+            pieceSpeed = Mathf.Sqrt(innerRadius * 9.81f * (1.5f + Mathf.Tan(Mathf.Clamp(bank, 0f, 70f) * Mathf.Deg2Rad)));
+            Vector3 At(float t) => centre + Quaternion.AngleAxis(degrees * t, Vector3.up) * from * Mathf.Lerp(outerRadius, innerRadius, Smooth(t)) + Vector3.up * (rise * Smooth(t));
+            Sweep(length, t =>
+            {
+                Vector3 p = At(t);
+                float lean = bank * SmoothArch(t) * Mathf.Deg2Rad;
+                return (p, Vector3.up * Mathf.Cos(lean) + Flat(centre - p) * Mathf.Sin(lean));
+            }, true, t =>
+            {
+                Vector3 p = At(t);
+                float lean = bank * SmoothArch(t) * Mathf.Deg2Rad;
+                return Vector3.up * (HalfWidth * Mathf.Sin(lean)) + Flat(centre - p) * (HalfWidth * (1f - Mathf.Cos(lean)));
+            });
+            pieceSpeed = float.MaxValue;
+            return this;
+        }
+
+        /// <summary>
+        /// A corkscrew: over <paramref name="length"/> the road rolls once round an axis <paramref name="radius"/> above it,
+        /// going up the <paramref name="side"/> wall (+1 right) first, over the top and back down onto its line: the inside
+        /// of a giant tube. Level at both ends.
+        /// </summary>
+        public StuntTrack Corkscrew(float length, float radius, float side)
+        {
+            Vector3 p0 = position, f = heading, right = Right;
+            Sweep(length * 1.4f, t =>
+            {
+                float a = 2f * Mathf.PI * Smooth(t);
+                Vector3 axis = p0 + f * (length * t) + Vector3.up * radius;
+                Vector3 toRoad = right * (side * radius * Mathf.Sin(a)) - Vector3.up * (radius * Mathf.Cos(a));
+                return (axis + toRoad, -toRoad);
+            }, true);
+            return this;
+        }
+
         /// <summary>The finish: a gate over the last checkpoint, plus start arch and visual gates on intermediate checkpoints.</summary>
         public StuntTrack Finish()
         {
@@ -311,9 +403,9 @@ namespace CarParty.Modes
                     Quaternion.LookRotation(heading), art: "StuntFinishPost");
             ArenaKit.Box(Root, "FinishBanner", p + Vector3.up * 6.2f, new Vector3(HalfWidth * 2f + 3.2f, 1.2f, 0.4f), Color.white,
                 Quaternion.LookRotation(heading), collider: false, art: "StuntFinishBanner");
-            // A chequered line on the road.
+            // A chequered line on the road (tiles a hair narrower than their spacing, so neighbours' tops never overlap).
             for (int i = -5; i <= 5; i++)
-                ArenaKit.Box(Root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.02f, new Vector3(1.1f, 0.04f, 1.1f),
+                ArenaKit.Box(Root, "Chequer", p + Right * (i * 1.1f) + Vector3.up * 0.02f, new Vector3(1.096f, 0.04f, 1.1f),
                     i % 2 == 0 ? Color.white : colour, Quaternion.LookRotation(heading), collider: false);
             return this;
         }
@@ -444,7 +536,8 @@ namespace CarParty.Modes
                 if (Physics.Raycast(under, Vector3.down, under.y - cloud, ~0, QueryTriggerInteraction.Ignore)) continue;
                 since = 0f;
                 float height = under.y - cloud;
-                var pillar = ArenaKit.Box(Root, "Pillar", under + Vector3.down * (height * 0.5f), new Vector3(1.4f, height, 1.4f), steel, collider: false);
+                // Its top inside the cap, not level with the cap's top.
+                var pillar = ArenaKit.Box(Root, "Pillar", under + Vector3.down * ((height + 0.4f) * 0.5f), new Vector3(1.4f, height - 0.4f, 1.4f), steel, collider: false);
                 pillar.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 ArenaKit.Box(Root, "PillarCap", under + Vector3.down * 0.4f, new Vector3(3.2f, 0.8f, 2.2f), steel,
                     Quaternion.LookRotation(Flat(Line[i] - Line[i - 1])), collider: false);

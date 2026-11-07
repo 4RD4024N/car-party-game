@@ -7,7 +7,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Cops and robbers in the city. The host sets how many are cops in police cars (<see cref="MatchRules.Cops"/>;
+    /// Cops and robbers, on one of four maps (the coast city, Kapadokya, the gold-rush town, the prison island: see
+    /// <see cref="MapNames"/>; another each round). The host sets how many are cops in police cars (<see cref="MatchRules.Cops"/>;
     /// half the players, rounded down, by default), the rest are robbers; who's who rotates each round. Everyone starts at their base (police station / hideout) and everyone goes when the
     /// countdown ends.
     /// Robbers pick up gold bags lying around the city (a few at a time; a new one turns up elsewhere when one is
@@ -52,7 +53,9 @@ namespace CarParty.Modes
         // cop this close; and each bot waits this long between items.
         const float BotSpikeBehind = 12f, BotPaintReach = 8f, BotItemCooldown = 6f;
 
-        [Header("City")]
+        [Header("Map")]
+        [Tooltip("Always this map (its scene's name, e.g. Map_Cops_Prison), to try one out; empty: another each time.")]
+        [SerializeField] string onlyMap = string.Empty;
         [SerializeField] Transform[] copSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] robberSpawns = System.Array.Empty<Transform>();
         [SerializeField] Transform[] lootPoints = System.Array.Empty<Transform>();
@@ -167,6 +170,34 @@ namespace CarParty.Modes
         List<Bounds> water;
 
         BotNavGraph navigation;
+        // The map the bots' graph was made for (it is kept while the same map comes round again).
+        string navigationMap;
+
+        // ================= The maps =================
+
+        // Each map scene's name on screen (an unknown scene: none).
+        static readonly Dictionary<string, string> MapNames = new()
+        {
+            { "Map_City", "Kıyı Şehri" },
+            { "Map_Cops_Capp", "Kapadokya" },
+            { "Map_Cops_West", "Altına Hücum Kasabası" },
+            { "Map_Cops_Prison", "Hapishane Adası" },
+        };
+
+        /// <summary>This round's map's name (empty for an unknown one).</summary>
+        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
+
+        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+
+        /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (!string.IsNullOrEmpty(onlyMap))
+                for (int i = 0; i < MapSceneCount; i++)
+                    if (MapSceneAt(i) == onlyMap) return i;
+            return base.PickMapChoice();
+        }
 
         public override string DisplayName => "HIRSIZ POLİS";
         public override bool PlaysInTeams => true;
@@ -180,7 +211,7 @@ namespace CarParty.Modes
                 if (robber.player && robber.banked > 0) yield return ("Soyguncu", "çanta", robber.player, robber.banked);
         }
 
-        /// <summary>The streets for bots: the city's respawn, loot, drop-off and spawn markers, linked where clear.</summary>
+        /// <summary>The streets for bots: this map's respawn, loot, drop-off and spawn markers, linked where clear.</summary>
         public override BotNavGraph Navigation => navigation ??= new BotNavGraph(
             respawnPoints.Concat(lootPoints).Concat(dropZones).Concat(copSpawns).Concat(robberSpawns));
 
@@ -306,7 +337,7 @@ namespace CarParty.Modes
             }
             return false;
         }
-        public override string Instructions =>
+        public override string Instructions => MapPrefix +
             "Hırsızlar: altın çantaları topla, sığınağa ya da yeşil kaçış noktalarına götür; sığınakta tutuklanmazsın. " +
             "Polisler: hırsızlara hızla vurup tutukla!";
 
@@ -330,7 +361,7 @@ namespace CarParty.Modes
             {
                 string loot = $"Kasa {banked}/{LootTarget}";
                 string arrested = cops.Count > 0 ? $"   ·   Tutuklama {arrests}/{ArrestTarget}" : string.Empty;
-                return $"{loot}{arrested}   ·   {Seconds(TimeRemaining)} sn";
+                return $"{MapTag}{loot}{arrested}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
 
@@ -350,7 +381,13 @@ namespace CarParty.Modes
             botNextItem.Clear();
             playing = false;
             banked = arrests = 0;
-            water ??= FindWater();
+            // Worked out from this round's map, which is loaded and linked by now.
+            water = FindWater();
+            if (navigationMap != MapScene || navigation is { Count: 0 })
+            {
+                navigation = null;
+                navigationMap = MapScene;
+            }
 
             // The host's number of cops (half by default), the rest robbers; who's who rotates every round.
             int count = players.Count;
@@ -716,7 +753,7 @@ namespace CarParty.Modes
 
         // ================= Water =================
 
-        /// <summary>The city's water (WATER_ meshes: the stream, the canal, the pond, the sea); the fountain is too shallow to matter.</summary>
+        /// <summary>This map's water (WATER_ meshes: the city's stream, canal, pond and sea, the town's pools, the bay); the city's fountain is too shallow to matter.</summary>
         static List<Bounds> FindWater()
         {
             var found = new List<Bounds>();
@@ -880,18 +917,17 @@ namespace CarParty.Modes
         }
 
         Transform hideout;
-        bool hideoutKnown;
 
         /// <summary>
         /// Any machine: the hideout - the drop-off at the robbers' base (where they start and come out of jail), or
-        /// null where none stands there.
+        /// null where none stands there. Kept while its map is loaded: the marker goes with the map, and the next map's is
+        /// found then.
         /// </summary>
         Transform Hideout
         {
             get
             {
-                if (hideoutKnown) return hideout;
-                hideoutKnown = true;
+                if (hideout) return hideout;
                 if (robberSpawns.Length == 0) return hideout = null;
                 Vector3 bases = Middle(robberSpawns, transform.position);
                 hideout = dropZones.Where(z => z && Horizontal(z.position, bases) <= DropRadius(z) + 25f)

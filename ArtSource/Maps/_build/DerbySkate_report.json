@@ -1,0 +1,201 @@
+{
+ "layout": {
+  "spine_half_width": 5.65,
+  "wall_clear_big": 29.0,
+  "wall_clear_kidney": 3.74,
+  "big_to_kidney": 24.72,
+  "spine_gap_big": 5.97,
+  "spine_gap_kidney": 6.71,
+  "big_slope_max": 0.401,
+  "kidney_slope_max": 0.404,
+  "spine_slope_max": 0.601,
+  "big_floor_semi": [
+   14.84,
+   13.25
+  ],
+  "errors": []
+ },
+ "ground": [
+  2023,
+  3936
+ ],
+ "parts": [
+  {
+   "key": "DerbySkateDeck",
+   "dims": [
+    160.0,
+    112.0,
+    0.3
+   ],
+   "tris": 2432,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateBowlBig",
+   "dims": [
+    56.2688,
+    50.24,
+    3.05
+   ],
+   "tris": 1296,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateBowlKidney",
+   "dims": [
+    46.5501,
+    25.2322,
+    1.85
+   ],
+   "tris": 1232,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateSpine",
+   "dims": [
+    11.3067,
+    20.0,
+    2.01
+   ],
+   "tris": 324,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateRail",
+   "dims": [
+    0.5,
+    8.0,
+    0.85
+   ],
+   "tris": 86,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkatePalm",
+   "dims": [
+    7.1745,
+    7.1659,
+    9.414
+   ],
+   "tris": 520,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateWall",
+   "dims": [
+    1.36,
+    10.0,
+    3.5
+   ],
+   "tris": 572,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkatePlanter",
+   "dims": [
+    4.0,
+    4.0,
+    1.0
+   ],
+   "tris": 50,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateLifeguard",
+   "dims": [
+    6.1,
+    9.526,
+    7.6175
+   ],
+   "tris": 150,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateShop",
+   "dims": [
+    19.0,
+    10.0149,
+    8.6
+   ],
+   "tris": 430,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateWheel",
+   "dims": [
+    27.3806,
+    2.2,
+    26.9803
+   ],
+   "tris": 1004,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateWheelStand",
+   "dims": [
+    13.4313,
+    5.0093,
+    15.2233
+   ],
+   "tris": 82,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkatePier",
+   "dims": [
+    14.0,
+    80.1,
+    6.5
+   ],
+   "tris": 1380,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateParasol",
+   "dims": [
+    3.6152,
+    3.6,
+    2.7
+   ],
+   "tris": 44,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateGull",
+   "dims": [
+    1.8,
+    0.6555,
+    0.2999
+   ],
+   "tris": 24,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbySkateSign",
+   "dims": [
+    36.28,
+    0.64,
+    7.38
+   ],
+   "tris": 1454,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ],
+ "new_palette": []
+}

@@ -49,7 +49,6 @@ namespace CarParty.Tests
             var modes = gm.Modes.ToList();
             int index = modes.FindIndex(m => m is StuntRaceMode);
             var mode = stunt = (StuntRaceMode)modes[index];
-            var mapField = typeof(StuntRaceMode).GetField("map", BindingFlags.Instance | BindingFlags.NonPublic);
             var onlyField = typeof(StuntRaceMode).GetField("onlyMap", BindingFlags.Instance | BindingFlags.NonPublic);
             int rounds = int.TryParse(Environment.GetEnvironmentVariable("HOP_ROUNDS"), out int r) ? r : 3;
             for (int round = 0; round < rounds; round++)
@@ -61,7 +60,7 @@ namespace CarParty.Tests
                 gm.RequestStartMatch();
                 float until = Time.realtimeSinceStartup + 120f;
                 while (gm.State != GameState.Playing && Time.realtimeSinceStartup < until) yield return null;
-                Debug.Log($"[Hops] round {round}: map {mapField.GetValue(mode)}");
+                Debug.Log($"[Hops] round {round}: map {mode.MapKey}");
                 yield return Watch(45f, round);
                 Debug.Log($"[Hops] round {round} end: {mode.Status}");
                 gm.RequestEndMatch();

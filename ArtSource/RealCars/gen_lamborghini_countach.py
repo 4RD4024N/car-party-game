@@ -336,8 +336,12 @@ def top_line(x0, y0, x1, y1, wd=0.007, m="Trim"):
     dx, dy = x1 - x0, y1 - y0
     L = math.hypot(dx, dy)
     nx, ny = -dy / L * wd / 2, dx / L * wd / 2
-    pts = [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
-    decal(d, [(x, y, top_z(x, y) + 0.004) for x, y in pts], mi(m), UP)
+    n = max(1, math.ceil(L / 0.12))      # short pieces follow the curved hood (one long flat strip dipped into it)
+    for k in range(n):
+        ax, ay = x0 + dx * k / n, y0 + dy * k / n
+        bx, by = x0 + dx * (k + 1) / n, y0 + dy * (k + 1) / n
+        pts = [(ax + nx, ay + ny), (bx + nx, by + ny), (bx - nx, by - ny), (ax - nx, ay - ny)]
+        decal(d, [(x, y, top_z(x, y) + 0.004) for x, y in pts], mi(m), UP)
 
 def top_poly(pts, m, lift=0.004):
     decal(d, [(x, y, top_z(x, y) + lift) for x, y in pts], mi(m), UP)
@@ -528,6 +532,12 @@ for sx, side in ((1, "L"), (-1, "R")):
     lamp("TurnFront_" + side, [(sx * 0.600, sx * 0.735, FY[0], FY[1], 0.345, 0.395)])
     lamp("Brake_" + side, [(sx * 0.585, sx * 0.755, RY[0], RY[1], 0.545, 0.675)])
     lamp("TurnRear_" + side, [(sx * 0.760, sx * 0.880, RY[0], RY[1], 0.545, 0.675)])
+
+# ------------------------------------------------------------------ z-fighting: pull overlapping coplanar faces 3 mm apart
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import realcar_zfix
+realcar_zfix.resolve(root)
 
 # ------------------------------------------------------------------ report + save
 mn = Vector((1e9, 1e9, 1e9))

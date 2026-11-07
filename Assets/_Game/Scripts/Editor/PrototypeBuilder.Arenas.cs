@@ -42,8 +42,7 @@ namespace CarParty.EditorTools
                 ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight));
             var sumo = Object.FindFirstObjectByType<SumoMode>();
             if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
-            var hill = Object.FindFirstObjectByType<KingOfTheHillMode>();
-            if (hill) Configure(hill, System.Array.Empty<Transform>(), ("arenas", arenas));
+            // King of the Hill's ring comes with its own maps (PrototypeBuilder.HillMaps, through their MapLinks).
 
             SaveWithNetworkIds(scene, PlaygroundScenePath);
             Debug.Log($"[CarParty] Arenas added: football goal line {football.goalLine:0.0} m, mouth {football.goalHalfWidth * 2f:0.0} × {football.goalHeight:0.0} m; {arenas.Count} sumo arenas");
@@ -217,6 +216,11 @@ namespace CarParty.EditorTools
         static SumoArenaSet BuildSumoArenas(Vector3 origin)
         {
             var root = InstantiatePrefixedModel(SumoModelPath, "SumoArenas", origin);
+            // The themed arenas' own models and dressing (MapPlan 3.2, PrototypeBuilder.SumoMaps): Kıyamet Stadyumu swapped
+            // in for the tiers, Dev Pikap's turntable dressed, before the list is read; the set stamped for the upkeep.
+            DressSumoRuin(root.transform);
+            SumoPikapIntoSet(root.transform);
+            StampSumoSet(root.transform);
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
             var list = so.FindProperty("arenas");
@@ -226,6 +230,7 @@ namespace CarParty.EditorTools
             for (int i = 0; i < arenaRoots.Count; i++)
             {
                 var arena = arenaRoots[i];
+                DressSumoStation(arena); // Yörünge İstasyonu (only the arena holding the station)
                 var element = list.GetArrayElementAtIndex(i);
                 var hill = FindPrefixed(arena, "MK_HILL");
                 var markers = FindAllPrefixed(arena, "MK_SPAWN_");
@@ -256,35 +261,29 @@ namespace CarParty.EditorTools
             var arenas = BuildSumoArenas(PlaygroundArenaTop);
             var sumo = Object.FindFirstObjectByType<SumoMode>();
             if (sumo) Configure(sumo, System.Array.Empty<Transform>(), ("arenas", arenas));
-            var hill = Object.FindFirstObjectByType<KingOfTheHillMode>();
-            if (hill) Configure(hill, System.Array.Empty<Transform>(), ("arenas", arenas));
             SaveWithNetworkIds(scene, PlaygroundScenePath);
             SplitMapsIntoScenes();
+            // The split lists only the set's parts: the sumo's own-scene maps back on its list.
+            RegisterSumoMaps();
         }
 
         /// <summary>
-        /// The model's islands differ from their scenes: an island with no scene, or one whose number of starts
-        /// (MK_SPAWN_) or ring size (MK_HILL's scale) is not what its scene holds.
+        /// The model's islands differ from their scenes: an island with no scene, or one built from other models or an
+        /// older dressing than today's (its stamp).
         /// </summary>
         static bool SumoMapsOutOfDate()
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(SumoModelPath);
             if (!model) return false;
+            if (SumoRuinOutOfDate() || SumoPikapOutOfDate()) return true;
             foreach (Transform arena in model.transform)
             {
                 if (!arena.name.StartsWith("ARENA_")) continue;
                 string path = $"{MapsFolder}/Map_Sumo_{PartName(arena.name)}.unity";
                 if (!System.IO.File.Exists(path)) return true;
-                string text = System.IO.File.ReadAllText(path);
-                int starts = System.Text.RegularExpressions.Regex.Matches(text, @"
-  m_Name: MK_SPAWN_").Count;
-                if (starts != FindAllPrefixed(arena, "MK_SPAWN_").Length) return true;
-                var ring = FindPrefixed(arena, "MK_HILL");
-                var radius = System.Text.RegularExpressions.Regex.Match(text, @"hillRadius: ([-0-9.eE]+)");
-                if (ring && radius.Success
-                    && Mathf.Abs(float.Parse(radius.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
-                                 - Mathf.Abs(ring.lossyScale.x)) > 0.05f)
-                    return true;
+                // The stamp holds the models' hashes. Starts and ring are not compared with this model: Dev Pikap and the
+                // tiers are swapped for their own models in the build, so those never match it and the maps rebuilt every run.
+                if (SumoSetSceneStale(System.IO.File.ReadAllText(path))) return true;
             }
             return false;
         }

@@ -12,7 +12,8 @@ namespace CarParty.Modes
     /// pieces) to the finish; fall off or press reset and you start again at your last checkpoint (on the flat road
     /// before it, to get up to speed). First to the finish scores; the others then get a last stretch of time, and the
     /// round ends when everyone is through or the time is up - with nobody through, the furthest along scores.
-    /// The tracks are built in code on every machine (<see cref="StuntTrack"/>); the host picks the map.
+    /// The host picks the map (<see cref="PickMapChoice"/>); only that track is up, built in code on every machine
+    /// (<see cref="StuntTrack"/>, and the themed tracks that extend it).
     /// </summary>
     public class StuntRaceMode : GameMode
     {
@@ -25,30 +26,25 @@ namespace CarParty.Modes
         [SerializeField] float afterFirst = 20f;
         [Tooltip("Put back at a checkpoint: this much flat road behind it to get up to speed on (m), where there is.")]
         [SerializeField] float respawnRunway = 26f;
-        [Tooltip("Always this map (its number in the list), to try one out; -1: another each time.")]
+        [Tooltip("Always this map (0 Gökyüzü Pisti, 1 Aquapark Kaydırakları, 2 Saat Kulesi, 3 Rüzgâr Santrali, 4 Mini Bahçe), to try one out; -1: another each time.")]
         [SerializeField] int onlyMap = -1;
 
-        static readonly string[] MapNames = { "Gökyüzü Pisti", "Duvar Ustası", "Spiral Kule", "Uçuş Hattı", "Yılan Yolu" };
+        static readonly string[] MapNames = { "Gökyüzü Pisti", "Aquapark Kaydırakları", "Saat Kulesi", "Rüzgâr Santrali", "Mini Bahçe" };
 
-        readonly List<StuntTrack> maps = new();
-        int map;
+        // The track up now, this round's (each map is built only in its turn: their backdrops are far wider than mapSpacing).
+        StuntTrack shownTrack;
         int lastMap = -1;
         readonly Dictionary<NetworkPlayer, int> reached = new();
         readonly List<NetworkPlayer> finished = new();
         bool roundStarted;
 
-        /// <summary>This round's map: the host's pick, replicated for everyone else.</summary>
-        int MapIndex
-        {
-            get
-            {
-                var net = PartyModeNet.Instance;
-                return net && net.IsSpawned && !net.IsServer ? net.StuntMap : map;
-            }
-        }
+        protected override int CodeMapCount => MapNames.Length;
 
-        StuntTrack Track => maps.Count > 0 ? maps[Mathf.Clamp(MapIndex, 0, maps.Count - 1)] : null;
-        string MapName => MapNames[Mathf.Clamp(MapIndex, 0, MapNames.Length - 1)];
+        /// <summary>This round's map (every machine alike, from the map choice).</summary>
+        int MapIndex => Mathf.Abs(MapChoice) % MapNames.Length;
+
+        StuntTrack Track => shownTrack;
+        string MapName => MapNames[MapIndex];
         int Goal => Track != null ? Track.Checkpoints.Count - 1 : 0;
 
         /// <summary>This round's checkpoints, the start first and the finish last.</summary>
@@ -79,68 +75,55 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildMaps();
+        protected override void BuildMap() => shownTrack = BuildTrack(MapIndex);
 
         protected override void ClearMap()
         {
-            foreach (var track in maps)
+            if (shownTrack == null) return;
+            shownTrack.Dispose();
+            if (shownTrack.Root)
             {
-                if (track == null) continue;
-                track.Dispose();
-                if (track.Root) Destroy(track.Root.gameObject);
+                // Off now, not at the frame's end: its sky gives the light back before the next map's takes it.
+                shownTrack.Root.gameObject.SetActive(false);
+                Destroy(shownTrack.Root.gameObject);
             }
-            maps.Clear();
+            shownTrack = null;
         }
 
         // ================= Maps (every machine) =================
 
-        void BuildMaps()
+        StuntTrack BuildTrack(int index)
         {
-            Vector3 Start(int i) => firstMapStart + Vector3.right * (mapSpacing * i);
-
-            // 1. The basics: a hill, a banked turn, a wall ride, a jump, a loop.
-            maps.Add(new StuntTrack("StuntMap_Sky", Start(0), Vector3.forward)
-                .Straight(55f).Hill(60f, 10f).Turn(90f, 35f, 35f).WallRide(70f, 80f, 1f).Straight(30f)
-                .Jump(16f, 20f, 18f, 4f, 32f).Straight(36f, sweepers: 1).Loop(14f).Straight(30f)
-                .Turn(-90f, 40f, 40f).Hill(60f, -10f).Straight(40f).Finish());
-
-            // 2. Walls: rides on both sides, a steep hairpin, a long jump, a loop, a last wall ride.
-            maps.Add(new StuntTrack("StuntMap_Walls", Start(1), Vector3.forward)
-                .Straight(45f).WallRide(60f, 85f, -1f).Straight(20f).WallRide(60f, 85f, 1f).Straight(20f)
-                .Turn(180f, 30f, 60f).Straight(40f, sweepers: 2).Jump(16f, 24f, 24f, 6f, 34f).Loop(15f)
-                .Straight(25f).Turn(-90f, 30f, 45f).WallRide(80f, 88f, -1f).Straight(40f).Finish());
-
-            // 3. The tower: a climbing spiral, a big jump down, a sharp banked bend, a loop and a wall ride.
-            maps.Add(new StuntTrack("StuntMap_Tower", Start(2), Vector3.forward)
-                .Straight(45f).Turn(360f, 30f, 30f, 25f).Straight(30f).Jump(18f, 22f, 26f, 8f, 38f)
-                .Turn(-120f, 35f, 50f).Straight(20f).Loop(16f).Hill(50f, -20f).WallRide(60f, 80f, 1f)
-                .Turn(90f, 30f, 40f).Straight(36f, sweepers: 2).Finish());
-
-            // 4. The flight line: speed pads into ever longer jumps, a banked chicane between, a drop, a loop to finish.
-            maps.Add(new StuntTrack("StuntMap_Flight", Start(3), Vector3.forward)
-                .Straight(40f).BoostStraight(36f).Jump(16f, 18f, 20f, 3f, 32f).BoostStraight(30f).Jump(18f, 22f, 28f, 6f, 36f)
-                .Turn(60f, 32f, 35f).Turn(-120f, 32f, 40f).Turn(60f, 32f, 35f).Straight(20f).Hill(55f, -16f)
-                .BoostStraight(34f).Jump(20f, 24f, 34f, 8f, 40f).Straight(20f, sweepers: 1).Loop(15f).Straight(30f)
-                .Turn(-90f, 36f, 40f).BoostStraight(40f).Finish());
-
-            // 5. The snake: rides from wall to wall, a climbing corkscrew of bends, speed pads into a double loop.
-            maps.Add(new StuntTrack("StuntMap_Snake", Start(4), Vector3.forward)
-                .Straight(40f).Turn(45f, 30f, 35f).WallRide(55f, 80f, -1f).Turn(-90f, 30f, 45f).WallRide(55f, 80f, 1f).Turn(45f, 30f, 35f)
-                .Straight(20f, sweepers: 1).Turn(270f, 28f, 35f, 20f).Straight(24f).BoostStraight(36f).Loop(14f, 14f).Straight(16f)
-                .BoostStraight(30f).Loop(15f, -14f).Straight(26f).Hill(50f, -18f).Jump(18f, 20f, 24f, 5f, 34f)
-                .Turn(120f, 34f, 45f).BoostStraight(40f).Finish());
+            Vector3 start = firstMapStart + Vector3.right * (mapSpacing * index);
+            switch (index)
+            {
+                // 2. Aquapark: tube-slide wall rides, a funnel, a corkscrew and a slalom down three terraced pools.
+                case 1: return StuntAquaTrack.Build(start);
+                // 3. Saat Kulesi: a spiral round a clock tower, pendulum gates, turntables, a mainspring.
+                case 2: return StuntClockTrack.Build("StuntMap_Tower", start);
+                // 4. The wind farm: sea cliffs, turbines, jumps between cliff tops, a spiral round the giant turbine.
+                case 3: return StuntWindTrack.Build("StuntMap_Flight", start);
+                // 5. Mini Bahçe: the snake, longer, in a garden.
+                case 4: return StuntGardenTrack.Build(start);
+                // 1. The basics in the open sky: a hill, a banked turn, a wall ride, a jump, a loop.
+                default:
+                    return new StuntTrack("StuntMap_Sky", start, Vector3.forward)
+                        .Straight(55f).Hill(60f, 10f).Turn(90f, 35f, 35f).WallRide(70f, 80f, 1f).Straight(30f)
+                        .Jump(16f, 20f, 18f, 4f, 32f).Straight(36f, sweepers: 1).Loop(14f).Straight(30f)
+                        .Turn(-90f, 40f, 40f).Hill(60f, -10f).Straight(40f).Finish();
+            }
         }
 
         // ================= Round (host) =================
 
-        public override void PrepareRound()
+        /// <summary>Host, before a round: another map than last time (or the one asked for, to try it out).</summary>
+        public override int PickMapChoice()
         {
-            // A different map from last time (or the one asked for, to try it out).
-            map = onlyMap >= 0 && maps.Count > 0 ? onlyMap % maps.Count
-                : maps.Count > 1 ? (lastMap + 1 + Random.Range(0, maps.Count - 1)) % maps.Count : 0;
-            lastMap = map;
-            var net = PartyModeNet.Instance;
-            if (net) net.SetStuntMap(map);
+            if (onlyMap >= 0) return onlyMap % MapNames.Length;
+            int pick = Random.Range(0, lastMap >= 0 ? MapNames.Length - 1 : MapNames.Length);
+            if (lastMap >= 0 && pick >= lastMap) pick++;
+            lastMap = pick;
+            return pick;
         }
 
         public override Pose GetSpawnPose(int slot)

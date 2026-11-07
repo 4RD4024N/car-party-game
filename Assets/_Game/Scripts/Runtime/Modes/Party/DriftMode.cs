@@ -28,6 +28,8 @@ namespace CarParty.Modes
         [SerializeField] Vector2 halfSize = new(152f, 118f);
         [SerializeField] float courseWidth = 18f;
         [SerializeField] float zoneRadius = 9f;
+        [Tooltip("Always this map (its scene's name, e.g. Map_Drift_Airfield), to try one out; empty: another each time.")]
+        [SerializeField] string onlyMap = string.Empty;
 
         // The course's middle line through these (a closed Catmull-Rom curve), from the park's middle; driven in order.
         static readonly Vector2[] Controls =
@@ -38,7 +40,7 @@ namespace CarParty.Modes
             new(-126f, -22f), new(-134f, -52f),
         };
 
-        // On a drift map (the port, the pass, the canyon) the course is the one its scene was built round
+        // On a drift map (the port, the canyon, the tea gardens, the airfield) the course is the one its scene was built round
         // (DriftCourses); without a scene, the park's own (Controls).
         DriftCourse Course => HasMapSceneSet ? DriftCourses.ForScene(MapScene) ?? DriftCourses.Port : null;
         float ActiveCourseWidth => Course?.Width ?? courseWidth;
@@ -90,6 +92,28 @@ namespace CarParty.Modes
 
         public override string DisplayName => "DRİFT KRALI";
         public override bool AllowsMutators => false; // its own drift setup is the game
+        // Each map scene's name on screen (an unknown scene: none).
+        static readonly Dictionary<string, string> MapNames = new()
+        {
+            { DriftCourses.PortScene, "Liman" },
+            { DriftCourses.CanyonScene, "Kızıl Kanyon" },
+            { DriftCourses.PassScene, Fx.DriftTeaDrizzle.MapName },
+            { DriftAirCourse.SceneName, "Terk Edilmiş Havalimanı" },
+        };
+
+        /// <summary>This round's map's name (empty for an unknown one, or the park), the port's with its time of day.</summary>
+        public string MapName
+        {
+            get
+            {
+                if (!MapNames.TryGetValue(MapScene ?? string.Empty, out var name)) return string.Empty;
+                return Course is { HasNight: true } ? name + (Night ? " (gece)" : " (gündüz)") : name;
+            }
+        }
+
+        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+
         public override string RecordKey => "drift";
         public override string RecordName => "En iyi drift puanı";
         public override string RecordUnit => "puan";
@@ -103,7 +127,7 @@ namespace CarParty.Modes
                 if (tandemSeconds.TryGetValue(p, out float seconds) && seconds > 0f) yield return ("Tandem", "saniye", p, seconds);
             }
         }
-        public override string Instructions =>
+        public override string Instructions => MapPrefix +
             "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; sağdan sola (ya da soldan sağa) geçtikçe çarpan artar, bölgelerde 2 kat, kayan bir rakibin dibinde (tandem) 1,5 kat. Duvara çarpar ya da dönersen kombo gider.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
@@ -113,7 +137,7 @@ namespace CarParty.Modes
             {
                 var leader = (Players ?? new List<NetworkPlayer>()).Where(p => p).OrderByDescending(p => p.ModeValue).FirstOrDefault();
                 string lead = leader && leader.ModeValue > 0 ? $"Lider: {leader.DisplayName} {Points(leader.ModeValue)}" : "Drift zamanı!";
-                return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
+                return $"{MapTag}{lead}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
 
@@ -121,17 +145,22 @@ namespace CarParty.Modes
         protected override bool BuildsOverScene => HasMapSceneSet;
 
         /// <summary>
-        /// Which drift map this round (another than last time, see <see cref="GameMode.PickMapChoice"/>), and for the
-        /// port by night or by day: the host tosses a coin each time the port comes up and keeps it while the map stays
-        /// up, so every machine - told with the map - agrees round after round. The night rides in the number: a map's
-        /// index plus the map count for its night.
+        /// Which drift map this round (the one in <see cref="onlyMap"/>, or another than last time, see
+        /// <see cref="GameMode.PickMapChoice"/>), and for the port by night or by day: the host tosses a coin each time
+        /// the port comes up and keeps it while the map stays up, so every machine - told with the map - agrees round
+        /// after round. The night rides in the number: a map's index plus the map count for its night.
         /// </summary>
         public override int PickMapChoice()
         {
             if (!HasMapSceneSet) return 0;
-            if (MapShown) return MapChoice;
-            int scene = base.PickMapChoice();
             int count = Mathf.Max(1, MapSceneCount);
+            int scene = -1;
+            if (!string.IsNullOrEmpty(onlyMap))
+                for (int i = 0; i < MapSceneCount && scene < 0; i++)
+                    if (MapSceneAt(i) == onlyMap) scene = i;
+            if (scene < 0) scene = base.PickMapChoice();
+            // The same map staying up keeps its time of day (it is not loaded or built again to show another).
+            if (MapShown && SceneIndexFor(MapChoice) == scene) return MapChoice;
             var course = DriftCourses.ForScene(MapSceneAt(scene)) ?? DriftCourses.Port;
             bool night = course.HasNight && UnityEngine.Random.value < 0.5f;
             return scene + (night ? count : 0);

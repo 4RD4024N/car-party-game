@@ -5,7 +5,16 @@ from track_lib2 import *
 from sumo_lib import obox, person, cloud, circle, ringz, loft_out
 from mountain_pts import mountain_pts, APEX, SAPEX
 
-OUT_BLEND = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\MountainPass.blend"
+import os
+OUT_BLEND = os.environ.get("MTN_OUT_BLEND") or r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\MountainPass.blend"
+
+def cloud_nz(mb, rnd, cx, cy, cz, s, cols):
+    """sumo_lib.cloud with the same random sequence, but each puff's flat underside sits 0.3 m above the previous
+    one: all puffs started at cz, so their bottoms were coplanar and overlapping (z-fighting seen from below)."""
+    for k in range(rnd.randint(3, 5)):
+        dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
+        w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)
+        mb.box(cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz + 0.3 * k, cz + h, cols[k % len(cols)])
 
 def S_of(tr, x, y):
     d = np.hypot(tr.x - x, tr.y - y)
@@ -103,24 +112,39 @@ def build():
     zd = tr.z[ib]
     Aw = hw(ib) + b.sh + 0.9
     M = 12
-    def bp(u, lat, z):
-        i = tr.idx(bc + u)
-        return (tr.x[i] + tr.nx[i] * lat, tr.y[i] + tr.ny[i] * lat, z)
+    # z-fight fix: the arch side walls used to run up to the road (z - 0.05) in the same plane as the parapets'
+    # outer faces, which hang 0.3 m below the road -> a coplanar overlap band. The walls are now sampled on the
+    # parapets' own vertices (same indices, same lateral offset c0 + 0.6) and stop exactly at the parapet base,
+    # so the two surfaces only share an edge.
+    p_i0, p_i1 = int(round(brg[0] / tr.ds)), int(round(brg[1] / tr.ds))
+    pidx = list(range(p_i0, p_i1 + 1, 2))
+    if pidx[-1] != p_i1: pidx.append(p_i1)
+    def snap(u):
+        i = int(round((bc + u) / tr.ds))
+        return min(pidx, key=lambda q: abs(q - i))
+    def xy(i, sd_):
+        p = b.P(i, sd_ * (c0(i) + 0.6))
+        return p[0], p[1]
+    def ptop(i, sd_):  # parapet base (track_lib2.Builder.walls: zr - base_drop, zr at the inner face c0)
+        return xy(i, sd_) + (tr.z[i % tr.N] + math.tan(tr.bank[i % tr.N]) * sd_ * c0(i) - 0.3,)
+    def bp(i, sd_, z):
+        return xy(i, sd_) + (z,)
+    def side_wall(ia, ib_, za, zb, sd_, col, n_out):
+        top = [ptop(q, sd_) for q in pidx if ia <= q <= ib_]
+        mb.face([bp(ia, sd_, za), bp(ib_, sd_, zb)] + top[::-1], col, hint=n_out)
     arch = [(-20.0 + 40.0 * k / M, zd - 10.0 + 8.0 * math.sqrt(max(0.0, 1 - ((-20.0 + 40.0 * k / M) / 20.0) ** 2))) for k in range(M + 1)]
     for sd_ in (-1, 1):
-        lat = sd_ * Aw
         n_out = (sd_ * tr.nx[ib], sd_ * tr.ny[ib], 0)
         for k in range(M):
             (u0, z0), (u1, z1) = arch[k], arch[k + 1]
-            mb.face([bp(u0, lat, z0), bp(u1, lat, z1), bp(u1, lat, tr.z[tr.idx(bc + u1)] - 0.05), bp(u0, lat, tr.z[tr.idx(bc + u0)] - 0.05)], "d9c79e" if k % 2 else "c8b88c", hint=n_out)
+            side_wall(snap(u0), snap(u1), z0, z1, sd_, "d9c79e" if k % 2 else "c8b88c", n_out)
         for (ua, ub) in ((-26.0, -20.0), (20.0, 26.0)):
-            mb.face([bp(ua, lat, zd - 15), bp(ub, lat, zd - 15), bp(ub, lat, tr.z[tr.idx(bc + ub)] - 0.05), bp(ua, lat, tr.z[tr.idx(bc + ua)] - 0.05)], "9e9c94", hint=n_out)
+            side_wall(snap(ua), snap(ub), zd - 15, zd - 15, sd_, "9e9c94", n_out)
     for k in range(M):
         (u0, z0), (u1, z1) = arch[k], arch[k + 1]
-        mb.face([bp(u0, -Aw, z0), bp(u1, -Aw, z1), bp(u1, Aw, z1), bp(u0, Aw, z1 if False else z0)], "8d8478", hint=(0, 0, -1))
+        mb.face([bp(snap(u0), -1, z0), bp(snap(u1), -1, z1), bp(snap(u1), 1, z1), bp(snap(u0), 1, z0)], "8d8478", hint=(0, 0, -1))
     for (ua, ub) in ((-26.0, -20.0), (20.0, 26.0)):
-        for (lat0, lat1) in ((-Aw, Aw),):
-            mb.face([bp(ua, lat0, zd - 15), bp(ub, lat0, zd - 15), bp(ub, lat1, zd - 15), bp(ua, lat1, zd - 15)], "6e4330", hint=(0, 0, -1))
+        mb.face([bp(snap(ua), -1, zd - 15), bp(snap(ub), -1, zd - 15), bp(snap(ub), 1, zd - 15), bp(snap(ua), 1, zd - 15)], "6e4330", hint=(0, 0, -1))
     # abutment end walls (towards the gorge) are closed by the slopes; parapets:
     b.add(mb, "SOLID_bridge_arch")
     b.walls("SOLID_bridge_parapet_L", 1, c0, 0.6, 1.1, base_drop=0.3, colors=("d9c79e", "eae6dc", "c8b88c"), ranges=[brg])
@@ -159,6 +183,33 @@ def build():
     # --- trees
     rnd = random.Random(21)
     mbt = MB(); nt = 0; tries = 0; part = 0
+    # z-fight fix: pines all share the same shape ratios and azimuths, so two overlapping trees can end up with
+    # coplanar faces (flat foliage-ring undersides at the same height, or cone facets on the same plane). Nudge the new
+    # tree up in 2 cm steps until no plane of an overlapping neighbour is within 5 mm. Mirrors track_lib2.pine();
+    # does not touch rnd, so the forest layout is unchanged.
+    tgrid = {}
+    def pine_planes(x, y, z, h):
+        out = {}
+        r = h * 0.28
+        for k in range(3):
+            zb = z + h * (0.15 + 0.25 * k); zt = zb + h * 0.42; rr = r * (1.0 - 0.22 * k)
+            out[("ring", k)] = zb
+            ring = [(x + rr * math.cos(a), y + rr * math.sin(a), zb) for a in [2 * math.pi * q / 6 + 0.3 * k for q in range(6)]]
+            for q in range(6):
+                p0, p1, p2 = np.array(ring[q]), np.array(ring[(q + 1) % 6]), np.array((x, y, zt))
+                n = np.cross(p1 - p0, p2 - p0); n /= np.linalg.norm(n)
+                out[("cone", k, q)] = float(n.dot(p2))
+        return out
+    def tree_z(x, y, z, h):
+        r = h * 0.28; cx_, cy_ = int(x // 10), int(y // 10)
+        near = [t for gx in range(cx_ - 1, cx_ + 2) for gy in range(cy_ - 1, cy_ + 2) for t in tgrid.get((gx, gy), ())
+                if math.hypot(t[0] - x, t[1] - y) < t[2] + r]
+        for _ in range(40):
+            mine = pine_planes(x, y, z, h)
+            if not any(abs(t[3][key] - d) < 0.005 for t in near for key, d in mine.items()): break
+            z += 0.02
+        tgrid.setdefault((cx_, cy_), []).append((x, y, r, mine))
+        return z
     zmax_tree = 72
     while nt < 2300 and tries < 30000:
         tries += 1
@@ -168,7 +219,8 @@ def build():
         if d < tr.w.max() / 2 + b.sh + 8.0 or d > 110: continue
         zz = g(x, y)
         if zz > zmax_tree or abs(math.hypot(x - bx, y - by)) < 45 and gorge(x, y) > 1.0: continue
-        pine(mbt, x, y, zz, rnd.uniform(7, 13), rnd)
+        h_ = rnd.uniform(7, 13)
+        pine(mbt, x, y, tree_z(x, y, zz, h_), h_, rnd)
         nt += 1
         if nt % 700 == 0:
             part += 1; b.add(mbt, "DECO_trees_%02d" % part); mbt = MB()
@@ -189,7 +241,7 @@ def build():
     mb = MB()
     for k in range(18):
         a = rnd2.uniform(0, 2 * math.pi); rr = rnd2.uniform(250, 520)
-        cloud(mb, rnd2, cx0 + rr * math.cos(a), cy0 + rr * math.sin(a), rnd2.uniform(130, 190), rnd2.uniform(18, 30), ["f2f2ed", "ededeb"])
+        cloud_nz(mb, rnd2, cx0 + rr * math.cos(a), cy0 + rr * math.sin(a), rnd2.uniform(130, 190), rnd2.uniform(18, 30), ["f2f2ed", "ededeb"])
     b.add(mb, "DECO_clouds")
     # --- wooden grandstand near start (left side) + checkpoint flags on the summit
     mb = MB(); rnd3 = random.Random(8)

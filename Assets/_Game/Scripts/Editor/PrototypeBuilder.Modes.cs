@@ -131,7 +131,7 @@ namespace CarParty.EditorTools
                     DressGatePillar(post);
                 }
                 var bannerObject = CreateVisual(PrimitiveType.Cube, "Banner", gate, new Vector3(0f, height, 0f), Quaternion.identity,
-                    new Vector3(halfWidth * 2f + 0.6f, 1.2f, 0.4f), banner);
+                    new Vector3(halfWidth * 2f + 0.5f, 1.2f, 0.4f), banner); // ends inside the pillars
                 banners[i] = bannerObject.GetComponent<Renderer>();
 
                 string label = i == 0 ? "START / BİTİŞ" : i.ToString();

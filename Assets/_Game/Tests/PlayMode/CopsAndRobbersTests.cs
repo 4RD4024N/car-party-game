@@ -2,6 +2,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using CarParty.Core;
 using CarParty.Modes;
 using CarParty.Networking;
@@ -57,6 +58,8 @@ namespace CarParty.Tests
         {
             int index = gm.Modes.ToList().FindIndex(m => m is CopsAndRobbersMode);
             Assert.GreaterOrEqual(index, 0, "the mode is in the Playground");
+            // These tests read the city's objects: the mode has other maps, so hold it to this one.
+            typeof(CopsAndRobbersMode).GetField("onlyMap", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(gm.Modes[index], "Map_City");
             gm.SelectMode(index);
             foreach (var p in players)
                 if (!p.IsReady) p.ToggleReady();

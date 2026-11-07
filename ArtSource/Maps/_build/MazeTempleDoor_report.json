@@ -1,0 +1,205 @@
+{
+ "count": 10,
+ "parts": [
+  {
+   "key": "MazeTempleDoorSlabA",
+   "target": [
+    0.4,
+    7.2,
+    13.5
+   ],
+   "raw": [
+    0.4,
+    7.2,
+    13.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    6.75
+   ],
+   "tris": 822,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorSlabB",
+   "target": [
+    0.4,
+    7.2,
+    13.5
+   ],
+   "raw": [
+    0.4,
+    7.2,
+    13.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    6.75
+   ],
+   "tris": 718,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorPost",
+   "target": [
+    1.3,
+    1.3,
+    14.4
+   ],
+   "raw": [
+    1.3,
+    1.3,
+    14.4
+   ],
+   "center": [
+    0.0,
+    0.0,
+    7.2
+   ],
+   "tris": 298,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorSill",
+   "target": [
+    1.8,
+    5.7,
+    0.05
+   ],
+   "raw": [
+    1.8,
+    5.7,
+    0.05
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.025
+   ],
+   "tris": 40,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorDial",
+   "target": [
+    6.4,
+    6.4,
+    0.06
+   ],
+   "raw": [
+    6.4,
+    6.4,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.03
+   ],
+   "tris": 948,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorNeedle",
+   "target": [
+    0.7,
+    5.6,
+    0.03
+   ],
+   "raw": [
+    0.7,
+    5.6,
+    0.03
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.015
+   ],
+   "tris": 39,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorBrazier",
+   "target": [
+    2.0,
+    2.0,
+    2.4
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.4
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.2
+   ],
+   "tris": 212,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorFlame",
+   "target": [
+    1.0,
+    1.0,
+    1.4
+   ],
+   "raw": [
+    1.0,
+    1.0,
+    1.4
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.7
+   ],
+   "tris": 77,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorPool",
+   "target": [
+    8.0,
+    8.0,
+    0.08
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    0.08
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.04
+   ],
+   "tris": 336,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MazeTempleDoorTreasure",
+   "target": [
+    2.6,
+    2.6,
+    1.2
+   ],
+   "raw": [
+    2.6,
+    2.6,
+    1.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.6
+   ],
+   "tris": 136,
+   "uv_in_cells": true
+  }
+ ]
+}

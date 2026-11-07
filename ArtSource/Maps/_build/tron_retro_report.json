@@ -1,0 +1,85 @@
+{
+ "count": 5,
+ "parts": [
+  {
+   "key": "TronRetroSun",
+   "target": [
+    300.0,
+    3.0,
+    297.0
+   ],
+   "raw": [
+    300.0,
+    3.0,
+    297.0
+   ],
+   "tris": 236,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronRetroMountains",
+   "target": [
+    600.0,
+    110.0,
+    96.0
+   ],
+   "raw": [
+    601.3,
+    111.03,
+    95.85
+   ],
+   "tris": 2424,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronRetroPillar",
+   "target": [
+    5.0,
+    5.0,
+    14.0
+   ],
+   "raw": [
+    5.0,
+    5.0,
+    14.0
+   ],
+   "tris": 408,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronRetroPalm",
+   "target": [
+    8.54,
+    8.0,
+    12.58
+   ],
+   "raw": [
+    8.54,
+    8.0,
+    12.58
+   ],
+   "tris": 528,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronRetroWall",
+   "target": [
+    1.16,
+    107.4,
+    3.0
+   ],
+   "raw": [
+    1.16,
+    107.4,
+    3.0
+   ],
+   "tris": 432,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

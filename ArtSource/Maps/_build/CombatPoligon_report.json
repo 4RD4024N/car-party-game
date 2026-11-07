@@ -1,0 +1,198 @@
+{
+ "bunkers": [
+  "DECO_CombatPoligonBunker_1",
+  "DECO_CombatPoligonBunker_2",
+  "DECO_CombatPoligonBunker_3",
+  "DECO_CombatPoligonBunker_4",
+  "DECO_CombatPoligonBunker_5"
+ ],
+ "flags": [
+  "DECO_CombatPoligonFlag_1",
+  "DECO_CombatPoligonFlag_2",
+  "DECO_CombatPoligonFlag_3"
+ ],
+ "targets": [
+  "1_1",
+  "2_1",
+  "2_2",
+  "3_1",
+  "3_2"
+ ],
+ "tanks": [
+  "DECO_CombatPoligonTank_1_1",
+  "DECO_CombatPoligonTank_1_2",
+  "DECO_CombatPoligonTank_2_1",
+  "DECO_CombatPoligonTank_2_2",
+  "DECO_CombatPoligonTank_3_1",
+  "DECO_CombatPoligonTank_3_2"
+ ],
+ "path_length": 2641.7,
+ "path_points": 330,
+ "rows": [
+  [
+   -188.4,
+   -190.0
+  ],
+  [
+   -18.4,
+   -190.0
+  ],
+  [
+   151.6,
+   -190.0
+  ],
+  [
+   321.6,
+   -190.0
+  ],
+  [
+   474.3,
+   -147.5
+  ],
+  [
+   480.0,
+   21.7
+  ],
+  [
+   455.4,
+   182.9
+  ],
+  [
+   287.8,
+   197.4
+  ],
+  [
+   142.1,
+   265.0
+  ],
+  [
+   -3.2,
+   195.1
+  ],
+  [
+   -169.5,
+   186.3
+  ],
+  [
+   -335.5,
+   190.0
+  ],
+  [
+   -479.3,
+   138.6
+  ],
+  [
+   -480.0,
+   -31.3
+  ],
+  [
+   -448.9,
+   -187.6
+  ]
+ ],
+ "path_min_rail_dist": 7.45,
+ "barricade_free_m": [
+  14.2,
+  14.2,
+  14.2
+ ],
+ "straights_m": {
+  "south": 845.0,
+  "east": 260.0,
+  "west": 275.0,
+  "north_clear": -55.0
+ },
+ "road_width_m": {
+  "route": 18.0,
+  "lane": 15.0,
+  "chicane": 31.0
+ },
+ "split_m": {
+  "round": 398.9,
+  "through": 348.0
+ },
+ "problems": [],
+ "tris_total": 54034,
+ "per_object": {
+  "COL_CombatPoligon_hangar": 72,
+  "COL_CombatPoligon_rails": 4872,
+  "COL_CombatPoligon_tanks": 72,
+  "DECO_CombatPoligon_berm": 216,
+  "DECO_CombatPoligon_berm_props": 1656,
+  "DECO_CombatPoligon_fence": 1354,
+  "DECO_CombatPoligon_flagpole_1": 16,
+  "DECO_CombatPoligon_flagpole_2": 16,
+  "DECO_CombatPoligon_flagpole_3": 16,
+  "DECO_CombatPoligon_glow_lamps": 60,
+  "DECO_CombatPoligon_island": 606,
+  "DECO_CombatPoligon_marks": 396,
+  "DECO_CombatPoligon_paint": 1996,
+  "DECO_CombatPoligon_props": 16445,
+  "DECO_CombatPoligon_radarmast": 108,
+  "DECO_CombatPoligon_rails": 9744,
+  "DECO_CombatPoligon_target_rails": 156,
+  "DECO_CombatPoligon_terrain": 6370,
+  "DECO_CombatPoligonBeacon_1": 29,
+  "DECO_CombatPoligonBeacon_2": 29,
+  "DECO_CombatPoligonBunker_1": 230,
+  "DECO_CombatPoligonBunker_2": 230,
+  "DECO_CombatPoligonBunker_3": 230,
+  "DECO_CombatPoligonBunker_4": 230,
+  "DECO_CombatPoligonBunker_5": 230,
+  "DECO_CombatPoligonFlag_1": 4,
+  "DECO_CombatPoligonFlag_2": 4,
+  "DECO_CombatPoligonFlag_3": 4,
+  "DECO_CombatPoligonHangar": 2365,
+  "DECO_CombatPoligonHeli": 118,
+  "DECO_CombatPoligonHeliRotor": 8,
+  "DECO_CombatPoligonRadar": 88,
+  "DECO_CombatPoligonTank_1_1": 508,
+  "DECO_CombatPoligonTank_1_2": 508,
+  "DECO_CombatPoligonTank_2_1": 508,
+  "DECO_CombatPoligonTank_2_2": 508,
+  "DECO_CombatPoligonTank_3_1": 508,
+  "DECO_CombatPoligonTank_3_2": 508,
+  "DECO_CombatPoligonTarget_1_1": 62,
+  "DECO_CombatPoligonTarget_2_1": 62,
+  "DECO_CombatPoligonTarget_2_2": 62,
+  "DECO_CombatPoligonTarget_3_1": 62,
+  "DECO_CombatPoligonTarget_3_2": 62,
+  "DECO_CombatPoligonTargetBoard_1_1": 122,
+  "DECO_CombatPoligonTargetBoard_2_1": 122,
+  "DECO_CombatPoligonTargetBoard_2_2": 122,
+  "DECO_CombatPoligonTargetBoard_3_1": 122,
+  "DECO_CombatPoligonTargetBoard_3_2": 122,
+  "DECO_CombatPoligonWeed_1": 52,
+  "DECO_CombatPoligonWeed_2": 52,
+  "DECO_CombatPoligonWeed_3": 52,
+  "DECO_CombatPoligonWeed_4": 52,
+  "DECO_CombatPoligonWeed_5": 52,
+  "DECO_CombatPoligonWeed_6": 52,
+  "DECO_CombatPoligonWeed_7": 52,
+  "DECO_CombatPoligonWeed_8": 52,
+  "ROAD_CombatPoligon_lane": 184,
+  "ROAD_CombatPoligon_route": 1496
+ },
+ "dims": {
+  "DECO_CombatPoligonTank_1_1": [
+   5.353,
+   8.149,
+   3.0
+  ],
+  "DECO_CombatPoligonBunker_1": [
+   11.918,
+   12.074,
+   7.401
+  ],
+  "DECO_CombatPoligonTarget_1_1": [
+   0.6,
+   1.0,
+   0.34
+  ],
+  "DECO_CombatPoligonTargetBoard_1_1": [
+   0.148,
+   0.92,
+   2.24
+  ]
+ }
+}

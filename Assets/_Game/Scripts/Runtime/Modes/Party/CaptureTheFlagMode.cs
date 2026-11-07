@@ -7,7 +7,7 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Capture the flag in a walled sky arena: two teams of the host's chosen sizes (<see cref="MatchRules.FlagRed"/>),
+    /// Capture the flag on a walled field (four of them, see the Arenas file): two teams of the host's chosen sizes (<see cref="MatchRules.FlagRed"/>),
     /// a flag at each base.
     /// Drive over the other team's flag to take it, bring it to your base while your own flag is home to score.
     /// A carrier rammed by an opponent (or falling off) drops the flag where it is; the owners drive over their dropped
@@ -116,7 +116,7 @@ namespace CarParty.Modes
             red = Teams.FirstTeam(players, size);
         }
 
-        public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance);
+        public Vector3 BaseOf(string team) => center + Vector3.right * (team == RedTeam ? -baseDistance : baseDistance) + Vector3.up * CtfMarsMesaBaseLift;
 
         protected override bool BuildsMap => true;
 
@@ -128,41 +128,6 @@ namespace CarParty.Modes
         }
 
         // ================= Arena (every machine) =================
-
-        void BuildArena()
-        {
-            root = ArenaKit.Root("FlagArena");
-            var floor = new Color(0.42f, 0.62f, 0.36f);
-            var wall = new Color(0.85f, 0.85f, 0.88f);
-            ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(size.x, 1f, size.y), floor, art: "CtfFloor");
-            float h = 3f;
-            // Walls are built lengthwise along their local Z (the model's length axis).
-            var alongX = Quaternion.Euler(0f, 90f, 0f);
-            ArenaKit.Box(root, "Wall_N", center + new Vector3(0f, h * 0.5f, size.y * 0.5f), new Vector3(1f, h, size.x + 2f), wall, alongX, art: "CtfWall");
-            ArenaKit.Box(root, "Wall_S", center + new Vector3(0f, h * 0.5f, -size.y * 0.5f), new Vector3(1f, h, size.x + 2f), wall, alongX, art: "CtfWall");
-            ArenaKit.Box(root, "Wall_E", center + new Vector3(size.x * 0.5f, h * 0.5f, 0f), new Vector3(1f, h, size.y), wall, art: "CtfWall");
-            ArenaKit.Box(root, "Wall_W", center + new Vector3(-size.x * 0.5f, h * 0.5f, 0f), new Vector3(1f, h, size.y), wall, art: "CtfWall");
-
-            // Cover in the middle and on the flanks, and two jumps over the centre line.
-            var block = new Color(0.55f, 0.55f, 0.6f);
-            ArenaKit.Box(root, "Middle", center + new Vector3(0f, 1.5f, 0f), new Vector3(8f, 3f, 14f), block, art: "CtfBlock");
-            for (int side = -1; side <= 1; side += 2)
-            {
-                ArenaKit.Box(root, "Flank", center + new Vector3(side * 26f, 1.5f, side * 16f), new Vector3(14f, 3f, 4f), block, art: "CtfBlock");
-                ArenaKit.Box(root, "Flank", center + new Vector3(-side * 26f, 1.5f, side * 16f), new Vector3(4f, 3f, 10f), block, art: "CtfBlock");
-                ArenaKit.Box(root, "Ramp", center + new Vector3(side * 10f, 0.6f, side * -25f), new Vector3(10f, 0.5f, 8f),
-                    new Color(0.95f, 0.75f, 0.25f), Quaternion.Euler(0f, 0f, side * 12f), art: "CtfRamp");
-            }
-
-            foreach (var team in new[] { RedTeam, BlueTeam })
-            {
-                Color c = team == RedTeam ? (Color)Red : Blue;
-                ArenaKit.Cylinder(root, $"Base_{team}", BaseOf(team) + Vector3.up * 0.03f, captureRadius * 2f, 0.06f, c,
-                    art: team == RedTeam ? "CtfBase_Red" : "CtfBase_Blue");
-            }
-            redVisual = FlagVisual(Red, "Flag_Red");
-            blueVisual = FlagVisual(Blue, "Flag_Blue");
-        }
 
         Transform FlagVisual(Color color, string art)
         {
@@ -184,8 +149,8 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             var gm = GameManager.Instance;
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State != GameState.Lobby;
-            Place(redVisual, mine ? net.RedFlag : BaseOf(RedTeam), mine ? net.RedCarrier : PartyModeNet.Nobody);
-            Place(blueVisual, mine ? net.BlueFlag : BaseOf(BlueTeam), mine ? net.BlueCarrier : PartyModeNet.Nobody);
+            Place(redVisual, mine ? net.RedFlag : FlagHomeOf(RedTeam), mine ? net.RedCarrier : PartyModeNet.Nobody);
+            Place(blueVisual, mine ? net.BlueFlag : FlagHomeOf(BlueTeam), mine ? net.BlueCarrier : PartyModeNet.Nobody);
         }
 
         void Place(Transform visual, Vector3 position, ulong carrierId)
@@ -211,9 +176,12 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
+            if (Arena == MarsArena) return CtfMarsMesaSpawn(slot);
             var player = NetworkPlayer.All.FirstOrDefault(p => p.Slot == slot);
             string team = player ? TeamOf(player) : slot % 2 == 0 ? RedTeam : BlueTeam;
             int index = player ? Teams.IndexInTeam(NetworkPlayer.All.Where(p => TeamOf(p) == team), player) : slot / 2;
+            if (Arena == ForestArena) return ForestRiverSpawn(team, index);
+            if (OnPirate) return PirateSpawn(team, index);
             float lane = (index % 4 - 1.5f) * 9f;
             float back = index >= 4 ? 8f : 0f;
             Vector3 home = BaseOf(team);
@@ -231,8 +199,8 @@ namespace CarParty.Modes
             captures.Clear();
             tackles.Clear();
             passes.Clear();
-            redFlag = new Flag { team = RedTeam, home = BaseOf(RedTeam) + Vector3.up * 0.1f };
-            blueFlag = new Flag { team = BlueTeam, home = BaseOf(BlueTeam) + Vector3.up * 0.1f };
+            redFlag = new Flag { team = RedTeam, home = FlagHomeOf(RedTeam) };
+            blueFlag = new Flag { team = BlueTeam, home = FlagHomeOf(BlueTeam) };
             redFlag.position = redFlag.home;
             blueFlag.position = blueFlag.home;
             foreach (var p in players)
@@ -305,6 +273,7 @@ namespace CarParty.Modes
                 string team = TeamOf(carrier);
                 var own = team == RedTeam ? redFlag : blueFlag;
                 if (!own.atHome || Flat(carrier.transform.position - BaseOf(team)).magnitude > captureRadius) continue;
+                if (OnPirate && !PirateCanCapture(carrier)) continue;
                 if (team == RedTeam) redCaptures++;
                 else blueCaptures++;
                 carrier.SetModeValue(carrier.ModeValue + 1);
@@ -385,12 +354,12 @@ namespace CarParty.Modes
                 if (carrier.IsSpawned) carrier.SetBadge(TeamOf(carrier));
             }
             // Dropped off the arena: straight home.
-            if (flag.position.y < center.y - 2f)
+            if (flag.position.y < center.y - FlagLostBelow)
             {
                 ReturnHome(flag);
                 return;
             }
-            flag.position.y = center.y + 0.1f;
+            flag.position.y = FlagDropY(flag.position);
             flag.lastCarrier = carrier;
             flag.lastDropTime = now;
             flag.carrier = null;
@@ -426,7 +395,7 @@ namespace CarParty.Modes
             foreach (var flag in Flags()) if (flag.carrier == player) Drop(flag, Time.time);
             var t = player.transform;
             var facing = ArenaKit.Flat(Mathf.Abs(t.forward.y) < 0.9f ? t.forward : t.forward.y > 0f ? -t.up : t.up);
-            Vector3 spot = new(t.position.x, center.y + 0.8f, t.position.z);
+            Vector3 spot = ResetSpotAt(t.position);
             // Room for the whole body, roof included.
             Vector3 extents = player.Car ? player.Car.BodyBox().halfExtents : new Vector3(1f, 0.7f, 2.2f);
             int count = Physics.OverlapBoxNonAlloc(spot + Vector3.up * (extents.y + 0.2f), extents, ResetHits, facing, ~0, QueryTriggerInteraction.Ignore);
@@ -472,6 +441,12 @@ namespace CarParty.Modes
         // nearest; with two or more of us one bot (always the same) stays back and guards ours; while one of us carries
         // theirs the rest ride with it, between it and its nearest chaser; everyone else goes for their flag.
         public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            var goal = FlagBotGoal(bot);
+            return OnPirate ? PirateRouted(bot, goal) : goal;
+        }
+
+        BotGoal FlagBotGoal(NetworkPlayer bot)
         {
             if (redFlag == null || !playing) return BotGoal.None;
             string team = TeamOf(bot);

@@ -1,0 +1,373 @@
+{
+ "count": 23,
+ "parts": [
+  {
+   "key": "TrafficTokyoExpressway",
+   "target": [
+    14,
+    20,
+    2.4
+   ],
+   "raw": [
+    14.0,
+    20.0,
+    2.4
+   ],
+   "tris": 184,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoExpressOpen",
+   "target": [
+    14,
+    20,
+    2.4
+   ],
+   "raw": [
+    14.0,
+    20.0,
+    2.4
+   ],
+   "tris": 168,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoExpressCurve",
+   "target": [
+    51,
+    51,
+    2.4
+   ],
+   "raw": [
+    51.0,
+    51.0,
+    2.4
+   ],
+   "tris": 1134,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoExpressPortal",
+   "target": [
+    22.46,
+    1.6,
+    5.6
+   ],
+   "raw": [
+    22.46,
+    1.6,
+    5.6
+   ],
+   "tris": 140,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoExpressColumn",
+   "target": [
+    14,
+    2.4,
+    5.6
+   ],
+   "raw": [
+    14.0,
+    2.4,
+    5.6
+   ],
+   "tris": 130,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoRamp",
+   "target": [
+    14,
+    58.5,
+    8.0
+   ],
+   "raw": [
+    14.0,
+    58.51,
+    8.0
+   ],
+   "tris": 368,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoGantry",
+   "target": [
+    14,
+    0.55,
+    6.5
+   ],
+   "raw": [
+    14.0,
+    0.55,
+    6.5
+   ],
+   "tris": 90,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoTower",
+   "target": [
+    22,
+    22,
+    46
+   ],
+   "raw": [
+    22.04,
+    22.04,
+    46.0
+   ],
+   "tris": 748,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoTowerB",
+   "target": [
+    10,
+    22.5,
+    28
+   ],
+   "raw": [
+    10.04,
+    22.54,
+    28.0
+   ],
+   "tris": 606,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoShop",
+   "target": [
+    10,
+    10,
+    6.5
+   ],
+   "raw": [
+    10.02,
+    10.0,
+    6.5
+   ],
+   "tris": 262,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoSign",
+   "target": [
+    0.5,
+    1.6,
+    7.5
+   ],
+   "raw": [
+    0.5,
+    1.6,
+    7.5
+   ],
+   "tris": 96,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoSignB",
+   "target": [
+    0.5,
+    1.6,
+    7.5
+   ],
+   "raw": [
+    0.5,
+    1.6,
+    7.5
+   ],
+   "tris": 88,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoSignC",
+   "target": [
+    0.5,
+    1.6,
+    7.5
+   ],
+   "raw": [
+    0.5,
+    1.6,
+    7.5
+   ],
+   "tris": 88,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoRoofSign",
+   "target": [
+    14,
+    1.2,
+    7
+   ],
+   "raw": [
+    14.0,
+    1.2,
+    7.0
+   ],
+   "tris": 108,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoVending",
+   "target": [
+    1.1,
+    0.85,
+    1.95
+   ],
+   "raw": [
+    1.11,
+    0.86,
+    1.95
+   ],
+   "tris": 66,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoVendingB",
+   "target": [
+    1.1,
+    0.85,
+    1.95
+   ],
+   "raw": [
+    1.11,
+    0.86,
+    1.95
+   ],
+   "tris": 66,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoLanterns",
+   "target": [
+    10,
+    0.7,
+    1.2
+   ],
+   "raw": [
+    10.0,
+    0.7,
+    1.2
+   ],
+   "tris": 484,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoScreenTower",
+   "target": [
+    22,
+    22,
+    52
+   ],
+   "raw": [
+    22.04,
+    22.04,
+    52.0
+   ],
+   "tris": 626,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoTvTower",
+   "target": [
+    36,
+    36,
+    130.3
+   ],
+   "raw": [
+    35.93,
+    35.97,
+    130.35
+   ],
+   "tris": 1778,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoTorii",
+   "target": [
+    9,
+    1.4,
+    7.5
+   ],
+   "raw": [
+    9.0,
+    1.4,
+    7.5
+   ],
+   "tris": 150,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoShrine",
+   "target": [
+    12,
+    10,
+    8
+   ],
+   "raw": [
+    12.0,
+    10.0,
+    8.0
+   ],
+   "tris": 162,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoWall",
+   "target": [
+    1,
+    24,
+    4.2
+   ],
+   "raw": [
+    1.0,
+    24.0,
+    4.2
+   ],
+   "tris": 88,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TrafficTokyoKoban",
+   "target": [
+    4,
+    3,
+    3.2
+   ],
+   "raw": [
+    4.0,
+    3.0,
+    3.2
+   ],
+   "tris": 46,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

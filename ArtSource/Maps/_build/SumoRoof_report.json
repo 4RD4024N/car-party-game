@@ -1,0 +1,146 @@
+{
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoRoof.fbx",
+ "tris_total": 49586,
+ "per_object": {
+  "BRK_ac_1": 486,
+  "BRK_ac_2": 486,
+  "BRK_ac_3": 486,
+  "BRK_ac_4": 486,
+  "BRK_cone_1": 64,
+  "BRK_cone_2": 64,
+  "BRK_cone_3": 64,
+  "BRK_cone_4": 64,
+  "BRK_tank_1": 678,
+  "BRK_tank_2": 678,
+  "BRK_tank_3": 678,
+  "BRK_tank_4": 678,
+  "DECO_SumoRoof_decals": 432,
+  "DECO_SumoRoof_env_clouds": 1404,
+  "DECO_SumoRoof_env_sky": 1248,
+  "DECO_SumoRoof_env_towers": 370,
+  "DECO_SumoRoof_glow_aviation": 158,
+  "DECO_SumoRoof_glow_aviation2": 60,
+  "DECO_SumoRoof_glow_balustrade": 8,
+  "DECO_SumoRoof_glow_beacon": 36,
+  "DECO_SumoRoof_glow_city": 19286,
+  "DECO_SumoRoof_glow_cranetips": 20,
+  "DECO_SumoRoof_glow_deck": 184,
+  "DECO_SumoRoof_glow_fascia": 56,
+  "DECO_SumoRoof_glow_heli": 36,
+  "DECO_SumoRoof_glow_streets": 946,
+  "DECO_SumoRoof_glow_sun": 158,
+  "DECO_SumoRoof_glow_tower": 1128,
+  "DECO_SumoRoof_glow_towers": 624,
+  "DECO_SumoRoof_heli": 210,
+  "DECO_SumoRoof_heli_rotor": 76,
+  "DECO_SumoRoof_heli_tailrotor": 60,
+  "DECO_SumoRoof_slab": 264,
+  "DECO_SumoRoof_tower": 2952,
+  "DECO_SumoRoofAntenna_mast": 1392,
+  "DECO_SumoRoofCityBackdrop_blocks": 9510,
+  "DECO_SumoRoofCityBackdrop_cards": 924,
+  "DECO_SumoRoofCityBackdrop_ground": 62,
+  "ROAD_SumoRoof_floor": 168,
+  "ROT_35_SumoRoofCrane": 1828,
+  "SOLID_SumoRoof_rim": 448,
+  "SOLID_SumoRoofAntenna_base": 154,
+  "SOLID_SumoRoofBalustrade": 472
+ },
+ "spawns": [
+  [
+   22.0,
+   1.75,
+   0.3
+  ],
+  [
+   -22.0,
+   -1.75,
+   0.3
+  ],
+  [
+   -1.75,
+   22.0,
+   0.3
+  ],
+  [
+   1.75,
+   -22.0,
+   0.3
+  ],
+  [
+   -7.6,
+   7.6,
+   0.3
+  ],
+  [
+   7.6,
+   -7.6,
+   0.3
+  ],
+  [
+   -7.6,
+   -7.6,
+   0.3
+  ],
+  [
+   7.6,
+   7.6,
+   0.3
+  ]
+ ],
+ "rmax": 29.261749776799064,
+ "city_buildings": 856,
+ "renders": [],
+ "meta": {
+  "road": [
+   "ROAD_SumoRoof_floor"
+  ],
+  "solid": [
+   "SOLID_SumoRoof_rim",
+   "SOLID_SumoRoofBalustrade",
+   "SOLID_SumoRoofAntenna_base"
+  ],
+  "rot": [
+   "ROT_35_SumoRoofCrane"
+  ],
+  "brk": [
+   "BRK_ac_1",
+   "BRK_ac_2",
+   "BRK_ac_3",
+   "BRK_ac_4",
+   "BRK_tank_1",
+   "BRK_tank_2",
+   "BRK_tank_3",
+   "BRK_tank_4",
+   "BRK_cone_1",
+   "BRK_cone_2",
+   "BRK_cone_3",
+   "BRK_cone_4"
+  ],
+  "deco": [
+   "DECO_SumoRoof_glow_balustrade",
+   "DECO_SumoRoof_decals",
+   "DECO_SumoRoof_slab",
+   "DECO_SumoRoof_glow_fascia",
+   "DECO_SumoRoof_glow_deck",
+   "DECO_SumoRoof_tower",
+   "DECO_SumoRoof_glow_tower",
+   "DECO_SumoRoofAntenna_mast",
+   "DECO_SumoRoof_glow_beacon",
+   "DECO_SumoRoof_glow_cranetips",
+   "DECO_SumoRoofCityBackdrop_ground",
+   "DECO_SumoRoof_glow_streets",
+   "DECO_SumoRoofCityBackdrop_blocks",
+   "DECO_SumoRoofCityBackdrop_cards",
+   "DECO_SumoRoof_glow_city",
+   "DECO_SumoRoof_glow_aviation",
+   "DECO_SumoRoof_env_towers",
+   "DECO_SumoRoof_glow_towers",
+   "DECO_SumoRoof_glow_aviation2",
+   "DECO_SumoRoof_env_sky",
+   "DECO_SumoRoof_glow_sun",
+   "DECO_SumoRoof_env_clouds",
+   "DECO_SumoRoof_heli"
+  ]
+ }
+}

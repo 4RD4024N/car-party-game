@@ -1,0 +1,149 @@
+{
+ "count": 9,
+ "parts": [
+  {
+   "key": "DriftTeaTerrace",
+   "dims": [
+    3.0,
+    10.0,
+    1.2
+   ],
+   "raw": [
+    3.0,
+    10.0,
+    1.2
+   ],
+   "tris": 220,
+   "max": 300,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaTerraceLow",
+   "dims": [
+    3.0,
+    10.0,
+    1.2
+   ],
+   "raw": [
+    3.0,
+    10.0,
+    1.2
+   ],
+   "tris": 14,
+   "max": 20,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaWall",
+   "dims": [
+    0.85,
+    10.0,
+    2.25
+   ],
+   "raw": [
+    0.85,
+    10.0,
+    2.25
+   ],
+   "tris": 204,
+   "max": 340,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaHut",
+   "dims": [
+    6.4,
+    5.4,
+    5.4
+   ],
+   "raw": [
+    6.41,
+    5.48,
+    5.4
+   ],
+   "tris": 614,
+   "max": 1500,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaCable",
+   "dims": [
+    2.2,
+    0.9,
+    9.0
+   ],
+   "raw": [
+    2.26,
+    0.9,
+    9.008
+   ],
+   "tris": 208,
+   "max": 500,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaCableStation",
+   "dims": [
+    7.0,
+    7.0,
+    6.0
+   ],
+   "raw": [
+    7.0,
+    7.0,
+    6.0
+   ],
+   "tris": 352,
+   "max": 1000,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaSack",
+   "dims": [
+    0.9,
+    0.9,
+    2.2
+   ],
+   "raw": [
+    0.882,
+    0.882,
+    2.192
+   ],
+   "tris": 190,
+   "max": 300,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaVillage",
+   "dims": [
+    150.0,
+    90.0,
+    46.0
+   ],
+   "raw": [
+    150.0,
+    90.25,
+    46.0
+   ],
+   "tris": 7436,
+   "max": 9000,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DriftTeaStall",
+   "dims": [
+    6.0,
+    4.0,
+    4.2
+   ],
+   "raw": [
+    6.0,
+    3.9,
+    4.2
+   ],
+   "tris": 428,
+   "max": 1000,
+   "uv_in_cells": true
+  }
+ ]
+}

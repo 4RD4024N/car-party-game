@@ -22,6 +22,80 @@ def up(z):
     return z + 0.0004 * (_lift[0] % 40)
 
 
+def _clip(subject, clipp):
+    out = subject
+    m = len(clipp)
+    for i in range(m):
+        a, b = clipp[i], clipp[(i + 1) % m]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        inp, out = out, []
+        if not inp:
+            break
+        for k in range(len(inp)):
+            p, q = inp[k], inp[(k + 1) % len(inp)]
+            sp = ex * (p[1] - a[1]) - ey * (p[0] - a[0])
+            sq = ex * (q[1] - a[1]) - ey * (q[0] - a[0])
+            if sp >= 0:
+                out.append(p)
+            if (sp >= 0) != (sq >= 0):
+                t = sp / (sp - sq)
+                out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def _overlap(pa, pb):
+    """Area shared by two convex polygons (2D)."""
+    poly = _clip(F.ccw(pa), F.ccw(pb))
+    n = len(poly)
+    if n < 3:
+        return 0.0
+    return 0.5 * abs(sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n)))
+
+
+class Layers:
+    """Heights of flat, same-facing patches (decals, slabs, caps) of one plane family.
+    Two patches that overlap in plan are kept at least `gap` apart, so overlapping faces are never coplanar (z-fighting);
+    patches that do not overlap may share a height. 3 mm stays above the 2 mm coplanar tolerance after F.fit."""
+    GAP = 0.003
+
+    def __init__(self, gap=None):
+        self.gap = gap or self.GAP
+        self.items = []
+
+    def add(self, poly, z):
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        self.items.append((poly, (min(xs), max(xs), min(ys), max(ys)), z))
+        return z
+
+    def pick(self, poly, cands):
+        """The first candidate height that clears every overlapping patch already placed."""
+        xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+        bb = (min(xs), max(xs), min(ys), max(ys))
+        near = [z for (q, qb, z) in self.items
+                if qb[0] < bb[1] and bb[0] < qb[1] and qb[2] < bb[3] and bb[2] < qb[3] and _overlap(poly, q) > 1e-6]
+        for z in cands:
+            if all(abs(z - zo) >= self.gap - 1e-9 for zo in near):
+                return self.add(poly, z)
+        raise RuntimeError("Layers: no free height for patch at %s" % (bb,))
+
+
+def steps(z0, n, d=Layers.GAP):
+    return [z0 + d * i for i in range(n)]
+
+
+def rect(x0, x1, y0, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def spike(mb, cx, cy, z0, z1, r, n, col):
+    """A hanging icicle: cyl(r0=0) without its top cap, which lies hidden against the ledge it hangs from."""
+    rb = [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    zm = (z0 + z1) / 2
+    for i in range(n):
+        k = (i + 1) % n
+        mb.face([(cx, cy, z0), (rb[k][0], rb[k][1], z1), (rb[i][0], rb[i][1], z1)], col, away=(cx, cy, zm))
+
+
 A = F.A
 b2, cyl, pprism, revolve, beam, octagon = F.b2, F.cyl, F.pprism, F.revolve, F.beam, F.octagon
 shade = F.shade
@@ -78,86 +152,114 @@ def desert_floor(mb):
     # 124 x 174 x 1: kum avlu; kaleden kaleye tas dosemeli yol, ortada vaha havuzu ve cimen halkasi, carsi tas zemini
     b2(mb, -62, 62, -87, 87, 0, 0.96, K["adobe_d"], top=K["sand"])
     j = J(11)
-    # the road: big flagstones, castle to castle, with a ring round the oasis
+    L = Layers()  # every flat top above the sand: overlapping tops stay >= 3 mm apart
+    # the road: big flagstones, castle to castle, with a ring round the oasis. Its top sits 4 mm under the bazaar paving
+    # where the two meet, and it stops short of the oasis ring on both sides (the y=-16 slab used to poke through the ring).
     for y in [-80 + 4 * k for k in range(41)]:
         if abs(y) < 16 or abs(abs(y) - 32) < 6:
             continue
         for x in (-4, 0):
             sh = j(0.9, 1.05)
-            b2(mb, x + 0.1, x + 3.9, y + 0.1, y + 3.9, 0.96, 0.99, shade(K["sstone"], sh), skip=("-z",))
+            if y == -16:
+                continue
+            b2(mb, x + 0.1, x + 3.9, y + 0.1, y + 3.9, 0.96, L.add(rect(x + 0.1, x + 3.9, y + 0.1, y + 3.9), 0.986),
+               shade(K["sstone"], sh), skip=("-z",))
     for k in range(36):
         a0, a1 = 2 * math.pi * k / 36, 2 * math.pi * (k + 1) / 36
         for r0, r1 in ((12.5, 15.5),):
             pts = [(r0 * math.cos(a0), r0 * math.sin(a0)), (r1 * math.cos(a0), r1 * math.sin(a0)),
                    (r1 * math.cos(a1), r1 * math.sin(a1)), (r0 * math.cos(a1), r0 * math.sin(a1))]
-            pprism(mb, pts, 0.96, 0.99, K["sstone_d"] if k % 2 else K["sstone"], bottom=False)
-    # the oasis: grass ring, a stone rim, water
-    pprism(mb, octagon(0, 0, 12.5, 32), 0.96, up(0.985), K["grass"], bottom=False)
+            pprism(mb, pts, 0.96, L.add(pts, 0.99), K["sstone_d"] if k % 2 else K["sstone"], bottom=False)
+    # the oasis: grass ring, a stone rim, water (3.5 mm over the rim, its deep middle 3.5 mm over that)
+    up(0)  # up() calls kept: the shared lift counter advances as before, so the parts built after this one do not move
+    pprism(mb, octagon(0, 0, 12.5, 32), 0.96, L.add(octagon(0, 0, 12.5, 32), 0.985), K["grass"], bottom=False)
+    L.add(octagon(0, 0, 9.0, 32), 1.0)
+    L.add(octagon(0, 0, 8.2, 32), 1.0035)
+    L.add(octagon(0, 0, 5.0, 24), 1.007)
     for k in range(10):
         a = j(0, 2 * math.pi)
         r = j(9.5, 12)
-        pprism(mb, octagon(r * math.cos(a), r * math.sin(a), j(0.8, 1.6), 7), 0.985, up(0.99), K["grass_d"], bottom=False)
+        pts = octagon(r * math.cos(a), r * math.sin(a), j(0.8, 1.6), 7)
+        up(0)
+        # darker grass tufts: above the grass, under the stone rim and the water
+        pprism(mb, pts, 0.985, L.pick(pts, steps(0.988, 4)), K["grass_d"], bottom=False)
     pprism(mb, octagon(0, 0, 9.0, 32), 0.985, 1.0, K["sstone_d"], bottom=False)
-    pprism(mb, octagon(0, 0, 8.2, 32), 1.0, 1.005, K["water"], bottom=False)
-    pprism(mb, octagon(0, 0, 5.0, 24), 1.005, 1.007, K["water_d"], bottom=False)
+    pprism(mb, octagon(0, 0, 8.2, 32), 1.0, 1.0035, K["water"], bottom=False)
+    pprism(mb, octagon(0, 0, 5.0, 24), 1.0035, 1.007, K["water_d"], bottom=False)
     # the bazaar squares: stone floors under the stall rows
     for s in (-1, 1):
-        b2(mb, -58, 58, s * 32 - 5, s * 32 + 5, 0.96, 0.98, K["sstone_d"], skip=("-z",))
+        b2(mb, -58, 58, s * 32 - 5, s * 32 + 5, 0.96, L.add(rect(-58, 58, s * 32 - 5, s * 32 + 5), 0.98), K["sstone_d"], skip=("-z",))
         for x in [-56 + 4 * k for k in range(29)]:
-            b2(mb, x + 0.2, x + 3.8, s * 32 - 4.6, s * 32 + 4.6, 0.98, 0.99, shade(K["sstone"], j(0.92, 1.04)), skip=("-z",))
+            b2(mb, x + 0.2, x + 3.8, s * 32 - 4.6, s * 32 + 4.6, 0.98, L.add(rect(x + 0.2, x + 3.8, s * 32 - 4.6, s * 32 + 4.6), 0.99),
+               shade(K["sstone"], j(0.92, 1.04)), skip=("-z",))
     # wind ripples in the sand (lighter lines) and scattered pebbles
     for _ in range(60):
         x, y = j(-58, 58), j(-82, 82)
         if abs(x) < 6 or (x * x + y * y) < 17 ** 2 or abs(abs(y) - 32) < 6:
             continue
-        L = j(2, 6)
+        Ln = j(2, 6)
         a = j(-0.3, 0.3)
         c, s = math.cos(a), math.sin(a)
-        pts = [(x - c * L, y - s * L), (x + c * L, y + s * L), (x + c * L - s * 0.25, y + s * L + c * 0.25), (x - c * L - s * 0.25, y - s * L + c * 0.25)]
-        pprism(mb, pts, 0.96, up(0.965), K["adobe_l"], bottom=False)
+        pts = [(x - c * Ln, y - s * Ln), (x + c * Ln, y + s * Ln), (x + c * Ln - s * 0.25, y + s * Ln + c * 0.25), (x - c * Ln - s * 0.25, y - s * Ln + c * 0.25)]
+        up(0)
+        # low sand ripples: under the bazaar slab, the road and the grass wherever they reach them
+        pprism(mb, pts, 0.96, L.pick(pts, steps(0.965, 5)), K["adobe_l"], bottom=False)
 
 
 def desert_wall(mb):
     # 1.5 x 10 x 6: kerpic sur; koyu taban bandi, ahsap kiris uclari, ust kenarda mazgallar
     b2(mb, -0.75, 0.75, -5, 5, 0, 0.8, K["adobe_dd"], top=K["adobe_d"])
     b2(mb, -0.65, 0.65, -5, 5, 0.8, 5.0, K["adobe"], top=K["adobe_l"])
-    b2(mb, -0.72, 0.72, -5, 5, 4.6, 4.99, K["adobe_d"], skip=("+z", "-z"))
+    # dark band round the top: end faces only where it stands proud of the wall (the rest doubled the wall's end face)
+    b2(mb, -0.72, 0.72, -5, 5, 4.6, 4.99, K["adobe_d"], skip=("+z", "-z", "+y", "-y"))
+    for yy in (-5, 5):
+        for xa, xb in ((-0.72, -0.65), (0.65, 0.72)):
+            mb.face([(xa, yy, 4.6), (xb, yy, 4.6), (xb, yy, 4.99), (xa, yy, 4.99)], K["adobe_d"], hint=(0, yy, 0))
     merlons(mb, -0.6, 0.6, -5, 5, 5.0, 1.0, 1.0, 0.7, K["adobe"], top=K["adobe_l"])
     for y in (-3.5, -1.0, 1.5, 4.0):
-        for x in (-0.95, 0.65):
-            b2(mb, x, x + 0.3, y - 0.12, y + 0.12, 3.7, 3.95, K["beam"])
+        for x in (-0.95, 0.65):  # beam ends: no face buried in the wall
+            b2(mb, x, x + 0.3, y - 0.12, y + 0.12, 3.7, 3.95, K["beam"], skip=("+x",) if x < 0 else ("-x",))
     j = J(3)
-    for _ in range(6):  # weathering patches
+    sides = {-1: Layers(0.004), 1: Layers(0.004)}  # (y, z) plan of each wall face; 4 mm x 0.79 (F.fit) > 3 mm
+    for _ in range(6):  # weathering patches: overlapping ones stand out from the wall by different depths
         y, z = j(-4.3, 4.3), j(1.2, 3.8)
         for x in (-0.66, 0.65):
-            b2(mb, x, x + 0.01, y - j(0.3, 0.8), y + j(0.3, 0.8), z - j(0.2, 0.5), z + j(0.2, 0.5), K["adobe_d"])
+            ya, yb, za, zb = y - j(0.3, 0.8), y + j(0.3, 0.8), z - j(0.2, 0.5), z + j(0.2, 0.5)
+            t = sides[1 if x > 0 else -1].pick(rect(ya, yb, za, zb), steps(0.01, 6, 0.004))
+            if x < 0:
+                b2(mb, -0.65 - t, -0.65, ya, yb, za, zb, K["adobe_d"], skip=("+x",))
+            else:
+                b2(mb, 0.65, 0.65 + t, ya, yb, za, zb, K["adobe_d"], skip=("-x",))
 
 
 def desert_tower(mb):
     # 6 x 6 x 12: daralan kasbah kulesi; pencereler, kiris uclari, cini bandi, mazgalli tepe
-    for z0, z1, h in ((0, 4, 3.0), (4, 8, 2.8), (8, 11, 2.6)):
-        b2(mb, -h, h, -h, h, z0, z1, K["adobe"], top=K["adobe_l"])
+    for z0, z1, h in ((0, 4, 3.0), (4, 8, 2.8), (8, 11, 2.6)):  # tiers: no bottom (it stands in the plinth / on the tier below)
+        b2(mb, -h, h, -h, h, z0, z1, K["adobe"], top=K["adobe_l"], skip=("-z",))
         b2(mb, -h - 0.05, h + 0.05, -h - 0.05, h + 0.05, z1 - 0.3, z1 - 0.01, K["adobe_d"], skip=("+z", "-z"))
     b2(mb, -3.12, 3.12, -3.12, 3.12, 0, 0.6, K["adobe_dd"])
     for i in range(8):  # tile band
         t = -2.6 + i * 0.75
         col = K["tile_b"] if i % 2 == 0 else K["tile_t"]
-        for (x0, x1, y0, y1) in ((t, t + 0.6, -2.85, -2.8), (t, t + 0.6, 2.8, 2.85), (-2.85, -2.8, t, t + 0.6), (2.8, 2.85, t, t + 0.6)):
+        for f, (x0, x1, y0, y1) in enumerate(((t, t + 0.6, -2.85, -2.8), (t, t + 0.6, 2.8, 2.85), (-2.85, -2.8, t, t + 0.6), (2.8, 2.85, t, t + 0.6))):
+            if f == 3 and i == 7:
+                y1 = 2.8  # the last +X tile stops where the +Y row's last tile crosses the corner (they shared a 5 cm square)
             b2(mb, x0, x1, y0, y1, 6.6, 7.2, col)
-    for z in (2.0, 5.8, 9.2):  # windows: dark slits with wood lintels
+    for z in (2.0, 5.8, 9.2):  # windows: dark slits with wood lintels (0.345 wide each side: clear of the tile edges at 0.35)
         for (ax, ay) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             h = 3.0 if z < 4 else 2.8 if z < 8 else 2.6
             if ax:
-                b2(mb, ax * h - 0.04 if ax > 0 else -h - 0.01, ax * h + 0.01 if ax > 0 else -h + 0.04, -0.35, 0.35, z, z + 1.0, K["dark"])
+                b2(mb, ax * h - 0.04 if ax > 0 else -h - 0.01, ax * h + 0.01 if ax > 0 else -h + 0.04, -0.345, 0.345, z, z + 1.0, K["dark"])
                 b2(mb, ax * h - 0.05 if ax > 0 else -h - 0.1, ax * h + 0.1 if ax > 0 else -h + 0.05, -0.55, 0.55, z + 1.0, z + 1.15, K["beam"])
             else:
-                b2(mb, -0.35, 0.35, ay * h - 0.04 if ay > 0 else -h - 0.01, ay * h + 0.01 if ay > 0 else -h + 0.04, z, z + 1.0, K["dark"])
+                b2(mb, -0.345, 0.345, ay * h - 0.04 if ay > 0 else -h - 0.01, ay * h + 0.01 if ay > 0 else -h + 0.04, z, z + 1.0, K["dark"])
                 b2(mb, -0.55, 0.55, ay * h - 0.05 if ay > 0 else -h - 0.1, ay * h + 0.1 if ay > 0 else -h + 0.05, z + 1.0, z + 1.15, K["beam"])
-    for i in range(4):  # merlons: three per side, pointed caps
-        for k in (-1.8, 0, 1.8):
+    for i in range(4):  # merlons: three per side, pointed caps. The corner merlons of neighbouring sides overlap a little,
+        for k in (-1.8, 0, 1.8):  # so the +-X sides' stand 4 mm taller: their tops never share a plane
             for (x, y) in ((k, -2.3), (k, 2.3), (-2.3, k), (2.3, k)):
-                b2(mb, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 11, 11.6, K["adobe"], top=K["adobe_l"])
-                cyl(mb, x, y, 11.6, 12.0, 0.4, 0.02, 4, K["adobe_l"], rot=math.pi / 4)
+                zt = 11.604 if abs(x) > 2 else 11.6
+                b2(mb, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 11, zt, K["adobe"], top=K["adobe_l"], skip=("-z",))
+                cyl(mb, x, y, zt, 12.0, 0.4, 0.02, 4, K["adobe_l"], rot=math.pi / 4, bottom=False)
         break
 
 
@@ -184,11 +286,11 @@ def desert_stall(mb):
         y = -3.3 + i * 1.32
         b2(mb, -1.3, 1.3, y - 0.55, y + 0.55, 1.12, 1.45, K["beam_l"], top=K["beam"])
         col = fruits[i % len(fruits)]
-        for k in range(5):
+        for k in range(5):  # each fruit of a crate 4 mm taller than the last: piled fruit never share a top
             x, yy = j(-1.0, 1.0), y + j(-0.35, 0.35)
-            cyl(mb, x, yy, 1.45, 1.62, 0.18, 0.12, 6, col, top=shade(col, 1.1))
-    for (x, y) in ((-1.6, -3.9), (1.6, -3.9), (-1.6, 3.9), (1.6, 3.9)):
-        b2(mb, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0, 3.4 if x < 0 else 3.0, K["beam"])
+            cyl(mb, x, yy, 1.45, 1.62 + 0.004 * k, 0.18, 0.12, 6, col, top=shade(col, 1.1), bottom=False)
+    for (x, y) in ((-1.6, -3.9), (1.6, -3.9), (-1.6, 3.9), (1.6, 3.9)):  # posts: no bottom (under the counter's corner)
+        b2(mb, x - 0.08, x + 0.08, y - 0.08, y + 0.08, 0, 3.4 if x < 0 else 3.0, K["beam"], skip=("-z",))
     # sloping striped awning, front (-X) low... back high
     n = 8
     for i in range(n):
@@ -253,9 +355,11 @@ def desert_palm(mb):
 def desert_house(mb):
     # 10 x 14 x 6: kerpic ev; yuvarlak koseli korkuluk, pencereler, kapi ve tente, dam ustunde kup ve serili hali
     b2(mb, -5, 5, -7, 7, 0, 0.6, K["adobe_dd"], top=K["adobe_d"])
-    b2(mb, -4.9, 4.9, -6.9, 6.9, 0.6, 5.0, K["adobe"], top=K["adobe_l"])
-    for (x0, x1, y0, y1) in ((-4.9, 4.9, -6.9, -6.5), (-4.9, 4.9, 6.5, 6.9), (-4.9, -4.5, -6.9, 6.9), (4.5, 4.9, -6.9, 6.9)):
-        b2(mb, x0, x1, y0, y1, 5.0, 5.7, K["adobe"], top=K["adobe_l"])
+    b2(mb, -4.9, 4.9, -6.9, 6.9, 0.6, 5.0, K["adobe"], top=K["adobe_l"], skip=("-z",))
+    # roof parapet: the long sides run between the end walls instead of through them
+    for (x0, x1, y0, y1, sk) in ((-4.9, 4.9, -6.9, -6.5, ("-z",)), (-4.9, 4.9, 6.5, 6.9, ("-z",)),
+                                 (-4.9, -4.5, -6.5, 6.5, ("-z", "-y", "+y")), (4.5, 4.9, -6.5, 6.5, ("-z", "-y", "+y"))):
+        b2(mb, x0, x1, y0, y1, 5.0, 5.7, K["adobe"], top=K["adobe_l"], skip=sk)
     for y in (-4.5, -1.5, 1.5, 4.5):
         for x in (-4.95, 4.92):
             b2(mb, x - 0.01, x + 0.04, y - 0.5, y + 0.5, 2.6, 3.6, K["dark"])
@@ -264,12 +368,12 @@ def desert_house(mb):
     for y in (-6.95, 6.9):
         b2(mb, -0.9, 0.9, y, y + 0.05, 0.6, 2.8, K["beam"])
         b2(mb, -1.5, 1.5, y - 0.9 if y < 0 else y, y if y < 0 else y + 0.9, 3.1, 3.2, K["cloth_g"])
-    for (x, y) in ((-3.5, -5.5), (3.5, 5.5)):
+    for (x, y) in ((-3.5, -5.5), (3.5, 5.5)):  # jars on the roof (they stood buried inside the walls at the ground before)
         for k, col in enumerate((K["clay"], K["clay_d"])):
-            revolve(mb, [(0.0, 0.0), (0.35, 0.0), (0.5, 0.4), (0.3, 0.85), (0.2, 0.95), (0.0, 0.95)], 8,
-                    [col] * 5, cx=x + k * 0.8, cy=y)
-    b2(mb, -3.0, 2.5, -2.0, 3.0, 5.0, 5.05, K["cloth_r"])
-    b2(mb, -2.6, 2.1, -1.6, 2.6, 5.05, 5.07, K["cloth_y"])
+            revolve(mb, [(0.35, 5.0), (0.5, 5.4), (0.3, 5.85), (0.2, 5.95), (0.0, 5.95)], 8,
+                    [col] * 4, cx=x - math.copysign(k * 0.8, x), cy=y)
+    b2(mb, -3.0, 2.5, -2.0, 3.0, 5.0, 5.05, K["cloth_r"], skip=("-z",))
+    b2(mb, -2.6, 2.1, -1.6, 2.6, 5.05, 5.07, K["cloth_y"], skip=("-z",))
     for x in (-3.4, 3.4):  # a washing line
         b2(mb, x - 0.05, x + 0.05, -4.5, -4.4, 5.0, 6.2, K["beam"])
     b2(mb, -3.4, 3.4, -4.47, -4.43, 6.1, 6.13, K["beam_l"])
@@ -283,12 +387,12 @@ def desert_well(mb):
     revolve(mb, [(1.4, 0.0), (1.9, 0.0), (1.9, 1.0), (1.4, 1.0)], 16, [K["sstone_d"], K["sstone"], K["sstone_dd"]])
     revolve(mb, [(1.35, 1.0), (2.0, 1.0), (2.0, 1.15), (1.35, 1.15)], 16, [K["sstone_dd"], K["sstone"], K["sstone_dd"]])
     disc(mb, 0, 0, 1.4, 0.2, 0.25, K["water_d"], 16)
-    for x in (-1.6, 1.6):
-        b2(mb, x - 0.12, x + 0.12, -0.12, 0.12, 1.0, 2.8, K["beam"])
+    for x in (-1.6, 1.6):  # posts stand in the coping: no bottom
+        b2(mb, x - 0.12, x + 0.12, -0.12, 0.12, 1.0, 2.8, K["beam"], skip=("-z",))
     b2(mb, -1.75, 1.75, -0.1, 0.1, 2.65, 2.85, K["beam_l"])
     cyl(mb, 0, 0, 2.0, 2.6, 0.04, 0.04, 4, K["iron"])
     cyl(mb, 0, 0, 1.6, 2.0, 0.28, 0.33, 8, K["beam"], top=K["dark"])
-    b2(mb, -1.9, -1.1, 1.0, 1.6, 0.0, 0.5, K["beam_l"])
+    b2(mb, -1.9, -1.1, 1.0, 1.6, 0.0, 0.5, K["beam_l"], skip=("-z",))
 
 
 # ====================================================================== BUZ KALESI
@@ -344,11 +448,13 @@ def ice_wall(mb):
     b2(mb, -0.75, 0.75, -5, 5, 5.0, 5.25, K["snow_d"], top=K["snow"], skip=("-z",))
     merlons(mb, -0.6, 0.6, -5, 5, 5.25, 0.75, 1.0, 0.8, K["ice"], top=K["snow"])
     for side in (-1, 1):
+        caps = Layers()  # icicle tops that overlap sit 3 mm apart (up into the snow cap)
         for _ in range(9):
             y = j(-4.7, 4.7)
             L = j(0.5, 1.4)
             x = side * 0.76
-            cyl(mb, x, y, 5.0 - L, 5.0, 0.0, 0.12, 4, K["ice"])
+            cap = [(x + 0.12 * math.cos(2 * math.pi * i / 4), y + 0.12 * math.sin(2 * math.pi * i / 4)) for i in range(4)]
+            cyl(mb, x, y, 5.0 - L, caps.pick(cap, steps(5.0, 6)), 0.0, 0.12, 4, K["ice"])
 
 
 def ice_tower(mb):
@@ -391,7 +497,7 @@ def ice_gate(mb):
         x = j(-6.8, 6.8)
         L = j(0.4, 1.2)
         for y in (-0.95, 0.95):
-            cyl(mb, x, y, 0.3 - L, 0.3, 0.0, 0.1, 4, K["ice"])
+            spike(mb, x, y, 0.3 - L, 0.3, 0.1, 4, K["ice"])
     cyl(mb, 0, -1.1, 0.5, 1.8, 0.4, 0.0, 6, K["ice_d"])
 
 
@@ -459,7 +565,7 @@ def igloo(mb):
                    (R1 * math.cos(t1), R1 * math.sin(t1), z1), (R1 * math.cos(t0), R1 * math.sin(t0), z1)]
             mb.face(pts, col, away=(0, 0, 0))
     b2(mb, -0.9, 0.9, -3.6, -2.2, 0, 1.6, K["snow_d"], top=K["snow"])
-    b2(mb, -0.6, 0.6, -3.62, -3.55, 0, 1.25, K["dark"])
+    b2(mb, -0.6, 0.6, -3.62, -3.55, 0, 1.25, K["dark"], skip=("-z",))
 
 
 def snowman(mb):
@@ -485,18 +591,23 @@ def lava_cell(mb):
     mb.face([(4, 4, 0.75), (-4, 4, 0.75), (-3.75, 3.75, 1.0), (3.75, 3.75, 1.0)], K["basalt_l"], hint=(0, 1, 1))
     mb.face([(-4, 4, 0.75), (-4, -4, 0.75), (-3.75, -3.75, 1.0), (-3.75, 3.75, 1.0)], K["basalt_l"], hint=(-1, 0, 1))
     mb.face([(-3.75, -3.75, 1.0), (3.75, -3.75, 1.0), (3.75, 3.75, 1.0), (-3.75, 3.75, 1.0)], K["basalt"], hint=(0, 0, 1))
-    for _ in range(7):  # ash spots
+    L = Layers()
+    for _ in range(7):  # ash spots: overlapping ones 3 mm apart
         x, y = j(-3, 3), j(-3, 3)
-        pprism(mb, octagon(x, y, j(0.4, 1.1), 7, j(0, 1)), 1.0, up(1.006), K["basalt_l"], bottom=False)
-    for _ in range(5):  # cracks
+        pts = octagon(x, y, j(0.4, 1.1), 7, j(0, 1))
+        up(0)  # up() calls kept: the shared lift counter advances as before
+        pprism(mb, pts, 1.0, L.pick(pts, steps(1.006, 6)), K["basalt_l"], bottom=False)
+    C = Layers()
+    for _ in range(5):  # cracks: overlapping ones 3 mm apart
         x, y = j(-3.2, 3.2), j(-3.2, 3.2)
         a = j(0, math.pi)
         L = j(0.8, 2.0)
         L = min(L, 3.5 - max(abs(x), abs(y)))
         c, s = math.cos(a) * L, math.sin(a) * L
         nx, ny = -math.sin(a) * 0.05, math.cos(a) * 0.05
-        pprism(mb, [(x - c - nx, y - s - ny), (x + c - nx, y + s - ny), (x + c + nx, y + s + ny), (x - c + nx, y - s + ny)],
-               1.0, up(1.03), K["basalt_d"], bottom=False)
+        pts = [(x - c - nx, y - s - ny), (x + c - nx, y + s - ny), (x + c + nx, y + s + ny), (x - c + nx, y - s + ny)]
+        up(0)
+        pprism(mb, pts, 1.0, C.pick(pts, steps(1.03, 6)), K["basalt_d"], bottom=False)
     for k in range(4):  # rim studs: iron rivets at the corners
         x, y = (3.35 if k % 2 else -3.35), (3.35 if k // 2 else -3.35)
         cyl(mb, x, y, 1.0, 1.06, 0.16, 0.14, 6, K["iron"])
@@ -551,7 +662,8 @@ def lava_rocks(mb):
         x, y = j(-6, 6), j(-6, 6)
         r = j(2.5, 4.5)
         h = j(2.5, 6)
-        cyl(mb, x, y, 0, h, r, r * j(0.3, 0.6), 7, [K["basalt"], K["basalt_d"], K["basalt_l"]][int(j(0, 2.99))], top=K["ash"], rot=j(0, 1))
+        cyl(mb, x, y, 0, h, r, r * j(0.3, 0.6), 7, [K["basalt"], K["basalt_d"], K["basalt_l"]][int(j(0, 2.99))], top=K["ash"], rot=j(0, 1),
+            bottom=False)  # base sunk in the lava: no bottom
     revolve(mb, [(9.8, 0.0), (10.0, 0.0), (8.5, 0.6), (7.0, 0.6)], 14, [K["ember"], K["lava"], K["ember_d"]])
 
 
@@ -565,18 +677,23 @@ def glacier_cell(mb):
     mb.face([(4, 4, 0.8), (-4, 4, 0.8), (-3.8, 3.8, 1.0), (3.8, 3.8, 1.0)], K["snow"], hint=(0, 1, 1))
     mb.face([(-4, 4, 0.8), (-4, -4, 0.8), (-3.8, -3.8, 1.0), (-3.8, 3.8, 1.0)], K["snow"], hint=(-1, 0, 1))
     mb.face([(-3.8, -3.8, 1.0), (3.8, -3.8, 1.0), (3.8, 3.8, 1.0), (-3.8, 3.8, 1.0)], K["ice"], hint=(0, 0, 1))
-    for _ in range(4):
+    L = Layers()
+    for _ in range(4):  # snow patches: overlapping ones 3 mm apart
         x, y = j(-2.8, 2.8), j(-2.8, 2.8)
-        pprism(mb, octagon(x, y, j(0.6, 1.4), 8, j(0, 1)), 1.0, up(1.006), K["snow_l"], bottom=False)
-    for _ in range(6):
+        pts = octagon(x, y, j(0.6, 1.4), 8, j(0, 1))
+        up(0)  # up() calls kept: the shared lift counter advances as before
+        pprism(mb, pts, 1.0, L.pick(pts, steps(1.006, 6)), K["snow_l"], bottom=False)
+    C = Layers()
+    for _ in range(6):  # cracks: overlapping ones 3 mm apart, counting down from the old tallest (raw height 1.0364 kept)
         x, y = j(-3, 3), j(-3, 3)
         a = j(0, math.pi)
         L = j(0.8, 2.2)
         L = min(L, 3.5 - max(abs(x), abs(y)))
         c, s = math.cos(a) * L, math.sin(a) * L
         nx, ny = -math.sin(a) * 0.04, math.cos(a) * 0.04
-        pprism(mb, [(x - c - nx, y - s - ny), (x + c - nx, y + s - ny), (x + c + nx, y + s + ny), (x - c + nx, y - s + ny)],
-               1.0, up(1.03), K["ice_m"], bottom=False)
+        pts = [(x - c - nx, y - s - ny), (x + c - nx, y + s - ny), (x + c + nx, y + s + ny), (x - c + nx, y - s + ny)]
+        up(0)
+        pprism(mb, pts, 1.0, C.pick(pts, [1.0364 - 0.003 * i for i in range(4)]), K["ice_m"], bottom=False)
 
 
 def iceberg(mb):
@@ -587,7 +704,7 @@ def iceberg(mb):
         r = j(4, 7.5)
         h = j(5, 14) if k < 3 else j(3, 7)
         col = [K["ice"], K["ice_m"], K["snow_l"]][k % 3]
-        cyl(mb, x, y, 0, h * 0.7, r, r * 0.6, 7, col, top=K["snow"], rot=j(0, 1))
+        cyl(mb, x, y, 0, h * 0.7, r, r * 0.6, 7, col, top=K["snow"], rot=j(0, 1), bottom=False)  # base sunk in the sea: no bottom
         cyl(mb, x, y, h * 0.7, h, r * 0.6, 0.2, 7, K["snow"], rot=j(0, 1))
     revolve(mb, [(12.0, 0.0), (11.6, 0.4), (9.0, 0.6), (0.0, 0.6)], 16, [K["ice_m"], K["ice"], K["ice"]])
 
@@ -672,7 +789,9 @@ def main():
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
     A.finish(OUT_BLEND)
-    F.export_all(objs)
+    # KS_EXPORT=Key1,Key2: build everything (blend + report stay complete) but write only these FBX
+    ex = os.environ.get("KS_EXPORT", "")
+    F.export_all([o for o in objs if not ex or o[0] in ex.split(",")])
     rep = []
     for key, ob, dims, raw, rc in objs:
         tris, uv_ok = F.check_mesh(ob)

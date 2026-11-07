@@ -1,0 +1,430 @@
+{
+ "count": 25,
+ "parts": [
+  {
+   "key": "MineRetroCell",
+   "target": [
+    4.97,
+    4.97,
+    0.25
+   ],
+   "raw": [
+    4.97,
+    4.97,
+    0.25
+   ],
+   "tris": 18,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroCellOpen",
+   "target": [
+    4.97,
+    4.97,
+    0.22
+   ],
+   "raw": [
+    4.97,
+    4.97,
+    0.22
+   ],
+   "tris": 14,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroCellBlown",
+   "target": [
+    4.97,
+    4.97,
+    0.27
+   ],
+   "raw": [
+    4.97,
+    4.97,
+    0.27
+   ],
+   "tris": 180,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroCellFinish",
+   "target": [
+    4.97,
+    4.97,
+    0.22
+   ],
+   "raw": [
+    4.97,
+    4.97,
+    0.22
+   ],
+   "tris": 40,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber1",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 74,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber2",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 108,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber3",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 104,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber4",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 80,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber5",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 104,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber6",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 98,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber7",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 72,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroNumber8",
+   "target": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "raw": [
+    3.0,
+    3.8,
+    0.02
+   ],
+   "tris": 114,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroSmiley",
+   "target": [
+    10,
+    2,
+    10
+   ],
+   "raw": [
+    10.0,
+    2.0,
+    10.0
+   ],
+   "tris": 450,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroSmileyDead",
+   "target": [
+    10,
+    2,
+    10
+   ],
+   "raw": [
+    10.0,
+    2.0,
+    10.0
+   ],
+   "tris": 512,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroSmileyCool",
+   "target": [
+    10,
+    2,
+    10
+   ],
+   "raw": [
+    10.0,
+    2.0,
+    10.0
+   ],
+   "tris": 488,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroCursor",
+   "target": [
+    12,
+    19,
+    1.5
+   ],
+   "raw": [
+    12.0,
+    19.0,
+    1.5
+   ],
+   "tris": 520,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroWall",
+   "target": [
+    2,
+    20,
+    3.5
+   ],
+   "raw": [
+    2.0,
+    20.0,
+    3.5
+   ],
+   "tris": 252,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroCorner",
+   "target": [
+    2.3,
+    2.3,
+    3.6
+   ],
+   "raw": [
+    2.3,
+    2.3,
+    3.6
+   ],
+   "tris": 18,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroTitleBar",
+   "target": [
+    80,
+    1.2,
+    8
+   ],
+   "raw": [
+    80.0,
+    1.2,
+    8.0
+   ],
+   "tris": 282,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroLcd",
+   "target": [
+    14,
+    1.5,
+    6
+   ],
+   "raw": [
+    14.0,
+    1.5,
+    6.0
+   ],
+   "tris": 36,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroWindow",
+   "target": [
+    70,
+    2,
+    50
+   ],
+   "raw": [
+    70.0,
+    2.0,
+    50.0
+   ],
+   "tris": 188,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroIconFolder",
+   "target": [
+    16,
+    3,
+    13
+   ],
+   "raw": [
+    16.0,
+    3.0,
+    13.0
+   ],
+   "tris": 42,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroIconDisk",
+   "target": [
+    14,
+    2.1,
+    14
+   ],
+   "raw": [
+    14.0,
+    2.1,
+    14.0
+   ],
+   "tris": 92,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroIconBin",
+   "target": [
+    10,
+    10,
+    14
+   ],
+   "raw": [
+    10.0,
+    10.0,
+    14.0
+   ],
+   "tris": 112,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineRetroTaskbar",
+   "target": [
+    400,
+    3.1,
+    10
+   ],
+   "raw": [
+    400.0,
+    3.1,
+    10.0
+   ],
+   "tris": 142,
+   "raw_ok": true,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

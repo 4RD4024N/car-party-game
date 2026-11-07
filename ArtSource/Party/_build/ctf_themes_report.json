@@ -14,7 +14,7 @@
     1.0
    ],
    "max_dev_pct": 0.0,
-   "tris": 5334,
+   "tris": 5056,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -31,7 +31,7 @@
     3.0
    ],
    "max_dev_pct": 0.0,
-   "tris": 1076,
+   "tris": 966,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -99,7 +99,7 @@
     0.5
    ],
    "max_dev_pct": 0.0,
-   "tris": 1460,
+   "tris": 1448,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -133,7 +133,7 @@
     3.0
    ],
    "max_dev_pct": 1.25,
-   "tris": 402,
+   "tris": 378,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -150,7 +150,7 @@
     1.2
    ],
    "max_dev_pct": 1.11,
-   "tris": 533,
+   "tris": 512,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -167,7 +167,7 @@
     1.0
    ],
    "max_dev_pct": 0.0,
-   "tris": 7025,
+   "tris": 6790,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -184,7 +184,7 @@
     3.0
    ],
    "max_dev_pct": 0.0,
-   "tris": 366,
+   "tris": 354,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -218,7 +218,7 @@
     3.0
    ],
    "max_dev_pct": 0.5,
-   "tris": 1672,
+   "tris": 1620,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -249,10 +249,10 @@
    "raw": [
     10.0,
     8.0,
-    0.501
+    0.5
    ],
-   "max_dev_pct": 0.1,
-   "tris": 386,
+   "max_dev_pct": 0.0,
+   "tris": 794,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -269,7 +269,7 @@
     8.024
    ],
    "max_dev_pct": 0.3,
-   "tris": 1742,
+   "tris": 1740,
    "tris_ok": true,
    "uv_in_cells": true
   },

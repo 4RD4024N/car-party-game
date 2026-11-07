@@ -27,8 +27,39 @@ namespace CarParty.Modes
         [Tooltip("Eliminated this far below the arena's floor.")]
         [SerializeField] float eliminationDepth = 3f;
         [SerializeField] float spawnLift = 0.3f;
+        [Tooltip("Always this map (its scene's name, e.g. Map_Sumo_Pinball), to try one out; empty: another each time.")]
+        [SerializeField] string onlyMap = string.Empty;
 
         SumoArenaSet.Arena arena;
+
+        // ================= The maps =================
+
+        // Each map scene's name on screen (an unknown scene - an old island: no name). The editor's upkeep lists them
+        // (PrototypeBuilder.SumoMaps).
+        static readonly Dictionary<string, string> MapNames = new()
+        {
+            { "Map_Sumo_01_dohyo", "Dev Pikap" },
+            { "Map_Sumo_Pinball", "Dev Langırt" },
+            { "Map_Sumo_Roof", "Gökdelen Tepesi" },
+            { "Map_Sumo_04_donut", "Yörünge İstasyonu" },
+            { "Map_Sumo_05_tiers", "Kıyamet Stadyumu" },
+            { "Map_Sumo_06_market", "Yüzen Pazar" },
+        };
+
+        /// <summary>This round's map's name (empty for an unknown one).</summary>
+        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
+
+        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+
+        /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (!string.IsNullOrEmpty(onlyMap))
+                for (int i = 0; i < MapSceneCount; i++)
+                    if (MapSceneAt(i) == onlyMap) return i;
+            return base.PickMapChoice();
+        }
 
         public const string RedTeam = "KIRMIZI";
         public const string BlueTeam = "MAVİ";
@@ -73,9 +104,9 @@ namespace CarParty.Modes
             foreach (var (p, count) in knockOffs)
                 if (p) yield return ("En Çok Düşüren", "düşürme", p, count);
         }
-        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.SumoTeams && !GameManager.Instance.IsFinalRound
+        public override string Instructions => MapPrefix + (GameManager.Instance && GameManager.Instance.Rules.SumoTeams && !GameManager.Instance.IsFinalRound
             ? "Takım sumo: rakip takımı platformdan it! Arabası ayakta kalan son takım kazanır."
-            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.";
+            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.");
         public IReadOnlyList<NetworkPlayer> Alive => alive;
 
         public override string Status
@@ -89,9 +120,9 @@ namespace CarParty.Modes
                 if (!TeamPlay)
                 {
                     var top = alive.Where(p => p && KnockOffs(p) > 0).OrderByDescending(KnockOffs).FirstOrDefault();
-                    if (top) return $"{count}   ·   En çok düşüren: {top.DisplayName} ({KnockOffs(top)})   ·   {clock}";
+                    if (top) return $"{MapTag}{count}   ·   En çok düşüren: {top.DisplayName} ({KnockOffs(top)})   ·   {clock}";
                 }
-                return $"{count}   ·   {clock}";
+                return $"{MapTag}{count}   ·   {clock}";
             }
         }
 
@@ -414,9 +445,18 @@ namespace CarParty.Modes
         // which is always on solid ground. Out by the edge themselves with a car charging at them, they step aside
         // inward rather than wait to be shoved off. The floor's own hazards (the riser, the bar) they keep off too; the
         // driver dodges the rest (BotDriver).
+        const string NarrowMap = "Map_Sumo_Roof";
+        const float NarrowMapRam = 15f;   // m/s
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = Plan(bot);
+            // The roof's arms are narrow, its rim next to nothing: rams at full boost took both cars off inside seconds.
+            if (MapScene == NarrowMap)
+            {
+                goal.Speed = Mathf.Min(goal.Speed, NarrowMapRam);
+                goal.Boost = false;
+            }
             KeepOffFloorHazard(bot, ref goal);
             return goal;
         }

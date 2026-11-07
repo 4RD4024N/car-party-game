@@ -1,11 +1,13 @@
 
-import sys, json
+import sys, json, os
 sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\_build")
 from track_lib2 import *
 from sumo_lib import obox, person, cloud, circle, ringz, loft_out, palm
 from coastal_pts import coastal_pts
 
 OUT_BLEND = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\CoastalRoad.blend"
+# COASTAL_OUT=<path.blend> builds into another file (scratch build, e.g. to patch only some objects of the shipped .blend)
+OUT_BLEND = os.environ.get("COASTAL_OUT") or OUT_BLEND
 SH = 1.5
 SEA_Z = -2.8
 
@@ -14,6 +16,30 @@ def S_of(tr, x, y):
 
 def inr(s, rs):
     return any(a <= s < b for a, b in rs)
+
+def obox_s(mb, cx, cy, ang, hl, hw, z0, z1, color, top=None, skip=(), inward=None):
+    """sumo_lib.obox with face skipping: "top", "bottom", and "in" = the side face whose outward normal points
+    along vector `inward` (the face pressed against / hidden inside the body behind it)."""
+    ca, sa = math.cos(ang), math.sin(ang)
+    def P(sx, sy, z):
+        return (cx + ca * sx * hl - sa * sy * hw, cy + sa * sx * hl + ca * sy * hw, z)
+    c = (cx, cy, (z0 + z1) / 2)
+    if "top" not in skip: mb.face([P(-1, -1, z1), P(1, -1, z1), P(1, 1, z1), P(-1, 1, z1)], top or color, away=c)
+    if "bottom" not in skip: mb.face([P(-1, -1, z0), P(1, -1, z0), P(1, 1, z0), P(-1, 1, z0)], color, away=c)
+    for (a, b) in (((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1))):
+        if "in" in skip and inward is not None:
+            m = P((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0)
+            if (m[0] - cx) * inward[0] + (m[1] - cy) * inward[1] > 1e-6:
+                continue
+        mb.face([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], color, away=c)
+
+def cloud_nz(mb, rnd, cx, cy, cz, s, cols):
+    """sumo_lib.cloud (same random stream) but every puff's flat bottom is lifted by a growing 6 cm step so the
+    overlapping puffs no longer share one bottom plane (z-fight seen from below)."""
+    for k in range(rnd.randint(3, 5)):
+        dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
+        w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)
+        mb.box(cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz + 0.06 * k, cz + h, cols[k % len(cols)])
 
 def make_track():
     pts = coastal_pts()
@@ -89,37 +115,68 @@ def build():
     ang_at = lambda i: math.atan2(tr.ty[i % N], tr.tx[i % N])
     t0, t1 = F["town"][0]
     st = 0
+    # z-fight fixes (2026-11): neighbouring houses overlap by 3.2 m along the street (11.2 m long every 8 m), so their
+    # facades/backs/roofs were (near-)coplanar on flat or straight bits. Every other house is set back STAG m and its
+    # roof raised ROOF_UP m; bottoms (below the road, never seen) are skipped; shutters/doors are placed in the house's
+    # own frame so they always stand exactly 8/9 cm proud of their facade (on curves they used to sink into it).
+    STAG, ROOF_UP = 0.12, 0.12
     for side, mb in ((1, mbL), (-1, mbR)):
         s = t0 + 4.0
         k = 0
+        houses = []
         while s < t1 - 4:
             i = tr.idx(s); k += 1
             if k % 15 == 0 and side == 1:
                 s += 8.0; continue
-            lat0 = hw(i) + SH + 0.95
+            odd = k % 2 == 1
+            lat0 = hw(i) + SH + 0.95 + (STAG if odd else 0.0)
             dep = 9.0; hgt = rnd.choice([6.5, 8.0, 9.5, 11.0]); wall = "f2f2ed" if rnd.random() < 0.8 else "f3e3a0"
             x, y, z = b.P(i, side * (lat0 + dep / 2)); z -= 1.5
-            ca = ang_at(i)
-            obox(mb, x, y, ca, 5.6, dep / 2, z, z + hgt + 1.5, wall, top="c66a3d" if rnd.random() < 0.6 else "f2f2ed")
-            # shutters / windows on the street-facing plane (thin boxes)
+            roof = "c66a3d" if rnd.random() < 0.6 else "f2f2ed"
+            houses.append(dict(i=i, lat0=lat0, x=x, y=y, z=z, hgt=hgt, wall=wall, roof=roof, odd=odd, zr=z + hgt + 1.5 + (ROOF_UP if odd else 0.0)))
+            s += 8.0
+        # odd houses: pick the first roof lift that keeps >= 8 cm from both (even) neighbours' roofs
+        for hi, h in enumerate(houses):
+            if not h["odd"]: continue
+            nb = [houses[j]["zr"] for j in (hi - 1, hi + 1) if 0 <= j < len(houses)]
+            base = h["z"] + h["hgt"] + 1.5
+            for lift in (ROOF_UP, 0.27, -ROOF_UP, 0.42):
+                if all(abs(base + lift - r) >= 0.08 for r in nb): break
+            h["zr"] = base + lift
+        for hi, h in enumerate(houses):
+            i, lat0, x, y, z, hgt = h["i"], h["lat0"], h["x"], h["y"], h["z"], h["hgt"]
+            ca = ang_at(i); tx_, ty_ = math.cos(ca), math.sin(ca)
+            inw = (side * tr.nx[i], side * tr.ny[i])
+            obox_s(mb, x, y, ca, 5.6, dep / 2, z, h["zr"], h["wall"], top=h["roof"], skip=("bottom",))
+            # shutters / windows on the street-facing plane (thin boxes). A shutter near the house's end can poke into
+            # the overlapping neighbour; if its top would then sit flush with that neighbour's roof, drop it 6 cm.
+            nroofs = [houses[j]["zr"] for j in (hi - 1, hi + 1) if 0 <= j < len(houses)]
+            def sh(xx, yy, za, zb, col):
+                if any(abs(zb - r) < 0.03 for r in nroofs): za, zb = za - 0.06, zb - 0.06
+                obox_s(mb, xx, yy, ca, 0.5, 0.06, za, zb, col, skip=("in",), inward=inw)
+            fx, fy, _ = b.P(i, side * (lat0 - 0.02))
             for off in (-2.8, 2.8):
                 xx, yy, zz = b.P(i + int(off), side * (lat0 - 0.02))
-                obox(mb, xx, yy, ca, 0.5, 0.06, zz + 2.2, zz + 4.3, "3380bf")
-                if hgt > 8: obox(mb, xx, yy, ca, 0.5, 0.06, zz + 5.6, zz + 7.6, "1f66d9")
-            xx, yy, zz = b.P(i, side * (lat0 - 0.02)); obox(mb, xx, yy, ca, 0.6, 0.07, zz, zz + 2.4, "734d29")
-            s += 8.0
+                al = (xx - fx) * tx_ + (yy - fy) * ty_
+                xx, yy = fx + tx_ * al, fy + ty_ * al
+                sh(xx, yy, zz + 2.2, zz + 4.3, "3380bf")
+                if hgt > 8: sh(xx, yy, zz + 5.6, zz + 7.6, "1f66d9")
+            xx, yy, zz = b.P(i, side * (lat0 - 0.02)); obox_s(mb, xx, yy, ca, 0.6, 0.07, zz, zz + 2.4, "734d29", skip=("bottom", "in"), inward=inw)
     b.add(mbL, "SOLID_town_L"); b.add(mbR, "SOLID_town_R")
     # --- stairs alleys, pots, awnings (decor)
+    # hidden faces skipped: stair bottoms (below the road), each step's outer riser (covered by the taller next step),
+    # pot bottoms and the plant's bottom (sits on the pot's top)
     mb = MB()
     for kk in range(6):
         i = tr.idx(t0 + 60 + kk * 150)
         for q in range(14):
             x, y, z = b.P(i, hw(i) + SH + 2.0 + q * 0.7); ca = ang_at(i)
-            obox(mb, x, y, ca, 2.0, 0.35, z - 1.5, z - 1.5 + 0.5 + 0.35 * q, "d9d9d3" if q % 2 else "eae6dc")
+            obox_s(mb, x, y, ca, 2.0, 0.35, z - 1.5, z - 1.5 + 0.5 + 0.35 * q, "d9d9d3" if q % 2 else "eae6dc",
+                   skip=("bottom", "in") if q < 13 else ("bottom",), inward=(tr.nx[i], tr.ny[i]))
     for s in np.arange(t0 + 6, t1, 10.0):
         for side in (1, -1):
             i = tr.idx(s); x, y, z = b.P(i, side * (hw(i) + SH + 0.65)); ca = ang_at(i)
-            obox(mb, x, y, ca, 0.3, 0.3, z, z + 0.45, "9a5a3c"); obox(mb, x, y, ca, 0.28, 0.28, z + 0.45, z + 0.9, "f0b8c0")
+            obox_s(mb, x, y, ca, 0.3, 0.3, z, z + 0.45, "9a5a3c", skip=("bottom",)); obox_s(mb, x, y, ca, 0.28, 0.28, z + 0.45, z + 0.9, "f0b8c0", skip=("bottom",))
     b.add(mb, "DECO_town_details")
     # --- quay: containers (SOLID), cranes, cafes, fishing boats
     mb = MB()
@@ -172,8 +229,9 @@ def build():
             ax, ay = x + 3.2 * math.cos(math.pi / 2 * 0), y - 3.4
             ca = 0.0
             ang = a
-            mb.face([(x - 0.4, y - 3.1, z + 9.0), (x + 0.4, y - 3.1, z + 9.0), (x + 0.4 + 9.0 * math.cos(ang), y - 3.1, z + 9.0 + 9.0 * math.sin(ang)), (x - 0.4 + 9.0 * math.cos(ang), y - 3.1, z + 9.0 + 9.0 * math.sin(ang))], "eae6dc", hint=(0, -1, 0))
-            mb.face([(x - 0.4, y - 3.1, z + 9.0), (x + 0.4, y - 3.1, z + 9.0), (x + 0.4 + 9.0 * math.cos(ang), y - 3.1, z + 9.0 + 9.0 * math.sin(ang)), (x - 0.4 + 9.0 * math.cos(ang), y - 3.1, z + 9.0 + 9.0 * math.sin(ang))], "eae6dc", hint=(0, 1, 0))
+            yb = y - 3.1 - 0.035 * bl   # each sail on its own plane: the 4 sails used to overlap at the hub (z-fight)
+            mb.face([(x - 0.4, yb, z + 9.0), (x + 0.4, yb, z + 9.0), (x + 0.4 + 9.0 * math.cos(ang), yb, z + 9.0 + 9.0 * math.sin(ang)), (x - 0.4 + 9.0 * math.cos(ang), yb, z + 9.0 + 9.0 * math.sin(ang))], "eae6dc", hint=(0, -1, 0))
+            mb.face([(x - 0.4, yb, z + 9.0), (x + 0.4, yb, z + 9.0), (x + 0.4 + 9.0 * math.cos(ang), yb, z + 9.0 + 9.0 * math.sin(ang)), (x - 0.4 + 9.0 * math.cos(ang), yb, z + 9.0 + 9.0 * math.sin(ang))], "eae6dc", hint=(0, 1, 0))
     b.add(mb, "DECO_windmills")
     mb = MB(); il = tr.idx(F["light_s"]); x, y, z = b.P(il, 30.0)
     zs = [z - 1.0]
@@ -246,7 +304,7 @@ def build():
     b.add(mbt, "DECO_trees_01")
     mb = MB(); r4 = random.Random(9)
     for k in range(10):
-        cloud(mb, r4, r4.uniform(-500, 420), r4.uniform(-420, 420), r4.uniform(110, 170), r4.uniform(20, 34), ["f3e3a0", "f6c9a8", "f0b8c0"])
+        cloud_nz(mb, r4, r4.uniform(-500, 420), r4.uniform(-420, 420), r4.uniform(110, 170), r4.uniform(20, 34), ["f3e3a0", "f6c9a8", "f0b8c0"])
     b.add(mb, "DECO_clouds")
     # --- start line, gates, spawns
     mb = MB()

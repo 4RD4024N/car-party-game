@@ -42,7 +42,9 @@ namespace CarParty.Modes
                 {
                     float s = -70f + k * 10f;
                     Vector3 middle = center + outward * (Half + thickness * 0.5f) + sideways * s;
-                    ArenaKit.Box(arenaRoot, "Wall", middle + Vector3.up * height * 0.5f, new Vector3(thickness, height, 10.05f), color, along, art: art);
+                    // Every other piece a little slimmer and lower: the 5 cm where neighbours overlap shows one face, not two.
+                    float inset = k % 2 == 0 ? 0f : 0.03f;
+                    ArenaKit.Box(arenaRoot, "Wall", middle + Vector3.up * (height - inset) * 0.5f, new Vector3(thickness - inset, height - inset, 10.05f), color, along, art: art);
                 }
             }
         }

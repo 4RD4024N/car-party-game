@@ -1,0 +1,225 @@
+{
+ "count": 11,
+ "parts": [
+  {
+   "key": "NumberHiveCell",
+   "dims": [
+    5.32,
+    6.143,
+    1.0
+   ],
+   "raw": [
+    5.32,
+    6.143,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    -0.5
+   ],
+   "tris": 68,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveWall",
+   "dims": [
+    1.756,
+    35.8,
+    60.0
+   ],
+   "raw": [
+    1.756,
+    35.8,
+    60.0
+   ],
+   "centre": [
+    0.822,
+    0.0,
+    30.0
+   ],
+   "tris": 775,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveWallB",
+   "dims": [
+    1.756,
+    35.8,
+    60.0
+   ],
+   "raw": [
+    1.756,
+    35.8,
+    60.0
+   ],
+   "centre": [
+    0.822,
+    0.0,
+    30.0
+   ],
+   "tris": 776,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveDome",
+   "dims": [
+    126.4,
+    145.954,
+    31.0
+   ],
+   "raw": [
+    126.4,
+    145.954,
+    31.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    15.5
+   ],
+   "tris": 126,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveComb",
+   "dims": [
+    30.0,
+    2.92,
+    54.0
+   ],
+   "raw": [
+    30.0,
+    2.92,
+    54.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    27.0
+   ],
+   "tris": 1784,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveHoneyPool",
+   "dims": [
+    132.0,
+    152.42,
+    0.5
+   ],
+   "raw": [
+    132.0,
+    152.42,
+    0.5
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    -0.25
+   ],
+   "tris": 306,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveBee",
+   "dims": [
+    2.047,
+    3.036,
+    1.288
+   ],
+   "raw": [
+    2.047,
+    3.036,
+    1.288
+   ],
+   "centre": [
+    0.0,
+    -0.01,
+    -0.007
+   ],
+   "tris": 420,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveBeeWing",
+   "dims": [
+    1.55,
+    0.64,
+    0.04
+   ],
+   "raw": [
+    1.55,
+    0.64,
+    0.04
+   ],
+   "centre": [
+    0.775,
+    0.02,
+    0.0
+   ],
+   "tris": 24,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveDrip",
+   "dims": [
+    0.88,
+    0.88,
+    2.2
+   ],
+   "raw": [
+    0.88,
+    0.88,
+    2.2
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.1
+   ],
+   "tris": 94,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHiveRipple",
+   "dims": [
+    2.0,
+    2.0,
+    0.03
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    0.03
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.015
+   ],
+   "tris": 64,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberHivePillar",
+   "dims": [
+    8.66,
+    10.0,
+    10.4
+   ],
+   "raw": [
+    8.66,
+    10.0,
+    10.4
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    5.2
+   ],
+   "tris": 78,
+   "uv_in_cells": true
+  }
+ ]
+}

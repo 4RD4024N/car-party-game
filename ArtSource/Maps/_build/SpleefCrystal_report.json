@@ -1,0 +1,117 @@
+{
+ "count": 7,
+ "parts": [
+  {
+   "key": "SpleefCrystalCell",
+   "target": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "tris": 74,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefCrystalCellLow",
+   "target": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "tris": 74,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefCrystalCluster",
+   "target": [
+    4,
+    4,
+    6
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "tris": 212,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefCrystalStalactite",
+   "target": [
+    2,
+    2,
+    10
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    10.0
+   ],
+   "tris": 112,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefCrystalHeart",
+   "target": [
+    14,
+    14,
+    22
+   ],
+   "raw": [
+    14.18,
+    14.22,
+    22.0
+   ],
+   "tris": 184,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefCrystalOutcrop",
+   "target": [
+    16,
+    16,
+    38
+   ],
+   "raw": [
+    16.0,
+    16.0,
+    38.0
+   ],
+   "tris": 313,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefCrystalCaveBackdrop",
+   "target": [
+    440.0,
+    440.0,
+    90.0
+   ],
+   "raw": [
+    440.0,
+    440.0,
+    90.0
+   ],
+   "tris": 7478,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

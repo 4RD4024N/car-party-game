@@ -148,14 +148,19 @@ def bar_seg(mb, x0, x1, hw, z0, z1, ch, color, cap0=False, cap1=False):
     if cap1:
         mb.face([(x1, y, z) for y, z in prof], color, hint=(1, 0, 0))
 
-def obox(mb, cx, cy, ang, hl, hw, z0, z1, color, top=None):
+def obox(mb, cx, cy, ang, hl, hw, z0, z1, color, top=None, skip=()):
+    # skip: hidden faces to omit ("top", "bottom", "+x", "-x", "+y", "-y" in the box's local frame)
     ca, sa = math.cos(ang), math.sin(ang)
     def P(sx, sy, z):
         return (cx + ca * sx * hl - sa * sy * hw, cy + sa * sx * hl + ca * sy * hw, z)
     c = (cx, cy, (z0 + z1) / 2)
-    mb.face([P(-1, -1, z1), P(1, -1, z1), P(1, 1, z1), P(-1, 1, z1)], top or color, away=c)
-    mb.face([P(-1, -1, z0), P(1, -1, z0), P(1, 1, z0), P(-1, 1, z0)], color, away=c)
-    for (a, b) in ((( 1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1))):
+    if "top" not in skip:
+        mb.face([P(-1, -1, z1), P(1, -1, z1), P(1, 1, z1), P(-1, 1, z1)], top or color, away=c)
+    if "bottom" not in skip:
+        mb.face([P(-1, -1, z0), P(1, -1, z0), P(1, 1, z0), P(-1, 1, z0)], color, away=c)
+    for tag, (a, b) in (("+x", ((1, -1), (1, 1))), ("+y", ((1, 1), (-1, 1))), ("-x", ((-1, 1), (-1, -1))), ("-y", ((-1, -1), (1, -1)))):
+        if tag in skip:
+            continue
         mb.face([P(a[0], a[1], z0), P(b[0], b[1], z0), P(b[0], b[1], z1), P(a[0], a[1], z1)], color, away=c)
 
 # ---------- break-away props (origin at base centre) ----------
@@ -197,10 +202,11 @@ def make_brk(root, ctx, kind, loc, color="d91f1f"):
     return mb.build(name, loc=loc, parent=root).name
 
 # ---------- environment decor ----------
-def person(mb, rnd, x, y, z, shirts, skins):
+def person(mb, rnd, x, y, z, shirts, skins, dh=0.0):
+    # dh: per-person height step so neighbouring spectators never share a coplanar shoulder/head top (z-fight)
     sc, sk = rnd.choice(shirts), rnd.choice(skins)
-    mb.box(x - 0.28, x + 0.28, y - 0.22, y + 0.22, z, z + 0.7, sc, bottom=False)
-    mb.box(x - 0.17, x + 0.17, y - 0.17, y + 0.17, z + 0.7, z + 1.05, sk, bottom=False)
+    mb.box(x - 0.28, x + 0.28, y - 0.22, y + 0.22, z, z + 0.7 + dh, sc, bottom=False)
+    mb.box(x - 0.17, x + 0.17, y - 0.17, y + 0.17, z + 0.7 + dh, z + 1.05 + dh, sk, bottom=False)
 
 def palm(mb, rnd, x, y, z, h=6.0):
     rings = [ringz(circle(6, 0.38, x, y), z), ringz(circle(6, 0.28, x, y, 0.2), z + h * 0.5), ringz(circle(6, 0.2, x, y, 0.4), z + h)]
@@ -224,25 +230,48 @@ def islet(mb, rnd, cx, cy, ztop, r, th, people=14, palms=0):
             a = 2 * math.pi * k / palms + rnd.uniform(0, 1)
             palm(mb, rnd, cx + math.cos(a) * r * 0.5, cy + math.sin(a) * r * 0.5, ztop, rnd.uniform(5.0, 6.5))
     else:
+        placed = []
         for k in range(people):
             a = rnd.uniform(0, 2 * math.pi)
             rr = rnd.uniform(0.2, 0.62) * r
-            person(mb, rnd, cx + math.cos(a) * rr, cy + math.sin(a) * rr, ztop, th["shirts"], th["skins"])
+            x = _clear_axis(cx + math.cos(a) * rr, [p[0] for p in placed], (0.28, 0.17))
+            y = _clear_axis(cy + math.sin(a) * rr, [p[1] for p in placed], (0.22, 0.17))
+            placed.append((x, y))
+            person(mb, rnd, x, y, ztop, th["shirts"], th["skins"], dh=0.006 * k)
+
+def _clear_axis(v, others, halves, tol=0.004, step=0.01):
+    # nudge a spectator along one axis until none of its side planes (v +- half) lies within tol of a side plane of an
+    # already placed spectator on the same islet (coplanar side faces of overlapping boxes z-fight); no rnd draws
+    def hit(v):
+        for o in others:
+            for h1 in halves:
+                for h2 in halves:
+                    for s1 in (-1, 1):
+                        for s2 in (-1, 1):
+                            if abs((v + s1 * h1) - (o + s2 * h2)) < tol:
+                                return True
+        return False
+    while hit(v):
+        v += step
+    return v
 
 def cloud(mb, rnd, cx, cy, cz, s, cols):
     for k in range(rnd.randint(3, 5)):
         dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
         w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)
-        mb.box(cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz, cz + h, cols[k % len(cols)])
+        # each puff sits a little higher (k * 4 cm) so overlapping puffs never share a coplanar underside
+        mb.box(cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz + 0.04 * k, cz + 0.04 * k + h, cols[k % len(cols)])
 
 def light_frame(mb, cx, cy, z0, ang, th):
     ca, sa = math.cos(ang), math.sin(ang)
     for sgn in (-1, 1):
         obox(mb, cx - sa * 3.0 * sgn, cy + ca * 3.0 * sgn, ang, 0.25, 0.25, z0, z0 + 6.0, th["post"])
-    obox(mb, cx, cy, ang, 0.25, 3.25, z0 + 5.4, z0 + 6.0, th["bar"])
+    # cross bar spans only the gap between the posts (it used to run through them, sharing their top/front/back/end
+    # planes); its end caps sit against the posts' inner faces and are skipped
+    obox(mb, cx, cy, ang, 0.25, 2.75, z0 + 5.4, z0 + 6.0, th["bar"], skip=("+y", "-y"))
     obox(mb, cx, cy, ang, 0.06, 2.6, z0 + 1.0, z0 + 5.2, th["banner"])
     for t in (-2.0, 0.0, 2.0):
-        obox(mb, cx - sa * t, cy + ca * t, ang, 0.35, 0.35, z0 + 6.0, z0 + 6.5, "f3e3a0")
+        obox(mb, cx - sa * t, cy + ca * t, ang, 0.35, 0.35, z0 + 6.0, z0 + 6.5, "f3e3a0", skip=("bottom",))
 
 def column_piece(mb, rnd, cx, cy, cz, r, h, cols):
     base = circle(8, r, cx, cy)

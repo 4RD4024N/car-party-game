@@ -53,7 +53,6 @@ namespace CarParty.Modes
         public static PartyModeNet Instance { get; private set; }
 
         readonly NetworkVariable<int> mazeSeed = new();
-        readonly NetworkVariable<byte> stuntMap = new();
         readonly NetworkVariable<byte> phase = new();
         readonly NetworkVariable<double> phaseEndsAt = new();
         readonly NetworkVariable<byte> pick = new();
@@ -91,7 +90,6 @@ namespace CarParty.Modes
 
         /// <summary>Clients: where the street cars are, as the host sent it (its clock, then the packed cars).</summary>
         public event Action<double, byte[]> TrafficReceived;
-        public int StuntMap => stuntMap.Value;
         public int Phase => phase.Value;
         public int Pick => pick.Value;
         public float PhaseRemaining => IsSpawned ? Mathf.Max(0f, (float)(phaseEndsAt.Value - NetworkManager.ServerTime.Time)) : 0f;
@@ -262,11 +260,6 @@ namespace CarParty.Modes
         {
             if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z) || !float.IsFinite(size)) return;
             PartyFx.MineExplosion(point, Mathf.Clamp(size, 0.5f, 20f));
-        }
-
-        public void SetStuntMap(int map)
-        {
-            if (IsServer) stuntMap.Value = (byte)Mathf.Clamp(map, 0, 255);
         }
 
         public void SetPhase(int value, float duration, int picked = 0)

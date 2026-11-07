@@ -103,7 +103,7 @@ namespace CarParty.Tests
         {
             bool pass = course == DriftCourses.Pass;
             string[] targets = pass
-                ? new[] { "Cableway/Cabins/Cabin", "Cableway/Towers", "Pasture/Sheep/Sheep", "Lake/Boat", "Lake/Chimney smoke", "Eagles/Flock/Bird", "Marshals/Marshal" }
+                ? new[] { "Walls", "Huts", "Villages", "Fog banks", "Marshals/Marshal" }
                 : new[] { "Pumpjack", "Wind pump", "Tumbleweeds/Tumbleweed", "Balloons/Balloon", "Vultures/Flock/Bird", "Power line/Poles", "Canyon/Dust devil", "Marshals/Marshal" };
             var scene = SceneManager.GetSceneByName(course.Scene);
             var root = scene.IsValid() ? scene.GetRootGameObjects().FirstOrDefault(g => g.name.StartsWith("Drift "))?.transform : null;

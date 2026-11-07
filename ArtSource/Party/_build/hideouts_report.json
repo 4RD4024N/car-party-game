@@ -1,14 +1,7 @@
 {
  "palette_old_pixels_changed": 0,
  "new_palette_cells": 0,
- "palette_substitutions": {
-  "#6a4a28": "#6b4a2e",
-  "#7a5a30": "#735233",
-  "#8a6a38": "#8a6a2e",
-  "#3a2e22": "#382b20",
-  "#4a3a2c": "#4d3b2c",
-  "#141012": "#18181a"
- },
+ "palette_substitutions": {},
  "parts": [
   {
    "key": "HauntBarnWall",
@@ -52,9 +45,9 @@
     1.19,
     -0.0
    ],
-   "tris": 960,
+   "tris": 840,
    "uv_in_cells": true,
-   "normals_outward_pct": 62.3,
+   "normals_outward_pct": 64.0,
    "void_faces_inside": {},
    "materials": [
     "M_CityPalette"
@@ -209,9 +202,9 @@
     0.0,
     0.0
    ],
-   "tris": 206,
+   "tris": 204,
    "uv_in_cells": true,
-   "normals_outward_pct": 52.4,
+   "normals_outward_pct": 52.0,
    "void_faces_inside": {
     "on": 0
    },

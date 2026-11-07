@@ -1,13 +1,68 @@
 
-import sys, json
+import sys, json, os
 sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\_build")
 from track_lib2 import *
 from sumo_lib import obox, person, cloud, circle, ringz, loft_out
 import gp_pts as G
 from gp_pts import gp_pts, arcpts
 
-OUT_BLEND = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\GrandPrix.blend"
+OUT_BLEND = os.environ.get("GP_OUT_BLEND") or r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\GrandPrix.blend"  # GP_OUT_BLEND: build to a scratch path
 SH = 1.5
+
+ZE = 0.031   # plane separation used for z-fighting fixes (>= the 3 cm the ZFix pass targeted)
+DZ = 0.0306  # start-line decal height above the asphalt
+GATES_SHIPPED = (0.0, 203.0, 406.0, 610.1, 769.1, 928.1, 1168.1, 1327.9, 1487.7, 1694.2, 1934.2, 2174.2, 2340.2, 2506.3, 2746.3, 2986.3)
+
+def gp_cloud(mb, rnd, cx, cy, cz, s, cols):
+    """sumo_lib.cloud with the puffs' bottoms staggered (they all sat on cz -> coplanar overlapping undersides)"""
+    for k in range(rnd.randint(3, 5)):
+        dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
+        w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)
+        mb.box(cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz - ZE * k, cz + h, cols[k % len(cols)])
+
+class _Rec:
+    """records MB.face calls so a piece can be checked against its neighbours before it is emitted"""
+    def __init__(self): self.f = []
+    def face(self, pts, color, **kw): self.f.append(([tuple(map(float, q)) for q in pts], color, kw))
+
+class Stagger:
+    """Places pieces (trees, boards) with a vertical offset chosen from 0, ZE, 2*ZE ... so that none of their
+    faces is coplanar (within PLANE_TOL) with a face of an overlapping, already placed piece."""
+    PLANE_TOL = 0.025
+    def __init__(self, cell=8.0): self.cell = cell; self.grid = {}
+    @staticmethod
+    def _planes(faces):
+        out = []
+        for pts, _, _ in faces:
+            P = np.array(pts); n = np.cross(P[1] - P[0], P[2] - P[0]); L_ = np.linalg.norm(n)
+            if L_ < 1e-9: continue
+            n = n / L_; out.append((n, float(n @ P[0])))
+        return out
+    def place(self, mb, rec, cx, cy, R, first=0, tries=6):
+        base = self._planes(rec.f)
+        c0, c1 = int(math.floor(cx / self.cell)), int(math.floor(cy / self.cell)); rr = int(math.ceil(2 * R / self.cell)) + 1
+        near = []
+        for gx in range(c0 - rr, c0 + rr + 1):
+            for gy in range(c1 - rr, c1 + rr + 1):
+                for (ox, oy, oR, opl) in self.grid.get((gx, gy), ()):
+                    if math.hypot(ox - cx, oy - cy) < R + oR: near += opl
+        pick = first
+        for t in range(tries):
+            k = (first + t) % tries; e = ZE * k
+            bad = False
+            for (n, d) in base:
+                d2 = d + n[2] * e
+                for (m, dm) in near:
+                    dot = float(n @ m)
+                    if abs(dot) > 0.995 and abs(d2 - math.copysign(1.0, dot) * dm) < self.PLANE_TOL:
+                        bad = True; break
+                if bad: break
+            if not bad: pick = k; break
+        e = ZE * pick
+        for pts, col, kw in rec.f:
+            mb.face([(q[0], q[1], q[2] + e) for q in pts], col, **kw)
+        self.grid.setdefault((c0, c1), []).append((cx, cy, R, [(n, d + n[2] * e) for (n, d) in base]))
+        return e
 
 def S_of(tr, x, y):
     return float(tr.s[int(np.argmin(np.hypot(tr.x - x, tr.y - y)))])
@@ -142,7 +197,7 @@ def build():
         obox(mb, x, y, ang, 0.9, 0.9, z - 0.5, z + 11.0, "d91f1f")
     xs_, ys_, zs_ = b.P(i0, 0.0)
     obox(mb, xs_, ys_, ang, 1.2, 18.5, zs_ + 8.0, zs_ + 10.6, "f2f2ed", top="d91f1f")
-    obox(mb, xs_, ys_, ang, 1.3, 18.6, zs_ + 8.0, zs_ + 8.4, "1f1f24")
+    obox(mb, xs_, ys_, ang, 1.3, 18.6, zs_ + 8.0 - ZE, zs_ + 8.4 - ZE, "1f1f24")  # band bottom off the beam bottom plane
     b.add(mb, "SOLID_portal")
     # --- start line + grid boxes
     mb = MB()
@@ -150,20 +205,21 @@ def build():
         for rk in range(2):
             col = "f2f2ed" if (lane + rk) % 2 == 0 else "1f1f24"
             i = tr.idx(rk * 1.0); j = tr.idx(rk * 1.0 + 1.0)
-            mb.face([b.P(i, lane * 1.0, 0.015), b.P(i, lane + 1.0, 0.015), b.P(j, lane + 1.0, 0.015), b.P(j, lane * 1.0, 0.015)], col, hint=(0, 0, 1))
+            mb.face([b.P(i, lane * 1.0, DZ), b.P(i, lane + 1.0, DZ), b.P(j, lane + 1.0, DZ), b.P(j, lane * 1.0, DZ)], col, hint=(0, 0, 1))
     for k in range(4):
         sb = L_ - 17.0 - 9.0 * (k // 2) - (4.0 if (k % 2) else 0.0)
         lat = 4.5 if k % 2 else -4.5
         i = tr.idx(sb); j = tr.idx(sb + 5.5)
         for off in (-1.4, 1.4):
-            mb.face([b.P(i, lat + off - 0.06, 0.015), b.P(i, lat + off + 0.06, 0.015), b.P(j, lat + off + 0.06, 0.015), b.P(j, lat + off - 0.06, 0.015)], "f2f2ed", hint=(0, 0, 1))
+            mb.face([b.P(i, lat + off - 0.06, DZ), b.P(i, lat + off + 0.06, DZ), b.P(j, lat + off + 0.06, DZ), b.P(j, lat + off - 0.06, DZ)], "f2f2ed", hint=(0, 0, 1))
     b.add(mb, "DECO_startline")
     # --- pit building, grandstands, ads, lights, towers
     rnd = random.Random(4); mb = MB(); ang_at = lambda i: math.atan2(tr.ty[i], tr.tx[i])
     n = 0
     for sc_ in np.arange(-150.0, 190.0, 24.0):
         i = tr.idx(sc_ + 12.0); x, y, z = b.P(i, hw(i) + SH + 1.6 + 11.0 + 14.0)
-        obox(mb, x, y, ang_at(i), 12.0, 7.0, z - 0.2, z + 9.0, "eae6dc", top="9e9c94")
+        e = ZE * (n % 2)  # odd buildings: roof 3 cm higher, floor 3 cm lower -> no shared plane with the neighbour
+        obox(mb, x, y, ang_at(i), 12.0, 7.0, z - 0.2 - e, z + 9.0 + e, "eae6dc", top="9e9c94")
         for d in (-6.0, 0.0, 6.0):
             xx, yy, zz = b.P(i + int(d), hw(i) + SH + 1.6 + 11.0 + 7.0 - 0.1)
             obox(mb, xx, yy, ang_at(i), 2.2, 0.12, zz, zz + 3.6, ["d91f1f", "1f47b8", "f5cc1a"][n % 3])
@@ -181,6 +237,7 @@ def build():
                 person(mbc, rnd, px_, py_, z + 1.5 + 1.3 * k, ["d91f1f", "f2f2ed", "f5cc1a", "1f47b8", "1a8c40"], ["f6c9a8", "c66a3d", "9a5a3c"])
     b.add(mb, "DECO_grandstand"); b.add(mbc, "DECO_crowd")
     mb = MB()
+    stg_ads = Stagger(cell=12.0)
     ADS = ["f5cc1a", "1f66d9", "f2801a", "f2f2ed", "1a8c40", "d91f1f", "5a4a7a"]
     for side in (1, -1):
         for sc_ in np.arange(0.0, L_ - 20, 12.0):
@@ -188,7 +245,8 @@ def build():
             if side == 1 and (sc_ > pit_a - 20 or sc_ < pit_b + 20) and False: continue
             lat = hw(i) + SH + 0.3 + ro[side][i] + 0.25
             x, y, z = b.P(i, side * lat); z = zedge(i, side, lat)
-            obox(mb, x, y, ang_at(i), 5.5, 0.1, z + 1.3, z + 2.3, ADS[int(sc_ / 12) % 7])
+            rec = _Rec(); obox(rec, x, y, ang_at(i), 5.5, 0.1, z + 1.3, z + 2.3, ADS[int(sc_ / 12) % 7])
+            stg_ads.place(mb, rec, x, y, 5.6, first=0, tries=3)  # neighbours overlap on bends -> board heights differ by >= 3 cm
     b.add(mb, "DECO_ads")
     mb = MB()
     for sc_ in np.arange(0.0, L_, 90.0):
@@ -232,21 +290,24 @@ def build():
             q = [(xs[ix], ys[iy], G_[iy, ix]), (xs[ix + 1], ys[iy], G_[iy, ix + 1]), (xs[ix + 1], ys[iy + 1], G_[iy + 1, ix + 1]), (xs[ix], ys[iy + 1], G_[iy + 1, ix])]
             mb.face(q, "6ead4d" if (ix + iy) % 2 == 0 else "5f7a6b" if False else "579940", hint=(0, 0, 1))
     b.add(mb, "DECO_ground")
-    mbt = MB(); nt = 0; tries = 0; part = 0
+    mbt = MB(); nt = 0; tries = 0; part = 0; stg_trees = Stagger(cell=8.0)
     while nt < 700 and tries < 20000:
         tries += 1
         x = rnd.uniform(xs[0] + 40, xs[-1] - 40); y = rnd.uniform(ys[0] + 40, ys[-1] - 40)
         d = b.kd.find((x, y, 0))[2]
         if d < 62.0 or d > 160: continue
-        pine(mbt, x, y, g(x, y), rnd.uniform(6, 11), rnd); nt += 1
+        hh = rnd.uniform(6, 11); rec = _Rec(); pine(rec, x, y, g(x, y) - 5 * ZE, hh, rnd)  # trunk is sunk 0.4 m, so the <=15 cm stagger is invisible
+        stg_trees.place(mbt, rec, x, y, hh * 0.28, first=5, tries=6); nt += 1  # overlapping pines: no shared canopy/ring planes
     b.add(mbt, "DECO_trees_01")
     mb = MB(); r2 = random.Random(9)
     for k in range(14):
-        cloud(mb, r2, r2.uniform(-500, 600), r2.uniform(-450, 450), r2.uniform(110, 160), r2.uniform(22, 36), ["f2f2ed", "ededeb"])
+        gp_cloud(mb, r2, r2.uniform(-500, 600), r2.uniform(-450, 450), r2.uniform(110, 160), r2.uniform(22, 36), ["f2f2ed", "ededeb"])
     b.add(mb, "DECO_clouds")
     # --- gates / spawns / fall
     req = sorted([sp["t1"], sp["chicm"], sp["left"], 0.5 * (sp["s1"] + sp["s2"]), sp["oval"], sp["corner"], sp["final"]])
     gates = auto_gates(req, L_)
+    if len(gates) == len(GATES_SHIPPED) and max(abs(a - b) for a, b in zip(gates, GATES_SHIPPED)) < 5.0:
+        gates = list(GATES_SHIPPED)  # keep the checkpoints of the shipped FBX (auto_gates later moved some by 1-2 m)
     for s in gates: b.gate(s)
     b.spawns(stagger=4.0); b.fall_marker()
     # --- breakables

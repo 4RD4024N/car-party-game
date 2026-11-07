@@ -1,0 +1,467 @@
+{
+ "count": 22,
+ "parts": [
+  {
+   "key": "BombMetroWall",
+   "target": [
+    1.16,
+    10,
+    4
+   ],
+   "raw": [
+    1.16,
+    10.0,
+    4.0
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 712,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroPlatform",
+   "target": [
+    4.17,
+    10,
+    3.1
+   ],
+   "raw": [
+    4.17,
+    10.0,
+    3.1
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 88,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroTrack",
+   "target": [
+    5,
+    10,
+    0.3
+   ],
+   "raw": [
+    5.0,
+    10.0,
+    0.3
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 244,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroCrossing",
+   "target": [
+    8,
+    10,
+    0.45
+   ],
+   "raw": [
+    8.0,
+    10.0,
+    0.45
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 266,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroStair",
+   "target": [
+    6,
+    14.02,
+    4.77
+   ],
+   "raw": [
+    6.0,
+    14.024,
+    4.769
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.03,
+    -0.03
+   ],
+   "tris": 522,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroEscalator",
+   "target": [
+    1.8,
+    14,
+    4.685
+   ],
+   "raw": [
+    1.8,
+    14.0,
+    4.685
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 170,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroKiosk",
+   "target": [
+    3,
+    3,
+    3
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 354,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroGirder",
+   "target": [
+    1.2,
+    144,
+    4.96
+   ],
+   "raw": [
+    1.2,
+    144.0,
+    4.96
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 884,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroColumn",
+   "target": [
+    1.2,
+    1.24,
+    12
+   ],
+   "raw": [
+    1.2,
+    1.238,
+    12.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.12,
+    0.0
+   ],
+   "tris": 196,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroBoard",
+   "target": [
+    6,
+    0.412,
+    1.5
+   ],
+   "raw": [
+    6.0,
+    0.412,
+    1.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 832,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroTrain",
+   "target": [
+    3,
+    40,
+    4
+   ],
+   "raw": [
+    3.012,
+    40.0,
+    4.006
+   ],
+   "raw_dev_pct": [
+    0.4,
+    0.0,
+    0.15
+   ],
+   "tris": 2160,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroTrainRed",
+   "target": [
+    3,
+    40,
+    4
+   ],
+   "raw": [
+    3.012,
+    40.0,
+    4.006
+   ],
+   "raw_dev_pct": [
+    0.4,
+    0.0,
+    0.15
+   ],
+   "tris": 2160,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroPortal",
+   "target": [
+    6.55,
+    10,
+    7.1
+   ],
+   "raw": [
+    6.55,
+    10.0,
+    7.1
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 446,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroSignal",
+   "target": [
+    1.41,
+    0.5,
+    3.6
+   ],
+   "raw": [
+    1.409,
+    0.5,
+    3.6
+   ],
+   "raw_dev_pct": [
+    -0.04,
+    0.0,
+    -0.0
+   ],
+   "tris": 286,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroGateArm",
+   "target": [
+    0.3,
+    7.5,
+    0.4
+   ],
+   "raw": [
+    0.3,
+    7.5,
+    0.4
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 126,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroRailing",
+   "target": [
+    0.3,
+    5,
+    1.2
+   ],
+   "raw": [
+    0.3,
+    5.0,
+    1.2
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 50,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroPigeon",
+   "target": [
+    0.17,
+    0.425,
+    0.291
+   ],
+   "raw": [
+    0.17,
+    0.425,
+    0.291
+   ],
+   "raw_dev_pct": [
+    0.0,
+    -0.0,
+    0.09
+   ],
+   "tris": 227,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroBench",
+   "target": [
+    0.67,
+    3,
+    0.9
+   ],
+   "raw": [
+    0.67,
+    3.0,
+    0.9
+   ],
+   "raw_dev_pct": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 114,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroTicketHall",
+   "target": [
+    8,
+    8,
+    5.5
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    5.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 474,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroAd",
+   "target": [
+    6,
+    0.3,
+    3
+   ],
+   "raw": [
+    6.0,
+    0.3,
+    3.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 46,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroTowerA",
+   "target": [
+    24,
+    24,
+    70
+   ],
+   "raw": [
+    24.0,
+    24.0,
+    70.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 2770,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "BombMetroTowerB",
+   "target": [
+    18,
+    30,
+    46
+   ],
+   "raw": [
+    18.0,
+    30.0,
+    46.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1642,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

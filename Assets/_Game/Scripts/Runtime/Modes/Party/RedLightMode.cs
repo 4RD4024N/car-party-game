@@ -8,8 +8,8 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// Red light, green light with cars: a long walled strip in the sky, a giant traffic light over the finish and a
-    /// watcher beyond it. On green everyone races for the finish; amber warns that red is coming; on red nobody may
+    /// Red light, green light with cars: a long walled road in the sky (a straight strip or another arena's own route, see
+    /// the .Arenas part), a giant traffic light over the finish and a watcher beyond it. On green everyone races for the finish; amber warns that red is coming; on red nobody may
     /// move. A car still moving once red has properly started (a short grace for braking and for the network) is struck
     /// by a beam and sent back to the start, and so is one creeping on slowly over one red. Now and then an amber turns
     /// back to green (a fake-out). Hay bales on the way make you steer. The first car over the finish scores;
@@ -81,12 +81,23 @@ namespace CarParty.Modes
         float headYaw;
 
         /// <summary>A point just past the finish line, in the middle.</summary>
-        public Vector3 FinishPoint => center + new Vector3(0f, 0f, HalfLength + 8f);
+        public Vector3 FinishPoint => Arena switch
+        {
+            TulipArena => TulipFinishPoint,
+            SiteArena => center + RedLightSiteDeckRoute.Point(RedLightSiteDeckRoute.Length + 8f, 0f),
+            MuseumArena => MuseumRoute.FinishPoint,
+            _ => center + new Vector3(0f, 0f, HalfLength + 8f),
+        };
 
         public override string DisplayName => "KIRMIZI IŞIK";
 
         // A sunny playground: warm, a touch more colour.
-        public override ScreenGrade Grade => new() { Temperature = 10f, Saturation = 10f, Contrast = 4f, Filter = Color.white };
+        public override ScreenGrade Grade => Arena switch
+        {
+            SiteArena => SiteDeckGrade,
+            MuseumArena => MuseumGrade,
+            _ => new ScreenGrade { Temperature = 10f, Saturation = 10f, Contrast = 4f, Filter = Color.white },
+        };
         public override string Instructions =>
             ArenaName + ": Yeşilde bas gaza, sarıda yavaşla, kırmızıda KIPIRDAMA! Kırmızıda hareket eden (yavaşça sürünen de) geçtiği son sarı çizgiye döner. Sarı bazen yeşile döner. Bitişe ilk varan kazanır.";
 
@@ -141,7 +152,7 @@ namespace CarParty.Modes
         {
             root = ArenaKit.Root("RedLightStrip");
             float total = length + 70f;
-            ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, 5f), new Vector3(HalfWidth * 2f + 2f, 1f, total), ThemeFloorColor, art: ThemeArt("Floor"));
+            ArenaKit.Box(root, "Floor", center + new Vector3(0f, -0.5f, 5f), new Vector3(HalfWidth * 2f + 2f, 1f, total), Asphalt, art: "RedLightFloor");
             var marks = new FlatMarks();
             for (int lane = 1; lane < lanes; lane++)
                 for (float z = -HalfLength; z < HalfLength; z += 10f)
@@ -160,12 +171,12 @@ namespace CarParty.Modes
             railMaterial = ArenaKit.Fade(GreenLamp);
             foreach (float s in new[] { -1f, 1f })
             {
-                SideWall(center + new Vector3(s * (HalfWidth + 0.6f), 1.2f, 5f), total, s);
+                ArenaKit.Box(root, "Wall", center + new Vector3(s * (HalfWidth + 0.6f), 1.2f, 5f), new Vector3(1.2f, 2.4f, total), Wall, art: "RedLightWall");
                 var rail = ArenaKit.Box(root, "LightRail", center + new Vector3(s * (HalfWidth + 0.6f), 2.55f, 5f), new Vector3(0.7f, 0.3f, total), Color.white, collider: false);
                 rail.GetComponent<Renderer>().sharedMaterial = railMaterial;
             }
-            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), ThemeWallColor, ThemeArt("Wall"));
-            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), ThemeWallColor, ThemeArt("Wall"));
+            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, -HalfLength - 30.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall, "RedLightWall");
+            ArenaKit.LongBox(root, "EndWall", center + new Vector3(0f, 1.2f, HalfLength + 40.6f), new Vector3(HalfWidth * 2f + 2.4f, 2.4f, 1.2f), Wall, "RedLightWall");
 
             // Hay bales on the way: the same on every machine.
             var random = new System.Random(5309);
@@ -173,7 +184,8 @@ namespace CarParty.Modes
             {
                 float x = ((float)random.NextDouble() * 2f - 1f) * (HalfWidth - 4f);
                 float z = -HalfLength + 40f + (float)random.NextDouble() * (length - 70f);
-                Obstacle(i, center + new Vector3(x, 0f, z), random);
+                var bale = ArenaKit.Cylinder(root, "HayBale", center + new Vector3(x, 1.1f, z), 2.2f, 2.6f, Straw, collider: true, art: "RedLightHayBale");
+                bale.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
             }
 
             // The light over the finish: a gantry, a housing facing the cars, three lamps.
@@ -238,7 +250,6 @@ namespace CarParty.Modes
             headYaw = 180f;
             head.rotation = Quaternion.Euler(0f, headYaw, 0f);
             Checkpoints();
-            ThemeScenery();
         }
 
         // Every machine: the lamps, the rails and the watcher follow the host's light; a sound as it changes.
@@ -276,6 +287,9 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
+            if (Arena == TulipArena) return TulipSpawnPose(slot);
+            if (Arena == SiteArena) return SiteDeckSpawn(slot);
+            if (Arena == MuseumArena) return MuseumRoute.SpawnPose(slot);
             int i = Mathf.Abs(slot);
             float x = LaneX(i % lanes);
             float z = -HalfLength - 6f - (i / lanes) * 7f;
@@ -344,21 +358,20 @@ namespace CarParty.Modes
                     redAnchor.Remove(p); // measured afresh from where it lands
                     continue;
                 }
-                Vector3 local = p.transform.position - center;
-                if (local.y < -10f)
+                if (OffRoute(p.transform.position))
                 {
                     SendBack(p, false);
                     continue;
                 }
-                if (local.z > HalfLength)
+                if (PastFinish(p))
                 {
                     finished.Add(p);
                     p.SetModeValue(100);
                     if (finished.Count == 1) TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
                     continue;
                 }
-                p.SetModeValue(Mathf.Clamp(Mathf.FloorToInt((local.z + HalfLength) * 100f / length), 0, 99));
-                int passed = Mathf.Clamp(Mathf.FloorToInt((local.z + HalfLength) / (length / 4f)), 0, 3);
+                p.SetModeValue(RoutePercent(p));
+                int passed = RouteCheckpoint(p);
                 if (passed > reachedQuarter.GetValueOrDefault(p)) reachedQuarter[p] = passed;
 
                 if (!watching)
@@ -392,13 +405,9 @@ namespace CarParty.Modes
             movingFor[p] = 0f;
             redAnchor.Remove(p);
             int quarter = reachedQuarter.GetValueOrDefault(p);
-            if (quarter > 0)
-            {
-                int lane = Mathf.Abs(p.Slot) % lanes;
-                p.Teleport(center + new Vector3(LaneX(lane), 0.6f, -HalfLength + quarter * length / 4f - 4f), Quaternion.identity);
-            }
+            if (quarter > 0) PutAtCheckpoint(p, quarter);
             else PlaceAtSpawn(p);
-            p.SetModeValue(quarter * 25);
+            p.SetModeValue(Arena == MuseumArena ? RedLightMuseumLayout.CheckpointPercent(quarter) : quarter * 25);
             p.SetInputEnabled(false);
             stalledUntil[p] = Time.time + caughtStall;
         }
@@ -485,14 +494,16 @@ namespace CarParty.Modes
             bool go = phase == Green || (phase == Amber && !botStopping.Contains(bot) && Time.time - botReactionAt < reaction && canStillStop);
             if (phase == Amber && !go) botStopping.Add(bot); // once braking, it stays braked for this amber
             if (!go) return BotGoal.DriveTo(position + bot.transform.forward * 0.5f, 0f);
-            Vector3 local = position - center;
-            float x = Mathf.Clamp(local.x, -HalfWidth + 3f, HalfWidth - 3f);
-            Vector3 ahead = center + new Vector3(x, 0f, Mathf.Min(local.z + 35f, HalfLength + 20f));
+            if (Arena == TulipArena) return TulipBotDrive(position, boldness, reaction);
             // Flat out early in the green (amber can't come yet); after that only as fast as it can still stop from
             // in the amber's time (the bold ones chance it a good deal faster).
             bool early = phase == Green && Time.time - botReactionAt < greenSeconds.x - 0.6f;
             float stoppable = 8f * Mathf.Max(0.5f, amberSeconds + grace - reaction) * Mathf.Lerp(1.1f, 1.6f, boldness);
             float pace = Mathf.Lerp(15f, 27f, boldness);
+            if (Arena == SiteArena) return SiteDeckBotGoal(bot, early ? pace + 3f : Mathf.Min(pace, stoppable), early && boldness > 0.4f);
+            Vector3 local = position - center;
+            float x = Mathf.Clamp(local.x, -HalfWidth + 3f, HalfWidth - 3f);
+            Vector3 ahead = Arena == MuseumArena ? MuseumBotAhead(bot) : center + new Vector3(x, 0f, Mathf.Min(local.z + 35f, HalfLength + 20f));
             return BotGoal.DriveTo(ahead, early ? pace + 3f : Mathf.Min(pace, stoppable), boost: early && boldness > 0.4f).AvoidingCars();
         }
     }

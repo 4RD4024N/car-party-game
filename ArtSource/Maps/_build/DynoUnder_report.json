@@ -1,0 +1,681 @@
+{
+ "count": 26,
+ "parts": [
+  {
+   "key": "DynoUnderFloor",
+   "target": [
+    22.4,
+    5.3,
+    0.06
+   ],
+   "raw": [
+    22.4,
+    5.3,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.03
+   ],
+   "dev_pct": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 188,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderWall",
+   "target": [
+    0.25,
+    5.3,
+    9.4
+   ],
+   "raw": [
+    0.25,
+    5.3,
+    9.4
+   ],
+   "center": [
+    0.125,
+    0.0,
+    4.7
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 346,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderWallTag",
+   "target": [
+    0.25,
+    5.3,
+    9.4
+   ],
+   "raw": [
+    0.25,
+    5.3,
+    9.4
+   ],
+   "center": [
+    0.125,
+    0.0,
+    4.7
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 356,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderEndWall",
+   "target": [
+    22.4,
+    0.22,
+    9.4
+   ],
+   "raw": [
+    22.4,
+    0.22,
+    9.4
+   ],
+   "center": [
+    0.0,
+    0.11,
+    4.7
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 316,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderBackWall",
+   "target": [
+    22.4,
+    0.46,
+    9.4
+   ],
+   "raw": [
+    22.4,
+    0.46,
+    9.4
+   ],
+   "center": [
+    0.0,
+    0.09,
+    4.7
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 412,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderCeiling",
+   "target": [
+    22.4,
+    5.3,
+    0.9
+   ],
+   "raw": [
+    22.4,
+    5.3,
+    0.9
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.45
+   ],
+   "dev_pct": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 86,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderColumn",
+   "target": [
+    0.8,
+    0.8,
+    9.4
+   ],
+   "raw": [
+    0.8,
+    0.8,
+    9.4
+   ],
+   "center": [
+    0.0,
+    0.0,
+    4.7
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 144,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderBay",
+   "target": [
+    4.6,
+    7.6,
+    0.34
+   ],
+   "raw": [
+    4.6,
+    7.6,
+    0.34
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.17
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 132,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderRoller",
+   "target": [
+    2.4,
+    0.46,
+    0.46
+   ],
+   "raw": [
+    2.4,
+    0.46,
+    0.46
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 92,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderFan",
+   "target": [
+    1.6,
+    0.73,
+    1.51
+   ],
+   "raw": [
+    1.6,
+    0.73,
+    1.51
+   ],
+   "center": [
+    0.0,
+    -0.015,
+    0.755
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 194,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderFanRotor",
+   "target": [
+    0.99,
+    0.16,
+    0.996
+   ],
+   "raw": [
+    0.99,
+    0.16,
+    0.996
+   ],
+   "center": [
+    -0.005,
+    0.0,
+    0.001
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 60,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderNeon",
+   "target": [
+    4.4,
+    0.12,
+    2.0
+   ],
+   "raw": [
+    4.4,
+    0.12,
+    2.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 10,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderNeonTubeA",
+   "target": [
+    3.96,
+    0.06,
+    1.56
+   ],
+   "raw": [
+    3.96,
+    0.06,
+    1.56
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 58,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderNeonTubeB",
+   "target": [
+    3.64,
+    0.06,
+    1.32
+   ],
+   "raw": [
+    3.644,
+    0.06,
+    1.32
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dev_pct": [
+    0.1,
+    -0.0,
+    0.0
+   ],
+   "tris": 310,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderPoster",
+   "target": [
+    1.2,
+    0.03,
+    1.7
+   ],
+   "raw": [
+    1.2,
+    0.03,
+    1.7
+   ],
+   "center": [
+    0.0,
+    0.009,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 67,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderPosterB",
+   "target": [
+    1.2,
+    0.03,
+    1.7
+   ],
+   "raw": [
+    1.2,
+    0.03,
+    1.7
+   ],
+   "center": [
+    0.0,
+    0.009,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 80,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderPosterC",
+   "target": [
+    1.2,
+    0.03,
+    1.7
+   ],
+   "raw": [
+    1.2,
+    0.03,
+    1.7
+   ],
+   "center": [
+    0.0,
+    0.009,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 45,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderSpeaker",
+   "target": [
+    2.0,
+    0.912,
+    2.0
+   ],
+   "raw": [
+    2.0,
+    0.912,
+    2.0
+   ],
+   "center": [
+    0.0,
+    0.006,
+    1.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 178,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderSpeakerCone",
+   "target": [
+    0.8,
+    0.18,
+    0.78
+   ],
+   "raw": [
+    0.8,
+    0.18,
+    0.78
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 154,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderScreen",
+   "target": [
+    20.6,
+    0.35,
+    6.4
+   ],
+   "raw": [
+    20.6,
+    0.355,
+    6.4
+   ],
+   "center": [
+    0.0,
+    0.003,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    1.4,
+    0.0
+   ],
+   "tris": 232,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderDesk",
+   "target": [
+    4.2,
+    1.0,
+    1.25
+   ],
+   "raw": [
+    4.2,
+    1.0,
+    1.25
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.625
+   ],
+   "dev_pct": [
+    -0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 142,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderSmoke",
+   "target": [
+    0.92,
+    0.61,
+    0.6
+   ],
+   "raw": [
+    0.92,
+    0.61,
+    0.6
+   ],
+   "center": [
+    0.0,
+    0.005,
+    0.3
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 78,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderChest",
+   "target": [
+    1.7,
+    0.73,
+    1.2
+   ],
+   "raw": [
+    1.7,
+    0.73,
+    1.2
+   ],
+   "center": [
+    0.0,
+    0.015,
+    0.6
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 174,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderTyres",
+   "target": [
+    0.9,
+    0.85,
+    1.35
+   ],
+   "raw": [
+    0.9,
+    0.849,
+    1.35
+   ],
+   "center": [
+    0.0,
+    0.005,
+    0.675
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.1,
+    0.0
+   ],
+   "tris": 168,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderVent",
+   "target": [
+    1.6,
+    0.25,
+    1.6
+   ],
+   "raw": [
+    1.6,
+    0.25,
+    1.6
+   ],
+   "center": [
+    0.0,
+    0.125,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 110,
+   "tris_ok": true,
+   "uv": true
+  },
+  {
+   "key": "DynoUnderTarp",
+   "target": [
+    2.06,
+    4.45,
+    1.65
+   ],
+   "raw": [
+    2.06,
+    4.45,
+    1.65
+   ],
+   "center": [
+    0.0,
+    0.025,
+    0.825
+   ],
+   "dev_pct": [
+    -0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 206,
+   "tris_ok": true,
+   "uv": true
+  }
+ ]
+}

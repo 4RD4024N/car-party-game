@@ -307,7 +307,7 @@ namespace CarParty.Modes
         Vector3 KitPosition(int spot)
         {
             var s = KitSpots[Mathf.Clamp(spot, 0, KitSpots.Length - 1)];
-            return center + new Vector3(s.x, 0f, s.y);
+            return center + new Vector3(s.x, DerbySkateKitFloor, s.y);
         }
 
         void Update()
@@ -377,6 +377,8 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
+            if (Arena == FarmArena) return FarmEightSpawn(slot);
+            if (IsDerbySkate) return DerbySkateSpawn(slot);
             // Round the edge, facing the middle.
             float angle = (Mathf.Abs(slot) % 12) / 12f * Mathf.PI * 2f + 0.2f;
             Vector3 position = OnOval(angle, 0.78f) + Vector3.up * 0.6f;
@@ -560,12 +562,24 @@ namespace CarParty.Modes
             if (!playing || !alive.Contains(player)) return;
             if (Integrity(player) > 11f) Damage(player, Front, 10f);
             Show(player);
+            if (Arena == FarmArena)
+            {
+                player.Teleport(FarmEightUnstuck(player.transform.position), ArenaKit.Flat(player.transform.forward));
+                return;
+            }
+            if (IsDerbySkate)
+            {
+                player.Teleport(DerbySkateRespawnPoint(player.transform.position), ArenaKit.Flat(player.transform.forward));
+                return;
+            }
             Vector3 local = player.transform.position - center;
             local.y = 0f;
             if (local.sqrMagnitude > 9f) local -= local.normalized * 3f;
             local.x = Mathf.Clamp(local.x, -radius.x * 0.85f, radius.x * 0.85f);
             local.z = Mathf.Clamp(local.z, -radius.y * 0.85f, radius.y * 0.85f);
-            player.Teleport(center + local + Vector3.up * 0.8f, ArenaKit.Flat(player.transform.forward));
+            Vector3 spot = center + local + Vector3.up * 0.8f;
+            if (Arena == ColosseumArena) spot = ColosseumClearSpot(spot);
+            player.Teleport(spot, ArenaKit.Flat(player.transform.forward));
         }
 
         public override void OnPlayerLeft(NetworkPlayer player)
@@ -620,9 +634,20 @@ namespace CarParty.Modes
             return winners;
         }
 
+        // The figure-8's road for the bots; the other arenas are open ground (the mode's bot grid).
+        public override BotNavGraph Navigation => Arena == FarmArena ? FarmEightNavigation : null;
+
+        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            var goal = DerbyHuntGoal(bot);
+            if (Arena == FarmArena) return FarmEightGoal(goal);
+            if (Arena == ColosseumArena) return ColosseumBotGoal(bot, goal);
+            return goal;
+        }
+
         // Bots: ram the nearest car, boost in the last stretch; a wounded one picks on the weakest instead, and any of
         // them goes for a car close by that one good hit would wreck (the wreck's bonus and repair).
-        public override BotGoal GetBotGoal(NetworkPlayer bot)
+        BotGoal DerbyHuntGoal(NetworkPlayer bot)
         {
             if (!playing || !alive.Contains(bot)) return BotGoal.None;
             float mine = Integrity(bot);
@@ -713,6 +738,11 @@ namespace CarParty.Modes
             var net = PartyModeNet.Instance;
             if (net && net.Phase == KitPhase && net.PhaseRemaining > 0f)
                 return (net.PhaseRemaining > KitLife - 3f ? "TAMİR KİTİ!" : string.Empty, $"Ortadaki kiti kap: her bölge +{KitHeal:0}   ·   {Seconds(net.PhaseRemaining)} sn");
+            if (Arena == ColosseumArena)
+            {
+                string line = ColosseumLiftNotice();
+                if (line.Length > 0) return (string.Empty, line);
+            }
             return (string.Empty, string.Empty);
         }
     }

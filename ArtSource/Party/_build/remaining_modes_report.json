@@ -123,7 +123,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 212,
+   "tris": 210,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -183,7 +183,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 818,
+   "tris": 814,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -342,10 +342,10 @@
    "raw_dev_pct": [
     0.0,
     0.0,
-    0.37
+    0.38
    ],
    "within_1pct": true,
-   "tris": 762,
+   "tris": 712,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -465,7 +465,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 228,
+   "tris": 208,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
@@ -675,7 +675,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 1698,
+   "tris": 1314,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [

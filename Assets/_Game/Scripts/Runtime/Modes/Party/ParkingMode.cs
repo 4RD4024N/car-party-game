@@ -25,6 +25,9 @@ namespace CarParty.Modes
 
         [SerializeField] ParkingHallView hall;
 
+        [Tooltip("Always this map (its scene's name, e.g. Map_Park_Cinema), to try one out; empty: another each time.")]
+        [SerializeField] string onlyMap = string.Empty;
+
         [Header("Rules")]
         [Tooltip("Seconds a turn lasts at most (it ends sooner once every lit bay is taken).")]
         [SerializeField] float turnTime = 30f;
@@ -53,6 +56,7 @@ namespace CarParty.Modes
         readonly List<Bay> bays = new();
         readonly List<Pose> starts = new();
         Transform root;
+        ParkExpoRig expo; // the motor show's turning bays (null on other maps)
         readonly List<Material> paint = new();
 
         // Host
@@ -71,9 +75,53 @@ namespace CarParty.Modes
         // Every machine: this player's points before the turn going now (what a bay taken in it earned: the difference).
         int turnStartValue;
 
+        // ================= The maps =================
+
+        // Each map scene's name on screen (an unknown scene: no name). The editor's upkeep lists them (PrototypeBuilder.ParkMaps).
+        static readonly Dictionary<string, string> MapNames = new()
+        {
+            { "Map_Parking", "AVM Otoparkı" },
+            { "Map_Park_Cinema", "Açık Hava Sineması" },
+            { "Map_Park_03", "Oto Galeri Fuarı" },
+            { "Map_Park_Stop", "Otoyol Dinlenme Tesisi" },
+        };
+
+        /// <summary>This round's map's name (empty for an unknown one).</summary>
+        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
+
+        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+
+        /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (!string.IsNullOrEmpty(onlyMap))
+                for (int i = 0; i < MapSceneCount; i++)
+                    if (MapSceneAt(i) == onlyMap) return i;
+            return base.PickMapChoice();
+        }
+
+        /// <summary>Host, for bots: round the starts as any mode's, and always over every bay (the big open lots reach far from their starts).</summary>
+        public override Bounds BotArea
+        {
+            get
+            {
+                var area = base.BotArea;
+                if (!hall) return area;
+                const float Margin = 12f;
+                foreach (var bay in bays)
+                {
+                    area.Encapsulate(new Vector3(bay.middle.x - Margin, area.center.y, bay.middle.z - Margin));
+                    area.Encapsulate(new Vector3(bay.middle.x + Margin, area.center.y, bay.middle.z + Margin));
+                }
+                return area;
+            }
+        }
+
         public override string DisplayName => "PARK USTASI";
-        public override string Instructions =>
-            "Yanan park yerine ilk sen park et! Düz ve ortada duran +1, geri geri park eden +1 puan alır. Kapılan yer kaybedilir.";
+        public override string Instructions => MapPrefix +
+            "Yanan park yerine ilk sen park et! Düz ve ortada duran +1, geri geri park eden +1 puan alır. Kapılan yer kaybedilir."
+            + (expo ? " Dönen tablaya park eden +1 daha alır." : string.Empty);
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         // A player's ModeValue is its parking points this round (see Tick).
@@ -91,7 +139,7 @@ namespace CarParty.Modes
                 int free = 0;
                 if (net) for (int i = 0; i < net.CellCount; i++) if (net.Cell(i) == Lit) free++;
                 string phase = net && net.Phase == Break ? $"Yeni park yerleri {Mathf.CeilToInt(net.PhaseRemaining)} sn sonra" : $"Boş yer: {free}";
-                return $"Tur {turn}   ·   {phase}   ·   {Seconds(TimeRemaining)} sn";
+                return $"{MapTag}Tur {turn}   ·   {phase}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
 
@@ -133,6 +181,21 @@ namespace CarParty.Modes
             foreach (var start in hall.Starts)
                 starts.Add(new Pose(hall.transform.TransformPoint(start.position),
                     Quaternion.LookRotation(hall.transform.TransformDirection(start.forward))));
+            expo = hall.GetComponent<ParkExpoRig>();
+            MoveBays();
+        }
+
+        // Bays on a turntable move: their middle and direction, this moment.
+        void MoveBays()
+        {
+            if (!expo) return;
+            for (int i = 0; i < bays.Count; i++)
+                if (expo.TryPose(i, out var middle, out var into))
+                {
+                    var bay = bays[i];
+                    bay.middle = middle; bay.into = into; bay.right = new Vector3(into.z, 0f, -into.x);
+                    bays[i] = bay;
+                }
         }
 
         public override void PrepareRound() => BindMall();
@@ -276,8 +339,10 @@ namespace CarParty.Modes
             {
                 foreach (var shown in shownBays.Values) if (shown.material) Destroy(shown.material);
                 shownBays.Clear();
+                ClearParkedCars(); // the map went with its cars: the next one has other bays
                 return;
             }
+            MoveBays();
             bool mine = net && gm && gm.IsSpawned && gm.Mode == this && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd
                         && net.CellCount == bays.Count;
             SyncParkedCars(net, mine);
@@ -310,6 +375,7 @@ namespace CarParty.Modes
                     }
                     shown = (BayMarks(i, cell, out var material), material, cell);
                     shownBays[i] = shown;
+                    if (expo) expo.Attach(i, shown.marks.transform);
                     if (cell >= TakenBase && NetworkPlayer.Local && NetworkPlayer.Local.Slot == cell - TakenBase)
                         Audio.SoundBank.Play2D(Audio.SoundBank.Ding, 0.8f);
                 }
@@ -330,10 +396,11 @@ namespace CarParty.Modes
                 go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             Vector3 m = bay.middle + Vector3.up * 0.04f;
-            Bar(m + bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth));
-            Bar(m - bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth));
-            Bar(m + bay.into * BayDepth * 0.5f, new Vector3(BayWidth, 0.05f, 0.25f));
-            Bar(m - bay.into * BayDepth * 0.5f, new Vector3(BayWidth, 0.05f, 0.25f));
+            // The side bars run past the corners, the end bar between them: no two bars share a top.
+            Bar(m + bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth + 0.25f));
+            Bar(m - bay.right * BayWidth * 0.5f, new Vector3(0.25f, 0.05f, BayDepth + 0.25f));
+            Bar(m + bay.into * BayDepth * 0.5f, new Vector3(BayWidth - 0.25f, 0.05f, 0.25f));
+            Bar(m - bay.into * BayDepth * 0.5f, new Vector3(BayWidth - 0.25f, 0.05f, 0.25f));
             beam = null;
             if (cell == Lit && !hall)
             {
@@ -429,7 +496,8 @@ namespace CarParty.Modes
             // The layout is chosen once before the countdown; leave player spawn areas clear.
             for (int i = 0; i < bays.Count; i++)
             {
-                if (NearPlayer(bays[i], 7f)) continue;
+                // Nor on a turntable: it stays free to park on.
+                if (NearPlayer(bays[i], 7f) || (expo && expo.IsTurntable(i))) continue;
                 net.SetParkedCar(i, Random.value < .28f ? (byte)Random.Range(1, 256) : (byte)0);
             }
             SyncParkedCars(net, true);
@@ -438,10 +506,15 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            // Out of the car park (through a seam, over a parapet) and falling: back to its start.
+            if (Players != null)
+                foreach (var p in Players)
+                    if (p && p.IsInWorld && Fell(p, center.y - 10f)) PlaceAtSpawn(p);
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != bays.Count) return;
             float now = Time.time;
             motion.Sample(Players);
+            MoveBays();
 
             if (net.Phase == Break)
             {
@@ -462,7 +535,7 @@ namespace CarParty.Modes
             {
                 if (!p || !p.IsInWorld || parkedThisTurn.Contains(p)) continue;
                 int bay = ParkedIn(p, net, out bool neat, out bool backwards);
-                if (bay < 0 || motion.Speed(p) > 0.8f)
+                if (bay < 0 || motion.Speed(p) > 0.8f + (expo ? expo.CarrySpeed(bay, p.transform.position) : 0f))
                 {
                     holding.Remove(p);
                     continue;
@@ -473,7 +546,7 @@ namespace CarParty.Modes
                 net.SetCell(bay, (byte)Mathf.Min(255, TakenBase + p.Slot));
                 parkedThisTurn.Add(p);
                 holding.Remove(p);
-                p.SetModeValue(p.ModeValue + Points + (neat ? 1 : 0) + (backwards ? 1 : 0));
+                p.SetModeValue(p.ModeValue + Points + (neat ? 1 : 0) + (backwards ? 1 : 0) + (expo && expo.IsTurntable(bay) ? 1 : 0));
                 p.PlayHitEverywhere(p.transform.position + Vector3.up, 2f);
             }
         }
@@ -673,7 +746,7 @@ namespace CarParty.Modes
         // ================= HUD =================
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
-            $"Puanın {player.ModeValue}   ·   Yeşil yanan yere park et ve dur   ·   Düz/ortalı +1, geri geri +1";
+            $"Puanın {player.ModeValue}   ·   Yeşil yanan yere park et ve dur   ·   Düz/ortalı +1, geri geri +1" + (expo ? "   ·   Dönen tabla +1" : string.Empty);
 
         public override (string main, string sub) CenterText(NetworkPlayer local)
         {

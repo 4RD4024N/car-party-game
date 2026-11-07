@@ -825,13 +825,13 @@
     -0.1,
     -2.0
    ],
-   "tris": 236,
+   "tris": 208,
    "nonmanifold_edges": 0,
    "open_edges": 0,
    "dup_faces": 0,
    "uv_bad_faces": 0,
    "materials": 1,
-   "signed_volume": 33.5955,
+   "signed_volume": 33.2252,
    "target": [
     49.6,
     0.2,
@@ -856,7 +856,7 @@
      -2.0
     ],
     "materials": [
-     "M_CityPalette.017"
+     "M_CityPalette.001"
     ]
    }
   },
@@ -1316,6 +1316,108 @@
     ],
     "materials": [
      "M_CityPalette.026"
+    ]
+   }
+  },
+  "DynoTruss": {
+   "dims": [
+    4.6,
+    1.2,
+    1.1
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -2.3,
+    -0.6,
+    -0.55
+   ],
+   "tris": 1636,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 0.8946,
+   "target": [
+    4.6,
+    1.2,
+    1.1
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     4.6,
+     1.2,
+     1.1
+    ],
+    "min": [
+     -2.3,
+     -0.6,
+     -0.55
+    ],
+    "materials": [
+     "M_CityPalette.002"
+    ]
+   }
+  },
+  "DynoCabinet": {
+   "dims": [
+    1.4,
+    4.8,
+    2.6
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "min": [
+    -0.7,
+    -2.4,
+    -1.3
+   ],
+   "tris": 2280,
+   "nonmanifold_edges": 0,
+   "open_edges": 0,
+   "dup_faces": 0,
+   "uv_bad_faces": 0,
+   "materials": 1,
+   "signed_volume": 10.377,
+   "target": [
+    1.4,
+    4.8,
+    2.6
+   ],
+   "dims_ok": true,
+   "pivot_ok": true,
+   "fbx": {
+    "objects": 1,
+    "meshes": 1,
+    "types": [
+     "MESH"
+    ],
+    "dims": [
+     1.4,
+     4.8,
+     2.6
+    ],
+    "min": [
+     -0.7,
+     -2.4,
+     -1.3
+    ],
+    "materials": [
+     "M_CityPalette.003"
     ]
    }
   }

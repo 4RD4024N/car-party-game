@@ -88,7 +88,8 @@ def tube(mb, pts, rs, n, col, rot=0.0, cap0=None, cap1=None, colfn=None):
         mb.face(rings[-1], cap1, away=P[-2])
 
 
-def ellipsoid(mb, c, r, nu=8, nv=6, col=None, colfn=None, rot=None, jit=None, zmin=None):
+def ellipsoid(mb, c, r, nu=8, nv=6, col=None, colfn=None, rot=None, jit=None, zmin=None, open_base=False):
+    """open_base: drop the faces flattened onto zmin (hidden underside; neighbours resting on the same ground overlap there)."""
     c = Vector(c)
     R = Euler(rot).to_matrix() if rot else None
     grid = []
@@ -111,7 +112,10 @@ def ellipsoid(mb, c, r, nu=8, nv=6, col=None, colfn=None, rot=None, jit=None, zm
         for k in range(nu):
             m = (k + 1) % nu
             q = [grid[i][k], grid[i][m], grid[i + 1][m], grid[i + 1][k]]
-            mb.face(q, colfn(i, k, q) if colfn else col, away=c)
+            fc = colfn(i, k, q) if colfn else col  # always drawn so seeded colour pickers stay in step
+            if open_base and zmin is not None and all(p.z <= zmin + 1e-6 for p in q):
+                continue
+            mb.face(q, fc, away=c)
 
 
 def eloft(mb, rings, n, colfn, cap_top=None, cap_bot=None):
@@ -159,6 +163,120 @@ def fan(mb, c, pts, z, col, lim=133.0):
 def blob(j, cx, cy, r, n, rough=0.3, sx=1.0, sy=1.0, rot=0.0):
     return [(cx + sx * r * (1 + j(-rough, rough)) * math.cos(rot + 2 * math.pi * i / n),
              cy + sy * r * (1 + j(-rough, rough)) * math.sin(rot + 2 * math.pi * i / n)) for i in range(n)]
+
+
+def _clip_area(A_, B_):
+    """Overlap area of two convex 2D polygons (Sutherland-Hodgman)."""
+    out = _clip_poly(A_, B_)
+    n = len(out)
+    if n < 3:
+        return 0.0
+    return 0.5 * abs(sum(out[i][0] * out[(i + 1) % n][1] - out[(i + 1) % n][0] * out[i][1] for i in range(n)))
+
+
+def _clip_poly(A_, B_):
+    """Overlap polygon of two convex 2D polygons (Sutherland-Hodgman)."""
+    def ccw2(P):
+        a = sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P)))
+        return list(P) if a > 0 else list(reversed(P))
+    out = ccw2(A_)
+    C = ccw2(B_)
+    for i in range(len(C)):
+        a, b = C[i], C[(i + 1) % len(C)]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        inp, out = out, []
+        if not inp:
+            return []
+        for k in range(len(inp)):
+            p, q = inp[k], inp[(k + 1) % len(inp)]
+            sp = ex * (p[1] - a[1]) - ey * (p[0] - a[0])
+            sq = ex * (q[1] - a[1]) - ey * (q[0] - a[0])
+            if sp >= 0:
+                out.append(p)
+            if (sp >= 0) != (sq >= 0):
+                t = sp / (sp - sq)
+                out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    return out
+
+
+def _leaf_clash(quads, placed, gap=0.004):
+    """quads/placed: [(uz polygon, v at each vertex)]. True if an overlapping pair comes closer than gap in v."""
+    def vat(P, V, pt):  # v of the planar quad at (u, z), from its first triangle
+        (u0, z0), (u1, z1), (u2, z2) = P[0], P[1], P[2]
+        d = (u1 - u0) * (z2 - z0) - (u2 - u0) * (z1 - z0)
+        if abs(d) < 1e-12:
+            return sum(V) / len(V)
+        a = ((pt[0] - u0) * (z2 - z0) - (u2 - u0) * (pt[1] - z0)) / d
+        b = ((u1 - u0) * (pt[1] - z0) - (pt[0] - u0) * (z1 - z0)) / d
+        return V[0] + a * (V[1] - V[0]) + b * (V[2] - V[0])
+    for P, V in quads:
+        for Q, W in placed:
+            if max(p[0] for p in P) <= min(q[0] for q in Q) or max(q[0] for q in Q) <= min(p[0] for p in P):
+                continue
+            if max(p[1] for p in P) <= min(q[1] for q in Q) or max(q[1] for q in Q) <= min(p[1] for p in P):
+                continue
+            ov = _clip_poly(P, Q)
+            if len(ov) < 3 or _clip_area(P, Q) < 1e-6:
+                continue
+            dv = [vat(P, V, o) - vat(Q, W, o) for o in ov]
+            if min(abs(x) for x in dv) < gap:
+                return True
+    return False
+
+
+class Decals:
+    """Flat top-facing patches laid on a floor, in painter order (later = on top).
+    Each item (a list of convex polygons) is lifted one step above every earlier item it really overlaps,
+    so no two overlapping patches share a plane (4 mm apart, no z-fighting). The highest level lands exactly on z_top
+    (keeps the part's bounding box); returns the z of the lowest level so the base can sit a step below it."""
+
+    def __init__(self, cell=4.0):
+        self.items = []
+        self.cell = cell
+
+    def add(self, polys, col):
+        self.items.append(([[(p[0], p[1]) for p in q] for q in polys], col))
+
+    def fan(self, c, pts, col, lim=133.0):
+        pts = [(max(-lim, min(lim, x)), max(-lim, min(lim, y))) for x, y in pts]
+        self.add([[c, pts[i], pts[(i + 1) % len(pts)]] for i in range(len(pts))], col)
+
+    def levels(self):
+        grid = {}
+        lv = []
+        for idx, (polys, _c) in enumerate(self.items):
+            lvl = 0
+            for q in polys:
+                seen = set()  # pieces already tested against this polygon (it may span several grid cells)
+                xs, ys = [p[0] for p in q], [p[1] for p in q]
+                bb = (min(xs), max(xs), min(ys), max(ys))
+                cells = [(gx, gy) for gx in range(int(math.floor(bb[0] / self.cell)), int(math.floor(bb[1] / self.cell)) + 1)
+                         for gy in range(int(math.floor(bb[2] / self.cell)), int(math.floor(bb[3] / self.cell)) + 1)]
+                for ce in cells:
+                    for (o, ob, oq) in grid.get(ce, ()):
+                        if (o, id(oq)) in seen or lv[o] + 1 <= lvl:
+                            continue
+                        seen.add((o, id(oq)))
+                        if ob[0] < bb[1] and bb[0] < ob[1] and ob[2] < bb[3] and bb[2] < ob[3] and _clip_area(q, oq) > 1e-7:
+                            lvl = lv[o] + 1
+            lv.append(lvl)
+            for q in polys:
+                xs, ys = [p[0] for p in q], [p[1] for p in q]
+                bb = (min(xs), max(xs), min(ys), max(ys))
+                for gx in range(int(math.floor(bb[0] / self.cell)), int(math.floor(bb[1] / self.cell)) + 1):
+                    for gy in range(int(math.floor(bb[2] / self.cell)), int(math.floor(bb[3] / self.cell)) + 1):
+                        grid.setdefault((gx, gy), []).append((idx, bb, q))
+        return lv
+
+    def emit(self, mb, z_top, step=0.004):
+        lv = self.levels()
+        top = max(lv) if lv else 0
+        for (polys, col), l in zip(self.items, lv):
+            z = z_top - (top - l) * step
+            for q in polys:
+                mb.face([(p[0], p[1], z) for p in q], col, hint=(0, 0, 1))
+        print("DECALS", len(self.items), "levels", top + 1)
+        return z_top - top * step
 
 
 class Side:
@@ -219,6 +337,7 @@ def corn_side(mb, S, L, seed, core_h=12.4, vmax=0.22, nleaf=None):
                  [0.035, 0.0], 3, pick(j, [K["hay"], K["hay2"], K["hay_m"], K["hay_r"]]), rot=j(0, 2))
     # drooping leaves lying along the face
     nleaf = nleaf or int(L * 6.5)
+    placed = []
     for _ in range(nleaf):
         Ll = j(1.0, 1.9)
         u0 = j(-h + 0.15, h - 0.15)
@@ -229,20 +348,39 @@ def corn_side(mb, S, L, seed, core_h=12.4, vmax=0.22, nleaf=None):
         if not (-h + 0.05 <= u0 + du * Ll <= h - 0.05):
             Ll = max(0.5, min(h - 0.05 - u0, u0 + h - 0.05))
         s = j(0.85, 1.0) * vmax / 0.22
-        sp = [(u0, 0.14 * s, z0), (u0 + du * 0.35 * Ll, 0.19 * s, z0 + 0.24 * Ll),
-              (u0 + du * 0.7 * Ll, 0.215 * s, z0 + 0.13 * Ll), (u0 + du * Ll, 0.22 * s, z0 - 0.3 * Ll)]
         ws = [0.07, 0.22, 0.17, 0.0]
         col = pick(j, K["leaf"])
-        L_, R_ = [], []
-        for k in range(4):
-            a = sp[max(0, k - 1)]
-            b = sp[min(3, k + 1)]
-            du_, dz_ = b[0] - a[0], b[2] - a[2]
-            ln = math.hypot(du_, dz_) or 1
-            pu, pz = -dz_ / ln, du_ / ln
-            w = ws[k] / 2
-            L_.append(S.p(sp[k][0] + pu * w, sp[k][1], sp[k][2] + pz * w))
-            R_.append(S.p(sp[k][0] - pu * w, sp[k][1], sp[k][2] - pz * w))
+
+        def leaf_quads(s):
+            sp = [(u0, 0.14 * s, z0), (u0 + du * 0.35 * Ll, 0.19 * s, z0 + 0.24 * Ll),
+                  (u0 + du * 0.7 * Ll, 0.215 * s, z0 + 0.13 * Ll), (u0 + du * Ll, 0.22 * s, z0 - 0.3 * Ll)]
+            Lq, Rq = [], []
+            for k in range(4):
+                a = sp[max(0, k - 1)]
+                b = sp[min(3, k + 1)]
+                du_, dz_ = b[0] - a[0], b[2] - a[2]
+                ln = math.hypot(du_, dz_) or 1
+                pu, pz = -dz_ / ln, du_ / ln
+                w = ws[k] / 2
+                Lq.append((sp[k][0] + pu * w, sp[k][1], sp[k][2] + pz * w))
+                Rq.append((sp[k][0] - pu * w, sp[k][1], sp[k][2] - pz * w))
+            quads = [([(p[0], p[2]) for p in (Lq[k], Rq[k], Rq[k + 1], Lq[k + 1])], [p[1] for p in (Lq[k], Rq[k], Rq[k + 1], Lq[k + 1])])
+                     for k in range(3)]
+            return Lq, Rq, quads
+        # depth: the drawn one if it clears the leaves already on this face, else the nearest that does (no coplanar leaves)
+        smax, smin = vmax / 0.22, 0.6 * vmax / 0.22
+        for t in range(40):
+            sc = s + (0.012 * ((t + 1) // 2) * (1 if t % 2 else -1) if t else 0.0)
+            if not (smin <= sc <= smax):
+                continue
+            Lq, Rq, quads = leaf_quads(sc)
+            if not _leaf_clash(quads, placed):
+                break
+        else:
+            Lq, Rq, quads = leaf_quads(s)
+        placed.extend(quads)
+        L_ = [S.p(*p) for p in Lq]
+        R_ = [S.p(*p) for p in Rq]
         for k in range(3):
             mb.face([L_[k], R_[k], R_[k + 1], L_[k + 1]], col, hint=(S.N[0], S.N[1], 0))
     # ears of corn on some stalks, wrapped in husks
@@ -315,13 +453,14 @@ def scatter(j, n, half, rmin, rmax, avoid, tries=40):
 
 def corn_floor(mb):
     # 266 x 266 x 1: tarla zemini; toprak, koyu lekeler, iz cukurlari, saman tutamlari, yabani ot
+    # Lekeler/izler/saman/otlar Decals ile katmanlanir: ust uste binen her yama bir oncekinden 4 mm yukarida.
     H = 133.0
-    b2(mb, -H, H, -H, H, 0, 0.97, K["dirt_m"], top=K["dirt"])
+    D = Decals()
     j = J(31)
     for (x, y, r) in scatter(j, 70, H, 3, 11, []):
-        fan(mb, (x, y), blob(j, x, y, r, 10, 0.3, rot=j(0, 1)), 0.974, K["dirt_d"])
+        D.fan((x, y), blob(j, x, y, r, 10, 0.3, rot=j(0, 1)), K["dirt_d"])
     for (x, y, r) in scatter(j, 110, H, 1.5, 6, []):
-        fan(mb, (x, y), blob(j, x, y, r, 8, 0.3, rot=j(0, 1)), 0.978, K["dirt_m"])
+        D.fan((x, y), blob(j, x, y, r, 8, 0.3, rot=j(0, 1)), K["dirt_m"])
     # tyre ruts: pairs of wavy dark lines, along Y and along X
     for k in range(10):
         along_x = k % 2 == 1
@@ -332,6 +471,7 @@ def corn_floor(mb):
             for i in range(28):
                 t = -H + i * (2 * H) / 27
                 pts.append((t, c0 + off + amp * math.sin(fq * t + ph)))
+            line = []
             for i in range(27):
                 (t0, s0), (t1, s1) = pts[i], pts[i + 1]
                 w = 0.2
@@ -340,8 +480,8 @@ def corn_floor(mb):
                     q = [(a, b) for a, b in q]
                 else:
                     q = [(b, a) for a, b in q]
-                q = [(max(-H, min(H, a)), max(-H, min(H, b))) for a, b in q]
-                mb.face([(a, b, 0.982) for a, b in q], K["dirt_d"], hint=(0, 0, 1))
+                line.append([(max(-H, min(H, a)), max(-H, min(H, b))) for a, b in q])
+            D.add(line, K["dirt_d"])
     # straw tufts: little clusters of crossed straw bits
     for (x, y, r) in scatter(j, 150, H, 0.6, 1.4, []):
         for k in range(4):
@@ -350,9 +490,8 @@ def corn_floor(mb):
             c, s = math.cos(a) * L, math.sin(a) * L
             w = 0.06
             nx, ny = -math.sin(a) * w, math.cos(a) * w
-            mb.face([(x - c - nx, y - s - ny, 0.986 + 0.001 * k), (x + c - nx, y + s - ny, 0.986 + 0.001 * k),
-                     (x + c + nx, y + s + ny, 0.986 + 0.001 * k), (x - c + nx, y - s + ny, 0.986 + 0.001 * k)],
-                    pick(j, [K["hay"], K["hay2"], K["hay_m"], K["hay_r"]]), hint=(0, 0, 1))
+            D.add([[(x - c - nx, y - s - ny), (x + c - nx, y + s - ny), (x + c + nx, y + s + ny), (x - c + nx, y - s + ny)]],
+                  pick(j, [K["hay"], K["hay2"], K["hay_m"], K["hay_r"]]))
     # weeds: small green stars
     for (x, y, r) in scatter(j, 140, H, 0.3, 0.8, []):
         n = 5
@@ -361,14 +500,17 @@ def corn_floor(mb):
             rr = r if i % 2 == 0 else r * 0.3
             a = math.pi * i / n + x
             pts.append((x + rr * math.cos(a), y + rr * math.sin(a)))
-        fan(mb, (x, y), pts, 1.0, pick(j, K["weed"]))
+        D.fan((x, y), pts, pick(j, K["weed"]))
+    z0 = D.emit(mb, 1.0)
+    b2(mb, -H, H, -H, H, 0, min(0.97, z0 - 0.005), K["dirt_m"], top=K["dirt"])
 
 
 # ====================================================================== ANTIK TAPINAK
 GLYPH_KINDS = 6
 
 
-def glyph(mb, S, u, z0, hh, kind, v, cols):
+def glyph(mb, S, u, z0, hh, kind, v, cols, dv_sun=0.0):
+    """dv_sun > 0 lifts the sun disc of kind 4 off the bars it may cover (small glyphs: the disc does not scale with hh)."""
     c1, c2 = cols
 
     def r(a, b, za, zb, col=c1):
@@ -396,7 +538,7 @@ def glyph(mb, S, u, z0, hh, kind, v, cols):
         r(0.03, 0.07, 0.05, 0.35)
     elif kind == 4:  # sun over a bar
         pts = octagon(0, 0, 0.17, 8)
-        mb.face([S.p(u + px, v, z0 + 0.68 * hh + py) for px, py in pts], c2, hint=(S.N[0], S.N[1], 0))
+        mb.face([S.p(u + px, v + dv_sun, z0 + 0.68 * hh + py) for px, py in pts], c2, hint=(S.N[0], S.N[1], 0))
         r(-0.24, 0.24, 0.15, 0.25)
         r(-0.04, 0.04, 0.25, 0.42)
     else:  # reed
@@ -479,11 +621,11 @@ def temple_block(mb):
         S.box(mb, -1.5, 1.5, 0, 0.12, 5.4, 11.4, K["ss2"], top=K["ss"])
         S.box(mb, -1.25, 1.25, 0.12, 0.13, 5.65, 11.15, K["ss3"])
         for k in range(4):
-            glyph(mb, S, -0.55, 6.0 + k * 1.05, 0.85, (k * 2 + s) % GLYPH_KINDS, 0.132, (K["gl1"], K["gl2"]))
-            glyph(mb, S, 0.55, 6.0 + k * 1.05, 0.85, (k * 2 + s + 3) % GLYPH_KINDS, 0.132, (K["gl2"], K["gl1"]))
-        S.quad(mb, -0.04, 0.04, 5.9, 10.2, 0.132, K["gl1"])
-        mb.face([S.p(px, 0.135, 10.62 + py) for px, py in octagon(0, 0, 0.36, 12)], K["gl2"], hint=(S.N[0], S.N[1], 0))
-        mb.face([S.p(px, 0.138, 10.62 + py) for px, py in octagon(0, 0, 0.2, 12)], K["gl1"], hint=(S.N[0], S.N[1], 0))
+            glyph(mb, S, -0.55, 6.0 + k * 1.05, 0.85, (k * 2 + s) % GLYPH_KINDS, 0.134, (K["gl1"], K["gl2"]), dv_sun=0.004)
+            glyph(mb, S, 0.55, 6.0 + k * 1.05, 0.85, (k * 2 + s + 3) % GLYPH_KINDS, 0.134, (K["gl2"], K["gl1"]), dv_sun=0.004)
+        S.quad(mb, -0.04, 0.04, 5.9, 10.2, 0.134, K["gl1"])
+        mb.face([S.p(px, 0.138, 10.62 + py) for px, py in octagon(0, 0, 0.36, 12)], K["gl2"], hint=(S.N[0], S.N[1], 0))
+        mb.face([S.p(px, 0.142, 10.62 + py) for px, py in octagon(0, 0, 0.2, 12)], K["gl1"], hint=(S.N[0], S.N[1], 0))
         torch(mb, S, 0.0, 3.6)
         for i in range(11):
             u = -2.75 + i * 0.55
@@ -495,9 +637,10 @@ def temple_block(mb):
 
 def temple_floor(mb):
     # 266 x 266 x 1: buyuk kumtasi plakalar (sepet orgusu), catlaklar, kum birikintileri
+    # Plakalar, catlaklar ve kum Decals ile katmanlanir (ust uste binen yamalar ayri duzlemlerde).
     H = 133.0
     j = J(47)
-    b2(mb, -H, H, -H, H, 0, 0.96, K["ss4"], top=K["joint"])
+    D = Decals()
     n = 38
     s = 2 * H / n
     g = 0.07
@@ -510,8 +653,7 @@ def temple_floor(mb):
                     q = (x0 + k * s / 2 + g, x0 + (k + 1) * s / 2 - g, y0 + g, y0 + s - g)
                 else:
                     q = (x0 + g, x0 + s - g, y0 + k * s / 2 + g, y0 + (k + 1) * s / 2 - g)
-                z = 0.985
-                mb.face([(q[0], q[2], z), (q[1], q[2], z), (q[1], q[3], z), (q[0], q[3], z)], pick(j, cols), hint=(0, 0, 1))
+                D.add([[(q[0], q[2]), (q[1], q[2]), (q[1], q[3]), (q[0], q[3])]], pick(j, cols))
     # cracks: thin zigzags on the slabs
     for _ in range(140):
         x, y = j(-H + 4, H - 4), j(-H + 4, H - 4)
@@ -522,15 +664,16 @@ def temple_floor(mb):
             x1, y1 = max(-H + 1, min(H - 1, x + math.cos(a) * L)), max(-H + 1, min(H - 1, y + math.sin(a) * L))
             w = j(0.03, 0.05)
             nx, ny = -math.sin(a) * w, math.cos(a) * w
-            mb.face([(x - nx, y - ny, 0.989), (x1 - nx, y1 - ny, 0.989), (x1 + nx, y1 + ny, 0.989), (x + nx, y + ny, 0.989)],
-                    pick(j, [K["gl1"], K["gl2"]]), hint=(0, 0, 1))
+            D.add([[(x - nx, y - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny), (x + nx, y + ny)]], pick(j, [K["gl1"], K["gl2"]]))
             x, y = x1, y1
     # sand drifts
     for (x, y, r) in scatter(j, 45, H, 2.0, 7.0, []):
         rot = j(0, 3)
         sx = j(1.0, 1.8)
-        fan(mb, (x, y), blob(j, x, y, r, 12, 0.25, sx=sx, sy=1 / sx, rot=rot), 0.994, K["sand"])
-        fan(mb, (x, y), blob(j, x, y, r * 0.5, 9, 0.2, sx=sx, sy=1 / sx, rot=rot), 1.0, K["cream"])
+        D.fan((x, y), blob(j, x, y, r, 12, 0.25, sx=sx, sy=1 / sx, rot=rot), K["sand"])
+        D.fan((x, y), blob(j, x, y, r * 0.5, 9, 0.2, sx=sx, sy=1 / sx, rot=rot), K["cream"])
+    z0 = D.emit(mb, 1.0)
+    b2(mb, -H, H, -H, H, 0, min(0.96, z0 - 0.005), K["ss4"], top=K["joint"])
 
 
 def temple_urn(mb):
@@ -568,7 +711,7 @@ def temple_statue(mb):
     b2(mb, -0.96, 0.96, -0.96, 0.96, 0.5, 0.6, K["ss3"], top=K["ss"])
     S = Side((0, -0.9), (0, -1), (1, 0))
     for i in range(3):
-        glyph(mb, S, -0.55 + i * 0.55, 0.2, 0.13, (i * 2) % GLYPH_KINDS, 0.005, (K["gl1"], K["gl2"]))
+        glyph(mb, S, -0.55 + i * 0.55, 0.2, 0.13, (i * 2) % GLYPH_KINDS, 0.005, (K["gl1"], K["gl2"]), dv_sun=0.004)
     z0 = 0.6
     # body: seated, haunches wide at the back, chest up front (-Y)
     rings = [(0, 0.12, z0, 0.6, 0.7), (0, 0.1, z0 + 0.339, 0.66, 0.74), (0, 0.06, z0 + 0.791, 0.6, 0.64), (0, -0.04, z0 + 1.243, 0.48, 0.5),
@@ -656,7 +799,7 @@ def disco_ball(mb):
         for k in range(nu):
             m = (k + 1) % nu
             mb.face([grid[i][k], grid[i][m], grid[i + 1][m], grid[i + 1][k]], pick(j, cols), away=c)
-    cyl(mb, 0, 0, 2 * R - 0.08, 4.0, 0.07, 0.07, 6, K["steel"])
+    cyl(mb, 0, 0, 2 * R - 0.08, 3.98, 0.07, 0.07, 6, K["steel"])  # top hidden inside the cap
     cyl(mb, 0, 0, 2 * R - 0.03, 2 * R + 0.05, 0.2, 0.16, 8, K["iron"])
     cyl(mb, 0, 0, 3.96, 4.0, 0.18, 0.18, 8, K["iron"])
 
@@ -775,11 +918,16 @@ def raft_cell(mb):
         if i == n - 1:
             y1 = h
         col = K["plank"] if i % 2 == 0 else K["plank2"]
-        b2(mb, -h, h, y0, y1, 0.72, 1.0, col)
-        # wooden pegs on the plank ends (flush, just a darker dot set into the top)
-        for x in (-1.45, 1.45):
-            mb.face([(x - 0.06, (y0 + y1) / 2 - 0.06, 1.0004), (x + 0.06, (y0 + y1) / 2 - 0.06, 1.0004),
-                     (x + 0.06, (y0 + y1) / 2 + 0.06, 1.0004), (x - 0.06, (y0 + y1) / 2 + 0.06, 1.0004)], K["log"], hint=(0, 0, 1))
+        b2(mb, -h, h, y0, y1, 0.72, 1.0, col, skip=("+z",))
+        # plank top cut around the wooden pegs; the pegs fill the holes flush at z=1 (no face under them)
+        yc = (y0 + y1) / 2
+        xs = [-h, -1.51, -1.39, 1.39, 1.51, h]
+        ys = [y0, yc - 0.06, yc + 0.06, y1]
+        for a in range(len(xs) - 1):
+            for b in range(len(ys) - 1):
+                peg = a in (1, 3) and b == 1
+                mb.face([(xs[a], ys[b], 1.0), (xs[a + 1], ys[b], 1.0), (xs[a + 1], ys[b + 1], 1.0), (xs[a], ys[b + 1], 1.0)],
+                        K["log"] if peg else col, hint=(0, 0, 1))
 
 
 def pond_reeds(mb):
@@ -827,15 +975,17 @@ def lily_pad(mb, cx, cy, r, z, rot, col, n=14):
     for i in range(n):
         mb.face([(c[0], c[1], z), (pts[i][0], pts[i][1], z), (pts[i + 1][0], pts[i + 1][1], z)], col, hint=(0, 0, 1))
         mb.face([(c[0], c[1], z - 0.05), (pts[i][0], pts[i][1], z - 0.05), (pts[i + 1][0], pts[i + 1][1], z - 0.05)], K["pad_d"], hint=(0, 0, -1))
-    # veins: thin lighter spokes on top
+    # veins: thin lighter spokes on top, 4 mm above the pad; they start a little out from the centre so they never overlap
     for i in range(0, n + 1, 3):
         p = pts[i]
         dx, dy = p[0] - c[0], p[1] - c[1]
         L = math.hypot(dx, dy)
         nx, ny = -dy / L * 0.015, dx / L * 0.015
+        s0 = (c[0] + dx * 0.15, c[1] + dy * 0.15)
         e = (c[0] + dx * 0.85, c[1] + dy * 0.85)
-        mb.face([(c[0] - nx, c[1] - ny, z + 0.002), (e[0] - nx, e[1] - ny, z + 0.002), (e[0] + nx, e[1] + ny, z + 0.002),
-                 (c[0] + nx, c[1] + ny, z + 0.002)], K["pad_l"], hint=(0, 0, 1))
+        zv = z + 0.004
+        mb.face([(s0[0] - nx, s0[1] - ny, zv), (e[0] - nx, e[1] - ny, zv), (e[0] + nx, e[1] + ny, zv),
+                 (s0[0] + nx, s0[1] + ny, zv)], K["pad_l"], hint=(0, 0, 1))
 
 
 def pond_lily(mb):
@@ -846,7 +996,7 @@ def pond_lily(mb):
     lily_pad(mb, 1.05, 1.07, 0.42, 0.045, 3.3, K["pad"][1], n=12)
     # lotus on the big pad
     cx, cy, z = -0.6, 0.45, 0.05
-    cyl(mb, cx, cy, z, z + 0.08, 0.16, 0.14, 8, K["pad_l"])
+    cyl(mb, cx, cy, z, z + 0.08, 0.16, 0.14, 8, K["pad_l"], bottom=False)  # sits on the pad
     for ring, (npet, r0, r1, zt, w, col, rot) in enumerate(((9, 0.1, 0.5, 0.42, 0.2, K["lotus"], 0.0),
                                                             (7, 0.06, 0.32, 0.54, 0.17, K["lotus"], 0.4),
                                                             (5, 0.03, 0.16, 0.54, 0.12, K["lotus_d"], 0.9))):
@@ -930,13 +1080,13 @@ def pond_rock(mb):
             if cz < 0.22:
                 return K["rock"][0]
             return pick(js, K["rock"][1:])
-        ellipsoid(mb, (x, y, z), r, 9, 6, colfn=colfn, rot=(0, 0, j(0, 3)), jit=jit, zmin=0.0)
+        ellipsoid(mb, (x, y, z), r, 9, 6, colfn=colfn, rot=(0, 0, j(0, 3)), jit=jit, zmin=0.0, open_base=True)
     # pebbles at the water line
     for _ in range(10):
         a = j(0, 2 * math.pi)
         rr = j(2.0, 2.7)
         ellipsoid(mb, (rr * math.cos(a), rr * math.sin(a), 0.0), (j(0.12, 0.25), j(0.12, 0.25), j(0.08, 0.15)), 6, 3,
-                  col=pick(j, K["rock"]), zmin=0.0)
+                  col=pick(j, K["rock"]), zmin=0.0, open_base=True)
 
 
 PARTS = [
@@ -1050,7 +1200,10 @@ def main():
         x += dims[0] / 2
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
-    A.finish(OUT_BLEND)
+    if only:  # partial build: keep the full .blend, only refresh the palette image
+        A.save_palette()
+    else:
+        A.finish(OUT_BLEND)
     F.export_all(objs)
     rep = []
     for key, ob, dims, raw, rc in objs:
@@ -1059,8 +1212,13 @@ def main():
         rep.append({"key": key, "target": list(dims), "raw": [round(v, 3) for v in raw], "raw_dev_pct": dev,
                     "raw_ok": all(abs(d) <= 3.0 for d in dev), "tris": tris,
                     "tris_ok": tris <= TRI_MAX.get(key, 1500), "uv_in_cells": uv_ok})
+    if only and os.path.exists(OUT_REPORT):  # partial build: update these parts in the existing report
+        with open(OUT_REPORT, encoding="utf-8") as f:
+            old = json.load(f).get("parts", [])
+        new = {r["key"]: r for r in rep}
+        rep = [new.pop(r["key"], r) for r in old] + list(new.values())
     with open(OUT_REPORT, "w", encoding="utf-8") as f:
-        json.dump({"count": len(objs), "parts": rep}, f, indent=1)
+        json.dump({"count": len(rep), "parts": rep}, f, indent=1)
     print("REPORT_WRITTEN", OUT_REPORT)
     if os.environ.get("MN_RENDERS") == "1":
         F.OUT_REN = os.path.join(F.BASE, "ArtSource", "Renders")

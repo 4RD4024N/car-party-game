@@ -1,0 +1,261 @@
+{
+ "count": 16,
+ "parts": [
+  {
+   "key": "RedLightSiteDeckYard",
+   "target": [
+    520.0,
+    660.0,
+    1.07
+   ],
+   "raw": [
+    520.0,
+    660.0,
+    1.07
+   ],
+   "tris": 2060,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckScaffold",
+   "target": [
+    24.0,
+    10.0,
+    3.0
+   ],
+   "raw": [
+    24.0,
+    10.0,
+    3.0
+   ],
+   "tris": 436,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckRamp",
+   "target": [
+    24.0,
+    20.0,
+    3.0
+   ],
+   "raw": [
+    24.0,
+    20.0,
+    3.0
+   ],
+   "tris": 88,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckRail",
+   "target": [
+    0.4,
+    10.0,
+    1.2
+   ],
+   "raw": [
+    0.4,
+    10.0,
+    1.2
+   ],
+   "tris": 102,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckRampRail",
+   "target": [
+    0.4,
+    20.0,
+    4.2
+   ],
+   "raw": [
+    0.4,
+    20.0,
+    4.2
+   ],
+   "tris": 52,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckLoad",
+   "target": [
+    3.0,
+    3.0,
+    2.0
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    2.0
+   ],
+   "tris": 558,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckMast",
+   "target": [
+    6.0,
+    6.0,
+    44.0
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    44.0
+   ],
+   "tris": 1518,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckJib",
+   "target": [
+    4.0,
+    72.0,
+    7.0
+   ],
+   "raw": [
+    4.0,
+    72.063,
+    7.0
+   ],
+   "tris": 698,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckHook",
+   "target": [
+    2.0,
+    2.5,
+    1.6
+   ],
+   "raw": [
+    2.0,
+    2.5,
+    1.6
+   ],
+   "tris": 142,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckPost",
+   "target": [
+    1.8,
+    1.8,
+    2.8
+   ],
+   "raw": [
+    1.785,
+    1.785,
+    2.8
+   ],
+   "tris": 260,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckStack",
+   "target": [
+    5.0,
+    1.6,
+    1.6
+   ],
+   "raw": [
+    5.0,
+    1.61,
+    1.61
+   ],
+   "tris": 244,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckBlock",
+   "target": [
+    34.0,
+    34.0,
+    40.0
+   ],
+   "raw": [
+    34.0,
+    34.0,
+    40.0
+   ],
+   "tris": 1492,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckCabin",
+   "target": [
+    9.0,
+    3.0,
+    3.2
+   ],
+   "raw": [
+    9.0,
+    3.0,
+    3.2
+   ],
+   "tris": 50,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckMixer",
+   "target": [
+    3.0,
+    3.0,
+    2.6
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    2.576
+   ],
+   "tris": 112,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckDrum",
+   "target": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "tris": 92,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightSiteDeckHoist",
+   "target": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    3.0
+   ],
+   "tris": 226,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

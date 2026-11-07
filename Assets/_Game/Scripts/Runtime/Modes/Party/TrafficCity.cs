@@ -71,8 +71,12 @@ namespace CarParty.Modes
         public Transform Root { get; private set; }
         public readonly List<Vector3> Nodes = new();
         public readonly List<Lane> Lanes = new();
-        /// <summary>Lanes leaving each crossing.</summary>
-        public readonly List<int>[] Out = new List<int>[Side * Side];
+        /// <summary>Lanes leaving each crossing (room for the largest preset's nodes: Banliyö has 289).</summary>
+        public readonly List<int>[] Out = new List<int>[640];
+        /// <summary>A preset with more than one level: which lanes a car at a place may be put back on (null: all).</summary>
+        public System.Func<Lane, Vector3, bool> LaneFilter;
+        /// <summary>The İstanbul map's plan, when this city is that map (null otherwise).</summary>
+        public TrafficIstCity Istanbul { get; private set; }
         public readonly List<Pose> HiderSpawns = new();
         public readonly List<Pose> HunterSpawns = new();
         public Vector3 Station { get; private set; }
@@ -83,7 +87,7 @@ namespace CarParty.Modes
         readonly CarModelLibrary library;
         readonly List<Material> parkedPaint = new();
 
-        public TrafficCity(Vector3 center, int seed, CarModelLibrary library)
+        public TrafficCity(Vector3 center, int seed, CarModelLibrary library, bool istanbul = false)
         {
             Center = center;
             random = new System.Random(seed);
@@ -93,6 +97,7 @@ namespace CarParty.Modes
                 for (int j = 0; j < Side; j++)
                     Nodes.Add(Center + new Vector3(-Half + i * Pitch, 0f, -Half + j * Pitch));
             MakeLanes();
+            if (istanbul) Istanbul = new TrafficIstCity(this, center, seed, library);
         }
 
         float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
@@ -124,6 +129,7 @@ namespace CarParty.Modes
             if (Root) Object.Destroy(Root.gameObject);
             Root = null;
             foreach (var m in parkedPaint) if (m) Object.Destroy(m);
+            Istanbul?.Destroy();
             parkedPaint.Clear();
             navigation = null;
             navPoints.Clear();
@@ -168,6 +174,7 @@ namespace CarParty.Modes
             float best = float.MaxValue;
             foreach (var lane in Lanes)
             {
+                if (LaneFilter != null && !LaneFilter(lane, position)) continue;
                 float t = Mathf.Clamp(Vector3.Dot(position - lane.start, lane.dir), 0f, lane.length);
                 Vector3 p = lane.start + lane.dir * t;
                 float d = (p - position).sqrMagnitude;
@@ -189,9 +196,36 @@ namespace CarParty.Modes
 
         // ================= Building it =================
 
+        /// <summary>A preset that fills this city itself (instead of <see cref="Build"/>), given the root and a way to add bot road points.</summary>
+        public void BuildWith(System.Action<TrafficCity, Transform, System.Action<Vector3>> preset)
+        {
+            Root = ArenaKit.Root("TrafficCity");
+            preset(this, Root, p =>
+            {
+                var t = new GameObject("Nav").transform;
+                t.SetParent(Root, false);
+                t.position = p;
+                navPoints.Add(t);
+            });
+        }
+
+        /// <summary>A preset that built itself on this city (instead of <see cref="Build"/>): what it made becomes the city's.</summary>
+        public void AdoptPreset(Transform root, Vector3 station, IEnumerable<Transform> nav, System.Func<Lane, Vector3, bool> laneFilter)
+        {
+            Root = root;
+            Station = station;
+            navPoints.AddRange(nav);
+            LaneFilter = laneFilter;
+        }
+
         public void Build()
         {
             Root = ArenaKit.Root("TrafficCity");
+            if (Istanbul != null)
+            {
+                Station = Istanbul.Build(Root, navPoints);
+                return;
+            }
             var flat = new FlatMarks();
 
             // The ground (the pavements' concrete), the streets on it, then everything on the blocks.

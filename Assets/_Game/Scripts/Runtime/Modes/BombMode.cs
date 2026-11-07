@@ -20,8 +20,9 @@ namespace CarParty.Modes
     /// A big round (<see cref="TwoBombsFrom"/> cars or more at the start) plays with two bombs at once, each its own
     /// hot potato: a car holds one at most, two carriers crashing swap nothing, and once few are left the second bomb
     /// is not replaced when it goes off.
-    /// Played in one of three arenas built in code, a new one each time it comes up: the bomb factory
-    /// (BombMode.Arena.cs), the scrapyard and the quarry (BombMode.Yards.cs).
+    /// Played in one of four arenas built in code, a new one each time it comes up: the bomb factory
+    /// (BombMode.Arena.cs), the scrapyard and the quarry (BombMode.Yards.cs), the metro station with its trains
+    /// (BombMode.Arena.Metro.cs).
     /// </summary>
     public partial class BombMode : GameMode
     {
@@ -77,7 +78,7 @@ namespace CarParty.Modes
         public override string DisplayName => "BOMBA";
 
         // Warm and dusty: a hot industrial afternoon.
-        public override ScreenGrade Grade => new()
+        public override ScreenGrade Grade => MapShown && Arena == MetroArena ? MetroGrade : new()
         {
             Temperature = 24f, Tint = 4f, Saturation = 8f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.06f,
             Filter = new Color(1.05f, 0.97f, 0.9f),

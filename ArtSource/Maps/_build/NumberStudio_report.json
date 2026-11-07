@@ -1,0 +1,365 @@
+{
+ "count": 18,
+ "parts": [
+  {
+   "key": "NumberStudioCell",
+   "dims": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "raw": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 80,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioCellMid",
+   "dims": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "raw": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 80,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioCellTop",
+   "dims": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "raw": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 80,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioRampCell",
+   "dims": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "raw": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 140,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioRampCorner",
+   "dims": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "raw": [
+    4.92,
+    4.92,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 128,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioBase",
+   "dims": [
+    50.8,
+    50.8,
+    10.17
+   ],
+   "raw": [
+    50.8,
+    50.8,
+    10.17
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    5.085
+   ],
+   "tris": 696,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioHall",
+   "dims": [
+    124,
+    124,
+    43
+   ],
+   "raw": [
+    124.0,
+    124.0,
+    43.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    21.5
+   ],
+   "tris": 2208,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioScreen",
+   "dims": [
+    16,
+    1,
+    9
+   ],
+   "raw": [
+    16.0,
+    1.0,
+    9.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 106,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioPodium",
+   "dims": [
+    30.0,
+    14.0,
+    13.0
+   ],
+   "raw": [
+    30.0,
+    14.0,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "tris": 538,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioHost",
+   "dims": [
+    2.253,
+    0.79,
+    4.0
+   ],
+   "raw": [
+    2.253,
+    0.79,
+    4.0
+   ],
+   "centre": [
+    0.006,
+    -0.055,
+    2.0
+   ],
+   "tris": 186,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioAudience",
+   "dims": [
+    13,
+    52,
+    24.2
+   ],
+   "raw": [
+    13.0,
+    52.0,
+    24.2
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    12.1
+   ],
+   "tris": 3090,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioConfetti",
+   "dims": [
+    3.6,
+    3.6,
+    12.532
+   ],
+   "raw": [
+    3.6,
+    3.6,
+    12.532
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.266
+   ],
+   "tris": 160,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioTvCam",
+   "dims": [
+    4.0,
+    7.0,
+    16.0
+   ],
+   "raw": [
+    4.0,
+    7.0,
+    16.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    8.0
+   ],
+   "tris": 218,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioTruss",
+   "dims": [
+    97.6,
+    97.6,
+    8.0
+   ],
+   "raw": [
+    97.6,
+    97.6,
+    8.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    4.0
+   ],
+   "tris": 880,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioLamp",
+   "dims": [
+    1.4,
+    1.293,
+    1.8
+   ],
+   "raw": [
+    1.4,
+    1.293,
+    1.8
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.9
+   ],
+   "tris": 80,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioBeam",
+   "dims": [
+    10.0,
+    9.511,
+    50.0
+   ],
+   "raw": [
+    10.0,
+    9.511,
+    50.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    25.0
+   ],
+   "tris": 20,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioApplause",
+   "dims": [
+    9.0,
+    0.6,
+    2.2
+   ],
+   "raw": [
+    9.0,
+    0.6,
+    2.2
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 52,
+   "uv_in_cells": true
+  },
+  {
+   "key": "NumberStudioApplauseText",
+   "dims": [
+    5.365,
+    0.05,
+    1.765
+   ],
+   "raw": [
+    5.365,
+    0.05,
+    1.765
+   ],
+   "centre": [
+    -0.018,
+    0.025,
+    0.017
+   ],
+   "tris": 710,
+   "uv_in_cells": true
+  }
+ ]
+}

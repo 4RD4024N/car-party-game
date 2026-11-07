@@ -328,7 +328,9 @@ def beach():
         for k in range(3):
             h = 0.9 * (k + 1)
             y0, y1 = sorted((sy * (SY0 + 1.6 * k), sy * (SY0 + 1.6 + 1.6 * k)))
-            bx(mbs, -26, 26, y0, y1, G, h, "6b4a2e", top="b07a45", skip=("bottom",))
+            # the row behind is taller and covers this row's back face: skip it (no hidden back-to-back pair)
+            back = () if k == 2 else (("yp",) if sy > 0 else ("ym",))
+            bx(mbs, -26, 26, y0, y1, G, h, "6b4a2e", top="b07a45", skip=("bottom",) + back)
             x = -25.6
             while x <= 25.6:
                 if rnd.random() < 0.7:
@@ -336,7 +338,8 @@ def beach():
                 x += 0.9
         # the posts under the rows' fronts
         for x in range(-26, 27, 4):
-            bx(mbs, x - 0.1, x + 0.1, sy * SY0 - 0.1, sy * SY0 + 0.1, G, 0.9, "4b3524")
+            # (top 2 cm under the front row's seat so the two tops are not coplanar; the bottom sits on the sand, unseen)
+            bx(mbs, x - 0.1, x + 0.1, sy * SY0 - 0.1, sy * SY0 + 0.1, G, 0.88, "4b3524", skip=("bottom",))
     mbs.build("DECO_stands")
     mbc.build("DECO_crowd")
 
@@ -428,8 +431,11 @@ def street():
     mb.box(-BX_, BX_, -BY_, BY_, -0.6, G, "5a5a60", top="55555e")
     mb.build("DECO_roof")
     mb = MB()
-    for (x0, x1, y0, y1) in ((-BX_, BX_, BY_ - 0.4, BY_), (-BX_, BX_, -BY_, -BY_ + 0.4), (-BX_, -BX_ + 0.4, -BY_, BY_), (BX_ - 0.4, BX_, -BY_, BY_)):
-        bx(mb, x0, x1, y0, y1, G, 1.1, "6b6b70", top="8c8c8c", skip=("bottom",))
+    # the long strips run the full length; the end strips fit between them (no doubled corner faces), their ends
+    # against the long strips' inner faces are hidden and skipped
+    for (x0, x1, y0, y1, sk) in ((-BX_, BX_, BY_ - 0.4, BY_, ()), (-BX_, BX_, -BY_, -BY_ + 0.4, ()),
+                                 (-BX_, -BX_ + 0.4, -BY_ + 0.4, BY_ - 0.4, ("yp", "ym")), (BX_ - 0.4, BX_, -BY_ + 0.4, BY_ - 0.4, ("yp", "ym"))):
+        bx(mb, x0, x1, y0, y1, G, 1.1, "6b6b70", top="8c8c8c", skip=("bottom",) + sk)
     # the building's faces below the roof: storeys of windows, some lit
     wr = random.Random(11)
     for side in range(4):
@@ -469,7 +475,11 @@ def street():
             inw = Vector((-U.y, U.x, 0))
             net_panel(mb, (a.x, a.y, fence_h0), (U.x, U.y, 0), L_, (0, 0, 1), fence_h1 - fence_h0, n_, 10, 0.05, (inw.x, inw.y, 0), "8e8e8e")
             net_panel(mb, (a.x, a.y, fence_h0), (U.x, U.y, 0), L_, (0, 0, 1), fence_h1 - fence_h0, n_, 10, 0.05, (-inw.x, -inw.y, 0), "8e8e8e")
-            bx(mb, min(a.x, b.x) - 0.05, max(a.x, b.x) + 0.05, min(a.y, b.y) - 0.05, max(a.y, b.y) + 0.05, fence_h1, fence_h1 + 0.1, "4a4a4a")
+            # neighbouring rail boxes overlap at the joint: every other one is 5 mm fatter on every side so no face of
+            # it is coplanar with a neighbour's
+            e_ = 0.005 * (i % 2)
+            bx(mb, min(a.x, b.x) - 0.05 - e_, max(a.x, b.x) + 0.05 + e_, min(a.y, b.y) - 0.05 - e_, max(a.y, b.y) + 0.05 + e_,
+               fence_h1 - e_, fence_h1 + 0.1 + e_, "4a4a4a")
     # over the goal ends: fence above the goal boxes
     for s in (-1, 1):
         x = s * (HX + GD + GT + 0.1)

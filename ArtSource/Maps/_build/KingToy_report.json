@@ -1,0 +1,445 @@
+{
+ "count": 22,
+ "parts": [
+  {
+   "key": "KingToyFloor",
+   "dims": [
+    124,
+    174,
+    1
+   ],
+   "raw": [
+    124.0,
+    174.0,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    -0.5
+   ],
+   "tris": 686,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyRoom",
+   "dims": [
+    121.2,
+    171.2,
+    44.0
+   ],
+   "raw": [
+    121.2,
+    171.2,
+    44.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    22.0
+   ],
+   "tris": 1716,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyCastleRed",
+   "dims": [
+    47.2,
+    26.68,
+    24.0
+   ],
+   "raw": [
+    47.2,
+    26.68,
+    24.0
+   ],
+   "centre": [
+    0.0,
+    -0.26,
+    12.0
+   ],
+   "tris": 892,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyCastleBlue",
+   "dims": [
+    47.2,
+    26.68,
+    24.0
+   ],
+   "raw": [
+    47.2,
+    26.68,
+    24.0
+   ],
+   "centre": [
+    0.0,
+    -0.26,
+    12.0
+   ],
+   "tris": 892,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyBlockRed",
+   "dims": [
+    2,
+    2,
+    2
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tris": 70,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyBlockBlue",
+   "dims": [
+    2,
+    2,
+    2
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tris": 70,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyBlockYellow",
+   "dims": [
+    2,
+    2,
+    2
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tris": 42,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyBlockGreen",
+   "dims": [
+    2,
+    2,
+    2
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tris": 46,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyPlank",
+   "dims": [
+    11.0,
+    2.424,
+    1.0
+   ],
+   "raw": [
+    11.0,
+    2.424,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.5
+   ],
+   "tris": 62,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyTrain",
+   "dims": [
+    2,
+    10,
+    2
+   ],
+   "raw": [
+    2.0,
+    10.0,
+    2.01
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.025
+   ],
+   "tris": 550,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyWagonA",
+   "dims": [
+    2,
+    6,
+    1.9
+   ],
+   "raw": [
+    2.0,
+    6.0,
+    1.879
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.96
+   ],
+   "tris": 190,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyWagonB",
+   "dims": [
+    2,
+    6,
+    1.9
+   ],
+   "raw": [
+    2.0,
+    6.0,
+    1.879
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.96
+   ],
+   "tris": 190,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyTrack",
+   "dims": [
+    110.991,
+    46.965,
+    0.155
+   ],
+   "raw": [
+    110.991,
+    46.965,
+    0.155
+   ],
+   "centre": [
+    -0.0,
+    -0.002,
+    0.078
+   ],
+   "tris": 5704,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyBed",
+   "dims": [
+    24,
+    30,
+    8
+   ],
+   "raw": [
+    24.0,
+    30.0,
+    8.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    4.0
+   ],
+   "tris": 674,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyRug",
+   "dims": [
+    21,
+    20,
+    0.25
+   ],
+   "raw": [
+    21.0,
+    20.0,
+    0.25
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.125
+   ],
+   "tris": 298,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyLamp",
+   "dims": [
+    16.0,
+    16.0,
+    35.6
+   ],
+   "raw": [
+    16.0,
+    16.0,
+    35.6
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    17.8
+   ],
+   "tris": 396,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyTeddy",
+   "dims": [
+    8.7,
+    7.073,
+    11.0
+   ],
+   "raw": [
+    8.7,
+    7.073,
+    11.0
+   ],
+   "centre": [
+    0.0,
+    0.537,
+    5.5
+   ],
+   "tris": 838,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyBooks",
+   "dims": [
+    9.812,
+    13.6,
+    6.052
+   ],
+   "raw": [
+    9.812,
+    13.6,
+    6.052
+   ],
+   "centre": [
+    0.006,
+    0.0,
+    3.026
+   ],
+   "tris": 68,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyTop",
+   "dims": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "raw": [
+    5.0,
+    5.0,
+    5.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "tris": 144,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyMobile",
+   "dims": [
+    29.037,
+    32.2,
+    21.859
+   ],
+   "raw": [
+    29.037,
+    32.2,
+    21.859
+   ],
+   "centre": [
+    1.05,
+    0.0,
+    11.071
+   ],
+   "tris": 588,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyCurtain",
+   "dims": [
+    1.0,
+    11,
+    26
+   ],
+   "raw": [
+    1.0,
+    11.0,
+    26.0
+   ],
+   "centre": [
+    -0.5,
+    0.0,
+    13.0
+   ],
+   "tris": 60,
+   "uv_in_cells": true
+  },
+  {
+   "key": "KingToyPuff",
+   "dims": [
+    1,
+    1,
+    1
+   ],
+   "raw": [
+    0.95,
+    0.975,
+    1.0
+   ],
+   "centre": [
+    0.025,
+    0.0,
+    0.0
+   ],
+   "tris": 42,
+   "uv_in_cells": true
+  }
+ ]
+}

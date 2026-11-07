@@ -30,6 +30,8 @@ namespace CarParty.Modes
         [Tooltip("Played on the arenas of this set that have a ring (overrides hill / hillRadius / fallHeight).")]
         [SerializeField] SumoArenaSet arenas;
         [SerializeField] float spawnLift = 0.3f;
+        [Tooltip("Always this map (its scene's name, e.g. Map_Hill_03), to try one out; empty: another each time.")]
+        [SerializeField] string onlyMap = string.Empty;
 
         SumoArenaSet.Arena arena;
 
@@ -41,6 +43,36 @@ namespace CarParty.Modes
 
         /// <summary>This round's ring.</summary>
         public Transform Hill => hill;
+
+        // ================= The maps =================
+
+        // Each map scene's name on screen (an unknown scene - an old sumo island: no name).
+        static readonly Dictionary<string, string> MapNames = new()
+        {
+            { "Map_Hill_01", "Sirk Çadırı" },
+            { "Map_Hill_02", "Dev Doğum Günü Pastası" },
+            { "Map_Hill_03", "Dev Satranç Parkı" },
+            { "Map_Hill_04", "Deniz Feneri Kayası" },
+        };
+
+        /// <summary>This round's map's name (empty for an unknown one).</summary>
+        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
+
+        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+
+        /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (!string.IsNullOrEmpty(onlyMap))
+                for (int i = 0; i < MapSceneCount; i++)
+                    if (MapSceneAt(i) == onlyMap) return i;
+            return base.PickMapChoice();
+        }
+
+        // The map's own hazards stand in for the gust and the boulder: the big top's cannon and trapeze, the islet's
+        // wave and buoys.
+        static bool MapOwnsHazards => HillCircusRig.OwnsHazards || HillLighthouseTide.OwnsArenaHazards;
 
         public override void PrepareRound()
         {
@@ -94,7 +126,27 @@ namespace CarParty.Modes
 
         // Bots head for the ring, shove whoever else is in it, and otherwise sit in the middle - meeting a car about to
         // come in nose first at the ring's edge. A king about to win draws every bot, from wherever it is.
+        // On a map with a raised ring the way up is routed: the big top's ramps, the islet's causeways.
+        // The raised rings reached by narrow ramps (big top, cake spiral, islet causeways): the bots follow the map's
+        // own route there - the arena grid's cells are too coarse for those ramps and would stop them at the foot.
+        public override bool BotsUseGrid => !(HillCircusRig.OwnsHazards || HillLighthouseTide.OwnsArenaHazards || HillCakeShow.Active);
+
         public override BotGoal GetBotGoal(NetworkPlayer bot)
+        {
+            var goal = HillCircusRig.RouteGoal(bot, HillBotGoal(bot));
+            if (!goal.Active || !bot || !hill) return goal;
+            // Still on the way up: the route's point, at the speed its bends take (no boost on a narrow ramp).
+            if (HillLighthouseTide.Route(bot.transform.position, goal.Target, out Vector3 target, out float speed)
+                || HillCakeShow.Route(bot.transform.position, hill.position, goal.Target, out target, out speed))
+            {
+                goal.Target = target;
+                goal.Speed = speed;
+                goal.Boost = false;
+            }
+            return goal;
+        }
+
+        BotGoal HillBotGoal(NetworkPlayer bot)
         {
             if (!hill) return BotGoal.None;
             Vector3 center = hill.position;
@@ -135,9 +187,9 @@ namespace CarParty.Modes
             if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 22f : 16f, boost: distance > hillRadius);
             return BotGoal.DriveTo(center, 0f);
         }
-        public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.HillTeams && !GameManager.Instance.IsFinalRound
+        public override string Instructions => MapPrefix + (GameManager.Instance && GameManager.Instance.Rules.HillTeams && !GameManager.Instance.IsFinalRound
             ? "Takım taç: halkada sadece senin takımın varken süre işler! Süresi dolan ilk takım kazanır."
-            : "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.";
+            : "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.");
 
         public override bool IsRoundOver =>
             (TimeRemaining <= 0f && !InOvertime) || held.Values.Any(t => t >= targetSeconds)
@@ -152,14 +204,14 @@ namespace CarParty.Modes
                     string ring = contested ? "Halka çekişmeli!" : holder == 0 ? "Halka KIRMIZI'da" : holder == 1 ? "Halka MAVİ'de" : "Halka boş";
                     string time = TimeRemaining > 0f ? $"{Seconds(TimeRemaining)} sn"
                         : InOvertime ? $"UZATMA {Seconds(OvertimeMax - overtime)}" : "Süre doldu";
-                    return $"KIRMIZI {teamHeld[0]:0}  -  {teamHeld[1]:0} MAVİ  /{targetSeconds:0}   ·   {ring}   ·   {time}";
+                    return $"{MapTag}KIRMIZI {teamHeld[0]:0}  -  {teamHeld[1]:0} MAVİ  /{targetSeconds:0}   ·   {ring}   ·   {time}";
                 }
                 string crown = king ? $"Kral: {king.DisplayName}" : contested ? "Halka çekişmeli!" : "Halka boş";
                 var leader = held.OrderByDescending(h => h.Value).FirstOrDefault();
                 string lead = leader.Key ? $"   ·   Lider: {leader.Key.DisplayName} {leader.Value:0}/{targetSeconds:0}" : "";
                 string clock = TimeRemaining > 0f ? $"{Seconds(TimeRemaining)} sn"
                     : InOvertime ? $"UZATMA {Seconds(OvertimeMax - overtime)}" : "Süre doldu";
-                return $"{crown}{lead}   ·   {clock}";
+                return $"{MapTag}{crown}{lead}   ·   {clock}";
             }
         }
 
@@ -210,8 +262,8 @@ namespace CarParty.Modes
         public override void Tick(float deltaTime)
         {
             base.Tick(deltaTime);
+            HandleFalls(); // even without a ring: nobody falls forever
             if (!hill) return;
-            HandleFalls();
 
             var inside = Players.Where(p => p && p.IsInWorld && InHill(p)).ToList();
             if (TeamPlay)
@@ -334,6 +386,7 @@ namespace CarParty.Modes
         void TickHazards()
         {
             if (!playing || !hazards.Due || IsRoundOver) return;
+            if (MapOwnsHazards) return;
             Vector3 middle = hill.position;
             float reach = ArenaReach(middle);
             Vector3 dir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;

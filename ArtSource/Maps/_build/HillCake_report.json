@@ -1,0 +1,93 @@
+{
+ "objects": {
+  "ROAD_HillCakeTier1": 240,
+  "ROAD_HillCakeTier2": 240,
+  "ROAD_HillCakeTier3": 540,
+  "SOLID_HillCakeTierSides": 960,
+  "SOLID_HillCakeLips": 16024,
+  "DECO_HillCakeSideDecor": 7380,
+  "ROAD_HillCakeSpiral1": 180,
+  "SOLID_HillCakeSpiral1Side": 1819,
+  "ROAD_HillCakeSpiral2": 220,
+  "SOLID_HillCakeSpiral2Side": 2187,
+  "SOLID_HillCakeCandle_1": 446,
+  "DECO_HillCakeFlame_1": 128,
+  "SOLID_HillCakeCandle_2": 446,
+  "DECO_HillCakeFlame_2": 128,
+  "SOLID_HillCakeCandle_3": 446,
+  "DECO_HillCakeFlame_3": 128,
+  "SOLID_HillCakeCandle_4": 446,
+  "DECO_HillCakeFlame_4": 128,
+  "SOLID_HillCakeCandle_5": 446,
+  "DECO_HillCakeFlame_5": 128,
+  "SOLID_HillCakeCandle_6": 446,
+  "DECO_HillCakeFlame_6": 128,
+  "DECO_HillCakeCherry": 286,
+  "SOLID_HillCakePlate": 1344,
+  "DECO_HillCakeStrawberries": 1848,
+  "ROAD_HillCakeTable": 750,
+  "SOLID_HillCakeTableSides": 1040,
+  "SOLID_HillCakeGiftBox": 730,
+  "DECO_HillCakePartyThings": 996,
+  "DECO_HillCakeConfetti": 2300,
+  "DECO_HillCakeBalloon_1": 316,
+  "DECO_HillCakeBalloon_2": 316,
+  "DECO_HillCakeBalloon_3": 316,
+  "DECO_HillCakeBalloon_4": 316,
+  "DECO_HillCakeBalloon_5": 316,
+  "DECO_HillCakeBalloon_6": 316,
+  "ROAD_HillCakeRoomFloor": 94,
+  "DECO_HillCakeRug": 48,
+  "BLD_HillCakeRoomWalls": 360,
+  "BLD_HillCakeRoomCeiling": 2,
+  "BLD_HillCakeRoomWindow": 227,
+  "BLD_HillCakeOutside": 224,
+  "DECO_HillCakeBunting": 360,
+  "DECO_HillCakeSprinkles": 3305
+ },
+ "markers": {
+  "spawns": [
+   [
+    20.14,
+    8.34
+   ],
+   [
+    -20.14,
+    -8.34
+   ],
+   [
+    -8.34,
+    20.14
+   ],
+   [
+    8.34,
+    -20.14
+   ],
+   [
+    8.34,
+    20.14
+   ],
+   [
+    -8.34,
+    -20.14
+   ],
+   [
+    -20.14,
+    8.34
+   ],
+   [
+    20.14,
+    -8.34
+   ]
+  ],
+  "cherry_points": 121,
+  "cherry_length": 88.06
+ },
+ "sprinkles": 330,
+ "tris": 49044,
+ "new_palette_cells": {},
+ "snapped": {
+  "2a2a2a": "2b2b2b"
+ },
+ "uv_bad": []
+}

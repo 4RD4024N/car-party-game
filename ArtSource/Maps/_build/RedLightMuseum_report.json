@@ -1,0 +1,373 @@
+{
+ "count": 23,
+ "parts": [
+  {
+   "key": "RedLightMuseumFloor",
+   "target": [
+    41.4,
+    20.0,
+    0.4
+   ],
+   "raw": [
+    41.4,
+    20.0,
+    0.4
+   ],
+   "tris": 304,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumHallFloor",
+   "target": [
+    41.4,
+    41.4,
+    0.4
+   ],
+   "raw": [
+    41.4,
+    41.4,
+    0.4
+   ],
+   "tris": 432,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumWall",
+   "target": [
+    1.2,
+    10.0,
+    5.0
+   ],
+   "raw": [
+    1.2,
+    10.0,
+    5.0
+   ],
+   "tris": 304,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumWallTall",
+   "target": [
+    1.2,
+    20.0,
+    14.3
+   ],
+   "raw": [
+    1.2,
+    20.0,
+    14.3
+   ],
+   "tris": 784,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumDoorway",
+   "target": [
+    1.2,
+    10.0,
+    5.0
+   ],
+   "raw": [
+    1.2,
+    10.0,
+    5.0
+   ],
+   "tris": 188,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumRoof",
+   "target": [
+    41.4,
+    20.0,
+    1.0
+   ],
+   "raw": [
+    41.4,
+    20.0,
+    1.0
+   ],
+   "tris": 284,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumHallRoof",
+   "target": [
+    41.4,
+    41.4,
+    1.0
+   ],
+   "raw": [
+    41.4,
+    41.4,
+    1.0
+   ],
+   "tris": 396,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumPillar",
+   "target": [
+    1.8,
+    1.8,
+    13.1
+   ],
+   "raw": [
+    1.8,
+    1.8,
+    13.1
+   ],
+   "tris": 480,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumEgyptColumn",
+   "target": [
+    1.8,
+    1.8,
+    8.0
+   ],
+   "raw": [
+    1.8,
+    1.8,
+    8.0
+   ],
+   "tris": 408,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumObelisk",
+   "target": [
+    2.4,
+    2.4,
+    9.0
+   ],
+   "raw": [
+    2.4,
+    2.4,
+    9.0
+   ],
+   "tris": 110,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumSarcophagus",
+   "target": [
+    1.6,
+    1.0,
+    3.6
+   ],
+   "raw": [
+    1.6,
+    1.02,
+    3.6
+   ],
+   "tris": 216,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumCase",
+   "target": [
+    3.0,
+    2.0,
+    1.5
+   ],
+   "raw": [
+    3.0,
+    2.0,
+    1.5
+   ],
+   "tris": 158,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumCaseFossil",
+   "target": [
+    3.0,
+    2.0,
+    1.5
+   ],
+   "raw": [
+    3.0,
+    2.0,
+    1.5
+   ],
+   "tris": 192,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumCaseMoon",
+   "target": [
+    3.0,
+    2.0,
+    1.5
+   ],
+   "raw": [
+    3.0,
+    2.0,
+    1.5
+   ],
+   "tris": 130,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumRope",
+   "target": [
+    0.5,
+    8.0,
+    1.1
+   ],
+   "raw": [
+    0.5,
+    8.0,
+    1.1
+   ],
+   "tris": 408,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumSkeleton",
+   "target": [
+    6.0,
+    20.0,
+    9.0
+   ],
+   "raw": [
+    6.057,
+    20.017,
+    8.98
+   ],
+   "tris": 1144,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumGuard",
+   "target": [
+    4.0,
+    4.0,
+    7.7
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    7.7
+   ],
+   "tris": 250,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumGuardHead",
+   "target": [
+    1.4,
+    1.7,
+    1.4
+   ],
+   "raw": [
+    1.4,
+    1.7,
+    1.4
+   ],
+   "tris": 204,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumGuardArm",
+   "target": [
+    1.0,
+    3.4,
+    1.0
+   ],
+   "raw": [
+    1.0,
+    3.4,
+    1.0
+   ],
+   "tris": 136,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumRocket",
+   "target": [
+    3.6,
+    3.6,
+    11.0
+   ],
+   "raw": [
+    3.6,
+    3.6,
+    11.0
+   ],
+   "tris": 518,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumPlanetRing",
+   "target": [
+    7.0,
+    7.0,
+    3.2
+   ],
+   "raw": [
+    7.0,
+    7.0,
+    3.2
+   ],
+   "tris": 544,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumPlanetBall",
+   "target": [
+    4.0,
+    4.0,
+    4.0
+   ],
+   "raw": [
+    3.939,
+    3.939,
+    4.0
+   ],
+   "tris": 414,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "RedLightMuseumDesk",
+   "target": [
+    8.0,
+    2.4,
+    1.3
+   ],
+   "raw": [
+    8.0,
+    2.4,
+    1.3
+   ],
+   "tris": 100,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

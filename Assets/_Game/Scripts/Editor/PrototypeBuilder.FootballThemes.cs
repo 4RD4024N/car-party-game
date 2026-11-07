@@ -12,18 +12,17 @@ using UnityEngine.SceneManagement;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// The football's other two pitches, each its own map scene beside Map_Football - the same pitch, walls and goals
-    /// (ArtSource/Arenas/_build/build_football_themes.py builds them to build_football.py's measures, so the mode's goal
-    /// line and mouth hold), dressed differently:
+    /// The football's street pitch, its own map scene beside Map_Football - the same pitch, walls and goals
+    /// (ArtSource/Arenas/_build/build_football_themes.py builds it to build_football.py's measures, so the mode's goal
+    /// line and mouth hold), dressed differently (the beach, volcano and fjord have their own builders, see
+    /// <see cref="FootballScenes"/>):
     /// <list type="bullet">
-    /// <item><b>Map_Football_Beach</b> - a sand pitch on a sandbar in a lagoon at sunset: wooden walls and bleachers,
-    /// palms, umbrellas, a lifeguard tower.</item>
     /// <item><b>Map_Football_Street</b> - a rooftop cage in the city at night: an asphalt court, chain-link round it,
     /// floodlights at its corners, neon, the towers' lit windows all round.</item>
     /// </list>
     /// Each scene has its stadium, its two networked balls (the second parked under the pitch), its starts, and its
-    /// <see cref="MapLinks"/> pointing the Playground's football mode at them; the mode plays a different one of the three
-    /// each time it comes up. Built again by the upkeep when a model changes.
+    /// <see cref="MapLinks"/> pointing the Playground's football mode at them; the mode plays a different one of its
+    /// pitches each time it comes up. Built again by the upkeep when a model changes.
     /// </summary>
     public static partial class PrototypeBuilder
     {
@@ -32,7 +31,7 @@ namespace CarParty.EditorTools
 
         static readonly (string theme, string scene)[] FootballThemes =
         {
-            ("Beach", "Map_Football_Beach"), ("Street", "Map_Football_Street"),
+            ("Street", "Map_Football_Street"),
         };
 
         static string FootballThemeModel(string theme) => $"{Root}/Art/Arenas/FootballField_{theme}.fbx";
@@ -52,7 +51,7 @@ namespace CarParty.EditorTools
             return !File.Exists(path) || !File.ReadAllText(path).Contains("m_Name: " + FootballThemePrefix + theme + " #" + FootballThemeStamp(theme));
         }
 
-        /// <summary>The upkeep: each themed pitch built again if its model changed; the mode told of all three.</summary>
+        /// <summary>The upkeep: the street pitch built again if its model changed; the mode told of every built pitch.</summary>
         public static void BuildFootballThemesIfOutOfDate()
         {
             var due = FootballThemes.Where(t => FootballThemeOutOfDate(t.theme, t.scene)).ToList();
@@ -71,26 +70,64 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Football/Rebuild Beach and Street Pitches")]
+        [MenuItem("Car Party/Football/Rebuild Street Pitch")]
         public static void BuildFootballThemes()
         {
             foreach (var (theme, scene) in FootballThemes) BuildFootballTheme(theme, scene);
             RegisterFootballThemes();
         }
 
-        static string[] FootballScenes => new[] { "Map_Football" }.Concat(FootballThemes.Select(t => t.scene)).ToArray();
+        /// <summary>
+        /// Every football pitch, in the order of the mode's map list (FootballMode.onlyMap names one of them): the
+        /// stadium, the beach cup (PrototypeBuilder.FootballBeach), the street cage, the volcano caldera
+        /// (PrototypeBuilder.FootballVolcano) and the ice fjord (PrototypeBuilder.FootballIce). Only those built are
+        /// listed.
+        /// </summary>
+        static string[] FootballScenes => new[] { "Map_Football", FootballBeachSceneName }
+            .Concat(FootballThemes.Select(t => t.scene))
+            .Append(FootballVolcanoScene).Append(FootballIceSceneName).ToArray();
+
+        static string[] BuiltFootballScenes => FootballScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray();
 
         static bool FootballThemesRegistered()
         {
             var builds = EditorBuildSettings.scenes;
-            if (FootballThemes.Any(t => builds.All(b => b.path != $"{MapsFolder}/{t.scene}.unity" || !b.enabled))) return false;
-            return !File.Exists(PlaygroundScenePath) || FootballThemes.All(t => File.ReadAllText(PlaygroundScenePath).Contains("- " + t.scene));
+            var scenes = BuiltFootballScenes;
+            if (scenes.Any(s => builds.All(b => b.path != $"{MapsFolder}/{s}.unity" || !b.enabled))) return false;
+            return !File.Exists(PlaygroundScenePath) || PlaygroundFootballScenes().SequenceEqual(scenes);
+        }
+
+        // The Playground football mode's map list as saved (its scene file read as text; empty if it has none).
+        static List<string> PlaygroundFootballScenes()
+        {
+            var found = new List<string>();
+            var lines = File.ReadAllLines(PlaygroundScenePath);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim() != "mapScenes:") continue;
+                var list = new List<string>();
+                for (int j = i + 1; j < lines.Length && lines[j].TrimStart().StartsWith("- "); j++) list.Add(lines[j].Trim().Substring(2).Trim());
+                if (list.Contains("Map_Football")) return list;
+            }
+            return found;
+        }
+
+        /// <summary>
+        /// The football maps' upkeep, all in one: each pitch built again if its models changed (the stadium by
+        /// UpdatePlayground), then every built one in the build and on the mode's list in <see cref="FootballScenes"/>' order.
+        /// </summary>
+        public static void BuildFootballMapsIfOutOfDate()
+        {
+            BuildFootballBeachIfOutOfDate();
+            BuildFootballVolcanoIfOutOfDate();
+            BuildFootballIceIfOutOfDate();
+            BuildFootballThemesIfOutOfDate();
         }
 
         static void RegisterFootballThemes()
         {
             var builds = EditorBuildSettings.scenes.ToList();
-            foreach (var (_, scene) in FootballThemes)
+            foreach (var scene in BuiltFootballScenes)
             {
                 string path = $"{MapsFolder}/{scene}.unity";
                 if (!File.Exists(path)) continue;
@@ -99,9 +136,9 @@ namespace CarParty.EditorTools
                 else entry.enabled = true;
             }
             EditorBuildSettings.scenes = builds.ToArray();
-            if (!File.Exists(PlaygroundScenePath) || FootballThemes.All(t => File.ReadAllText(PlaygroundScenePath).Contains("- " + t.scene))) return;
+            if (!File.Exists(PlaygroundScenePath) || PlaygroundFootballScenes().SequenceEqual(BuiltFootballScenes)) return;
             var playground = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
-            SetMapScenes(playground, typeof(FootballMode), FootballScenes.Where(s => File.Exists($"{MapsFolder}/{s}.unity")).ToArray());
+            SetMapScenes(playground, typeof(FootballMode), BuiltFootballScenes);
             foreach (var root in playground.GetRootGameObjects())
                 foreach (var mode in root.GetComponentsInChildren<FootballMode>(true))
                 {
@@ -111,7 +148,7 @@ namespace CarParty.EditorTools
                 }
             EditorSceneManager.MarkSceneDirty(playground);
             EditorSceneManager.SaveScene(playground);
-            Debug.Log("[CarParty] Football plays on the stadium, the beach and the street cage.");
+            Debug.Log("[CarParty] Football plays on: " + string.Join(", ", BuiltFootballScenes) + ".");
         }
 
         static void BuildFootballTheme(string theme, string sceneName)

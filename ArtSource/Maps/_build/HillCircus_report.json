@@ -1,0 +1,215 @@
+{
+ "objects": {
+  "pedestal_1": [
+   10.606601717798213,
+   10.606601717798213
+  ],
+  "pedestal_2": [
+   -10.606601717798211,
+   10.606601717798213
+  ],
+  "pedestal_3": [
+   -10.606601717798215,
+   -10.606601717798211
+  ],
+  "pedestal_4": [
+   10.60660171779821,
+   -10.606601717798215
+  ]
+ },
+ "cannon": {
+  "pivot": [
+   20.0,
+   0.0,
+   0.5
+  ],
+  "muzzle": [
+   17.401578903198242,
+   3.1821479346237364e-16,
+   2.2376174926757812
+  ],
+  "ball_rest": [
+   17.451091766357422,
+   3.1215114929077613e-16,
+   2.230658769607544
+  ],
+  "ball_r": 1.12
+ },
+ "audience": 1182,
+ "spawns": [
+  [
+   17.09,
+   7.08
+  ],
+  [
+   -17.09,
+   -7.08
+  ],
+  [
+   -7.08,
+   17.09
+  ],
+  [
+   7.08,
+   -17.09
+  ],
+  [
+   7.08,
+   17.09
+  ],
+  [
+   -7.08,
+   -17.09
+  ],
+  [
+   -17.09,
+   7.08
+  ],
+  [
+   17.09,
+   -7.08
+  ]
+ ],
+ "new_palette_cells": {},
+ "tris_total": 49038,
+ "tris": {
+  "ANIM_HillCircusBall": 168,
+  "ANIM_HillCircusBunting_1": 216,
+  "ANIM_HillCircusBunting_10": 216,
+  "ANIM_HillCircusBunting_11": 216,
+  "ANIM_HillCircusBunting_12": 216,
+  "ANIM_HillCircusBunting_13": 216,
+  "ANIM_HillCircusBunting_14": 216,
+  "ANIM_HillCircusBunting_15": 216,
+  "ANIM_HillCircusBunting_16": 216,
+  "ANIM_HillCircusBunting_2": 216,
+  "ANIM_HillCircusBunting_3": 216,
+  "ANIM_HillCircusBunting_4": 216,
+  "ANIM_HillCircusBunting_5": 216,
+  "ANIM_HillCircusBunting_6": 216,
+  "ANIM_HillCircusBunting_7": 216,
+  "ANIM_HillCircusBunting_8": 216,
+  "ANIM_HillCircusBunting_9": 216,
+  "ANIM_HillCircusCannon": 1106,
+  "ANIM_HillCircusCrowd_1": 6706,
+  "ANIM_HillCircusCrowd_2": 6792,
+  "ANIM_HillCircusCrowd_3": 6964,
+  "ANIM_HillCircusFollowSpot_1": 200,
+  "ANIM_HillCircusFollowSpot_2": 200,
+  "ANIM_HillCircusFollowSpot_3": 200,
+  "ANIM_HillCircusFollowSpot_4": 200,
+  "ANIM_HillCircusTrapeze": 340,
+  "ANIM_HillCircusTrapezeRope_1": 12,
+  "ANIM_HillCircusTrapezeRope_2": 12,
+  "ANIM_HillCircusTrapezeSwivel": 56,
+  "ANIM_HillCircusWashSpot_1": 200,
+  "ANIM_HillCircusWashSpot_2": 200,
+  "ANIM_HillCircusWashSpot_3": 200,
+  "ANIM_HillCircusWashSpot_4": 200,
+  "COL_HillCircusNet": 96,
+  "COL_HillCircusShell": 192,
+  "DECO_HillCircusEntrance": 358,
+  "DECO_HillCircusFloorStars": 240,
+  "DECO_HillCircusNet": 4416,
+  "DECO_HillCircusPit": 288,
+  "DECO_HillCircusPoles": 1712,
+  "DECO_HillCircusRampMarks": 32,
+  "DECO_HillCircusRingStars": 120,
+  "DECO_HillCircusStands": 2844,
+  "DECO_HillCircusStarCables": 16,
+  "DECO_HillCircusTent": 784,
+  "DECO_HillCircusTruss": 1760,
+  "DECO_HillCircusValance": 128,
+  "GLOW_HillCircusBuntingBulbs_1": 88,
+  "GLOW_HillCircusBuntingBulbs_10": 88,
+  "GLOW_HillCircusBuntingBulbs_11": 88,
+  "GLOW_HillCircusBuntingBulbs_12": 88,
+  "GLOW_HillCircusBuntingBulbs_13": 88,
+  "GLOW_HillCircusBuntingBulbs_14": 88,
+  "GLOW_HillCircusBuntingBulbs_15": 88,
+  "GLOW_HillCircusBuntingBulbs_16": 88,
+  "GLOW_HillCircusBuntingBulbs_2": 88,
+  "GLOW_HillCircusBuntingBulbs_3": 88,
+  "GLOW_HillCircusBuntingBulbs_4": 88,
+  "GLOW_HillCircusBuntingBulbs_5": 88,
+  "GLOW_HillCircusBuntingBulbs_6": 88,
+  "GLOW_HillCircusBuntingBulbs_7": 88,
+  "GLOW_HillCircusBuntingBulbs_8": 88,
+  "GLOW_HillCircusBuntingBulbs_9": 88,
+  "GLOW_HillCircusEntranceStar": 10,
+  "GLOW_HillCircusFlash_1": 50,
+  "GLOW_HillCircusFlash_2": 50,
+  "GLOW_HillCircusFlash_3": 50,
+  "GLOW_HillCircusFollowSpot_1Lens": 12,
+  "GLOW_HillCircusFollowSpot_2Lens": 12,
+  "GLOW_HillCircusFollowSpot_3Lens": 12,
+  "GLOW_HillCircusFollowSpot_4Lens": 12,
+  "GLOW_HillCircusFuse": 8,
+  "GLOW_HillCircusWallBulbs": 1200,
+  "GLOW_HillCircusWashSpot_1Lens": 12,
+  "GLOW_HillCircusWashSpot_2Lens": 12,
+  "GLOW_HillCircusWashSpot_3Lens": 12,
+  "GLOW_HillCircusWashSpot_4Lens": 12,
+  "ROAD_HillCircusFloor": 704,
+  "ROAD_HillCircusRamps": 72,
+  "ROAD_HillCircusRing": 744,
+  "SOLID_HillCircusCannonBase": 56,
+  "SOLID_HillCircusCurb": 960,
+  "SOLID_HillCircusPedestal_1": 666,
+  "SOLID_HillCircusPedestal_2": 666,
+  "SOLID_HillCircusPedestal_3": 666,
+  "SOLID_HillCircusPedestal_4": 666,
+  "SOLID_HillCircusPitWall": 768
+ },
+ "snapped": {
+  "fad940": "ffd933",
+  "26262e": "29292e",
+  "121214": "18181a",
+  "e0b030": "d9ad33",
+  "e8e4d4": "eae6dc",
+  "9e7a4c": "8e7f4c",
+  "3a66c8": "3380bf",
+  "f28c26": "ff8a1f",
+  "8e949b": "8f979f",
+  "e8502a": "e63c32",
+  "fff2bf": "ffe9a8",
+  "3e8a48": "38853d"
+ },
+ "dims": {
+  "ROAD_HillCircusFloor": [
+   46.0,
+   46.0,
+   0.0
+  ],
+  "ROAD_HillCircusRing": [
+   13.1,
+   13.1,
+   1.2
+  ],
+  "SOLID_HillCircusPedestal_1": [
+   3.579,
+   3.579,
+   4.925
+  ],
+  "ANIM_HillCircusCannon": [
+   5.95,
+   3.28,
+   2.98
+  ],
+  "ANIM_HillCircusTrapeze": [
+   0.924,
+   16.0,
+   1.112
+  ],
+  "DECO_HillCircusTent": [
+   120.0,
+   120.0,
+   47.0
+  ],
+  "ANIM_HillCircusBall": [
+   2.24,
+   2.24,
+   2.24
+  ]
+ }
+}

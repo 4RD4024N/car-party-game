@@ -1,0 +1,205 @@
+{
+ "count": 10,
+ "parts": [
+  {
+   "key": "StuntClockGear",
+   "target": [
+    48.0,
+    48.0,
+    3.0
+   ],
+   "raw": [
+    47.947,
+    47.947,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1164,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockGearSmall",
+   "target": [
+    24.0,
+    24.0,
+    3.0
+   ],
+   "raw": [
+    23.893,
+    23.893,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 704,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockDisc",
+   "target": [
+    11.6,
+    11.6,
+    0.06
+   ],
+   "raw": [
+    11.577,
+    11.528,
+    0.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.03
+   ],
+   "tris": 316,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockPendulum",
+   "target": [
+    3.4,
+    1.0,
+    18.9
+   ],
+   "raw": [
+    3.4,
+    1.0,
+    18.9
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -8.85
+   ],
+   "tris": 276,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockFrame",
+   "target": [
+    23.0,
+    3.0,
+    22.0
+   ],
+   "raw": [
+    23.0,
+    3.0,
+    22.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    9.4
+   ],
+   "tris": 268,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockRail",
+   "target": [
+    0.72,
+    6.0,
+    0.5
+   ],
+   "raw": [
+    0.72,
+    6.0,
+    0.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.25
+   ],
+   "tris": 62,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockStrut",
+   "target": [
+    3.12,
+    3.12,
+    60.0
+   ],
+   "raw": [
+    3.12,
+    3.12,
+    60.062
+   ],
+   "center": [
+    0.0,
+    0.0,
+    30.0
+   ],
+   "tris": 576,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockFace",
+   "target": [
+    270.0,
+    60.0,
+    360.0
+   ],
+   "raw": [
+    271.6,
+    60.0,
+    360.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1410,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockHand",
+   "target": [
+    9.0,
+    0.6,
+    100.0
+   ],
+   "raw": [
+    9.0,
+    0.6,
+    100.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    36.0
+   ],
+   "tris": 104,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntClockTower",
+   "target": [
+    28.0,
+    28.0,
+    170.0
+   ],
+   "raw": [
+    28.0,
+    28.0,
+    170.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    85.0
+   ],
+   "tris": 1042,
+   "uv_in_cells": true
+  }
+ ]
+}

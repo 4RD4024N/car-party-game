@@ -1,0 +1,195 @@
+--- a/Assets/_Game/Scripts/Runtime/Modes/GameMode.cs	2026-11-07 09:41:31.184447200 +0300
++++ b/Assets/_Game/Scripts/Runtime/Modes/GameMode.cs	2026-11-07 09:41:31.323498300 +0300
+@@ -56,7 +56,7 @@
+ 
+         // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields -
+         // unless it builds onto one (the dyno's stations in its baked workshop).
+-        string SceneFor(int choice) => BuildsMap && !BuildsOverScene ? string.Empty
++        string SceneFor(int choice) => BuildsMap && !BuildsOverSceneFor(choice) ? string.Empty
+             : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(SceneIndexFor(choice), 0, mapScenes.Length - 1)] : mapScene;
+ 
+         /// <summary>
+@@ -98,6 +98,12 @@
+         protected virtual bool BuildsOverScene => false;
+ 
+         /// <summary>
++        /// <see cref="BuildsOverScene"/> for one map number: a mode with scene maps and maps built wholly in code says which
++        /// is which (the dyno's baked workshops and its runtime themes).
++        /// </summary>
++        protected virtual bool BuildsOverSceneFor(int choice) => BuildsOverScene;
++
++        /// <summary>
+         /// A map scene is set in the fields (mapScene / mapScenes), whatever <see cref="BuildsMap"/> says - for a mode that
+         /// builds its arena only when it has no scene (asking <see cref="MapScene"/> from BuildsMap would go round forever).
+         /// </summary>
+--- a/Assets/_Game/Scripts/Runtime/Modes/Party/DynoMode.cs	2026-11-07 09:41:31.168941200 +0300
++++ b/Assets/_Game/Scripts/Runtime/Modes/Party/DynoMode.cs	2026-11-07 09:41:31.324497700 +0300
+@@ -45,8 +45,25 @@
+ 
+         float cameraIntroTime;
+ 
+-        public override int PickMapChoice() => bakedPlayerLayouts
+-            ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
++        // The hall's themes: -1 the baked workshop (its scene chosen by the player count, map numbers 0..7), else a theme's
++        // own map number (from 8) built at runtime for any player count. Never the same theme twice running.
++        static readonly int[] HallThemes = { -1, DynoSanayiHall.MapChoice };
++        int lastHallTheme = -1;
++        DynoSanayiHall themedHall;
++
++        public override int PickMapChoice()
++        {
++            int workshop = bakedPlayerLayouts ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
++            bool skipLast = lastHallTheme >= 0;
++            int pick = Random.Range(0, HallThemes.Length - (skipLast ? 1 : 0));
++            if (skipLast && pick >= lastHallTheme) pick++;
++            lastHallTheme = pick;
++            return HallThemes[pick] < 0 ? workshop : HallThemes[pick];
++        }
++
++        // Map numbers up to 15 are this mode's own (a key per runtime theme); the workshops load their scene as before.
++        protected override int CodeMapCount => 16;
++        protected override bool BuildsOverSceneFor(int choice) => choice < DynoSanayiHall.MapChoice;
+ 
+         [Header("Rules")]
+         [SerializeField] int lives = 3;
+@@ -184,10 +201,27 @@
+         protected override bool BuildsMap => true;
+         // The stations go into the baked workshop scene (one per room size), which still loads.
+         protected override bool BuildsOverScene => true;
+-        protected override void BuildMap() => EnsureHallCount(ActiveBayCount());
++        protected override void BuildMap()
++        {
++            if (MapChoice == DynoSanayiHall.MapChoice && !themedHall)
++            {
++                themedHall = DynoSanayiHall.Build(center);
++                hall = themedHall;
++            }
++            EnsureHallCount(ActiveBayCount());
++        }
+ 
+         protected override void ClearMap()
+         {
++            ResetHallState();
++            if (!themedHall) return;
++            if (hall == themedHall) hall = null;
++            themedHall.Teardown();
++            themedHall = null;
++        }
++
++        void ResetHallState()
++        {
+             ReleaseCars(clearAll: true);
+             foreach (var b in bays)
+             {
+@@ -227,6 +261,8 @@
+ 
+         void EnsureHallCount(int count)
+         {
++            // The workshop scene going away after a theme went up clears the link (MapLinks.OnDestroy): the theme stays.
++            if (themedHall) hall = themedHall;
+             if (!MapShown || !hall) return;
+             count = Mathf.Clamp(count, 1, hall.Capacity);
+             bool sameOwners = bayOwners.Count == NetworkPlayer.All.Count;
+@@ -234,12 +270,13 @@
+                 for (int i = 0; i < bayOwners.Count; i++)
+                     sameOwners &= bayOwners[i] == NetworkPlayer.All[i].NetworkObjectId;
+             if (root == hall.transform && builtBayCount == count && (RoundLayoutLocked || sameOwners)) return;
+-            ClearMap();
++            ResetHallState();
+             root = hall.transform;
+             center = root.position;
+             bayWidth = hall.BayWidth;
+             builtBayCount = count;
+             hall.Configure(count);
++            (hall as IDynoSanayiLayout)?.ApplyLayout(count);
+             qteKeysLabel = hall.QteKeys;
+             qteLeftLabel = hall.QteLeft;
+             qteRightLabel = hall.QteRight;
+@@ -267,7 +304,9 @@
+         Vector3 QtePosition => center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 9.18f, 10.72f));
+         Vector3 TimerPosition => center + (hall && hall.IsModular ? hall.TimerPosition : new Vector3(0f, 8.24f, 10.72f));
+ 
+-        Vector3 BayCenter(int bay, int count) => center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
++        Vector3 BayCenter(int bay, int count) => hall is IDynoSanayiLayout layout
++            ? layout.BayPose(bay, count).position
++            : center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
+         Vector3 BayCenter(int bay) => BayCenter(bay, Mathf.Max(1, builtBayCount));
+ 
+         void Update()
+@@ -460,17 +499,25 @@
+ 
+             float barHeight = hall && hall.IsModular ? .16f : ColumnBarMaxHeight;
+             float bottomY = hall && hall.IsModular ? 3.22f : 5.38f - barHeight * .5f;
++            Vector3 barRoot = c + new Vector3(0f, bottomY, hall && hall.IsModular ? 7.09f : 10.72f);
++            Vector3 peakRoot = c + new Vector3(0f, bottomY, hall && hall.IsModular ? 7.08f : 10.70f);
++            if (hall is IDynoSanayiLayout layout)
++            {
++                barHeight = layout.ColumnBarHeight;
++                barRoot = layout.ColumnBase(bay, Mathf.Max(1, builtBayCount));
++                peakRoot = barRoot + Vector3.back * 0.02f;
++            }
+             if (b.barFill)
+             {
+                 float height = Mathf.Max(0.08f, fillShare * barHeight);
+-                b.barFill.position = c + new Vector3(0f, bottomY + height * 0.5f, hall && hall.IsModular ? 7.09f : 10.72f);
++                b.barFill.position = barRoot + Vector3.up * (height * 0.5f);
+                 b.barFill.localScale = new Vector3(1.20f, height, 0.04f);
+                 if (b.barRenderer) b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
+             }
+             if (b.peakMarker)
+             {
+                 float peakHeight = Mathf.Max(0.08f, peakShare * barHeight);
+-                b.peakMarker.position = c + new Vector3(0f, bottomY + peakHeight, hall && hall.IsModular ? 7.08f : 10.70f);
++                b.peakMarker.position = peakRoot + Vector3.up * peakHeight;
+                 Color peakColor = shownPeak > 0
+                     ? (isLeader ? new Color(1f, 0.92f, 0.32f) : new Color(0.95f, 0.78f, 0.25f))
+                     : new Color(0.14f, 0.18f, 0.26f);
+@@ -497,7 +544,8 @@
+         void PlaceRollers(int bay, CarController car)
+         {
+             Vector3 c = BayCenter(bay);
+-            Vector3 rear = c + Vector3.back * RollerAxleOffset, front = c + Vector3.forward * RollerAxleOffset;
++            Vector3 ahead = hall is IDynoSanayiLayout layout ? layout.BayPose(bay, Mathf.Max(1, builtBayCount)).rotation * Vector3.forward : Vector3.forward;
++            Vector3 rear = c - ahead * RollerAxleOffset, front = c + ahead * RollerAxleOffset;
+             if (car)
+             {
+                 Vector3 f = Vector3.zero, r = Vector3.zero;
+@@ -1075,7 +1123,7 @@
+             if (!qteTimerFill) return;
+             float w = Mathf.Max(0.06f, Mathf.Clamp01(share) * currentTimerMaxWidth);
+             qteTimerFill.position = TimerPosition;
+-            qteTimerFill.localScale = new Vector3(w, hall && hall.IsModular ? .08f : .18f, 0.025f);
++            qteTimerFill.localScale = new Vector3(w, hall is IDynoSanayiLayout layout ? layout.TimerHeight : hall && hall.IsModular ? .08f : .18f, 0.025f);
+             if (qteTimerRenderer) qteTimerRenderer.sharedMaterial = ArenaKit.Lit(color);
+         }
+ 
+@@ -1090,7 +1138,7 @@
+                 float bestDist = float.MaxValue;
+                 for (int i = 0; i < count; i++)
+                 {
+-                    float d = Mathf.Abs(target.position.x - BayCenter(i, count).x);
++                    float d = hall is IDynoSanayiLayout ? (target.position - BayCenter(i, count)).sqrMagnitude : Mathf.Abs(target.position.x - BayCenter(i, count).x);
+                     if (d < bestDist)
+                     {
+                         bestDist = d;
+@@ -1115,6 +1163,8 @@
+                 ? new Vector3(sideDir * 3.0f, 2.2f, -6.8f)
+                 : new Vector3(-4.5f, 2.6f, -9.0f));
+             Vector3 sweepLookAt = center + new Vector3(0f, 1.8f, 1.5f);
++            if (hall is IDynoSanayiLayout layout)
++                layout.CameraPoses(targetBay, count, out focusPos, out focusLookAt, out sweepPos, out sweepLookAt);
+ 
+             // Midpoint crane curve waypoint
+             Vector3 midPos = Vector3.Lerp(sweepPos, focusPos, 0.45f) + new Vector3(0f, 0.8f, -1.5f);
+@@ -1171,8 +1221,9 @@
+                 if (p && p.Slot == slot) index = i;
+             }
+             // Dropped onto the rollers (their tops 0.43 m up), wheels on top of them, centered for the active player count.
+-            Vector3 position = BayCenter(Mathf.Clamp(index, 0, count - 1), count) + Vector3.up * 1.1f;
+-            return new Pose(position, Quaternion.LookRotation(Vector3.forward));
++            int bay = Mathf.Clamp(index, 0, count - 1);
++            Vector3 position = BayCenter(bay, count) + Vector3.up * 1.1f;
++            return new Pose(position, hall is IDynoSanayiLayout layout ? layout.BayPose(bay, count).rotation : Quaternion.LookRotation(Vector3.forward));
+         }
+ 
+         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)

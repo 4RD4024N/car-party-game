@@ -5,21 +5,23 @@ using UnityEngine;
 namespace CarParty.Modes
 {
     /// <summary>
-    /// The derby's three bowls, the same oval, walls and cover in each: the dirt arena (concrete walls, tyre walls,
-    /// stands), the farm mud pit (a hay-padded wooden fence, round bales for cover, wooden bleachers, a barn, a silo and a
-    /// tractor outside, a warm afternoon) and the harbour quay at night (hazard-striped jersey barriers, container
-    /// stacks for stands, floodlight masts that really light the bowl, a gantry crane and a cargo ship beyond).
+    /// The derby's four arenas, each with its own layout: the dirt oval (<see cref="BuildBowl"/>: concrete walls, tyre
+    /// walls, stands), the farm's figure-8 of mud (<see cref="BuildFarmEight"/>), the Roman colosseum with its spina and
+    /// lifts (<see cref="BuildColosseum"/>) and the seaside skate park (<see cref="BuildDerbySkate"/>).
+    /// The bowl's old farm and harbour dressing below (<see cref="Farm"/>, <see cref="Dock"/> and the theme colours and
+    /// art) no longer runs: only the dirt oval is built by <see cref="BuildBowl"/>, and the harbour is retired from the
+    /// derby (the drift port owns it).
     /// </summary>
     public partial class DerbyMode
     {
-        const int Arenas = 3;
-        const int DirtArena = 0, FarmArena = 1, DockArena = 2;
-        static readonly string[] ArenaNames = { "Toprak Arena", "Çiftlik Çamuru", "Liman Rıhtımı" };
+        const int Arenas = 4;
+        const int DirtArena = 0, FarmArena = 1, DockArena = 2; // DockArena: retired, its index is the colosseum's now
+        static readonly string[] ArenaNames = { "Toprak Arena", "Çiftlik Çamuru", ColosseumArenaName, "Kaykay Parkı" };
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];
         int lastArena = -1;
-        [Tooltip("Always this bowl (0 dirt, 1 farm, 2 harbour), to try one out; -1: another each time.")]
+        [Tooltip("Always this arena (0 dirt, 1 farm, 2 colosseum, 3 skate park), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;
 
         /// <summary>Host, before a round: another bowl than last time.</summary>
@@ -32,7 +34,16 @@ namespace CarParty.Modes
             return pick;
         }
 
-        protected override void BuildMap() => BuildBowl();
+        protected override void BuildMap()
+        {
+            switch (Arena)
+            {
+                case FarmArena: BuildFarmEight(); break;
+                case ColosseumArena: BuildColosseum(); break;
+                case DerbySkateIndex: BuildDerbySkate(); break;
+                default: BuildBowl(); break;
+            }
+        }
 
         // The bowl's part of this kind: the dirt arena's own models, or the theme's (DerbyFarm..., DerbyDock...), the
         // dock keeping the dirt arena's tyres.
@@ -95,10 +106,10 @@ namespace CarParty.Modes
             Prop("Ship", center + new Vector3(10f, -6f, radius.y + 62f), new Vector3(60f, 18f, 14f), new Color(0.1f, 0.14f, 0.23f), 90f, "DerbyDockShip");
             Prop("Crane", center + new Vector3(-30f, 0f, radius.y + 32f), new Vector3(20f, 30f, 10f), new Color(0.96f, 0.8f, 0.1f), 0f, "DerbyDockCrane");
             Prop("Crane", center + new Vector3(32f, 0f, radius.y + 32f), new Vector3(20f, 30f, 10f), new Color(0.96f, 0.8f, 0.1f), 0f, "DerbyDockCrane");
-            // More container stacks along the far ends.
+            // More container stacks along the far ends, end to end (28 m long each: closer, their sides would lie in one plane).
             foreach (float sx in new[] { -1f, 1f })
                 for (int k = -1; k <= 1; k++)
-                    Prop("Containers", center + new Vector3(sx * (radius.x + 18f), 0f, k * 22f), new Vector3(28f, 8f, 10f), new Color(0.6f, 0.2f, 0.15f),
+                    Prop("Containers", center + new Vector3(sx * (radius.x + 18f), 0f, k * 28.5f), new Vector3(28f, 8f, 10f), new Color(0.6f, 0.2f, 0.15f),
                         sx > 0 ? 90f : -90f, "DerbyDockStand");
             // The floodlights light the bowl: a spot from each mast's head down into the middle.
             foreach (float sx in new[] { -1f, 1f })

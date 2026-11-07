@@ -1,0 +1,260 @@
+diff --git a/Assets/_Game/Scripts/Runtime/Modes/GameMode.cs b/Assets/_Game/Scripts/Runtime/Modes/GameMode.cs
+index f53eb4e..2f9dfd7 100644
+--- a/Assets/_Game/Scripts/Runtime/Modes/GameMode.cs
++++ b/Assets/_Game/Scripts/Runtime/Modes/GameMode.cs
+@@ -56,7 +56,7 @@ public string MapKeyFor(int choice)
+ 
+         // A mode building its own arena loads no scene, whatever an older build of the Playground left in its fields -
+         // unless it builds onto one (the dyno's stations in its baked workshop).
+-        string SceneFor(int choice) => BuildsMap && !BuildsOverScene ? string.Empty
++        string SceneFor(int choice) => BuildsMap && !BuildsOverSceneFor(choice) ? string.Empty
+             : mapScenes.Length > 0 ? mapScenes[Mathf.Clamp(SceneIndexFor(choice), 0, mapScenes.Length - 1)] : mapScene;
+ 
+         /// <summary>
+@@ -97,6 +97,12 @@ public virtual int PickMapChoice()
+         /// </summary>
+         protected virtual bool BuildsOverScene => false;
+ 
++        /// <summary>
++        /// <see cref="BuildsOverScene"/> for map number <paramref name="choice"/>, for a mode where some of its maps have a
++        /// scene and some do not (asked before the round's choice is set, so it must go by the number it is given).
++        /// </summary>
++        protected virtual bool BuildsOverSceneFor(int choice) => BuildsOverScene;
++
+         /// <summary>
+         /// A map scene is set in the fields (mapScene / mapScenes), whatever <see cref="BuildsMap"/> says - for a mode that
+         /// builds its arena only when it has no scene (asking <see cref="MapScene"/> from BuildsMap would go round forever).
+diff --git a/Assets/_Game/Scripts/Runtime/Modes/Party/DynoMode.cs b/Assets/_Game/Scripts/Runtime/Modes/Party/DynoMode.cs
+index 18c9b90..37d0b19 100644
+--- a/Assets/_Game/Scripts/Runtime/Modes/Party/DynoMode.cs
++++ b/Assets/_Game/Scripts/Runtime/Modes/Party/DynoMode.cs
+@@ -45,8 +45,33 @@ public class DynoMode : GameMode
+ 
+         float cameraIntroTime;
+ 
+-        public override int PickMapChoice() => bakedPlayerLayouts
+-            ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
++        // ---- Themes: the map choice is theme + ThemeCount * (the workshop's baked layout, by the player count). ----
++        const int ThemeCount = 4, ThemeWorkshop = 0, ThemeLab = 2;
++        /// <summary>The themes that exist so far (the plan's order: 0 workshop, 1 sanayi, 2 lab, 3 underground).</summary>
++        static readonly int[] Themes = { ThemeWorkshop, ThemeLab };
++        [Tooltip("Play on this theme only (0 workshop, 2 lab); -1: every theme, another than last round.")]
++        [SerializeField] int onlyTheme = -1;
++        int lastTheme = -1;
++        // The Ar-Ge lab's hall, built here in code (the other theme's hall comes with its scene, through MapLinks).
++        DynoLabHall lab;
++
++        static int ThemeOf(int choice) => Mathf.Abs(choice) % ThemeCount;
++        protected override int CodeMapCount => ThemeCount;
++        protected override int SceneIndexFor(int choice) => Mathf.Abs(choice) / ThemeCount;
++        protected override bool BuildsOverSceneFor(int choice) => ThemeOf(choice) == ThemeWorkshop;
++
++        public override int PickMapChoice()
++        {
++            int theme = onlyTheme;
++            if (theme < 0)
++            {
++                do theme = Themes[Random.Range(0, Themes.Length)];
++                while (theme == lastTheme && Themes.Length > 1);
++                lastTheme = theme;
++            }
++            int layout = bakedPlayerLayouts ? Mathf.Clamp(NetworkPlayer.All.Count, 1, 8) - 1 : base.PickMapChoice();
++            return theme + ThemeCount * layout;
++        }
+ 
+         [Header("Rules")]
+         [SerializeField] int lives = 3;
+@@ -184,9 +209,29 @@ public override string Status
+         protected override bool BuildsMap => true;
+         // The stations go into the baked workshop scene (one per room size), which still loads.
+         protected override bool BuildsOverScene => true;
+-        protected override void BuildMap() => EnsureHallCount(ActiveBayCount());
++        protected override void BuildMap()
++        {
++            if (ThemeOf(MapChoice) == ThemeLab && !lab)
++            {
++                lab = DynoLabHall.Build();
++                hall = lab.View;
++            }
++            EnsureHallCount(ActiveBayCount());
++        }
+ 
+         protected override void ClearMap()
++        {
++            ClearHall();
++            if (lab)
++            {
++                Destroy(lab.gameObject);
++                lab = null;
++                hall = null;
++            }
++        }
++
++        // What the mode has set up on the hall (the hall stays: a new bay count starts over on the same one).
++        void ClearHall()
+         {
+             ReleaseCars(clearAll: true);
+             foreach (var b in bays)
+@@ -227,6 +272,8 @@ NetworkPlayer PlayerInBay(int index)
+ 
+         void EnsureHallCount(int count)
+         {
++            // The workshop's scene going away after the lab went up clears the field (its MapLinks).
++            if (lab && !hall) hall = lab.View;
+             if (!MapShown || !hall) return;
+             count = Mathf.Clamp(count, 1, hall.Capacity);
+             bool sameOwners = bayOwners.Count == NetworkPlayer.All.Count;
+@@ -234,12 +281,13 @@ void EnsureHallCount(int count)
+                 for (int i = 0; i < bayOwners.Count; i++)
+                     sameOwners &= bayOwners[i] == NetworkPlayer.All[i].NetworkObjectId;
+             if (root == hall.transform && builtBayCount == count && (RoundLayoutLocked || sameOwners)) return;
+-            ClearMap();
++            ClearHall();
+             root = hall.transform;
+             center = root.position;
+             bayWidth = hall.BayWidth;
+             builtBayCount = count;
+             hall.Configure(count);
++            if (lab) lab.Arrange(count);
+             qteKeysLabel = hall.QteKeys;
+             qteLeftLabel = hall.QteLeft;
+             qteRightLabel = hall.QteRight;
+@@ -263,13 +311,17 @@ void EnsureHallCount(int count)
+             }
+         }
+ 
+-        Vector3 ScreenCenter => center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 6.2f, 7.1f));
+-        Vector3 QtePosition => center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 9.18f, 10.72f));
+-        Vector3 TimerPosition => center + (hall && hall.IsModular ? hall.TimerPosition : new Vector3(0f, 8.24f, 10.72f));
++        Vector3 ScreenCenter => lab ? lab.KeysPosition : center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 6.2f, 7.1f));
++        Vector3 QtePosition => lab ? lab.KeysPosition : center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 9.18f, 10.72f));
++        Vector3 TimerPosition => lab ? lab.TimerPosition : center + (hall && hall.IsModular ? hall.TimerPosition : new Vector3(0f, 8.24f, 10.72f));
+ 
+-        Vector3 BayCenter(int bay, int count) => center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
++        Vector3 BayCenter(int bay, int count) => lab ? lab.BayCenter(bay, count) : center + Vector3.right * ((bay - (count - 1) * 0.5f) * bayWidth);
+         Vector3 BayCenter(int bay) => BayCenter(bay, Mathf.Max(1, builtBayCount));
+ 
++        /// <summary>The way a bay looks (its +Z ahead of the car): the same for all in a row, each its own round the lab's screen.</summary>
++        Quaternion BayTurn(int bay, int count) => lab ? lab.BayRotation(bay, count) : Quaternion.identity;
++        Quaternion BayTurn(int bay) => BayTurn(bay, Mathf.Max(1, builtBayCount));
++
+         void Update()
+         {
+             if (MapShown) EnsureHallCount(ActiveBayCount());
+@@ -458,19 +510,21 @@ void UpdateBayTelemetry(int bay, Bay b, NetworkPlayer player, int power, float r
+                 : fillShare < 0.4f ? Color.Lerp(new Color(0.16f, 0.72f, 1f), new Color(0.3f, 0.95f, 0.42f), fillShare / 0.4f)
+                 : Color.Lerp(new Color(0.95f, 0.76f, 0.18f), new Color(1f, 0.28f, 0.22f), (fillShare - 0.4f) / 0.6f);
+ 
+-            float barHeight = hall && hall.IsModular ? .16f : ColumnBarMaxHeight;
+-            float bottomY = hall && hall.IsModular ? 3.22f : 5.38f - barHeight * .5f;
++            float barHeight = lab ? DynoLabHall.BarHeight : hall && hall.IsModular ? .16f : ColumnBarMaxHeight;
++            float bottomY = lab ? DynoLabHall.BarBottom : hall && hall.IsModular ? 3.22f : 5.38f - barHeight * .5f;
+             if (b.barFill)
+             {
+                 float height = Mathf.Max(0.08f, fillShare * barHeight);
+-                b.barFill.position = c + new Vector3(0f, bottomY + height * 0.5f, hall && hall.IsModular ? 7.09f : 10.72f);
++                b.barFill.position = lab ? lab.BayPoint(bay, builtBayCount, new Vector3(0f, bottomY + height * 0.5f, DynoLabHall.BarZ))
++                    : c + new Vector3(0f, bottomY + height * 0.5f, hall && hall.IsModular ? 7.09f : 10.72f);
+                 b.barFill.localScale = new Vector3(1.20f, height, 0.04f);
+                 if (b.barRenderer) b.barRenderer.sharedMaterial = ArenaKit.Lit(barColor);
+             }
+             if (b.peakMarker)
+             {
+                 float peakHeight = Mathf.Max(0.08f, peakShare * barHeight);
+-                b.peakMarker.position = c + new Vector3(0f, bottomY + peakHeight, hall && hall.IsModular ? 7.08f : 10.70f);
++                b.peakMarker.position = lab ? lab.BayPoint(bay, builtBayCount, new Vector3(0f, bottomY + peakHeight, DynoLabHall.PeakZ))
++                    : c + new Vector3(0f, bottomY + peakHeight, hall && hall.IsModular ? 7.08f : 10.70f);
+                 Color peakColor = shownPeak > 0
+                     ? (isLeader ? new Color(1f, 0.92f, 0.32f) : new Color(0.95f, 0.78f, 0.25f))
+                     : new Color(0.14f, 0.18f, 0.26f);
+@@ -489,7 +543,7 @@ void UpdateBayTelemetry(int bay, Bay b, NetworkPlayer player, int power, float r
+ 
+         bool InBay(CarController car, int bay)
+         {
+-            Vector3 d = car.transform.position - BayCenter(bay);
++            Vector3 d = Quaternion.Inverse(BayTurn(bay)) * (car.transform.position - BayCenter(bay));
+             return Mathf.Abs(d.x) < bayWidth * 0.5f && Mathf.Abs(d.z) < 6f && Mathf.Abs(d.y) < 4f;
+         }
+ 
+@@ -497,7 +551,8 @@ bool InBay(CarController car, int bay)
+         void PlaceRollers(int bay, CarController car)
+         {
+             Vector3 c = BayCenter(bay);
+-            Vector3 rear = c + Vector3.back * RollerAxleOffset, front = c + Vector3.forward * RollerAxleOffset;
++            Quaternion turn = BayTurn(bay);
++            Vector3 rear = c + turn * Vector3.back * RollerAxleOffset, front = c + turn * Vector3.forward * RollerAxleOffset;
+             if (car)
+             {
+                 Vector3 f = Vector3.zero, r = Vector3.zero;
+@@ -968,13 +1023,14 @@ public override (string main, string sub) CenterText(NetworkPlayer local)
+         void UpdateScreenQte(GameState state)
+         {
+             if (!qteKeysLabel) return;
+-            if (qteLeftLabel)
++            if (lab) lab.FacePlayerBay(LocalBayIndex());
++            if (qteLeftLabel && !lab)
+             {
+                 var p = qteLeftLabel.transform.position;
+                 p.x = center.x;
+                 qteLeftLabel.transform.position = p;
+             }
+-            if (qteRightLabel)
++            if (qteRightLabel && !lab)
+             {
+                 var p = qteRightLabel.transform.position;
+                 p.x = center.x;
+@@ -1033,7 +1089,7 @@ void UpdateScreenQte(GameState state)
+ 
+             float t = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f;
+             float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+-            qteKeysLabel.transform.position = QtePosition + Vector3.right * ((1f - eased) * .55f);
++            qteKeysLabel.transform.position = QtePosition + (lab ? lab.PanelRight : Vector3.right) * ((1f - eased) * .55f);
+ 
+             if (queue.Count > 0)
+             {
+@@ -1085,12 +1141,13 @@ public override bool CameraPose(Transform target, out Vector3 position, out Quat
+ 
+             // Determine target bay: local player or target car or middle bay
+             int targetBay = LocalBayIndex();
++            bool spectator = targetBay < 0;
+             if (targetBay < 0 && target != null)
+             {
+                 float bestDist = float.MaxValue;
+                 for (int i = 0; i < count; i++)
+                 {
+-                    float d = Mathf.Abs(target.position.x - BayCenter(i, count).x);
++                    float d = lab ? Vector3.Distance(target.position, BayCenter(i, count)) : Mathf.Abs(target.position.x - BayCenter(i, count).x);
+                     if (d < bestDist)
+                     {
+                         bestDist = d;
+@@ -1116,6 +1173,18 @@ public override bool CameraPose(Transform target, out Vector3 position, out Quat
+                 : new Vector3(-4.5f, 2.6f, -9.0f));
+             Vector3 sweepLookAt = center + new Vector3(0f, 1.8f, 1.5f);
+ 
++            // The lab's bays are round the screen: each looks at it from its own side, and the wide view has them all.
++            if (lab)
++            {
++                lab.FocusPose(targetBay, count, out focusPos, out focusLookAt);
++                lab.WidePose(out sweepPos, out sweepLookAt);
++                if (spectator)
++                {
++                    focusPos = sweepPos;
++                    focusLookAt = sweepLookAt;
++                }
++            }
++
+             // Midpoint crane curve waypoint
+             Vector3 midPos = Vector3.Lerp(sweepPos, focusPos, 0.45f) + new Vector3(0f, 0.8f, -1.5f);
+             Vector3 midLookAt = Vector3.Lerp(sweepLookAt, focusLookAt, 0.45f);
+@@ -1171,8 +1240,9 @@ public override Pose GetSpawnPose(int slot)
+                 if (p && p.Slot == slot) index = i;
+             }
+             // Dropped onto the rollers (their tops 0.43 m up), wheels on top of them, centered for the active player count.
+-            Vector3 position = BayCenter(Mathf.Clamp(index, 0, count - 1), count) + Vector3.up * 1.1f;
+-            return new Pose(position, Quaternion.LookRotation(Vector3.forward));
++            int bay = Mathf.Clamp(index, 0, count - 1);
++            Vector3 position = BayCenter(bay, count) + Vector3.up * 1.1f;
++            return new Pose(position, BayTurn(bay, count));
+         }
+ 
+         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)

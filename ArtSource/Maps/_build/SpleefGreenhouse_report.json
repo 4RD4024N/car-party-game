@@ -1,0 +1,133 @@
+{
+ "count": 8,
+ "parts": [
+  {
+   "key": "SpleefGreenhouseCell",
+   "target": [
+    8,
+    8,
+    1
+   ],
+   "raw": [
+    8.0,
+    8.0,
+    1.0
+   ],
+   "tris": 117,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhousePlanter",
+   "target": [
+    14,
+    14,
+    1.5
+   ],
+   "raw": [
+    14.0,
+    14.0,
+    1.5
+   ],
+   "tris": 546,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhousePedestal",
+   "target": [
+    13.8,
+    13.8,
+    28
+   ],
+   "raw": [
+    13.8,
+    13.8,
+    28.0
+   ],
+   "tris": 480,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhouseFrame",
+   "target": [
+    270,
+    270,
+    100
+   ],
+   "raw": [
+    270.0,
+    270.0,
+    100.0
+   ],
+   "tris": 7064,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhousePalm",
+   "target": [
+    11,
+    11,
+    14.6
+   ],
+   "raw": [
+    10.82,
+    10.7,
+    14.61
+   ],
+   "tris": 514,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhouseFern",
+   "target": [
+    2.8,
+    2.8,
+    2.3
+   ],
+   "raw": [
+    2.76,
+    2.68,
+    2.31
+   ],
+   "tris": 320,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhouseGarden",
+   "target": [
+    272,
+    272,
+    16
+   ],
+   "raw": [
+    272.0,
+    272.0,
+    16.0
+   ],
+   "tris": 8076,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "SpleefGreenhouseHills",
+   "target": [
+    1070,
+    1065,
+    62
+   ],
+   "raw": [
+    1072.68,
+    1064.94,
+    62.0
+   ],
+   "tris": 1242,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

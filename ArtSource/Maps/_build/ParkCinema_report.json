@@ -1,0 +1,177 @@
+{
+ "post_dims": [
+  0.34,
+  0.375,
+  1.62
+ ],
+ "screen_dims": [
+  40.0,
+  2.0,
+  20.0
+ ],
+ "stand_body": [
+  26.8,
+  13.599999999999994,
+  5.180000000000001
+ ],
+ "trees": 44,
+ "spawns": [
+  [
+   -9,
+   -6
+  ],
+  [
+   9,
+   -6
+  ],
+  [
+   -3,
+   -13
+  ],
+  [
+   3,
+   -13
+  ],
+  [
+   -15,
+   -13
+  ],
+  [
+   15,
+   -13
+  ],
+  [
+   -21,
+   -6
+  ],
+  [
+   21,
+   -6
+  ],
+  [
+   -3,
+   -6
+  ],
+  [
+   3,
+   -6
+  ],
+  [
+   -9,
+   -13
+  ],
+  [
+   9,
+   -13
+  ],
+  [
+   -15,
+   -6
+  ],
+  [
+   15,
+   -6
+  ],
+  [
+   -21,
+   -13
+  ],
+  [
+   21,
+   -13
+  ]
+ ],
+ "bays": {
+  "count": 66,
+  "by_row": {
+   "0": 6,
+   "1": 16,
+   "2": 20,
+   "3": 24
+  },
+  "max_radial_from_row_mid": 3.37,
+  "band_half": 3.4,
+  "min_corner_to_side_fence": 2.27,
+  "min_mouth_to_side_fence": 3.63,
+  "mouth_off_aisle": 0,
+  "overlapping_pairs": 0
+ },
+ "lamp_post_min_to_bay": 0.99,
+ "spawn_min_gap": 6.0,
+ "spawn_min_to_bay": 8.03,
+ "ramp_deg": 7.59,
+ "rows": [
+  {
+   "R": 31.0,
+   "h": 0.0
+  },
+  {
+   "R": 50.9,
+   "h": 0.6
+  },
+  {
+   "R": 70.8,
+   "h": 1.2
+  },
+  {
+   "R": 90.7,
+   "h": 1.7999999999999998
+  }
+ ],
+ "extent_x": 58.1,
+ "extent_y": -90.7,
+ "new_palette_cells": {},
+ "tris_total": 9340,
+ "tris": {
+  "ANIM_ParkCinemaPopcorn": 242,
+  "ANIM_ParkCinemaReel_1": 64,
+  "ANIM_ParkCinemaReel_2": 64,
+  "ANIM_ParkCinemaSpeakerPost": 52,
+  "COL_ParkCinemaCage": 276,
+  "DECO_ParkCinemaBayLines": 484,
+  "DECO_ParkCinemaGround": 160,
+  "DECO_ParkCinemaHills": 112,
+  "DECO_ParkCinemaMarqueeL": 56,
+  "DECO_ParkCinemaMarqueeR": 56,
+  "DECO_ParkCinemaPosters": 64,
+  "DECO_ParkCinemaScreenTruss": 156,
+  "DECO_ParkCinemaStandDetail": 172,
+  "DECO_ParkCinemaTrees": 1807,
+  "DECO_ParkCinemaWheelStops": 660,
+  "GLOW_ParkCinemaBulbsA": 592,
+  "GLOW_ParkCinemaBulbsB": 592,
+  "GLOW_ParkCinemaFootlights": 160,
+  "GLOW_ParkCinemaLampHeads": 24,
+  "GLOW_ParkCinemaMarqueeTextL": 254,
+  "GLOW_ParkCinemaMarqueeTextR": 204,
+  "GLOW_ParkCinemaNeonColumn": 22,
+  "GLOW_ParkCinemaScreenFace": 2,
+  "GLOW_ParkCinemaSky": 456,
+  "ROAD_ParkCinemaTerrace_1": 261,
+  "ROAD_ParkCinemaTerrace_2": 234,
+  "ROAD_ParkCinemaTerrace_3": 194,
+  "ROAD_ParkCinemaTerrace_4": 178,
+  "SOLID_ParkCinemaFence": 1132,
+  "SOLID_ParkCinemaLampPosts": 456,
+  "SOLID_ParkCinemaPlinth": 54,
+  "SOLID_ParkCinemaScreen": 52,
+  "SOLID_ParkCinemaStand": 48
+ },
+ "snapped": {
+  "3b3b40": "3a3a40",
+  "33333b": "333339",
+  "3d3d45": "3c3c44",
+  "8e949b": "8f979f",
+  "26262e": "29292e",
+  "4a4e54": "4a4d55",
+  "808080": "7a7f86",
+  "6e4a2a": "6b4a2e",
+  "f28c26": "ff8a1f",
+  "e63326": "e63c32",
+  "fff2bf": "ffe9a8",
+  "3a66c8": "3380bf",
+  "fad940": "ffd933",
+  "ffcc33": "ffd933",
+  "211f14": "221e19"
+ }
+}

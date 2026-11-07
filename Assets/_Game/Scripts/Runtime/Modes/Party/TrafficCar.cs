@@ -135,7 +135,11 @@ namespace CarParty.Modes
         /// <summary>Where it is this physics step (moved there, so what it meets is pushed); the first time, put there.</summary>
         public void Move(Vector3 position, float yaw)
         {
-            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            // Nose up or down with the slope it is driving on (a level street: none).
+            Vector3 moved = position - lastPosition;
+            float run = Mathf.Sqrt(moved.x * moved.x + moved.z * moved.z);
+            if (placed && run > 0.01f && run < 20f) grade = Mathf.Lerp(grade, -Mathf.Atan2(moved.y, run) * Mathf.Rad2Deg, 0.12f);
+            var rotation = Quaternion.Euler(grade, yaw, 0f);
             float dt = Mathf.Max(Time.fixedDeltaTime, 1e-4f);
             if (!placed || (position - lastPosition).sqrMagnitude > 400f)
             {
@@ -164,7 +168,7 @@ namespace CarParty.Modes
             load = Mathf.Clamp01(0.25f + accel * 0.3f);
         }
 
-        float steer, load;
+        float steer, load, grade;
 
         void LateUpdate()
         {

@@ -100,10 +100,11 @@ namespace CarParty.Modes
         float savedFogStart, savedFogEnd, savedFogDensity;
 
         public override string DisplayName => "LABİRENT";
-        public override string Instructions => ArenaName + ": Sisli labirentten çık! Herkesin kendi yolu var, ilk çıkan kazanır. Süre ilerledikçe ipucu gelir; kimse çıkamazsa çıkışa en yakın kazanır. Kornayla bir kez önündeki duvarı kırabilirsin.";
+        public override string Instructions => ArenaName + ": Sisli labirentten çık! Herkesin kendi yolu var, ilk çıkan kazanır. Süre ilerledikçe ipucu gelir; kimse çıkamazsa çıkışa en yakın kazanır. Kornayla bir kez önündeki duvarı kırabilirsin."
+            + CornFieldTip + (Arena == TempleArena ? " Taş kapılar sırayla kapanır: yerdeki saat ne zaman kapanacağını gösterir." : string.Empty) + MazeLibraryInstructions;
         public override bool ShowNameTags => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (roundStarted && racing.Count == 0);
-        public override string Status => $"{StyleName}   ·   Çıkan: {finished.Count}/{finished.Count + racing.Count}   ·   {Seconds(TimeRemaining)} sn";
+        public override string Status => $"{ArenaName}   ·   {StyleName}   ·   Çıkan: {finished.Count}/{finished.Count + racing.Count}   ·   {Seconds(TimeRemaining)} sn";
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -112,13 +113,13 @@ namespace CarParty.Modes
         }
 
         // This round's kind of maze, in a few words (and whether it has more than one way out).
-        string StyleName => (Style switch
+        string StyleName => Arena == TempleArena ? "Odalar ve sürgülü taş kapılar" : (Style switch
         {
             MazeStyle.Straight => "Uzun düzlükler",
             MazeStyle.Branching => "Bol çatallı",
             _ => "Dolambaçlı",
         }) + (LoopShare >= 0.3f ? ", çok yollu" : LoopShare > 0f ? ", döngülü" : string.Empty)
-           + (RoomCount > 0 ? ", meydanlı" : string.Empty);
+           + (RoomCount > 0 ? ", meydanlı" : string.Empty) + MazeLibraryStyleSuffix;
 
         bool roundStarted;
 
@@ -126,7 +127,10 @@ namespace CarParty.Modes
 
         protected override void BuildMap()
         {
+            ApplyMazeLibraryProfile();
             BuildFloor();
+            // The maze's shape depends on the look: a seed heard before the map's change was grown for the old one.
+            MazeTempleDoorEnsureGrown();
             if (templatePassages != null) BuildWalls();
         }
 
@@ -163,14 +167,14 @@ namespace CarParty.Modes
             floorRoot = ArenaKit.Root("LabyrinthArena");
             float span = HalfSpan * 2f + cellSize * 8f;
             ArenaKit.Box(floorRoot, "Floor", center - Vector3.up * 0.5f, new Vector3(span, 1f, span), ThemeFloorColor, art: FloorArt);
-            // A low rim far outside: out of the maze is out of the round, but nobody drops off the world meanwhile.
+            // A 5 m rim far outside: out of the maze is out of the round, but nobody drops off the world meanwhile.
             float rim = span * 0.5f;
             for (int side = 0; side < 4; side++)
             {
                 Vector3 normal = Quaternion.Euler(0f, side * 90f, 0f) * Vector3.forward;
                 Vector3 along = Vector3.Cross(Vector3.up, normal);
-                ArenaKit.LongBox(floorRoot, "Rim", center + normal * rim + Vector3.up * 1.5f,
-                    Abs(along * span + normal * 1f + Vector3.up * 3f), ThemeWallColor, WallArt);
+                ArenaKit.LongBox(floorRoot, "Rim", center + normal * rim + Vector3.up * 2.5f,
+                    Abs(along * span + normal * 1f + Vector3.up * 5f), ThemeWallColor, WallArt);
             }
         }
 
@@ -202,6 +206,9 @@ namespace CarParty.Modes
         /// </summary>
         void GenerateTemplate(int seed)
         {
+            // The looks with a profile of their own. The temple's call comes first: it notes the look the template is for, on every look.
+            if (MazeTempleDoorGenerate(seed)) return;
+            if (CornFieldTemplate(seed)) return;
             var random = new System.Random(seed);
             var start = new Vector2Int(1, 0);
             templatePassages = new List<(Vector2Int, Vector2Int)>();
@@ -423,6 +430,7 @@ namespace CarParty.Modes
 
         void BuildWalls()
         {
+            ApplyMazeLibraryProfile();
             if (wallRoot) Destroy(wallRoot.gameObject);
             wallRoot = ArenaKit.Root("LabyrinthWalls");
 
@@ -465,9 +473,13 @@ namespace CarParty.Modes
             {
                 var edge = kv.Key;
                 int index = kv.Value;
+                // Where walls cross or meet end to end their faces must not lie in one plane (they would flicker): the
+                // breakable inner walls a little slimmer than the runs, and each direction's tops a little apart.
+                // Inner walls in a line meet end to end: every other one a hair slimmer and lower again.
+                float odd = ((edge.east ? edge.z : edge.x) & 1) * 0.01f;
                 var piece = edge.east
-                    ? Wall(new Vector3((edge.x - Q) * cellSize, 0f, (edge.z + 0.5f - Q) * cellSize), new Vector3(wallThickness, wallHeight, cellSize + wallThickness))
-                    : Wall(new Vector3((edge.x + 0.5f - Q) * cellSize, 0f, (edge.z - Q) * cellSize), new Vector3(cellSize + wallThickness, wallHeight, wallThickness));
+                    ? Wall(new Vector3((edge.x - Q) * cellSize, 0f, (edge.z + 0.5f - Q) * cellSize), new Vector3(wallThickness - Slim - odd * 2f, wallHeight + TopStep * 0.5f - odd, cellSize + wallThickness))
+                    : Wall(new Vector3((edge.x + 0.5f - Q) * cellSize, 0f, (edge.z - Q) * cellSize), new Vector3(cellSize + wallThickness, wallHeight - TopStep * 0.5f - odd, wallThickness - Slim - odd * 2f));
                 if (!wallPieces.TryGetValue(index, out var pieces)) wallPieces[index] = pieces = new List<GameObject>();
                 pieces.Add(piece);
             }
@@ -476,7 +488,7 @@ namespace CarParty.Modes
             // by half a thickness at both ends: no gaps at corners).
             for (int x = 0; x <= N; x++)
                 Runs(z => !east[x, z] && !innerEdges.ContainsKey((true, x, z)), N, (from, to) => Wall(new Vector3((x - Q) * cellSize, 0f, ((from + to) * 0.5f - Q) * cellSize),
-                    new Vector3(wallThickness, wallHeight, (to - from) * cellSize + wallThickness)));
+                    new Vector3(wallThickness, wallHeight + TopStep, (to - from) * cellSize + wallThickness)));
             for (int z = 0; z <= N; z++)
                 Runs(x => !north[x, z] && !innerEdges.ContainsKey((false, x, z)), N, (from, to) => Wall(new Vector3(((from + to) * 0.5f - Q) * cellSize, 0f, (z - Q) * cellSize),
                     new Vector3((to - from) * cellSize + wallThickness, wallHeight, wallThickness)));
@@ -486,11 +498,16 @@ namespace CarParty.Modes
                 for (int i = 0; i < Q; i++)
                 {
                     var g = MapCell(new Vector2Int(i, i), region);
-                    ArenaKit.Box(wallRoot, "Block", CellWorld(g) + Vector3.up * wallHeight * 0.5f,
-                        new Vector3(cellSize, wallHeight, cellSize), ThemeWallColor, art: BlockArt);
+                    ArenaKit.Box(wallRoot, "Block", CellWorld(g) + Vector3.up * (wallHeight - TopStep) * 0.5f,
+                        new Vector3(cellSize, wallHeight - TopStep, cellSize), ThemeWallColor, art: BlockArt);
                 }
             ThemeDecor();
+            // The temple and the library build their own shell.
+            if (Arena is GardenArena or CornArena) MazeTempleShell();
         }
+
+        // How much slimmer the inner walls are than the runs, and how far apart the tops of crossing walls lie.
+        const float Slim = 0.04f, TopStep = 0.03f;
 
         static void Runs(System.Func<int, bool> closed, int count, System.Action<int, int> run)
         {
@@ -523,8 +540,11 @@ namespace CarParty.Modes
             for (int i = 0; i < pieces; i++)
             {
                 Vector3 at = offset + along * ((i + 0.5f) * each - longSide * 0.5f);
-                Vector3 one = size.x > size.z ? new Vector3(each + 0.01f, size.y, size.z) : new Vector3(size.x, size.y, each + 0.01f);
-                var go = ArenaKit.LongBox(wallRoot, "Wall", center + at + Vector3.up * size.y * 0.5f, one, ThemeWallColor, WallArt);
+                // Neighbours overlap by a centimetre: every other piece a hair slimmer and lower, so the overlap shows
+                // one face, not two fighting.
+                float slim = i % 2 == 1 ? 0.02f : 0f;
+                Vector3 one = size.x > size.z ? new Vector3(each + 0.01f, size.y - slim, size.z - slim) : new Vector3(size.x - slim, size.y - slim, each + 0.01f);
+                var go = ArenaKit.LongBox(wallRoot, "Wall", center + at + Vector3.up * one.y * 0.5f, one, ThemeWallColor, WallArt);
                 first ??= go;
             }
             return first;
@@ -944,9 +964,12 @@ namespace CarParty.Modes
             }
             botDetour[bot] = detour;
 
+            if (detour == null && MazeLibraryBotDoor(bot, cell, region, out var doorGoal)) return doorGoal;
+
             var way = detour != null && botDetourWay.TryGetValue(bot, out var toDetour) ? toDetour : templateToExit;
             var next = StepDown(cell, way);
             if (next == cell) return BotGoal.DriveTo(CellWorld(MapCell(cell, region)), 4f);
+            if (MazeTempleDoorShut(cell, next)) return BotGoal.DriveTo(CellWorld(MapCell(cell, region)), 4f);
             // Straight on through the next cell: aim past it and keep the pace; a bend coming: aim at it, slower.
             var after = StepDown(next, way);
             bool straight = after != next && after - next == next - cell;

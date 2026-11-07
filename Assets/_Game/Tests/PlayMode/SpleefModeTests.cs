@@ -31,6 +31,7 @@ namespace CarParty.Tests
             yield return WaitFor(() => NetworkPlayer.All.Count == 4 && GameManager.Instance.IsSpawned, "players");
             gm = GameManager.Instance;
             gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is SpleefMode));
+            SetField(gm.Modes.First(m => m is SpleefMode), "onlyArena", 0);
             gm.RequestStartMatch();
             yield return WaitFor(() => gm.State == GameState.Playing, "round", 25f);
             mode = (SpleefMode)gm.Mode;
@@ -91,7 +92,7 @@ namespace CarParty.Tests
         public void FourPlayerArena_IsCompactAndItsEdgesMatchTheReplicatedFloor()
         {
             Assert.AreEqual(13, mode.ArenaSide);
-            Assert.AreEqual(169, Net.CellCount);
+            Assert.AreEqual(169 + 81, Net.CellCount, "the upper floor, then the lower floor");
             Assert.AreEqual(0, mode.CellAt(mode.CellCenter(0)));
             Assert.AreEqual(168, mode.CellAt(mode.CellCenter(168)));
             Assert.AreEqual(-1, mode.CellAt(mode.CellCenter(0) - Vector3.right * 4.1f));

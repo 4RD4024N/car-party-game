@@ -1,0 +1,425 @@
+{
+ "count": 20,
+ "parts": [
+  {
+   "key": "DynoSanayiStreet",
+   "target": [
+    44.0,
+    50.0,
+    0.336
+   ],
+   "raw": [
+    44.0,
+    50.0,
+    0.336
+   ],
+   "center": [
+    0.0,
+    -3.0,
+    -0.132
+   ],
+   "tris": 638,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiShop",
+   "target": [
+    4.96,
+    7.22,
+    6.43
+   ],
+   "raw": [
+    4.96,
+    7.22,
+    6.43
+   ],
+   "center": [
+    0.0,
+    0.11,
+    3.215
+   ],
+   "tris": 818,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiShopB",
+   "target": [
+    4.96,
+    7.22,
+    7.48
+   ],
+   "raw": [
+    4.96,
+    7.22,
+    7.48
+   ],
+   "center": [
+    0.0,
+    0.11,
+    3.74
+   ],
+   "tris": 876,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiShopC",
+   "target": [
+    4.96,
+    7.22,
+    5.4
+   ],
+   "raw": [
+    4.96,
+    7.22,
+    5.4
+   ],
+   "center": [
+    0.0,
+    0.11,
+    2.7
+   ],
+   "tris": 788,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiShutter",
+   "target": [
+    4.4,
+    0.12,
+    3.4
+   ],
+   "raw": [
+    4.4,
+    0.12,
+    3.4
+   ],
+   "center": [
+    0.0,
+    0.02,
+    1.7
+   ],
+   "tris": 164,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiSign",
+   "target": [
+    4.6,
+    0.14,
+    0.8
+   ],
+   "raw": [
+    4.6,
+    0.14,
+    0.8
+   ],
+   "center": [
+    0.0,
+    0.07,
+    0.4
+   ],
+   "tris": 26,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiSignBlade",
+   "target": [
+    1.4,
+    0.25,
+    1.1
+   ],
+   "raw": [
+    1.4,
+    0.25,
+    1.1
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.55
+   ],
+   "tris": 58,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiCanopy",
+   "target": [
+    4.92,
+    1.2,
+    0.5
+   ],
+   "raw": [
+    4.92,
+    1.2,
+    0.5
+   ],
+   "center": [
+    0.0,
+    0.6,
+    0.25
+   ],
+   "tris": 54,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiTea",
+   "target": [
+    2.6,
+    1.8,
+    2.5
+   ],
+   "raw": [
+    2.6,
+    1.8,
+    2.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.25
+   ],
+   "tris": 522,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiScreen",
+   "target": [
+    18.0,
+    1.21,
+    13.0
+   ],
+   "raw": [
+    18.0,
+    1.21,
+    13.0
+   ],
+   "center": [
+    0.0,
+    -0.005,
+    6.5
+   ],
+   "tris": 346,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiEnd",
+   "target": [
+    44.0,
+    3.14,
+    10.0
+   ],
+   "raw": [
+    44.0,
+    3.14,
+    10.0
+   ],
+   "center": [
+    0.0,
+    0.07,
+    5.0
+   ],
+   "tris": 1082,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiFence",
+   "target": [
+    0.26,
+    8.0,
+    3.2
+   ],
+   "raw": [
+    0.26,
+    8.0,
+    3.2
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.6
+   ],
+   "tris": 166,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiSkyline",
+   "target": [
+    140.0,
+    4.1,
+    42.0
+   ],
+   "raw": [
+    140.0,
+    4.1,
+    42.0
+   ],
+   "center": [
+    0.0,
+    1.05,
+    21.0
+   ],
+   "tris": 414,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiRig",
+   "target": [
+    2.9,
+    5.8,
+    0.32
+   ],
+   "raw": [
+    2.9,
+    5.8,
+    0.32
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.16
+   ],
+   "tris": 94,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiRoller",
+   "target": [
+    2.35,
+    0.46,
+    0.46
+   ],
+   "raw": [
+    2.35,
+    0.46,
+    0.46
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 140,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiFan",
+   "target": [
+    1.1,
+    0.6,
+    1.75
+   ],
+   "raw": [
+    1.1,
+    0.6,
+    1.75
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.875
+   ],
+   "tris": 390,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiFanBlade",
+   "target": [
+    0.905,
+    0.1,
+    0.905
+   ],
+   "raw": [
+    0.905,
+    0.1,
+    0.905
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 36,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiLamp",
+   "target": [
+    2.1,
+    0.4,
+    6.6
+   ],
+   "raw": [
+    2.1,
+    0.4,
+    6.6
+   ],
+   "center": [
+    0.85,
+    0.0,
+    3.3
+   ],
+   "tris": 52,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiJunk",
+   "target": [
+    2.218,
+    1.64,
+    1.2
+   ],
+   "raw": [
+    2.218,
+    1.64,
+    1.2
+   ],
+   "center": [
+    -0.012,
+    -0.011,
+    0.6
+   ],
+   "tris": 784,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DynoSanayiBunting",
+   "target": [
+    0.02,
+    13.4,
+    0.849
+   ],
+   "raw": [
+    0.02,
+    13.402,
+    0.849
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.485
+   ],
+   "tris": 216,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

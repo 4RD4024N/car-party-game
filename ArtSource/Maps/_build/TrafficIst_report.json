@@ -1,0 +1,197 @@
+{
+ "count": 12,
+ "parts": [
+  {
+   "key": "TrafficIstHouse",
+   "target": [
+    12.0,
+    11.0,
+    13.5
+   ],
+   "raw": [
+    12.0,
+    11.03,
+    13.5
+   ],
+   "tris": 884,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstHouseB",
+   "target": [
+    9.0,
+    11.0,
+    16.0
+   ],
+   "raw": [
+    9.0,
+    11.03,
+    16.0
+   ],
+   "tris": 1056,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstHouseC",
+   "target": [
+    12.0,
+    11.0,
+    11.0
+   ],
+   "raw": [
+    12.0,
+    11.03,
+    11.0
+   ],
+   "tris": 634,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstHouseD",
+   "target": [
+    10.0,
+    11.0,
+    14.0
+   ],
+   "raw": [
+    10.0,
+    11.03,
+    14.0
+   ],
+   "tris": 820,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstTram",
+   "target": [
+    2.6,
+    13.0,
+    3.9
+   ],
+   "raw": [
+    2.6,
+    13.0,
+    3.895
+   ],
+   "tris": 534,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstSimit",
+   "target": [
+    2.06,
+    1.48,
+    2.4
+   ],
+   "raw": [
+    2.064,
+    1.478,
+    2.401
+   ],
+   "tris": 686,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstSkyline",
+   "target": [
+    320.0,
+    37.3,
+    90.0
+   ],
+   "raw": [
+    320.0,
+    37.3,
+    90.0
+   ],
+   "tris": 2222,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstMosque",
+   "target": [
+    36.0,
+    36.0,
+    44.0
+   ],
+   "raw": [
+    36.17,
+    36.025,
+    44.0
+   ],
+   "tris": 1884,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstTramStop",
+   "target": [
+    3.0,
+    16.0,
+    3.2
+   ],
+   "raw": [
+    3.0,
+    16.0,
+    3.2
+   ],
+   "tris": 178,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstWall",
+   "target": [
+    2.43,
+    20.0,
+    9.0
+   ],
+   "raw": [
+    2.43,
+    20.0,
+    9.0
+   ],
+   "tris": 380,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstSeaRail",
+   "target": [
+    0.25,
+    6.0,
+    1.1
+   ],
+   "raw": [
+    0.25,
+    6.0,
+    1.1
+   ],
+   "tris": 84,
+   "tris_ok": true,
+   "uv_ok": true
+  },
+  {
+   "key": "TrafficIstFerry",
+   "target": [
+    9.0,
+    40.0,
+    13.0
+   ],
+   "raw": [
+    9.0,
+    40.0,
+    13.0
+   ],
+   "tris": 418,
+   "tris_ok": true,
+   "uv_ok": true
+  }
+ ]
+}

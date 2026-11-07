@@ -1,0 +1,403 @@
+{
+ "parts": [
+  {
+   "key": "DerbyColosseumFloor",
+   "dims": [
+    130,
+    98,
+    1
+   ],
+   "raw": [
+    130.0,
+    98.0,
+    1.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 4064,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumWall",
+   "dims": [
+    10,
+    1.4,
+    3.5
+   ],
+   "raw": [
+    10.0,
+    1.4,
+    3.5
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 296,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumSpina",
+   "dims": [
+    10,
+    2.6,
+    1.4
+   ],
+   "raw": [
+    10.0,
+    2.6,
+    1.4
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 332,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumStatue",
+   "dims": [
+    2.2,
+    2,
+    5.6
+   ],
+   "raw": [
+    2.26,
+    2.0,
+    5.6
+   ],
+   "dev_pct": [
+    2.73,
+    0.0,
+    -0.0
+   ],
+   "tris": 427,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumObelisk",
+   "dims": [
+    1.8,
+    1.8,
+    9
+   ],
+   "raw": [
+    1.8,
+    1.8,
+    9.0
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 114,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumPier",
+   "dims": [
+    1.7,
+    1.7,
+    5.4
+   ],
+   "raw": [
+    1.7,
+    1.7,
+    5.4
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 81,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumLift",
+   "dims": [
+    6,
+    6,
+    1.5
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    1.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 346,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumHatch",
+   "dims": [
+    6.7,
+    6.7,
+    0.08
+   ],
+   "raw": [
+    6.7,
+    6.7,
+    0.08
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 64,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumDrum",
+   "dims": [
+    2.2,
+    2.2,
+    1.6
+   ],
+   "raw": [
+    2.2,
+    2.2,
+    1.6
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 80,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumChariot",
+   "dims": [
+    2.4,
+    3.6,
+    1.8
+   ],
+   "raw": [
+    2.4,
+    3.6,
+    1.8
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 186,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumStand",
+   "dims": [
+    16,
+    16,
+    13.6
+   ],
+   "raw": [
+    16.0,
+    16.0,
+    13.6
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 86,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumCrowd",
+   "dims": [
+    16,
+    0.3,
+    2.0
+   ],
+   "raw": [
+    16.0,
+    0.3,
+    2.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 296,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumRim",
+   "dims": [
+    18,
+    3,
+    22
+   ],
+   "raw": [
+    18.0,
+    3.0,
+    22.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 786,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumAwning",
+   "dims": [
+    18,
+    10,
+    3.5
+   ],
+   "raw": [
+    18.0,
+    10.0,
+    3.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 142,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumEmperor",
+   "dims": [
+    36,
+    10,
+    17
+   ],
+   "raw": [
+    36.0,
+    10.0,
+    17.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1725,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumGate",
+   "dims": [
+    20,
+    10,
+    15
+   ],
+   "raw": [
+    20.0,
+    10.0,
+    15.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 232,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumBanner",
+   "dims": [
+    2.4,
+    0.24,
+    7.2
+   ],
+   "raw": [
+    2.4,
+    0.24,
+    7.2
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 92,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumBannerPurple",
+   "dims": [
+    2.4,
+    0.24,
+    7.2
+   ],
+   "raw": [
+    2.4,
+    0.24,
+    7.2
+   ],
+   "dev_pct": [
+    0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 92,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "DerbyColosseumCypress",
+   "dims": [
+    4,
+    4,
+    14
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    14.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 74,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

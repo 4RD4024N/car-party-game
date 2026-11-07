@@ -1,0 +1,93 @@
+{
+ "parts": {
+  "ROAD_FootballIceRink": 2014,
+  "ROAD_FootballIceBank": 336,
+  "SOLID_FootballIceBoards": 840,
+  "SOLID_FootballIceGlass": 504,
+  "DECO_FootballIceGlassPosts": 840,
+  "COL_FootballIceWall": 504,
+  "COL_FootballIceCeiling": 12,
+  "COL_FootballIceGoalShell_red": 92,
+  "DECO_FootballIceGoalNet_red": 4192,
+  "DECO_FootballIceGoalFrame_red": 336,
+  "COL_FootballIceGoalShell_blue": 92,
+  "DECO_FootballIceGoalNet_blue": 4192,
+  "DECO_FootballIceGoalFrame_blue": 316,
+  "DECO_FootballIceFjord": 1941,
+  "WATER_FootballIceSea": 2,
+  "DECO_FootballIceFloes": 848,
+  "DECO_FootballIceCliffs": 8934,
+  "DECO_FootballIceRidges": 980,
+  "DECO_FootballIceShip": 1824,
+  "DECO_FootballIceRadar": 22,
+  "DECO_FootballIceSearchlight": 86,
+  "DECO_FootballIceSearchlightLens": 10,
+  "DECO_FootballIceStands": 296,
+  "DECO_FootballIceCrowd": 7656,
+  "DECO_FootballIceMasts": 708,
+  "DECO_FootballIceHuts": 8954,
+  "DECO_FootballIceWindows": 332,
+  "DECO_FootballIceRinkside": 1095,
+  "DECO_FootballIceAurora_1": 240,
+  "DECO_FootballIceAurora_2": 276,
+  "DECO_FootballIceAurora_3": 216,
+  "DECO_FootballIceLamps": 308,
+  "DECO_FootballIcePenguin_1": 208,
+  "DECO_FootballIcePenguin_2": 208,
+  "DECO_FootballIcePenguin_3": 208,
+  "DECO_FootballIcePenguin_4": 208,
+  "DECO_FootballIcePenguin_5": 208,
+  "DECO_FootballIcePenguin_6": 208,
+  "DECO_FootballIcePenguin_7": 208,
+  "DECO_FootballIcePenguin_8": 208
+ },
+ "ship": {
+  "origin": [
+   -6.0,
+   -96.0,
+   -0.9
+  ],
+  "radar": [
+   0.0,
+   -96.0,
+   18.300000023841857
+  ],
+  "searchlight": [
+   3.5999999999999996,
+   -96.0,
+   15.100000023841858
+  ]
+ },
+ "penguin_path": {
+  "hx": 61.05,
+  "hy": 36.05,
+  "r": 19.05,
+  "z": -0.6
+ },
+ "tris_total": 50662,
+ "snapped": {
+  "172438": "16223a",
+  "30475c": "2f4468",
+  "264cb2": "1f47b8",
+  "f28c26": "ff8a1f",
+  "337342": "3f7a3a",
+  "8e949b": "8f979f",
+  "f2f2f7": "f2f2ed",
+  "45454a": "47494f",
+  "5cc7f2": "5cc8f2",
+  "9e2e24": "a82a22",
+  "e63326": "e63c32",
+  "3e8a48": "38853d",
+  "121214": "18181a",
+  "fff2bf": "ffe9a8",
+  "fadbbd": "ebddbe",
+  "963028": "9e402e",
+  "424c5c": "3b4f60",
+  "f0e6d0": "f4ecd8",
+  "38261a": "382b20",
+  "141417": "18181a",
+  "b5dfb5": "a8ffb8"
+ },
+ "new_palette_cells": {},
+ "uv_in_cells": true
+}

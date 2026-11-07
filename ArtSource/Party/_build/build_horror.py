@@ -1,6 +1,7 @@
 # GECE AVI (horror mode) map pieces -> ArtSource/Party/Horror.blend + Assets/_Game/Art/Party/<Key>.fbx
 # Run (from Blender's Python):  exec(open(r"...\build_horror.py", encoding="utf-8").read())
 # or:  blender --background --python build_horror.py
+# HORROR_ONLY=HauntCrate,HauntLamp  -> rebuild/export only those keys (swapped into the existing Horror.blend)
 import sys, os, math, random, json, importlib
 import bpy
 from mathutils import Vector
@@ -34,9 +35,27 @@ CLOTH, BELL, LIGHT = '6b5f48', '8a6a2e', 'c8d88a'
 DARK, DARK2 = '1c1c1e', '18181a'
 
 
-def sx_box(mb, sx, t0, t1, y0, y1, z0, z1, color):
+def sx_box(mb, sx, t0, t1, y0, y1, z0, z1, color, skip_inner=False):
     a, b = sorted((sx * t0, sx * t1))
-    mb.box(a, b, y0, y1, z0, z1, color)
+    if skip_inner:
+        box_s(mb, a, b, y0, y1, z0, z1, color, skip=('-x' if sx > 0 else '+x',))
+    else:
+        mb.box(a, b, y0, y1, z0, z1, color)
+
+
+def box_s(mb, x0, x1, y0, y1, z0, z1, color, skip=()):
+    """Axis box without the faces listed in skip ('+x', '-y', ...): those sit flush against other geometry and
+    would z-fight with it."""
+    c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    F = {'+z': [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)],
+         '-z': [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)],
+         '+x': [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)],
+         '-x': [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
+         '+y': [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)],
+         '-y': [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]}
+    for k, pts in F.items():
+        if k not in skip:
+            mb.face(pts, color, away=c)
 
 
 def crack_poly(y, z0, z1, w, seed, segs=5, amp=0.25):
@@ -74,14 +93,17 @@ def f_wall(mb):
     prof = [(0.45, 0.7), (0.45, 4.1), (0.38, 4.5), (0.2, 4.3), (0.05, 5.0), (-0.12, 4.4), (-0.3, 4.7),
             (-0.45, 4.2), (-0.45, 0.7)]
     prof_prism(mb, prof, 'y', -5, 5, STONE_D, cap_color=STONE_D)
-    mb.box(0.44, 0.5, -5, 5, 1.3, 1.9, MOSS)
-    mb.box(-0.5, -0.44, -5, 5, 2.3, 3.0, MOSS_D)
-    mb.box(0.44, 0.49, -4.4, 0.6, 2.6, 3.7, STONE_L)
-    mb.box(-0.49, -0.44, -0.8, 4.3, 3.4, 4.1, STONE)
+    # bands sit flush on the profile face without their hidden inner face (their end caps used to z-fight
+    # with the wall's end caps)
+    box_s(mb, 0.45, 0.5, -5, 5, 1.3, 1.9, MOSS, skip=('-x',))
+    box_s(mb, -0.5, -0.45, -5, 5, 2.3, 3.0, MOSS_D, skip=('+x',))
+    box_s(mb, 0.45, 0.49, -4.4, 0.6, 2.6, 3.7, STONE_L, skip=('-x',))
+    box_s(mb, -0.49, -0.45, -0.8, 4.3, 3.4, 4.1, STONE, skip=('+x',))
     # hanging barbed wire (single drooping strand, no repeating pattern)
     pts = [(-4.95, 4.35), (-2.6, 4.0), (0.2, 3.55), (2.4, 3.9), (4.95, 3.1)]
-    for a, b in zip(pts[:-1], pts[1:]):
-        beam(mb, (0.5, a[0], a[1]), (0.5, b[0], b[1]), 0.04, 0.04, IRON_L)
+    for q, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+        wu = 0.04 if q % 2 == 0 else 0.034   # alternate width: side faces of neighbours not coplanar at joints
+        beam(mb, (0.5, a[0], a[1]), (0.5, b[0], b[1]), (wu, 0.04), (wu, 0.04), IRON_L)
     for (y, z) in ((-1.2, 3.75), (1.4, 3.7)):
         beam(mb, (0.5, y, z), (0.58, y, z + 0.12), 0.04, 0.0, IRON_L)
         beam(mb, (0.5, y, z), (0.58, y, z - 0.12), 0.04, 0.0, IRON_L)
@@ -92,9 +114,10 @@ def f_chapel_wall(mb):
     mb.box(-0.5, 0.5, -5, 5, 0, 1.0, STONE_D)
     mb.box(-0.4, 0.4, -5, 5, 1.0, 8.0, PLASTER)
     for sx in (1, -1):
-        sx_box(mb, sx, 0.38, 0.45, -5, 5, 2.4, 2.7, STONE)
-        sx_box(mb, sx, 0.38, 0.44, -5, 5, 4.7, 4.95, PLASTER_D)
-        sx_box(mb, sx, 0.38, 0.47, -5, 5, 7.35, 7.7, STONE)
+        # flush on the plaster without the inner face (end caps used to overlap the wall's end caps)
+        sx_box(mb, sx, 0.4, 0.45, -5, 5, 2.4, 2.7, STONE, skip_inner=True)
+        sx_box(mb, sx, 0.4, 0.44, -5, 5, 4.7, 4.95, PLASTER_D, skip_inner=True)
+        sx_box(mb, sx, 0.4, 0.47, -5, 5, 7.35, 7.7, STONE, skip_inner=True)
     patches_p = [[(-4.3, 1.15), (-1.8, 1.1), (-1.2, 2.2), (-2.9, 2.3), (-3.6, 2.0), (-4.4, 2.2)],
                  [(0.5, 3.0), (3.2, 2.9), (3.9, 4.2), (2.2, 4.5), (1.0, 4.0)],
                  [(-3.0, 5.2), (-0.2, 5.1), (0.4, 6.6), (-1.6, 7.0), (-3.3, 6.3)]]
@@ -133,12 +156,19 @@ def f_chapel_roof(mb):
             xl = [12, 9, 6, 3, 0]
             if sx == 1 and j == 4:
                 xl = [12, 9, 6]
+            # a flat rafter stops 1 cm inside the roof edge (its end cap lay on the sheet's edge wall); the
+            # horizontal width alternates per segment (and across the ridge) so the side faces of neighbouring
+            # segments are not coplanar at the joints
             pts = [(sx * x, ys[j], max(h(sx * x, ys[j]) - T - 0.1, 0.1)) for x in xl]
-            for a, b in zip(pts[:-1], pts[1:]):
-                beam(mb, a, b, 0.22, 0.22, WOOD_L)
+            if pts[0][2] == pts[1][2]:
+                pts[0] = (sx * 11.99, pts[0][1], pts[0][2])
+            for q, (a, b) in enumerate(zip(pts[:-1], pts[1:])):
+                w = 0.22 if (q + (sx < 0)) % 2 == 0 else 0.214
+                beam(mb, a, b, (w, 0.22), (w, 0.22), WOOD_L)
     rp = [(0, ys[j], h(0, ys[j]) - T - 0.15) for j in range(0, 9, 2)]
-    for a, b in zip(rp[:-1], rp[1:]):
-        beam(mb, a, b, 0.3, 0.3, WOOD_L)
+    for q, (a, b) in enumerate(zip(rp[:-1], rp[1:])):
+        w = 0.3 if q % 2 == 0 else 0.294
+        beam(mb, a, b, (w, 0.3), (w, 0.3), WOOD_L)
     for y, x0, x1 in ((-8, -8, 8), (8, -8, 8), (0, -8, 1.5)):
         obox(mb, ((x0 + x1) / 2, y, 0.3), (x1 - x0, 0.25, 0.25), WOOD)
 
@@ -183,18 +213,19 @@ def f_steeple(mb):
 def f_altar(mb):
     obox(mb, (0, 0, 0.35), (4.4, 1.7, 0.7), STONE)
     prof_prism(mb, [(-2.5, -1.0), (2.5, -1.0), (2.5, 0.35), (2.2, 1.0), (-2.5, 1.0)], 'z', 0.7, 0.95, STONE_L, cap_color=STONE_L)
-    obox(mb, (0.3, -0.5, 0.965), (3.0, 0.9, 0.03), BLOOD)
+    # decal, candle bases and candles sit on the slab: no (coplanar, hidden) bottom faces
+    obox(mb, (0.3, -0.5, 0.965), (3.0, 0.9, 0.03), BLOOD, bottom=False)
     prof = [(-1.8, 0.7), (1.8, 0.7), (1.9, 0.4), (1.5, 0.15), (1.2, 0.38), (0.7, 0.05), (0.2, 0.32), (-0.3, 0.1),
             (-0.9, 0.35), (-1.4, 0.12), (-1.9, 0.45)]
     prof_prism(mb, prof, 'y', -0.99, -0.93, BLOOD_L, cap_color=BLOOD_L)
     rnd = random.Random(11)
     for (cx, cy) in ((-1.8, 0.3), (-1.2, -0.4), (0.6, 0.5), (1.6, -0.2), (2.0, 0.4)):
-        obox(mb, (cx, cy, 0.97), (0.5, 0.4, 0.04), CANDLE)
+        obox(mb, (cx, cy, 0.97), (0.5, 0.4, 0.04), CANDLE, bottom=False)
         for k in range(3):
             hh = 0.12 + rnd.random() * 0.13
             w = 0.1 + rnd.random() * 0.08
             obox(mb, (cx + (k - 1) * 0.13, cy + (rnd.random() - 0.5) * 0.12, 0.95 + hh / 2), (w, w, hh), CANDLE, top=BONE,
-                 rz=rnd.random() * 40)
+                 rz=rnd.random() * 40, bottom=False)
 
 
 def f_pew(mb):
@@ -252,8 +283,8 @@ def f_crypt(mb):
         e = Xf(mb, sc=(sx, 1, 1))
         # door recess + frame
         e.face([(3.705, -0.9, 0.4), (3.705, 0.9, 0.4), (3.705, 0.9, 2.5), (3.705, -0.9, 2.5)], DARK2, hint=(1, 0, 0))
-        obox(e, (3.8, -1.0, 1.45), (0.2, 0.2, 2.1), STONE_L)
-        obox(e, (3.8, 1.0, 1.45), (0.2, 0.2, 2.1), STONE_L)
+        obox(e, (3.8, -1.0, 1.425), (0.2, 0.2, 2.05), STONE_L)   # jambs stop under the lintel
+        obox(e, (3.8, 1.0, 1.425), (0.2, 0.2, 2.05), STONE_L)
         obox(e, (3.8, 0, 2.6), (0.2, 2.4, 0.3), STONE_L)
         # ajar door leaf
         hinge = Vector((3.76, -0.9, 0))
@@ -266,8 +297,9 @@ def f_crypt(mb):
         prof_prism(e, [(-2.8, 3.7), (2.8, 3.7), (0, 4.6)], 'x', 4.0, 4.9, PLASTER, cap_color=PLASTER)
         for (cy, ztop) in ((-2.3, 3.4), (-1.5, 3.4), (1.5, 3.4), (2.3, 3.4)):
             zt = 2.2 if (sx == 1 and cy == 2.3) else ztop
-            cyl(e, 4.5, cy, 0.3, 0.4, zt, 6, STONE, r1=0.26, top=STONE_L, jit=0.04, k=int(cy * 3))
-            obox(e, (4.5, cy, 0.5), (0.8, 0.8, 0.2), STONE_D)
+            # column and plinth stand on the platform: no coplanar bottom faces
+            cyl(e, 4.5, cy, 0.3, 0.4, zt, 6, STONE, r1=0.26, top=STONE_L, jit=0.04, k=int(cy * 3), cap_bottom=False)
+            obox(e, (4.5, cy, 0.5), (0.8, 0.8, 0.2), STONE_D, bottom=False)
             if zt == ztop:
                 obox(e, (4.5, cy, 3.35), (0.8, 0.8, 0.2), STONE_D)
         obox(e, (4.3, 2.3, 0.7), (0.4, 0.3, 0.3), STONE_D, rz=20)
@@ -368,7 +400,7 @@ def f_scarecrow(mb):
 def f_shedwall(mb):
     zs = [0.01 + k * 0.4475 for k in range(8)]
     for k, z0 in enumerate(zs):
-        ya, yb = -4.0, 4.0
+        ya, yb = -3.99, 3.99   # plank ends 1 cm inside the corner posts (were coplanar with the posts' faces)
         if k == 0:
             yb = 3.0
         if k == 1:
@@ -451,6 +483,9 @@ def f_wreck(mb):
 
 
 def f_crate(mb):
+    # slats 5 mm thinner than the corner posts (posts stand proud) and ending inside the posts, so x/y slats
+    # no longer overlap at the corners and no slat face is coplanar with a post face
+    ST, SC, SL = 0.045, 0.4725, 0.88
     obox(mb, (0, 0, 0), (0.9, 0.9, 0.9), WOOD_D)
     cols = (WOOD, WOOD_L, WOOD_D)
     k = 0
@@ -459,25 +494,25 @@ def f_crate(mb):
             c1, c2 = cols[k % 3], cols[(k + 1) % 3]
             k += 1
             if sg == 1 and zc == 0.0:
-                obox(mb, (0.475, -0.25, zc), (0.05, 0.4, 0.28), c1)
-                obox(mb, (0.475, 0.3, zc - 0.03), (0.05, 0.3, 0.26), c2, rx=8)
+                obox(mb, (SC, -0.25, zc), (ST, 0.4, 0.28), c1)
+                obox(mb, (SC, 0.3, zc - 0.03), (ST, 0.3, 0.26), c2, rx=8)
             else:
-                obox(mb, (sg * 0.475, 0, zc), (0.05, 0.96, 0.28), c1)
+                obox(mb, (sg * SC, 0, zc), (ST, SL, 0.28), c1)
             if sg == -1 and zc == 0.33:
-                obox(mb, (0, -0.475, zc), (0.96, 0.05, 0.28), c2)
+                obox(mb, (0, -SC, zc), (SL, ST, 0.28), c2)
             elif sg == 1 and zc == -0.33:
-                obox(mb, (0, 0.475, zc), (0.96, 0.05, 0.28), c2)
+                obox(mb, (0, SC, zc), (SL, ST, 0.28), c2)
             else:
-                obox(mb, (0, sg * 0.475, zc), (0.96, 0.05, 0.28), c2)
+                obox(mb, (0, sg * SC, zc), (SL, ST, 0.28), c2)
     for sx in (-1, 1):
         for sy in (-1, 1):
             obox(mb, (sx * 0.46, sy * 0.46, 0), (0.08, 0.08, 1.0), WOOD_L)
-    obox(mb, (-0.33, 0, 0.45), (0.3, 0.96, 0.05), WOOD)
-    obox(mb, (0.33, 0, 0.45), (0.3, 0.96, 0.05), WOOD_L)
+    obox(mb, (-0.33, 0, 0.45), (0.3, 0.96, 0.05), WOOD, bottom=False)   # bottoms hidden in the box, coplanar
+    obox(mb, (0.33, 0, 0.45), (0.3, 0.96, 0.05), WOOD_L, bottom=False)  # with the diagonal batten's underside
     obox(mb, (0.0, -0.25, 0.46), (0.3, 0.42, 0.05), WOOD_D, ry=-6)
     obox(mb, (0.02, 0.33, 0.52), (0.28, 0.3, 0.05), WOOD_D, rx=22)
     beam(mb, (-0.45, -0.45, 0.46), (0.45, 0.45, 0.46), (0.1, 0.07), (0.1, 0.07), WOOD_D)
-    obox(mb, (0, -0.475, -0.475), (0.96, 0.05, 0.05), WOOD_D)
+    box_s(mb, -0.43, 0.43, -0.49, -0.44, -0.495, -0.455, WOOD_D)   # bottom brace, ends inside the posts
 
 
 # =========================================================== burnt farm
@@ -543,7 +578,8 @@ def f_lamp(mb):
     beam(mb, (0.1, 0, 4.45), (0.4, 0, 4.7), 0.07, 0.06, RUST)
     for (px, py) in ((0.34, -0.17), (0.34, 0.17), (0.66, -0.17), (0.66, 0.17)):
         beam(mb, (px, py, 4.62), (px, py, 5.0), 0.045, 0.045, IRON)
-    mb.face([(0.34, -0.17, 4.62), (0.66, -0.17, 4.62), (0.66, 0.17, 4.62), (0.34, 0.17, 4.62)], LIGHT, hint=(0, 0, -1))
+    # glowing floor 5 mm below the post caps (was coplanar with them)
+    mb.face([(0.34, -0.17, 4.615), (0.66, -0.17, 4.615), (0.66, 0.17, 4.615), (0.34, 0.17, 4.615)], LIGHT, hint=(0, 0, -1))
     mb.face([(0.66, -0.17, 4.64), (0.66, 0.17, 4.64), (0.66, 0.17, 4.98), (0.66, -0.17, 4.98)], LIGHT, hint=(-1, 0, 0))
     mb.face([(0.34, 0.17, 4.64), (0.34, 0.17, 4.98), (0.34, -0.1, 4.98)], LIGHT, hint=(1, 0, 0))
     mb.face([(0.34, 0.17, 4.64), (0.66, 0.17, 4.64), (0.66, 0.17, 4.98), (0.34, 0.17, 4.98)], LIGHT, hint=(0, -1, 0))
@@ -610,7 +646,21 @@ def new_scene():
 
 
 def main(only=None):
-    new_scene()
+    keep_loc = {}
+    if only and os.path.exists(BLEND):
+        # keep every other part (and whatever else lives in Horror.blend): replace just the listed objects
+        bpy.ops.wm.open_mainfile(filepath=BLEND)
+        L._P.update({"img": None, "px": None, "new": {}, "cache": {}})
+        for key in only:
+            old = bpy.data.objects.get(key)
+            if old is not None:
+                keep_loc[key] = old.location.copy()
+                me = old.data
+                bpy.data.objects.remove(old, do_unlink=True)
+                if me is not None and me.users == 0:
+                    bpy.data.meshes.remove(me)
+    else:
+        new_scene()
     report = {}
     cursor = 0.0
     obs = {}
@@ -626,6 +676,8 @@ def main(only=None):
         else:
             ob.location = (cursor + tgt[0] / 2.0, 0, tgt[2] / 2.0)
             cursor += tgt[0] + 4.0
+        if key in keep_loc:
+            ob.location = keep_loc[key]
         obs[key] = ob
         report[key] = {"raw": [round(r, 3) for r in raw], "stretch": [round(tgt[i] / raw[i], 3) for i in range(3)]}
     bpy.context.view_layer.update()
@@ -656,6 +708,7 @@ def export_all(obs):
 
 
 if globals().get("RUN_MAIN", True):
-    _report, _new, _obs = main()
+    _only = [k.strip() for k in os.environ.get("HORROR_ONLY", "").split(",") if k.strip()] or None
+    _report, _new, _obs = main(_only)
     _exp = export_all(_obs)
     result = {"report": _report, "new_palette_cells": {k: list(v) for k, v in (_new or {}).items()}, "fbx_bytes": _exp}

@@ -84,6 +84,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Spleef_CellLeftBehindFalls()
         {
+            // The whole square: the other arenas carve cells away, and the car is moved three cells over.
+            typeof(SpleefMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(gm.Modes.First(m => m is SpleefMode), 0);
             yield return StartMode<SpleefMode>();
             var mode = (SpleefMode)gm.Mode;
             int start = mode.CellAt(player.transform.position);
@@ -143,6 +146,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator CaptureTheFlag_TakeAndBringHome()
         {
+            // The golf club: its bases are on the floor (the cove's flags stand on decks a teleport to the base would miss).
+            typeof(CaptureTheFlagMode).GetField("onlyArena", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(gm.Modes.First(m => m is CaptureTheFlagMode), 0);
             yield return StartMode<CaptureTheFlagMode>();
             var mode = (CaptureTheFlagMode)gm.Mode;
             Assert.AreEqual(CaptureTheFlagMode.RedTeam, player.Badge, "slot 0 plays for Kırmızı");

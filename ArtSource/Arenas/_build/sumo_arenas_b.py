@@ -21,9 +21,14 @@ def a04(nn, root, ctx):
         a = math.radians(22.5 + 45 * k)
         ux, uy = math.cos(a), math.sin(a)
         nx, ny, w = -uy, ux, 0.15
-        r0, r1 = 9.5, 22.5
-        mb.face([(r0 * ux + w * nx, r0 * uy + w * ny, 0.01), (r1 * ux + w * nx, r1 * uy + w * ny, 0.01),
-                 (r1 * ux - w * nx, r1 * uy - w * ny, 0.01), (r0 * ux - w * nx, r0 * uy - w * ny, 0.01)], "58a6b8", hint=UP)
+        # spoke is split where it crosses the 15 m ring line (14.85-15.15) so the two decals never stack (z-fight).
+        # The ring is a 64-gon with a vertex on each spoke axis, so the cut follows its chords (u = R - |l| tan(d/2)).
+        tq = math.tan(math.pi / N)
+        def P(u, l):
+            return (u * ux + l * nx, u * uy + l * ny, 0.01)
+        mb.face([P(9.5, w), P(14.85 - w * tq, w), P(14.85, 0), P(14.85 - w * tq, -w), P(9.5, -w)], "58a6b8", hint=UP)
+        for sg in (1, -1):
+            mb.face([P(15.15, 0), P(15.15 - w * tq, sg * w), P(22.5, sg * w), P(22.5, 0)], "58a6b8", hint=UP)
     band_faces(mb, 14.85, 15.15, N, lambda i: "58a6b8", z=0.01)
     meta["deco"].append(mb.build("DECO_donut_decals", parent=root).name)
 

@@ -10,7 +10,7 @@ namespace CarParty.Modes
     /// The king's car: two teams, Kırmızı and Mavi (sizes set in the room, <see cref="MatchRules.KingRed"/>), each with a
     /// king - one of its cars, crowned, a different one every round. Any car touching the other team's king catches it
     /// and wins the round for its team; the rest of each team guards its own king and hunts the other. Each king starts in
-    /// its castle at one end of a courtyard of hedges and walls. When the time runs out with both kings free, nobody
+    /// its castle at one end of a courtyard (four of them, see KingCarMode.Arenas.cs). When the time runs out with both kings free, nobody
     /// scores. A king handles better than the rest (more grip, a sharper turn) to dodge with; a king who leaves hands
     /// the crown to a team-mate, and only a team with nobody left loses that way. Everyone's line tells how far off the
     /// other king is (the king's also the nearest enemy).
@@ -31,9 +31,6 @@ namespace CarParty.Modes
 
         const float HalfX = 60f, HalfZ = 85f;
         static readonly Color32 Red = new(215, 40, 30, 255), Blue = new(35, 80, 230, 255);
-        static readonly Color Stone = new(0.55f, 0.52f, 0.47f);
-        static readonly Color Grass = new(0.3f, 0.48f, 0.22f);
-        static readonly Color Hedge = new(0.18f, 0.36f, 0.16f);
         static readonly Color Gold = new(1f, 0.8f, 0.2f);
 
         Transform root;
@@ -81,14 +78,16 @@ namespace CarParty.Modes
 
         BotNavGraph navigation;
 
-        // Points round the walls and hedges: in each castle, through its gate, round its outside, the gaps in the
-        // hedge rows and either side of the statue and the flank walls. Built once the courtyard stands.
+        // Points in each castle, through its gate, round its outside and over the field (each courtyard's own: the wadi
+        // and Atlantis, with roads below the field's height, a whole graph each). Built once the courtyard stands.
         public override BotNavGraph Navigation
         {
             get
             {
                 if (navigation != null || !root) return navigation;
                 Physics.SyncTransforms();
+                if (Arena == DesertArena) return navigation = KingDesertWadiNavigation();
+                if (Arena == AtlantisArena) return navigation = AtlantisNavigation();
                 var points = new List<Vector3>();
                 foreach (var (x, z) in ArenaRoadPoints()) points.Add(At(x, z, 0.5f));
                 foreach (float s in new[] { -1f, 1f })
@@ -116,63 +115,6 @@ namespace CarParty.Modes
         // ================= The courtyard (every machine) =================
 
         Vector3 At(float x, float z, float y = 0f) => center + new Vector3(x, y, z);
-
-        void BuildCourtyard()
-        {
-            root = ArenaKit.Root("KingCourtyard");
-            ArenaKit.Box(root, "Floor", At(0f, 0f, -0.5f), new Vector3(HalfX * 2f + 4f, 1f, HalfZ * 2f + 4f), Grass, art: "KingFloor");
-            // The outer wall.
-            Wall(At(-HalfX - 0.75f, 0f), HalfZ * 2f + 3f, true);
-            Wall(At(HalfX + 0.75f, 0f), HalfZ * 2f + 3f, true);
-            Wall(At(0f, -HalfZ - 0.75f), HalfX * 2f + 3f, false);
-            Wall(At(0f, HalfZ + 0.75f), HalfX * 2f + 3f, false);
-
-            // A castle at each end: side walls, a front wall with a gate, a tower at each front corner, banners.
-            foreach (float s in new[] { -1f, 1f })
-            {
-                float front = s * (HalfZ - 23f), back = s * HalfZ;
-                Wall(At(-20f, (front + back) * 0.5f), 23f, true);
-                Wall(At(20f, (front + back) * 0.5f), 23f, true);
-                Wall(At(-13.5f, front), 13f, false);
-                Wall(At(13.5f, front), 13f, false);
-                foreach (float x in new[] { -20f, 20f })
-                    ArenaKit.Box(root, "Tower", At(x, front, 6f), new Vector3(6f, 12f, 6f), Stone, art: "KingTower");
-                ArenaKit.Box(root, "Gate", At(0f, front, 7f), new Vector3(14f, 2f, 2f), Stone, Quaternion.LookRotation(new Vector3(0f, 0f, -s)),
-                    collider: false, art: "KingGate");
-                string banner = s < 0f ? "KingBannerRed" : "KingBannerBlue";
-                Color color = s < 0f ? (Color)Red : Blue;
-                foreach (float x in new[] { -10f, 10f })
-                    ArenaKit.Box(root, "Banner", At(x, front - s * 0.9f, 3.5f), new Vector3(2f, 4f, 0.2f), color,
-                        Quaternion.LookRotation(new Vector3(0f, 0f, -s)), collider: false, art: banner);
-                ArenaKit.Box(root, "Throne", At(0f, back - s * 4f, 1.25f), new Vector3(3f, 2.5f, 2f), Gold, Quaternion.LookRotation(new Vector3(0f, 0f, -s)),
-                    art: "KingThrone");
-            }
-
-            // The field between: rows of hedges with gaps, low walls on the flanks, a statue in the middle.
-            foreach (float z in new[] { -30f, 30f })
-                foreach (float x in new[] { -40f, 40f })
-                    HedgeRow(At(x, z), 26f, false);
-            foreach (float z in new[] { -12f, 12f })
-                HedgeRow(At(0f, z), 16f, false);
-            foreach (float x in new[] { -38f, 38f })
-                Wall(At(x, 0f), 22f, true, 2.4f);
-            ArenaKit.Box(root, "Statue", At(0f, 0f, 3f), new Vector3(3f, 6f, 3f), Stone, art: "KingStatue");
-            foreach (var (x, z) in new[] { (-25f, -50f), (25f, -50f), (-25f, 50f), (25f, 50f), (-50f, -12f), (50f, 12f) })
-                ArenaKit.Box(root, "Pillar", At(x, z, 2f), new Vector3(1.4f, 4f, 1.4f), Stone, art: "KingPillar");
-        }
-
-        void Wall(Vector3 middle, float length, bool alongZ, float height = 6f)
-        {
-            var size = new Vector3(1.5f, height, length);
-            var turn = alongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
-            ArenaKit.Box(root, "Wall", middle + Vector3.up * height * 0.5f, size, Stone, turn, art: "KingWall");
-        }
-
-        void HedgeRow(Vector3 middle, float length, bool alongZ)
-        {
-            var turn = alongZ ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
-            ArenaKit.Box(root, "Hedge", middle + Vector3.up * 1f, new Vector3(1.5f, 2f, length), Hedge, turn, art: "KingHedge");
-        }
 
         // Every machine: a crown over each king.
         void Update()
@@ -327,6 +269,11 @@ namespace CarParty.Modes
         public override void OnRespawnRequested(NetworkPlayer player)
         {
             if (!playing || !player.IsInWorld) return;
+            if (Arena == DesertArena)
+            {
+                KingDesertWadiRespawn(player);
+                return;
+            }
             var position = player.transform.position;
             player.Teleport(new Vector3(position.x, center.y + 0.8f, position.z), ArenaKit.Flat(player.transform.forward));
         }
@@ -470,7 +417,7 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(best, 26f, boost: nearest < 25f);
         }
 
-        // How far a car could drive from a point along a heading before a wall or a hedge (cars don't count).
+        // How far a car could drive from a point along a heading before a wall (cars don't count).
         static readonly RaycastHit[] RoomHits = new RaycastHit[16];
 
         static float Room(Vector3 from, Vector3 direction, float reach)

@@ -1,0 +1,133 @@
+{
+ "count": 8,
+ "parts": [
+  {
+   "key": "PaintTileFountain",
+   "target": [
+    10.0,
+    10.0,
+    4.0
+   ],
+   "raw": [
+    10.0,
+    10.0,
+    4.0
+   ],
+   "tris": 794,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTileArcade",
+   "target": [
+    8.0,
+    47.39,
+    15.15
+   ],
+   "raw": [
+    8.0,
+    47.386,
+    15.15
+   ],
+   "tris": 1423,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTileRim",
+   "target": [
+    1.2,
+    40.76,
+    1.4
+   ],
+   "raw": [
+    1.2,
+    40.759,
+    1.4
+   ],
+   "tris": 78,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTileColumn",
+   "target": [
+    3.2,
+    3.2,
+    9.5
+   ],
+   "raw": [
+    3.2,
+    3.2,
+    9.5
+   ],
+   "tris": 344,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTileLantern",
+   "target": [
+    0.9,
+    0.9,
+    1.6
+   ],
+   "raw": [
+    0.9,
+    0.9,
+    1.6
+   ],
+   "tris": 234,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTileGarland",
+   "target": [
+    0.36,
+    22.79,
+    2.06
+   ],
+   "raw": [
+    0.36,
+    22.789,
+    2.063
+   ],
+   "tris": 540,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTileSkyline",
+   "target": [
+    119.18,
+    119.18,
+    120.0
+   ],
+   "raw": [
+    119.178,
+    119.178,
+    120.0
+   ],
+   "tris": 1690,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "PaintTilePigeon",
+   "target": [
+    1.1,
+    0.5,
+    0.17
+   ],
+   "raw": [
+    1.1,
+    0.5,
+    0.17
+   ],
+   "tris": 44,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

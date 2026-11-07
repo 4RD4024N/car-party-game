@@ -1,28 +1,63 @@
 [
  {
   "nn": 1,
-  "name": "dohyo",
+  "name": "pikap",
   "road": [
-   "ROAD_dohyo_floor"
+   "ROAD_pikap_record"
   ],
-  "solid": [
-   "SOLID_dohyo_rim"
-  ],
+  "solid": [],
   "deco": [
-   "DECO_dohyo_decals"
+   "DECO_pikap_hub",
+   "DECO_pikap_armbase",
+   "DECO_pikap_booth"
   ],
   "rot": [],
   "brk": [],
   "env": [
-   "DECO_dohyo_env_islets",
-   "DECO_dohyo_env_frames",
-   "DECO_dohyo_env_clouds"
+   "DECO_pikap_env_floor",
+   "DECO_pikap_env_walls",
+   "DECO_pikap_env_bar",
+   "DECO_pikap_env_neon",
+   "DECO_pikap_env_screen"
   ],
-  "island": [
-   "DECO_dohyo_island"
+  "island": [],
+  "obstacles": [
+   "ANIM_pikap_tonearm"
   ],
-  "obstacles": [],
   "flush_ok": [],
+  "anim": [
+   "ANIM_pikap_platter",
+   "ANIM_pikap_tonearm",
+   "ANIM_pikap_speaker_1",
+   "ANIM_pikap_speaker_2",
+   "ANIM_pikap_speaker_3",
+   "ANIM_pikap_speaker_4",
+   "ANIM_pikap_eq_1",
+   "ANIM_pikap_eq_2",
+   "ANIM_pikap_eq_3",
+   "ANIM_pikap_eq_4",
+   "ANIM_pikap_eq_5",
+   "ANIM_pikap_eq_6",
+   "ANIM_pikap_eq_7",
+   "ANIM_pikap_eq_8",
+   "ANIM_pikap_eq_9",
+   "ANIM_pikap_eq_10",
+   "ANIM_pikap_eq_11",
+   "ANIM_pikap_eq_12",
+   "ANIM_pikap_eq_13",
+   "ANIM_pikap_eq_14",
+   "ANIM_pikap_eq_15",
+   "ANIM_pikap_eq_16",
+   "ANIM_pikap_beam_1",
+   "ANIM_pikap_beam_2",
+   "ANIM_pikap_beam_3",
+   "ANIM_pikap_beam_4",
+   "ANIM_pikap_beam_5",
+   "ANIM_pikap_beam_6",
+   "ANIM_pikap_beam_7",
+   "ANIM_pikap_beam_8"
+  ],
+  "crowd": 539,
   "spawns": [
    [
     8.838834764831844,
@@ -76,314 +111,118 @@
   "layout": "ring",
   "theta": 45.0,
   "ring_r": 12.5,
-  "shifts": null
- },
- {
-  "nn": 2,
-  "name": "hexagon",
-  "road": [
-   "ROAD_hexagon_floor",
-   "ROAD_hexagon_hill"
+  "shifts": null,
+  "record_deg_s": 6.0,
+  "arm_pivot": [
+   25.0,
+   0.0
   ],
-  "solid": [
-   "SOLID_hexagon_rim",
-   "SOLID_hexagon_bumper_1",
-   "SOLID_hexagon_bumper_2",
-   "SOLID_hexagon_bumper_3",
-   "SOLID_hexagon_bumper_4",
-   "SOLID_hexagon_bumper_5",
-   "SOLID_hexagon_bumper_6"
-  ],
-  "deco": [
-   "DECO_hexagon_decals"
-  ],
-  "rot": [],
-  "brk": [],
-  "env": [
-   "DECO_hexagon_env_islets",
-   "DECO_hexagon_env_frames",
-   "DECO_hexagon_env_clouds"
-  ],
-  "island": [
-   "DECO_hexagon_island"
-  ],
-  "obstacles": [
-   "SOLID_hexagon_bumper_1",
-   "SOLID_hexagon_bumper_2",
-   "SOLID_hexagon_bumper_3",
-   "SOLID_hexagon_bumper_4",
-   "SOLID_hexagon_bumper_5",
-   "SOLID_hexagon_bumper_6"
-  ],
-  "flush_ok": [
-   "SOLID_hexagon_bumper_1",
-   "SOLID_hexagon_bumper_2",
-   "SOLID_hexagon_bumper_3",
-   "SOLID_hexagon_bumper_4",
-   "SOLID_hexagon_bumper_5",
-   "SOLID_hexagon_bumper_6"
-  ],
-  "hill_base_r": 10.3513833973675,
-  "spawns": [
-   [
-    7.849726424995575,
-    15.079184164029769,
-    0.3
-   ],
-   [
-    -7.849726424995584,
-    -15.079184164029765,
-    0.3
-   ],
-   [
-    -11.485033529466223,
-    12.533714725772109,
-    0.3
-   ],
-   [
-    11.485033529466222,
-    -12.53371472577211,
-    0.3
-   ],
-   [
-    -5.111998591572643,
-    16.21318816271986,
-    0.3
-   ],
-   [
-    5.1119985915726485,
-    -16.213188162719856,
-    0.3
-   ],
-   [
-    -16.59703212103887,
-    -3.6794734369477498,
-    0.3
-   ],
-   [
-    16.59703212103887,
-    3.679473436947741,
-    0.3
-   ]
-  ],
-  "hill": [
-   0,
-   0,
-   0.6
-  ],
-  "hill_r": 6.0,
-  "rmax": 26.0,
-  "top": 1.5,
-  "layout": "ring",
-  "theta": 52.5,
-  "ring_r": 17.0,
-  "shifts": [
-   10,
-   10,
-   -10,
-   -10,
-   10,
-   10,
-   5,
-   5
-  ],
-  "bumper_r": 21.516660498395407,
-  "bumper_phi": 30.0
- },
- {
-  "nn": 3,
-  "name": "cross",
-  "road": [
-   "ROAD_cross_floor"
-  ],
-  "solid": [
-   "SOLID_cross_rim"
-  ],
-  "deco": [
-   "DECO_cross_decals"
-  ],
-  "rot": [
-   "ROT_35_sweeper"
-  ],
-  "brk": [
-   "BRK_cone_1",
-   "BRK_cone_2",
-   "BRK_cone_3",
-   "BRK_cone_4",
-   "BRK_barrel_1",
-   "BRK_barrel_2",
-   "BRK_barrel_3",
-   "BRK_barrel_4",
-   "BRK_crate_1",
-   "BRK_crate_2",
-   "BRK_crate_3",
-   "BRK_crate_4"
-  ],
-  "env": [
-   "DECO_cross_env_islets",
-   "DECO_cross_env_frames",
-   "DECO_cross_env_clouds"
-  ],
-  "island": [
-   "DECO_cross_island"
-  ],
-  "obstacles": [],
-  "flush_ok": [],
-  "spawns": [
-   [
-    22.0,
-    1.75,
-    0.3
-   ],
-   [
-    -22.0,
-    -1.75,
-    0.3
-   ],
-   [
-    -1.75,
-    22.0,
-    0.3
-   ],
-   [
-    1.75,
-    -22.0,
-    0.3
-   ],
-   [
-    1.75,
-    13.3,
-    0.3
-   ],
-   [
-    -1.75,
-    -13.3,
-    0.3
-   ],
-   [
-    -13.3,
-    1.75,
-    0.3
-   ],
-   [
-    13.3,
-    -1.75,
-    0.3
-   ]
-  ],
-  "hill": null,
-  "hill_r": null,
-  "rmax": 29.261749776799064,
-  "top": 1.3,
-  "layout": "cross",
-  "theta": 0.0,
-  "sweeper_r": 8.8,
-  "arm_pairs": [
-   [
-    1,
-    8
-   ],
-   [
-    3,
-    5
-   ],
-   [
-    2,
-    7
-   ],
-   [
-    4,
-    6
-   ]
-  ]
+  "arm_rest_deg": 116.0,
+  "arm_len": 21.0,
+  "arm_cycle_s": 25.0
  },
  {
   "nn": 4,
-  "name": "donut",
+  "name": "station",
   "road": [
-   "ROAD_donut_floor"
+   "ROAD_SumoStationRing"
   ],
   "solid": [
-   "SOLID_donut_rim",
-   "SOLID_donut_wall_1",
-   "SOLID_donut_wall_2"
+   "SOLID_SumoStationRim",
+   "SOLID_SumoStationBulkhead_1",
+   "SOLID_SumoStationBulkhead_2"
   ],
   "deco": [
-   "DECO_donut_decals"
+   "DECO_SumoStationDeckMarks",
+   "DECO_SumoStationBeacon_1",
+   "DECO_SumoStationBeacon_2",
+   "DECO_SumoStationBeacon_3",
+   "DECO_SumoStationBeacon_4"
   ],
-  "rot": [],
+  "rot": [
+   "ROT_18_SumoStationPanelArm_inner",
+   "ROT_-12_SumoStationPanelArm_outer"
+  ],
   "brk": [
-   "BRK_cone_5",
-   "BRK_cone_6",
-   "BRK_cone_7",
-   "BRK_cone_8",
-   "BRK_barrel_5",
-   "BRK_barrel_6",
-   "BRK_crate_5",
-   "BRK_crate_6"
+   "BRK_oxygen_1",
+   "BRK_oxygen_2",
+   "BRK_oxygen_3",
+   "BRK_oxygen_4",
+   "BRK_oxygen_5",
+   "BRK_oxygen_6",
+   "BRK_oxygen_7",
+   "BRK_oxygen_8"
   ],
   "env": [
-   "DECO_donut_env_islets",
-   "DECO_donut_env_frames",
-   "DECO_donut_env_clouds"
+   "DECO_SumoStationShuttle",
+   "DECO_SumoStationEarth",
+   "DECO_SumoStationEarthClouds",
+   "DECO_SumoStationStars",
+   "DECO_SumoStationMoon"
   ],
   "island": [
-   "DECO_donut_island"
+   "DECO_SumoStationHull",
+   "DECO_SumoStationHullLights",
+   "DECO_SumoStationSpindle",
+   "DECO_SumoStationArrays"
   ],
   "obstacles": [
-   "SOLID_donut_wall_1",
-   "SOLID_donut_wall_2"
+   "SOLID_SumoStationBulkhead_1",
+   "SOLID_SumoStationBulkhead_2"
   ],
-  "flush_ok": [],
+  "flush_ok": [
+   "SOLID_SumoStationBulkhead_1",
+   "SOLID_SumoStationBulkhead_2"
+  ],
   "spawns": [
    [
-    13.786066567064413,
-    8.120613807371265,
+    14.216881147285177,
+    8.374382988851618,
     0.3
    ],
    [
-    -13.786066567064411,
-    -8.120613807371267,
+    -14.216881147285175,
+    -8.37438298885162,
     0.3
    ],
    [
-    -6.122934917841436,
-    14.782072520180588,
+    -6.31427663402398,
+    15.24401228643623,
     0.3
    ],
    [
-    6.12293491784144,
-    -14.782072520180586,
+    6.314276634023985,
+    -15.244012286436229,
     0.3
    ],
    [
-    6.122934917841437,
-    14.782072520180588,
+    6.314276634023982,
+    15.24401228643623,
     0.3
    ],
    [
-    -6.122934917841432,
-    -14.78207252018059,
+    -6.314276634023977,
+    -15.244012286436233,
     0.3
    ],
    [
-    -13.786066567064413,
-    8.120613807371264,
+    -14.216881147285177,
+    8.374382988851616,
     0.3
    ],
    [
-    13.786066567064411,
-    -8.120613807371265,
+    14.216881147285175,
+    -8.374382988851618,
     0.3
    ]
   ],
   "hill": null,
   "hill_r": null,
   "rmax": 23.9,
-  "top": 1.0,
+  "top": 4.0,
   "layout": "ring",
   "theta": 22.5,
-  "ring_r": 16.0,
+  "ring_r": 16.5,
   "shifts": [
    8,
    8,
@@ -393,6 +232,30 @@
    0,
    -8,
    -8
+  ],
+  "lanes": [
+   8.0,
+   14.0,
+   19.0,
+   23.9
+  ],
+  "sweepers": {
+   "inner": [
+    7.6,
+    13.4,
+    18
+   ],
+   "outer": [
+    19.6,
+    30.0,
+    -12
+   ]
+  },
+  "earth": [
+   0,
+   0,
+   -400.0,
+   150.0
   ]
  },
  {
@@ -417,14 +280,14 @@
   ],
   "rot": [],
   "brk": [
-   "BRK_cone_9",
-   "BRK_cone_10",
-   "BRK_cone_11",
-   "BRK_cone_12",
-   "BRK_barrel_7",
-   "BRK_barrel_8",
-   "BRK_barrel_9",
-   "BRK_barrel_10"
+   "BRK_cone_1",
+   "BRK_cone_2",
+   "BRK_cone_3",
+   "BRK_cone_4",
+   "BRK_barrel_1",
+   "BRK_barrel_2",
+   "BRK_barrel_3",
+   "BRK_barrel_4"
   ],
   "env": [
    "DECO_tiers_env_islets",
@@ -512,126 +375,5 @@
    -10
   ],
   "half": 23.0
- },
- {
-  "nn": 6,
-  "name": "islands",
-  "road": [
-   "ROAD_islands_floor",
-   "ROAD_islands_domes",
-   "ROAD_islands_bridges"
-  ],
-  "solid": [
-   "SOLID_islands_rim"
-  ],
-  "deco": [
-   "DECO_islands_decals"
-  ],
-  "rot": [],
-  "brk": [
-   "BRK_crate_7",
-   "BRK_cone_13",
-   "BRK_barrel_11",
-   "BRK_cone_14",
-   "BRK_barrier_1",
-   "BRK_cone_15",
-   "BRK_barrel_12",
-   "BRK_cone_16"
-  ],
-  "env": [
-   "DECO_islands_env_islets",
-   "DECO_islands_env_frames",
-   "DECO_islands_env_clouds"
-  ],
-  "island": [
-   "DECO_islands_island"
-  ],
-  "obstacles": [],
-  "flush_ok": [],
-  "spawns": [
-   [
-    24.787589664661144,
-    6.0,
-    0.3
-   ],
-   [
-    -24.787589664661144,
-    -6.0,
-    0.3
-   ],
-   [
-    -6.0,
-    24.787589664661144,
-    0.3
-   ],
-   [
-    6.0,
-    -24.787589664661144,
-    0.3
-   ],
-   [
-    24.787589664661144,
-    -6.0,
-    0.3
-   ],
-   [
-    -24.787589664661144,
-    6.0,
-    0.3
-   ],
-   [
-    6.0,
-    24.787589664661144,
-    0.3
-   ],
-   [
-    -6.0,
-    -24.787589664661144,
-    0.3
-   ]
-  ],
-  "hill": null,
-  "hill_r": null,
-  "rmax": 36.78758966466114,
-  "top": 0.3,
-  "bridge_pairs": [
-   [
-    "E",
-    "N"
-   ],
-   [
-    "N",
-    "W"
-   ],
-   [
-    "W",
-    "S"
-   ],
-   [
-    "S",
-    "E"
-   ]
-  ],
-  "layout": "islands",
-  "islet_r": 11.0,
-  "bridge_span": 15.61250543006184,
-  "centers": {
-   "E": [
-    25.787589664661144,
-    0.0
-   ],
-   "N": [
-    0.0,
-    25.787589664661144
-   ],
-   "W": [
-    -25.787589664661144,
-    0.0
-   ],
-   "S": [
-    0.0,
-    -25.787589664661144
-   ]
-  }
  }
 ]

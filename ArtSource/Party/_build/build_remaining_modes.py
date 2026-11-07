@@ -184,7 +184,7 @@ def rl_gantry_post(mb):
     # 1.2 x 1.2 x 12: kutu profil celik ayak, taban plakasi, altta ikaz bandi
     b2(mb, -0.6, 0.6, -0.6, 0.6, 0, 0.1, K["steel_dd"], top=K["steel_d"])
     banded_sides(mb, 0.4, [(0.1, 0.3, K["steel_d"]), (0.3, 2.2, "stripe"), (2.2, 11.85, K["steel_d"])], 0.35)
-    mb.face([(-0.4, -0.4, 0.1), (0.4, -0.4, 0.1), (0.4, 0.4, 0.1), (-0.4, 0.4, 0.1)], K["steel_d"], hint=(0, 0, -1))
+    # alt yuz taban plakasinin ustune oturuyor (gorunmez) ve ayak kirislerinin alt kapaklariyla cakisiyordu: cizilmez
     mb.face([(-0.4, -0.4, 11.85), (0.4, -0.4, 11.85), (0.4, 0.4, 11.85), (-0.4, 0.4, 11.85)], K["steel_d"], hint=(0, 0, 1))
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -239,7 +239,11 @@ def rl_housing(mb):
     YB = -1.0
     YF = 0.6
     H = 13.0
-    b2(mb, -X, X, YB, YF, 0, H, K["blk"], top=K["blk2"], skip=("+y",))
+    b2(mb, -X, X, YB, YF, 0, H, K["blk"], top=K["blk2"], skip=("+y", "-y"))
+    # arka yuz: ortadaki baglanti kutusu paneli (frame) ve cevresi (blk) ayri yuzler; ust uste binmez
+    for x0, x1, z0, z1, col in ((-X, X, 0.0, 5.5, K["blk"]), (-X, X, 7.5, H, K["blk"]), (-X, -1.2, 5.5, 7.5, K["blk"]),
+                                (1.2, X, 5.5, 7.5, K["blk"]), (-1.2, 1.2, 5.5, 7.5, K["frame"])):
+        mb.face([(x0, YB, z0), (x1, YB, z0), (x1, YB, z1), (x0, YB, z1)], col, hint=(0, -1, 0))
     for z0, z1 in ((0.0, 0.5), (12.5, 13.0)):
         mb.face([(-X, YF, z0), (X, YF, z0), (X, YF, z1), (-X, YF, z1)], K["frame"], hint=(0, 1, 0))
     R = 1.6
@@ -261,8 +265,6 @@ def rl_housing(mb):
             pts = [(1.64 * math.cos(t0), cz + 1.64 * math.sin(t0)), (1.78 * math.cos(t0), cz + 1.78 * math.sin(t0)),
                    (1.78 * math.cos(t1), cz + 1.78 * math.sin(t1)), (1.64 * math.cos(t1), cz + 1.64 * math.sin(t1))]
             prismY(mb, pts, YF, YF + 0.4, K["blk2"])
-    # arka baglanti kutusu
-    b2(mb, -1.2, 1.2, YB, YB + 0.01, 5.5, 7.5, K["frame"])
 
 
 def rl_stand(mb):
@@ -421,6 +423,20 @@ def paint_rim(mb):
     mb.face([(p[0], 5.0, p[1]) for p in P], W, hint=(0, 1, 0))
 
 
+def open_sector(mb, r0, r1, t0, t1, z0, z1, col, top=True, bottom=True):
+    p = [(r0 * math.cos(t0), r0 * math.sin(t0)), (r1 * math.cos(t0), r1 * math.sin(t0)),
+         (r1 * math.cos(t1), r1 * math.sin(t1)), (r0 * math.cos(t1), r0 * math.sin(t1))]
+    p = ccw(p)
+    for i in range(4):
+        a = p[i]
+        b = p[(i + 1) % 4]
+        mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)], col, hint=(b[1] - a[1], a[0] - b[0], 0))
+    if top:
+        mb.face([(q[0], q[1], z1) for q in p], col, hint=(0, 0, 1))
+    if bottom:
+        mb.face([(q[0], q[1], z0) for q in p], col, hint=(0, 0, -1))
+
+
 def paint_pot(mb):
     # 4 x 4 x 4: dev boya kutusu, ekseni dik; gumus teneke, beyaz etiket bandi, tasan cok renkli kalin damlalar,
     # acik kapak kenari ve tutma kolu
@@ -437,12 +453,33 @@ def paint_pot(mb):
              (4.75, 0.3, 2.9, 2), (5.55, 0.4, 2.0, 1)]
     for t, w, ze, c in drips:
         col = pc[c]
-        sector(mb, 1.83, 1.97, t - w / 2, t + w / 2, ze, 3.74, col, top=col)
-        sector(mb, 1.83, 1.99, t - w * 0.38, t + w * 0.38, ze - 0.22, ze + 0.15, col, top=col)
+        # damla govdesi kenar kapaginin altinda (3.72) biter: yan yuzleri kapagin yan yuzleriyle, ust yuzu kenar ustuyle cakismaz
+        open_sector(mb, 1.83, 1.97, t - w / 2, t + w / 2, ze, 3.72, col, top=False)
+        # damla ucu: ic yuzu govdenin ic yuzuyle ayni duzlemde olmasin diye 3 cm iceride (teneke icinde, gorunmez)
+        sector(mb, 1.8, 1.99, t - w * 0.38, t + w * 0.38, ze - 0.22, ze + 0.15, col, top=col)
         sector(mb, 1.6, 2.0, t - w / 2, t + w / 2, 3.72, 3.8, col, top=col)
     pts = [(1.95 * math.cos(math.pi * k / 10), 0.0, 3.72 + 0.26 * math.sin(math.pi * k / 10)) for k in range(11)]
+    # kol: tek parca gonyelenmis kare profil (ayri kirislerin yan yuzleri eklem yerlerinde ust uste biniyordu)
+    hw = 0.035
+    sec = []
+    for k in range(11):
+        a = Vector(pts[max(k - 1, 0)])
+        b = Vector(pts[min(k + 1, 10)])
+        t = (b - a).normalized()
+        nm = Vector((t.z, 0.0, -t.x))
+        if 0 < k < 10:
+            ts = (Vector(pts[k + 1]) - Vector(pts[k])).normalized()
+            nm = nm / max(nm.dot(Vector((ts.z, 0.0, -ts.x))), 0.5)
+        P = Vector(pts[k])
+        sec.append([P + nm * hw + Vector((0, hw, 0)), P - nm * hw + Vector((0, hw, 0)),
+                    P - nm * hw - Vector((0, hw, 0)), P + nm * hw - Vector((0, hw, 0))])
     for k in range(10):
-        beam(mb, pts[k], pts[k + 1], 0.07, K["steel_d"])
+        c = (Vector(pts[k]) + Vector(pts[k + 1])) / 2
+        for i in range(4):
+            j = (i + 1) % 4
+            mb.face([sec[k][i], sec[k][j], sec[k + 1][j], sec[k + 1][i]], K["steel_d"], away=c)
+    mb.face(sec[0], K["steel_d"], away=Vector(pts[1]))
+    mb.face(sec[10], K["steel_d"], away=Vector(pts[9]))
     for sx in (-1, 1):
         b2(mb, sx * 1.86 - 0.06, sx * 1.86 + 0.06, -0.12, 0.12, 3.3, 3.62, K["steel_d"])
 
@@ -509,8 +546,9 @@ def drift_cone(mb):
 def drift_zone_post(mb):
     # 0.7 x 0.7 x 6: koyu celik direk, taban plakasi, ustte halka; tepe duz
     b2(mb, -0.35, 0.35, -0.35, 0.35, 0.0, 0.06, K["steel_dd"], top=K["steel_d"])
-    cyl(mb, 0, 0, 0.06, 6.0, 0.14, 0.14, 12, K["steel_dd"], top=K["steel_d"])
-    cyl(mb, 0, 0, 0.06, 0.3, 0.2, 0.17, 12, K["steel_d"])
+    # direk ve bilezik taban plakasina oturur: alt yuzleri gorunmez ve birbirleriyle cakisiyordu, cizilmez
+    cyl(mb, 0, 0, 0.06, 6.0, 0.14, 0.14, 12, K["steel_dd"], top=K["steel_d"], bottom=False)
+    cyl(mb, 0, 0, 0.06, 0.3, 0.2, 0.17, 12, K["steel_d"], bottom=False)
     revolve(mb, [(0.14, 5.5), (0.34, 5.55), (0.34, 5.65), (0.14, 5.7), (0.14, 5.5)], 16, [K["steel"], K["steel_l"], K["steel"], K["steel_d"]])
 
 
@@ -614,12 +652,15 @@ def stunt_checkpoint(mb):
 
 
 # ================================================================ 6) MAYIN TARLASI
-def sandbag(mb, cx, cy, lx, ly, z0, h, col):
-    c = 0.07
+def sandbag(mb, cx, cy, lx, ly, z0, h, col, c=0.07):
     pts = [(cx - lx / 2 + c, cy - ly / 2), (cx + lx / 2 - c, cy - ly / 2), (cx + lx / 2, cy - ly / 2 + c), (cx + lx / 2, cy + ly / 2 - c),
            (cx + lx / 2 - c, cy + ly / 2), (cx - lx / 2 + c, cy + ly / 2), (cx - lx / 2, cy + ly / 2 - c), (cx - lx / 2, cy - ly / 2 + c)]
     inner = [(cx + (p[0] - cx) * 0.85, cy + (p[1] - cy) * 0.8) for p in pts]
-    pprism(mb, pts, z0, z0 + h * 0.7, col)
+    # yalnizca yan yuzler: alt yuz (zeminde / alttaki sirada) ve omuz hizasindaki kapak (torbanin icinde) gorunmez,
+    # ic ice gecen torbalarda birbirleriyle cakisiyordu
+    for i in range(8):
+        a, b = pts[i], pts[(i + 1) % 8]
+        mb.face([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z0 + h * 0.7), (a[0], a[1], z0 + h * 0.7)], col, away=(cx, cy, z0))
     for i in range(8):
         a, b = pts[i], pts[(i + 1) % 8]
         ai, bi = inner[i], inner[(i + 1) % 8]
@@ -640,14 +681,17 @@ def mine_arch_post(mb):
             for k, u in enumerate((-0.38 + off, 0.38 + off) if off == 0 else (-0.36, 0.36)):
                 col = K["sand"] if (r + k + side) % 2 == 0 else K["khaki"]
                 d = h - 0.15
+                # yan 1/3 torbalari koselerde yan 0/2 torbalarina girer: pah ve ust yuz 5 mm farkli ki ayni duzlemde olmasinlar
+                ex = {} if side % 2 == 0 else {"c": 0.08}
+                hh = 0.3 if side % 2 == 0 else 0.305
                 if side == 0:
-                    sandbag(mb, u * h / 0.75, d, 0.7 * h / 0.75, 0.3, z0, 0.3, col)
+                    sandbag(mb, u * h / 0.75, d, 0.7 * h / 0.75, 0.3, z0, hh, col, **ex)
                 elif side == 1:
-                    sandbag(mb, -d, u * h / 0.75, 0.3, 0.7 * h / 0.75, z0, 0.3, col)
+                    sandbag(mb, -d, u * h / 0.75, 0.3, 0.7 * h / 0.75, z0, hh, col, **ex)
                 elif side == 2:
-                    sandbag(mb, -u * h / 0.75, -d, 0.7 * h / 0.75, 0.3, z0, 0.3, col)
+                    sandbag(mb, -u * h / 0.75, -d, 0.7 * h / 0.75, 0.3, z0, hh, col, **ex)
                 else:
-                    sandbag(mb, d, -u * h / 0.75, 0.3, 0.7 * h / 0.75, z0, 0.3, col)
+                    sandbag(mb, d, -u * h / 0.75, 0.3, 0.7 * h / 0.75, z0, hh, col, **ex)
 
 
 # ---------------------------------------------------------------- ANA AKIS
@@ -680,9 +724,19 @@ CAM_DIR = {"RedLightWatcherHead": (0.55, -1.0, 0.25), "RedLightWatcherBody": (0.
            "StuntStartBanner": (0.25, 1.0, 0.3)}
 
 
+# REMAINING_KEYS="A,B": yalnizca bu anahtarlar disa aktarilir ve render edilir (hepsi yine kurulur, .blend ve rapor tam kalir)
+ONLY = set(k.strip() for k in os.environ.get("REMAINING_KEYS", "").split(",") if k.strip())
+
+
+def selected(key):
+    return not ONLY or key in ONLY
+
+
 def export_all(objs):
     os.makedirs(OUT_FBX, exist_ok=True)
     for key, ob, dims, raw, rc in objs:
+        if not selected(key):
+            continue
         loc = ob.location.copy()
         ob.location = (0, 0, 0)
         bpy.ops.object.select_all(action="DESELECT")
@@ -742,6 +796,8 @@ def render_all(objs):
     for key, ob, dims, raw, rc in objs:
         ob.hide_render = True
     for key, ob, dims, raw, rc in objs:
+        if not selected(key):
+            continue
         loc = ob.location.copy()
         ob.hide_render = False
         ob.location = (0, 0, dims[2] / 2)

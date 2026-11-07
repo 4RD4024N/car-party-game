@@ -1,0 +1,365 @@
+{
+ "count": 18,
+ "parts": [
+  {
+   "key": "StuntGardenFlower",
+   "target": [
+    27.5,
+    27.5,
+    68.0
+   ],
+   "raw": [
+    27.516,
+    27.516,
+    68.042
+   ],
+   "center": [
+    0.0,
+    0.0,
+    33.979
+   ],
+   "tris": 708,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenTulip",
+   "target": [
+    14.7,
+    16.6,
+    60.0
+   ],
+   "raw": [
+    14.673,
+    16.569,
+    60.073
+   ],
+   "center": [
+    0.208,
+    0.0,
+    30.013
+   ],
+   "tris": 316,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenSunflower",
+   "target": [
+    55.6,
+    54.5,
+    122.2
+   ],
+   "raw": [
+    55.629,
+    54.525,
+    122.236
+   ],
+   "center": [
+    0.0,
+    -3.374,
+    61.058
+   ],
+   "tris": 1508,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenLeaf",
+   "target": [
+    26.0,
+    70.0,
+    6.5
+   ],
+   "raw": [
+    26.0,
+    70.0,
+    6.52
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.71
+   ],
+   "tris": 568,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenHose",
+   "target": [
+    15.6,
+    12.0,
+    16.0
+   ],
+   "raw": [
+    15.599,
+    12.0,
+    16.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 392,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenSnail",
+   "target": [
+    5.0,
+    11.0,
+    6.5
+   ],
+   "raw": [
+    5.0,
+    11.021,
+    6.5
+   ],
+   "center": [
+    0.0,
+    -0.011,
+    3.25
+   ],
+   "tris": 704,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenPot",
+   "target": [
+    38.0,
+    38.0,
+    48.0
+   ],
+   "raw": [
+    38.0,
+    38.0,
+    48.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    24.0
+   ],
+   "tris": 648,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenMushroom",
+   "target": [
+    14.0,
+    14.0,
+    18.0
+   ],
+   "raw": [
+    14.0,
+    14.0,
+    18.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    9.0
+   ],
+   "tris": 412,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenCan",
+   "target": [
+    27.6,
+    68.6,
+    39.8
+   ],
+   "raw": [
+    27.575,
+    68.616,
+    39.805
+   ],
+   "center": [
+    0.0,
+    3.461,
+    19.902
+   ],
+   "tris": 640,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenGnome",
+   "target": [
+    14.75,
+    14.0,
+    28.5
+   ],
+   "raw": [
+    14.745,
+    14.0,
+    28.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    13.75
+   ],
+   "tris": 788,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenFence",
+   "target": [
+    60.0,
+    3.0,
+    110.0
+   ],
+   "raw": [
+    60.0,
+    3.0,
+    110.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    55.0
+   ],
+   "tris": 96,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenHouse",
+   "target": [
+    700.0,
+    35.0,
+    322.0
+   ],
+   "raw": [
+    700.0,
+    35.0,
+    322.0
+   ],
+   "center": [
+    0.0,
+    -12.5,
+    159.0
+   ],
+   "tris": 548,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenTuft",
+   "target": [
+    29.0,
+    30.0,
+    26.4
+   ],
+   "raw": [
+    29.277,
+    30.0,
+    26.425
+   ],
+   "center": [
+    0.373,
+    0.0,
+    12.912
+   ],
+   "tris": 276,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenPebble",
+   "target": [
+    28.9,
+    29.2,
+    12.0
+   ],
+   "raw": [
+    28.925,
+    29.164,
+    12.0
+   ],
+   "center": [
+    0.495,
+    -0.252,
+    6.0
+   ],
+   "tris": 70,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenSprinkler",
+   "target": [
+    10.2,
+    0.92,
+    1.06
+   ],
+   "raw": [
+    10.2,
+    0.92,
+    1.06
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -0.08
+   ],
+   "tris": 160,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenSprinklerHub",
+   "target": [
+    1.14,
+    1.2,
+    2.0
+   ],
+   "raw": [
+    1.141,
+    1.2,
+    2.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "tris": 140,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenCane",
+   "target": [
+    1.33,
+    1.21,
+    5.6
+   ],
+   "raw": [
+    1.332,
+    1.209,
+    5.6
+   ],
+   "center": [
+    0.014,
+    0.0,
+    2.8
+   ],
+   "tris": 264,
+   "uv_in_cells": true
+  },
+  {
+   "key": "StuntGardenWing",
+   "target": [
+    3.0,
+    2.6,
+    0.14
+   ],
+   "raw": [
+    3.0,
+    2.6,
+    0.14
+   ],
+   "center": [
+    1.5,
+    0.0,
+    0.07
+   ],
+   "tris": 81,
+   "uv_in_cells": true
+  }
+ ]
+}

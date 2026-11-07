@@ -180,11 +180,11 @@ namespace CarParty.Tests
         public IEnumerator CombatRace_RocketsFlyDownTheRoad()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // Every race track, each a scene of its own (Scenes/Maps/Map_Race_*).
+            // Every combat race track, each a scene of its own (Scenes/Maps/Map_Combat_*).
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
                 string path = SceneUtility.GetScenePathByBuildIndex(i);
-                if (System.IO.Path.GetFileName(path).StartsWith("Map_Race"))
+                if (System.IO.Path.GetFileName(path).StartsWith("Map_Combat"))
                     yield return SceneManager.LoadSceneAsync(System.IO.Path.GetFileNameWithoutExtension(path), LoadSceneMode.Additive);
             }
             yield return null;
@@ -266,6 +266,8 @@ namespace CarParty.Tests
         public IEnumerator Solo_RobberBotFindsLootInTheCity()
         {
             yield return StartSolo(1);
+            typeof(CopsAndRobbersMode).GetField("onlyMap", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .SetValue(gm.Modes.First(m => m is CopsAndRobbersMode), "Map_City");
             yield return Play<CopsAndRobbersMode>();
             var bot = NetworkPlayer.All.First(p => p.IsBot);
             Assert.That(bot.Badge, Does.StartWith(CopsAndRobbersMode.RobberBadge), "with two players the bot is the robber this round");

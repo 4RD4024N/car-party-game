@@ -9,7 +9,7 @@ using UnityEngine;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// The combat race (Blur-style): a <see cref="CombatRaceMode"/> on the race's tracks, and its show
+    /// The combat race (Blur-style): a <see cref="CombatRaceMode"/> (its own tracks: PrototypeBuilder.CombatMaps), and its show
     /// (<see cref="CombatRaceNet"/>) with the power-up models from Art/Weapons where they exist (ArtSource/Weapons);
     /// without them the show uses simple shapes.
     /// </summary>

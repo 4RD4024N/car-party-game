@@ -83,7 +83,7 @@ namespace CarParty.Modes
         }
 
         int CellCount => cellsPerSide * cellsPerSide;
-        float Half => cellsPerSide * cellSize * 0.5f;
+        float Half => IsHive ? HiveHalf : cellsPerSide * cellSize * 0.5f;
         float ShuffleTimeNow => Mathf.Max(Mathf.Min(shortestShuffle, shuffleTime), shuffleTime - quickerEachTime * cycle);
         float RevealTimeNow => Mathf.Max(Mathf.Min(shortestReveal, revealTime), revealTime - quickerEachTime * cycle);
 
@@ -91,8 +91,7 @@ namespace CarParty.Modes
         bool Supported(NetworkPlayer player)
         {
             if (!player || !player.IsInWorld || player.TeleportPending || !player.Car || player.Car.GroundedWheelCount == 0) return false;
-            Vector3 local = player.transform.position - center;
-            if (Mathf.Abs(local.x) >= Half || Mathf.Abs(local.z) >= Half) return false;
+            if (!OverFloor(player.transform.position)) return false;
             var net = PartyModeNet.Instance;
             return net && PartyModeNet.StateOf(net.Cell(CellAt(player.transform.position))) != PartyModeNet.Gone;
         }
@@ -123,23 +122,20 @@ namespace CarParty.Modes
             for (int i = 0; i < CellCount; i++)
             {
                 Vector3 c = CellCenter(i);
-                var cell = ArenaKit.Box(root, $"Cell_{i}", c - Vector3.up * 0.5f, new Vector3(cellSize - 0.08f, 1f, cellSize - 0.08f), CellColor,
-                    art: CellArt);
+                Quaternion tilt = CellTilt(i);
+                var cell = ArenaKit.Box(root, $"Cell_{i}", c - tilt * Vector3.up * 0.5f, new Vector3(cellSize - 0.08f, 1f, cellSize - 0.08f), CellColor, CellTurn(i),
+                    art: CellArt(i));
                 cellObjects[i] = cell;
                 cellRenderers[i] = ArenaKit.Look(cell);
                 cellMaterials[i] = cellRenderers[i].sharedMaterial;
-                cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + Vector3.up * 0.06f, Quaternion.Euler(90f, 0f, 0f), "", 0.19f, Color.white);
+                cellLabels[i] = ArenaKit.Label(root, $"Number_{i}", c + tilt * Vector3.up * 0.06f, DigitTurn(i) * Quaternion.Euler(90f, 0f, 0f), "", 0.19f, Color.white);
                 cellLabels[i].fontSize = 128; // the digit fills most of the cell, still crisp
                 flickerOffset[i] = (float)random.NextDouble() * 10f;
             }
             BuildScenery();
         }
 
-        Vector3 CellCenter(int index)
-        {
-            int x = index % cellsPerSide, z = index / cellsPerSide;
-            return center + new Vector3((x + 0.5f) * cellSize - Half, 0f, (z + 0.5f) * cellSize - Half);
-        }
+        Vector3 CellCenter(int index) => CellPosition(index % cellsPerSide, index / cellsPerSide);
 
         void Update()
         {
@@ -182,10 +178,10 @@ namespace CarParty.Modes
                 // Fading: out and in for the whole vanish (three times), then gone.
                 if (state == PartyModeNet.Fading)
                 {
-                    fadeMaterials[i] ??= ArenaKit.Fade(CellColor);
+                    fadeMaterials[i] ??= ArenaKit.Fade(FadeColor);
                     float progress = 1f - Mathf.Clamp01(remaining / Mathf.Max(0.01f, vanishTime));
                     float alpha = 0.55f + 0.45f * Mathf.Cos(progress * Mathf.PI * 2f * 3f);
-                    var colour = CellColor;
+                    var colour = FadeColor;
                     colour.a = Mathf.Clamp01(alpha * (1f - progress * 0.5f));
                     ArenaKit.SetColor(fadeMaterials[i], colour);
                     if (cellRenderers[i].sharedMaterial != fadeMaterials[i]) cellRenderers[i].sharedMaterial = fadeMaterials[i];
@@ -235,14 +231,6 @@ namespace CarParty.Modes
             return new Pose(position, ArenaKit.Flat(center - position));
         }
 
-        int CellAt(Vector3 position)
-        {
-            Vector3 local = position - center;
-            int x = Mathf.Clamp(Mathf.FloorToInt((local.x + Half) / cellSize), 0, cellsPerSide - 1);
-            int z = Mathf.Clamp(Mathf.FloorToInt((local.z + Half) / cellSize), 0, cellsPerSide - 1);
-            return z * cellsPerSide + x;
-        }
-
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
             base.BeginRound(players);
@@ -283,7 +271,7 @@ namespace CarParty.Modes
             alive.RemoveAll(p => !p);
             foreach (var p in alive.ToList())
             {
-                if (!Fell(p, center.y - fallDepth)) continue;
+                if (!Fell(p, FallLine)) continue;
                 p.SetInWorld(false);
                 alive.Remove(p);
             }
@@ -409,8 +397,7 @@ namespace CarParty.Modes
                     return BotGoal.DriveTo(CellCenter(best), pace, boost: d > cellSize * 4f).Precisely();
                 }
             }
-            Vector3 local = position - center;
-            if (Mathf.Abs(local.x) >= Half || Mathf.Abs(local.z) >= Half) return BotGoal.DriveTo(center, 6f);
+            if (!OverFloor(position)) return BotGoal.DriveTo(center, 6f);
             int here = CellAt(position);
             // Between the numbers: each to its own spot near the middle (all to the middle would only shove each other off).
             Vector3 anchor = center + Quaternion.Euler(0f, bot.Slot * 45f, 0f) * Vector3.forward * (cellSize * 1.5f);

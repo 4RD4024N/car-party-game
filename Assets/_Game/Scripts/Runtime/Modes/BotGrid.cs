@@ -42,6 +42,7 @@ namespace CarParty.Modes
         static GameMode cachedMode;
         static int cachedRound = -1;
         static Bounds cachedArea;
+        static string cachedMapKey;
         static BotGrid cached;
 
         /// <summary>
@@ -51,9 +52,11 @@ namespace CarParty.Modes
         public static BotGrid For(GameMode mode, int round)
         {
             if (!mode || !mode.BotsUseGrid || mode.Navigation != null) return null;
-            if (mode == cachedMode && round == cachedRound) return cached;
+            // Several maps of a mode can share one area: another map is another grid, whatever its bounds.
+            string mapKey = mode.MapKey;
+            if (mode == cachedMode && round == cachedRound && mapKey == cachedMapKey) return cached;
             var area = mode.BotArea;
-            if (mode == cachedMode && (area.center - cachedArea.center).sqrMagnitude < 1f && area.size == cachedArea.size)
+            if (mode == cachedMode && mapKey == cachedMapKey && (area.center - cachedArea.center).sqrMagnitude < 1f && area.size == cachedArea.size)
             {
                 cachedRound = round;
                 return cached;
@@ -61,6 +64,7 @@ namespace CarParty.Modes
             cachedMode = mode;
             cachedRound = round;
             cachedArea = area;
+            cachedMapKey = mapKey;
             cached = area.size.x > 1f ? new BotGrid(area) : null;
             if (cached != null)
                 Debug.Log($"[CarParty] Bot map for {mode.DisplayName}: {cached.width}x{cached.depth} cells of {cached.cell:F1} m, {cached.OpenCount} drivable");

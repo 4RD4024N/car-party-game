@@ -18,7 +18,7 @@ namespace CarParty.Modes
     /// <see cref="PartyModeNet"/> cells, and the blasts its <see cref="PartyModeNet.Boom"/>.
     /// </para>
     /// </summary>
-    public class MineRaceMode : GameMode
+    public partial class MineRaceMode : GameMode
     {
         [Header("Track")]
         [SerializeField] Vector3 center = new(-2800f, 300f, 0f);
@@ -76,8 +76,7 @@ namespace CarParty.Modes
         int CellCount => columns * rows;
 
         public override string DisplayName => "MAYIN TARLASI";
-        public override string Instructions =>
-            "Bitişe ilk sen var! Kumda gizli mayınlara dikkat et; güvenli yolu bulmak için teker izlerini takip et.";
+        public override string Instructions => ArenaName + ": " + ArenaInstructions;
 
         public override bool IsRoundOver
         {
@@ -109,12 +108,12 @@ namespace CarParty.Modes
         }
 
         protected override bool BuildsMap => true;
-        protected override void BuildMap() => BuildTrack();
 
         protected override void ClearMap()
         {
             if (root) Destroy(root.gameObject);
             root = null;
+            salt = null;
             marks = null;
             shown = null;
             if (sandMeshes != null) foreach (var mesh in sandMeshes) if (mesh) Destroy(mesh);
@@ -145,6 +144,7 @@ namespace CarParty.Modes
         // Stable, continuous offsets derived from the host's seed; no random state is shared with other systems.
         Vector3 MinePosition(int index)
         {
+            if (MineRetroOn) return CellMiddle(index);
             uint seed = (uint)(PartyModeNet.Instance ? PartyModeNet.Instance.MazeSeed : 1);
             uint h = unchecked((uint)index * 747796405u + seed * 2891336453u + 277803737u);
             h ^= h >> 16; h *= 2246822519u; h ^= h >> 13;
@@ -272,6 +272,7 @@ namespace CarParty.Modes
             {
                 RefreshSand(dirty);
                 ReprojectTyreTrails(dirty, newCraters);
+                salt?.OnCells(shown, Blown, MinePosition, CraterRadius);
             }
             bool trailRound = mine && gm.State == GameState.Playing;
             if (trailRound && !wasTrailRound)
@@ -300,6 +301,7 @@ namespace CarParty.Modes
         // Flatten near the start and finish so the height field meets the concrete approaches.
         float SandBaseHeight(float x, float z)
         {
+            if (salt != null) return 0f; // a flat crust
             float lx = x - center.x, lz = z - center.z;
             float fade = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((HalfLength - Mathf.Abs(lz)) / 12f));
             float dunes = Mathf.PerlinNoise(lx * 0.035f + 17.2f, lz * 0.035f + 41.7f) - 0.5f;
@@ -317,6 +319,12 @@ namespace CarParty.Modes
             if (shader)
             {
                 sandMaterial = new Material(shader) { name = "MineSand_Runtime" };
+                if (Savanna) MineSavannaArena.TintSand(sandMaterial);
+                if (salt != null)
+                {
+                    sandMaterial.SetColor("_SandColor", MineSaltArena.Mud);
+                    sandMaterial.SetColor("_DeepColor", MineSaltArena.MudDeep);
+                }
                 var library = CarParty.Fx.SurfaceLibrary.Instance;
                 if (library)
                 {
@@ -387,6 +395,8 @@ namespace CarParty.Modes
                     colors[v] = new Color(crater, 0f, 0f, 1f);
                     uv[v] = new Vector2(px / 5f, (pz + k * SandChunkRows * cell) / 5f);
                     if (x == nx || z == nz) continue;
+                    if (salt != null && !salt.Field.HasFloorAt(world + new Vector3(0.5f, 0f, 0.5f))) continue;
+                    if (Savanna && !MineSavannaLayout.SandAt(px + 0.5f - HalfWidth, -HalfLength + k * SandChunkRows * cell + pz + 0.5f)) continue;
                     int next = v + nx + 1;
                     triangles.Add(v); triangles.Add(next); triangles.Add(v + 1);
                     triangles.Add(v + 1); triangles.Add(next); triangles.Add(next + 1);
@@ -405,6 +415,7 @@ namespace CarParty.Modes
             var shader = Resources.Load<Shader>("Shaders/MineTyreTrace");
             if (!shader) return;
             tyreMaterial = new Material(shader) { name = "MineTyreTrace_Runtime" };
+            if (salt != null) tyreMaterial.SetColor("_TraceColor", MineSaltArena.TrailColour);
             var go = new GameObject("SandTyreTrails");
             go.transform.SetParent(root, false);
             tyreMesh = new Mesh { name = "SandTyreTrails" };
@@ -450,7 +461,7 @@ namespace CarParty.Modes
                     Vector3 side = Vector3.Cross(hit.normal, delta.normalized).normalized * 0.19f;
                     if (!SandPoint(point - side, out var left) || !SandPoint(point + side, out var right))
                     { tyreLast.Remove(wheel); continue; }
-                    left += Vector3.up * 0.035f; right += Vector3.up * 0.035f;
+                    left += Vector3.up * TrailLift; right += Vector3.up * TrailLift;
                     if (last.left != Vector3.zero)
                     {
                         float slip = Mathf.Max(wheel.slide, Mathf.Clamp01(Mathf.Abs(Vector3.Dot(car.transform.right, car.Velocity)) / 6f));
@@ -523,7 +534,9 @@ namespace CarParty.Modes
                                + car.transform.right * Random.Range(-0.55f, 0.55f),
                     startSize = Random.Range(0.4f, 0.65f) * Mathf.Lerp(0.85f, 1.25f, strength),
                     startLifetime = Random.Range(0.7f, 1.15f),
-                    startColor = new Color(0.76f, 0.60f, 0.40f, Mathf.Lerp(0.42f, 0.65f, strength)),
+                    startColor = salt != null
+                        ? new Color(MineSaltArena.DustColour.r, MineSaltArena.DustColour.g, MineSaltArena.DustColour.b, Mathf.Lerp(0.42f, 0.65f, strength))
+                        : new Color(0.76f, 0.60f, 0.40f, Mathf.Lerp(0.42f, 0.65f, strength)),
                     rotation = Random.Range(0f, 360f),
                 };
                 sandSpray.Emit(puff, 1);
@@ -533,6 +546,7 @@ namespace CarParty.Modes
         bool SandPoint(Vector3 point, out Vector3 ground)
         {
             ground = point;
+            if (MineRetroOn) { ground.y = center.y; return true; }
             if (sandColliders == null) return false;
             int chunk = Mathf.FloorToInt((point.z - center.z + HalfLength) / (SandChunkRows * cell));
             if (chunk < 0 || chunk >= sandColliders.Length) return false;
@@ -571,7 +585,7 @@ namespace CarParty.Modes
                         { erased = true; break; }
                     }
                     if (erased || !SandPoint(a, out a) || !SandPoint(b, out b) || !SandPoint(c, out c) || !SandPoint(d, out d)) continue;
-                    Vector3 lift = Vector3.up * 0.035f;
+                    Vector3 lift = Vector3.up * TrailLift;
                     updated.Add(new TyreSegment { a = a + lift, b = b + lift, c = c + lift, d = d + lift,
                         center = (a + b + c + d) * 0.25f, v0 = Mathf.Lerp(segment.v0, segment.v1, t0),
                         v1 = Mathf.Lerp(segment.v0, segment.v1, t1), intensity = segment.intensity });
@@ -609,6 +623,9 @@ namespace CarParty.Modes
 
         public override Pose GetSpawnPose(int slot)
         {
+            if (MineRetroOn) return MineRetroSpawn(slot);
+            if (Savanna) return MineSavannaArena.SpawnPose(center, slot);
+            if (salt != null) return MineSaltField.SpawnPose(slot);
             int i = Mathf.Abs(slot);
             float x = ((i % columns) + 0.5f) * cell - HalfWidth;
             float z = -HalfLength - 8f - (i / columns) * 7f;
@@ -633,7 +650,18 @@ namespace CarParty.Modes
         // last rows).
         void LayMines()
         {
+            if (MineRetroOn) { LayMineRetro(); return; }
+            if (salt != null)
+            {
+                mines = salt.Field.LayMines(mineShare, RiskLevel, new System.Random(Random.Range(1, int.MaxValue)));
+                return;
+            }
             mines = new bool[CellCount];
+            if (Savanna)
+            {
+                MineSavannaLayout.LayMines(mines, new System.Random(Random.Range(int.MinValue, int.MaxValue)), mineShare / 0.3f);
+                return;
+            }
             var safe = new bool[CellCount];
             for (int way = 0; way < 2; way++)
             {
@@ -694,7 +722,13 @@ namespace CarParty.Modes
                     Respawn(p);
                     continue;
                 }
-                if (!finished.Contains(p) && position.z > center.z + HalfLength)
+                // Thrown out over a salt wall (the guard above it should stop that): no way back in on its own.
+                if (salt != null && MineSaltField.OffCourse(position))
+                {
+                    Respawn(p);
+                    continue;
+                }
+                if (!finished.Contains(p) && PastFinish(position))
                 {
                     finished.Add(p);
                     p.SetModeValue(100);
@@ -703,7 +737,7 @@ namespace CarParty.Modes
                 }
                 int index = CellAt(position);
                 if (index < 0) { previousPosition.Remove(p); continue; }
-                if (!finished.Contains(p)) p.SetModeValue(Mathf.Max(p.ModeValue, Mathf.Min(99, (index / columns) * 100 / rows)));
+                if (!finished.Contains(p)) p.SetModeValue(Mathf.Max(p.ModeValue, ProgressAt(index, position)));
                 var current = new Pose(position, Quaternion.Euler(0f, p.transform.eulerAngles.y, 0f));
                 Pose previous = previousPosition.TryGetValue(p, out var old) ? old : current;
                 previousPosition[p] = current;
@@ -761,8 +795,10 @@ namespace CarParty.Modes
                         break;
                     }
                 }
+                if (MineRetroOn && hit < 0 && mines[index]) hit = index; // on a mined cell at all, even along its edge
                 if (hit >= 0) { Blow(hit, p); continue; }
-                if (net.Cell(index) == Untouched) net.SetCell(index, Crossed);
+                if (MineRetroOn) MineRetroGrid.Open(net, mineRetroCounts, index);
+                else if (InCellMask(index) && net.Cell(index) == Untouched) net.SetCell(index, Crossed);
                 if (SandPoint(position, out var ground) && position.y + bottomOffset <= ground.y + 0.4f)
                     lastSafe[p] = position;
             }
@@ -807,7 +843,7 @@ namespace CarParty.Modes
 
         void Respawn(NetworkPlayer p)
         {
-            if (lastSafe.TryGetValue(p, out var safe)) p.Teleport(safe, Quaternion.identity);
+            if (lastSafe.TryGetValue(p, out var safe)) p.Teleport(safe, RespawnFacing(safe));
             else PlaceAtSpawn(p);
         }
 
@@ -860,11 +896,21 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             untouchedCost = Mathf.Lerp(6f, 2.5f, Aggression(bot));
+            if (Savanna) planPrefersRisk = MineSavannaLayout.BotPrefersRisk(Aggression(bot), bot.Slot);
             var net = PartyModeNet.Instance;
             if (!playing || !net || net.CellCount != CellCount) return BotGoal.None;
+            if (MineRetroOn) return MineRetroBotGoal(bot, net);
+            if (salt != null)
+            {
+                if (finished.Contains(bot)) return BotGoal.DriveTo(MineSaltField.RestSpot(bot.Slot), 0f).AvoidingCars();
+                salt.Field.Plan(bot.transform.position, untouchedCost, out var saltAim, out bool known, out bool straight);
+                // Slower than the strip's 24 / 18: these are bends.
+                return BotGoal.DriveTo(saltAim, known ? 20f : 15f, boost: known && straight).AvoidingCars();
+            }
             Vector3 position = bot.transform.position;
             if (finished.Contains(bot))
             {
+                if (Savanna) return BotGoal.DriveTo(MineSavannaArena.ParkingSpot(center, bot.Slot), 0f).AvoidingCars();
                 float lane = ((Mathf.Abs(bot.Slot) % columns) + 0.5f) * cell - HalfWidth;
                 return BotGoal.DriveTo(center + new Vector3(lane, 0f, HalfLength + 28f), 0f).AvoidingCars();
             }
@@ -932,12 +978,14 @@ namespace CarParty.Modes
         {
             if (r < 0 || r >= rows || c < 0 || c >= columns) return 0f;
             byte state = net.Cell(r * columns + c);
-            return state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost;
+            float extra = Savanna ? MineSavannaLayout.BotExtraCost(c, r, planPrefersRisk) : 0f;
+            return extra + (state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost);
         }
 
         public override string DescribeForPlayer(NetworkPlayer player)
         {
             if (player.ModeValue >= 100) return "Bitirdin!";
+            if (MineRetroOn) return $"Yol: %{player.ModeValue}   ·   Sayı: çevredeki mayın   ·   R: son güvenli konuma dön";
             return $"Yol: %{player.ModeValue}   ·   Teker izlerini takip et   ·   R: son güvenli konuma dön";
         }
     }

@@ -1,0 +1,784 @@
+{
+ "parts": [
+  {
+   "key": "HauntShroomFloor",
+   "dims": [
+    244,
+    244,
+    1
+   ],
+   "raw": [
+    244.0,
+    244.0,
+    1.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    -0.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 7450,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomWall",
+   "dims": [
+    1.2,
+    20,
+    5
+   ],
+   "raw": [
+    1.2,
+    20.0,
+    5.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.5
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 100,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomGiant",
+   "dims": [
+    10,
+    10,
+    14
+   ],
+   "raw": [
+    10.0,
+    10.0,
+    14.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1214,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomGiantTeal",
+   "dims": [
+    10,
+    10,
+    14
+   ],
+   "raw": [
+    10.0,
+    10.0,
+    14.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1214,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomGiantGlow",
+   "dims": [
+    10,
+    10,
+    14.02
+   ],
+   "raw": [
+    10.0,
+    10.0,
+    14.02
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.01
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 186,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomSmall",
+   "dims": [
+    2.8,
+    2.8,
+    3.4
+   ],
+   "raw": [
+    2.8,
+    2.8,
+    3.4
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.7
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 462,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomSmallGlow",
+   "dims": [
+    2.8,
+    2.8,
+    3.51
+   ],
+   "raw": [
+    2.8,
+    2.8,
+    3.51
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.755
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    -0.0
+   ],
+   "tris": 94,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomSpore",
+   "dims": [
+    5,
+    5,
+    2.5
+   ],
+   "raw": [
+    5.0,
+    5.0,
+    2.497
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    1.249
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.11
+   ],
+   "tris": 310,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomSporePuff",
+   "dims": [
+    2,
+    2,
+    2
+   ],
+   "raw": [
+    2.0,
+    2.0,
+    2.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 86,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomRamp",
+   "dims": [
+    26.8,
+    26.8,
+    15.6
+   ],
+   "raw": [
+    26.8,
+    26.8,
+    15.6
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.8
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 4473,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomRampGlow",
+   "dims": [
+    26.8,
+    26.8,
+    15.6
+   ],
+   "raw": [
+    26.8,
+    26.8,
+    15.6
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    7.8
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 794,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomLog",
+   "dims": [
+    8,
+    18,
+    5.6
+   ],
+   "raw": [
+    8.0,
+    18.0,
+    5.6
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    2.8
+   ],
+   "dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 191,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket0",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 18378,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow0",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 6226,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket1",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 22287,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow1",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 7042,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket2",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 15957,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow2",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 5266,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket3",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 20939,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow3",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 6362,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket4",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 19652,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow4",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 6146,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket5",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 20573,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow5",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 6090,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket6",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 16385,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow6",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 5466,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket7",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 19740,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow7",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 5778,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicket8",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 20964,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntShroomThicketGlow8",
+   "dims": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "raw": [
+    89.2,
+    89.2,
+    13.0
+   ],
+   "centre": [
+    0.0,
+    0.0,
+    6.5
+   ],
+   "dev_pct": [
+    -0.0,
+    -0.0,
+    0.0
+   ],
+   "tris": 6826,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

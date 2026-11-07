@@ -1,0 +1,109 @@
+{
+ "count": 4,
+ "parts": [
+  {
+   "key": "TronAuroraStone",
+   "target": [
+    3.0,
+    2.0,
+    7.0
+   ],
+   "raw": [
+    3.0,
+    2.0,
+    7.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    3.5
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 120,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronAuroraRune",
+   "target": [
+    1.072,
+    1.9457,
+    4.0
+   ],
+   "raw": [
+    1.072,
+    1.946,
+    4.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    3.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 56,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronAuroraMoor",
+   "target": [
+    640.0,
+    640.0,
+    40.0
+   ],
+   "raw": [
+    640.0,
+    640.0,
+    40.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    14.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 10176,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "TronAuroraSky",
+   "target": [
+    1180.0,
+    1180.0,
+    450.0
+   ],
+   "raw": [
+    1180.0,
+    1180.0,
+    450.0
+   ],
+   "raw_centre": [
+    0.0,
+    0.0,
+    175.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 1614,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

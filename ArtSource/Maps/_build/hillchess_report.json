@@ -1,0 +1,297 @@
+{
+ "map": [
+  {
+   "object": "ROAD_HillChessBoard",
+   "tris": 3206,
+   "uv_in_cells": true,
+   "verts": 2128
+  },
+  {
+   "object": "ROAD_HillChessDais",
+   "tris": 785,
+   "uv_in_cells": true,
+   "verts": 722
+  },
+  {
+   "object": "SOLID_HillChessPlinth",
+   "tris": 2916,
+   "uv_in_cells": true,
+   "verts": 2172
+  },
+  {
+   "object": "SOLID_HillChessPit",
+   "tris": 7576,
+   "uv_in_cells": true,
+   "verts": 7796
+  },
+  {
+   "object": "SOLID_HillChessPitWall",
+   "tris": 13408,
+   "uv_in_cells": true,
+   "verts": 9320
+  },
+  {
+   "object": "DECO_HillChessParkBackdrop_lawn",
+   "tris": 784,
+   "uv_in_cells": true,
+   "verts": 448
+  },
+  {
+   "object": "DECO_HillChessParkBackdrop_trees",
+   "tris": 23686,
+   "uv_in_cells": true,
+   "verts": 13953
+  },
+  {
+   "object": "DECO_HillChessParkBackdrop_props",
+   "tris": 16100,
+   "uv_in_cells": true,
+   "verts": 11350
+  },
+  {
+   "object": "DECO_HillChessParkBackdrop_city",
+   "tris": 10488,
+   "uv_in_cells": true,
+   "verts": 9836
+  }
+ ],
+ "parts": [
+  {
+   "key": "HillChessRook",
+   "dims": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 876,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessRookDark",
+   "dims": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 876,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessKnight",
+   "dims": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw": [
+    4.03,
+    4.0,
+    5.98
+   ],
+   "raw_dev_pct": [
+    0.75,
+    0.0,
+    -0.33
+   ],
+   "tris": 540,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessKnightDark",
+   "dims": [
+    4.0,
+    4.0,
+    6.0
+   ],
+   "raw": [
+    4.03,
+    4.0,
+    5.98
+   ],
+   "raw_dev_pct": [
+    0.75,
+    0.0,
+    -0.33
+   ],
+   "tris": 540,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessBishop",
+   "dims": [
+    3.5,
+    3.5,
+    7.0
+   ],
+   "raw": [
+    3.5,
+    3.5,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 860,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessBishopDark",
+   "dims": [
+    3.5,
+    3.5,
+    7.0
+   ],
+   "raw": [
+    3.5,
+    3.5,
+    7.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 860,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessPawn",
+   "dims": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 660,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessPawnDark",
+   "dims": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "raw": [
+    3.0,
+    3.0,
+    4.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 660,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessTarget",
+   "dims": [
+    5.4,
+    5.4,
+    0.04
+   ],
+   "raw": [
+    5.4,
+    5.4,
+    0.04
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 104,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HillChessPigeon",
+   "dims": [
+    1.0,
+    0.6,
+    0.22
+   ],
+   "raw": [
+    1.0,
+    0.602,
+    0.235
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.35,
+    6.82
+   ],
+   "tris": 104,
+   "uv_in_cells": true
+  }
+ ],
+ "map_tris": 78949,
+ "snapped_colors": {
+  "#6B6B70": "#6B6E66",
+  "#45454A": "#47494F",
+  "#B58A20": "#C99A12",
+  "#D9B226": "#D9AD33",
+  "#8A8270": "#8D8770",
+  "#E0B030": "#D9AD33",
+  "#BDB5A2": "#B9B8B0",
+  "#8C8578": "#8D8478",
+  "#A89F8C": "#9E9C94",
+  "#403326": "#3B322C",
+  "#FAD940": "#FFD933",
+  "#8C806B": "#8C7F6B",
+  "#4A7838": "#3F7A3A",
+  "#2E5C29": "#3B5A35",
+  "#335C29": "#3B5A35",
+  "#3A7A3A": "#3F7A3A",
+  "#6A4A28": "#6B4A2E",
+  "#F28C26": "#FF8A1F",
+  "#6FA84A": "#6EAD4D",
+  "#9E7A4C": "#8E7F4C",
+  "#FFF2BF": "#FFE9A8",
+  "#FADBBD": "#EBDDBE",
+  "#8E949B": "#8F979F",
+  "#2A2A2A": "#2B2B2B",
+  "#3E8A48": "#38853D",
+  "#E63326": "#E63C32",
+  "#C8C7C0": "#C0C0C0",
+  "#6E4A2A": "#6B4A2E",
+  "#9DB08A": "#9E9C94",
+  "#D64C6B": "#D9453A",
+  "#F0E6D0": "#F4ECD8",
+  "#CFC8B6": "#D8D1BE",
+  "#337342": "#3F7A3A",
+  "#4A4846": "#4A4540"
+ }
+}

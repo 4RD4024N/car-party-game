@@ -377,6 +377,7 @@ namespace CarParty.Players
             {
                 if (!other) continue;
                 Vector3 l = transform.InverseTransformPoint(other.transform.position);
+                if (Mathf.Abs(l.y) > 3f) continue; // on another level (the traffic hunt's expressway)
                 if (l.z < 1f || l.z > reach || Mathf.Abs(l.x) > 3.6f) continue;
                 float strength = (1f - l.z / reach) * (1f - Mathf.Abs(l.x) / 3.6f);
                 push += (l.x >= 0f ? -1f : 1f) * strength * 1.6f;

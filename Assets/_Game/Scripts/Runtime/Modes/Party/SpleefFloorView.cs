@@ -35,10 +35,17 @@ namespace CarParty.Modes
         readonly Transform root;
         readonly MaterialPropertyBlock properties = new();
         double nextCrack, nextFall;
+        readonly int ringCells;
+        readonly Material pieceMaterial;
 
-        public SpleefFloorView(GameObject[] floor)
+        // upperCells: how many of the cells are the (square) upper floor the closing rings are counted on; the others
+        // (Kristal Magara's lower floor) only show what the replicated list says. pieces: the broken pieces' and the
+        // launcher hole's material, when the cell's own (the palette) would not do on a plain cube.
+        public SpleefFloorView(GameObject[] floor, int upperCells = -1, Material pieces = null)
         {
             cells = floor;
+            ringCells = upperCells >= 0 ? upperCells : floor.Length;
+            pieceMaterial = pieces;
             colliders = new Collider[floor.Length];
             panels = new Transform[floor.Length];
             positions = new Vector3[floor.Length];
@@ -74,18 +81,18 @@ namespace CarParty.Modes
                 }
                 panels[i] = panel;
                 var look = panel.GetComponentInChildren<Renderer>();
-                materials[i] = look ? look.sharedMaterial : null;
+                materials[i] = pieceMaterial ? pieceMaterial : look ? look.sharedMaterial : null;
             }
         }
 
         public void Draw(PartyModeNet net, bool active, bool playing, Vector3 listener, int previewRing = -1)
         {
             double now = active ? net.ServerNow : Time.timeAsDouble;
-            int side = Mathf.RoundToInt(Mathf.Sqrt(cells.Length));
+            int side = Mathf.RoundToInt(Mathf.Sqrt(ringCells));
             for (int i = 0; i < cells.Length; i++)
             {
                 int x = i % side, z = i / side;
-                bool preview = previewRing >= 0 && Mathf.Min(Mathf.Min(x, z), Mathf.Min(side - 1 - x, side - 1 - z)) == previewRing;
+                bool preview = previewRing >= 0 && i < ringCells && Mathf.Min(Mathf.Min(x, z), Mathf.Min(side - 1 - x, side - 1 - z)) == previewRing;
                 byte replicated = active ? net.Cell(i) : (byte)PartyModeNet.Solid;
                 byte state = (byte)PartyModeNet.StateOf(replicated);
                 bool launcher = active && SpleefMode.IsLauncher(replicated);

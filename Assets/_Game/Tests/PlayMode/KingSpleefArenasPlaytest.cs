@@ -50,8 +50,8 @@ namespace CarParty.Tests
                 string only = Environment.GetEnvironmentVariable("KS_ONLY") ?? string.Empty;
                 foreach (var (type, names, order) in new (Type, string[], int[])[]
                          {
-                             (typeof(KingCarMode), new[] { "king_garden", "king_desert", "king_ice" }, new[] { 1, 2, 0 }),
-                             (typeof(SpleefMode), new[] { "spleef_sky", "spleef_lava", "spleef_glacier" }, new[] { 1, 2, 0 }),
+                             (typeof(KingCarMode), new[] { "king_joust", "king_desert", "king_toy", "king_atlantis" }, new[] { 1, 2, 3, 0 }),
+                             (typeof(SpleefMode), new[] { "spleef_crystal", "spleef_greenhouse", "spleef_opera", "spleef_puzzle" }, new[] { 1, 2, 3, 0 }),
                          })
                 {
                     var modes = gm.Modes.ToList();

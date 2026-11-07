@@ -105,6 +105,7 @@ namespace CarParty.Fx
         void Apply()
         {
             var rotation = Quaternion.Euler(sunAngles);
+            bool lit = false; // the first one still there: another map's scene going away may take its sun with it
             for (int i = 0; i < suns.Count; i++)
             {
                 var light = suns[i].light;
@@ -112,7 +113,8 @@ namespace CarParty.Fx
                 light.transform.rotation = rotation;
                 light.color = sunColour;
                 // One sun's worth of light, however many directional lights the scenes bring.
-                light.intensity = i == 0 ? sunIntensity : 0f;
+                light.intensity = lit ? 0f : sunIntensity;
+                lit = true;
             }
             RenderSettings.fogColor = fogColour;
             RenderSettings.fogDensity = fogDensity;

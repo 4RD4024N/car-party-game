@@ -93,7 +93,7 @@ namespace CarParty.Modes
                     else if (part.name == "Banner")
                     {
                         var size = part.localScale;
-                        part.localScale = new Vector3(half * 2f + 0.6f, size.y, size.z);
+                        part.localScale = new Vector3(half * 2f + 0.5f, size.y, size.z); // its ends inside the pillars, not flush with their sides
                     }
                 }
             }

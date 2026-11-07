@@ -4,6 +4,9 @@
 # Cikti: Assets/_Game/Art/Party/<Anahtar>.fbx, ArtSource/Party/Hideouts.blend,
 #        ArtSource/Renders/hideout_<Anahtar>.png, ArtSource/Party/_build/hideouts_report.json
 # build_traffic.py'deki yardimcilari (b2, cyl, fit, export...) kullanir.
+# Sadece bazi parcalar: HIDEOUT_KEYS=HauntBus,HauntTarp (virgulle). Bu durumda Hideouts.blend yazilmaz,
+# rapor ilgili anahtarlar icin guncellenir, sadece o parcalar export/render edilir.
+# z-fighting: es-duzlemli ust uste binen yuz birakilmaz (ArtSource/ZFix3/_build/zscan_fbx.py ile 0 cikar).
 import bpy, math, os, sys, json, random
 from mathutils import Vector
 
@@ -101,6 +104,21 @@ def stick(mb, Pa, Pb, t, col, top=None):
     hexa(mb, c, col, top)
 
 
+def beam_y(mb, pts, t, col):
+    # Y boyunca kesintisiz kiris: ardisik stick() parcalari kirik noktalarda yan yuzleri es-duzlemli
+    # ust uste bindiriyordu (z-fighting). Ortak kesitli tek kiris: x yanlari ve ust/alt seritler kenar paylasir.
+    h = t / 2
+    secs = [[(x + dx * h, y, z + dz * h) for dx, dz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, y, z in pts]
+    for k in range(len(pts) - 1):
+        a, b = secs[k], secs[k + 1]
+        c = tuple((pts[k][i] + pts[k + 1][i]) / 2 for i in range(3))
+        for i in range(4):
+            j = (i + 1) % 4
+            mb.face([a[i], a[j], b[j], b[i]], col, away=c)
+    mb.face(secs[0], col, away=pts[1])
+    mb.face(secs[-1], col, away=pts[-2])
+
+
 def ext_y(mb, prof, y0, y1, col):
     prof = T.ccw(prof)
     n = len(prof)
@@ -135,13 +153,20 @@ def barn_wall(mb):
             w = (0.2, 0.17, 0.23)[i % 3]
             b2(mb, -w, w, y0, y1, z, z + 0.4, K2["wood"] if i % 2 == 0 else K2["wood_d"], skip=("-z",))
     for zb in (1.75, 3.35, 4.95):
-        b2(mb, -0.25, 0.25, y0, y1, zb, zb + 0.3, K2["wood_l"], skip=("-z",))
+        # kusak uclari tahta uclarindan 1 cm iceride (y=+-5'te es-duzlemli uc yuzu yok)
+        b2(mb, -0.25, 0.25, y0 + 0.01, y1 - 0.01, zb, zb + 0.3, K2["wood_l"], skip=("-z",))
     b2(mb, -0.25, 0.25, y0, y1, 5.6, 6.0, K2["wood_d"], top=K2["wood_l"], skip=("-z",))
 
 
 def _zt(x, y):
     ax = abs(x) / 7.5
     return 0.2 + 3.8 * (1 - ax) - 1.3 * math.exp(-(y / 3.5) ** 2) * (1 - ax)
+
+
+def _purlin(x):
+    # asik/mahya ekseni: ys[0]+0.01 .. ys[7]-0.01 (uc yuzleri catinin uc yuzlerinden 1 cm iceride)
+    ys = [-10.49] + [-10.5 + 3.0 * j for j in range(1, 7)] + [10.49]
+    return [(x, y, _zt(abs(x), y) - 0.32) for y in ys]
 
 
 def barn_roof(mb):
@@ -160,10 +185,8 @@ def barn_roof(mb):
         for j in range(8):
             stick(mb, (s * 0.1, ys[j], _zt(0.1, ys[j]) - 0.3), (s * 7.0, ys[j], _zt(7.0, ys[j]) - 0.25), 0.25, K2["wood"])
         for x in (2.5, 5.0):
-            for j in range(7):
-                stick(mb, (s * x, ys[j], _zt(x, ys[j]) - 0.32), (s * x, ys[j + 1], _zt(x, ys[j + 1]) - 0.32), 0.2, K2["wood_d"])
-    for j in range(7):
-        stick(mb, (0, ys[j], _zt(0, ys[j]) - 0.32), (0, ys[j + 1], _zt(0, ys[j + 1]) - 0.32), 0.3, K2["wood"])
+            beam_y(mb, _purlin(s * x), 0.2, K2["wood_d"])
+    beam_y(mb, _purlin(0.0), 0.3, K2["wood"])
 
 
 def big_crypt(mb):
@@ -262,12 +285,13 @@ def tarp(mb):
         if x0 == x1:
             zz = z(3.5, y)
             zb = max(1.85, zz - 0.9)
-            b2(mb, 3.44, 3.5, y - 0.35, y + 0.35, zb, zz, K2["tarp"], skip=("+z", "-z"))
+            # sarkan etek, branda kenar yuzunden 1 cm iceride (es-duzlemli degil)
+            b2(mb, 3.43, 3.49, y - 0.35, y + 0.35, zb, zz, K2["tarp"], skip=("+z", "-z"))
         else:
             xm = (x0 + x1) / 2
             zz = z(xm, y)
             zb = max(1.85, zz - 0.9)
-            b2(mb, x0, x1, y - 0.03 if y > 0 else y, y if y > 0 else y + 0.03, zb, zz, K2["tarp"], skip=("+z", "-z"))
+            b2(mb, x0, x1, y - 0.04 if y > 0 else y + 0.01, y - 0.01 if y > 0 else y + 0.04, zb, zz, K2["tarp"], skip=("+z", "-z"))
 
 
 # ------------------------------------------------------------ 2) ARKASINA SAKLANILAN YERLER
@@ -276,7 +300,8 @@ def bus(mb):
         for s in (-1, 1):
             xa, xb = sorted((s * 0.95, s * 1.3))
             cylX(mb, y, 0.5, xa, xb, 0.5, 8, K2["tire"], cap=K2["metal"])
-    b2(mb, -1.3, 1.3, -5.45, 5.45, 0.3, 1.5, K2["burnt"], top=K2["soot"], skip=("-z",))
+    # govde yanlari teker kapaklarindan (x=+-1.3) 1 cm iceride
+    b2(mb, -1.29, 1.29, -5.45, 5.45, 0.3, 1.5, K2["burnt"], top=K2["soot"], skip=("-z",))
     b2(mb, -1.2, 1.2, -5.45, 5.45, 1.5, 2.5, K2["glass"], skip=("-z", "+z"))
     for k in range(9):
         y = -4.9 + 1.2 * k
@@ -293,7 +318,8 @@ def bus(mb):
 
 
 def wreck(mb):
-    b2(mb, -1.2, 1.2, -2.5, 2.5, 0.25, 1.0, K2["rust"], top=K2["rust_d"], skip=("-z",))
+    # govde yanlari teker kapaklarindan (x=+-1.2) 1 cm iceride
+    b2(mb, -1.19, 1.19, -2.5, 2.5, 0.25, 1.0, K2["rust"], top=K2["rust_d"], skip=("-z",))
     b2(mb, -1.0, 1.0, -1.2, 0.9, 1.0, 1.35, K2["rust_d"], top=K2["wood_d"])
     for y in (-1.6, 1.6):
         cylX(mb, y, 0.35, 0.95, 1.2, 0.35, 8, K2["tire"], cap=K2["metal"])
@@ -315,7 +341,8 @@ def ruin(mb):
     b2(mb, -0.75, 0.75, -2.7, -1.2, 0, 4.5, K2["brick"], skip=("-z",))
     b2(mb, -0.65, 0.65, -2.6, -1.3, 4.5, 6.7, K2["stone_m"])
     b2(mb, -0.75, 0.75, -2.7, -1.2, 6.7, 7.0, K2["soot"], top=K2["char"])
-    b2(mb, -0.45, 0.45, -1.25, -1.2, 0.2, 1.4, K2["char"])
+    # ocak agzi bacanin on yuzunden (y=-1.2) 1 cm disarida
+    b2(mb, -0.45, 0.45, -1.25, -1.19, 0.2, 1.4, K2["char"], skip=("-y",))
     for s in (-1, 1):
         for (ya, yb, h, c) in ((-3.5, -2.5, 4.0, K2["char"]), (-2.5, -1.5, 3.2, K2["soot"]), (-1.5, -0.5, 2.0, K2["brick"])):
             xa, xb = sorted((s * 2.7, s * 3.5))
@@ -497,9 +524,12 @@ def render_all(objs):
 
 def main():
     A.new_scene()
+    only = [k.strip() for k in os.environ.get("HIDEOUT_KEYS", "").split(",") if k.strip()]
     px0 = list(A._px())
     objs = []
     for key, fn, dims in PARTS:
+        if only and key not in only:
+            continue
         mb = A.MB()
         fn(mb)
         ob = mb.build(key)
@@ -510,7 +540,7 @@ def main():
         x += dims[0] / 2
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
-    new_cells = A.finish(OUT_BLEND)
+    new_cells = A.save_palette() if only else A.finish(OUT_BLEND)
     px1 = A._P["px"]
     changed = 0
     for i in range(0, len(px0), 4):
@@ -525,6 +555,11 @@ def main():
                     "raw_dev_pct": [round((raw[i] / dims[i] - 1) * 100, 2) for i in range(3)], "tris": tris,
                     "uv_in_cells": uv_ok, "normals_outward_pct": outp, "void_faces_inside": void_report(ob, key, dims),
                     "materials": [m.name for m in ob.data.materials]})
+    if only and os.path.exists(OUT_REPORT):
+        with open(OUT_REPORT, encoding="utf-8") as f:
+            old = json.load(f)
+        got = {r["key"]: r for r in rep}
+        rep = [got.pop(r["key"], r) for r in old.get("parts", [])] + list(got.values())
     with open(OUT_REPORT, "w", encoding="utf-8") as f:
         json.dump({"palette_old_pixels_changed": changed, "new_palette_cells": len(new_cells or {}), "palette_substitutions": {"#" + k: v[1] for k, v in SUBS.items()}, "parts": rep}, f, indent=1)
     print("REPORT_WRITTEN")

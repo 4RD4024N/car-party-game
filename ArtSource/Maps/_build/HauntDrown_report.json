@@ -1,0 +1,309 @@
+{
+ "count": 19,
+ "parts": [
+  {
+   "key": "HauntDrownHouse",
+   "target": [
+    12.7,
+    10.7,
+    9.0
+   ],
+   "raw": [
+    12.7,
+    10.7,
+    9.0
+   ],
+   "tris": 662,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownHouseTall",
+   "target": [
+    8.7,
+    9.7,
+    11.0
+   ],
+   "raw": [
+    8.7,
+    9.7,
+    11.0
+   ],
+   "tris": 662,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownGarage",
+   "target": [
+    9.4,
+    12.4,
+    5.6
+   ],
+   "raw": [
+    9.4,
+    12.4,
+    5.6
+   ],
+   "tris": 222,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownRoof",
+   "target": [
+    8.16,
+    15.16,
+    6.0
+   ],
+   "raw": [
+    8.16,
+    15.16,
+    6.0
+   ],
+   "tris": 376,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownRamp",
+   "target": [
+    8.0,
+    15.0,
+    6.2
+   ],
+   "raw": [
+    8.0,
+    15.0,
+    6.2
+   ],
+   "tris": 242,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownTower",
+   "target": [
+    8.06,
+    8.09,
+    30.0
+   ],
+   "raw": [
+    8.06,
+    8.09,
+    30.0
+   ],
+   "tris": 604,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownBell",
+   "target": [
+    1.8,
+    1.71,
+    2.0
+   ],
+   "raw": [
+    1.8,
+    1.71,
+    2.0
+   ],
+   "tris": 120,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownCauseway",
+   "target": [
+    15.33,
+    20.0,
+    1.0
+   ],
+   "raw": [
+    15.33,
+    20.0,
+    1.0
+   ],
+   "tris": 144,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownStreetEnd",
+   "target": [
+    15.33,
+    2.67,
+    1.0
+   ],
+   "raw": [
+    15.33,
+    2.67,
+    1.0
+   ],
+   "tris": 20,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownBridge",
+   "target": [
+    8.0,
+    20.0,
+    6.9
+   ],
+   "raw": [
+    8.0,
+    20.0,
+    6.9
+   ],
+   "tris": 104,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownQuay",
+   "target": [
+    26.0,
+    30.0,
+    6.9
+   ],
+   "raw": [
+    26.0,
+    30.0,
+    6.9
+   ],
+   "tris": 384,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownDam",
+   "target": [
+    12.5,
+    40.0,
+    18.0
+   ],
+   "raw": [
+    12.5,
+    40.0,
+    18.0
+   ],
+   "tris": 266,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownRail",
+   "target": [
+    0.5,
+    10.0,
+    2.4
+   ],
+   "raw": [
+    0.5,
+    10.0,
+    2.4
+   ],
+   "tris": 170,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownRailTall",
+   "target": [
+    0.5,
+    10.0,
+    3.5
+   ],
+   "raw": [
+    0.5,
+    10.0,
+    3.5
+   ],
+   "tris": 186,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownWall",
+   "target": [
+    1.2,
+    20.0,
+    6.0
+   ],
+   "raw": [
+    1.2,
+    20.0,
+    6.0
+   ],
+   "tris": 134,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownLamp",
+   "target": [
+    1.4,
+    1.76,
+    5.6
+   ],
+   "raw": [
+    1.4,
+    1.76,
+    5.6
+   ],
+   "tris": 78,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownBoat",
+   "target": [
+    2.4,
+    6.0,
+    1.4
+   ],
+   "raw": [
+    2.4,
+    6.0,
+    1.4
+   ],
+   "tris": 106,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownSnag",
+   "target": [
+    4.16,
+    4.15,
+    6.04
+   ],
+   "raw": [
+    4.16,
+    4.15,
+    6.04
+   ],
+   "tris": 134,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "HauntDrownSign",
+   "target": [
+    1.6,
+    0.3,
+    3.2
+   ],
+   "raw": [
+    1.6,
+    0.3,
+    3.2
+   ],
+   "tris": 52,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

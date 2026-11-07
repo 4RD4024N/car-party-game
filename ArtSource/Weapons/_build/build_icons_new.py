@@ -73,6 +73,17 @@ def decal(mb, poly, T, d, col):
     slab(mb, poly, -T - d, -T, col, back=False)
     slab(mb, poly, T, T + d, col, front=False)
 
+def box6(mb, x0, x1, y0, y1, z0, z1, col, skip=()):
+    """MB.box gibi ama gizli yuzleri atlar: skip = {"x0","x1","y0","y1","z0","z1"} (baska bir kutuya yaslanan,
+    onunla es duzlemli kalip z-fighting yapan kapaklar)"""
+    c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    F = {"z1": [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], "z0": [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)],
+         "x1": [(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], "x0": [(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)],
+         "y1": [(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], "y0": [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]}
+    for k, pts in F.items():
+        if k not in skip:
+            mb.face(pts, col, away=c)
+
 def ellipse(cx, cz, rx, rz, n, a0=0.0):
     return [(cx + rx * math.cos(a0 + 2 * math.pi * k / n), cz + rz * math.sin(a0 + 2 * math.pi * k / n)) for k in range(n)]
 
@@ -159,7 +170,8 @@ def icon_hook():
     B = E - no * HW - t * 0.01
     Cb = E + no * (HW + 0.085) - t * 0.06
     D = E + no * HW - t * 0.02
-    slab(mb, [tuple(B), tuple(D), tuple(Cb), tuple(E + no * (HW + 0.01) + t * 0.02), tuple(A)], -T, T, C_HOOK, LIGHT)
+    # tirnak govdeden 3 mm kalin: on/arka yuzleri cizginin yuzleriyle es duzlemli olup ust uste binmesin (z-fighting)
+    slab(mb, [tuple(B), tuple(D), tuple(Cb), tuple(E + no * (HW + 0.01) + t * 0.02), tuple(A)], -T - 0.003, T + 0.003, C_HOOK, LIGHT)
     annulus(mb, Ax((-0.13, 0, 0.305), (0, 1, 0), (1, 0, 0)), 0.085, 0.045, -0.05, 0.05, 12, METAL, GRAY)
     mb.box(-0.19, -0.07, -0.075, 0.075, 0.10, 0.15, METAL)
     decal(mb, [(-0.145, -0.10), (-0.115, -0.10), (-0.115, 0.07), (-0.145, 0.07)], T, 0.008, WHITE)
@@ -200,24 +212,32 @@ def icon_fakebox():
     mb = MB()
     S, e = 0.22, 0.032
     mb.box(-S, S, -S, S, -S, S, C_FAKE)
+    # cerceve: 4 dikey kose cubugu tam boy; yatay cubuklar kose cubuklarinin ic yuzune kadar (S - e) uzanir ve
+    # uc kapaklari (kose cubugunun icinde kalan) atlanir -> kose bolgelerinde es duzlemli ust uste yuz kalmaz
     for sx in (-1, 1):
         for sy in (-1, 1):
             mb.box(sx * S - e, sx * S + e, sy * S - e, sy * S + e, -S - e, S + e, METAL)
-            mb.box(-S, S, sy * S - e, sy * S + e, sx * S - e, sx * S + e, METAL)
-            mb.box(sx * S - e, sx * S + e, -S, S, sy * S - e, sy * S + e, METAL)
+            box6(mb, -S + e, S - e, sy * S - e, sy * S + e, sx * S - e, sx * S + e, METAL, skip=("x0", "x1"))
+            box6(mb, sx * S - e, sx * S + e, -S + e, S - e, sy * S - e, sy * S + e, METAL, skip=("y0", "y1"))
     d = 0.022
     for nx, ny in ((0, -1), (0, 1), (1, 0), (-1, 0)):
         for (z0, z1) in ((-0.025, 0.155), (-0.145, -0.075)):
+            # '!' kabartmasi: kutu yuzune yaslanan ic yuzu gizli ve kutu yuzuyle es duzlemli -> atlanir
             if ny:
                 y0, y1 = (S, S + d) if ny > 0 else (-S - d, -S)
-                mb.box(-0.042, 0.042, y0, y1, z0, z1, WHITE, bottom=True)
+                box6(mb, -0.042, 0.042, y0, y1, z0, z1, WHITE, skip=("y0",) if ny > 0 else ("y1",))
             else:
                 x0, x1 = (S, S + d) if nx > 0 else (-S - d, -S)
-                mb.box(x0, x1, -0.042, 0.042, z0, z1, WHITE, bottom=True)
+                box6(mb, x0, x1, -0.042, 0.042, z0, z1, WHITE, skip=("x0",) if nx > 0 else ("x1",))
+    # dis: taban eskiden alt cerceve cubugunun alt yuzuyle es duzlemliydi (z = -S - e). Piramit ayni egimle kutunun
+    # icine (z = -S + 0.01) uzatildi: z = -S - e kesiti ve sivri ucu birebir ayni, ust kapak artik gorunmuyor.
+    zt, za = -S + 0.01, -S - e - 0.12
+    g = (zt - za) / 0.12
     for fx in (-0.11, 0.11):
         for fy in (-S + 0.05, S - 0.05):
-            base = [(fx - 0.035, fy - 0.03, -S - e), (fx + 0.035, fy - 0.03, -S - e), (fx + 0.035, fy + 0.03, -S - e), (fx - 0.035, fy + 0.03, -S - e)]
-            hull_into(mb, base + [(fx, fy, -S - e - 0.12)], (fx, fy, -S), WHITE)
+            hx, hy = 0.035 * g, 0.03 * g
+            base = [(fx - hx, fy - hy, zt), (fx + hx, fy - hy, zt), (fx + hx, fy + hy, zt), (fx - hx, fy + hy, zt)]
+            hull_into(mb, base + [(fx, fy, za)], (fx, fy, (zt + za) / 2), WHITE)
     return mb
 
 def icon_jump():
@@ -230,7 +250,9 @@ def icon_jump():
     for k, z in enumerate((-0.31, -0.255, -0.20, -0.145)):
         s = 0.045 if k % 2 == 0 else -0.045
         zl, zr = (z, z + s) if s > 0 else (z - s, z)
-        slab(mb, [(-0.17, zl), (0.17, zr), (0.17, zr + 0.035), (-0.17, zl + 0.035)], -0.05, 0.05, GRAY, METAL)
+        # capraz bantlar XZ'de ust uste biner: tek bantlar 4 mm ince ve 4 mm kisa -> on/arka ve uc yuzleri es duzlemli degil
+        hy, hx = (0.05, 0.17) if k % 2 == 0 else (0.046, 0.166)
+        slab(mb, [(-hx, zl), (hx, zr), (hx, zr + 0.035), (-hx, zl + 0.035)], -hy, hy, GRAY, METAL)
     mb.box(-0.24, 0.24, -0.08, 0.08, -0.40, -0.33, METAL)
     return mb
 
@@ -292,9 +314,15 @@ def mesh_info(ob, x=0.0):
             "scale": [round(c, 4) for c in ob.scale], "faces": len(ob.data.polygons)}
 
 def build():
+    """ICON_KEYS="Icon_Hook,Icon_Jump" ortam degiskeni verilirse NewIcons.blend yine tam kurulur ama yalnizca bu
+    anahtarlar disa aktarilir; palet hucresi zaten alinmis oldugu icin palete dokunulmaz."""
+    keys = [k.strip() for k in os.environ.get("ICON_KEYS", "").split(",") if k.strip()]
     os.makedirs(OUT_DIR, exist_ok=True)
     L.new_scene()
-    claim_free_cell()
+    if keys:
+        assert L.cell_of(C_FAKE) == FREE_CELL, "FakeBox palet hucresi bulunamadi; tam kurulum gerekir"
+    else:
+        claim_free_cell()
     objs, INFO = [], {}
     for idx, (name, fn) in enumerate(MODELS):
         x = 2.0 * idx
@@ -304,8 +332,15 @@ def build():
         INFO[name] = {"fit_scale": round(k, 4)}
     bpy.context.view_layer.update()
     new = L.finish(OUT_BLEND)
+    if keys:
+        assert not new, "kismi kurulum palete yeni renk ekledi: %r" % new
     for ob, x in objs:
-        export_one(ob)
+        if not keys or ob.name[5:] in keys:
+            export_one(ob)
+            print("[icons] exported", ob.name[5:], flush=True)
+    if keys:
+        print("[icons] fit", json.dumps({k: v for k, v in INFO.items() if k in keys}), flush=True)
+        return
     json.dump({"palette_new_cells": new, "fit": INFO}, open(INFO_PATH + ".build", "w"), indent=1)
     print("[icons] built", json.dumps(new), flush=True)
 

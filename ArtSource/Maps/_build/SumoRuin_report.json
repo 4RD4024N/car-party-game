@@ -1,0 +1,213 @@
+{
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoRuin.fbx",
+ "tris_total": 23887,
+ "per_object": {
+  "BRK_wreck_1": 322,
+  "BRK_wreck_2": 314,
+  "BRK_wreck_3": 322,
+  "BRK_wreck_4": 314,
+  "DECO_ruin_decals": 680,
+  "DECO_ruin_env_bowl": 3362,
+  "DECO_ruin_env_pitch": 401,
+  "DECO_ruin_env_props": 4560,
+  "DECO_ruin_env_roof": 328,
+  "DECO_ruin_env_seats": 2964,
+  "DECO_ruin_env_trees": 324,
+  "DECO_ruin_flood_1": 896,
+  "DECO_ruin_flood_2": 362,
+  "DECO_ruin_flood_2_top": 188,
+  "DECO_ruin_scoreboard": 236,
+  "DECO_ruin_scoreboard_legs": 736,
+  "DECO_ruin_slab": 686,
+  "DECO_ruin_tufts": 1308,
+  "FX_ruin_crow_body": 27,
+  "FX_ruin_crow_wingL": 16,
+  "FX_ruin_crow_wingR": 16,
+  "FX_ruin_flame_p1": 80,
+  "FX_ruin_flame_p2": 80,
+  "FX_ruin_flame_p3": 80,
+  "FX_ruin_flame_p4": 80,
+  "FX_ruin_flame_p5": 80,
+  "FX_ruin_flame_p6": 80,
+  "FX_ruin_flame_s1": 80,
+  "FX_ruin_flame_s2": 80,
+  "FX_ruin_flame_s3": 80,
+  "FX_ruin_flame_s4": 80,
+  "FX_ruin_floodlens_1": 8,
+  "FX_ruin_screen": 38,
+  "ROAD_tiers_deck": 64,
+  "ROAD_tiers_floor": 128,
+  "ROAD_tiers_ramps": 96,
+  "SECT_ruin_1_barrel": 348,
+  "SECT_ruin_1_block": 18,
+  "SECT_ruin_1_decals": 128,
+  "SECT_ruin_1_deco": 64,
+  "SECT_ruin_1_floor": 190,
+  "SECT_ruin_1_tufts": 228,
+  "SECT_ruin_2_barrel": 342,
+  "SECT_ruin_2_block": 18,
+  "SECT_ruin_2_decals": 136,
+  "SECT_ruin_2_deco": 64,
+  "SECT_ruin_2_floor": 190,
+  "SECT_ruin_2_tufts": 120,
+  "SECT_ruin_3_barrel": 344,
+  "SECT_ruin_3_block": 18,
+  "SECT_ruin_3_decals": 129,
+  "SECT_ruin_3_deco": 64,
+  "SECT_ruin_3_floor": 190,
+  "SECT_ruin_3_tufts": 288,
+  "SECT_ruin_4_barrel": 344,
+  "SECT_ruin_4_block": 18,
+  "SECT_ruin_4_decals": 136,
+  "SECT_ruin_4_deco": 64,
+  "SECT_ruin_4_floor": 190,
+  "SECT_ruin_4_tufts": 336,
+  "SOLID_tiers_deck_sides": 48,
+  "SOLID_tiers_ramp_sides": 56,
+  "SOLID_tiers_rim": 320
+ },
+ "parts": {
+  "SumoRuinTerrace": {
+   "objects": [
+    "ROAD_tiers_floor",
+    "SECT_ruin_1",
+    "SECT_ruin_2",
+    "SECT_ruin_3",
+    "SECT_ruin_4"
+   ],
+   "dims_section_1": [
+    12.98,
+    12.98,
+    2.443
+   ]
+  },
+  "SumoRuinWreck": {
+   "object": "BRK_wreck_1",
+   "raw": [
+    2.0,
+    4.4,
+    1.483
+   ],
+   "dims": [
+    4.4,
+    2.0,
+    1.5
+   ],
+   "tris": 322
+  },
+  "SumoRuinFloodlight": {
+   "object": "DECO_ruin_flood_1",
+   "raw": [
+    7.233,
+    6.72,
+    32.397
+   ],
+   "dims": [
+    3,
+    3,
+    30
+   ],
+   "tris": 896
+  },
+  "SumoRuinScoreboard": {
+   "object": "DECO_ruin_scoreboard",
+   "raw": [
+    14.232,
+    2.154,
+    7.654
+   ],
+   "dims": [
+    14,
+    2,
+    7
+   ],
+   "tris": 236
+  },
+  "SumoRuinBarrel": {
+   "object": "SECT_ruin_1_barrel",
+   "raw": [
+    1.0,
+    1.0,
+    1.2
+   ],
+   "dims": [
+    1,
+    1,
+    1.2
+   ],
+   "tris": 348
+  }
+ },
+ "spawns": [
+  [
+   16.02443747044483,
+   10.208692558589652,
+   0.3
+  ],
+  [
+   -16.024437470444827,
+   -10.208692558589654,
+   0.3
+  ],
+  [
+   -10.208692558589656,
+   16.024437470444827,
+   0.3
+  ],
+  [
+   10.208692558589654,
+   -16.02443747044483,
+   0.3
+  ],
+  [
+   10.208692558589654,
+   16.024437470444827,
+   0.3
+  ],
+  [
+   -10.20869255858966,
+   -16.024437470444823,
+   0.3
+  ],
+  [
+   -16.02443747044483,
+   10.208692558589652,
+   0.3
+  ],
+  [
+   16.024437470444823,
+   -10.20869255858966,
+   0.3
+  ]
+ ],
+ "rmax": 32.526911934581186,
+ "top": 2.5,
+ "ramp_end": 19.775213594064407,
+ "sections": [
+  "SECT_ruin_1",
+  "SECT_ruin_2",
+  "SECT_ruin_3",
+  "SECT_ruin_4"
+ ],
+ "fx": [
+  "FX_ruin_flame_s1",
+  "FX_ruin_flame_s2",
+  "FX_ruin_flame_s3",
+  "FX_ruin_flame_s4",
+  "FX_ruin_flame_p1",
+  "FX_ruin_flame_p2",
+  "FX_ruin_flame_p3",
+  "FX_ruin_flame_p4",
+  "FX_ruin_flame_p5",
+  "FX_ruin_flame_p6",
+  "FX_ruin_floodlens_1",
+  "FX_ruin_screen"
+ ],
+ "brk": [
+  "BRK_wreck_1",
+  "BRK_wreck_2",
+  "BRK_wreck_3",
+  "BRK_wreck_4"
+ ],
+ "extent_m": 69.5
+}

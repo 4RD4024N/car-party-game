@@ -62,6 +62,41 @@ def ramp(road, solid, axis, a_s, z_s, a_e, z_e, l0, l1, zbase, col, scol="9e9c94
         h = (front_dir, 0, 0) if axis == "x" else (0, front_dir, 0)
         solid.face([m(a_e, l0, front_base), m(a_e, l1, front_base), m(a_e, l1, z_e), m(a_e, l0, z_e)], scol, hint=h)
 
+def sbox(mb, x0, x1, y0, y1, z0, z1, col, top=None, skip=()):
+    """MB.box with selected faces left out ('+x','-x','+y','-y','+z','-z'): faces hidden against a neighbour."""
+    c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+    F = {"+z": ([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], top or col),
+         "-z": ([(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0)], col),
+         "+x": ([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], col),
+         "-x": ([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], col),
+         "+y": ([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], col),
+         "-y": ([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], col)}
+    for k, (pts, cc) in F.items():
+        if k not in skip: mb.face(pts, cc, away=c)
+
+def drop_faces(mb, pred):
+    """Delete the faces of an MB whose (centre, normal) match pred: faces hidden behind / coplanar with another part."""
+    import bmesh
+    mb.bm.normal_update()
+    bmesh.ops.delete(mb.bm, geom=[f for f in mb.bm.faces if pred(f.calc_center_median(), f.normal)], context="FACES_ONLY")
+
+def union_slab(mb, rects, y0, y1, col, top=None, back=True):
+    """Extrude the union of XZ rectangles (x0, z0, x1, z1) between y0..y1 as one shell (back=False: no +y face)."""
+    xs = sorted(set(v for r in rects for v in (r[0], r[2]))); zs = sorted(set(v for r in rects for v in (r[1], r[3])))
+    cov = set()
+    for i in range(len(xs) - 1):
+        for j in range(len(zs) - 1):
+            cx, cz = (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2
+            if any(r[0] < cx < r[2] and r[1] < cz < r[3] for r in rects): cov.add((i, j))
+    for (i, j) in cov:
+        xa, xb, za, zb = xs[i], xs[i + 1], zs[j], zs[j + 1]
+        mb.face([(xa, y0, za), (xb, y0, za), (xb, y0, zb), (xa, y0, zb)], col, hint=(0, -1, 0))
+        if back: mb.face([(xa, y1, za), (xb, y1, za), (xb, y1, zb), (xa, y1, zb)], col, hint=(0, 1, 0))
+        if (i, j + 1) not in cov: mb.face([(xa, y0, zb), (xb, y0, zb), (xb, y1, zb), (xa, y1, zb)], top or col, hint=(0, 0, 1))
+        if (i, j - 1) not in cov: mb.face([(xa, y0, za), (xb, y0, za), (xb, y1, za), (xa, y1, za)], col, hint=(0, 0, -1))
+        if (i + 1, j) not in cov: mb.face([(xb, y0, za), (xb, y1, za), (xb, y1, zb), (xb, y0, zb)], col, hint=(1, 0, 0))
+        if (i - 1, j) not in cov: mb.face([(xa, y0, za), (xa, y1, za), (xa, y1, zb), (xa, y0, zb)], col, hint=(-1, 0, 0))
+
 def wallbox(mb, x0, x1, y0, y1, z0, z1, col, top=None):
     mb.box(x0, x1, y0, y1, z0, z1, col, top=top)
 
@@ -144,8 +179,8 @@ def build():
     for ch in "CAR PARTY":
         if ch != " ":
             col = {"C": "d91f1f", "A": "f5cc1a", "R": "1a8c40", "P": "f2801a", "T": "d91f1f", "Y": "f5cc1a"}[ch]
-            for (a, b, c_, d_) in LETTERS[ch]:
-                mb.box(x + a, x + c_, 22.0, 23.0, 5.9 + b, 5.9 + d_, col, top="f2f2ed")
+            # strokes overlap at the joints -> build the union on a cell grid (no coplanar duplicates, no hidden faces)
+            union_slab(mb, [(x + a, 5.9 + b, x + c_, 5.9 + d_) for (a, b, c_, d_) in LETTERS[ch]], 22.0, 23.0, col, top="f2f2ed", back=False)   # back face lies on the sign board
         x += 5.6
     add(mb, "DECO_sign_letters")
     mb = MB()
@@ -204,7 +239,15 @@ def build():
             [(80, -110), (75, -110), (70, -115), (70, -116)], [(70, -124), (70, -135), (75, -140)]]
     segs[2] = [(120, -116), (120, -115), (115, -110), (92, -110)]
     segs[3] = [(80, -110), (75, -110), (70, -115), (70, -116)]
+    # the goal posts (y -124.6..-124.2 / -115.8..-115.4) sit in the wall ends with their field-side face in the wall's
+    # inner plane: split the wall there and leave out the wall face behind each post (the post face shows instead)
+    POSTS = ((-124.6, -124.2), (-115.8, -115.4))
+    segs[1] = segs[1][:-1] + [(120, -124.6), (120, -124.2), (120, -124)]
+    segs[2] = [(120, -116), (120, -115.8), (120, -115.4)] + segs[2][1:]
+    segs[3] = segs[3][:-1] + [(70, -115.4), (70, -115.8), (70, -116)]
+    segs[4] = [(70, -124), (70, -124.2), (70, -124.6)] + segs[4][1:]
     for P in segs: L.wall_strip(mb, P, 0.6, [(0, 1.5, lambda x, y: "6ead4d")], [(0, 1.5, lambda x, y: "1a8c40")], lambda x, y: "f2f2ed", lambda x, y: "f2f2ed")
+    drop_faces(mb, lambda c, n: abs(n.z) < 0.1 and min(abs(c.x - 120.0), abs(c.x - 70.0)) < 1e-3 and any(a < c.y < b for a, b in POSTS))
     add(mb, "SOLID_field_walls")
     mb = MB()
     for (a, b_, y) in ((98, 110, -140.8), (80, 92, -110.8)):
@@ -213,9 +256,13 @@ def build():
     for nm, xm, sgn, col in (("red", 70.0, -1, "d91f1f"), ("blue", 120.0, 1, "1f47b8")):
         mb = MB(); xb = xm + sgn * 3.0
         a, b_ = sorted((xm, xb + sgn * 0.4))
-        for yy in (-124.4, -115.6): mb.box(min(xm, xb) - (0.4 if sgn < 0 else 0), max(xm, xb) + (0.4 if sgn > 0 else 0), yy - 0.2, yy + 0.2, 0, 3.4, col)
-        mb.box(min(xm, xb) - (0.4 if sgn < 0 else 0), max(xm, xb) + (0.4 if sgn > 0 else 0), -124.4, -115.6, 3.0, 3.4, col)
-        bx0, bx1 = sorted((xb, xb + sgn * 0.4)); mb.box(bx0, bx1, -124.4, -115.6, 0, 3.4, col)
+        X0, X1 = min(xm, xb) - (0.4 if sgn < 0 else 0), max(xm, xb) + (0.4 if sgn > 0 else 0)
+        for yy in (-124.4, -115.6): mb.box(X0, X1, yy - 0.2, yy + 0.2, 0, 3.4, col)
+        # crossbar + back panel span only the gap between the posts (they used to run into the posts -> coplanar tops/ends)
+        yi0, yi1 = -124.4 + 0.2, -115.6 - 0.2
+        bx0, bx1 = sorted((xb, xb + sgn * 0.4)); ci0, ci1 = sorted((xm, xb))
+        sbox(mb, ci0, ci1, yi0, yi1, 3.0, 3.4, col, skip=("+y", "-y", "+x" if sgn > 0 else "-x"))
+        sbox(mb, bx0, bx1, yi0, yi1, 0, 3.4, col, skip=("+y", "-y"))
         add(mb, "SOLID_goal_%s" % nm)
     # ================================================================ sumo ring
     sx, sy = SUMO_C

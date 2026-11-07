@@ -98,5 +98,68 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Maps/Map_Football_Street.unity
     guid: 6b3ae500c3bf04042aa6497d7cd27942
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Hill_01.unity
+    guid: c006e1f14eff9c840810d3c2478034bc
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Hill_02.unity
+    guid: 21fb660217e35ef4d993725260a1af86
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Pinball.unity
+    guid: 676f54fda4a1e3c4a91b918fc8fd36ba
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Football_Volcano.unity
+    guid: 9a029392376d634479223f213756eaf8
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Football_Fjord.unity
+    guid: ec3aa4f099f447d459a087d364f0316f
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_Roof.unity
+    guid: 1c31212d1ee85c84e942be73e37dcd40
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Sumo_06_market.unity
+    guid: 323218f9049ed614581ef7da43d0a7ac
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Hill_03.unity
+    guid: 1cc68a45015dafa42b4548d08b26616c
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Hill_04.unity
+    guid: 1b3ec8dd6c6acfd409dc5f4246ca8c54
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Cops_Capp.unity
+    guid: 21b05b2086a68d34ab2f8f7c6ce2f515
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Cops_West.unity
+    guid: be979d9ae2e65d141a248e6517673a44
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Cops_Prison.unity
+    guid: 8a2b8841c2bcd284894ac3d4b0f1f968
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Park_Cinema.unity
+    guid: 9712c60366cef124d885df2977b39e7c
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Park_03.unity
+    guid: e75bdc3840a419e4b9ad3a573a782078
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Park_Stop.unity
+    guid: fd44565b520f7834f872872858273eea
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Race_Highland.unity
+    guid: e6f78f1323ef3f543bf25b8d83bc8ea5
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Combat_Poligon.unity
+    guid: efcd6b7c4a72201478d2c1f4fa7c00d2
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Combat_Travertine.unity
+    guid: 963ce9f0844e1e641b06b8e2913e6d3a
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Combat_Dino.unity
+    guid: 5e7848b7bbebcec4eac3620cb4a3ad5f
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Combat_Future.unity
+    guid: 79cd71777a24cb347810a04aedf4725b
+  - enabled: 1
+    path: Assets/_Game/Scenes/Maps/Map_Drift_Airfield.unity
+    guid: 0ce7f1173fe55f84baa8dff4b5203ddc
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

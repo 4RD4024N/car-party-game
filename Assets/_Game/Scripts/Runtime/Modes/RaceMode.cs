@@ -19,6 +19,8 @@ namespace CarParty.Modes
         [Tooltip("Gates in driving order; the first one is the start / finish line. Used without a track set.")]
         [SerializeField] Transform[] checkpoints = Array.Empty<Transform>();
         [SerializeField] RaceTrackSet tracks;
+        [Tooltip("Always this track (its scene's name, e.g. Map_Race_Highland), to try one out; empty: another each time.")]
+        [SerializeField] string onlyTrack = string.Empty;
         [SerializeField] float checkpointRadius = 9f;
         [SerializeField, Min(1)] int laps = 2;
         [Tooltip("Without a track set: fallen off below this height.")]
@@ -50,8 +52,35 @@ namespace CarParty.Modes
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         public override string DisplayName => "YARIŞ";
-        public override string Instructions => $"Kapılardan sırayla geç, {laps} tur at! Takılırsan Backspace.";
+        public override string Instructions =>
+            $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Kapılardan sırayla geç, {laps} tur at! Takılırsan Backspace.";
         public override bool IsRoundOver => winner || TimeRemaining <= 0f;
+
+        // Each track scene's name on screen, as its RaceTrackSet has it: every machine knows this round's scene before
+        // the host has picked the track in it (clients never do).
+        static readonly Dictionary<string, string> TrackNames = new()
+        {
+            { "Map_Race_GrandPrix", "Anadolu Grand Prix" },
+            { "Map_Race_CoastalRoad", "Ege Sahil Yolu" },
+            { "Map_Race_MountainPass", "Kartal Geçidi" },
+            { "Map_Race_Highland", "İskoç Yaylaları" },
+            { "Map_Combat_Poligon", "Askeri Poligon" },
+            { "Map_Combat_Travertine", "Pamukkale Travertenleri" },
+            { "Map_Combat_Dino", "Dinozor Vadisi" },
+            { "Map_Combat_Future", "Gelecek Şehri" },
+        };
+
+        protected string TrackName => TrackNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name
+            : track != null ? track.name : string.Empty;
+
+        /// <summary>Host, before a round: the track set in <see cref="onlyTrack"/>, or another than last time.</summary>
+        public override int PickMapChoice()
+        {
+            if (!string.IsNullOrEmpty(onlyTrack))
+                for (int i = 0; i < MapSceneCount; i++)
+                    if (MapSceneAt(i) == onlyTrack) return i;
+            return base.PickMapChoice();
+        }
 
         /// <summary>Host: this round's track (null without a track set).</summary>
         public RaceTrackSet.Track Track => track;
@@ -76,7 +105,7 @@ namespace CarParty.Modes
                     : TimeRemaining <= 0f ? $"Süre bitti! En önde: {leader.DisplayName}"
                     : laps > 1 && lap == laps ? $"SON TUR · Önde: {leader.DisplayName}"
                     : $"Önde: {leader.DisplayName} (tur {lap}/{laps})";
-                string where = track != null ? $"{track.name}   ·   " : "";
+                string where = string.IsNullOrEmpty(TrackName) ? "" : $"{TrackName}   ·   ";
                 return $"{where}{lead}   ·   {Seconds(TimeRemaining)} sn";
             }
         }

@@ -255,8 +255,12 @@ def grid_top(mb, x0, x1, y0, y1, z, cuts, seam, cplate, cseam):
             mb.face([(xa, ya, z), (xb, ya, z), (xb, yb, z), (xa, yb, z)], cseam if (sx or sy) else cplate, hint=(0, 0, 1))
 
 
-def lattice(mb, cx, cy, h, z0, z1, npan, chord, brace, col):
+def lattice(mb, cx, cy, h, z0, z1, npan, chord, brace, col, zsafe=False):
     # kare kafes kule: 4 kosebent, her panelde her yuzde kesisen caprazlar, panel aralarinda yatay bagi
+    # zsafe: iki capraz ve yatay bag ayni duzlemde kesisiyor (z-fighting); kalinliklarini 8 mm farkla ayir,
+    #        koselerde ust uste binen komsu yatay baglarin yuksekligini de 8 mm farkla ayir
+    #        (dik caprazlarda beam() w/h eksenleri yer degistirir: ikinci caprazin iki olcusu de kalin)
+    dw = 0.008 if zsafe else 0.0
     for sx in (-1, 1):
         for sy in (-1, 1):
             b2(mb, cx + sx * h - chord / 2, cx + sx * h + chord / 2, cy + sy * h - chord / 2, cy + sy * h + chord / 2, z0, z1, col)
@@ -267,13 +271,13 @@ def lattice(mb, cx, cy, h, z0, z1, npan, chord, brace, col):
         for f in range(4):
             a = cs[f]
             b = cs[(f + 1) % 4]
-            beam(mb, (a[0], a[1], za), (b[0], b[1], zb), brace, col)
-            beam(mb, (b[0], b[1], za), (a[0], a[1], zb), brace, col)
+            beam(mb, (a[0], a[1], za), (b[0], b[1], zb), brace, col, h=brace)
+            beam(mb, (b[0], b[1], za), (a[0], a[1], zb), brace + dw, col, h=brace + dw)
     for z in zs[1:-1]:
         for f in range(4):
             a = cs[f]
             b = cs[(f + 1) % 4]
-            beam(mb, (a[0], a[1], z), (b[0], b[1], z), brace, col)
+            beam(mb, (a[0], a[1], z), (b[0], b[1], z), brace - dw, col, h=brace + (dw if f % 2 else 0.0))
 
 
 def sector(mb, r0, r1, t0, t1, z0, z1, col, top=None):
@@ -359,7 +363,7 @@ def pedestal(mb):
     b2(mb, -3, 3, -3, 3, 1.4, 1.5, K["conc_dd"], top=K["conc_d"])
     for n, t in SIDES:
         a = (n[0] * 2.95, n[1] * 2.95)
-        b = (n[0] * 3.0, n[1] * 3.0)
+        b = (n[0] * 2.996, n[1] * 2.996)  # bos levha (3.0) kabartmanin 4 mm onunde: ayni duzlemde degil
         ua = (t[0] * -1.5, t[1] * -1.5)
         ub = (t[0] * 1.5, t[1] * 1.5)
         xs = [a[0] + ua[0], a[0] + ub[0], b[0] + ua[0], b[0] + ub[0]]
@@ -441,7 +445,7 @@ def container(mb, body):
     yy = -yi + 0.08
     while yy + 0.15 <= yi - 0.05:
         for sx in (-1, 1):
-            bs(mb, sx * 1.14, sx * 1.2, yy, yy + 0.15, 0.18, H - 0.15, c)
+            bs(mb, sx * 1.14, sx * 1.2, yy, yy + 0.15, 0.18, H - 0.15, c, skip=("+z", "-z"))  # uclari raylarin icinde
         yy += 0.3
     # tavan: hafif oluk
     b2(mb, -(X - 0.12), X - 0.12, -yi, yi, H - 0.15, H - 0.08, c)
@@ -464,16 +468,17 @@ def container(mb, body):
     bs(mb, -(X - P), X - P, -(Y - 0.06), -yi, 0.2, H - 0.2, cd)
     # +Y: cift kapi
     b2(mb, -(X - P), X - P, yi, Y - 0.06, 0.2, H - 0.2, c)
-    b2(mb, -0.012, 0.012, Y - 0.06, Y - 0.05, 0.2, H - 0.2, dk)
+    # kapi donanimi kapi yuzune (Y - 0.06) yaslanir: arka yuzleri gizli, cizilmez
+    b2(mb, -0.012, 0.012, Y - 0.06, Y - 0.05, 0.2, H - 0.2, dk, skip=("-y",))
     for x in (-0.78, -0.3, 0.3, 0.78):
-        b2(mb, x - 0.025, x + 0.025, Y - 0.06, Y - 0.015, 0.3, H - 0.3, st)
-        b2(mb, x - 0.05, x + 0.05, Y - 0.06, Y, 0.24, 0.32, st)
-        b2(mb, x - 0.05, x + 0.05, Y - 0.06, Y, H - 0.32, H - 0.24, st)
+        b2(mb, x - 0.025, x + 0.025, Y - 0.06, Y - 0.015, 0.3, H - 0.3, st, skip=("-y",))
+        b2(mb, x - 0.05, x + 0.05, Y - 0.06, Y, 0.24, 0.32, st, skip=("-y",))
+        b2(mb, x - 0.05, x + 0.05, Y - 0.06, Y, H - 0.32, H - 0.24, st, skip=("-y",))
         sg = 1 if x > 0 else -1
         bs(mb, x, x - sg * 0.22, Y - 0.04, Y - 0.005, 1.18, 1.24, st)
     for sx in (-1, 1):
         for z in (0.45, 1.0, 1.55, 2.05):
-            bs(mb, sx * 0.97, sx * (X - P), Y - 0.06, Y - 0.02, z, z + 0.12, dk)
+            bs(mb, sx * 0.97, sx * (X - P), Y - 0.06, Y - 0.02, z, z + 0.12, dk, skip=("-y",))
 
 
 def pallet(mb):
@@ -495,12 +500,12 @@ def pallet(mb):
     b2(mb, -1.05, -0.02, -0.57, -0.5, 1.06, 1.065, K["tape"], skip=("-z",))
     b2(mb, -1.05, -0.02, 0.5, 0.57, 0.98, 0.985, K["tape"], skip=("-z",))
     # sandik
-    b2(mb, 0.05, 1.02, -1.02, 1.02, 0.62, 1.17, K["wood"], top=K["wood_l"])
+    b2(mb, 0.05, 1.02, -1.02, 1.02, 0.62, 1.17, K["wood"], skip=("+z", "-z"))  # ust: kapak, alt: koyu bant ortuyor
     b2(mb, 0.02, 1.05, -1.05, 1.05, 1.17, 1.2, K["wood_l"])
     b2(mb, 0.02, 1.05, -1.05, 1.05, 0.62, 0.68, K["wood_d"])
     for x0, x1 in ((0.02, 0.1), (0.97, 1.05)):
         for y0, y1 in ((-1.05, -0.97), (0.97, 1.05)):
-            b2(mb, x0, x1, y0, y1, 0.68, 1.17, K["wood_d"])
+            b2(mb, x0, x1, y0, y1, 0.68, 1.17, K["wood_d"], skip=("+z", "-z"))
     # gerdirme kayislari
     for z in (0.34, 0.86):
         b2(mb, -1.08, 1.08, 1.05, 1.08, z, z + 0.05, K["blue"])
@@ -520,9 +525,10 @@ def rack(mb):
         zs = [0.2, 1.0, 1.8, 2.6, 3.4]
         for k in range(len(zs) - 1):
             xa, xb = (-0.72, 0.72) if k % 2 == 0 else (0.72, -0.72)
-            beam(mb, (xa, y, zs[k]), (xb, y, zs[k + 1]), 0.05, K["steel"])
-        beam(mb, (-0.72, y, 0.2), (0.72, y, 0.2), 0.05, K["steel"])
-        beam(mb, (-0.72, y, 3.4), (0.72, y, 3.4), 0.05, K["steel"])
+            # zikzak caprazlar uclarda ayni duzlemde ust uste biniyor: kalinliklar 8 mm farkli
+            beam(mb, (xa, y, zs[k]), (xb, y, zs[k + 1]), 0.05 if k % 2 == 0 else 0.058, K["steel"], h=0.05)
+        beam(mb, (-0.72, y, 0.2), (0.72, y, 0.2), 0.042, K["steel"], h=0.05)
+        beam(mb, (-0.72, y, 3.4), (0.72, y, 3.4), 0.042, K["steel"], h=0.05)
     for L in (1.1, 2.2, 3.3):
         for sx in (-1, 1):
             bs(mb, sx * 0.71, sx * 0.79, -5.9, 5.9, L, L + 0.12, K["blue"])
@@ -555,7 +561,7 @@ def conveyor(mb):
         bs(mb, sx * 0.76, sx * 0.9, -4, 4, 0.5, 0.78, K["steel_d"], top=K["steel"])
     b2(mb, -0.76, 0.76, -3.86, 3.86, 0.6, 0.76, K["steel_dd"], top=K["belt"])
     for y in (-3.86, 3.86):
-        loftX(mb, [(-0.76, 0.12), (0.76, 0.12)], y, 0.64, 10, lambda i, k: K["belt"], cap0=K["steel"], cap1=K["steel"])
+        loftX(mb, [(-0.752, 0.12), (0.752, 0.12)], y, 0.64, 10, lambda i, k: K["belt"], cap0=K["steel"], cap1=K["steel"])
     for y in (-3.6, 3.6):
         for sx in (-1, 1):
             bs(mb, sx * 0.78, sx * 0.88, y - 0.06, y + 0.06, 0.02, 0.5, K["steel"])
@@ -579,7 +585,7 @@ def boiler(mb):
     # dikey boru
     cyl(mb, 1.85, 0, 0.3, 5.5, 0.15, 0.15, 10, K["steel"], top=K["steel_l"])
     for z in (0.8, 5.3):
-        b2(mb, 1.55, 1.85, -0.1, 0.1, z, z + 0.2, K["steel"])
+        b2(mb, 1.55, 1.85, -0.1, 0.1, z, z + 0.18, K["steel"])  # ust kelepce boru agzindan 2 cm asagida
     # merdiven
     for y0, y1 in ((-0.26, -0.21), (0.21, 0.26)):
         b2(mb, -2.0, -1.94, y0, y1, 0.3, 5.6, K["hz_y"])
@@ -637,24 +643,25 @@ def shed_pillar(mb):
     zs = [0.06 + k * 0.188 for k in range(6)]
     for sy in (-1, 1):
         for k in range(5):
-            bs(mb, -0.3, 0.3, sy * 0.24, sy * 0.3, zs[k], zs[k + 1], K["hz_y"] if k % 2 == 0 else K["hz_k"])
+            bs(mb, -0.3, 0.3, sy * 0.24, sy * 0.3, zs[k], zs[k + 1], K["hz_y"] if k % 2 == 0 else K["hz_k"],
+               skip=("-z",) if k == 0 else ())
         bs(mb, -0.3, 0.3, sy * 0.24, sy * 0.3, 1.0, 6.94, K["steel"])
     for k in range(5):
-        b2(mb, -0.03, 0.03, -0.24, 0.24, zs[k], zs[k + 1], K["hz_y"] if k % 2 == 0 else K["hz_k"])
+        b2(mb, -0.03, 0.03, -0.24, 0.24, zs[k], zs[k + 1], K["hz_y"] if k % 2 == 0 else K["hz_k"], skip=("-z",) if k == 0 else ())
     b2(mb, -0.03, 0.03, -0.24, 0.24, 1.0, 6.94, K["steel_d"])
+    # taban berkitmeleri: ust uste binen iki levha yerine ayni yeri kaplayan tek levha (x -0.14..0.14)
     for sy in (-1, 1):
-        for sx in (-1, 1):
-            beam(mb, (sx * 0.05, sy * 0.15, 0.06), (sx * 0.05, sy * 0.15, 0.4), 0.03, K["steel_dd"], h=0.18)
+        beam(mb, (0.0, sy * 0.15, 0.06), (0.0, sy * 0.15, 0.4), 0.03, K["steel_dd"], h=0.28)
 
 
 def shed_wall(mb):
     # 0.6 x 10 x 7: oluklu sac dis duvar; altta 1 m beton etek, ustte kenar profili; iki yuz bitmis
     b2(mb, -0.3, 0.3, -5, 5, 0, 1.0, K["conc_dk"], top=K["conc_d"])
-    b2(mb, -0.2, 0.2, -5, 5, 1.0, 6.8, K["steel_d"])
+    b2(mb, -0.2, 0.2, -5, 5, 1.0, 6.8, K["steel_d"], skip=("+z", "-z"))  # alt: beton etek, ust: kenar profili
     y = -4.85
     while y + 0.2 <= 4.95:
         for sx in (-1, 1):
-            bs(mb, sx * 0.18, sx * 0.26, y, y + 0.2, 1.0, 6.8, K["steel"])
+            bs(mb, sx * 0.18, sx * 0.26, y, y + 0.2, 1.0, 6.8, K["steel"], skip=("+z", "-z"))
         y += 0.5
     b2(mb, -0.3, 0.3, -5, 5, 6.8, 7.0, K["steel_dd"], top=K["steel"])
 
@@ -686,7 +693,7 @@ def barrel_red(mb):
         b = d[(i + 1) % 4]
         mb.face([(a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1])], K["white"], away=(0, -0.51, zc))
     d2 = [(0, zc + 0.1), (-0.1, zc), (0, zc - 0.1), (0.1, zc)]
-    mb.face([(p[0], y0 - 0.002, p[1]) for p in d2], K["red_d"], hint=(0, -1, 0))
+    mb.face([(p[0], y0 - 0.004, p[1]) for p in d2], K["red_d"], hint=(0, -1, 0))
 
 
 def barrel_yellow(mb):
@@ -712,9 +719,9 @@ def tanker(mb):
     # ust yurume yolu ve yatik korkuluk
     b2(mb, -6.2, 3.4, -0.29, 0.29, 4.355, 4.4, K["steel_d"], top=K["steel"])
     for s in (-1, 1):
-        bs(mb, -6.0, 3.2, s * 0.31, s * 0.37, 4.3, 4.37, K["hz_y"])
+        bs(mb, -6.0, 3.2, s * 0.31, s * 0.37, 4.3, 4.37, K["hz_y"], skip=("-z",))  # alt yuzler tankin icinde
         for x in (-5.8, -3.0, -0.2, 2.6):
-            bs(mb, x - 0.03, x + 0.03, s * 0.29, s * 0.34, 4.3, 4.39, K["hz_y"])
+            bs(mb, x - 0.03, x + 0.03, s * 0.29, s * 0.34, 4.3, 4.39, K["hz_y"], skip=("-z",))
     # yanda merdiven (+Y, arka uca yakin)
     for x0 in (-6.05, -5.5):
         b2(mb, x0, x0 + 0.06, 1.48, 1.55, 1.2, 4.3, K["steel_l"])
@@ -731,10 +738,10 @@ def tanker(mb):
     b2(mb, 4.0, 4.04, -0.45, 0.45, 3.4, 3.8, K["orange"])
     # sase
     for s in (-1, 1):
-        bs(mb, -6.9, 6.9, s * 0.42, s * 0.6, 0.75, 1.05, K["steel_dd"])
+        bs(mb, -6.9, 6.9, s * 0.42, s * 0.6, 0.75, 1.05, K["steel_dd"], skip=("+x",))  # +X ucu tamponun icinde
         bs(mb, -2.6, 3.0, s * 1.22, s * 1.3, 0.6, 0.9, K["steel_l"])
         bs(mb, -6.2, -2.8, s * 0.82, s * 1.32, 1.02, 1.1, K["steel_dd"])
-    b2(mb, -6.9, 6.9, -0.42, 0.42, 0.85, 0.95, K["steel_dd"])
+    b2(mb, -6.9, 6.9, -0.42, 0.42, 0.85, 0.95, K["steel_dd"], skip=("+x",))
     for x in (-5.0, -2.0, 1.0, 3.3):
         b2(mb, x - 0.15, x + 0.15, -1.0, 1.0, 1.05, 1.75, K["steel_d"])
     b2(mb, -7.0, -6.85, -1.25, 1.25, 0.5, 0.8, K["hz_k"])
@@ -788,7 +795,7 @@ def crane(mb):
     for sx in (-1, 1):
         for sy in (-1, 1):
             bs(mb, sx * 0.6, sx * 1.05, sy * 0.6, sy * 1.05, 1.0, 1.1, K["steel_dd"])
-    lattice(mb, 0, 0, 0.825, 1.1, 21.6, 7, 0.15, 0.07, C)
+    lattice(mb, 0, 0, 0.825, 1.1, 21.6, 7, 0.15, 0.07, C, zsafe=True)
     b2(mb, -1.1, 1.1, -1.1, 1.1, 21.6, 22.0, K["steel_d"], top=K["steel"])
     # bom (jib): ucgen kafes, -9..+25
     for y in (-0.55, 0.55):
@@ -798,21 +805,23 @@ def crane(mb):
     for i in range(len(xs) - 1):
         xa, xb = xs[i], xs[i + 1]
         for y in (-0.55, 0.55):
+            # tepede bulusan zikzak caprazlar ayni duzlemde: kalinliklar 8 mm farkli
             if i % 2 == 0:
                 beam(mb, (xa, y, 22.075), (xb, 0, 23.125), 0.06, C)
             else:
-                beam(mb, (xa, 0, 23.125), (xb, y, 22.075), 0.06, C)
+                beam(mb, (xa, 0, 23.125), (xb, y, 22.075), 0.068, C, h=0.06)
     for x in xs:
         beam(mb, (x, -0.55, 22.075), (x, 0.55, 22.075), 0.05, C)
     for y in (-0.55, 0.55):
-        beam(mb, (-8.95, y, 22.1), (-8.95, 0, 23.1), 0.06, C)
-        beam(mb, (24.95, y, 22.1), (24.95, 0, 23.1), 0.06, C)
+        ew = 0.06 if y < 0 else 0.068  # iki uc dikmesi tepede ayni duzlemde bulusuyor
+        beam(mb, (-8.95, y, 22.1), (-8.95, 0, 23.1), ew, C, h=0.06)
+        beam(mb, (24.95, y, 22.1), (24.95, 0, 23.1), ew, C, h=0.06)
     # karsi agirlik bloklari (karsi kolun altinda)
     for x0 in (-8.6, -7.6, -6.6):
         b2(mb, x0, x0 + 0.9, -0.85, 0.85, 20.3, 21.95, K["conc"], top=K["conc_d"])
     b2(mb, -8.7, -5.6, -0.65, 0.65, 21.95, 22.0, K["steel_dd"])
     # operator kabini
-    b2(mb, 0.95, 1.25, -0.3, 0.3, 21.6, 22.0, K["steel_dd"])
+    b2(mb, 1.1, 1.25, -0.3, 0.3, 21.6, 22.0, K["steel_dd"], skip=("-x",))  # tablanin +X yuzune yaslanir
     b2(mb, 0.95, 2.45, -0.75, 0.75, 20.3, 21.6, K["white"], top=K["steel"])
     b2(mb, 2.45, 2.48, -0.62, 0.62, 20.7, 21.45, K["glass"])
     for s in (-1, 1):
@@ -841,8 +850,8 @@ def bridge_pillar(mb):
         t = math.pi / 2 * a
         c, s = math.cos(t), math.sin(t)
         beam(mb, (0.3 * c, 0.3 * s, 0.08), (0.42 * c, 0.42 * s, 0.08), 0.04, K["steel_d"], h=0.01)
-        beam(mb, (0.36 * c, 0.36 * s, 0.08), (0.3 * c, 0.3 * s, 0.4), 0.04, K["steel_d"])
-        beam(mb, (0.36 * c, 0.36 * s, 3.62), (0.3 * c, 0.3 * s, 3.3), 0.04, K["steel_d"])
+        beam(mb, (0.36 * c, 0.36 * s, 0.08), (0.3 * c, 0.3 * s, 0.4), 0.032, K["steel_d"], h=0.032)  # taban seridinden 8 mm ince
+        beam(mb, (0.36 * c, 0.36 * s, 3.62), (0.3 * c, 0.3 * s, 3.3), 0.032, K["steel_d"], h=0.032)
 
 
 def bridge_rail(mb):
@@ -867,7 +876,7 @@ def tyre(mb):
 def light_mast(mb):
     # 0.7 x 0.7 x 16: kafes direk, +X yuzunde tirmanma merdiveni, taban plakasi
     b2(mb, -0.35, 0.35, -0.35, 0.35, 0, 0.08, K["steel_dd"], top=K["steel_d"])
-    lattice(mb, 0, 0, 0.2, 0.08, 15.9, 8, 0.08, 0.035, K["steel"])
+    lattice(mb, 0, 0, 0.2, 0.08, 15.9, 8, 0.08, 0.035, K["steel"], zsafe=True)
     b2(mb, -0.35, 0.35, -0.35, 0.35, 15.9, 16.0, K["steel_dd"], top=K["steel_d"])
     for y0, y1 in ((-0.2, -0.16), (0.16, 0.2)):
         b2(mb, 0.29, 0.33, y0, y1, 0.1, 15.9, K["hz_y"])
@@ -877,7 +886,7 @@ def light_mast(mb):
         z += 0.45
     for z in (2.0, 6.0, 10.0, 14.0):
         for y in (-0.18, 0.18):
-            b2(mb, 0.22, 0.29, y - 0.02, y + 0.02, z, z + 0.05, K["steel_d"])
+            b2(mb, 0.24, 0.29, y - 0.018, y + 0.018, z, z + 0.05, K["steel_d"], skip=("-x",))  # kosebentten merdivene
 
 
 def light_head(mb):
@@ -1067,6 +1076,14 @@ def render_all(objs):
 
 
 def main():
+    # BOMB_ONLY=BombCrane,BombRack : export/render only these keys (all parts are still built so the .blend and report stay whole)
+    # BOMB_OUT=<dir>               : export the FBX there instead of Assets (scratch builds); skips the .blend, report and renders
+    # BOMB_RENDERS=0               : skip the renders
+    global OUT_FBX
+    only = [k.strip() for k in os.environ.get("BOMB_ONLY", "").split(",") if k.strip()]
+    scratch = bool(os.environ.get("BOMB_OUT"))
+    if scratch:
+        OUT_FBX = os.environ["BOMB_OUT"]
     A.new_scene()
     objs = []
     for key, fn, dims in PARTS:
@@ -1081,9 +1098,14 @@ def main():
         x += dims[0] / 2
         ob.location = (x, 0, dims[2] / 2)
         x += dims[0] / 2 + 8
+    sel = [o for o in objs if not only or o[0] in only]
+    if scratch:
+        export_all(sel)
+        print("EXPORTED", len(sel), "->", OUT_FBX)
+        return
     os.makedirs(os.path.dirname(OUT_BLEND), exist_ok=True)
     new_cells = A.finish(OUT_BLEND)
-    export_all(objs)
+    export_all(sel)
     rep = []
     for key, ob, dims, raw, rc in objs:
         tris, uv_ok = check_mesh(ob)
@@ -1104,8 +1126,10 @@ def main():
                    "palette_note": "Palet dolu (bos hucre yok); renkler en yakin mevcut hucreye oturtuldu, palet degismedi.",
                    "snapped_colors": snapped, "parts": rep}, f, indent=1)
     print("REPORT_WRITTEN", OUT_REPORT)
+    if os.environ.get("BOMB_RENDERS") == "0":
+        return
     try:
-        render_all(objs)
+        render_all(sel)
         print("RENDERS_DONE")
     except Exception as e:
         print("RENDER_FAILED", repr(e))

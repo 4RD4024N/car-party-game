@@ -7,6 +7,14 @@ from lobby_a import *
 KART_JSON = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Lobby\Lobby.kart.path.json"
 SPAWNS = [(x, y) for y in (6.0, -1.0) for x in (-10.5, -3.5, 3.5, 10.5)]
 
+def cloud_stacked(mb, rnd, cx, cy, cz, s, cols):
+    """sumo_lib.cloud with each puff's underside raised 5 cm more than the previous (same random sequence):
+    the puffs all started at cz, so their bottom faces were coplanar and overlapping."""
+    for k in range(rnd.randint(3, 5)):
+        dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
+        w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)
+        mb.box(cx + dx - w / 2, cx + dx + w / 2, cy + dy - d / 2, cy + dy + d / 2, cz + 0.05 * k, cz + h, cols[k % len(cols)])
+
 def build_rest(rnd):
     tr, F = K.make_track(); N = tr.N; Lk = tr.L
     b = Builder(tr, "Kart", sh=1.5)
@@ -155,7 +163,9 @@ def build_rest(rnd):
             mb.face([(p0[0], wy - 0.4, p0[1]), (p1[0], wy - 0.4, p1[1]), (p1[0], wy + 0.4, p1[1]), (p0[0], wy + 0.4, p0[1])], "f2f2ed" if k % 2 else "d91f1f", away=(-40, wy, 28))
         if k % 2 == 0:
             obox(mb, -40 + 24 * math.cos(a0), wy, 0, 1.2, 1.0, 28 + 24 * math.sin(a0) - 1.2, 28 + 24 * math.sin(a0) + 0.2, ["f5cc1a", "1f66d9", "1a8c40", "f2801a"][k % 4])
-        mb.face([(-40, wy - 0.15, 28), (p0[0], wy - 0.15, p0[1]), (p0[0] + 0.3, wy - 0.15, p0[1]), (-40 + 0.3, wy - 0.15, 28)], "9e9c94", hint=(0, -1, 0))
+        s0 = (-40 + 1.25 * math.cos(a0), 28 + 1.25 * math.sin(a0))   # spokes start at the hub: they used to overlap each other at the axle
+        mb.face([(s0[0], wy - 0.15, s0[1]), (p0[0], wy - 0.15, p0[1]), (p0[0] + 0.3, wy - 0.15, p0[1]), (s0[0] + 0.3, wy - 0.15, s0[1])], "9e9c94", hint=(0, -1, 0))
+    obox(mb, -40, wy, 0, 1.25, 0.35, 26.75, 29.25, "7a7f86")   # hub
     obox(mb, -52, wy, 0, 0.4, 1.4, 0, 28, "7a7f86"); obox(mb, -28, wy, 0, 0.4, 1.4, 0, 28, "7a7f86"); obox(mb, -40, wy, 0, 12.0, 0.4, 26, 28.4, "7a7f86")
     A.add(mb, "DECO_ferris_wheel")
     mb = MB()
@@ -166,7 +176,7 @@ def build_rest(rnd):
     A.add(mb, "DECO_balloons")
     mb = MB(); r4 = random.Random(3)
     for k in range(14):
-        cloud(mb, r4, r4.uniform(-220, 220), r4.uniform(-220, 220), r4.uniform(100, 140), r4.uniform(18, 30), ["f2f2ed", "ededeb"])
+        cloud_stacked(mb, r4, r4.uniform(-220, 220), r4.uniform(-220, 220), r4.uniform(100, 140), r4.uniform(18, 30), ["f2f2ed", "ededeb"])
     A.add(mb, "DECO_clouds")
     # ---------------------------------------------------------------- breakables
     for x in range(-24, 25, 6): brk("cone", x, -29.0)
@@ -180,7 +190,7 @@ def build_rest(rnd):
         brk("crate", -108 + 10 * k, -57.0 - 1.4) if False else None
     for (x, y) in ((-54, -98.0), (-54, -100.5), (-52.5, -99.0), (-52.5, -101.5)): brk("crate", x, y)
     for (x, y) in ((-110, 101.5), (-69, 101.5), (-110, 68.5), (-69, 68.5)): brk("bench", x, y, 0.0, math.pi / 2)
-    for (x, y) in ((-104, 101), (-86, 101), (-104, 69), (-86, 69)): brk("planter", x, y)
+    for (x, y) in ((-104, 100.85), (-86, 100.85), (-104, 69), (-86, 69)): brk("planter", x, y)   # north pair clear of the loungers at y>=101.5
     for (x, y) in ((-112, 100), (-66, 100), (-88, 66)): brk("trash", x, y)
     for (x, y) in ((30.5, 10), (30.5, -10), (-30.5, -10), (-30.5, 10), (10, 30.5), (-10, 30.5)): brk("lamp", x, y)
     for (x, y) in ((50, 0), (-50, 0), (0, 50)): brk("sign", x, y)

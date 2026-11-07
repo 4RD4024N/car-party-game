@@ -1,0 +1,509 @@
+{
+ "count": 24,
+ "parts": [
+  {
+   "key": "CtfGolfFloor",
+   "target": [
+    140,
+    76,
+    1.015
+   ],
+   "raw": [
+    140.0,
+    76.0,
+    1.015
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -0.493
+   ],
+   "tris": 846,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfBunker",
+   "target": [
+    8,
+    6,
+    0.3
+   ],
+   "raw": [
+    8.0,
+    6.0,
+    0.3
+   ],
+   "center": [
+    0.0,
+    0.0,
+    -0.15
+   ],
+   "tris": 36,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfGreenRed",
+   "target": [
+    24,
+    24,
+    0.13
+   ],
+   "raw": [
+    24.0,
+    24.0,
+    0.13
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.005
+   ],
+   "tris": 570,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfGreenBlue",
+   "target": [
+    24,
+    24,
+    0.13
+   ],
+   "raw": [
+    24.0,
+    24.0,
+    0.13
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.005
+   ],
+   "tris": 570,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfFlag_Red",
+   "target": [
+    0.28,
+    2.34,
+    5.14
+   ],
+   "raw": [
+    0.28,
+    2.34,
+    5.14
+   ],
+   "center": [
+    0.0,
+    1.03,
+    2.57
+   ],
+   "tris": 80,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfFlag_Blue",
+   "target": [
+    0.28,
+    2.34,
+    5.14
+   ],
+   "raw": [
+    0.28,
+    2.34,
+    5.14
+   ],
+   "center": [
+    0.0,
+    1.03,
+    2.57
+   ],
+   "tris": 80,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfWall",
+   "target": [
+    1,
+    10,
+    3
+   ],
+   "raw": [
+    1.0,
+    10.0,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "tris": 214,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfPost",
+   "target": [
+    1.6,
+    1.6,
+    3.7
+   ],
+   "raw": [
+    1.6,
+    1.6,
+    3.7
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.85
+   ],
+   "tris": 100,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfMiddle",
+   "target": [
+    8,
+    14,
+    3
+   ],
+   "raw": [
+    8.0,
+    14.0,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "tris": 154,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfFlankLong",
+   "target": [
+    14,
+    4,
+    3
+   ],
+   "raw": [
+    14.0,
+    4.0,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "tris": 170,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfFlankShort",
+   "target": [
+    4,
+    10,
+    3
+   ],
+   "raw": [
+    4.0,
+    10.0,
+    3.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.5
+   ],
+   "tris": 172,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfRamp",
+   "target": [
+    10,
+    8,
+    0.5
+   ],
+   "raw": [
+    10.0,
+    8.0,
+    0.5
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 40,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfRampBase",
+   "target": [
+    6.57,
+    7.9,
+    1.396
+   ],
+   "raw": [
+    6.57,
+    7.9,
+    1.396
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.698
+   ],
+   "tris": 22,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfCart",
+   "target": [
+    1.6,
+    3.2,
+    2.09
+   ],
+   "raw": [
+    1.6,
+    3.2,
+    2.087
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.056
+   ],
+   "tris": 328,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfClubhouse",
+   "target": [
+    48,
+    18,
+    14
+   ],
+   "raw": [
+    48.0,
+    18.0,
+    14.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    7.0
+   ],
+   "tris": 656,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfCourse",
+   "target": [
+    900,
+    860,
+    41.861
+   ],
+   "raw": [
+    900.0,
+    860.0,
+    41.861
+   ],
+   "center": [
+    0.0,
+    0.0,
+    14.931
+   ],
+   "tris": 4208,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfTree",
+   "target": [
+    9,
+    9,
+    10
+   ],
+   "raw": [
+    9.0,
+    9.0,
+    10.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    5.0
+   ],
+   "tris": 155,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfPoplar",
+   "target": [
+    3.6,
+    3.6,
+    12
+   ],
+   "raw": [
+    3.6,
+    3.6,
+    12.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    6.0
+   ],
+   "tris": 78,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfBigBall",
+   "target": [
+    14,
+    14,
+    14
+   ],
+   "raw": [
+    13.858,
+    13.858,
+    14.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 360,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfBigTee",
+   "target": [
+    6,
+    6,
+    6
+   ],
+   "raw": [
+    6.0,
+    6.0,
+    6.0
+   ],
+   "center": [
+    0.0,
+    0.0,
+    3.0
+   ],
+   "tris": 102,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfPin",
+   "target": [
+    0.4,
+    3.0,
+    3.6
+   ],
+   "raw": [
+    0.4,
+    3.0,
+    3.6
+   ],
+   "center": [
+    0.0,
+    0.0,
+    1.8
+   ],
+   "tris": 34,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfFarGreen",
+   "target": [
+    14,
+    14,
+    0.3
+   ],
+   "raw": [
+    14.0,
+    14.0,
+    0.3
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.15
+   ],
+   "tris": 46,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfSprinkler",
+   "target": [
+    20.2,
+    0.6,
+    4.6
+   ],
+   "raw": [
+    20.209,
+    0.6,
+    4.609
+   ],
+   "center": [
+    0.0,
+    0.0,
+    2.304
+   ],
+   "tris": 208,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "CtfGolfBird",
+   "target": [
+    2.2,
+    1.0,
+    0.28
+   ],
+   "raw": [
+    2.2,
+    1.0,
+    0.28
+   ],
+   "center": [
+    0.0,
+    0.0,
+    0.14
+   ],
+   "tris": 8,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}

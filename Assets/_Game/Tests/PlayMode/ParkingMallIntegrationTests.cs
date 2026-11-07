@@ -37,6 +37,8 @@ namespace CarParty.Tests
             yield return SceneManager.LoadSceneAsync("Playground");yield return null;
             var mode=GameManager.Instance.Modes.OfType<ParkingMode>().Single();
             Assert.AreEqual("Map_Parking",mode.MapScene);
+            // The mode has several maps now: this test is about the mall.
+            typeof(ParkingMode).GetField("onlyMap",BindingFlags.NonPublic|BindingFlags.Instance).SetValue(mode,"Map_Parking");
             SessionManager.Instance.HostLocal();
             yield return Until(()=>NetworkPlayer.Local && GameManager.Instance.IsSpawned,10,"host spawn");
             for(int i=NetworkPlayer.All.Count;i<8;i++)SessionManager.Instance.AddBot();

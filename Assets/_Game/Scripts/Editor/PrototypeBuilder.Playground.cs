@@ -81,7 +81,7 @@ namespace CarParty.EditorTools
                 float yaw = i * 90f;
                 var direction = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
                 Solid(PrimitiveType.Cube, $"Wall_{i}", walls, direction * WallDistance + Vector3.up * 1f,
-                    new Vector3(0f, yaw, 0f), new Vector3(WallDistance * 2f + 1f, 2f, 1f), wall);
+                    new Vector3(0f, yaw, 0f), new Vector3(WallDistance * 2f + (i % 2 == 0 ? 1f : -1f), 2f, 1f), wall); // the side walls between the end walls: no shared faces at the corners
             }
 
             // ---------- Ramps ----------

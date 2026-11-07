@@ -132,7 +132,7 @@ namespace CarParty.EditorTools
             lighting.Apply();
             var links=new GameObject("MapLinks").AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>{new(){target=Hierarchy(mode.transform),component=$"{typeof(ParkingMode).FullName}, {typeof(ParkingMode).Assembly.GetName().Name}",field="hall",values=new Object[]{hall}}});
-            data.FindProperty("mapScene").stringValue="Map_Parking";data.FindProperty("mapScenes").arraySize=0;data.FindProperty("hall").objectReferenceValue=null;data.ApplyModifiedPropertiesWithoutUndo();
+            data.FindProperty("mapScene").stringValue="Map_Parking"; /* mapScenes kept: the mall is one of several (PrototypeBuilder.ParkMaps) */ data.FindProperty("hall").objectReferenceValue=null;data.ApplyModifiedPropertiesWithoutUndo();
             var camera=new GameObject("EditorPreviewCamera").AddComponent<Camera>();camera.gameObject.tag="EditorOnly";camera.enabled=false;
             camera.transform.position=origin+new Vector3(-17,2.7f,-8);camera.transform.LookAt(origin+new Vector3(12,2.5f,-20));camera.fieldOfView=74;camera.farClipPlane=400;camera.clearFlags=CameraClearFlags.Skybox;
             Validate(hall,origin);

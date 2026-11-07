@@ -1,0 +1,236 @@
+{
+ "count": 11,
+ "parts": [
+  {
+   "key": "MineSaltCell",
+   "target": [
+    5,
+    5,
+    0.03
+   ],
+   "raw": [
+    5.0,
+    5.0,
+    0.03
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 50,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltCellB",
+   "target": [
+    5,
+    5,
+    0.03
+   ],
+   "raw": [
+    5.0,
+    5.0,
+    0.03
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 50,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltWall",
+   "target": [
+    2,
+    10,
+    5.1
+   ],
+   "raw": [
+    2.063,
+    10.067,
+    5.1
+   ],
+   "raw_dev_pct": [
+    3.13,
+    0.67,
+    -0.0
+   ],
+   "tris": 200,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltFlamingo",
+   "target": [
+    0.84,
+    1.65,
+    3.0
+   ],
+   "raw": [
+    0.842,
+    1.653,
+    3.013
+   ],
+   "raw_dev_pct": [
+    0.3,
+    0.19,
+    0.45
+   ],
+   "tris": 282,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltFlamingoFly",
+   "target": [
+    0.68,
+    4.2,
+    0.6
+   ],
+   "raw": [
+    0.68,
+    4.219,
+    0.6
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.44,
+    0.0
+   ],
+   "tris": 192,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltFlamingoWing",
+   "target": [
+    2.2,
+    0.84,
+    0.16
+   ],
+   "raw": [
+    2.2,
+    0.84,
+    0.16
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "tris": 48,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltShimmer",
+   "target": [
+    30,
+    0.4,
+    4.33
+   ],
+   "raw": [
+    30.0,
+    0.4,
+    4.334
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.09
+   ],
+   "tris": 164,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltMound",
+   "target": [
+    16,
+    12,
+    6
+   ],
+   "raw": [
+    15.731,
+    11.835,
+    6.0
+   ],
+   "raw_dev_pct": [
+    -1.68,
+    -1.37,
+    0.0
+   ],
+   "tris": 168,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltGateStart",
+   "target": [
+    48,
+    2.4,
+    9
+   ],
+   "raw": [
+    48.012,
+    2.425,
+    8.98
+   ],
+   "raw_dev_pct": [
+    0.03,
+    1.05,
+    -0.22
+   ],
+   "tris": 268,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltGateFinish",
+   "target": [
+    48,
+    2.4,
+    9
+   ],
+   "raw": [
+    48.012,
+    2.425,
+    8.98
+   ],
+   "raw_dev_pct": [
+    0.03,
+    1.05,
+    -0.22
+   ],
+   "tris": 268,
+   "tris_ok": true,
+   "uv_in_cells": true
+  },
+  {
+   "key": "MineSaltFarHills",
+   "target": [
+    2000,
+    2000,
+    70
+   ],
+   "raw": [
+    2000.0,
+    2000.0,
+    70.0
+   ],
+   "raw_dev_pct": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tris": 192,
+   "tris_ok": true,
+   "uv_in_cells": true
+  }
+ ]
+}
