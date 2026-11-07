@@ -34,17 +34,17 @@ Material:
     - _Cull: 0
     - _DstBlend: 0
     - _Metallic: 0
-    - _RoughMax: 0.95
-    - _RoughMin: 0.65
-    - _Smoothness: 0.35000002
+    - _RoughMax: 3.98
+    - _RoughMin: 3.32
+    - _Smoothness: 0.6
     - _SrcBlend: 1
     - _TileSize: 10
     - _UseTexture: 0
-    - _VertexAlpha: 0
+    - _VertexAlpha: 1.5
     - _ZWrite: 1
     m_Colors:
-    - _BaseColor: {r: 0.04, g: 1, b: 0.23, a: 1}
-    - _EmissionColor: {r: 0.12, g: 3, b: 0.69, a: 3}
-    - _TextureOrigin: {r: 0, g: 0, b: 0, a: 0}
+    - _BaseColor: {r: 0.04, g: 1, b: 0.22999996, a: 1}
+    - _EmissionColor: {r: 0.034415904, g: 0.8603977, b: 0.19789146, a: 3}
+    - _TextureOrigin: {r: 6.78, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

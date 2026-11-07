@@ -57,11 +57,11 @@ namespace CarParty.Modes
             var toRoot = root.worldToLocalMatrix;
             var bounds = new Bounds();
             bool any = false;
-            foreach (var filter in chassis.GetComponentsInChildren<MeshFilter>())
+            void EncapsulateMesh(Mesh mesh, Transform part)
             {
-                if (!filter.sharedMesh) continue;
-                var m = toRoot * filter.transform.localToWorldMatrix;
-                var b = filter.sharedMesh.bounds;
+                if (!mesh) return;
+                var m = toRoot * part.localToWorldMatrix;
+                var b = mesh.bounds;
                 for (int i = 0; i < 8; i++)
                 {
                     Vector3 corner = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
@@ -70,6 +70,17 @@ namespace CarParty.Modes
                     else bounds.Encapsulate(p);
                     any = true;
                 }
+            }
+            foreach (var filter in chassis.GetComponentsInChildren<MeshFilter>())
+            {
+                var renderer = filter.GetComponent<MeshRenderer>();
+                if (renderer && !renderer.enabled) continue;
+                EncapsulateMesh(filter.sharedMesh, filter.transform);
+            }
+            foreach (var skin in chassis.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.enabled) continue;
+                EncapsulateMesh(skin.sharedMesh, skin.transform);
             }
             if (!any) bounds = new Bounds(Vector3.up * 0.7f, new Vector3(1.9f, 1.4f, 4.4f));
             float lift = -bounds.min.y;
@@ -85,6 +96,7 @@ namespace CarParty.Modes
             chassis = transform.Find("Chassis");
             wheelRest = new Quaternion[wheels.Length];
             wheelRadius = new float[wheels.Length];
+            float entryRadius = library[model].wheelRadius;
             for (int i = 0; i < wheels.Length; i++)
             {
                 if (!wheels[i]) continue;
@@ -95,7 +107,7 @@ namespace CarParty.Modes
                     Vector3 extents = Vector3.Scale(filter.sharedMesh.bounds.extents, filter.transform.lossyScale);
                     wheelRadius[i] = Mathf.Max(Mathf.Abs(extents.y), Mathf.Abs(extents.z));
                 }
-                if (wheelRadius[i] < 0.1f) wheelRadius[i] = 0.35f;
+                if (wheelRadius[i] < 0.1f) wheelRadius[i] = entryRadius > 0.1f ? entryRadius : 0.35f;
             }
 
             body = gameObject.AddComponent<Rigidbody>();

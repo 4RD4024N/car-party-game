@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace CarParty.Cameras
 {
-    public enum CarCameraMode { Follow, Far, Fixed, Hood, Overview }
+    public enum CarCameraMode { Hood, Close, Follow, Far, Overview }
 
     /// <summary>Local camera controls and automatic spectating, using replicated in-world state.</summary>
     [RequireComponent(typeof(Camera))]
@@ -18,8 +18,9 @@ namespace CarParty.Cameras
         [SerializeField] float distance = 9f;
         [SerializeField] float height = 4f;
         [SerializeField] float lookHeight = 1f;
-        [SerializeField] float positionSmoothTime = 0.25f;
+        [SerializeField] float positionSmoothTime = 0.095f;
         [SerializeField] float headingSharpness = 2.5f;
+        [SerializeField] float modeTransitionTime = 0.42f;
         [SerializeField] bool followLocalPlayer = true;
         [Header("Mouse look")]
         [SerializeField] CameraLook mouseLook = new();
@@ -35,19 +36,28 @@ namespace CarParty.Cameras
         Vector3 focusVelocity, smoothedFocus;
         float clearDistance = float.MaxValue, clearVelocity;
         bool looking;
+        LaunchFeedback cameraLaunch;
+        float launchSpin, launchSpinVelocity;
+        float launchPullback, launchPullbackVelocity, launchTugPhase, lastRawKick;
+        bool launchActive;
         /// <summary>B or the gamepad's right stick pressed in, held: the view turned round to what is behind.</summary>
         bool lookingBack;
         CursorLockMode savedLock;
         bool savedVisible;
         NetworkPlayer spectatedPlayer;
         Transform offlineTarget;
+        Vector3 transitionFromOffset;
+        Quaternion transitionFromRotation = Quaternion.identity;
+        float transitionFromFov = 60f;
+        float transitionProgress = 1f;
 
         public Transform Target
         {
             get => target;
             set { target = value; offlineTarget = value; if (target) Snap(); }
         }
-        public CarCameraMode Mode { get; private set; }
+        public CarCameraMode Mode { get; private set; } = CarCameraMode.Follow;
+        public bool IsTransitioning => transitionProgress < 1f;
         public bool IsSpectating { get; private set; }
         public NetworkPlayer SpectatedPlayer => IsSpectating ? spectatedPlayer : null;
         public bool InputBlocked { get; set; }
@@ -57,10 +67,10 @@ namespace CarParty.Cameras
         public bool ModeOverride { get; private set; }
         public string ModeName => Mode switch
         {
-            CarCameraMode.Far => "Uzak takip",
-            CarCameraMode.Fixed => "Sabit takip",
             CarCameraMode.Hood => "Kaput",
-            CarCameraMode.Overview => "Arena",
+            CarCameraMode.Close => "Yakın takip",
+            CarCameraMode.Far => "Uzak takip",
+            CarCameraMode.Overview => "Sinematik",
             _ => "Takip",
         };
 
@@ -93,52 +103,108 @@ namespace CarParty.Cameras
             if (Vector3.Distance(previousTargetPosition, target.position) > Mathf.Max(15f, expectedTravel * 3f)) Snap();
             previousTargetPosition = target.position;
             StepCameraUp(dt);
-            LastFocus = target.position + cameraUp * lookHeight;
+            LastFocus = target.position + cameraUp * FocusHeight();
             Vector3 forward = FlatForward();
             if (targetCar)
-                motion.Step(targetCar.Velocity, Quaternion.LookRotation(forward, cameraUp), targetCar.Throttle, targetCar.Handbrake, dt);
-            lens.fieldOfView = Mode == CarCameraMode.Overview ? overviewFov
-                : Mode == CarCameraMode.Fixed ? motion.RestFov
-                : motion.Fov;
-            if (Mode == CarCameraMode.Overview) return;
-            smoothedFocus = Vector3.SmoothDamp(smoothedFocus, LastFocus, ref focusVelocity, 0.08f);
+            {
+                float cameraTopSpeed = targetCar.TopSpeed * (targetCar.Sim != null ? 1.48f : 1f);
+                motion.Step(targetCar.Velocity, Quaternion.LookRotation(forward, cameraUp), targetCar.Throttle, targetCar.Handbrake, dt, cameraTopSpeed);
+            }
+            if (Mode == CarCameraMode.Overview)
+            {
+                lens.fieldOfView = overviewFov;
+                return;
+            }
+            float followSmoothTime = Mode == CarCameraMode.Close ? 0.06f : 0.075f;
+            smoothedFocus = Vector3.SmoothDamp(smoothedFocus, LastFocus, ref focusVelocity, followSmoothTime);
 
             heading = Vector3.ProjectOnPlane(heading, cameraUp);
             if (heading.sqrMagnitude < 0.001f) heading = forward;
             else heading.Normalize();
             float signedAngle = Vector3.SignedAngle(heading, forward, cameraUp);
+            float sharpness = Mode == CarCameraMode.Close ? headingSharpness * 1.35f : headingSharpness;
             float stepAngle = Mathf.SmoothDampAngle(0f, signedAngle, ref headingVelocity,
-                1f / Mathf.Max(0.1f, headingSharpness), Mathf.Infinity, dt);
+                1f / Mathf.Max(0.1f, sharpness), Mathf.Infinity, dt);
             heading = (Quaternion.AngleAxis(stepAngle, cameraUp) * heading).normalized;
+            var rawLaunch = targetCar ? targetCar.LaunchMotion : default;
+            cameraLaunch = LaunchFeedback.Lerp(cameraLaunch, rawLaunch, 1f - Mathf.Exp(-dt / .10f));
+            if (rawLaunch.preload > .05f || rawLaunch.kick > .05f) launchActive = true;
+            float rawSpin = 0f;
+            if (launchActive && targetCar)
+            {
+                float rearSlip = targetCar.Sim != null ? targetCar.Sim.RearLaunchSlip : 0f;
+                float speedFade = Mathf.InverseLerp(18f, 3f, Mathf.Abs(targetCar.ForwardSpeed));
+                float tireSpin = targetCar.Throttle > .1f ? targetCar.BurnoutIntensity : 0f;
+                rawSpin = Mathf.Max(cameraLaunch.kick, Mathf.Max(rearSlip * .85f, tireSpin * .8f) * speedFade);
+                if (rawSpin < .02f && rawLaunch.preload < .02f) launchActive = false;
+            }
+            else launchActive = false;
+            launchSpin = Mathf.SmoothDamp(launchSpin, rawSpin, ref launchSpinVelocity, rawSpin > launchSpin ? .08f : .55f, Mathf.Infinity, dt);
+            float targetPullback = rawLaunch.preload > .05f
+                ? -.06f * rawLaunch.preload
+                : launchActive ? Mathf.Clamp01(cameraLaunch.kick * .85f + rawSpin * .65f) * .16f : 0f;
+            launchPullback = Mathf.SmoothDamp(launchPullback, targetPullback, ref launchPullbackVelocity,
+                targetPullback > launchPullback ? .16f : .40f, Mathf.Infinity, dt);
+            lastRawKick = rawLaunch.kick;
+            lens.fieldOfView = Mathf.Lerp(motion.RestFov, motion.Fov, 0.55f) + Mathf.Max(0f, launchPullback) * 1.2f;
+
+            float feedbackScale = Mode == CarCameraMode.Hood ? .35f : 1f;
+            float shakeSetting = GraphicsOptions.Shake.Value;
+            float launchScale = feedbackScale * shakeSetting;
+            Vector3 launchTravel = Quaternion.LookRotation(forward, cameraUp)
+                * (cameraLaunch.CameraTravel + cameraLaunch.CameraSwayOffset(Time.time, launchSpin)) * launchScale;
             if (Mode == CarCameraMode.Hood)
             {
-                // Stay ahead of the cabin; follow the stunt surface's up on loops and walls.
-                transform.position = target.position + forward * (1.8f - Mathf.Clamp(motion.Pushback * 0.06f, -0.06f, 0.12f)) + cameraUp * 1.35f;
-                Vector3 look = Vector3.Slerp(heading, forward, 0.8f);
-                transform.rotation = Quaternion.LookRotation(lookingBack ? -look : look, cameraUp);
+                HoodPose(forward, launchTravel, out Vector3 hoodPos, out Quaternion hoodRot);
+                transform.SetPositionAndRotation(hoodPos, hoodRot);
                 smoothedPosition = transform.position;
                 velocity = Vector3.zero;
             }
-            else if (Mode == CarCameraMode.Fixed)
-            {
-                // Rigidly behind the car: no positional lag, pushback or FOV widening, so speed never pulls it away.
-                smoothedFocus = LastFocus;
-                smoothedPosition = DesiredPosition();
-                focusVelocity = velocity = Vector3.zero;
-                transform.position = LastFocus + Unblocked(LastFocus, OrbitOffset(smoothedPosition - LastFocus), dt);
-                transform.LookAt(LastFocus, cameraUp);
-            }
             else
             {
-                smoothedPosition = Vector3.SmoothDamp(smoothedPosition, DesiredPosition(), ref velocity, positionSmoothTime);
-                // Smooth only the car-following motion; mouse orbit applies immediately.
-                transform.position = smoothedFocus + Unblocked(smoothedFocus, OrbitOffset(smoothedPosition - smoothedFocus), dt);
+                Vector3 desiredPos = DesiredPosition();
+                smoothedPosition = Vector3.SmoothDamp(smoothedPosition, desiredPos, ref velocity, followSmoothTime);
+                Vector3 followOffset = smoothedPosition - smoothedFocus;
+                float launchBack = Mode == CarCameraMode.Close ? launchPullback * 0.80f : launchPullback;
+                float launchDown = Mathf.Max(0f, launchPullback) * 0.08f;
+                Vector3 launchOffset = -heading * launchBack - cameraUp * launchDown;
+                // Smooth only the car-following motion; mouse orbit and launch offset apply immediately.
+                transform.position = smoothedFocus + Unblocked(smoothedFocus, OrbitOffset(followOffset + launchOffset) + launchTravel, dt);
                 transform.LookAt(smoothedFocus, cameraUp);
             }
-            Vector3 feedback = motion.Kick + motion.Vibration(Time.time);
-            float feedbackScale = Mode == CarCameraMode.Hood || Mode == CarCameraMode.Fixed ? 0.35f : 1f;
+            float vibScale = 0.45f + 0.35f * motion.TopSpeedRatio;
+            Vector3 feedback = motion.Kick + (motion.Vibration(Time.time) * vibScale + motion.SwayOffset(Time.time) + motion.BrakeSwayOffset(Time.time)) * shakeSetting;
+            Vector3 tiltAngles = (cameraLaunch.CameraTilt + cameraLaunch.CameraSwayAngles(Time.time, launchSpin)) * launchScale
+                + (motion.SwayAngles(Time.time) + motion.BrakeSwayAngles(Time.time)) * (feedbackScale * shakeSetting)
+                + new Vector3(-Mathf.Max(0f, launchPullback) * 0.65f * feedbackScale, 0f, 0f);
+            transform.rotation *= Quaternion.Euler(tiltAngles);
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
             transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale);
+            ApplyModeTransition(dt);
+        }
+
+        internal void ApplyModeTransition(float dt)
+        {
+            if (transitionProgress >= 1f || !target) return;
+            float duration = Mathf.Max(0.01f, modeTransitionTime);
+            transitionProgress = Mathf.MoveTowards(transitionProgress, 1f, Mathf.Max(0f, dt) / duration);
+            float t = Mathf.SmoothStep(0f, 1f, transitionProgress);
+            Quaternion basis = TransitionBasis();
+            Vector3 fromPos = target.position + basis * transitionFromOffset;
+            Quaternion fromRot = basis * transitionFromRotation;
+            transform.SetPositionAndRotation(
+                Vector3.Lerp(fromPos, transform.position, t),
+                Quaternion.Slerp(fromRot, transform.rotation, t));
+            if (lens) lens.fieldOfView = Mathf.Lerp(transitionFromFov, lens.fieldOfView, t);
+        }
+
+        Quaternion TransitionBasis()
+        {
+            Vector3 up = TargetUp();
+            Vector3 forward = Vector3.ProjectOnPlane(target.forward, up);
+            if (forward.sqrMagnitude < 0.001f) forward = FlatForward();
+            else forward.Normalize();
+            return Quaternion.LookRotation(forward, up);
         }
 
         bool wasOverridden;
@@ -224,9 +290,40 @@ namespace CarParty.Cameras
 
         public void SetMode(CarCameraMode mode)
         {
+            bool modeChanged = mode != Mode;
+            if (modeChanged && target && modeTransitionTime > 0.001f)
+            {
+                Quaternion invBasis = Quaternion.Inverse(TransitionBasis());
+                transitionFromOffset = invBasis * (transform.position - target.position);
+                transitionFromRotation = invBasis * transform.rotation;
+                transitionFromFov = lens ? lens.fieldOfView : overviewFov;
+                transitionProgress = 0f;
+            }
             Mode = mode;
             mouseLook.Reset();
-            if (target) Snap();
+            if (target)
+            {
+                Snap(!modeChanged);
+                if (modeChanged && modeTransitionTime > 0.001f) ApplyModeTransition(0f);
+            }
+        }
+
+        /// <summary>Finishes any active camera mode transition immediately.</summary>
+        public void CompleteTransition()
+        {
+            transitionProgress = 1f;
+            if (target) Snap(true);
+        }
+
+        /// <summary>Advances the active camera mode transition by <paramref name="dt"/> seconds.</summary>
+        public void StepTransition(float dt)
+        {
+            if (!target) return;
+            Snap(false);
+            if (Mode == CarCameraMode.Overview && TryGetComponent(out SharedCamera shared))
+                shared.StepView();
+            else
+                ApplyModeTransition(dt);
         }
 
         void ReadControls()
@@ -276,22 +373,38 @@ namespace CarParty.Cameras
             Cursor.visible = savedVisible;
         }
 
-        void Snap()
+        void Snap(bool clearTransition = true)
         {
+            if (clearTransition) transitionProgress = 1f;
+            cameraLaunch = default;
+            launchSpin = launchSpinVelocity = 0f;
+            launchPullback = launchPullbackVelocity = launchTugPhase = lastRawKick = 0f;
+            launchActive = false;
             targetCar = target.GetComponent<CarController>();
             cameraUp = TargetUp();
             heading = FlatForward();
-            motion.Reset(targetCar ? targetCar.Velocity : Vector3.zero, Quaternion.LookRotation(heading, cameraUp));
+            float cameraTopSpeed = targetCar ? targetCar.TopSpeed * (targetCar.Sim != null ? 1.48f : 1f) : 0f;
+            motion.Reset(targetCar ? targetCar.Velocity : Vector3.zero, Quaternion.LookRotation(heading, cameraUp), cameraTopSpeed);
             headingVelocity = 0f;
             previousTargetPosition = target.position;
             focusVelocity = velocity = Vector3.zero;
             clearDistance = float.MaxValue;
             clearVelocity = 0f;
-            LastFocus = target.position + cameraUp * lookHeight;
+            LastFocus = target.position + cameraUp * FocusHeight();
             smoothedFocus = LastFocus;
             smoothedPosition = DesiredPosition();
-            transform.position = smoothedFocus + OrbitOffset(smoothedPosition - smoothedFocus);
-            transform.LookAt(LastFocus, cameraUp);
+            if (Mode == CarCameraMode.Hood)
+            {
+                HoodPose(heading, Vector3.zero, out Vector3 hoodPos, out Quaternion hoodRot);
+                transform.SetPositionAndRotation(hoodPos, hoodRot);
+                smoothedPosition = hoodPos;
+            }
+            else
+            {
+                transform.position = smoothedFocus + OrbitOffset(smoothedPosition - smoothedFocus);
+                transform.LookAt(LastFocus, cameraUp);
+            }
+            if (TryGetComponent(out SharedCamera shared)) shared.Snap();
         }
 
         void StepCameraUp(float dt)
@@ -322,13 +435,45 @@ namespace CarParty.Cameras
             return fallback.sqrMagnitude > 0.001f ? fallback.normalized : Vector3.forward;
         }
 
+        float FocusHeight()
+        {
+            float baseLook = Mode == CarCameraMode.Close ? lookHeight * 0.88f : lookHeight;
+            return baseLook + (targetCar ? targetCar.CameraHeightOffset * 0.65f : 0f);
+        }
+
+        void HoodPose(Vector3 forward, Vector3 launchTravel, out Vector3 position, out Quaternion rotation)
+        {
+            float launchPush = Mathf.Clamp(launchPullback * 0.14f, -0.05f, 0.20f);
+            float push = Mathf.Clamp(motion.Pushback * 0.04f, -0.04f, 0.08f) + launchPush;
+            if (targetCar && targetCar.HoodCameraAnchor)
+                position = targetCar.HoodCameraAnchor.position - target.forward * push + launchTravel;
+            else
+                position = target.position + forward * (1.8f - Mathf.Clamp(motion.Pushback * 0.06f, -0.06f, 0.12f) - launchPush) + cameraUp * 1.35f + launchTravel;
+            Vector3 look = Vector3.Slerp(heading, forward, 0.8f);
+            float slopePitch = Vector3.Dot(target.forward, cameraUp);
+            Vector3 dir = (lookingBack ? -look : look) + cameraUp * (lookingBack ? -slopePitch : slopePitch);
+            if (dir.sqrMagnitude < 0.001f) dir = lookingBack ? -forward : forward;
+            rotation = Quaternion.LookRotation(dir.normalized, cameraUp);
+        }
+
         Vector3 DesiredPosition()
         {
-            // Far sits higher as well as further back, so it reads as a different view, not a zoomed-out Follow.
-            float back = Mode == CarCameraMode.Far ? distance * 1.8f : distance;
-            float up = Mode == CarCameraMode.Far ? height * 2.3f : height;
-            float pushback = Mode == CarCameraMode.Fixed ? 0f : motion.Pushback;
-            return LastFocus - heading * (back + pushback) + cameraUp * (up - lookHeight);
+            float extraBack = targetCar ? targetCar.CameraDistanceOffset : 0f;
+            float extraUp = targetCar ? targetCar.CameraHeightOffset : 0f;
+            // Far sits higher as well as further back; Close sits tighter and lower behind the bumper.
+            float back = (Mode == CarCameraMode.Far ? distance * 1.8f
+                : Mode == CarCameraMode.Close ? distance * 0.62f
+                : distance) + extraBack;
+            float up = (Mode == CarCameraMode.Far ? height * 2.3f
+                : Mode == CarCameraMode.Close ? height * 0.62f
+                : height) + extraUp;
+            float pushScale = motion.Pushback < 0f
+                ? (Mode == CarCameraMode.Close ? 0.42f : 0.58f)
+                : (Mode == CarCameraMode.Close ? 0.28f : 0.42f);
+            float brakeLean = (Mode == CarCameraMode.Close ? 0.07f : 0.11f) * motion.BrakeRatio;
+            float brakeLift = 0.04f * motion.BrakeRatio;
+            float pushback = motion.Pushback * pushScale - brakeLean;
+            return LastFocus - heading * (back + pushback) + cameraUp * (up + brakeLift - FocusHeight());
         }
 
         /// <summary>

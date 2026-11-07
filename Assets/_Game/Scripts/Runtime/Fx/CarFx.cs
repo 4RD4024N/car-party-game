@@ -25,7 +25,14 @@ namespace CarParty.Fx
 
         CarController car;
         CarDamage damage;
-        ParticleSystem flame, flameCore, smoke, sparks;
+        ParticleSystem smoke, sparks;
+        class ExhaustFx
+        {
+            public ParticleSystem flame, core, idle, diesel;
+        }
+        readonly List<ExhaustFx> exhausts = new();
+        Transform exhaustBody;
+        bool electricExhaust;
 
         /// <summary>The additive glow (boost flame, sparks): also lights the police light bar.</summary>
         public Material GlowMaterial => glowMaterial;
@@ -44,16 +51,6 @@ namespace CarParty.Fx
         {
             car = GetComponent<CarController>();
             glowMaterial = Brighter(glowMaterial, 2.4f);
-            // The library's flipbooks (Blender-rendered fire and smoke) when there is one; else the plain soft sprite.
-            var nozzle = new Vector3(0f, 0.6f, -1.85f);
-            flame = CreateSystem("BoostFlame", glowMaterial, transform, nozzle);
-            ConfigureFlame(flame);
-            if (FxLibrary.Dress(flame, FxKind.Fire, 0.25f))
-            {
-                RichFlame(flame);
-                flameCore = CreateSystem("BoostCore", glowMaterial, transform, nozzle);
-                if (FxLibrary.Dress(flameCore, FxKind.Flare)) ConfigureFlameCore(flameCore);
-            }
             smoke = CreateSystem("TyreSmoke", smokeMaterial, null, Vector3.zero);
             ConfigureSmoke(smoke);
             if (FxLibrary.Dress(smoke, FxKind.Smoke, 0.2f)) RichSmoke(smoke);
@@ -131,13 +128,7 @@ namespace CarParty.Fx
 
         void Update()
         {
-            var emission = flame.emission;
-            emission.enabled = car.IsBoosting && car.IsInWorld;
-            if (flameCore)
-            {
-                var core = flameCore.emission;
-                core.enabled = emission.enabled;
-            }
+            UpdateExhausts();
 
             float slide = Mathf.Abs(Vector3.Dot(transform.right, car.Velocity));
             bool braking = car.Handbrake && Mathf.Abs(car.ForwardSpeed) > 6f;
@@ -155,14 +146,17 @@ namespace CarParty.Fx
             int smokingWheels = 0;
             foreach (var wheel in car.Wheels)
             {
-                if (wheel.steers) continue;
-                bool marking = sliding && wheel.grounded;
+                bool physical = car.HasTireFeedback && !car.UsesDriftHandling;
+                bool marking = car.IsInWorld && wheel.grounded && (physical
+                    ? wheel.slide > .12f && wheel.slipSpeed > .5f : !wheel.steers && sliding);
                 UpdateSkidMark(wheel, marking);
                 if (marking)
                 {
                     smokingWheels++;
-                    EmitSmoke(WheelContact(wheel), slide);
-                    if (soft) Kick(WheelContact(wheel), 9f + slide);
+                    float rub = physical ? wheel.slipSpeed : slide;
+                    float intensity = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : 1f;
+                    EmitSmoke(WheelContact(wheel), rub, intensity);
+                    if (soft) Kick(WheelContact(wheel), (9f + rub) * intensity);
                 }
                 else if (soft && wheel.grounded && speed > 7f && car.IsInWorld)
                 {
@@ -234,9 +228,9 @@ namespace CarParty.Fx
             fallSpeed = 0f;
         }
 
-        void EmitSmoke(Vector3 position, float slide)
+        void EmitSmoke(Vector3 position, float slide, float intensity = 1f)
         {
-            smokeAccumulator += Time.deltaTime * Mathf.Lerp(10f, 35f, Mathf.Clamp01(slide / 15f));
+            smokeAccumulator += Time.deltaTime * Mathf.Lerp(10f, 35f, Mathf.Clamp01(slide / 15f)) * intensity;
             int count = Mathf.FloorToInt(smokeAccumulator);
             if (count <= 0) return;
             smokeAccumulator -= count;
@@ -336,6 +330,172 @@ namespace CarParty.Fx
                 copy.SetColor(id, new Color(c.r * brightness, c.g * brightness, c.b * brightness, c.a));
             }
             return copy;
+        }
+
+        // Resolve named exhaust markers when a model has them; otherwise use the rear lower
+        // corner of its fitted body. Rebuild when the garage swaps the model.
+        void UpdateExhausts()
+        {
+            var body = transform.Find("Body");
+            if (body != exhaustBody)
+            {
+                foreach (var fx in exhausts) { if (fx.flame) Destroy(fx.flame.gameObject); if (fx.core) Destroy(fx.core.gameObject); if (fx.idle) Destroy(fx.idle.gameObject); if (fx.diesel) Destroy(fx.diesel.gameObject); }
+                exhausts.Clear();
+                exhaustBody = body;
+                if (body) BuildExhausts(body);
+            }
+            bool boosting = car.IsInWorld && car.IsBoosting;
+            bool idling = car.IsInWorld && !electricExhaust && !boosting && !car.IsBurningOut && Mathf.Abs(car.Throttle) < .05f && car.Velocity.sqrMagnitude < 0.36f;
+            float throttle = Mathf.Abs(car.Throttle);
+            foreach (var fx in exhausts)
+            {
+                var flameEmission = fx.flame.emission;
+                flameEmission.enabled = boosting;
+                if (fx.core) { var coreEmission = fx.core.emission; coreEmission.enabled = boosting; }
+                var idleEmission = fx.idle.emission;
+                idleEmission.enabled = idling;
+                if (fx.diesel)
+                {
+                    var dieselEmission = fx.diesel.emission;
+                    dieselEmission.enabled = car.IsInWorld && throttle > .05f && !CarController.IsServiceBraking(car.Throttle, car.ForwardSpeed);
+                    dieselEmission.rateOverTime = Mathf.Lerp(0f, 22f, throttle);
+                }
+            }
+        }
+
+        // Normalized locations in each fitted model's bounds (left/right, bottom/top, rear/front).
+        // Defined separately so two-pipe cars and vertical truck stacks emit from both outlets.
+        static readonly Dictionary<string, Vector3[]> ExhaustLocations = new()
+        {
+            ["sedan"] = new[] { new Vector3(.28f,.17f,0f) },
+            ["sedan-sports"] = new[] { new Vector3(.72f,.17f,0f) },
+            ["hatchback-sports"] = new[] { new Vector3(.30f,.16f,0f) },
+            ["race"] = new[] { new Vector3(.50f,.34f,0f) },
+            ["race-future"] = new[] { new Vector3(.32f,.25f,0f), new Vector3(.68f,.25f,0f) },
+            ["suv"] = new[] { new Vector3(.28f,.15f,0f) },
+            ["truck"] = new[] { new Vector3(.25f,.16f,0f) },
+            ["van"] = new[] { new Vector3(.28f,.14f,0f) },
+            ["fiat-126p-mavi"] = new[] { new Vector3(.29f,.20f,0f) },
+            ["dodge-charger-1969"] = new[] { new Vector3(.26f,.18f,0f), new Vector3(.74f,.18f,0f) },
+            ["mercedes-w124"] = new[] { new Vector3(.25f,.17f,0f) },
+            ["lada-niva"] = new[] { new Vector3(.28f,.16f,0f) },
+            ["lamborghini-countach"] = new[] { new Vector3(.32f,.19f,0f), new Vector3(.68f,.19f,0f) },
+            ["lancia-delta-integrale"] = new[] { new Vector3(.83f,.17f,0f) },
+            ["mitsubishi-l300"] = new[] { new Vector3(.27f,.14f,0f) },
+            ["SK_veh_CargoTruckOld"] = new[] { new Vector3(.24f,.19f,0f), new Vector3(.76f,.19f,0f) },
+            ["SK_veh_Hearse"] = new[] { new Vector3(.25f,.18f,0f), new Vector3(.75f,.18f,0f) },
+            ["SK_veh_Muscle_01"] = new[] { new Vector3(.27f,.25f,0f), new Vector3(.73f,.25f,0f) },
+            ["SK_veh_Offroad_01"] = new[] { new Vector3(.24f,.22f,0f) },
+            ["SK_veh_PickupOld_01"] = new[] { new Vector3(.24f,.20f,0f), new Vector3(.76f,.20f,0f) },
+            ["SK_veh_Pickup_01"] = new[] { new Vector3(.75f,.24f,0f) },
+            ["SK_veh_PoliceCarSUV_01"] = new[] { new Vector3(.25f,.20f,0f) },
+            ["SK_veh_PoliceCarSedan_01"] = new[] { new Vector3(.26f,.18f,0f), new Vector3(.74f,.18f,0f) },
+            ["SK_veh_SUV_01"] = new[] { new Vector3(.25f,.21f,0f) },
+            ["SK_veh_Sedan_01"] = new[] { new Vector3(.25f,.18f,0f), new Vector3(.75f,.18f,0f) },
+            ["SK_veh_SportClassic_01"] = new[] { new Vector3(.24f,.23f,0f), new Vector3(.76f,.23f,0f) },
+            ["SK_veh_SportClassic_01a"] = new[] { new Vector3(.24f,.23f,0f), new Vector3(.76f,.23f,0f) },
+            ["SK_veh_SportClassic_02"] = new[] { new Vector3(.25f,.23f,0f), new Vector3(.75f,.23f,0f) },
+            ["SK_veh_TruckTow"] = new[] { new Vector3(.25f,.20f,0f) },
+            ["SK_veh_Truck_01"] = new[] { new Vector3(.20f,.96f,.55f), new Vector3(.80f,.96f,.55f) },
+            ["SK_veh_Van_01"] = new[] { new Vector3(.25f,.14f,0f) },
+            ["SK_veh_VegetableTruck"] = new[] { new Vector3(.25f,.19f,0f) },
+        };
+
+        void BuildExhausts(Transform body)
+        {
+            var visuals = GetComponent<CarVisuals>();
+            string modelName = visuals && visuals.Library && visuals.Library.Count > 0 && visuals.Library[visuals.Model].model
+                ? visuals.Library[visuals.Model].model.name : "";
+            electricExhaust = visuals && visuals.Library && visuals.Library.Count > 0 && visuals.Library[visuals.Model].tuning != null
+                && visuals.Library[visuals.Model].tuning.engineSound == EngineSound.Electric;
+            // Measure the source model in its fitted pose. Live skinned-renderer bounds can be
+            // empty or stale on the first frame before Unity evaluates its bones.
+            var entry = visuals && visuals.Library && visuals.Library.Count > 0 ? visuals.Library[visuals.Model] : null;
+            Transform source = entry != null && entry.model ? entry.model.transform : body;
+            Matrix4x4 fit = entry != null && entry.model
+                ? Matrix4x4.TRS(entry.localPosition, entry.localRotation, Vector3.one * entry.scale) * source.worldToLocalMatrix
+                : transform.worldToLocalMatrix;
+            bool found = false;
+            var min = Vector3.zero; var max = Vector3.zero;
+            foreach (var r in source.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!r.enabled || r is ParticleSystemRenderer || r.name.ToLowerInvariant().Contains("lamp")) continue;
+                var bounds = r.localBounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                    var p = (fit * r.transform.localToWorldMatrix).MultiplyPoint3x4(corner);
+                    if (!found) { min = max = p; found = true; }
+                    else { min = Vector3.Min(min, p); max = Vector3.Max(max, p); }
+                }
+            }
+            if (!ExhaustLocations.TryGetValue(modelName, out var locations))
+                locations = new[] { new Vector3(.3f, .18f, 0f) };
+            foreach (var location in locations)
+            {
+                var p = found ? new Vector3(Mathf.Lerp(min.x, max.x, location.x), Mathf.Lerp(min.y, max.y, location.y),
+                    Mathf.Lerp(min.z, max.z, location.z) - (location.z == 0f ? .03f : 0f)) : new Vector3(0f, .6f, -1.85f);
+                var fx = new ExhaustFx();
+                fx.flame = CreateSystem("BoostFlame", glowMaterial, transform, p);
+                ConfigureFlame(fx.flame);
+                if (FxLibrary.Dress(fx.flame, FxKind.Fire, .25f))
+                {
+                    RichFlame(fx.flame);
+                    fx.core = CreateSystem("BoostCore", glowMaterial, transform, p);
+                    if (FxLibrary.Dress(fx.core, FxKind.Flare)) ConfigureFlameCore(fx.core);
+                }
+                fx.idle = CreateSystem("IdleExhaust", smokeMaterial, transform, p);
+                ConfigureIdleExhaust(fx.idle);
+                if (modelName == "SK_veh_Truck_01")
+                {
+                    fx.flame.transform.localRotation = Quaternion.LookRotation(Vector3.up);
+                    fx.idle.transform.localRotation = Quaternion.LookRotation(Vector3.up);
+                    fx.diesel = CreateSystem("DieselExhaust", smokeMaterial, transform, p);
+                    ConfigureDieselExhaust(fx.diesel);
+                }
+                exhausts.Add(fx);
+            }
+        }
+
+        static void ConfigureDieselExhaust(ParticleSystem system)
+        {
+            system.transform.localRotation = Quaternion.LookRotation(Vector3.up);
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.1f, 1.8f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.4f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.18f, .32f);
+            main.startColor = new Color(.12f, .12f, .12f, .65f);
+            main.maxParticles = 70;
+            var emission = system.emission; emission.rateOverTime = 0f;
+            var shape = system.shape; shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 10f; shape.radius = .04f;
+            var size = system.sizeOverLifetime; size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .8f, 1f, 2.5f));
+            var colour = system.colorOverLifetime; colour.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(.7f, .7f, .7f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, .15f), new GradientAlphaKey(0f, 1f) });
+            colour.color = gradient;
+            system.Play();
+        }
+
+        static void ConfigureIdleExhaust(ParticleSystem system)
+        {
+            system.transform.localRotation = Quaternion.LookRotation(Vector3.back);
+            var main = system.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.7f, 1.15f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(.3f, .65f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.1f, .2f);
+            main.startColor = new Color(.72f, .72f, .72f, .28f);
+            main.maxParticles = 24;
+            var emission = system.emission; emission.rateOverTime = 3f;
+            var shape = system.shape; shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 12f; shape.radius = .025f;
+            var size = system.sizeOverLifetime; size.enabled = true; size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, .7f, 1f, 2f));
+            var color = system.colorOverLifetime; color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(.7f, .2f), new GradientAlphaKey(0f, 1f) });
+            color.color = gradient;
+            system.Play();
         }
 
         // ================= Particle setup =================

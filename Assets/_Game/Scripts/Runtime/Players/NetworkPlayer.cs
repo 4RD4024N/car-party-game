@@ -98,6 +98,10 @@ namespace CarParty.Players
         readonly NetworkVariable<CarInputState> input =
             new(writePerm: NetworkVariableWritePermission.Owner);
 
+        readonly NetworkVariable<CarDrivetrainState> drivetrain =
+            new(writePerm: NetworkVariableWritePermission.Owner);
+        float drivetrainSendAt;
+
         CarController car;
         CarVisuals visuals;
         CarFx fx;
@@ -416,11 +420,20 @@ namespace CarParty.Players
             }
             // The round's mirrored steering, on a player's own car (a bot would not know).
             if (IsOwner && mirrored) steer = -steer;
-            car.SetInput(throttle, steer, current.Handbrake, current.Boost);
+            car.SetInput(throttle, steer, current.Handbrake, current.Boost, current.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(current);
             car.SetProxyBoosting(IsBoosting && InputEnabled);
             car.SetProxyMuffled(current.Muffle);
+            if (!IsOwner) car.SetProxyDrivetrain(drivetrain.Value);
+        }
+
+        void LateUpdate()
+        {
+            if (!IsSpawned || !IsOwner || Time.unscaledTime < drivetrainSendAt) return;
+            drivetrainSendAt = Time.unscaledTime + .05f;
+            var state = CarDrivetrainState.Capture(car);
+            if (!state.Equals(drivetrain.Value)) drivetrain.Value = state;
         }
 
         /// <summary>The input as it is sent: the exhaust held shut by the keys becomes shut only when the car really is.</summary>

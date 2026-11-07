@@ -84,7 +84,7 @@ namespace CarParty.EditorTools
             var held = Enumerable.Range(0, library.Count).Select(i => library[i].model).ToList();
             if (held.Any(m => !m)) return true;
             var names = held.Select(m => m.name).ToHashSet();
-            return AllCarModels().Any(m => !names.Contains(m.file)
+            return ImportedCarsOutOfDate(library) || AllCarModels().Any(m => !names.Contains(m.file)
                 && (AssetImporter.GetAtPath($"{RealCarsPath}/{m.file}/{m.file}.fbx") || AssetImporter.GetAtPath($"{CarKitPath}/Models/{m.file}.fbx")));
         }
 
@@ -328,6 +328,7 @@ namespace CarParty.EditorTools
                 entries.Add(FitModel(asset, name, colormap, real, file));
             }
 
+            AppendImportedVehicles(entries);
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
             if (!library)
             {
@@ -586,6 +587,7 @@ namespace CarParty.EditorTools
                 var lampRig = ownMaterials
                     ? foreign != null ? BuildLampRig(asset, file, foreign) : null
                     : AssetDatabase.LoadAssetAtPath<GameObject>($"{CarKitPath}/Lamps/{asset.name}-lamps.fbx");
+                Vector3 hoodCamera = FindHoodCamera(temp, position, rotation, scale);
 
                 return new CarModelLibrary.Entry
                 {
@@ -606,6 +608,7 @@ namespace CarParty.EditorTools
                     hullSize = hullSize,
                     wheelAnchors = anchors,
                     wheelRadius = ownMaterials ? wheelRadius : 0f,
+                    hoodCamera = hoodCamera,
                 };
             }
             finally
@@ -829,6 +832,88 @@ namespace CarParty.EditorTools
                 if (found) return found;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Finds the car-space hood camera anchor for a fitted model: uses an authored "HoodCamera" child on the model
+        /// prefab when present, or measures the windshield/hood profile along the centreline.
+        /// </summary>
+        static Vector3 FindHoodCamera(GameObject temp, Vector3 position, Quaternion rotation, float scale)
+        {
+            temp.transform.SetPositionAndRotation(position, rotation);
+            temp.transform.localScale = Vector3.one * scale;
+            var authored = FindChild(temp.transform, CarVisuals.HoodCameraName);
+            if (authored) return authored.position;
+
+            var added = new List<Object>();
+            try
+            {
+                Bounds bounds = new(Vector3.zero, Vector3.zero);
+                bool hasBounds = false;
+                foreach (var mf in temp.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (!mf.sharedMesh || mf.name.IndexOf("wheel", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                    var mc = mf.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    added.Add(mc);
+                    var r = mf.GetComponent<Renderer>();
+                    if (r) { if (!hasBounds) { bounds = r.bounds; hasBounds = true; } else bounds.Encapsulate(r.bounds); }
+                }
+                foreach (var smr in temp.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    if (!smr.sharedMesh) continue;
+                    var baked = new Mesh();
+                    smr.BakeMesh(baked);
+                    var go = new GameObject("__TempBakedCollider");
+                    go.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                    go.transform.localScale = Vector3.one;
+                    var mc = go.AddComponent<MeshCollider>();
+                    mc.sharedMesh = baked;
+                    added.Add(go);
+                    added.Add(baked);
+                    if (!hasBounds) { bounds = smr.bounds; hasBounds = true; } else bounds.Encapsulate(smr.bounds);
+                }
+                Physics.SyncTransforms();
+                if (!hasBounds) return new Vector3(0f, 1.35f, 1.8f);
+
+                var samples = new List<Vector2>();
+                float peakY = bounds.min.y, peakZ = 0f;
+                for (float z = -0.4f; z <= bounds.max.z - 0.08f; z += 0.05f)
+                {
+                    if (!Physics.Raycast(new Vector3(0f, 10f, z), Vector3.down, out RaycastHit h, 20f)) continue;
+                    samples.Add(new Vector2(z, h.point.y));
+                    if (z >= -0.2f && h.point.y > peakY) { peakY = h.point.y; peakZ = z; }
+                }
+                float hoodThreshold = Mathf.Min(peakY - 0.22f, peakY * 0.78f);
+                int hoodStart = -1, hoodEnd = -1;
+                for (int s = 0; s < samples.Count; s++)
+                {
+                    if (samples[s].x > peakZ + 0.04f && samples[s].y < hoodThreshold && samples[s].y > 0.42f)
+                    {
+                        if (hoodStart < 0) hoodStart = s;
+                        hoodEnd = s;
+                    }
+                }
+                float hoodLen = hoodStart >= 0 && hoodEnd > hoodStart ? samples[hoodEnd].x - samples[hoodStart].x : 0f;
+                if (hoodLen >= 0.30f)
+                {
+                    float camZ = Mathf.Lerp(samples[hoodStart].x, samples[hoodEnd].x, 0.38f);
+                    float surfaceY = samples[hoodStart].y;
+                    for (int s = hoodStart; s <= hoodEnd; s++)
+                        if (Mathf.Abs(samples[s].x - camZ) < 0.04f) { surfaceY = samples[s].y; break; }
+                    float camY = surfaceY + 0.24f;
+                    return new Vector3(0f, Mathf.Round(camY * 100f) / 100f, Mathf.Round(camZ * 100f) / 100f);
+                }
+                float cabY = peakY < 0.85f ? peakY + 0.14f : Mathf.Clamp(peakY - 0.38f, 1.25f, 2.15f);
+                float cabZ = bounds.max.z - 0.12f;
+                if (Physics.Raycast(new Vector3(0f, cabY, bounds.max.z + 1f), Vector3.back, out RaycastHit fh, 3f))
+                    cabZ = fh.point.z + 0.10f;
+                return new Vector3(0f, Mathf.Round(cabY * 100f) / 100f, Mathf.Round(cabZ * 100f) / 100f);
+            }
+            finally
+            {
+                foreach (var obj in added) if (obj) Object.DestroyImmediate(obj);
+            }
         }
     }
 }

@@ -35,7 +35,8 @@ namespace CarParty.Cars
         /// <summary>One deformable mesh of the body: its own copy, the stock shape and how far each vertex has moved.</summary>
         class Part
         {
-            public MeshFilter filter;
+            public Transform space;
+            public float[] bodyWeight;
             public Mesh mesh;
             public Vector3[] stock, moved, offsets;
             public float scale; // world metres per local unit
@@ -61,7 +62,6 @@ namespace CarParty.Cars
             Release();
             body = bodyRoot;
             if (!body) return;
-
             var wheels = new List<Transform>();
             foreach (string node in wheelNodes)
             {
@@ -89,10 +89,40 @@ namespace CarParty.Cars
                 var stock = mesh.vertices;
                 parts.Add(new Part
                 {
-                    filter = filter, mesh = mesh, stock = stock,
+                    space = filter.transform, mesh = mesh, stock = stock,
                     moved = (Vector3[])stock.Clone(), offsets = new Vector3[stock.Length],
                     scale = Mathf.Max(1e-5f, filter.transform.lossyScale.x),
                 });
+            }
+            // Imported vehicles use a single skinned mesh for body and wheels. Copy the mesh per car,
+            // and attenuate deformation by wheel-bone weight so rotating wheels keep their shape.
+            foreach (var skin in body.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var source = skin.sharedMesh;
+                if (!source || !source.isReadable) continue;
+                if (!any) bounds = skin.bounds; else bounds.Encapsulate(skin.bounds);
+                any = true;
+                var mesh = Instantiate(source);
+                mesh.name = source.name + " (dented)";
+                mesh.MarkDynamic();
+                skin.sharedMesh = mesh;
+                var stock = mesh.vertices;
+                var weights = mesh.boneWeights;
+                var wheelBone = new bool[skin.bones.Length];
+                for (int i = 0; i < wheelBone.Length; i++)
+                    wheelBone[i] = skin.bones[i] && wheels.Exists(w => skin.bones[i] == w || skin.bones[i].IsChildOf(w));
+                float WheelWeight(int index) => index >= 0 && index < wheelBone.Length && wheelBone[index] ? 1f : 0f;
+                var bodyWeight = new float[stock.Length];
+                for (int i = 0; i < stock.Length; i++)
+                {
+                    if (i >= weights.Length) { bodyWeight[i] = 1f; continue; }
+                    var w = weights[i];
+                    bodyWeight[i] = 1f - Mathf.Clamp01(w.weight0 * WheelWeight(w.boneIndex0) + w.weight1 * WheelWeight(w.boneIndex1)
+                        + w.weight2 * WheelWeight(w.boneIndex2) + w.weight3 * WheelWeight(w.boneIndex3));
+                }
+                parts.Add(new Part { space = skin.transform, mesh = mesh, stock = stock, moved = (Vector3[])stock.Clone(),
+                    offsets = new Vector3[stock.Length], bodyWeight = bodyWeight,
+                    scale = Mathf.Max(1e-5f, skin.transform.lossyScale.x) });
             }
             localCentre = transform.InverseTransformPoint(any ? bounds.center : body.position);
             localExtents = any ? bounds.extents : Vector3.one;
@@ -139,8 +169,8 @@ namespace CarParty.Cars
             bool dented = false;
             foreach (var part in parts)
             {
-                if (!part.filter) continue;
-                var space = part.filter.transform;
+                if (!part.space) continue;
+                var space = part.space;
                 Vector3 local = space.InverseTransformPoint(point);
                 Vector3 push = space.InverseTransformDirection(inward) * (dentDepth / part.scale);
                 float r = dentRadius / part.scale;
@@ -154,6 +184,8 @@ namespace CarParty.Cars
                     if (d2 >= r2) continue;
                     float falloff = 1f - d2 / r2;
                     falloff *= falloff;
+                    if (part.bodyWeight != null) falloff *= part.bodyWeight[i];
+                    if (falloff <= 0f) continue;
                     // Crumple: a fixed ripple over the panel, from the vertex's own position, so copies of a vertex on
                     // neighbouring faces (and every machine) move alike and no seams open.
                     float ripple = 1f + crumple * (Hash(v * (8f * part.scale)) * 2f - 1f);

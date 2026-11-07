@@ -43,7 +43,8 @@ namespace CarParty.Modes
             var material = Material(color, outline);
             if (!material || !car) return (shells, material);
             var body = car.Find("Body");
-            foreach (var filter in (body ? body : car).GetComponentsInChildren<MeshFilter>())
+            var root = body ? body : car;
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
             {
                 var renderer = filter.GetComponent<MeshRenderer>();
                 if (!filter.sharedMesh || !renderer || !renderer.enabled) continue;
@@ -52,6 +53,22 @@ namespace CarParty.Modes
                 copy.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
                 var shell = copy.AddComponent<MeshRenderer>();
                 shell.sharedMaterial = material;
+                shell.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                shell.receiveShadows = false;
+                shells.Add(copy);
+            }
+            foreach (var skin in root.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (!skin.sharedMesh || !skin.enabled) continue;
+                var copy = new GameObject("RevealShell");
+                copy.transform.SetParent(skin.transform, false);
+                var shell = copy.AddComponent<SkinnedMeshRenderer>();
+                shell.sharedMesh = skin.sharedMesh;
+                shell.bones = skin.bones;
+                shell.rootBone = skin.rootBone;
+                var mats = new Material[skin.sharedMesh.subMeshCount];
+                for (int i = 0; i < mats.Length; i++) mats[i] = material;
+                shell.sharedMaterials = mats;
                 shell.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 shell.receiveShadows = false;
                 shells.Add(copy);

@@ -58,14 +58,20 @@ namespace CarParty.Cars
         [Tooltip("Most pull at the wheels, per kilo of car (N/kg) - the launch.")]
         public float maxDrivePerKg = 8.8f;
         [Tooltip("Pull holding the car back off the throttle, per kilo (N/kg).")]
-        public float engineBrakePerKg = 2f;
+        public float engineBrakePerKg = 1.35f;
         [Tooltip("Seconds for the throttle (and engine braking) to come in or out fully. Never 0: the body bobs.")]
         public float throttleRampTime = 0.09f;
+        [Tooltip("Engine rotational inertia (kg m²). Stored revs are spent through the clutch on launch.")]
+        public float engineInertia = .16f;
+        [Tooltip("Power / this speed limits low-speed wheel torque (m/s). Gives the same motor less acceleration in a heavier car.")]
+        public float launchPowerSpeed = 15f;
+        [Tooltip("Maximum road speed at which gas + service brake can prepare a launch (m/s).")]
+        public float launchPrepareSpeed = 2f;
         [Tooltip("Share of the drive sent to the front axle when both axles are driven.")]
         [Range(0f, 1f)] public float frontDriveShare = 0.4f;
         [Tooltip("Limited-slip differential lock (0 open).")]
         public float lsdLock = 0.35f;
-        public float dragArea = 5.05f;
+        public float dragArea = 3.25f;
         public float rollingResistance = 0.012f;
         public float downforceArea = 0.3f;
 

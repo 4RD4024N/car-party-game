@@ -314,7 +314,7 @@ namespace CarParty.Modes
                     parkedCars.Remove(i);
                 }
                 if (appearance == 0 || !library || library.Count == 0) continue;
-                var car = ParkedCar(library, bays[i], new System.Random(appearance), out var material);
+                var car = ParkedCar(library, bays[i], new System.Random((appearance * 48611) ^ (i * 7919)), out var material);
                 car.name = $"ParkedCar_{i}";
                 parkedCars[i] = (car, material, appearance);
             }

@@ -66,7 +66,7 @@ namespace CarParty.Cars
         [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // Migrate saved profiles when handling defaults change, retaining their motor and tyre tuning.
-        const int SimProfileVersion = 8;
+        const int SimProfileVersion = 10;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -98,10 +98,10 @@ namespace CarParty.Cars
         [SerializeField] float springDamper = 1300f;
 
         [Header("Engine")]
-        [SerializeField] float acceleration = 16f;
-        [SerializeField] float topSpeed = 24f;
+        [SerializeField] float acceleration = 18f;
+        [SerializeField] float topSpeed = 29f;
         [SerializeField] float topReverseSpeed = 10f;
-        [SerializeField] float brakeDeceleration = 25f;
+        [SerializeField] float brakeDeceleration = 15f;
         [SerializeField] float coastDrag = 0.3f;
 
         [Header("Steering & Grip")]
@@ -163,6 +163,12 @@ namespace CarParty.Cars
         MaterialPropertyBlock propertyBlock;
 
         float throttleInput;
+        bool burnoutInput, launchBrakeHeld;
+        CarDrivetrainState proxyDrivetrain;
+        bool hasProxyDrivetrain;
+        LaunchFeedback launchFeedback;
+        public LaunchFeedback LaunchMotion => IsInWorld && InputEnabled && !UsesDriftHandling ? launchFeedback : default;
+        float proxyEngineRpm = SimEngine.Idle, proxyEngineLoad;
         float steerInput;
         bool handbrakeInput;
         bool boostInput;
@@ -216,6 +222,18 @@ namespace CarParty.Cars
         public SimCarPhysics Sim => sim;
         /// <summary>Automatic gearbox: gear and revs for sound (and the drive's dip while shifting).</summary>
         public Gearbox Gearbox => gearbox;
+        public float EngineRpm => !simulate && hasProxyDrivetrain ? proxyEngineRpm : sim != null ? Mathf.Lerp(gearbox.Rpm, sim.Engine.Rpm, sim.LaunchBlend) : gearbox.Rpm;
+        public float EngineLoad => !simulate && hasProxyDrivetrain ? proxyEngineLoad : sim != null ? Mathf.Lerp(Mathf.Abs(Throttle), sim.Engine.Load, sim.LaunchBlend) : Mathf.Abs(Throttle);
+        public bool EngineLimiting => !simulate && hasProxyDrivetrain ? proxyDrivetrain.Limiting : sim != null && sim.LaunchBlend > 0f ? sim.Engine.Limiting : gearbox.Limiting;
+        public bool UsesDriftHandling => Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
+        public bool HasTireFeedback => simulate ? sim != null : hasProxyDrivetrain;
+
+        public void SetProxyDrivetrain(CarDrivetrainState state)
+        {
+            if (simulate) return;
+            proxyDrivetrain = state;
+            hasProxyDrivetrain = true;
+        }
         /// <summary>The chosen model's handling and sound (null: the base car).</summary>
         public CarTuning Tuning => tuning;
         /// <summary>Raised when <see cref="ApplyTuning"/> changes the car (e.g. its sound follows).</summary>
@@ -268,7 +286,24 @@ namespace CarParty.Cars
         }
         public float TopSpeed => topSpeed;
         public float Throttle => InputEnabled ? throttleInput : 0f;
+        /// <summary>Opposing the direction of travel applies the service brake, not engine power.</summary>
+        public static bool IsServiceBraking(float throttle, float forwardSpeed) =>
+            (throttle < -0.05f && forwardSpeed > 0.5f) || (throttle > 0.05f && forwardSpeed < -0.5f);
         public bool Handbrake => InputEnabled && handbrakeInput;
+        public bool BurnoutBraking => InputEnabled && (burnoutInput || launchBrakeHeld);
+        public bool IsBurningOut => IsInWorld && Mathf.Abs(ForwardSpeed) < 3f && BurnoutIntensity > .12f;
+        /// <summary>Actual driven tyre slip, including after brake release.</summary>
+        public float BurnoutIntensity
+        {
+            get
+            {
+                float slip = 0f;
+                foreach (var wheel in wheels)
+                    if (wheel.grounded && IsBurnoutWheel(wheel)) slip = Mathf.Max(slip, wheel.slide);
+                return slip;
+            }
+        }
+        public bool IsBurnoutWheel(Wheel wheel) => sim != null ? sim.IsDriven(wheel) : wheel.driven;
 
         /// <summary>True where this car's physics runs (its owner). False makes the body a kinematic proxy.</summary>
         public bool Simulate
@@ -279,6 +314,7 @@ namespace CarParty.Cars
                 simulate = value;
                 rb.isKinematic = !value || !IsInWorld;
                 sim?.Reset();
+                ResetDrivetrainFeedback();
                 boostShare = 0f;
                 lastProxyPosition = lastVisualPosition = rb.position;
                 proxyVelocity = Vector3.zero;
@@ -287,9 +323,23 @@ namespace CarParty.Cars
         }
 
         /// <summary>World velocity; estimated from movement on proxies, whose kinematic body reports none.</summary>
-        public Vector3 Velocity => simulate ? rb.linearVelocity : proxyVelocity;
+        public Vector3 Velocity => simulate ? (rb ? rb.linearVelocity : Vector3.zero) : proxyVelocity;
 
-        public bool InputEnabled { get; set; } = true;
+        bool inputEnabled = true;
+        public bool InputEnabled
+        {
+            get => inputEnabled;
+            set
+            {
+                if (inputEnabled == value) return;
+                inputEnabled = value;
+                if (!value)
+                {
+                    launchBrakeHeld = false;
+                    sim?.CancelLaunch();
+                }
+            }
+        }
         public bool IsInWorld { get; private set; } = true;
         public bool IsBoosting { get; private set; }
         public int GroundedWheelCount { get; private set; }
@@ -684,6 +734,20 @@ namespace CarParty.Cars
                 Up(ref simProfile.brakePerKg, 13f, arcade.brakePerKg);
                 if (Mathf.Approximately(simAirUprightStrength, 1.5f)) simAirUprightStrength = 3f;
             }
+            if (simProfileVersion < 9)
+            {
+                var arcade = new SimCarProfile();
+                Up(ref simProfile.dragArea, 5.05f, arcade.dragArea);
+                Up(ref topSpeed, 24f, 29f);
+                Up(ref acceleration, 16f, 18f);
+            }
+            if (simProfileVersion < 10)
+            {
+                var arcade = new SimCarProfile();
+                Up(ref simProfile.engineBrakePerKg, 2f, arcade.engineBrakePerKg);
+                Up(ref brakeDeceleration, 25f, 15f);
+                simProfile.antiLock = true;
+            }
             simProfileVersion = SimProfileVersion;
         }
 
@@ -699,6 +763,7 @@ namespace CarParty.Cars
         /// </summary>
         public void ApplyTuning(CarTuning value)
         {
+            bool changed = tuning != value;
             tuning = value;
             if (!awake || value == null) return;
             topSpeed = baseTopSpeed * value.topSpeedScale;
@@ -706,6 +771,7 @@ namespace CarParty.Cars
             boostAcceleration = baseBoostAcceleration * value.boostScale;
             gearbox.Configure(value.gearCount, value.shiftTime, topSpeed * TwistTopSpeed);
             ConfigureSim();
+            if (changed) { sim?.Reset(); ResetDrivetrainFeedback(); }
             TuningChanged?.Invoke();
         }
 
@@ -795,6 +861,13 @@ namespace CarParty.Cars
             if (sim == null) return;
             var profile = tuning != null ? tuning.Apply(simProfile) : simProfile.Clone();
             bool driftHandling = Handling == CarHandling.Drift || Handling == CarHandling.DriftMode;
+            // Older garage presets specify a small cross-axle assist. Keep those exact
+            // ratios in drift; in road modes the labelled FWD/RWD axle drives the tyres.
+            if (!driftHandling && tuning != null)
+            {
+                if (profile.frontDriveShare < .35f) profile.frontDriveShare = 0f;
+                else if (profile.frontDriveShare > .65f) profile.frontDriveShare = 1f;
+            }
             sim.MaxSteerAngle = driftHandling ? maxSteerAngle * DriftSteerLockScale : maxSteerAngle;
             if (driftHandling && DrivingVersion == DrivingVersion.V1)
             {
@@ -877,6 +950,12 @@ namespace CarParty.Cars
         /// Points the wheels at new visual meshes (e.g. after a body swap). Each visual's current pose is taken as
         /// its pose with the suspension fully extended; suspension, steering and spin are applied on top of it.
         /// </summary>
+        /// <summary>Per-vehicle hood camera mount point on the body mesh.</summary>
+        public Transform HoodCameraAnchor { get; private set; }
+        public Vector3 HoodCameraLocal { get; private set; } = new(0f, 1.05f, 1.15f);
+        public float CameraHeightOffset => Mathf.Max(0f, HoodCameraLocal.y - 1.32f) * 1.15f;
+        public float CameraDistanceOffset => Mathf.Max(0f, bodyBounds.size.z - 4.7f) * 0.7f + CameraHeightOffset * 0.8f;
+
         /// <summary>
         /// The body mesh (from <see cref="CarVisuals"/>) to lean with the car's acceleration; its current local pose is
         /// taken as upright. Call before <see cref="BindWheelVisuals"/>.
@@ -884,10 +963,23 @@ namespace CarParty.Cars
         public void BindBody(Transform body)
         {
             leanBody = body;
+            HoodCameraAnchor = body ? FindChildDeep(body, CarVisuals.HoodCameraName) : null;
             if (!body) return;
             leanBodyPosition = body.localPosition;
             leanBodyRotation = body.localRotation;
             lean = leanVelocity = Vector2.zero;
+            if (HoodCameraAnchor) HoodCameraLocal = transform.InverseTransformPoint(HoodCameraAnchor.position);
+        }
+
+        static Transform FindChildDeep(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform child in root)
+            {
+                var found = FindChildDeep(child, name);
+                if (found) return found;
+            }
+            return null;
         }
 
         public void BindWheelVisuals(IReadOnlyList<Transform> visuals)
@@ -926,8 +1018,13 @@ namespace CarParty.Cars
         }
         void OnDisable() => All.Remove(this);
 
-        public void SetInput(float throttle, float steer, bool handbrake, bool boost)
+        public void SetInput(float throttle, float steer, bool handbrake, bool boost, bool burnout = false)
         {
+            if (burnoutInput && !burnout && throttle < -.05f) launchBrakeHeld = true;
+            if (throttle >= -.05f) launchBrakeHeld = false;
+            burnoutInput = burnout;
+            // Legacy callers pass the cancelled W+S axis; analog pedals pass positive gas.
+            if (burnout && throttle == 0f) throttle = 1f;
             throttleInput = Mathf.Clamp(throttle, -1f, 1f);
             steerInput = Mathf.Clamp(steer, -1f, 1f);
             handbrakeInput = handbrake;
@@ -969,6 +1066,7 @@ namespace CarParty.Cars
             Draft = 0f;
             sim?.Reset();
             gearbox.Reset();
+            ResetDrivetrainFeedback();
             smoothedAcceleration = Vector3.zero;
             lean = leanVelocity = Vector2.zero;
             LastHitBy = null;
@@ -1178,7 +1276,7 @@ namespace CarParty.Cars
         {
             if (!boostInput) boostNeedsRelease = false;
             // A shut exhaust is a quiet car: no boost.
-            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && boostAmount > 0f && !IsMuffled;
+            IsBoosting = InputEnabled && boostInput && !boostNeedsRelease && boostAmount > 0f && !IsMuffled && !BurnoutBraking;
             if (IsBoosting)
             {
                 boostAmount = Mathf.Max(0f, boostAmount - dt);
@@ -1199,6 +1297,8 @@ namespace CarParty.Cars
 
             if (!inWorld)
             {
+                sim?.Reset();
+                ResetDrivetrainFeedback();
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
             }
@@ -1226,6 +1326,7 @@ namespace CarParty.Cars
                 lastVisualPosition = position;
                 visualSpeed = 0f;
                 gearbox.Reset();
+                ResetDrivetrainFeedback();
             }
             else if (ProxyPathVelocity != null)
             {
@@ -1266,6 +1367,7 @@ namespace CarParty.Cars
             HoldToMuffledSpeed(dt);
             StepDraft(dt);
             float throttle = InputEnabled ? throttleInput : 0f;
+            if (BurnoutBraking && (sim == null || UsesDriftHandling)) throttle = Mathf.Abs(ForwardSpeed) > .5f ? -Mathf.Sign(ForwardSpeed) : 0f;
             float steer = InputEnabled ? steerInput : 0f;
             // Crash damage (the derby's wear): a weaker engine, a steering pull.
             if (Wear != Vector4.zero)
@@ -1415,7 +1517,8 @@ namespace CarParty.Cars
 
             // The boost goes through the drivetrain too: nothing reaches the wheels with the clutch out.
             sim.Step(throttle, steer, handbrake, SpeedLimit, Mathf.Min(topReverseSpeed, SpeedLimit), dt, gearbox.DriveFactor,
-                boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor, stuntAcceleration, OnStuntSurface);
+                boostAcceleration * boostPowerScale * rb.mass * boostShare * gearbox.DriveFactor, stuntAcceleration, OnStuntSurface,
+                BurnoutBraking && !UsesDriftHandling, gearbox.CurrentGearTopSpeed, !UsesDriftHandling);
             steerAngle = sim.SteerAngle;
 
             int grounded = 0;
@@ -1433,6 +1536,7 @@ namespace CarParty.Cars
                 if (wheel.grounded) grounded++;
             }
             GroundedWheelCount = grounded;
+            launchFeedback = LaunchFeedback.Step(launchFeedback, sim, dt);
 
             if (grounded == 0 && !OnStuntSurface)
             {
@@ -1534,13 +1638,23 @@ namespace CarParty.Cars
                 visualSpeed = Mathf.Lerp(visualSpeed, rawSpeed, 10f * dt);
                 lastVisualPosition = position;
                 speed = visualSpeed;
-                gearbox.Step(speed, Throttle, dt);
+                if (hasProxyDrivetrain)
+                {
+                    float blend = 1f - Mathf.Exp(-dt / .06f);
+                    proxyEngineRpm = Mathf.Lerp(proxyEngineRpm, proxyDrivetrain.Rpm, blend);
+                    launchFeedback = LaunchFeedback.Lerp(launchFeedback, proxyDrivetrain.Launch, blend);
+                    proxyEngineLoad = Mathf.Lerp(proxyEngineLoad, proxyDrivetrain.Load, blend);
+                    gearbox.ApplyRemote(proxyDrivetrain.Gear, proxyEngineRpm, proxyDrivetrain.Drive, proxyDrivetrain.Limiting);
+                    for (int i = 0; i < wheels.Length; i++) proxyDrivetrain.Wheel(i).Apply(wheels[i], blend);
+                }
+                else gearbox.Step(speed, Throttle, dt);
                 steerAngle = Mathf.Lerp(steerAngle, steerInput * maxSteerAngle, 10f * dt);
                 int grounded = 0;
                 foreach (var wheel in wheels)
                 {
-                    wheel.grounded = GroundBelow(wheel.anchor.position, restLength + wheelRadius, out float distance);
-                    wheel.suspensionLength = wheel.grounded ? distance - wheelRadius : restLength;
+                    bool found = GroundBelow(wheel.anchor.position, restLength + wheelRadius, out float distance);
+                    if (!hasProxyDrivetrain) wheel.grounded = found;
+                    wheel.suspensionLength = found ? distance - wheelRadius : restLength;
                     if (wheel.grounded) grounded++;
                 }
                 GroundedWheelCount = grounded;
@@ -1551,13 +1665,28 @@ namespace CarParty.Cars
             foreach (var wheel in wheels)
             {
                 if (!wheel.visual) continue;
-                float rolling = (simulate && sim != null ? wheel.rollingSpeed : speed) + StandInTreadSpeed;
+                float rolling = (HasTireFeedback ? wheel.rollingSpeed : speed) + StandInTreadSpeed;
                 float radius = wheel.visualRadius > 0.05f ? wheel.visualRadius : wheelRadius;
-                wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * wheelSpinScale, 360f);
+                wheel.spin = Mathf.Repeat(wheel.spin + rolling / radius * Mathf.Rad2Deg * dt * (UsesDriftHandling || !HasTireFeedback ? wheelSpinScale : 1f), 360f);
                 wheel.visual.position = transform.TransformPoint(
                     wheel.visualRestPosition + Vector3.up * (VisualRestSuspension - wheel.suspensionLength));
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
+            }
+        }
+
+        void ResetDrivetrainFeedback()
+        {
+            launchBrakeHeld = false;
+            launchFeedback = default;
+            hasProxyDrivetrain = false;
+            proxyDrivetrain = default;
+            proxyEngineRpm = SimEngine.Idle;
+            proxyEngineLoad = 0f;
+            foreach (var wheel in wheels)
+            {
+                wheel.rollingSpeed = wheel.slide = wheel.combinedSlip = wheel.slipSpeed = wheel.loadShare = 0f;
+                wheel.grounded = false;
             }
         }
 
@@ -1591,14 +1720,16 @@ namespace CarParty.Cars
             Vector2 target = GroundedWheelCount > 0
                 ? new Vector2(-local.z * pitchPerG * arcadeBodyPitchScale, local.x * rollPerG * arcadeBodyRollScale)
                 : Vector2.zero;
-            target += StandInBodyTilt;
+            var launch = LaunchMotion;
+            target += StandInBodyTilt + launch.BodyLean;
             target = Vector2.ClampMagnitude(target, maxBodyLean);
             // A lightly under-damped spring: the body settles with a hint of sway.
             float omega = 2f * Mathf.PI * 2f;
             leanVelocity += ((target - lean) * omega * omega - leanVelocity * (2f * 0.8f * omega)) * Mathf.Min(dt, 0.05f);
             lean += leanVelocity * Mathf.Min(dt, 0.05f);
 
-            Quaternion tilt = Quaternion.Euler(lean.x, 0f, lean.y);
+            float shudder = launch.Shudder(Time.time);
+            Quaternion tilt = Quaternion.Euler(lean.x + .65f * shudder, -2.6f * launch.tail, lean.y + .85f * shudder);
             leanBody.localRotation = tilt * leanBodyRotation;
             leanBody.localPosition = bodyLeanPivot + tilt * (leanBodyPosition - bodyLeanPivot);
         }

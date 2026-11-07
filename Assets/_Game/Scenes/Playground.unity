@@ -3721,6 +3721,7 @@ GameObject:
   - component: {fileID: 710504055}
   - component: {fileID: 710504054}
   - component: {fileID: 710504053}
+  - component: {fileID: 710504063}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -3859,11 +3860,14 @@ MonoBehaviour:
     drivelineInertia: 4
     power: 160000
     maxDrivePerKg: 8.8
-    engineBrakePerKg: 2
+    engineBrakePerKg: 1.35
     throttleRampTime: 0.09
+    engineInertia: 0.16
+    launchPowerSpeed: 15
+    launchPrepareSpeed: 2
     frontDriveShare: 0.4
     lsdLock: 0.35
-    dragArea: 5.05
+    dragArea: 3.25
     rollingResistance: 0.012
     downforceArea: 0.3
     brakePerKg: 15
@@ -3898,7 +3902,7 @@ MonoBehaviour:
     espYawGain: 0.8
     espThrottleShare: 0.5
     espBrakeShare: 0.08
-  simProfileVersion: 8
+  simProfileVersion: 10
   boostRampTime: 0.15
   simAirUprightStrength: 3
   kerbMaxLift: 1.6
@@ -3930,10 +3934,10 @@ MonoBehaviour:
   restLength: 0.45
   springStrength: 12000
   springDamper: 1300
-  acceleration: 16
-  topSpeed: 24
+  acceleration: 18
+  topSpeed: 29
   topReverseSpeed: 10
-  brakeDeceleration: 25
+  brakeDeceleration: 15
   coastDrag: 0.3
   maxSteerAngle: 32
   highSpeedSteerAngle: 12
@@ -4030,6 +4034,18 @@ Transform:
   - {fileID: 542973760}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &710504063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 710504052}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0ffeec0ffeec0ffeec0ffeec0ffee01, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarLights
 --- !u!1 &778999283
 GameObject:
   m_ObjectHideFlags: 0
@@ -5078,6 +5094,7 @@ MonoBehaviour:
   lookHeight: 1
   positionSmoothTime: 0.25
   headingSharpness: 2.5
+  modeTransitionTime: 0.42
   followLocalPlayer: 1
   mouseLook:
     sensitivity: 0.15
@@ -5092,6 +5109,8 @@ MonoBehaviour:
     brakePull: 0.3
     pushSmoothTime: 0.6
     speedVibration: 0.012
+    highSpeedSway: 0.062
+    highSpeedSwayRoll: 0.68
 --- !u!81 &1980952678
 AudioListener:
   m_ObjectHideFlags: 0
@@ -5307,7 +5326,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 0.95, b: 0.84, a: 1}
-  m_Intensity: 1.35
+  m_Intensity: 1
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208

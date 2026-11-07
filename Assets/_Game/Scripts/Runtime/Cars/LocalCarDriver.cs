@@ -32,7 +32,7 @@ namespace CarParty.Cars
         void Update()
         {
             var state = input.ReadState();
-            car.SetInput(state.Throttle, state.Steer, state.Handbrake, state.Boost);
+            car.SetInput(state.Throttle, state.Steer, state.Handbrake, state.Boost, state.Burnout);
             if (!lights) lights = GetComponent<CarLights>();
             if (lights) lights.ApplyState(state);
 

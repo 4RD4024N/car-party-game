@@ -17,14 +17,14 @@ namespace CarParty.Cars
         const float UpOnThrottle = 0.94f, UpCoasting = 0.65f;     // of the gear's band
         const float DownOnThrottle = 0.6f, DownCoasting = 0.45f;  // of the next gear down's band
         // The top gear's redline is this far over the car's top speed: the limiter is for pushing past it, not a cap.
-        const float TopGearHeadroom = 1.15f;
+        const float TopGearHeadroom = 1.72f;
         const float LimiterPeriod = 0.1f, LimiterCut = 0.45f;     // seconds a cut-and-catch takes, the share cut
         const float LimiterIn = 0.995f, LimiterOut = 0.975f;      // revs it engages at, and drops out under
         const float LimiterBounce = 0.035f;                        // how far the revs fall during a cut
 
         int gearCount = 5;
         float shiftTime = 0.25f;
-        float topSpeed = 24f;
+        float topSpeed = 29f;
         float shiftTimer;
         float rpmFrom;
         float limiterTime = -1f;                                   // < 0: off
@@ -39,6 +39,17 @@ namespace CarParty.Cars
         public bool Limiting => limiterTime >= 0f;
         /// <summary>Share of the motor's drive getting through right now (dips during a shift).</summary>
         public float DriveFactor { get; private set; } = 1f;
+        public float CurrentGearTopSpeed => GearTop(Mathf.Max(1, Gear));
+
+        /// <summary>Presentation on a remote car follows its owner's drivetrain, not inferred road speed.</summary>
+        public void ApplyRemote(int gear, float rpm, float drive, bool limiting)
+        {
+            Gear = Mathf.Clamp(gear == 0 ? 1 : gear, -1, gearCount);
+            Rpm = Mathf.Clamp(rpm, IdleRpm, 1f);
+            DriveFactor = Mathf.Clamp01(drive);
+            limiterTime = limiting ? 0f : -1f;
+            shiftTimer = 0f;
+        }
 
         public void Configure(int gears, float shiftSeconds, float carTopSpeed)
         {
@@ -59,7 +70,12 @@ namespace CarParty.Cars
         }
 
         // Top of gear g's band: the low gears short, the high ones long.
-        float GearTop(int g) => topSpeed * TopGearHeadroom * Mathf.Pow(Mathf.Clamp(g, 1, gearCount) / (float)gearCount, 0.7f);
+        float GearTop(int g)
+        {
+            int clamped = Mathf.Clamp(g, 1, gearCount);
+            float bandScale = gearCount > 1 ? Mathf.Lerp(0.562f, 1f, (clamped - 1f) / (gearCount - 1f)) : 1f;
+            return topSpeed * TopGearHeadroom * bandScale * Mathf.Pow(clamped / (float)gearCount, 0.7f);
+        }
 
         public void Step(float forwardSpeed, float throttle, float dt)
         {
@@ -116,7 +132,7 @@ namespace CarParty.Cars
             limiterTime = Mathf.Repeat(limiterTime + dt, LimiterPeriod);
             float phase = limiterTime / LimiterPeriod;
             bool cut = phase < LimiterCut;
-            DriveFactor = cut ? 0f : 1f;
+            DriveFactor = Gear >= gearCount ? 1f : (cut ? 0.65f : 1f);
             float sag = cut ? Mathf.Sin(Mathf.PI * 0.5f * phase / LimiterCut)
                 : 1f - Mathf.SmoothStep(0f, 1f, (phase - LimiterCut) / (1f - LimiterCut));
             Rpm = 1f - LimiterBounce * sag;

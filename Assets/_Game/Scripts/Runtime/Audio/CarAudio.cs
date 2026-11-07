@@ -212,6 +212,7 @@ namespace CarParty.Audio
             UpdateTires(dt);
         }
 
+
         void UpdateEngine(float dt)
         {
             float mix = EngineMix(dt);
@@ -231,13 +232,15 @@ namespace CarParty.Audio
             bool braking = throttle * speed < 0f && Mathf.Abs(speed) > 1f;
             float pull = braking ? 0f : Mathf.Abs(throttle);
             if (car.IsBoosting) pull = 1f;
-            float revs = Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm);
+            float revs = Mathf.InverseLerp(SimEngine.Idle, 1f, car.EngineRpm);
+            if (car.HasTireFeedback && !car.UsesDriftHandling && !braking && !car.IsBoosting) pull = car.EngineLoad;
             float drive = gearbox.DriveFactor;
 
             // Bouncing off the limiter in the last gear is a drone nobody wants to hear for long. The car stays held
             // there (no more speed), but the voice pretends: it shifts up, the revs drop and climb slowly again, and at
             // the top it shifts once more - like a gearbox that never runs out of gears.
-            if (gearbox.Limiting && pull > 0.5f && GameSettings.Limiter == LimiterSound.EndlessShift)
+            if (car.EngineLimiting && !car.BurnoutBraking && speed > 5f && gearbox.Gear == gearbox.GearCount
+                && pull > 0.5f && GameSettings.Limiter == LimiterSound.EndlessShift)
             {
                 if (!pretending)
                 {
@@ -264,12 +267,12 @@ namespace CarParty.Audio
                 // Off the limiter: glide back to the real revs.
                 pretendRevs = Mathf.MoveTowards(pretendRevs, revs, dt * 1.5f);
                 revs = pretendRevs;
-                if (Mathf.Abs(pretendRevs - Mathf.InverseLerp(0.12f, 1f, gearbox.Rpm)) < 0.01f) pretending = false;
+                if (Mathf.Abs(pretendRevs - Mathf.InverseLerp(SimEngine.Idle, 1f, car.EngineRpm)) < 0.01f) pretending = false;
             }
 
             load = Mathf.MoveTowards(load, pull * drive, dt * 6f);
             // The limiter's own stutter, for those who chose to hear it.
-            engine.Limiter = gearbox.Limiting && GameSettings.Limiter == LimiterSound.Limiter;
+            engine.Limiter = car.EngineLimiting && GameSettings.Limiter == LimiterSound.Limiter;
             engine.Boosting = car.IsBoosting;
 
             // A shut exhaust (the night hunt's Alt): the engine a murmur, on every machine alike.
@@ -292,7 +295,7 @@ namespace CarParty.Audio
                 return;
             }
 
-            if (car.Simulate && car.Sim != null)
+            if (car.HasTireFeedback)
             {
                 // The tyre model: the wheel working hardest past its grip is the one heard, from where it is.
                 float slip = 0f, rubSpeed = 0f, load = 1f, loudest = -1f;
@@ -300,6 +303,7 @@ namespace CarParty.Audio
                 Vector3 where = Vector3.zero;
                 foreach (var wheel in car.Wheels)
                 {
+                    if (!wheel.grounded) continue;
                     if (wheel.combinedSlip > 1f) sliding++;
                     float worked = wheel.combinedSlip * (0.3f + wheel.slipSpeed);
                     if (worked <= loudest) continue;

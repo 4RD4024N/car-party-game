@@ -38,7 +38,7 @@ Material:
     - _RoughMin: 0.35
     - _Smoothness: 0.62
     - _SrcBlend: 1
-    - _TileSize: 10
+    - _TileSize: 5
     - _UseTexture: 1
     - _VertexAlpha: 0
     - _ZWrite: 1

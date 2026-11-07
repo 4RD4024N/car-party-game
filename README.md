@@ -140,11 +140,27 @@ Maç sırasında oda Steam'de "katılınamaz" olarak işaretlenir ve listeden d�
 > App 480 tüm Steamworks geliştiricileriyle paylaşılır; bizim odalarımız `cp_game=carparty` ve sürüm etiketiyle filtrelenir.
 
 ## Arabalar
-Gaz tepkisi yaklaşık 0,12 saniyede tam güce ulaşır; direksiyon ve tekerlek dönüşleri daha çeviktir. Gazda burun kalkar, frende dalar, virajda gövde dışa yatar; model farkları korunur. Tekerleklerin görsel dönüşü %20 hızlandırılmıştır. **Space + direksiyon** ile arka lastikler kayma eşiğini aşar; el frenini bırakınca tutuş 0,65 saniyede geri gelir. Kontra direksiyonla kaymayı toparlayabilirsin.
+Normal sürüş ve drift kendi arcade gaz tepkisini kullanır. Motor ataleti yalnızca hazırlanmış kalkışta devreye girer. Gazda burun kalkar, frende dalar, virajda gövde dışa yatar; model farkları korunur. Tekerleklerin görsel dönüşü fizik modelindeki gerçek çevresel hızı izler. **Space + direksiyon** ile arka lastikler kayma eşiğini aşar; el frenini bırakınca tutuş 0,65 saniyede geri gelir. Kontra direksiyonla kaymayı toparlayabilirsin.
 
 Fizik Muavin Sim'den gelir (`Cars/Physics`: kayma tabanlı lastikler, alt adımlı lastik çözücü, süspansiyon,
 diferansiyel, ABS/ASR). Her model temel arabaya göre farklı sürülür ve farklı ses çıkarır
 (`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Rebuild Cars** ile yazılır).
+
+**Kalkış hazırlığı.** Drift dışındaki modlarda düşük hızda **W + S** (veya gaz + fren tetikleri) motoru kademeli devirlendirir;
+fren aracı tutar. Gaz basılıyken freni bırakmak mevcut motor ataletini debriyajdan tahrikli tekerleklere aktarır.
+Fazla bekleyip patinaja düşmek daha iyi kalkış garantisi değildir: lastik kayma eğrisini geçince tutuş azalır.
+Gamepad gaz miktarı devri kontrol eder. Gazı önce bırakırsan basılı kalan fren aracı tutar; geri gitmek için
+freni bırakıp yeniden bas. Havada kalkış hazırlığı yapılmaz; ışınlama, model/sahip değişimi ve giriş kilidi
+hazırlanmış devri temizler. Boost, gaz–fren sırasında devreye girmez.
+
+Hazırlanmış kalkış sırasında motor sesi `SimEngine` devrini, tekerlek dönüşü, lastik sesi ve duman `SimWheel` kayma/çevresel hızını izler.
+Fren tutulurken titreşim gövdede kalır. Fren bırakılınca takip kamerası en fazla 16 cm yumuşakça geri çekilir. Kalkışta patinaj yapan arka lastikler, gaz tutulduğunda yan tutuşlarını en fazla 1,9 saniyede geri kazanır. Gazı kesmek bu süreyi sona erdirir. Arka lastikler yana kayarsa kamera kayma yönünün gerisinde kalır. Kaput ve sabit takipte tepki daha hafiftir. Kamera ayarlarındaki **Ekran sarsıntısı** bu hareketin şiddetini belirler. Sahip, devir ve dört tekerleğin ölçümlerini
+20 Hz ile uzak oyunculara gönderir; uzak görünüm bu değerleri yumuşatır. Yeni zeminler için collider'a veya
+üst nesnesine `TireSurface` eklenebilir: `grip=1` kuru yol, örneğin `0.3` kaygan yüzey. Bu değer aracın
+lastik tutuşu ve turdaki buz mutatörüyle çarpılır; işaretlenmemiş zeminlerde çarpan 1'dir.
+`SimCarProfile.engineInertia`, `launchPowerSpeed` ve `launchPrepareSpeed` kalkışın temel ayarlarıdır.
+`LaunchPhysicsTests`, normal/hazırlanmış kalkışı dört modelde, kuru/kaygan zemini, erken pedal bırakmayı,
+kontrollü devir–aşırı patinaj farkını ve NGO üzerinden serileştirilmiş uzak araç geri bildirimini kontrol eder.
 
 | Model | Karakter | Motor sesi |
 |---|---|---|
