@@ -808,9 +808,9 @@ MonoBehaviour:
     wheelInertia: 1.2
     drivelineInertia: 4
     power: 160000
-    maxDrivePerKg: 8.8
+    maxDrivePerKg: 10.5
     engineBrakePerKg: 1.35
-    throttleRampTime: 0.09
+    throttleRampTime: 0.05
     engineInertia: 0.16
     launchPowerSpeed: 15
     launchPrepareSpeed: 2
@@ -851,7 +851,7 @@ MonoBehaviour:
     espYawGain: 0.8
     espThrottleShare: 0.5
     espBrakeShare: 0.08
-  simProfileVersion: 10
+  simProfileVersion: 11
   boostRampTime: 0.15
   simAirUprightStrength: 3
   kerbMaxLift: 1.6
