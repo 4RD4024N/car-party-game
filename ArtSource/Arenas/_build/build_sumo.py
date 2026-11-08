@@ -1,10 +1,12 @@
 
-import sys, json, random
-sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Arenas\_build")
+import os, sys, json, random
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import bpy, traceback
 import arena_lib as L
 from arena_lib import mk
-sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Maps\_build")
+sys.path.insert(0, os.path.join(BASE, "ArtSource", "Maps", "_build"))
 import sumo_arenas_b as B
 import SumoPikap
 import SumoStation
@@ -25,13 +27,13 @@ for nn, name, fn in spec:
     except Exception:
         print("ARENA_ERROR", nn, traceback.format_exc())
         raise
-new = L.finish(r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Arenas\SumoArenas.blend")
+new = L.finish(os.path.join(BASE, "ArtSource", "Arenas", "SumoArenas.blend"))
 per, total = L.stats()
 for m in meta:
     for k in ("spawns", "hill"):
         if m.get(k) is not None:
             m[k] = json.loads(json.dumps(m[k]))
-json.dump(meta, open(r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Arenas\_build\sumo_meta.json", "w"), indent=1)
+json.dump(meta, open(os.path.join(BASE, "ArtSource", "Arenas", "_build", "sumo_meta.json"), "w"), indent=1)
 print("NEWCELLS", json.dumps(new))
 print("TRIS", total)
 print("PER", json.dumps(per))

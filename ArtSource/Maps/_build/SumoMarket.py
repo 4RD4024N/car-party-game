@@ -182,7 +182,8 @@ def barge_deck(mb, k, al, dirs):
     ux, uy = math.cos(out), math.sin(out)
     vx, vy = -uy, ux
     Q = [(p[0] * ux + p[1] * uy, p[0] * vx + p[1] * vy) for p in P]
-    w = 0.72
+    # Broader boards reduce the busy striping while keeping the deck recognizably timber.
+    w = 1.0
     n0 = int(math.floor(-RIS / w)) - 1
     for i in range(n0, -n0 + 1):
         u0, u1 = i * w, (i + 1) * w
@@ -192,8 +193,8 @@ def barge_deck(mb, k, al, dirs):
         if len(band) < 3:
             continue
         # staggered plank joints along the band
-        L = 4.4
-        off = (i % 3) * 1.47
+        L = 5.5
+        off = (i % 3) * (L / 3.0)
         v = -RIS - L + off
         j = 0
         while v < RIS:

@@ -768,7 +768,8 @@ def build_carpet(root, names, rnd):
     # cosmic carpet confetti (+0.04: big floor far from the camera), on a jittered grid, never two touching
     nm = MB()
     cols = [N_PINK, N_CYAN, N_LAMP, N_PURPLE, N_BLUE]
-    step = 7.0
+    # Keep the arcade floor atmospheric; the closer pinball table and marquee carry the detail.
+    step = 9.5
     z = CARPET_Z + 0.04
     cnt = 0
     for gx in range(-21, 22):

@@ -14,7 +14,8 @@
 #
 # usage: blender -b --factory-startup --python SumoRuin.py [-- render]
 import sys, os, math, json, random
-BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import bpy
 from mathutils import Vector, Matrix
@@ -990,7 +991,8 @@ def bowl_env(root, rnd):
     zt = [-20.0 + 2.0 * k for k in range(NSTEP)]          # tread tops -20 .. +2
     RB, ZB = rs[-1], 9.0                                   # back wall
     collapsed = {9, 10, 20, 41, 42}
-    sector_seat = ["9e402e", "9e402e", "6f7f95", "6f7f95", "c8b88c", "8d8770"]
+    # Fewer, larger blocks of weathered paint make the bowl read as one ruined stadium.
+    sector_seat = ["9e402e", "9e402e", "8d8770", "6f7f95"]
     bowl = MB()
     seats = MB()
     def P(r, a, z):
@@ -999,7 +1001,7 @@ def bowl_env(root, rnd):
         a0, a1 = 2 * math.pi * s / NS, 2 * math.pi * (s + 1) / NS
         am = (a0 + a1) / 2
         inward = (-math.cos(am), -math.sin(am), 0)
-        scol = sector_seat[(s // 4) % len(sector_seat)]
+        scol = sector_seat[(s // 8) % len(sector_seat)]
         if s in collapsed:
             # a landslide of the stand: slope + lumps; the wall above is broken low
             zr = -2.0 + rnd.uniform(-2, 2)
@@ -1032,7 +1034,7 @@ def bowl_env(root, rnd):
                 rm = r0 + 0.95
                 bowl.face([P(r0, a0, ztop), P(r0, a1, ztop), P(rm, a1, ztop), P(rm, a0, ztop)], scol if roll > 0.6 else rnd.choice(CONC + CONC_D), hint=UP)
                 bowl.face([P(rm, a0, ztop), P(rm, a1, ztop), P(r1, a1, ztop), P(r1, a0, ztop)], rnd.choice(CONC), hint=UP)
-                if roll > 0.78 and not near_mast:
+                if roll > 0.86 and not near_mast:
                     # seat backs: a bar along the row (some knocked out)
                     ra = r0 + 0.75
                     bb = 0.02 if rnd.random() < 0.5 else 0.25

@@ -615,7 +615,8 @@ def build_sky(root):
     R = 760.0
     cols = ["ffe9a8", "f2f2ed", "a8d0ff", "ffe27a", "f2f2ed", "f2f2ed"]
     placed = 0
-    while placed < 700:
+    # Keep the far sky quiet so the ring and moving solar arrays stay dominant.
+    while placed < 420:
         z = rnd.uniform(-1, 1)
         t = rnd.uniform(0, 2 * math.pi)
         s = math.sqrt(1 - z * z)
@@ -624,7 +625,7 @@ def build_sky(root):
         # hidden behind the Earth anyway: skip the cone it covers
         if d.z < -0.85:
             continue
-        sz = rnd.choice((1.4, 1.8, 2.4, 3.2, 4.5))
+        sz = rnd.choice((1.0, 1.3, 1.8, 2.5, 3.6))
         u = d.cross(Vector((0, 0, 1)))
         if u.length < 1e-3:
             u = Vector((1, 0, 0))

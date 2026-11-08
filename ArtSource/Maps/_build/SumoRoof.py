@@ -24,7 +24,8 @@
 # usage: blender -b --factory-startup --python ArtSource/Maps/_build/SumoRoof.py [-- norender]
 import sys, os, math, random, json
 
-BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import bpy
 from mathutils import Vector, Matrix
@@ -337,7 +338,7 @@ def build_decals(root):
             p1 = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
             q0 = (qa[0] + (qb[0] - qa[0]) * t0, qa[1] + (qb[1] - qa[1]) * t0)
             q1 = (qa[0] + (qb[0] - qa[0]) * t1, qa[1] + (qb[1] - qa[1]) * t1)
-            mb.face([(p0[0], p0[1], Z2), (p1[0], p1[1], Z2), (q1[0], q1[1], Z2), (q0[0], q0[1], Z2)], "F2F2ED", hint=UP)
+            mb.face([(p0[0], p0[1], Z2), (p1[0], p1[1], Z2), (q1[0], q1[1], Z2), (q0[0], q0[1], Z2)], BMU_Y, hint=UP)
     return mb.build("DECO_SumoRoof_decals", parent=root)
 
 def build_deck_lights(root):

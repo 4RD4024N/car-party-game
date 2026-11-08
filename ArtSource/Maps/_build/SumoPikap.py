@@ -389,7 +389,8 @@ def build_speakers(root, meta):
             box(c, -1.7, 1.7, -1.7, 1.7, z, z + 0.4, GREY)
         mc.build("DECO_pikap_spkcol_%d" % (k + 1), parent=root)
         # the laser fan on its head
-        build_laser(root, "ANIM_pikap_laser_%d" % (k + 1), (x, y, 8.3), ang, NEON[(k + 1) % 3], 5, 24.0, 14.0, 52.0)
+        # Three separated beams read as purposeful concert lighting from the gameplay camera.
+        build_laser(root, "ANIM_pikap_laser_%d" % (k + 1), (x, y, 8.3), ang, NEON[(k + 1) % 3], 3, 17.0, 14.0, 52.0)
         meta["anim"].append(sp.name)
     return names
 
@@ -491,7 +492,7 @@ def build_booth(root, meta):
     ms.build("DECO_pikap_env_supports", parent=root)
     # the booth's lasers
     for k, sx in enumerate((-1, 1)):
-        build_laser(root, "ANIM_pikap_laser_%d" % (5 + k), (sx * 13.5, BOOTH_Y + 4.7, 2.45), math.radians(sx * 18.0), NEON[0] if k == 0 else NEON[3], 5, 20.0, 9.0, 56.0)
+        build_laser(root, "ANIM_pikap_laser_%d" % (5 + k), (sx * 13.5, BOOTH_Y + 4.7, 2.45), math.radians(sx * 18.0), NEON[0] if k == 0 else NEON[3], 3, 14.0, 9.0, 56.0)
     build_dj(root)
     return booth
 
