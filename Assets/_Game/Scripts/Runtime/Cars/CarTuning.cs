@@ -30,7 +30,8 @@ namespace CarParty.Cars
         public float massScale = 1f;
         [Tooltip("Peak power at the wheels.")]
         public float powerScale = 1f;
-        [Tooltip("Pull off the line, per kilo.")]
+        // Retained so older CarModelLibrary assets still deserialize; launch force now follows power-to-mass.
+        [HideInInspector]
         public float launchScale = 1f;
         public float gripScale = 1f;
         [Tooltip("How hard it turns in at speed.")]
@@ -76,7 +77,8 @@ namespace CarParty.Cars
             var p = baseProfile.Clone();
             p.mass *= massScale;
             p.power *= powerScale;
-            p.maxDrivePerKg *= launchScale;
+            // Launch pull follows the model's power per unit mass; power takes over fully as speed rises.
+            p.maxDrivePerKg *= powerScale / Mathf.Max(0.1f, massScale);
             p.tireFriction *= gripScale;
             p.steerLateralAccel *= steerScale;
             p.suspensionFrequency *= suspensionScale;
@@ -92,7 +94,7 @@ namespace CarParty.Cars
 
         // ---- Garage stats, 1..5 ----
         public int SpeedRating => Rate(topSpeedScale, 0.85f, 1.15f);
-        public int AccelerationRating => Rate(powerScale / massScale * 0.5f + launchScale * 0.5f, 0.85f, 1.3f);
+        public int AccelerationRating => Rate(powerScale / Mathf.Max(0.1f, massScale), 0.65f, 1.55f);
         public int HandlingRating => Rate((gripScale + steerScale) * 0.5f + downforceScale * 0.02f - centerOfMassOffset, 0.85f, 1.2f);
         public int WeightRating => Rate(massScale, 0.7f, 1.6f);
 

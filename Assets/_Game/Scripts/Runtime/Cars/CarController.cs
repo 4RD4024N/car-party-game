@@ -66,7 +66,7 @@ namespace CarParty.Cars
         [SerializeField] DriftV2Settings driftV2 = new();
         [SerializeField] SimCarProfile simProfile = new();
         // Migrate saved profiles when handling defaults change, retaining their motor and tyre tuning.
-        const int SimProfileVersion = 10;
+        const int SimProfileVersion = 11;
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
@@ -747,6 +747,12 @@ namespace CarParty.Cars
                 Up(ref simProfile.engineBrakePerKg, 2f, arcade.engineBrakePerKg);
                 Up(ref brakeDeceleration, 25f, 15f);
                 simProfile.antiLock = true;
+            }
+            if (simProfileVersion < 11)
+            {
+                var arcade = new SimCarProfile();
+                Up(ref simProfile.maxDrivePerKg, 8.8f, arcade.maxDrivePerKg);
+                Up(ref simProfile.throttleRampTime, 0.09f, arcade.throttleRampTime);
             }
             simProfileVersion = SimProfileVersion;
         }

@@ -56,11 +56,11 @@ namespace CarParty.Cars
         [Tooltip("Peak power at the wheels (W).")]
         public float power = 160000f;
         [Tooltip("Most pull at the wheels, per kilo of car (N/kg) - the launch.")]
-        public float maxDrivePerKg = 8.8f;
+        public float maxDrivePerKg = 10.5f;
         [Tooltip("Pull holding the car back off the throttle, per kilo (N/kg).")]
         public float engineBrakePerKg = 1.35f;
         [Tooltip("Seconds for the throttle (and engine braking) to come in or out fully. Never 0: the body bobs.")]
-        public float throttleRampTime = 0.09f;
+        public float throttleRampTime = 0.05f;
         [Tooltip("Engine rotational inertia (kg m²). Stored revs are spent through the clutch on launch.")]
         public float engineInertia = .16f;
         [Tooltip("Power / this speed limits low-speed wheel torque (m/s). Gives the same motor less acceleration in a heavier car.")]

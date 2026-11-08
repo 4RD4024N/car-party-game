@@ -75,7 +75,7 @@ MonoBehaviour:
       summary: "G\xFC\xE7l\xFC, arkadan iti\u015Fli; gaza bas\u0131nca kuyruk kayar."
       massScale: 1
       powerScale: 1.2
-      launchScale: 1.05
+      launchScale: 1
       gripScale: 1.05
       steerScale: 1.05
       suspensionScale: 1.15
@@ -124,7 +124,7 @@ MonoBehaviour:
       summary: "Hafif ve \xE7evik, \xF6nden \xE7eki\u015Fli; keskin d\xF6ner."
       massScale: 0.85
       powerScale: 0.95
-      launchScale: 1.05
+      launchScale: 1
       gripScale: 1
       steerScale: 1.15
       suspensionScale: 1.1
@@ -169,7 +169,7 @@ MonoBehaviour:
       summary: "Yere yap\u0131\u015F\u0131k ve en h\u0131zl\u0131s\u0131; ama hafif, \xE7arp\u0131nca u\xE7ar."
       massScale: 0.75
       powerScale: 1.15
-      launchScale: 1.15
+      launchScale: 1
       gripScale: 1.15
       steerScale: 1.1
       suspensionScale: 1.4
@@ -214,7 +214,7 @@ MonoBehaviour:
       summary: "Elektrikli: an\u0131nda tork ve en g\xFC\xE7l\xFC boost."
       massScale: 0.9
       powerScale: 1.1
-      launchScale: 1.25
+      launchScale: 1
       gripScale: 1.08
       steerScale: 1.05
       suspensionScale: 1.2
@@ -259,7 +259,7 @@ MonoBehaviour:
       summary: "A\u011F\u0131r ve g\xFC\xE7l\xFC V8; iter, zor itilir. Yumu\u015Fak, yatar."
       massScale: 1.35
       powerScale: 1.3
-      launchScale: 0.95
+      launchScale: 1
       gripScale: 0.95
       steerScale: 0.92
       suspensionScale: 0.8
@@ -304,7 +304,7 @@ MonoBehaviour:
       summary: "Arkadan iti\u015Fli dizel kamyonet; a\u011F\u0131r, drift sever."
       massScale: 1.5
       powerScale: 1.35
-      launchScale: 0.9
+      launchScale: 1
       gripScale: 0.92
       steerScale: 0.9
       suspensionScale: 0.75
@@ -349,7 +349,7 @@ MonoBehaviour:
       summary: "En a\u011F\u0131r\u0131: sumo tank\u0131. Yava\u015F d\xF6ner, yerinden oynamaz."
       massScale: 1.6
       powerScale: 1.3
-      launchScale: 0.85
+      launchScale: 1
       gripScale: 0.9
       steerScale: 0.85
       suspensionScale: 0.8
@@ -394,7 +394,7 @@ MonoBehaviour:
       summary: "Mavi Ser\xE7e: minicik, arkadan motorlu; hafif ve \xE7evik. \u0130tilince u\xE7ar."
       massScale: 0.7
       powerScale: 0.75
-      launchScale: 0.95
+      launchScale: 1
       gripScale: 0.95
       steerScale: 1.15
       suspensionScale: 0.85
@@ -443,7 +443,7 @@ MonoBehaviour:
       summary: "Gece Av\u0131'n\u0131n yarat\u0131\u011F\u0131: a\u011F\u0131r, h\u0131zl\u0131 kalk\u0131\u015Fl\u0131, homurdanan bir avc\u0131."
       massScale: 1.45
       powerScale: 1.45
-      launchScale: 1.15
+      launchScale: 1
       gripScale: 1
       steerScale: 1
       suspensionScale: 0.85
@@ -492,7 +492,7 @@ MonoBehaviour:
       summary: "Muscle car: b\xFCy\xFCk V8, arkadan iti\u015Fli. D\xFCzl\xFCkte canavar, virajda y\xFCzer; gaza bas\u0131nca lastik yakar."
       massScale: 1.25
       powerScale: 1.45
-      launchScale: 0.95
+      launchScale: 1
       gripScale: 0.9
       steerScale: 0.88
       suspensionScale: 0.85
@@ -541,7 +541,7 @@ MonoBehaviour:
       summary: "Sa\u011Flam Alman sedan\u0131: arkadan iti\u015Fli, a\u011F\u0131r ve oturakl\u0131. \u0130tilince k\u0131p\u0131rdamaz."
       massScale: 1.15
       powerScale: 1.05
-      launchScale: 0.95
+      launchScale: 1
       gripScale: 1
       steerScale: 0.95
       suspensionScale: 0.95
@@ -567,10 +567,10 @@ MonoBehaviour:
     hullCenter: {x: 0, y: 0.65, z: -0.116000175}
     hullSize: {x: 1.7000003, y: 0.7, z: 4.568}
     wheelAnchors:
-    - {x: -0.75349987, y: 0.45, z: 1.4000001}
-    - {x: 0.7535001, y: 0.45, z: 1.3999999}
-    - {x: -0.7535001, y: 0.45, z: -1.3999999}
-    - {x: 0.75349987, y: 0.45, z: -1.4000001}
+    - {x: -0.7536542, y: 0.45, z: 1.4000001}
+    - {x: 0.7536544, y: 0.45, z: 1.3999999}
+    - {x: -0.7536544, y: 0.45, z: -1.3999999}
+    - {x: 0.7536542, y: 0.45, z: -1.4000001}
     wheelRadius: 0.316
     hoodCamera: {x: 0, y: 1.04, z: 1.22}
   - displayName: Niva
@@ -590,7 +590,7 @@ MonoBehaviour:
       summary: "K\xFC\xE7\xFCk d\xF6rt \xE7eker arazi arac\u0131: g\xFC\xE7s\xFCz ama inat\xE7\u0131; yumu\u015Fak, y\xFCksek ve kolay yatar."
       massScale: 1.1
       powerScale: 0.85
-      launchScale: 1.05
+      launchScale: 1
       gripScale: 1
       steerScale: 1
       suspensionScale: 0.7
@@ -639,7 +639,7 @@ MonoBehaviour:
       summary: "Ortadan motorlu V12, arkadan iti\u015Fli; \xE7ok h\u0131zl\u0131 ve yere yap\u0131\u015F\u0131k, ama gazda kuyruk kayar."
       massScale: 1.05
       powerScale: 1.3
-      launchScale: 1.1
+      launchScale: 1
       gripScale: 1.1
       steerScale: 0.95
       suspensionScale: 1.3
@@ -688,7 +688,7 @@ MonoBehaviour:
       summary: "D\xF6rt \xE7eker ralli hatchback; hafif, yap\u0131\u015Fkan ve \xE7evik. Virajda burnunu hemen k\u0131v\u0131r\u0131r."
       massScale: 0.9
       powerScale: 1.15
-      launchScale: 1.12
+      launchScale: 1
       gripScale: 1.1
       steerScale: 1.05
       suspensionScale: 1
@@ -737,7 +737,7 @@ MonoBehaviour:
       summary: "Y\xFCksek tavanl\u0131 minib\xFCs: a\u011F\u0131r, dizel, arkadan iti\u015Fli. Yava\u015F d\xF6ner, virajda yatar, itilmez."
       massScale: 1.55
       powerScale: 1.15
-      launchScale: 0.85
+      launchScale: 1
       gripScale: 0.9
       steerScale: 0.85
       suspensionScale: 0.8
@@ -783,29 +783,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r ve dayan\u0131kl\u0131; virajlarda daha yava\u015F."
-      massScale: 1.65
-      powerScale: 1.12
-      launchScale: 0.85
-      gripScale: 0.92
-      steerScale: 0.85
-      suspensionScale: 1
-      centerOfMassOffset: 0.08
+      summary: "Ağır eski yük kamyonu; kalkışı ve dönüşleri yavaş, arka çekişli."
+      massScale: 1.45
+      powerScale: 1.35
+      launchScale: 1
+      gripScale: 0.88
+      steerScale: 0.82
+      suspensionScale: 0.82
+      centerOfMassOffset: 0.12
       frontDriveShare: 0
-      topSpeedScale: 0.87
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
+      topSpeedScale: 0.84
+      boostScale: 0.82
+      handbrakeScale: 0.78
+      downforceScale: 0.8
+      antiRollScale: 0.82
+      bodyRollPerG: 4.1
+      bodyPitchPerG: 2.1
+      gearCount: 4
+      shiftTime: 0.42
       engineSound: 6
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.64
+      maxPitch: 1.85
+      engineVolume: 1.1
+      engineDepth: 0.78
     ownMaterials: 1
     paintMaterial: MI_glossyGreen
     ownChassis: 1
@@ -817,7 +817,7 @@ MonoBehaviour:
     - {x: -0.83783567, y: 0.45, z: -1.6566863}
     - {x: 0.83783555, y: 0.45, z: -1.6566863}
     wheelRadius: 0.37289628
-    hoodCamera: {x: 0, y: 1.23, z: 1.35}
+    hoodCamera: {x: 0, y: 1.23, z: 1.3500001}
   - displayName: "Cenaze Arabas\u0131"
     model: {fileID: 4858312064949407478, guid: 5c197a11872244e0597599751d1b19b6, type: 3}
     selectable: 1
@@ -832,29 +832,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r ve dengeli klasik ta\u015F\u0131t."
-      massScale: 1.2
-      powerScale: 1.02
-      launchScale: 0.93
-      gripScale: 1
-      steerScale: 0.93
-      suspensionScale: 1
-      centerOfMassOffset: 0
-      frontDriveShare: 0
-      topSpeedScale: 0.94
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
+      summary: "Uzun ve ağır gövde; yumuşak, ölçülü bir klasik sedan sürüşü."
+      massScale: 1.38
+      powerScale: 1.1
+      launchScale: 1
+      gripScale: 0.94
+      steerScale: 0.94
+      suspensionScale: 0.9
+      centerOfMassOffset: 0.03
+      frontDriveShare: 0.12
+      topSpeedScale: 0.93
+      boostScale: 0.9
+      handbrakeScale: 0.88
+      downforceScale: 0.95
+      antiRollScale: 0.94
+      bodyRollPerG: 3.2
+      bodyPitchPerG: 1.65
+      gearCount: 4
+      shiftTime: 0.34
       engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.7
+      maxPitch: 2.02
+      engineVolume: 0.96
+      engineDepth: 0.95
     ownMaterials: 1
     paintMaterial: MI_glossyBlack
     ownChassis: 1
@@ -881,29 +881,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "G\xFC\xE7l\xFC motor, kaymaya yatk\u0131n arka \xE7eki\u015F."
-      massScale: 1.16
-      powerScale: 1.3
-      launchScale: 1.15
-      gripScale: 0.94
-      steerScale: 1
-      suspensionScale: 1
-      centerOfMassOffset: 0
+      summary: "Güçlü V8 ve arka çekiş; düzlükte hızlı, virajda kaymaya yatkın."
+      massScale: 1.15
+      powerScale: 1.38
+      launchScale: 1
+      gripScale: 0.91
+      steerScale: 0.89
+      suspensionScale: 1.04
+      centerOfMassOffset: 0.02
       frontDriveShare: 0
-      topSpeedScale: 1.1
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      topSpeedScale: 1.07
+      boostScale: 1.12
+      handbrakeScale: 1.16
+      downforceScale: 0.92
+      antiRollScale: 0.94
+      bodyRollPerG: 3.1
+      bodyPitchPerG: 1.7
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.3
       engineSound: 5
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.62
+      maxPitch: 2.05
+      engineVolume: 1.14
+      engineDepth: 0.75
     ownMaterials: 1
     paintMaterial: MI_glossyBlack
     ownChassis: 1
@@ -915,7 +915,7 @@ MonoBehaviour:
     - {x: -0.80634797, y: 0.45, z: -1.5201116}
     - {x: 0.80634797, y: 0.45, z: -1.5201116}
     wheelRadius: 0.3813368
-    hoodCamera: {x: 0, y: 1.03, z: 1.39}
+    hoodCamera: {x: 0, y: 1.03, z: 1.3900001}
   - displayName: "Arazi Arac\u0131"
     model: {fileID: 2602785352287068202, guid: 9a61f60dff77342d49da1e8e87a5481d, type: 3}
     selectable: 1
@@ -930,29 +930,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Dengeli d\xF6rt \xE7eker; y\xFCksek ve sa\u011Flam g\xF6vde."
-      massScale: 1.24
-      powerScale: 1.12
-      launchScale: 1.04
-      gripScale: 1.06
-      steerScale: 0.94
-      suspensionScale: 1
-      centerOfMassOffset: 0.06
-      frontDriveShare: 0.5
-      topSpeedScale: 0.95
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      summary: "Dört çeker arazi aracı; yüksek tutuş ve yumuşak süspansiyon."
+      massScale: 1.2
+      powerScale: 1.08
+      launchScale: 1
+      gripScale: 1.12
+      steerScale: 1.08
+      suspensionScale: 0.84
+      centerOfMassOffset: 0.02
+      frontDriveShare: 0.55
+      topSpeedScale: 1
+      boostScale: 1.04
+      handbrakeScale: 0.98
+      downforceScale: 1.03
+      antiRollScale: 1.12
+      bodyRollPerG: 3.5
+      bodyPitchPerG: 1.9
       gearCount: 5
-      shiftTime: 0.25
-      engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      shiftTime: 0.32
+      engineSound: 6
+      idlePitch: 0.66
+      maxPitch: 2.08
+      engineVolume: 1.02
+      engineDepth: 0.88
     ownMaterials: 1
     paintMaterial: MI_glossyRedDark
     ownChassis: 1
@@ -964,7 +964,7 @@ MonoBehaviour:
     - {x: -0.64855194, y: 0.45, z: -1.1653748}
     - {x: 0.64855194, y: 0.45, z: -1.1653748}
     wheelRadius: 0.37517357
-    hoodCamera: {x: 0, y: 1.28, z: 0.7}
+    hoodCamera: {x: 0, y: 1.28, z: 0.6999999}
   - displayName: Klasik Pikap
     model: {fileID: 8033665376155368083, guid: 16f0cf5ede8b1402c97bcd70263bc78f, type: 3}
     selectable: 1
@@ -979,29 +979,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Dengeli d\xF6rt \xE7eker; y\xFCksek ve sa\u011Flam g\xF6vde."
-      massScale: 1.24
-      powerScale: 1.12
-      launchScale: 1.04
-      gripScale: 1.06
-      steerScale: 0.94
-      suspensionScale: 1
-      centerOfMassOffset: 0.06
-      frontDriveShare: 0.5
-      topSpeedScale: 0.95
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
-      engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      summary: "Hafif klasik pikap; sade, arkadan itişli ve dengeli."
+      massScale: 1.12
+      powerScale: 1
+      launchScale: 1
+      gripScale: 0.99
+      steerScale: 1.01
+      suspensionScale: 0.92
+      centerOfMassOffset: 0.01
+      frontDriveShare: 0.05
+      topSpeedScale: 0.93
+      boostScale: 0.9
+      handbrakeScale: 1.02
+      downforceScale: 0.92
+      antiRollScale: 0.92
+      bodyRollPerG: 3.4
+      bodyPitchPerG: 1.6
+      gearCount: 4
+      shiftTime: 0.36
+      engineSound: 2
+      idlePitch: 0.72
+      maxPitch: 2.16
+      engineVolume: 0.96
+      engineDepth: 0.92
     ownMaterials: 1
     paintMaterial: MI_glossyBlue
     ownChassis: 1
@@ -1028,29 +1028,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Dengeli d\xF6rt \xE7eker; y\xFCksek ve sa\u011Flam g\xF6vde."
-      massScale: 1.24
-      powerScale: 1.12
-      launchScale: 1.04
-      gripScale: 1.06
-      steerScale: 0.94
-      suspensionScale: 1
-      centerOfMassOffset: 0.06
-      frontDriveShare: 0.5
-      topSpeedScale: 0.95
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      summary: "Daha güçlü pikap; iyi kalkış, yüksekte duran gövde ve arka çekiş."
+      massScale: 1.35
+      powerScale: 1.2
+      launchScale: 1
+      gripScale: 1.02
+      steerScale: 1.02
+      suspensionScale: 0.96
+      centerOfMassOffset: 0.04
+      frontDriveShare: 0.15
+      topSpeedScale: 1
+      boostScale: 1.02
+      handbrakeScale: 1.04
+      downforceScale: 0.98
+      antiRollScale: 1.02
+      bodyRollPerG: 3.3
+      bodyPitchPerG: 1.7
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.31
       engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
+      idlePitch: 0.7
+      maxPitch: 2.18
       engineVolume: 1
-      engineDepth: 1
+      engineDepth: 0.96
     ownMaterials: 1
     paintMaterial: MI_glossyBlue
     ownChassis: 1
@@ -1077,29 +1077,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Dengeli d\xF6rt \xE7eker; y\xFCksek ve sa\u011Flam g\xF6vde."
-      massScale: 1.24
-      powerScale: 1.12
-      launchScale: 1.04
-      gripScale: 1.06
-      steerScale: 0.94
-      suspensionScale: 1
-      centerOfMassOffset: 0.06
+      summary: "Ağır polis SUV'si; güçlü takip hızlanması ve dört çeker çekiş."
+      massScale: 1.42
+      powerScale: 1.55
+      launchScale: 1
+      gripScale: 1.04
+      steerScale: 1.02
+      suspensionScale: 1.04
+      centerOfMassOffset: 0.03
       frontDriveShare: 0.5
-      topSpeedScale: 0.95
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
-      engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      topSpeedScale: 1.08
+      boostScale: 1.12
+      handbrakeScale: 1.05
+      downforceScale: 1.1
+      antiRollScale: 1.14
+      bodyRollPerG: 3
+      bodyPitchPerG: 1.5
+      gearCount: 6
+      shiftTime: 0.24
+      engineSound: 5
+      idlePitch: 0.68
+      maxPitch: 2.2
+      engineVolume: 1.08
+      engineDepth: 0.84
     ownMaterials: 1
     paintMaterial: MI_PoliceCar_01
     ownChassis: 1
@@ -1111,7 +1111,7 @@ MonoBehaviour:
     - {x: -0.8378356, y: 0.45, z: -1.5138798}
     - {x: 0.8378356, y: 0.45, z: -1.5138798}
     wheelRadius: 0.39604083
-    hoodCamera: {x: 0, y: 1.33, z: 1.1}
+    hoodCamera: {x: 0, y: 1.33, z: 1.0999999}
   - displayName: Polis Sedan
     model: {fileID: 6415290433214347173, guid: 0d497b56e169743d89ef78d36d871bce, type: 3}
     selectable: 1
@@ -1126,29 +1126,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: Dengeli ve kolay kontrol edilen sedan.
+      summary: "Hızlı polis sedanı; seri vites, çevik yön değişimi ve güçlü kalkış."
       massScale: 1.02
-      powerScale: 1
+      powerScale: 1.25
       launchScale: 1
-      gripScale: 1.04
-      steerScale: 1.03
-      suspensionScale: 1
-      centerOfMassOffset: 0
-      frontDriveShare: 0
-      topSpeedScale: 1
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
-      engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      gripScale: 1.1
+      steerScale: 1.1
+      suspensionScale: 1.08
+      centerOfMassOffset: 0.02
+      frontDriveShare: 0.35
+      topSpeedScale: 1.08
+      boostScale: 1.1
+      handbrakeScale: 1.02
+      downforceScale: 1.08
+      antiRollScale: 1.08
+      bodyRollPerG: 2.6
+      bodyPitchPerG: 1.25
+      gearCount: 6
+      shiftTime: 0.2
+      engineSound: 1
+      idlePitch: 0.76
+      maxPitch: 2.38
+      engineVolume: 1.04
+      engineDepth: 0.96
     ownMaterials: 1
     paintMaterial: MI_PoliceCar_01
     ownChassis: 1
@@ -1175,29 +1175,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Dengeli d\xF6rt \xE7eker; y\xFCksek ve sa\u011Flam g\xF6vde."
-      massScale: 1.24
-      powerScale: 1.12
-      launchScale: 1.04
-      gripScale: 1.06
-      steerScale: 0.94
-      suspensionScale: 1
-      centerOfMassOffset: 0.06
+      summary: "Klasik yüksek SUV; ağır kalkışlı ve ölçülü dönüşlü dört çeker."
+      massScale: 1.38
+      powerScale: 1.18
+      launchScale: 1
+      gripScale: 1.07
+      steerScale: 1.03
+      suspensionScale: 0.9
+      centerOfMassOffset: 0.05
       frontDriveShare: 0.5
-      topSpeedScale: 0.95
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      topSpeedScale: 0.92
+      boostScale: 0.94
+      handbrakeScale: 0.94
+      downforceScale: 0.98
+      antiRollScale: 1.03
+      bodyRollPerG: 3.8
+      bodyPitchPerG: 1.8
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.34
       engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.68
+      maxPitch: 2.06
+      engineVolume: 1.02
+      engineDepth: 0.92
     ownMaterials: 1
     paintMaterial: MI_glossyBlack
     ownChassis: 1
@@ -1209,7 +1209,7 @@ MonoBehaviour:
     - {x: -0.8378356, y: 0.45, z: -1.5138798}
     - {x: 0.8378356, y: 0.45, z: -1.5138798}
     wheelRadius: 0.39604083
-    hoodCamera: {x: 0, y: 1.32, z: 1.25}
+    hoodCamera: {x: 0, y: 1.32, z: 1.2500002}
   - displayName: Klasik Sedan
     model: {fileID: 4226446656051826243, guid: 57ab052f3950f45cc83bc2c5506e4f0a, type: 3}
     selectable: 1
@@ -1224,28 +1224,28 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: Dengeli ve kolay kontrol edilen sedan.
-      massScale: 1.02
+      summary: "Klasik sedan; önden çekişi ve dengeli tutuşuyla kolay kontrol edilir."
+      massScale: 0.98
       powerScale: 1
       launchScale: 1
-      gripScale: 1.04
-      steerScale: 1.03
-      suspensionScale: 1
-      centerOfMassOffset: 0
-      frontDriveShare: 0
-      topSpeedScale: 1
-      boostScale: 1
-      handbrakeScale: 1
+      gripScale: 1.1
+      steerScale: 1.1
+      suspensionScale: 1.02
+      centerOfMassOffset: 0.04
+      frontDriveShare: 0.4
+      topSpeedScale: 0.93
+      boostScale: 0.96
+      handbrakeScale: 0.94
       downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      antiRollScale: 1.02
+      bodyRollPerG: 2.8
+      bodyPitchPerG: 1.35
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.28
       engineSound: 0
       idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
+      maxPitch: 2.22
+      engineVolume: 0.98
       engineDepth: 1
     ownMaterials: 1
     paintMaterial: MI_glossyBlue
@@ -1258,7 +1258,7 @@ MonoBehaviour:
     - {x: -0.88681287, y: 0.45, z: -1.4762732}
     - {x: 0.88681275, y: 0.45, z: -1.4762733}
     wheelRadius: 0.34968293
-    hoodCamera: {x: 0, y: 1.01, z: 1.28}
+    hoodCamera: {x: 0, y: 1.01, z: 1.2800001}
   - displayName: Klasik Spor
     model: {fileID: 2957663128609026745, guid: 916f8a294bf434ac9adf02574e14f248, type: 3}
     selectable: 1
@@ -1273,29 +1273,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "H\u0131zl\u0131 ve \xE7evik klasik spor otomobil."
-      massScale: 0.85
-      powerScale: 1.22
-      launchScale: 1.1
+      summary: "Klasik GT coupe; en yüksek son hız ve güçlü arka çekiş."
+      massScale: 0.95
+      powerScale: 1.15
+      launchScale: 1
       gripScale: 1.12
       steerScale: 1.1
-      suspensionScale: 1
-      centerOfMassOffset: -0.08
+      suspensionScale: 1.12
+      centerOfMassOffset: -0.01
       frontDriveShare: 0
-      topSpeedScale: 1.13
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
+      topSpeedScale: 1.14
+      boostScale: 1.12
+      handbrakeScale: 1.04
+      downforceScale: 1.1
+      antiRollScale: 1.1
+      bodyRollPerG: 2.2
+      bodyPitchPerG: 1.1
+      gearCount: 6
+      shiftTime: 0.22
       engineSound: 1
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.78
+      maxPitch: 2.45
+      engineVolume: 1.02
+      engineDepth: 0.96
     ownMaterials: 1
     paintMaterial: MI_glossyOrange
     ownChassis: 1
@@ -1322,29 +1322,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "H\u0131zl\u0131 ve \xE7evik klasik spor otomobil."
-      massScale: 0.85
-      powerScale: 1.22
-      launchScale: 1.1
-      gripScale: 1.12
+      summary: "Açık tavanlı klasik spor; ağır gövde ve daha fazla gövde salınımı."
+      massScale: 1.15
+      powerScale: 1.18
+      launchScale: 1
+      gripScale: 1.14
       steerScale: 1.1
-      suspensionScale: 1
-      centerOfMassOffset: -0.08
+      suspensionScale: 1.02
+      centerOfMassOffset: 0.04
       frontDriveShare: 0
-      topSpeedScale: 1.13
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      topSpeedScale: 1.08
+      boostScale: 1.04
+      handbrakeScale: 1.1
+      downforceScale: 1.04
+      antiRollScale: 0.96
+      bodyRollPerG: 3.4
+      bodyPitchPerG: 1.65
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.27
       engineSound: 1
-      idlePitch: 0.75
-      maxPitch: 2.3
+      idlePitch: 0.77
+      maxPitch: 2.34
       engineVolume: 1
-      engineDepth: 1
+      engineDepth: 0.98
     ownMaterials: 1
     paintMaterial: MI_glossyRed
     ownChassis: 1
@@ -1371,29 +1371,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "H\u0131zl\u0131 ve \xE7evik klasik spor otomobil."
-      massScale: 0.85
-      powerScale: 1.22
-      launchScale: 1.1
-      gripScale: 1.12
-      steerScale: 1.1
-      suspensionScale: 1
-      centerOfMassOffset: -0.08
+      summary: "Hafif klasik roadster; çok çevik, yüksek tutuşlu ve kısa vitesli."
+      massScale: 0.93
+      powerScale: 1.05
+      launchScale: 1
+      gripScale: 1.18
+      steerScale: 1.15
+      suspensionScale: 1.14
+      centerOfMassOffset: -0.01
       frontDriveShare: 0
-      topSpeedScale: 1.13
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      topSpeedScale: 1.08
+      boostScale: 1.06
+      handbrakeScale: 1.12
+      downforceScale: 1.12
+      antiRollScale: 1.12
+      bodyRollPerG: 2.1
+      bodyPitchPerG: 1.05
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.19
       engineSound: 1
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.8
+      maxPitch: 2.5
+      engineVolume: 0.98
+      engineDepth: 1.02
     ownMaterials: 1
     paintMaterial: MI_glossyRed
     ownChassis: 1
@@ -1420,29 +1420,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r ve dayan\u0131kl\u0131; virajlarda daha yava\u015F."
-      massScale: 1.65
-      powerScale: 1.12
-      launchScale: 0.85
-      gripScale: 0.92
-      steerScale: 0.85
-      suspensionScale: 1
-      centerOfMassOffset: 0.08
+      summary: "Çekici; yük taşımaya uygun torklu kalkış, sınırlı son hız."
+      massScale: 1.55
+      powerScale: 1.4
+      launchScale: 1
+      gripScale: 0.99
+      steerScale: 0.95
+      suspensionScale: 0.88
+      centerOfMassOffset: 0.04
       frontDriveShare: 0
-      topSpeedScale: 0.87
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      topSpeedScale: 0.88
+      boostScale: 0.82
+      handbrakeScale: 0.74
+      downforceScale: 0.94
+      antiRollScale: 0.9
+      bodyRollPerG: 4
+      bodyPitchPerG: 2
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.4
       engineSound: 6
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.61
+      maxPitch: 1.9
+      engineVolume: 1.12
+      engineDepth: 0.76
     ownMaterials: 1
     paintMaterial: MI_glossyBlue
     ownChassis: 1
@@ -1454,7 +1454,7 @@ MonoBehaviour:
     - {x: -0.703043, y: 0.45, z: -1.8503594}
     - {x: 0.703043, y: 0.45, z: -1.8503594}
     wheelRadius: 0.436382
-    hoodCamera: {x: 0, y: 1.44, z: 1.62}
+    hoodCamera: {x: 0, y: 1.4400002, z: 1.6200002}
   - displayName: "T\u0131r"
     model: {fileID: 2466783961981971286, guid: 656cccd92fd6946e3a614d5679700408, type: 3}
     selectable: 1
@@ -1469,29 +1469,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r ve dayan\u0131kl\u0131; virajlarda daha yava\u015F."
-      massScale: 1.65
-      powerScale: 1.12
-      launchScale: 0.85
-      gripScale: 0.92
-      steerScale: 0.85
-      suspensionScale: 1
+      summary: "Uzun dingil mesafeli tır; ağır, yavaş ve görece dengeli dönüşlü."
+      massScale: 1.62
+      powerScale: 1.18
+      launchScale: 1
+      gripScale: 0.98
+      steerScale: 1.02
+      suspensionScale: 0.76
       centerOfMassOffset: 0.08
       frontDriveShare: 0
-      topSpeedScale: 0.87
-      boostScale: 1
-      handbrakeScale: 1
+      topSpeedScale: 0.82
+      boostScale: 0.72
+      handbrakeScale: 0.65
       downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
+      antiRollScale: 0.96
+      bodyRollPerG: 4.4
+      bodyPitchPerG: 2.3
+      gearCount: 6
+      shiftTime: 0.48
       engineSound: 6
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.58
+      maxPitch: 1.76
+      engineVolume: 1.18
+      engineDepth: 0.72
     ownMaterials: 1
     paintMaterial: MI_glossyWhite
     ownChassis: 1
@@ -1518,29 +1518,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r ve dengeli klasik ta\u015F\u0131t."
-      massScale: 1.2
-      powerScale: 1.02
-      launchScale: 0.93
-      gripScale: 1
-      steerScale: 0.93
-      suspensionScale: 1
-      centerOfMassOffset: 0
-      frontDriveShare: 0
-      topSpeedScale: 0.94
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
+      summary: "Yüksek tavanlı van; yavaş hızlanır ve virajlarda daha fazla yatar."
+      massScale: 1.4
+      powerScale: 1
+      launchScale: 1
+      gripScale: 0.95
+      steerScale: 0.9
+      suspensionScale: 0.78
+      centerOfMassOffset: 0.13
+      frontDriveShare: 0.05
+      topSpeedScale: 0.93
+      boostScale: 0.86
+      handbrakeScale: 0.88
+      downforceScale: 0.88
+      antiRollScale: 0.82
+      bodyRollPerG: 4.6
+      bodyPitchPerG: 2.2
       gearCount: 5
-      shiftTime: 0.25
+      shiftTime: 0.36
       engineSound: 0
-      idlePitch: 0.75
-      maxPitch: 2.3
+      idlePitch: 0.68
+      maxPitch: 2
       engineVolume: 1
-      engineDepth: 1
+      engineDepth: 0.9
     ownMaterials: 1
     paintMaterial: MI_glossyCream
     ownChassis: 1
@@ -1552,7 +1552,7 @@ MonoBehaviour:
     - {x: -0.86253816, y: 0.45, z: -1.6040576}
     - {x: 0.86253834, y: 0.45, z: -1.6040573}
     wheelRadius: 0.3792574
-    hoodCamera: {x: 0, y: 1.33, z: 1.74}
+    hoodCamera: {x: 0.00000019608564, y: 1.3300002, z: 1.7399999}
   - displayName: Sebze Kamyonu
     model: {fileID: 1744579252270528151, guid: c246e11577c41402297471b00231b490, type: 3}
     selectable: 1
@@ -1567,29 +1567,29 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r ve dayan\u0131kl\u0131; virajlarda daha yava\u015F."
-      massScale: 1.65
+      summary: "Kısa mesafe dağıtım kamyonu; ağır yüküne göre çevik ve kolay döner."
+      massScale: 1.18
       powerScale: 1.12
-      launchScale: 0.85
-      gripScale: 0.92
-      steerScale: 0.85
-      suspensionScale: 1
-      centerOfMassOffset: 0.08
-      frontDriveShare: 0
-      topSpeedScale: 0.87
-      boostScale: 1
-      handbrakeScale: 1
-      downforceScale: 1
-      antiRollScale: 1
-      bodyRollPerG: 2.5
-      bodyPitchPerG: 1.2
-      gearCount: 5
-      shiftTime: 0.25
+      launchScale: 1
+      gripScale: 0.95
+      steerScale: 0.95
+      suspensionScale: 0.9
+      centerOfMassOffset: 0.04
+      frontDriveShare: 0.2
+      topSpeedScale: 0.92
+      boostScale: 0.9
+      handbrakeScale: 0.9
+      downforceScale: 0.9
+      antiRollScale: 0.9
+      bodyRollPerG: 3.6
+      bodyPitchPerG: 1.8
+      gearCount: 4
+      shiftTime: 0.32
       engineSound: 6
-      idlePitch: 0.75
-      maxPitch: 2.3
-      engineVolume: 1
-      engineDepth: 1
+      idlePitch: 0.66
+      maxPitch: 1.98
+      engineVolume: 1.04
+      engineDepth: 0.88
     ownMaterials: 1
     paintMaterial: MI_glossyBlue
     ownChassis: 1
@@ -1601,6 +1601,6 @@ MonoBehaviour:
     - {x: -0.83783567, y: 0.45, z: -1.6566863}
     - {x: 0.83783555, y: 0.45, z: -1.6566863}
     wheelRadius: 0.37289628
-    hoodCamera: {x: 0, y: 1.23, z: 1.35}
+    hoodCamera: {x: 0, y: 1.23, z: 1.3500001}
   material: {fileID: 2100000, guid: 819af3746d6a7684b9f6fdb89bdbdf45, type: 2}
   colormap: {fileID: 2800000, guid: 0fb7306476c524847a28963e12af609f, type: 3}

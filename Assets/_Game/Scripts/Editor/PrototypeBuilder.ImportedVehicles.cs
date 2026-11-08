@@ -87,7 +87,7 @@ namespace CarParty.EditorTools
                     hullSize = new Vector3(Mathf.Max(.5f, bounds.size.x - 2f * HullInset), HullTop - HullBottom,
                         Mathf.Max(.5f, bounds.size.z - 2f * HullInset)),
                     wheelAnchors = anchors, wheelRadius = radius, hoodCamera = hoodCamera,
-                    tuning = new CarTuning { summary = "Klasik araç; özgün gövde ve ışıklar." },
+                    tuning = CarModelLibrary.ImportedTuningFor(prefab.name),
                 };
             }
             finally { UnityEngine.Object.DestroyImmediate(obj); }
@@ -110,6 +110,26 @@ namespace CarParty.EditorTools
             }
             field.SetValue(library, entries.ToArray()); EditorUtility.SetDirty(library); AssetDatabase.SaveAssetIfDirty(library);
             Debug.Log($"[CarParty] Garage: {entries.Count} total, {ImportedPrefabs().Length} imported vehicle prefabs.");
+        }
+
+        /// <summary>Refreshes saved Assetsville handling profiles without changing the other garage cars.</summary>
+        [MenuItem("Car Party/Refresh Imported Vehicle Stats")]
+        public static void RefreshImportedVehicleStats()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library) { Debug.LogError("[CarParty] Car model library missing"); return; }
+            var field = typeof(CarModelLibrary).GetField("models", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var entries = (CarModelLibrary.Entry[])field.GetValue(library);
+            int updated = 0;
+            foreach (var entry in entries)
+            {
+                if (!entry.model || !ImportedVehicleNames.ContainsKey(entry.model.name)) continue;
+                entry.tuning = CarModelLibrary.ImportedTuningFor(entry.model.name);
+                updated++;
+            }
+            EditorUtility.SetDirty(library);
+            AssetDatabase.SaveAssetIfDirty(library);
+            Debug.Log($"[CarParty] Refreshed stats for {updated} imported vehicles; other garage entries were left unchanged.");
         }
     }
 }

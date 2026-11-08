@@ -284,7 +284,7 @@ namespace CarParty.Cars
                 brake *= 0.30f;
             bool brakingAtSpeed = stepBrake > 0.01f && rolling > 2.5f && (ratio * ground < 0f || Mathf.Abs(tread) < rolling * 0.85f);
             float activePeakX = brakingAtSpeed
-                ? stepPeakX * Mathf.Lerp(0.74f, 0.48f, Mathf.InverseLerp(10f, 38f, rolling))
+                ? stepPeakX * Mathf.Lerp(0.9f, 0.75f, Mathf.InverseLerp(10f, 38f, rolling))
                 : stepPeakX;
             float roadPull = LongitudinalForce(ratio / peakRatio, slipY, activePeakX);
             float combined = Mathf.Sqrt((ratio / peakRatio) * (ratio / peakRatio) + slipY * slipY);

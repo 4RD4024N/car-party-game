@@ -123,7 +123,7 @@ namespace CarParty.EditorTools
             "sedan-sports" => new CarTuning
             {
                 summary = "Güçlü, arkadan itişli; gaza basınca kuyruk kayar.",
-                powerScale = 1.2f, launchScale = 1.05f, gripScale = 1.05f, steerScale = 1.05f, suspensionScale = 1.15f,
+                powerScale = 1.2f, gripScale = 1.05f, steerScale = 1.05f, suspensionScale = 1.15f,
                 centerOfMassOffset = -0.03f, frontDriveShare = 0.25f, topSpeedScale = 1.08f, handbrakeScale = 1.1f,
                 downforceScale = 1.5f, gearCount = 6, shiftTime = 0.45f,
                 antiRollScale = 1.3f, bodyRollPerG = 1.5f, bodyPitchPerG = 0.8f,
@@ -132,7 +132,7 @@ namespace CarParty.EditorTools
             "hatchback-sports" => new CarTuning
             {
                 summary = "Hafif ve çevik, önden çekişli; keskin döner.",
-                massScale = 0.85f, powerScale = 0.95f, launchScale = 1.05f, steerScale = 1.15f, suspensionScale = 1.1f,
+                massScale = 0.85f, powerScale = 0.95f, steerScale = 1.15f, suspensionScale = 1.1f,
                 frontDriveShare = 0.7f, topSpeedScale = 0.97f, boostScale = 1.1f, handbrakeScale = 1.2f,
                 gearCount = 5, shiftTime = 0.55f,
                 antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1f,
@@ -141,7 +141,7 @@ namespace CarParty.EditorTools
             "race" => new CarTuning
             {
                 summary = "Yere yapışık ve en hızlısı; ama hafif, çarpınca uçar.",
-                massScale = 0.75f, powerScale = 1.15f, launchScale = 1.15f, gripScale = 1.15f, steerScale = 1.1f,
+                massScale = 0.75f, powerScale = 1.15f, gripScale = 1.15f, steerScale = 1.1f,
                 suspensionScale = 1.4f, centerOfMassOffset = -0.08f, frontDriveShare = 0.3f, topSpeedScale = 1.15f,
                 handbrakeScale = 0.8f, downforceScale = 4f, gearCount = 6, shiftTime = 0.25f,
                 antiRollScale = 2.5f, bodyRollPerG = 0.3f, bodyPitchPerG = 0.2f,
@@ -150,7 +150,7 @@ namespace CarParty.EditorTools
             "race-future" => new CarTuning
             {
                 summary = "Elektrikli: anında tork ve en güçlü boost.",
-                massScale = 0.9f, powerScale = 1.1f, launchScale = 1.25f, gripScale = 1.08f, steerScale = 1.05f,
+                massScale = 0.9f, powerScale = 1.1f, gripScale = 1.08f, steerScale = 1.05f,
                 suspensionScale = 1.2f, centerOfMassOffset = -0.05f, frontDriveShare = 0.5f, topSpeedScale = 1.1f,
                 boostScale = 1.3f, downforceScale = 2.5f, gearCount = 1, shiftTime = 0f,
                 antiRollScale = 1.5f, bodyRollPerG = 1f, bodyPitchPerG = 0.6f,
@@ -159,7 +159,7 @@ namespace CarParty.EditorTools
             "suv" => new CarTuning
             {
                 summary = "Ağır ve güçlü V8; iter, zor itilir. Yumuşak, yatar.",
-                massScale = 1.35f, powerScale = 1.3f, launchScale = 0.95f, gripScale = 0.95f, steerScale = 0.92f,
+                massScale = 1.35f, powerScale = 1.3f, gripScale = 0.95f, steerScale = 0.92f,
                 suspensionScale = 0.8f, centerOfMassOffset = 0.08f, frontDriveShare = 0.45f, topSpeedScale = 0.95f,
                 boostScale = 0.95f, handbrakeScale = 0.9f, downforceScale = 0.5f, gearCount = 5, shiftTime = 0.9f,
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
@@ -168,7 +168,7 @@ namespace CarParty.EditorTools
             "truck" => new CarTuning
             {
                 summary = "Arkadan itişli dizel kamyonet; ağır, drift sever.",
-                massScale = 1.5f, powerScale = 1.35f, launchScale = 0.9f, gripScale = 0.92f, steerScale = 0.9f,
+                massScale = 1.5f, powerScale = 1.35f, gripScale = 0.92f, steerScale = 0.9f,
                 suspensionScale = 0.75f, centerOfMassOffset = 0.08f, frontDriveShare = 0.15f, topSpeedScale = 0.92f,
                 boostScale = 0.9f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 4, shiftTime = 1.05f,
                 antiRollScale = 0.6f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
@@ -179,7 +179,7 @@ namespace CarParty.EditorTools
             "fiat-126p-mavi" => new CarTuning
             {
                 summary = "Mavi Serçe: minicik, arkadan motorlu; hafif ve çevik. İtilince uçar.",
-                massScale = 0.7f, powerScale = 0.75f, launchScale = 0.95f, gripScale = 0.95f, steerScale = 1.15f,
+                massScale = 0.7f, powerScale = 0.75f, gripScale = 0.95f, steerScale = 1.15f,
                 suspensionScale = 0.85f, centerOfMassOffset = 0.03f, frontDriveShare = 0f, topSpeedScale = 0.8f,
                 boostScale = 1.2f, handbrakeScale = 1.25f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.8f,
                 antiRollScale = 0.7f, bodyRollPerG = 4.5f, bodyPitchPerG = 2f,
@@ -190,7 +190,7 @@ namespace CarParty.EditorTools
             "creature" => new CarTuning
             {
                 summary = "Gece Avı'nın yaratığı: ağır, hızlı kalkışlı, homurdanan bir avcı.",
-                massScale = 1.45f, powerScale = 1.45f, launchScale = 1.15f, gripScale = 1f, steerScale = 1f,
+                massScale = 1.45f, powerScale = 1.45f, gripScale = 1f, steerScale = 1f,
                 suspensionScale = 0.85f, centerOfMassOffset = 0.06f, frontDriveShare = 0.4f, topSpeedScale = 1f,
                 boostScale = 1.05f, handbrakeScale = 1.1f, downforceScale = 0.6f, gearCount = 4, shiftTime = 0.8f,
                 antiRollScale = 0.8f, bodyRollPerG = 3f, bodyPitchPerG = 1.6f,
@@ -201,7 +201,7 @@ namespace CarParty.EditorTools
             "lamborghini-countach" => new CarTuning
             {
                 summary = "Ortadan motorlu V12, arkadan itişli; çok hızlı ve yere yapışık, ama gazda kuyruk kayar.",
-                massScale = 1.05f, powerScale = 1.3f, launchScale = 1.1f, gripScale = 1.1f, steerScale = 0.95f,
+                massScale = 1.05f, powerScale = 1.3f, gripScale = 1.1f, steerScale = 0.95f,
                 suspensionScale = 1.3f, centerOfMassOffset = -0.06f, frontDriveShare = 0f, topSpeedScale = 1.12f,
                 boostScale = 1f, handbrakeScale = 1.15f, downforceScale = 2f, gearCount = 5, shiftTime = 0.5f,
                 antiRollScale = 1.8f, bodyRollPerG = 1f, bodyPitchPerG = 0.7f,
@@ -212,7 +212,7 @@ namespace CarParty.EditorTools
             "lancia-delta-integrale" => new CarTuning
             {
                 summary = "Dört çeker ralli hatchback; hafif, yapışkan ve çevik. Virajda burnunu hemen kıvırır.",
-                massScale = 0.9f, powerScale = 1.15f, launchScale = 1.12f, gripScale = 1.1f, steerScale = 1.05f,
+                massScale = 0.9f, powerScale = 1.15f, gripScale = 1.1f, steerScale = 1.05f,
                 suspensionScale = 1f, centerOfMassOffset = 0f, frontDriveShare = 0.45f, topSpeedScale = 1f,
                 boostScale = 1.1f, handbrakeScale = 1.15f, downforceScale = 0.8f, gearCount = 5, shiftTime = 0.55f,
                 antiRollScale = 1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
@@ -223,7 +223,7 @@ namespace CarParty.EditorTools
             "dodge-charger-1969" => new CarTuning
             {
                 summary = "Muscle car: büyük V8, arkadan itişli. Düzlükte canavar, virajda yüzer; gaza basınca lastik yakar.",
-                massScale = 1.25f, powerScale = 1.45f, launchScale = 0.95f, gripScale = 0.9f, steerScale = 0.88f,
+                massScale = 1.25f, powerScale = 1.45f, gripScale = 0.9f, steerScale = 0.88f,
                 suspensionScale = 0.85f, centerOfMassOffset = 0.04f, frontDriveShare = 0f, topSpeedScale = 1.1f,
                 boostScale = 1.05f, handbrakeScale = 1.3f, downforceScale = 0.5f, gearCount = 3, shiftTime = 0.85f,
                 antiRollScale = 0.75f, bodyRollPerG = 4f, bodyPitchPerG = 2.2f,
@@ -234,7 +234,7 @@ namespace CarParty.EditorTools
             "mercedes-w124" => new CarTuning
             {
                 summary = "Sağlam Alman sedanı: arkadan itişli, ağır ve oturaklı. İtilince kıpırdamaz.",
-                massScale = 1.15f, powerScale = 1.05f, launchScale = 0.95f, gripScale = 1f, steerScale = 0.95f,
+                massScale = 1.15f, powerScale = 1.05f, gripScale = 1f, steerScale = 0.95f,
                 suspensionScale = 0.95f, centerOfMassOffset = 0f, frontDriveShare = 0f, topSpeedScale = 1f,
                 boostScale = 1f, handbrakeScale = 1.05f, downforceScale = 1f, gearCount = 4, shiftTime = 0.75f,
                 antiRollScale = 1f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.4f,
@@ -245,7 +245,7 @@ namespace CarParty.EditorTools
             "lada-niva" => new CarTuning
             {
                 summary = "Küçük dört çeker arazi aracı: güçsüz ama inatçı; yumuşak, yüksek ve kolay yatar.",
-                massScale = 1.1f, powerScale = 0.85f, launchScale = 1.05f, gripScale = 1f, steerScale = 1f,
+                massScale = 1.1f, powerScale = 0.85f, gripScale = 1f, steerScale = 1f,
                 suspensionScale = 0.7f, centerOfMassOffset = 0.1f, frontDriveShare = 0.5f, topSpeedScale = 0.85f,
                 boostScale = 1.1f, handbrakeScale = 1f, downforceScale = 0.4f, gearCount = 4, shiftTime = 0.9f,
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.3f,
@@ -256,7 +256,7 @@ namespace CarParty.EditorTools
             "mitsubishi-l300" => new CarTuning
             {
                 summary = "Yüksek tavanlı minibüs: ağır, dizel, arkadan itişli. Yavaş döner, virajda yatar, itilmez.",
-                massScale = 1.55f, powerScale = 1.15f, launchScale = 0.85f, gripScale = 0.9f, steerScale = 0.85f,
+                massScale = 1.55f, powerScale = 1.15f, gripScale = 0.9f, steerScale = 0.85f,
                 suspensionScale = 0.8f, centerOfMassOffset = 0.14f, frontDriveShare = 0f, topSpeedScale = 0.85f,
                 boostScale = 0.9f, handbrakeScale = 1f, downforceScale = 0.3f, gearCount = 5, shiftTime = 1.1f,
                 antiRollScale = 0.5f, bodyRollPerG = 5.5f, bodyPitchPerG = 2.4f,
@@ -265,7 +265,7 @@ namespace CarParty.EditorTools
             "van" => new CarTuning
             {
                 summary = "En ağırı: sumo tankı. Yavaş döner, yerinden oynamaz.",
-                massScale = 1.6f, powerScale = 1.3f, launchScale = 0.85f, gripScale = 0.9f, steerScale = 0.85f,
+                massScale = 1.6f, powerScale = 1.3f, gripScale = 0.9f, steerScale = 0.85f,
                 suspensionScale = 0.8f, centerOfMassOffset = 0.1f, frontDriveShare = 0.4f, topSpeedScale = 0.88f,
                 boostScale = 0.9f, handbrakeScale = 0.9f, downforceScale = 0.3f, gearCount = 4, shiftTime = 1.2f,
                 antiRollScale = 0.55f, bodyRollPerG = 5f, bodyPitchPerG = 2.2f,

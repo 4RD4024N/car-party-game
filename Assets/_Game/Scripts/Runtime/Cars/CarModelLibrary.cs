@@ -69,51 +69,200 @@ namespace CarParty.Cars
             }
         }
 
-        // Imported prefabs have their body colour in their first material slot. Keep the other
-        // slots (glass, trim and lamp masks) intact. The sentinel also upgrades existing libraries.
+        // Imported prefabs keep their original glass, trim and lamp materials; fill their paint
+        // override and any still-empty tuning profile from the vehicle-specific catalogue.
         static void ConfigureImported(Entry entry)
         {
-            if (!entry.model || entry.paintMaterial != "__NoImportedPaintOverride__") return;
-            var skin = entry.model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            if (skin && skin.sharedMaterials.Length > 0 && skin.sharedMaterials[0])
-                entry.paintMaterial = skin.sharedMaterials[0].name;
-            string name = entry.model.name;
-            var t = new CarTuning();
-            if (name.Contains("SportClassic"))
+            if (!entry.model) return;
+            var tuning = ImportedTuningFor(entry.model.name);
+            if (tuning == null) return;
+            if (entry.paintMaterial == "__NoImportedPaintOverride__")
             {
-                t.summary = "Hızlı ve çevik klasik spor otomobil.";
-                t.massScale = .85f; t.powerScale = 1.22f; t.launchScale = 1.1f; t.gripScale = 1.12f;
-                t.steerScale = 1.1f; t.frontDriveShare = 0f; t.topSpeedScale = 1.13f; t.centerOfMassOffset = -.08f; t.engineSound = EngineSound.Sport;
+                var skin = entry.model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (skin && skin.sharedMaterials.Length > 0 && skin.sharedMaterials[0])
+                    entry.paintMaterial = skin.sharedMaterials[0].name;
             }
-            else if (name.Contains("Muscle"))
+            if (entry.tuning == null || string.IsNullOrWhiteSpace(entry.tuning.summary))
+                entry.tuning = tuning;
+        }
+
+        /// <summary>Vehicle-specific handling and sound for the Assetsville Town garage cars.</summary>
+        public static CarTuning ImportedTuningFor(string modelName)
+        {
+            switch (modelName)
             {
-                t.summary = "Güçlü motor, kaymaya yatkın arka çekiş.";
-                t.massScale = 1.16f; t.powerScale = 1.3f; t.launchScale = 1.15f; t.gripScale = .94f;
-                t.frontDriveShare = 0f; t.topSpeedScale = 1.1f; t.engineSound = EngineSound.V8;
+                case "SK_veh_CargoTruckOld": return new CarTuning
+                {
+                    summary = "Ağır eski yük kamyonu; kalkışı ve dönüşleri yavaş, arka çekişli.",
+                    massScale = 1.45f, powerScale = 1.35f, gripScale = .88f,
+                    steerScale = .82f, suspensionScale = .82f, centerOfMassOffset = .12f, frontDriveShare = 0f,
+                    topSpeedScale = .84f, boostScale = .82f, handbrakeScale = .78f, downforceScale = .8f,
+                    antiRollScale = .82f, bodyRollPerG = 4.1f, bodyPitchPerG = 2.1f,
+                    gearCount = 4, shiftTime = .42f, engineSound = EngineSound.Diesel, idlePitch = .64f,
+                    maxPitch = 1.85f, engineVolume = 1.1f, engineDepth = .78f,
+                };
+                case "SK_veh_Hearse": return new CarTuning
+                {
+                    summary = "Uzun ve ağır gövde; yumuşak, ölçülü bir klasik sedan sürüşü.",
+                    massScale = 1.38f, powerScale = 1.10f, gripScale = .94f,
+                    steerScale = .94f, suspensionScale = .9f, centerOfMassOffset = .03f, frontDriveShare = .12f,
+                    topSpeedScale = .93f, boostScale = .9f, handbrakeScale = .88f, downforceScale = .95f,
+                    antiRollScale = .94f, bodyRollPerG = 3.2f, bodyPitchPerG = 1.65f,
+                    gearCount = 4, shiftTime = .34f, engineSound = EngineSound.Standard, idlePitch = .7f,
+                    maxPitch = 2.02f, engineVolume = .96f, engineDepth = .95f,
+                };
+                case "SK_veh_Muscle_01": return new CarTuning
+                {
+                    summary = "Güçlü V8 ve arka çekiş; düzlükte hızlı, virajda kaymaya yatkın.",
+                    massScale = 1.15f, powerScale = 1.38f, gripScale = .91f,
+                    steerScale = .89f, suspensionScale = 1.04f, centerOfMassOffset = .02f, frontDriveShare = 0f,
+                    topSpeedScale = 1.07f, boostScale = 1.12f, handbrakeScale = 1.16f, downforceScale = .92f,
+                    antiRollScale = .94f, bodyRollPerG = 3.1f, bodyPitchPerG = 1.7f,
+                    gearCount = 5, shiftTime = .3f, engineSound = EngineSound.V8, idlePitch = .62f,
+                    maxPitch = 2.05f, engineVolume = 1.14f, engineDepth = .75f,
+                };
+                case "SK_veh_Offroad_01": return new CarTuning
+                {
+                    summary = "Dört çeker arazi aracı; yüksek tutuş ve yumuşak süspansiyon.",
+                    massScale = 1.20f, powerScale = 1.08f, gripScale = 1.12f,
+                    steerScale = 1.08f, suspensionScale = .84f, centerOfMassOffset = .02f, frontDriveShare = .55f,
+                    topSpeedScale = 1f, boostScale = 1.04f, handbrakeScale = .98f, downforceScale = 1.03f,
+                    antiRollScale = 1.12f, bodyRollPerG = 3.5f, bodyPitchPerG = 1.9f,
+                    gearCount = 5, shiftTime = .32f, engineSound = EngineSound.Diesel, idlePitch = .66f,
+                    maxPitch = 2.08f, engineVolume = 1.02f, engineDepth = .88f,
+                };
+                case "SK_veh_PickupOld_01": return new CarTuning
+                {
+                    summary = "Hafif klasik pikap; sade, arkadan itişli ve dengeli.",
+                    massScale = 1.12f, powerScale = 1f, gripScale = .99f,
+                    steerScale = 1.01f, suspensionScale = .92f, centerOfMassOffset = .01f, frontDriveShare = .05f,
+                    topSpeedScale = .93f, boostScale = .9f, handbrakeScale = 1.02f, downforceScale = .92f,
+                    antiRollScale = .92f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.6f,
+                    gearCount = 4, shiftTime = .36f, engineSound = EngineSound.Buzzy, idlePitch = .72f,
+                    maxPitch = 2.16f, engineVolume = .96f, engineDepth = .92f,
+                };
+                case "SK_veh_Pickup_01": return new CarTuning
+                {
+                    summary = "Daha güçlü pikap; iyi kalkış, yüksekte duran gövde ve arka çekiş.",
+                    massScale = 1.35f, powerScale = 1.20f, gripScale = 1.02f,
+                    steerScale = 1.02f, suspensionScale = .96f, centerOfMassOffset = .04f, frontDriveShare = .15f,
+                    topSpeedScale = 1f, boostScale = 1.02f, handbrakeScale = 1.04f, downforceScale = .98f,
+                    antiRollScale = 1.02f, bodyRollPerG = 3.3f, bodyPitchPerG = 1.7f,
+                    gearCount = 5, shiftTime = .31f, engineSound = EngineSound.Standard, idlePitch = .7f,
+                    maxPitch = 2.18f, engineVolume = 1f, engineDepth = .96f,
+                };
+                case "SK_veh_PoliceCarSUV_01": return new CarTuning
+                {
+                    summary = "Ağır polis SUV'si; güçlü takip hızlanması ve dört çeker çekiş.",
+                    massScale = 1.42f, powerScale = 1.55f, gripScale = 1.04f,
+                    steerScale = 1.02f, suspensionScale = 1.04f, centerOfMassOffset = .03f, frontDriveShare = .5f,
+                    topSpeedScale = 1.08f, boostScale = 1.12f, handbrakeScale = 1.05f, downforceScale = 1.1f,
+                    antiRollScale = 1.14f, bodyRollPerG = 3f, bodyPitchPerG = 1.5f,
+                    gearCount = 6, shiftTime = .24f, engineSound = EngineSound.V8, idlePitch = .68f,
+                    maxPitch = 2.2f, engineVolume = 1.08f, engineDepth = .84f,
+                };
+                case "SK_veh_PoliceCarSedan_01": return new CarTuning
+                {
+                    summary = "Hızlı polis sedanı; seri vites, çevik yön değişimi ve güçlü kalkış.",
+                    massScale = 1.02f, powerScale = 1.25f, gripScale = 1.10f,
+                    steerScale = 1.10f, suspensionScale = 1.08f, centerOfMassOffset = .02f, frontDriveShare = .35f,
+                    topSpeedScale = 1.08f, boostScale = 1.1f, handbrakeScale = 1.02f, downforceScale = 1.08f,
+                    antiRollScale = 1.08f, bodyRollPerG = 2.6f, bodyPitchPerG = 1.25f,
+                    gearCount = 6, shiftTime = .2f, engineSound = EngineSound.Sport, idlePitch = .76f,
+                    maxPitch = 2.38f, engineVolume = 1.04f, engineDepth = .96f,
+                };
+                case "SK_veh_SUV_01": return new CarTuning
+                {
+                    summary = "Klasik yüksek SUV; ağır kalkışlı ve ölçülü dönüşlü dört çeker.",
+                    massScale = 1.38f, powerScale = 1.18f, gripScale = 1.07f,
+                    steerScale = 1.03f, suspensionScale = .9f, centerOfMassOffset = .05f, frontDriveShare = .5f,
+                    topSpeedScale = .92f, boostScale = .94f, handbrakeScale = .94f, downforceScale = .98f,
+                    antiRollScale = 1.03f, bodyRollPerG = 3.8f, bodyPitchPerG = 1.8f,
+                    gearCount = 5, shiftTime = .34f, engineSound = EngineSound.Standard, idlePitch = .68f,
+                    maxPitch = 2.06f, engineVolume = 1.02f, engineDepth = .92f,
+                };
+                case "SK_veh_Sedan_01": return new CarTuning
+                {
+                    summary = "Klasik sedan; önden çekişi ve dengeli tutuşuyla kolay kontrol edilir.",
+                    massScale = .98f, powerScale = 1f, gripScale = 1.10f,
+                    steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = .4f,
+                    topSpeedScale = .93f, boostScale = .96f, handbrakeScale = .94f, downforceScale = 1f,
+                    antiRollScale = 1.02f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.35f,
+                    gearCount = 5, shiftTime = .28f, engineSound = EngineSound.Standard, idlePitch = .75f,
+                    maxPitch = 2.22f, engineVolume = .98f, engineDepth = 1f,
+                };
+                case "SK_veh_SportClassic_01": return new CarTuning
+                {
+                    summary = "Klasik GT coupe; en yüksek son hız ve güçlü arka çekiş.",
+                    massScale = .95f, powerScale = 1.15f, gripScale = 1.12f,
+                    steerScale = 1.10f, suspensionScale = 1.12f, centerOfMassOffset = -.01f, frontDriveShare = 0f,
+                    topSpeedScale = 1.14f, boostScale = 1.12f, handbrakeScale = 1.04f, downforceScale = 1.1f,
+                    antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
+                    gearCount = 6, shiftTime = .22f, engineSound = EngineSound.Sport, idlePitch = .78f,
+                    maxPitch = 2.45f, engineVolume = 1.02f, engineDepth = .96f,
+                };
+                case "SK_veh_SportClassic_01a": return new CarTuning
+                {
+                    summary = "Açık tavanlı klasik spor; ağır gövde ve daha fazla gövde salınımı.",
+                    massScale = 1.15f, powerScale = 1.18f, gripScale = 1.14f,
+                    steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = 0f,
+                    topSpeedScale = 1.08f, boostScale = 1.04f, handbrakeScale = 1.1f, downforceScale = 1.04f,
+                    antiRollScale = .96f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.65f,
+                    gearCount = 5, shiftTime = .27f, engineSound = EngineSound.Sport, idlePitch = .77f,
+                    maxPitch = 2.34f, engineVolume = 1f, engineDepth = .98f,
+                };
+                case "SK_veh_SportClassic_02": return new CarTuning
+                {
+                    summary = "Hafif klasik roadster; çok çevik, yüksek tutuşlu ve kısa vitesli.",
+                    massScale = .93f, powerScale = 1.05f, gripScale = 1.18f,
+                    steerScale = 1.15f, suspensionScale = 1.14f, centerOfMassOffset = -.01f, frontDriveShare = 0f,
+                    topSpeedScale = 1.08f, boostScale = 1.06f, handbrakeScale = 1.12f, downforceScale = 1.12f,
+                    antiRollScale = 1.12f, bodyRollPerG = 2.1f, bodyPitchPerG = 1.05f,
+                    gearCount = 5, shiftTime = .19f, engineSound = EngineSound.Sport, idlePitch = .8f,
+                    maxPitch = 2.5f, engineVolume = .98f, engineDepth = 1.02f,
+                };
+                case "SK_veh_Truck_01": return new CarTuning
+                {
+                    summary = "Uzun dingil mesafeli tır; ağır, yavaş ve görece dengeli dönüşlü.",
+                    massScale = 1.62f, powerScale = 1.18f, gripScale = .98f,
+                    steerScale = 1.02f, suspensionScale = .76f, centerOfMassOffset = .08f, frontDriveShare = 0f,
+                    topSpeedScale = .82f, boostScale = .72f, handbrakeScale = .65f, downforceScale = 1f,
+                    antiRollScale = .96f, bodyRollPerG = 4.4f, bodyPitchPerG = 2.3f,
+                    gearCount = 6, shiftTime = .48f, engineSound = EngineSound.Diesel, idlePitch = .58f,
+                    maxPitch = 1.76f, engineVolume = 1.18f, engineDepth = .72f,
+                };
+                case "SK_veh_TruckTow": return new CarTuning
+                {
+                    summary = "Çekici; yük taşımaya uygun torklu kalkış, sınırlı son hız.",
+                    massScale = 1.55f, powerScale = 1.40f, gripScale = .99f,
+                    steerScale = .95f, suspensionScale = .88f, centerOfMassOffset = .04f, frontDriveShare = 0f,
+                    topSpeedScale = .88f, boostScale = .82f, handbrakeScale = .74f, downforceScale = .94f,
+                    antiRollScale = .9f, bodyRollPerG = 4f, bodyPitchPerG = 2f,
+                    gearCount = 5, shiftTime = .4f, engineSound = EngineSound.Diesel, idlePitch = .61f,
+                    maxPitch = 1.9f, engineVolume = 1.12f, engineDepth = .76f,
+                };
+                case "SK_veh_Van_01": return new CarTuning
+                {
+                    summary = "Yüksek tavanlı van; yavaş hızlanır ve virajlarda daha fazla yatar.",
+                    massScale = 1.40f, powerScale = 1f, gripScale = .95f,
+                    steerScale = .90f, suspensionScale = .78f, centerOfMassOffset = .13f, frontDriveShare = .05f,
+                    topSpeedScale = .93f, boostScale = .86f, handbrakeScale = .88f, downforceScale = .88f,
+                    antiRollScale = .82f, bodyRollPerG = 4.6f, bodyPitchPerG = 2.2f,
+                    gearCount = 5, shiftTime = .36f, engineSound = EngineSound.Standard, idlePitch = .68f,
+                    maxPitch = 2f, engineVolume = 1f, engineDepth = .9f,
+                };
+                case "SK_veh_VegetableTruck": return new CarTuning
+                {
+                    summary = "Kısa mesafe dağıtım kamyonu; ağır yüküne göre çevik ve kolay döner.",
+                    massScale = 1.18f, powerScale = 1.12f, gripScale = .95f,
+                    steerScale = .95f, suspensionScale = .9f, centerOfMassOffset = .04f, frontDriveShare = .2f,
+                    topSpeedScale = .92f, boostScale = .9f, handbrakeScale = .9f, downforceScale = .9f,
+                    antiRollScale = .9f, bodyRollPerG = 3.6f, bodyPitchPerG = 1.8f,
+                    gearCount = 4, shiftTime = .32f, engineSound = EngineSound.Diesel, idlePitch = .66f,
+                    maxPitch = 1.98f, engineVolume = 1.04f, engineDepth = .88f,
+                };
+                default: return null;
             }
-            else if (name.Contains("Truck") || name.Contains("Cargo"))
-            {
-                t.summary = "Ağır ve dayanıklı; virajlarda daha yavaş.";
-                t.massScale = 1.65f; t.powerScale = 1.12f; t.launchScale = .85f; t.gripScale = .92f;
-                t.steerScale = .85f; t.frontDriveShare = 0f; t.topSpeedScale = .87f; t.centerOfMassOffset = .08f; t.engineSound = EngineSound.Diesel;
-            }
-            else if (name.Contains("Offroad") || name.Contains("SUV") || name.Contains("Pickup"))
-            {
-                t.summary = "Dengeli dört çeker; yüksek ve sağlam gövde.";
-                t.massScale = 1.24f; t.powerScale = 1.12f; t.launchScale = 1.04f; t.gripScale = 1.06f;
-                t.steerScale = .94f; t.topSpeedScale = .95f; t.frontDriveShare = .5f; t.centerOfMassOffset = .06f;
-            }
-            else if (name.Contains("Van") || name.Contains("Hearse"))
-            {
-                t.summary = "Ağır ve dengeli klasik taşıt.";
-                t.frontDriveShare = 0f; t.massScale = 1.2f; t.powerScale = 1.02f; t.launchScale = .93f; t.steerScale = .93f; t.topSpeedScale = .94f;
-            }
-            else
-            {
-                t.summary = "Dengeli ve kolay kontrol edilen sedan.";
-                t.frontDriveShare = 0f; t.massScale = 1.02f; t.gripScale = 1.04f; t.steerScale = 1.03f;
-            }
-            entry.tuning = t;
         }
 
         /// <summary>A player may drive model <paramref name="index"/> by choice (not one only a mode hands out).</summary>
