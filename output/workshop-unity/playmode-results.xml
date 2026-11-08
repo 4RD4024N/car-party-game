@@ -1,112 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<test-run id="2" testcasecount="11" result="Passed" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:12Z" duration="6.5794924">
-  <test-suite type="TestSuite" id="1194" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="154" result="Passed" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:12Z" duration="6.579492" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+<test-run id="2" testcasecount="1" result="Failed(Child)" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27,1175209">
+  <test-suite type="TestSuite" id="1224" name="Car game" fullname="Car game" runstate="Runnable" testcasecount="173" result="Failed" site="Child" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27.117521" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
     <properties>
       <property name="platform" value="PlayMode" />
     </properties>
-    <test-suite type="Assembly" id="1188" name="CarParty.Tests.PlayMode.dll" fullname="/Users/barankoca/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="154" result="Passed" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:12Z" duration="6.556463" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1218" name="CarParty.Tests.PlayMode.dll" fullname="C:/Users/arda0/OneDrive/Masaüstü/car-party-game/Library/ScriptAssemblies/CarParty.Tests.PlayMode.dll" runstate="Runnable" testcasecount="173" result="Failed" site="Child" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27.109455" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
       <properties>
-        <property name="_PID" value="60406" />
+        <property name="_PID" value="39888" />
         <property name="_APPDOMAIN" value="Unity Child Domain" />
         <property name="platform" value="PlayMode" />
         <property name="EditorOnly" value="False" />
       </properties>
-      <output><![CDATA[<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-]]></output>
-      <test-suite type="TestSuite" id="1189" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="154" result="Passed" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:12Z" duration="6.544465" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestSuite" id="1219" name="CarParty" fullname="CarParty" runstate="Runnable" testcasecount="173" result="Failed" site="Child" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27.108017" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
         <properties />
-        <output><![CDATA[<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-]]></output>
-        <test-suite type="TestSuite" id="1190" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="154" result="Passed" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:12Z" duration="6.532980" total="11" passed="11" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-suite type="TestSuite" id="1220" name="Tests" fullname="CarParty.Tests" runstate="Runnable" testcasecount="173" result="Failed" site="Child" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27.106840" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
           <properties />
-          <output><![CDATA[<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-]]></output>
-          <test-suite type="TestFixture" id="1012" name="CameraDynamicsTests" fullname="CarParty.Tests.CameraDynamicsTests" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" testcasecount="10" result="Passed" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:06Z" duration="0.363162" total="10" passed="10" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <failure>
+            <message><![CDATA[One or more child tests had errors]]></message>
+          </failure>
+          <test-suite type="TestFixture" id="1089" name="NewModeTests" fullname="CarParty.Tests.NewModeTests" classname="CarParty.Tests.NewModeTests" runstate="Runnable" testcasecount="6" result="Failed" site="Child" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27.099658" total="1" passed="0" failed="1" inconclusive="0" skipped="0" asserts="0">
             <properties />
-            <output><![CDATA[<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-]]></output>
-            <test-case id="1022" name="ChaseAndSharedCameras_CloseModeHoodAnchorsAndOverviewSnapWorkAcrossVehicles" fullname="CarParty.Tests.CameraDynamicsTests.ChaseAndSharedCameras_CloseModeHoodAnchorsAndOverviewSnapWorkAcrossVehicles" methodname="ChaseAndSharedCameras_CloseModeHoodAnchorsAndOverviewSnapWorkAcrossVehicles" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="964295957" result="Passed" start-time="2026-11-06 08:12:05Z" end-time="2026-11-06 08:12:06Z" duration="0.316659" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1016" name="DrivingFeedback_AccelerationPushesBackBrakingPullsAndImpactsHaveDirection" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_AccelerationPushesBackBrakingPullsAndImpactsHaveDirection" methodname="DrivingFeedback_AccelerationPushesBackBrakingPullsAndImpactsHaveDirection" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1051231044" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.005444" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1015" name="DrivingFeedback_FovWidensGraduallyAndNarrowsWhenSlowing" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_FovWidensGraduallyAndNarrowsWhenSlowing" methodname="DrivingFeedback_FovWidensGraduallyAndNarrowsWhenSlowing" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="772492527" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.002370" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1018" name="DrivingFeedback_GentlyStartsAndReverseFromForwardSpeedNarrowsFov" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_GentlyStartsAndReverseFromForwardSpeedNarrowsFov" methodname="DrivingFeedback_GentlyStartsAndReverseFromForwardSpeedNarrowsFov" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="34444841" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.001798" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1019" name="DrivingFeedback_IsConsistentAcrossFrameRatesAndReversePullsForward" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_IsConsistentAcrossFrameRatesAndReversePullsForward" methodname="DrivingFeedback_IsConsistentAcrossFrameRatesAndReversePullsForward" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1604176376" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.000761" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1020" name="DrivingFeedback_TopSpeedSwayStartsNearCarTopSpeedAndClearsInReverse" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_TopSpeedSwayStartsNearCarTopSpeedAndClearsInReverse" methodname="DrivingFeedback_TopSpeedSwayStartsNearCarTopSpeedAndClearsInReverse" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="130700040" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.002471" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1017" name="DrivingFeedback_VibrationIsSilentAtRestAndBoundedAtHighSpeed" fullname="CarParty.Tests.CameraDynamicsTests.DrivingFeedback_VibrationIsSilentAtRestAndBoundedAtHighSpeed" methodname="DrivingFeedback_VibrationIsSilentAtRestAndBoundedAtHighSpeed" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="888086782" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.001151" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1021" name="LaunchFeedback_PreloadAndWheelspinProduceCameraSway" fullname="CarParty.Tests.CameraDynamicsTests.LaunchFeedback_PreloadAndWheelspinProduceCameraSway" methodname="LaunchFeedback_PreloadAndWheelspinProduceCameraSway" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1524354958" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.002205" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1014" name="MouseLook_ClampsPitchAndWrapsYaw" fullname="CarParty.Tests.CameraDynamicsTests.MouseLook_ClampsPitchAndWrapsYaw" methodname="MouseLook_ClampsPitchAndWrapsYaw" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="1601855047" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.000369" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-            <test-case id="1013" name="MouseLook_HoldsUntilIdleThenReturnsAndNewMovementRestartsDelay" fullname="CarParty.Tests.CameraDynamicsTests.MouseLook_HoldsUntilIdleThenReturnsAndNewMovementRestartsDelay" methodname="MouseLook_HoldsUntilIdleThenReturnsAndNewMovementRestartsDelay" classname="CarParty.Tests.CameraDynamicsTests" runstate="Runnable" seed="2078341927" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:06Z" duration="0.000329" asserts="0">
-              <properties>
-                <property name="retryIteration" value="0" />
-                <property name="repeatIteration" value="0" />
-              </properties>
-            </test-case>
-          </test-suite>
-          <test-suite type="TestFixture" id="1059" name="LaunchPhysicsTests" fullname="CarParty.Tests.LaunchPhysicsTests" classname="CarParty.Tests.LaunchPhysicsTests" runstate="Runnable" testcasecount="11" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:12Z" duration="6.146216" total="1" passed="1" failed="0" inconclusive="0" skipped="0" asserts="0">
-            <properties />
-            <output><![CDATA[<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-]]></output>
-            <test-case id="1062" name="LoadedBodyAndFollowCamera_RespondAtReleaseAndRespectShakeSetting" fullname="CarParty.Tests.LaunchPhysicsTests.LoadedBodyAndFollowCamera_RespondAtReleaseAndRespectShakeSetting" methodname="LoadedBodyAndFollowCamera_RespondAtReleaseAndRespectShakeSetting" classname="CarParty.Tests.LaunchPhysicsTests" runstate="Runnable" seed="1965252471" result="Passed" start-time="2026-11-06 08:12:06Z" end-time="2026-11-06 08:12:12Z" duration="6.119533" asserts="0">
+            <failure>
+              <message><![CDATA[One or more child tests had errors]]></message>
+            </failure>
+            <test-case id="1092" name="Drift_SetsTheDriftSetup_ReportsCountAndTheMostWins" fullname="CarParty.Tests.NewModeTests.Drift_SetsTheDriftSetup_ReportsCountAndTheMostWins" methodname="Drift_SetsTheDriftSetup_ReportsCountAndTheMostWins" classname="CarParty.Tests.NewModeTests" runstate="Runnable" seed="734182501" result="Failed" start-time="2026-11-08 22:12:15Z" end-time="2026-11-08 22:12:42Z" duration="27.088292" asserts="0">
               <properties>
                 <property name="_JOINTYPE" value="UnityCombinatorial" />
                 <property name="retryIteration" value="0" />
                 <property name="repeatIteration" value="0" />
               </properties>
-              <output><![CDATA[<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 not released yet after reload; retrying same port.
-[Steam] Init failed: Could not determine Steam client install directory.. Steam rooms disabled; local test mode still works.
-<b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Port 6401 still occupied after 3s; falling back to port 6400 (clients follow via the status file).
-<b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: StdioBridgeHost started on port 6400. (OS=OSXEditor, server=10.3.0)
+              <failure>
+                <message><![CDATA[Timed out waiting for playing]]></message>
+                <stack-trace><![CDATA[at CarParty.Tests.Wait+<Until>d__0.MoveNext () [0x00038] in C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Tests\PlayMode\NewModeTests.cs:258
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__8.MoveNext () [0x0003a] in .\Library\PackageCache\com.unity.test-framework@ee3fe9477490\UnityEngine.TestRunner\NUnitExtensions\Attributes\TestEnumerator.cs:52
+]]></stack-trace>
+              </failure>
+              <output><![CDATA[[Steam] Ready as Voldymyr Oleksandrovych Zelensky (76561198133703756)
 Saving results to: output/workshop-unity/playmode-results.xml
 ]]></output>
             </test-case>

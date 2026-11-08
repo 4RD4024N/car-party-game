@@ -76,6 +76,7 @@ namespace CarParty.Modes
         bool playing, bombsDone;
 
         public override string DisplayName => "BOMBA";
+        public override ChaosKind Chaos => ChaosKind.Oil;
 
         // Warm and dusty: a hot industrial afternoon.
         public override ScreenGrade Grade => MapShown && Arena == MetroArena ? MetroGrade : new()

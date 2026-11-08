@@ -77,7 +77,7 @@ namespace CarParty.UI
                 // This round's twist under the rule, then the round and the target (or the final).
                 bool twisted = gm.Mutator != RoundMutator.None;
                 twist.text = twisted
-                    ? $"MUTATÖR: {GameManager.MutatorTitle(gm.Mutator)}\n<size=22>{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
+                    ? $"MUTATÖR: {GameManager.MutatorTitle(gm.Mutator)}\n<size=22>{TwistSource(gm)}{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
                 twist.style.display = twisted ? DisplayStyle.Flex : DisplayStyle.None;
                 twistLanded = !twisted;
                 footer.text = gm.IsFinalRound ? $"FİNAL   ·   Sadece berabere kalanlar oynuyor, kazanan şampiyon"
@@ -117,6 +117,10 @@ namespace CarParty.UI
 
         /// <summary>Seconds into the card before the round's twist slams onto it.</summary>
         const float TwistDelay = 0.55f;
+
+        // Who put this twist on the round, before its rule (a name is typed by a player: no tags in it).
+        static string TwistSource(GameManager gm) =>
+            string.IsNullOrEmpty(gm.TwistBy) ? string.Empty : $"{gm.TwistBy.Replace("<", string.Empty)} seçti   ·   ";
 
         static float EaseOutBack(float t)
         {

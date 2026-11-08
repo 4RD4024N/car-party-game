@@ -1,0 +1,5 @@
+FBX version: 7400
+ZSCAN City/City.fbx 33906 9607 331374 65.82
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

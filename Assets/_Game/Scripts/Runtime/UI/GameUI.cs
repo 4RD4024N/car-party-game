@@ -108,6 +108,7 @@ namespace CarParty.UI
         WorldLabels worldLabels;
         MatchFeed feed;
         RoundShow roundShow;
+        VotePanel votePanel;
         SpeedLines speedLines;
         VisualElement impactFlash, howTo;
         Label howToTitle, howToText;
@@ -130,7 +131,7 @@ namespace CarParty.UI
         // UI's garbage): the numbers last shown, the help's inputs, the mode's lines a few times a second.
         int shownSpeed = int.MinValue, shownRefill = int.MinValue, shownClock = int.MinValue, shownCountdown = int.MinValue;
         CarParty.Modes.GameMode shownClockMode;
-        (View view, bool menu, bool match, string camera, bool spectating) helpInputs;
+        (View view, bool menu, bool match, string camera, bool spectating, bool flying) helpInputs;
         string helpMarked = string.Empty;
         float nextModeLines;
         int scoreboardHash;
@@ -177,6 +178,7 @@ namespace CarParty.UI
             if (!GetComponent<PodiumStage>()) gameObject.AddComponent<PodiumStage>();
             ApplyOfflineLook();
             Progression.LeveledUp += OnLeveledUp;
+            GameManager.ChaosScored += OnChaosScored;
             intro = IntroSequence.TryPlay(gameObject, root);
         }
 
@@ -186,6 +188,7 @@ namespace CarParty.UI
         {
             RoomChat.Changed -= MarkChatDirty;
             Progression.LeveledUp -= OnLeveledUp;
+            GameManager.ChaosScored -= OnChaosScored;
         }
 
         // A level reached mid-match: a line in the feed (at the match's end the results' XP bar shows it instead).
@@ -196,6 +199,12 @@ namespace CarParty.UI
             string what = opened.Count > 0 ? "Açıldı: " + string.Join(", ", opened.Select(u => u.Name)) : "seviye atladın";
             feed.Push($"SEVİYE {level}!", what, new Color(1f, 0.78f, 0.17f));
             SoundBank.Play2D(SoundBank.UiReady, 0.7f);
+        }
+
+        // A drone knocked someone out of the round: a line in the feed.
+        void OnChaosScored(NetworkPlayer by)
+        {
+            if (feed != null && by) feed.Push(by.DisplayName, "drone ile birini düşürdü  +1", by.Color);
         }
 
         void MarkChatDirty() => chatDirty = true;
@@ -217,7 +226,9 @@ namespace CarParty.UI
             if (!typing && !IntroPlaying && !(view == View.Main && menuOpen) && NetworkPlayer.Local && Keyboard.current != null)
             {
                 var keys = Keyboard.current;
-                for (int i = 0; i < 4; i++)
+                var manager = GameManager.Instance;
+                bool voting = manager && manager.VoteOpen; // 1-2-3 are the vote's then
+                for (int i = 0; i < 4 && !voting; i++)
                     if (keys[Key.Digit1 + i].wasPressedThisFrame) NetworkPlayer.Local.SendEmote(i);
             }
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying)
@@ -1342,6 +1353,11 @@ namespace CarParty.UI
                 i => EditRules((ref MatchRules r) => r.Mutators = (byte)i)));
             roomRules.Add(ChoiceRow("GERİDE KALANA YARDIM", new[] { "Kapalı", "Açık" }, rules.CatchUp ? 1 : 0, host,
                 i => EditRules((ref MatchRules r) => r.CatchUp = i == 1)));
+            roomRules.Add(ChoiceRow("ELENENLERİN DRONE'U", new[] { "Kapalı", "Açık" }, rules.NoChaos ? 0 : 1, host,
+                i => EditRules((ref MatchRules r) => r.NoChaos = i == 0)));
+            roomRules.Add(ChoiceRow("TUR ARASI OYLAMA", new[] { "Kapalı", "Sadece mod", "Mod + intikam" },
+                rules.Votes switch { MatchRules.RoundVoteRule.Off => 0, MatchRules.RoundVoteRule.ModesOnly => 1, _ => 2 }, host,
+                i => EditRules((ref MatchRules r) => r.VoteRule = (byte)(i == 0 ? MatchRules.RoundVoteRule.Off : i == 1 ? MatchRules.RoundVoteRule.ModesOnly : MatchRules.RoundVoteRule.ModesAndRevenge))));
             if (bots)
                 roomRules.Add(ChoiceRow("BOT ZORLUĞU", new[] { "Kolay", "Normal", "Zor" },
                     rules.Bots switch { MatchRules.BotDifficulty.Easy => 0, MatchRules.BotDifficulty.Hard => 2, _ => 1 }, host,
@@ -1937,6 +1953,8 @@ namespace CarParty.UI
             hud.Add(modeCard);
             roundShow = new RoundShow();
             hud.Add(roundShow);
+            votePanel = new VotePanel();
+            hud.Add(votePanel);
             feed = new MatchFeed();
             hud.Add(feed);
 
@@ -2184,12 +2202,19 @@ namespace CarParty.UI
                 string mine = inMatch && state == GameState.Playing && local ? gm.Mode.DescribeForPlayer(local) : string.Empty;
                 if (chaseCamera && chaseCamera.IsSpectating)
                     mine = chaseCamera.SpectatedPlayer ? $"İZLEYİCİ · {chaseCamera.SpectatedPlayer.DisplayName}" : "İZLEYİCİ · Turun bitmesi bekleniyor";
+                var drone = Modes.ChaosDrone.Instance;
+                if (drone && drone.Flying && inMatch)
+                {
+                    string what = Modes.ChaosDrone.KindName(gm.Mode.Chaos);
+                    mine = drone.ReadyIn > 0f ? $"DRONE · {what} {Mathf.CeilToInt(drone.ReadyIn)} sn" : $"DRONE · {what} HAZIR";
+                }
                 SetText(personal, mine);
                 Show(personal, !string.IsNullOrEmpty(mine));
             }
 
             // The key hints, marked up again only when what they list changes.
-            var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating);
+            bool flying = Modes.ChaosDrone.Instance && Modes.ChaosDrone.Instance.Flying;
+            var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating, flying);
             if (inputs == helpInputs && hint.text == helpMarked) return;
             helpInputs = inputs;
             string help = view switch
@@ -2201,6 +2226,7 @@ namespace CarParty.UI
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
                 help += (help.Length > 0 ? "\n" : "") + $"C: Kamera ({chaseCamera.ModeName})   ·   Mouse: Etrafa bak" + (inMatch ? "   ·   1-4: Emote" : "")
                     + (chaseCamera.IsSpectating ? "   ·   Q/E: Oyuncu değiştir" : "");
+            if (!menuOpen && flying) help = "WASD: Uç   ·   Mouse: Dön   ·   F / Sol tık: Bırak   ·   Q/E: Oyuncuya atla   ·   1-4: Emote";
             helpMarked = KeyHints(help);
             SetText(hint, helpMarked);
             Show(hint, help.Length > 0);
@@ -2214,6 +2240,7 @@ namespace CarParty.UI
             // Plates in the room and in a match (not on the title, nor under a loading screen); the room shows who is ready.
             worldLabels.Refresh(!loadingScreen && (view == View.Room || inMatch && state != GameState.MatchEnd) && !(view == View.Main), view == View.Room);
             roundShow.Refresh(gm, inMatch);
+            votePanel.Refresh(gm, inMatch);
             feed.Tick();
             Show(feed, view == View.Room || inMatch);
             feed.EnableInClassList("match-feed--room", view == View.Room && menuOpen); // beside the room panel, not over it

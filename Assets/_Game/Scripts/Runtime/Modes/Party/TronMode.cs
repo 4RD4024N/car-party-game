@@ -127,6 +127,7 @@ namespace CarParty.Modes
         public Vector3 Center => center;
 
         public override string DisplayName => "TRON";
+        public override ChaosKind Chaos => ChaosKind.Tyre;
 
         // The trail each car laid (its ModeValue, metres), kept by those who crashed until the next round zeroes it.
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()

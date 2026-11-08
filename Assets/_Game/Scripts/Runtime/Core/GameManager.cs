@@ -67,7 +67,7 @@ namespace CarParty.Core
     /// match's list (<see cref="IsModeEnabled"/>): all of them in a shuffled order, then a new shuffle, never the same
     /// mode twice in a row while there are two or more. The team modes split the room by <see cref="Rules"/>.
     /// </summary>
-    public class GameManager : NetworkBehaviour
+    public partial class GameManager : NetworkBehaviour
     {
         public const ulong NoPlayer = ulong.MaxValue;
 
@@ -302,6 +302,7 @@ namespace CarParty.Core
             state.OnValueChanged += OnStateChanged;
             map.OnValueChanged += OnMapChanged;
             if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
+            if (!GetComponent<ChaosDrone>()) gameObject.AddComponent<ChaosDrone>();
             ShowMapHere(map.Value); // joined mid-match: the map being played on
             if (IsServer && State == GameState.Lobby) BeginLobby(); // the room opens: its park first
         }
@@ -355,6 +356,7 @@ namespace CarParty.Core
                 case GameState.Playing:
                     Mode.TrackPlacings(Time.deltaTime);
                     Mode.Tick(Time.deltaTime);
+                    TickChaos();
                     // A mode that cut its clock short (the rest's last stretch once the first is in): the clock shown
                     // everywhere follows it.
                     if (RoundTimeRemaining - Mode.TimeRemaining > 0.5f) roundEndsAt.Value = ServerNow + Mode.TimeRemaining;
@@ -363,6 +365,7 @@ namespace CarParty.Core
                     break;
 
                 case GameState.RoundEnd:
+                    if (vote.Value.Active) TickVote();
                     if (StateTimeRemaining > 0f) break;
                     // By id, not by the player: a winner who left during the round's end still won the match.
                     if (matchWinnerId.Value != NoPlayer)
@@ -370,7 +373,12 @@ namespace CarParty.Core
                         LogAwards();
                         SetState(GameState.MatchEnd, matchEndDuration);
                     }
-                    else StartRound();
+                    else if (vote.Value.Active)
+                    {
+                        CloseVote();
+                        StartRound();
+                    }
+                    else if (!TryBeginVote()) StartRound();
                     break;
 
                 case GameState.MatchEnd:
@@ -413,6 +421,8 @@ namespace CarParty.Core
             finalsPlayed = 0;
             matchLog.Clear();
             feats.Clear();
+            ResetVote();
+            ClearChaos();
             StartRound();
         }
 
@@ -523,7 +533,8 @@ namespace CarParty.Core
             }
             int final = finalists.Count > 0 ? FinalModeIndex() : -1;
             finalRound.Value = final >= 0;
-            int pick = final >= 0 ? final : PickMode();
+            int voted = final >= 0 ? -1 : TakeVotedMode();
+            int pick = final >= 0 ? final : voted >= 0 ? voted : PickMode();
             int choice = modes[pick].PickMapChoice();
             // Another map than the one up now (or the room's park still): load it first (the round begins when
             // everyone has it).
@@ -670,8 +681,19 @@ namespace CarParty.Core
 
         RoundMutator PickMutator()
         {
+            twistBy.Value = default;
+            if (finalRound.Value || !Mode || !Mode.AllowsMutators) return RoundMutator.None;
+            // The revenge picked in the last vote comes first; it waits if this mode cannot take a twist.
+            if (pendingTwist != RoundMutator.None)
+            {
+                var revenge = pendingTwist;
+                pendingTwist = RoundMutator.None;
+                twistBy.Value = new FixedString64Bytes(pendingTwistBy ?? string.Empty);
+                lastMutator = revenge;
+                return revenge;
+            }
             var rate = Rules.MutatorRate;
-            if (rate == MatchRules.MutatorChance.Off || finalRound.Value || !Mode || !Mode.AllowsMutators) return RoundMutator.None;
+            if (rate == MatchRules.MutatorChance.Off) return RoundMutator.None;
             if (rate == MatchRules.MutatorChance.Sometimes && UnityEngine.Random.value > 0.34f) return RoundMutator.None;
             // Not the same twist twice in a row where there is a choice.
             bool skipLast = lastMutator != RoundMutator.None && MutatorCount > 1;
@@ -706,16 +728,20 @@ namespace CarParty.Core
         {
             var enabled = Enumerable.Range(0, modes.Length).Where(IsModeEnabled).ToList();
             if (enabled.Count == 0) return Mathf.Clamp(currentMode.Value, 0, Mathf.Max(0, modes.Length - 1));
-            playlist.RemoveAll(i => !IsModeEnabled(i));
-            if (playlist.Count == 0)
-            {
-                playlist.AddRange(enabled.OrderBy(_ => UnityEngine.Random.value));
-                if (playlist.Count > 1 && playlist[0] == currentMode.Value)
-                    (playlist[0], playlist[playlist.Count - 1]) = (playlist[playlist.Count - 1], playlist[0]);
-            }
+            RefillPlaylist(enabled);
             int pick = playlist[0];
             playlist.RemoveAt(0);
             return pick;
+        }
+
+        // The list without any mode the host took out, shuffled anew if it has run out.
+        void RefillPlaylist(List<int> enabled)
+        {
+            playlist.RemoveAll(i => !IsModeEnabled(i));
+            if (playlist.Count > 0) return;
+            playlist.AddRange(enabled.OrderBy(_ => UnityEngine.Random.value));
+            if (playlist.Count > 1 && playlist[0] == currentMode.Value)
+                (playlist[0], playlist[playlist.Count - 1]) = (playlist[playlist.Count - 1], playlist[0]);
         }
 
         void BeginPlaying()
@@ -730,6 +756,7 @@ namespace CarParty.Core
         {
             bool teams = Mode.PlaysInTeams; // asked first: a mode lets its teams go as the round ends
             Mode.TrackPlacings(0f); // who was still in at the very end
+            ClearChaos();
             var winners = Mode.EndRound();
             NoteRound(winners);
             RefreshStatus(force: true);
@@ -800,6 +827,8 @@ namespace CarParty.Core
             roundWinnerIds.Clear();
             modeStatus.Value = default;
             mutator.Value = RoundMutator.None;
+            ResetVote();
+            ClearChaos();
             finalRound.Value = false;
             finalists.Clear();
             finalsPlayed = 0;

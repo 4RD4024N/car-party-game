@@ -222,6 +222,16 @@ namespace CarParty.Cameras
                 wasOverridden = true;
                 return true;
             }
+            // Out of the round and flying: the drone's view.
+            var drone = CarParty.Modes.ChaosDrone.Instance;
+            if (drone && drone.Flying)
+            {
+                ModeOverride = true;
+                transform.SetPositionAndRotation(drone.CameraPosition + CameraShake.Offset * 0.3f, drone.CameraRotation);
+                lens.fieldOfView = drone.CameraFieldOfView;
+                wasOverridden = true;
+                return true;
+            }
             if (target && gm && gm.IsSpawned && gm.State is GameState.Countdown or GameState.Playing && gm.Mode
                 && gm.Mode.CameraPose(target, out Vector3 position, out Quaternion rotation, out float fov))
             {

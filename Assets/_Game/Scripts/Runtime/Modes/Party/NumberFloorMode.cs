@@ -69,6 +69,7 @@ namespace CarParty.Modes
         float[] flickerOffset;
 
         public override string DisplayName => "SAYI KAPMACA";
+        public override ChaosKind Chaos => ChaosKind.Tyre;
         public override string Instructions => ArenaName + ": Ekrandaki sayı yazan kareye geç! Diğer kareler yok olur, her turda süre kısalır. Son kalan kazanır.";
         // The last car standing wins only once it really stands: when the floor goes from under two cars they cross the
         // fall line a frame or two apart, and the first one gone must not hand the round to the other, falling too.

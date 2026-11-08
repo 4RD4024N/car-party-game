@@ -1,0 +1,5 @@
+FBX version: 7400
+ZSCAN Tracks/GrandPrix.fbx 6677 295 154032 7.79
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

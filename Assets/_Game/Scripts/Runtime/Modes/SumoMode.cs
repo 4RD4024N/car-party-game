@@ -97,6 +97,7 @@ namespace CarParty.Modes
         int TeamKnockOffs(bool redTeam) => everyone.Where(p => p && IsRed(p) == redTeam).Sum(KnockOffs);
 
         public override string DisplayName => "SUMO";
+        public override ChaosKind Chaos => ChaosKind.Tyre;
         public override bool PlaysInTeams => TeamPlay;
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()

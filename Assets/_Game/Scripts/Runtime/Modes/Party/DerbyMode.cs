@@ -188,6 +188,7 @@ namespace CarParty.Modes
         int Points(NetworkPlayer p) => Mathf.FloorToInt(points.GetValueOrDefault(p));
 
         public override string DisplayName => "DEMOLITION DERBY";
+        public override ChaosKind Chaos => ChaosKind.Tyre;
         public override string Instructions => ArenaName + ": " + (GameManager.Instance && GameManager.Instance.Rules.DerbyTeams && !GameManager.Instance.IsFinalRound
             ? "Takım derby: rakip takımı hurdaya çevir, takım arkadaşına çarpmak hasar vermez! Motorunu koru, yandan ve arkadan vur. Arabası çalışan son takım kazanır."
             : "Çarp, ez, hurdaya çevir! Hasar vurulan yere gelir: önden yiyen motor gücünü kaybeder, yandan yiyen o tarafa çeker. Motoru giden elenir. Son ayakta kalan kazanır.");

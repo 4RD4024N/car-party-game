@@ -55,6 +55,7 @@ namespace CarParty.Modes
         const float LauncherCooldown = 1.5f;
         const float LauncherHitImpact = 12f;
         const float LauncherZapSize = 3f;
+        const float ChaosCrackWarning = 1f;
 
         // Bots by a hole: the speed they keep beside one, and the look at where the car is really going.
         const float BotNearHoleSpeed = 7f;
@@ -78,6 +79,7 @@ namespace CarParty.Modes
         SpleefFloorView floorView;
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
+        public override ChaosKind Chaos => ChaosKind.Crack;
         public override string Instructions => TwoFloors ? CrystalInstructions : ArenaName + ": Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik." + GreenhouseHint + (Arena == OperaArena ? OperaTip : string.Empty);
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
@@ -412,6 +414,23 @@ namespace CarParty.Modes
         {
             int x = index % ArenaSide, z = index / ArenaSide;
             return Mathf.Min(Mathf.Min(x, z), Mathf.Min(ArenaSide - 1 - x, ArenaSide - 1 - z));
+        }
+
+        // A drone's charge: the cell under it and the four beside it, on a short warning.
+        public override void ChaosCrack(Vector3 at)
+        {
+            var net = PartyModeNet.Instance;
+            int cell = CellAt(at);
+            if (!net || cell < 0) return;
+            double now = net.ServerNow;
+            Crumble(cell, now, ChaosCrackWarning);
+            if (cell >= CellCount) return; // the lower floor of the crystal cave: that cell alone
+            int x = cell % ArenaSide, z = cell / ArenaSide;
+            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                int nx = x + dx, nz = z + dz;
+                if (nx >= 0 && nz >= 0 && nx < ArenaSide && nz < ArenaSide) Crumble(nz * ArenaSide + nx, now, ChaosCrackWarning);
+            }
         }
 
         void Crumble(int index, double now, float warning = -1f)

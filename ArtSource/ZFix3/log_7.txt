@@ -1,0 +1,115 @@
+FBX version: 7400
+ZSCAN Arenas/SumoArenas.fbx 659 150 31149 2.07
+FBX version: 7400
+ZSCAN CarKit/Lamps/truck-lamps.fbx 0 0 16 0.05
+FBX version: 7400
+ZSCAN CarKit/Models/suv.fbx 12 11 4394 0.19
+FBX version: 7400
+ZSCAN Drift/Models/ConcreteBarrier.fbx 0 12 2112 0.1
+FBX version: 7400
+ZSCAN Drift/Models/FlightCase.fbx 0 0 4800 0.17
+FBX version: 7400
+ZSCAN Drift/Models/MooringBollard.fbx 0 0 556 0.07
+FBX version: 7400
+ZSCAN Drift/Models/QuayWall.fbx 0 4 1928 0.12
+FBX version: 7400
+ZSCAN Drift/Models/SponsorBarrier.fbx 8 295 4128 0.56
+FBX version: 7400
+ZSCAN Party/BombBarrelRed.fbx 1 0 606 0.07
+FBX version: 7400
+ZSCAN Party/BombChimney.fbx 0 17 368 0.07
+FBX version: 7400
+ZSCAN Party/BombConveyor.fbx 4 22 312 0.07
+FBX version: 7400
+ZSCAN Party/BombLightMast.fbx 464 88 1716 0.2
+FBX version: 7400
+ZSCAN Party/BombShedRoof.fbx 0 72 428 0.07
+FBX version: 7400
+ZSCAN Party/CtfBlock.fbx 0 0 364 0.07
+FBX version: 7400
+ZSCAN Party/CtfForestRamp.fbx 138 0 1460 0.1
+FBX version: 7400
+ZSCAN Party/CtfMarsFlankShort.fbx 20 21 576 0.06
+FBX version: 7400
+ZSCAN Party/CtfRamp.fbx 0 0 100 0.06
+FBX version: 7400
+ZSCAN Party/DerbyDockShip.fbx 7 39 1041 0.07
+FBX version: 7400
+ZSCAN Party/DerbyFarmFloor.fbx 98 0 1899 0.16
+FBX version: 7400
+ZSCAN Party/DerbyLight.fbx 40 0 624 0.08
+FBX version: 7400
+ZSCAN Party/DriftZonePost.fbx 1 2 228 0.06
+FBX version: 7400
+ZSCAN Party/DynoRamp.fbx 0 0 608 0.07
+FBX version: 7400
+ZSCAN Party/DynoWall.fbx 0 0 124 0.06
+FBX version: 7400
+ZSCAN Party/HauntBus.fbx 4 5 270 0.06
+FBX version: 7400
+ZSCAN Party/HauntCulvert.fbx 0 24 352 0.07
+FBX version: 7400
+ZSCAN Party/HauntLamp.fbx 4 4 177 0.06
+FBX version: 7400
+ZSCAN Party/HauntSteeple.fbx 0 8 360 0.06
+FBX version: 7400
+ZSCAN Party/HauntWreckPile.fbx 4 2 206 0.05
+FBX version: 7400
+ZSCAN Party/KingDesertHouse.fbx 48 34 772 0.08
+FBX version: 7400
+ZSCAN Party/KingGate.fbx 1 1 324 0.06
+FBX version: 7400
+ZSCAN Party/KingIcePine.fbx 0 0 354 0.05
+FBX version: 7400
+ZSCAN Party/KingTower.fbx 1 1 262 0.05
+FBX version: 7400
+ZSCAN Party/MazeFloor.fbx 0 0 28 0.04
+FBX version: 7400
+ZSCAN Party/MineArchPost.fbx 60 57 1698 0.19
+FBX version: 7400
+ZSCAN Party/MineWall.fbx 0 4 140 0.05
+FBX version: 7400
+ZSCAN Party/NumberPondLily.fbx 40 15 404 0.08
+FBX version: 7400
+ZSCAN Party/ParkBooth.fbx 1 6 174 0.06
+FBX version: 7400
+ZSCAN Party/QuarryCliff.fbx 14 137 912 0.11
+FBX version: 7400
+ZSCAN Party/QuarryRamp.fbx 12 0 252 0.06
+FBX version: 7400
+ZSCAN Party/RedLightCityCones.fbx 0 4 478 0.06
+FBX version: 7400
+ZSCAN Party/RedLightGantryPost.fbx 4 10 212 0.07
+FBX version: 7400
+ZSCAN Party/RedLightSiteScaffold.fbx 85 371 4888 0.23
+FBX version: 7400
+ZSCAN Party/ScrapCubeBlue.fbx 3 13 314 0.06
+FBX version: 7400
+ZSCAN Party/ScrapHandler.fbx 0 5 396 0.06
+FBX version: 7400
+ZSCAN Party/SpleefLavaCell.fbx 3 4 285 0.06
+FBX version: 7400
+ZSCAN Party/StuntFinishBanner.fbx 0 0 1476 0.1
+FBX version: 7400
+ZSCAN Party/StuntTakeoffBeacon.fbx 0 4 268 0.05
+FBX version: 7400
+ZSCAN Party/TrafficParkingSign.fbx 0 12 116 0.05
+FBX version: 7400
+ZSCAN Party/TrafficTowerB.fbx 16 95 716 0.08
+FBX version: 7400
+ZSCAN Props/RaceGatePillar.fbx 0 0 272 0.05
+FBX version: 7400
+ZSCAN RealCars/lada-niva/lada-niva.fbx 157 20 9607 0.67
+FBX version: 7400
+ZSCAN Weapons/HomingRocket.fbx 0 0 312 0.07
+FBX version: 7400
+ZSCAN Weapons/Icon_Hook.fbx 2 0 268 0.05
+FBX version: 7400
+ZSCAN Weapons/Icon_Oil.fbx 0 0 240 0.05
+FBX version: 7400
+ZSCAN Weapons/Mount_Emp.fbx 0 26 1116 0.07
+FBX version: 7400
+ZSCAN Weapons/Mount_Shield.fbx 0 0 814 0.07
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

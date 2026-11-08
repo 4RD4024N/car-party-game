@@ -20,7 +20,7 @@ namespace CarParty.EditorTools
     /// <para>
     /// Heights: road top 0, runway and apron tiles' top -0.06, hangar floor -0.06, land -0.2. Road paint climbs a ladder
     /// over the road: cracks 6-10.2 mm, centre dashes 11.5, edge lines 12, the crossing's hatching 13 and 14.5, tyre marks
-    /// 15.5-19, kerbs 20, the start 22; the mode's zone rings 80.
+    /// 15.5-19, kerbs 20, the start 22; the mode's zone marks 80.
     /// </para>
     /// <para>
     /// The course crosses itself: one branch's road is cut along the other's edges (the colliders stay whole, overlapping

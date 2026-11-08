@@ -67,6 +67,15 @@ namespace CarParty.Core
         public bool CatchUp;
         /// <summary>No final round when several reach the target alone at once: they all win, as before.</summary>
         public bool NoFinal;
+        /// <summary>The eliminated do not fly drones over the round (see <see cref="Modes.ChaosKind"/>).</summary>
+        public bool NoChaos;
+        /// <summary>What is voted on between rounds (see <see cref="RoundVoteRule"/>; 0: modes and the last place's twist).</summary>
+        public byte VoteRule;
+
+        /// <summary>The vote between rounds: the next mode and the last place's twist, the mode alone, or none.</summary>
+        public enum RoundVoteRule : byte { ModesAndRevenge = 0, ModesOnly = 1, Off = 2 }
+
+        public RoundVoteRule Votes => VoteRule <= (byte)RoundVoteRule.Off ? (RoundVoteRule)VoteRule : RoundVoteRule.ModesAndRevenge;
 
         /// <summary>The bots' level the host picks from.</summary>
         public enum BotDifficulty : byte { Normal = 0, Easy = 1, Hard = 2 }
@@ -171,6 +180,8 @@ namespace CarParty.Core
             serializer.SerializeValue(ref Mutators);
             serializer.SerializeValue(ref CatchUp);
             serializer.SerializeValue(ref NoFinal);
+            serializer.SerializeValue(ref NoChaos);
+            serializer.SerializeValue(ref VoteRule);
         }
 
         public bool Equals(MatchRules other) =>
@@ -182,7 +193,8 @@ namespace CarParty.Core
             && BotLevel == other.BotLevel && Points == other.Points && RoundTime == other.RoundTime && Goals == other.Goals
             && PaintTeams == other.PaintTeams && PaintRed == other.PaintRed && DerbyTeams == other.DerbyTeams
             && DerbyRed == other.DerbyRed && HillTeams == other.HillTeams && HillRed == other.HillRed
-            && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal;
+            && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal
+            && NoChaos == other.NoChaos && VoteRule == other.VoteRule;
 
         public override bool Equals(object obj) => obj is MatchRules other && Equals(other);
 
@@ -190,6 +202,6 @@ namespace CarParty.Core
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
                 HashCode.Combine(Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed, BotLevel, Points),
                 HashCode.Combine(RoundTime, Goals, PaintTeams, PaintRed, DerbyTeams, DerbyRed, HillTeams, HillRed),
-                Mutators, CatchUp, NoFinal);
+                Mutators, CatchUp, NoFinal, NoChaos, VoteRule);
     }
 }

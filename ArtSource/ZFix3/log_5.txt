@@ -1,0 +1,117 @@
+FBX version: 7400
+ZSCAN Arenas/FootballField_Beach.fbx 32 108 15577 1.07
+FBX version: 7400
+ZSCAN CarKit/Lamps/sedan-sports-lamps.fbx 0 0 16 0.05
+FBX version: 7400
+ZSCAN CarKit/Models/sedan-sports.fbx 0 43 5432 0.26
+FBX version: 7400
+ZSCAN Drift/Models/CargoShip.fbx 0 1 21992 0.68
+FBX version: 7400
+ZSCAN Drift/Models/FestivalArch.fbx 80 6 18644 0.92
+FBX version: 7400
+ZSCAN Drift/Models/Guardrail.fbx 3 0 1848 0.09
+FBX version: 7400
+ZSCAN Drift/Models/PortCrane.fbx 116 8 42052 1.32
+FBX version: 7400
+ZSCAN Drift/Models/SpectatorSeated.fbx 0 0 1848 0.13
+FBX version: 7400
+ZSCAN Drift/Models/TrafficCone.fbx 0 4 728 0.11
+FBX version: 7400
+ZSCAN Party/BombBridgeRail.fbx 0 10 296 0.06
+FBX version: 7400
+ZSCAN Party/BombContainerRed.fbx 164 282 1838 0.19
+FBX version: 7400
+ZSCAN Party/BombKicker.fbx 0 2 94 0.06
+FBX version: 7400
+ZSCAN Party/BombRamp.fbx 0 0 32 0.04
+FBX version: 7400
+ZSCAN Party/CtfBase_Blue.fbx 0 0 444 0.09
+FBX version: 7400
+ZSCAN Party/CtfForestFloor.fbx 70 87 5334 0.32
+FBX version: 7400
+ZSCAN Party/CtfMarsDome.fbx 2 3 1742 0.11
+FBX version: 7400
+ZSCAN Party/CtfMarsRover.fbx 24 10 846 0.08
+FBX version: 7400
+ZSCAN Party/DerbyDockFloor.fbx 104 0 2878 0.26
+FBX version: 7400
+ZSCAN Party/DerbyFarmFence.fbx 12 68 1018 0.09
+FBX version: 7400
+ZSCAN Party/DerbyFlag.fbx 0 3 150 0.05
+FBX version: 7400
+ZSCAN Party/DriftFloor.fbx 0 0 168 0.05
+FBX version: 7400
+ZSCAN Party/DynoFloor.fbx 0 0 44 0.05
+FBX version: 7400
+ZSCAN Party/DynoSideWall.fbx 0 0 2772 0.11
+FBX version: 7400
+ZSCAN Party/HauntBarnWall.fbx 12 0 168 0.06
+FBX version: 7400
+ZSCAN Party/HauntCross.fbx 0 0 60 0.06
+FBX version: 7400
+ZSCAN Party/HauntHay.fbx 0 0 268 0.05
+FBX version: 7400
+ZSCAN Party/HauntShedRoof.fbx 0 0 420 0.05
+FBX version: 7400
+ZSCAN Party/HauntWell.fbx 0 0 190 0.05
+FBX version: 7400
+ZSCAN Party/KingDesertFloor.fbx 11 0 2502 0.12
+FBX version: 7400
+ZSCAN Party/KingDesertWell.fbx 6 21 340 0.07
+FBX version: 7400
+ZSCAN Party/KingIceGate.fbx 2 36 332 0.06
+FBX version: 7400
+ZSCAN Party/KingStatue.fbx 0 0 147 0.05
+FBX version: 7400
+ZSCAN Party/MazeCornWall.fbx 0 0 1958 0.11
+FBX version: 7400
+ZSCAN Party/MazeTempleWall.fbx 0 4 1784 0.12
+FBX version: 7400
+ZSCAN Party/MineStartArch.fbx 2 0 92 0.06
+FBX version: 7400
+ZSCAN Party/NumberDiscoSpeaker.fbx 0 13 1008 0.09
+FBX version: 7400
+ZSCAN Party/PaintRim.fbx 0 0 108 0.06
+FBX version: 7400
+ZSCAN Party/ParkWheelStop.fbx 0 0 70 0.06
+FBX version: 7400
+ZSCAN Party/QuarryGravelPile.fbx 15 0 442 0.07
+FBX version: 7400
+ZSCAN Party/RedLightCityBarrier.fbx 0 10 264 0.06
+FBX version: 7400
+ZSCAN Party/RedLightFloor.fbx 0 0 72 0.05
+FBX version: 7400
+ZSCAN Party/RedLightSitePallet.fbx 16 34 738 0.06
+FBX version: 7400
+ZSCAN Party/RedLightWatcherHead.fbx 0 0 1478 0.09
+FBX version: 7400
+ZSCAN Party/ScrapFence.fbx 37 80 876 0.08
+FBX version: 7400
+ZSCAN Party/SpleefIceCell.fbx 2 0 170 0.06
+FBX version: 7400
+ZSCAN Party/SpleefSnowPeak.fbx 0 0 180 0.05
+FBX version: 7400
+ZSCAN Party/StuntStartPost.fbx 0 1 110 0.04
+FBX version: 7400
+ZSCAN Party/TrafficHedge.fbx 0 0 92 0.05
+FBX version: 7400
+ZSCAN Party/TrafficStreetLamp.fbx 0 0 90 0.04
+FBX version: 7400
+ZSCAN Props/LootBag.fbx 0 2 258 0.05
+FBX version: 7400
+ZSCAN RealCars/dodge-charger-1969/dodge-charger-1969.fbx 226 20 13889 0.54
+FBX version: 7400
+ZSCAN RealCars/sedan-sports/sedan-sports.fbx 26 25 12519 0.66
+FBX version: 7400
+ZSCAN Weapons/Icon_Gun.fbx 0 0 220 0.05
+FBX version: 7400
+ZSCAN Weapons/Icon_Mystery.fbx 0 0 472 0.04
+FBX version: 7400
+ZSCAN Weapons/Icon_Teleport.fbx 0 2 100 0.03
+FBX version: 7400
+ZSCAN Weapons/Mount_Oil.fbx 0 0 378 0.05
+FBX version: 7400
+ZSCAN Weapons/ShieldBubble.fbx 0 0 1440 0.07
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)
+
+Blender quit

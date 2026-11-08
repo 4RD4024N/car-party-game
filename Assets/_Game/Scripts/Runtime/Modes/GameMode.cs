@@ -209,6 +209,15 @@ namespace CarParty.Modes
         /// <summary>Host: a round twist (<see cref="Core.RoundMutator"/>) may be played on this mode.</summary>
         public virtual bool AllowsMutators => true;
 
+        /// <summary>
+        /// What the eliminated drop on this mode's rounds from their drones (see <see cref="ChaosDrone"/>): none for a
+        /// mode that nobody is out of for long.
+        /// </summary>
+        public virtual ChaosKind Chaos => ChaosKind.None;
+
+        /// <summary>Host: a drone's charge lands at <paramref name="at"/> (<see cref="ChaosKind.Crack"/>): the floor there goes.</summary>
+        public virtual void ChaosCrack(Vector3 at) { }
+
         /// <summary>A player disconnected mid-round.</summary>
         public virtual void OnPlayerLeft(NetworkPlayer player) { }
 

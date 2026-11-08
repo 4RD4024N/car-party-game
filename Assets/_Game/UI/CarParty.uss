@@ -2170,3 +2170,103 @@
     font-size: 21px;
     color: rgb(222, 226, 236);
 }
+
+/* ---------- The vote between rounds ---------- */
+
+.vote-panel {
+    position: absolute;
+    left: 50%;
+    bottom: 11%;
+    translate: -50% 0;
+    align-items: center;
+    padding: 14px 22px 12px 22px;
+    border-radius: 6px;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--edge);
+    border-top-width: 3px;
+    border-top-color: var(--accent);
+}
+
+.vote-title {
+    font-size: 30px;
+    -unity-font-style: bold;
+    color: var(--accent);
+}
+
+.vote-sub {
+    font-size: 19px;
+    color: rgb(214, 218, 228);
+    margin-bottom: 4px;
+}
+
+.vote-cards {
+    flex-direction: row;
+    margin-top: 8px;
+}
+
+.vote-card {
+    width: 232px;
+    min-height: 168px;
+    align-items: center;
+    padding: 10px 12px 8px 12px;
+    margin: 0 6px 0 6px;
+    border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.05);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.vote-card--mine {
+    background-color: rgba(255, 190, 40, 0.18);
+    border-color: var(--accent);
+}
+
+.vote-key {
+    position: absolute;
+    left: 8px;
+    top: 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(14, 16, 20);
+    background-color: var(--accent);
+}
+
+.vote-icon {
+    width: 76px;
+    height: 76px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.vote-name {
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(255, 255, 255);
+    margin-top: 4px;
+}
+
+.vote-hint {
+    font-size: 16px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: rgb(214, 218, 228);
+    margin-top: 2px;
+}
+
+.vote-count {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: var(--accent);
+}
+
+.vote-timer {
+    font-size: 18px;
+    color: rgb(214, 218, 228);
+    margin-top: 6px;
+}
