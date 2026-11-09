@@ -34,7 +34,7 @@ namespace CarParty.EditorTools
         // Imports the upkeep caused itself (a model's import settings set again): not news.
         static readonly HashSet<string> SelfImports = new(StringComparer.OrdinalIgnoreCase);
         // carsDue: look at the cars; carNews: a model really came in or changed (fit again even if the list matches).
-        static bool carsDue, carNews, playgroundDue, driftPortDue, waitingLogged;
+        static bool carsDue, carNews, playgroundDue, driftPortDue, waitingLogged, upkeepFailed;
         static double nextTry;
 
         /// <summary>EditorPrefs: Preferences → General → Script Changes While Playing (1: recompile after finished playing).</summary>
@@ -141,6 +141,7 @@ namespace CarParty.EditorTools
             try { work(); }
             catch (Exception e)
             {
+                upkeepFailed = true;
                 Debug.LogError($"[CarParty] Project upkeep ({what}) failed; the Car Party menu still does it by hand.");
                 Debug.LogException(e);
             }

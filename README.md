@@ -21,7 +21,7 @@ botlar doldurabilir).
 2. Repoyu klonla: `git clone https://github.com/4RD4024N/car-party-game.git`
 3. Unity Hub → **Add project from disk** → klonlanan klasörü seç (Unity 6000.3.10f1).
 4. **Steam açık ve giriş yapılmış olmalı** (Steam odaları için).
-5. `Assets/_Game/Scenes/Playground.unity` sahnesini aç ve Play'e bas.
+5. **Car Party → Get Ready To Play** (Playground'u açar, bakımı yapar) ve Play'e bas.
 
 Oyun açılırken ~3,5 sn'lik bir intro oynar (`UI/IntroSequence`): arabalar Grand Prix'nin start düzlüğünde kameranın
 önünden geçer, logo belirir; herhangi bir tuş geçer. Testlerde ve `-batchmode`'da oynamaz.
