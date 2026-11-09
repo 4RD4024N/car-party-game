@@ -79,7 +79,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Combat/Rebuild Dinozor Vadisi")]
+        [MenuItem("Car Party/Maps/Combat/Rebuild Dinozor Vadisi")]
         public static void BuildCombatDino()
         {
             BuildCombatDinoScene();

@@ -75,7 +75,7 @@ namespace CarParty.EditorTools
             RegisterSumoMaps();
         }
 
-        [MenuItem("Car Party/Sumo/Rebuild All Sumo Maps")]
+        [MenuItem("Car Party/Maps/Sumo/Rebuild All Sumo Maps")]
         public static void RebuildAllSumoMaps()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

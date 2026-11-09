@@ -70,7 +70,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Football/Rebuild Street Pitch")]
+        [MenuItem("Car Party/Maps/Football/Rebuild Street Pitch")]
         public static void BuildFootballThemes()
         {
             foreach (var (theme, scene) in FootballThemes) BuildFootballTheme(theme, scene);

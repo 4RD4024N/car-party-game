@@ -77,7 +77,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Taç Kapma/Rebuild Chess Park (Map_Hill_03)")]
+        [MenuItem("Car Party/Maps/Taç Kapma/Rebuild Chess Park (Map_Hill_03)")]
         public static void BuildHillChess()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

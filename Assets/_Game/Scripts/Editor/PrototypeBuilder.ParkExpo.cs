@@ -101,7 +101,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Park Ustası/Rebuild Motor Show (Map_Park_03)")]
+        [MenuItem("Car Party/Maps/Parking/Rebuild Motor Show (Map_Park_03)")]
         public static void BuildParkExpo()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

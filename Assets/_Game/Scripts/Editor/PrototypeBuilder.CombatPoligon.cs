@@ -75,7 +75,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Combat Race/Rebuild Askeri Poligon")]
+        [MenuItem("Car Party/Maps/Combat/Rebuild Askeri Poligon")]
         public static void BuildCombatPoligon()
         {
             string path = $"{MapsFolder}/{CombatPoligonSceneName}.unity";

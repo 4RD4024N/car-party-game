@@ -90,7 +90,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Drift/Rebuild Canyon Map", priority = 41)]
+        [MenuItem("Car Party/Maps/Drift/Rebuild Canyon Map", priority = 41)]
         public static void BuildAll()
         {
             foreach (var spec in Specs) Build(spec);

@@ -12,7 +12,7 @@ namespace CarParty.Audio
     /// this filter multiplies, so Unity's 3D panning and distance fall-off still apply.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
-    [ExecuteAlways] // also heard in edit mode (Car Party/Engine Sound Lab)
+    [ExecuteAlways] // also heard in edit mode (Car Party/Cars/Engine Sound Lab)
     public class EngineSynth : MonoBehaviour
     {
         /// <summary>One engine type's character (a class: swapped whole, never half-written under the audio thread).</summary>

@@ -80,7 +80,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Race/Rebuild Highlands")]
+        [MenuItem("Car Party/Maps/Race/Rebuild Highlands")]
         public static void BuildRaceHighland()
         {
             BuildRaceHighlandScene();

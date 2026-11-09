@@ -35,7 +35,7 @@ namespace CarParty.EditorTools
             };
         }
 
-        [MenuItem("Car Party/Effects/Rebuild Fx Library")]
+        [MenuItem("Car Party/Art/Rebuild Fx Library")]
         public static void Build()
         {
             EnsureFolder(MaterialFolder);

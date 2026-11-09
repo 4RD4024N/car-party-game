@@ -96,7 +96,7 @@ namespace CarParty.EditorTools
             // the library is fitted again its body drives backwards on its own physics.
             // In the editor the project upkeep (PrototypeBuilder.Auto) fits it again by itself; in batch mode, say so.
             if (!PrototypeBuilder.BuildingCarLibrary && Application.isBatchMode)
-                Debug.LogWarning($"[CarParty] {assetPath} was imported again: run Car Party → Rebuild Cars so the car " +
+                Debug.LogWarning($"[CarParty] {assetPath} was imported again: run Car Party → Cars → Rebuild Cars so the car " +
                                  "library's fit (facing, wheel anchors, hull) matches it.");
         }
     }

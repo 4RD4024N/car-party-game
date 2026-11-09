@@ -35,7 +35,7 @@ namespace CarParty.EditorTools
         /// After the car models changed: re-fits the models into the library, then writes back what re-fitting drops,
         /// in this order (the tunings from <see cref="TuningFor"/>, the lamp rigs), and re-bakes the bodies.
         /// </summary>
-        [MenuItem("Car Party/Rebuild Cars", priority = 1)]
+        [MenuItem("Car Party/Cars/Rebuild Cars", priority = 1)]
         public static void RebuildCars()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -46,7 +46,7 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>Logs the city, arenas and car models, checks the lamp rigs and renders the car previews.</summary>
-        [MenuItem("Car Party/Check Models", priority = 20)]
+        [MenuItem("Car Party/Cars/Check Models", priority = 20)]
         public static void CheckModels()
         {
             ReportCity();

@@ -83,7 +83,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Combat Race/Rebuild Pamukkale")]
+        [MenuItem("Car Party/Maps/Combat/Rebuild Pamukkale")]
         public static void BuildCombatTravertine()
         {
             BuildCombatTravertineScene();

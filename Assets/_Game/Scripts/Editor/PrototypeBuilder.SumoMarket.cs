@@ -77,7 +77,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Sumo/Rebuild Floating Market (Yüzen Pazar)")]
+        [MenuItem("Car Party/Maps/Sumo/Rebuild Floating Market (Yüzen Pazar)")]
         public static void BuildSumoMarket()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

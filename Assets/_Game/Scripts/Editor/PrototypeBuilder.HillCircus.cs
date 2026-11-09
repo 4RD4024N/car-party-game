@@ -69,7 +69,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Taç Kapma/Rebuild Sirk Çadırı (Map_Hill_01)")]
+        [MenuItem("Car Party/Maps/Taç Kapma/Rebuild Sirk Çadırı (Map_Hill_01)")]
         public static void BuildHillCircusMap()
         {
             if (!File.Exists(HillCircusModelPath))

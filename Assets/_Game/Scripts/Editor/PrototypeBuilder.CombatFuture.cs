@@ -82,7 +82,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Combat/Rebuild Future City")]
+        [MenuItem("Car Party/Maps/Combat/Rebuild Future City")]
         public static void BuildCombatFuture()
         {
             BuildCombatFutureScene();

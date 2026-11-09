@@ -79,7 +79,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Football/Rebuild Volcano Caldera")]
+        [MenuItem("Car Party/Maps/Football/Rebuild Volcano Caldera")]
         public static void BuildFootballVolcano()
         {
             if (!FootballVolcanoModelsPresent())

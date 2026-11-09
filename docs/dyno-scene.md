@@ -54,7 +54,7 @@ visible so metals reflect the closed room rather than a missing ceiling.
 
 1. Run Blender in background without saving the source document:
    `Blender -b ArtSource/Workshop/WarmWorkshop_05.blend --python ArtSource/Workshop/_build/export_unity.py`
-2. In Unity choose **Car Party → Workshop → Import Blender Modules and Build Dyno Scene**.
+2. In Unity choose **Car Party → Maps → Workshop → Import Blender Modules and Build Dyno Scene**.
    This explicitly rebuilds the generated map and prefabs. Make authored layout changes in the
    Blender source/exporter or importer before rebuilding; ordinary scene opening does not rebuild.
 3. Native mesh assets are saved under `Assets/_Game/Art/Workshop/Meshes`, shared materials under
@@ -69,7 +69,7 @@ mesh/material/prefab asset GUIDs.
 
 ## Verification
 
-**Car Party → Workshop → Check (Layouts + PlayMode Tests)** produces eight Unity renders, checks
+**Car Party → Maps → Workshop → Check (Layouts + PlayMode Tests)** produces eight Unity renders, checks
 module counts and unit mesh scale, then runs the focused integration suite (the import runs the layout
 check by itself too).
 Reports and images are in `output/workshop-unity`.
@@ -101,7 +101,7 @@ Broad baked ceiling panels cover two rows across the full building width, includ
 to soften the dark gaps between pendants. Raised indoor ambient and lighter contact AO keep
 walls and aisles readable; the runtime ambient palette matches the production bake.
 
-**Car Party → Workshop → Bake All Layouts and Connect Game** bakes every count (the three-player
+**Car Party → Maps → Workshop → Bake All Layouts and Connect Game** bakes every count (the three-player
 layout first, so it can be looked at while the rest bake) and connects the
 host's player-count selection to the existing replicated map-choice flow. No runtime baking is used.
 The source scene remains the editable 1–8 layout preview; baked scene geometry must not be resized.

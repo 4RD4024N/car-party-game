@@ -10,11 +10,11 @@ V1 kod yolu ve ayarları korunmuştur. V2 ayrı `DriftHandlingV2.cs` dosyasında
 Oyun çalışırken **Esc → Ayarlar → Drift Modu Sürüşü** bölümündeki **V1 · Orijinal** / **V2 · chillDrift**
 düğmelerini kullan. Seçim Drift modundaki araçlara hemen uygulanır; yeniden doğan/sonradan oluşturulan araçlar
 ve mod değişimleri aynı seçimi korur. Aracın konumu ve gövde hızı korunur. Seçim oturumluk;
-Play'den çıkınca prefab/sahne ayarları değiştirilmiş olmaz. Unity'nin Car Party → Driving menüsü de
+Play'den çıkınca prefab/sahne ayarları değiştirilmiş olmaz. Unity'nin Car Party → Cars → Driving menüsü de
 Play sırasında aynı geçici seçimi yapar. Online oturumda bu cihazın simüle ettiği araçları etkiler,
 diğer oyuncuların sürüş tercihini değiştirmez.
 
-En kolay kalıcı toplu geçiş: Play kapalıyken **Car Party → Driving → Use V1 (Original)** veya
+En kolay kalıcı toplu geçiş: Play kapalıyken **Car Party → Cars → Driving → Use V1 (Original)** veya
 **Use V2 (chillDrift)**. Menü prefabı ve sahnelerdeki bağımsız araçları birlikte değiştirir.
 Açık sahnelerde kaydedilmemiş değişiklik varsa Unity kaydetme penceresi gösterir.
 

@@ -38,7 +38,7 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>The surface textures built again (they build by themselves when their sources change), then every map rendered.</summary>
-        [MenuItem("Car Party/Surfaces: Rebuild and Render Previews", priority = 22)]
+        [MenuItem("Car Party/Art/Surfaces: Rebuild and Render Previews", priority = 22)]
         public static void RebuildAndRender()
         {
             SurfaceSetup.Build();

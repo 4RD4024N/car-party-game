@@ -75,7 +75,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Football/Rebuild Plaj Kupasi (Beach)")]
+        [MenuItem("Car Party/Maps/Football/Rebuild Plaj Kupasi (Beach)")]
         public static void BuildFootballBeach()
         {
             foreach (var key in FootballBeachModels) ConfigurePrefixedImport(FootballBeachModel(key));

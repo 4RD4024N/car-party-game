@@ -6,7 +6,7 @@ using UnityEngine;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// Car Party/Engine Sound Lab: listen to the engine voices (<see cref="EngineSynth"/>) and the impact sounds without
+    /// Car Party/Cars/Engine Sound Lab: listen to the engine voices (<see cref="EngineSynth"/>) and the impact sounds without
     /// starting the game. Hold the revs and load by hand, or run a pull through the gears on the real gearbox logic
     /// to hear the shifts and the limiter. Works in edit mode and in Play Mode.
     /// </summary>
@@ -26,7 +26,7 @@ namespace CarParty.EditorTools
         double lastTime;
         readonly (AudioClip, float)[] layers = new (AudioClip, float)[5];
 
-        [MenuItem("Car Party/Engine Sound Lab", priority = 21)]
+        [MenuItem("Car Party/Cars/Engine Sound Lab", priority = 21)]
         static void Open() => GetWindow<EngineSoundLab>("Engine Sound Lab");
 
         void OnEnable()

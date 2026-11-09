@@ -142,7 +142,7 @@ lens parçası olarak kullanmayın, yoksa lamba sönünce lens de kaybolur.
   lamba titreyip söner.
 - Oyunun açılış tanıtımında LampRig gizlenir.
 
-`Car Party → Check Models` lambaların yerini denetler. Sınırlar arabanın kendi koordinatlarındadır, metre:
+`Car Party → Cars → Check Models` lambaların yerini denetler. Sınırlar arabanın kendi koordinatlarındadır, metre:
 
 | Eksen | Sınır |
 |---|---|
@@ -204,8 +204,8 @@ Betik kullanılmadan, başka bir araçla hazırlanan bir modelin de bu belgedeki
 
 ## 10. Modeli oyuna eklemek
 
-Her durumda son adım aynıdır: Unity'de **`Car Party → Rebuild Cars`**. Bu komut kütüphaneyi yeniden kurar, sürüş
-ayarlarını uygular, lambaları bağlar ve prefab/sahnedeki gövdeleri yeniler. Sonra **`Car Party → Check Models`**
+Her durumda son adım aynıdır: Unity'de **`Car Party → Cars → Rebuild Cars`**. Bu komut kütüphaneyi yeniden kurar, sürüş
+ayarlarını uygular, lambaları bağlar ve prefab/sahnedeki gövdeleri yeniler. Sonra **`Car Party → Cars → Check Models`**
 modelleri ve lambaları denetler; hatalar Console'da `[CarParty]` ile başlar.
 
 **a) Kenney modelinin yerine:** FBX'i §1'deki adla koyun, `Rebuild Cars` çalıştırın. Sıra ve sürüş ayarı değişmez.

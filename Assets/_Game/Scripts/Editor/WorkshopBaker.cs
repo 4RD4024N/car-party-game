@@ -32,7 +32,7 @@ namespace CarParty.EditorTools
 
         public static void BakeThree()=>Begin(new[]{3},false);
 
-        [MenuItem("Car Party/Workshop/Bake All Layouts and Connect Game", priority = 31)]
+        [MenuItem("Car Party/Maps/Workshop/Bake All Layouts and Connect Game", priority = 31)]
         public static void BakeAll()=>Begin(new[]{3,1,2,4,5,6,7,8},true);
 
         public static void FinalizeProbeBindings()

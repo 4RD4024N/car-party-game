@@ -76,7 +76,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Parking/Rebuild Açık Hava Sineması (Map_Park_Cinema)")]
+        [MenuItem("Car Party/Maps/Parking/Rebuild Açık Hava Sineması (Map_Park_Cinema)")]
         public static void BuildParkCinema()
         {
             BuildParkCinemaScene();

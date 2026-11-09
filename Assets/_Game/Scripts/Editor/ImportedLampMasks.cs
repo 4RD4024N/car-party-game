@@ -16,7 +16,7 @@ namespace CarParty.EditorTools
 
         // Pickup stop lens: the UV palette identifies red, while rear position and the
         // lens's outer corners keep both back and wraparound faces. No face-normal test.
-        [MenuItem("Car Party/Fix Pickup Brake Mask")]
+        [MenuItem("Car Party/Cars/Fix Pickup Brake Mask")]
         public static void FixPickupBrakeMask()
         {
             var model = GameObject.Find("SK_veh_Pickup_01");
@@ -68,7 +68,7 @@ namespace CarParty.EditorTools
             finally { UnityEngine.Object.DestroyImmediate(baked); }
         }
 
-        [MenuItem("Car Party/Build Imported Lamp Masks")]
+        [MenuItem("Car Party/Cars/Build Imported Lamp Masks")]
         public static void Build()
         {
             var scene = EditorSceneManager.GetActiveScene();

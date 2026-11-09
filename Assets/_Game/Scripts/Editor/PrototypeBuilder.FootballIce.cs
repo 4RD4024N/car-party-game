@@ -82,7 +82,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Football/Rebuild Ice Fjord")]
+        [MenuItem("Car Party/Maps/Football/Rebuild Ice Fjord")]
         public static void BuildFootballIce()
         {
             BuildFootballIceScene();

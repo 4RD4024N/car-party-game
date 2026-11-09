@@ -94,7 +94,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Drift/Rebuild Rize Çay Bahçeleri (Map_Drift_Pass)", priority = 42)]
+        [MenuItem("Car Party/Maps/Drift/Rebuild Rize Çay Bahçeleri (Map_Drift_Pass)", priority = 42)]
         public static void Build()
         {
             if (Parts.Any(p => !File.Exists(ModelPath(p.key))))

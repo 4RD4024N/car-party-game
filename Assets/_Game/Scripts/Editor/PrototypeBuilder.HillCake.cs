@@ -62,7 +62,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Taç Kapma/Rebuild Birthday Cake (Map_Hill_02)")]
+        [MenuItem("Car Party/Maps/Taç Kapma/Rebuild Birthday Cake (Map_Hill_02)")]
         public static void BuildHillCakeMap()
         {
             if (!File.Exists(HillCakeModelPath))

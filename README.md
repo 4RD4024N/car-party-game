@@ -60,7 +60,7 @@ Oda ayarı **TUR ARASI OYLAMA** (Kapalı / Sadece mod / Mod + intikam; varsayıl
 Oda ayarı **ELENENLERİN DRONE'U** (varsayılan açık). Sumo, Bomba, Derby, Çöken Zemin, Sayı Kapmaca ve Tron'da elenen oyuncu ve finali izleyenler turun üstünde drone uçurur: **WASD** uç, mouse dön, **F / sol tık** (gamepad X) bırak, **Q/E** oyuncuya atla. Yerdeki halka düşeceği yeri gösterir, 1,1 sn sonra iner, drone başına 6 sn'de bir. Sumo, Derby, Sayı Kapmaca ve Tron'da lastik (çarptığı arabaları savurur), Bomba'da yağ (9 sn yerde kalır, üstünden geçeni döndürür), Çöken Zemin'de çatlatma (artı şeklinde 5 hücre 1 sn'de çöker). Drone'un vurduğu araba 6 sn içinde elenirse drone'u uçuran +1 maç puanı alır (turda en fazla 1; takımlı turlarda ve finalde puan yok). Elenen botlar da uçar.
 
 ### Seviye ve kilitler
-Her oynanan tur, kazanılan puan, biten maç, şampiyonluk, ünvan ve yeni rekor XP verir (`Players/Progression`, bu bilgisayarda saklanır; botlara karşı oynanan maçlar da sayılır). Seviyeler garajda araba ve boya açar: Spor Sedan (2), Mercedes W124 (3), siyah/beyaz boya (4), L300 (5), Charger (6), Delta Integrale (8), Formula (10), Fütüristik (12), Countach (15), altın boya (20). Kilitli olanlar garajda görünür ama seçilemez. Maç sonu ekranında XP çubuğu dolar ve açılanlar gösterilir. Editörde: **Car Party → Progression → Unlock Everything / Reset To Level 1**. Tur süresi moda göre 75 sn (Dyno) ile 5 dk (Sayı Kapmaca) arasındadır.
+Her oynanan tur, kazanılan puan, biten maç, şampiyonluk, ünvan ve yeni rekor XP verir (`Players/Progression`, bu bilgisayarda saklanır; botlara karşı oynanan maçlar da sayılır). Seviyeler garajda araba ve boya açar: Spor Sedan (2), Mercedes W124 (3), siyah/beyaz boya (4), L300 (5), Charger (6), Delta Integrale (8), Formula (10), Fütüristik (12), Countach (15), altın boya (20). Kilitli olanlar garajda görünür ama seçilemez. Maç sonu ekranında XP çubuğu dolar ve açılanlar gösterilir. Editörde: **Car Party → Debug → Progression → Unlock Everything / Reset To Level 1**. Tur süresi moda göre 75 sn (Dyno) ile 5 dk (Sayı Kapmaca) arasındadır.
 
 Takımlı modlarda takımlar oda ayarındaki boyutlara göre slotlara eşit yayılarak kurulur (aşağıdaki **Oyun ayarları**).
 
@@ -150,7 +150,7 @@ Normal sürüş ve drift kendi arcade gaz tepkisini kullanır. Motor ataleti yal
 
 Fizik Muavin Sim'den gelir (`Cars/Physics`: kayma tabanlı lastikler, alt adımlı lastik çözücü, süspansiyon,
 diferansiyel, ABS/ASR). Her model temel arabaya göre farklı sürülür ve farklı ses çıkarır
-(`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Rebuild Cars** ile yazılır).
+(`CarModelLibrary` → `tuning`; değerler `PrototypeBuilder.TuningFor`, **Car Party → Cars → Rebuild Cars** ile yazılır).
 
 **Kalkış hazırlığı.** Drift dışındaki modlarda düşük hızda **W + S** (veya gaz + fren tetikleri) motoru kademeli devirlendirir;
 fren aracı tutar. Gaz basılıyken freni bırakmak mevcut motor ataletini debriyajdan tahrikli tekerleklere aktarır.

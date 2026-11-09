@@ -64,7 +64,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Sumo/Rebuild Dev Langirt (Pinball)")]
+        [MenuItem("Car Party/Maps/Sumo/Rebuild Dev Langirt (Pinball)")]
         public static void BuildSumoPinball()
         {
             if (!File.Exists(SumoPinballModel))

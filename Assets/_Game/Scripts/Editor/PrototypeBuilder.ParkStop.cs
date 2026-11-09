@@ -82,7 +82,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Parking/Rebuild Otoyol Dinlenme Tesisi")]
+        [MenuItem("Car Party/Maps/Parking/Rebuild Otoyol Dinlenme Tesisi")]
         public static void BuildParkStop()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

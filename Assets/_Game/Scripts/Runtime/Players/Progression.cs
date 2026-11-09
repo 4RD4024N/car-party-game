@@ -211,7 +211,7 @@ namespace CarParty.Players
         }
 
 #if UNITY_EDITOR
-        [UnityEditor.MenuItem("Car Party/Progression/Unlock Everything")]
+        [UnityEditor.MenuItem("Car Party/Debug/Progression/Unlock Everything")]
         static void UnlockEverything()
         {
             PlayerPrefs.SetInt(XpKey, XpAtLevel(MaxLevel));
@@ -219,7 +219,7 @@ namespace CarParty.Players
             Changed?.Invoke();
         }
 
-        [UnityEditor.MenuItem("Car Party/Progression/Reset To Level 1")]
+        [UnityEditor.MenuItem("Car Party/Debug/Progression/Reset To Level 1")]
         static void ResetProgress()
         {
             PlayerPrefs.DeleteKey(XpKey);

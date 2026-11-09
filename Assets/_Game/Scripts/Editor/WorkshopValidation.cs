@@ -12,7 +12,7 @@ namespace CarParty.EditorTools
         static WorkshopValidation() => TestRunnerApi.RegisterTestCallback(new Results());
 
         /// <summary>The workshop looked over in one go: every layout captured and checked, then its PlayMode tests run.</summary>
-        [MenuItem("Car Party/Workshop/Check (Layouts + PlayMode Tests)", priority = 32)]
+        [MenuItem("Car Party/Maps/Workshop/Check (Layouts + PlayMode Tests)", priority = 32)]
         public static void Check()
         {
             WorkshopImporter.CaptureLayouts();

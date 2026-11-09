@@ -70,7 +70,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Cops/Rebuild Kapadokya")]
+        [MenuItem("Car Party/Maps/Cops/Rebuild Kapadokya")]
         public static void BuildCopsCapp()
         {
             BuildCopsCappScene();

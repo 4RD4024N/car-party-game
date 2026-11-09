@@ -12,7 +12,7 @@ namespace CarParty.EditorTools
         const string Folder = "Assets/_Game/Art/ImportedVehicles/AssetsvilleTown";
         const string ScenePath = "Assets/_Game/Scenes/VehicleShowcase.unity";
 
-        [MenuItem("Car Party/Create Vehicle Showcase")]
+        [MenuItem("Car Party/Cars/Create Vehicle Showcase")]
         public static void Create()
         {
             var paths = AssetDatabase.FindAssets("t:Model", new[] { Folder })

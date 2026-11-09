@@ -71,7 +71,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Hırsız Polis/Rebuild Altına Hücum Kasabası (Map_Cops_West)")]
+        [MenuItem("Car Party/Maps/Cops/Rebuild Altına Hücum Kasabası (Map_Cops_West)")]
         public static void BuildCopsWestMap()
         {
             if (!File.Exists(CopsWestModel))

@@ -77,7 +77,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Sumo/Rebuild Gökdelen Tepesi")]
+        [MenuItem("Car Party/Maps/Sumo/Rebuild Gökdelen Tepesi")]
         public static void BuildSumoRoof()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

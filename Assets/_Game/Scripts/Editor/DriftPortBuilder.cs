@@ -83,7 +83,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Drift/Rebuild Port Map", priority = 40)]
+        [MenuItem("Car Party/Maps/Drift/Rebuild Port Map", priority = 40)]
         public static void Build()
         {
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);

@@ -63,7 +63,7 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Parking Preview captured successfully to " + Report);
         }
 
-        [MenuItem("Car Party/Parking/Bake Lighting", priority = 31)]
+        [MenuItem("Car Party/Maps/Parking/Bake Lighting", priority = 31)]
         public static void BakeProduction()
         {
             if (Lightmapping.isRunning || EditorApplication.isPlayingOrWillChangePlaymode)

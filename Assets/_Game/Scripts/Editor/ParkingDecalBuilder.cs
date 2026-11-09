@@ -18,7 +18,7 @@ namespace CarParty.EditorTools
         const int Resolution = 1024;
         struct Triangle { public Vector2 a, b, c; public Color32 color; }
 
-        [MenuItem("Car Party/Parking/Rebuild Floor Decals")]
+        [MenuItem("Car Party/Maps/Parking/Rebuild Floor Decals")]
         public static void Rebuild()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)

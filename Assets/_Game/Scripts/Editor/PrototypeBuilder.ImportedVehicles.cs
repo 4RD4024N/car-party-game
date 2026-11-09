@@ -94,7 +94,7 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>Append the saved showroom models without touching the already saved garage choices.</summary>
-        [MenuItem("Car Party/Add Imported Vehicles To Garage")]
+        [MenuItem("Car Party/Cars/Add Imported Vehicles To Garage")]
         public static void AddImportedVehiclesToGarage()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
@@ -113,7 +113,7 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>Refreshes saved Assetsville handling profiles without changing the other garage cars.</summary>
-        [MenuItem("Car Party/Refresh Imported Vehicle Stats")]
+        [MenuItem("Car Party/Cars/Refresh Imported Vehicle Stats")]
         public static void RefreshImportedVehicleStats()
         {
             var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);

@@ -97,7 +97,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Drift/Rebuild Airfield")]
+        [MenuItem("Car Party/Maps/Drift/Rebuild Airfield")]
         public static void BuildDriftAir()
         {
             BuildDriftAirScene();

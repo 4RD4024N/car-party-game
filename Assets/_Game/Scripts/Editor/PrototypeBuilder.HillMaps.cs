@@ -49,7 +49,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Taç Kapma/Rebuild All Maps")]
+        [MenuItem("Car Party/Maps/Taç Kapma/Rebuild All Maps")]
         public static void BuildHillMaps()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

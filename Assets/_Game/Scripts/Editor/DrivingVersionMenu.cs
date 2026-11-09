@@ -13,14 +13,14 @@ namespace CarParty.Editor
         static readonly Regex VersionField = new(
             @"(?m)(  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarController\r?\n  useSimPhysics: [01]\r?\n)(?:  drivingVersion: [01]\r?\n)?");
 
-        [MenuItem("Car Party/Driving/Use V1 (Original)")]
+        [MenuItem("Car Party/Cars/Driving/Use V1 (Original)")]
         public static void UseV1() => SetVersion(0);
 
-        [MenuItem("Car Party/Driving/Use V2 (chillDrift)")]
+        [MenuItem("Car Party/Cars/Driving/Use V2 (chillDrift)")]
         public static void UseV2() => SetVersion(1);
 
-        [MenuItem("Car Party/Driving/Use V1 (Original)", true)]
-        [MenuItem("Car Party/Driving/Use V2 (chillDrift)", true)]
+        [MenuItem("Car Party/Cars/Driving/Use V1 (Original)", true)]
+        [MenuItem("Car Party/Cars/Driving/Use V2 (chillDrift)", true)]
         static bool CanSwitch() => EditorApplication.isPlaying || !EditorApplication.isPlayingOrWillChangePlaymode;
 
         static void SetVersion(int version)

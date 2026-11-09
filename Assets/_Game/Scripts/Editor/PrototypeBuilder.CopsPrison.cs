@@ -70,7 +70,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Hırsız Polis/Rebuild Hapishane Adası (Map_Cops_Prison)")]
+        [MenuItem("Car Party/Maps/Cops/Rebuild Hapishane Adası (Map_Cops_Prison)")]
         public static void BuildCopsPrisonMap()
         {
             if (!File.Exists(CopsPrisonModel))

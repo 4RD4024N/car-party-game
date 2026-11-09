@@ -69,7 +69,7 @@ namespace CarParty.EditorTools
             }
         }
 
-        [MenuItem("Car Party/Taç Kapma/Rebuild Deniz Feneri Kayası (Map_Hill_04)")]
+        [MenuItem("Car Party/Maps/Taç Kapma/Rebuild Deniz Feneri Kayası (Map_Hill_04)")]
         public static void BuildHillLighthouseMap()
         {
             if (!File.Exists(HillLighthouseModel))
