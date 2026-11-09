@@ -12,7 +12,6 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords:
-  - _METALLICSPECGLOSSMAP
   - _NORMALMAP
   m_InvalidKeywords: []
   m_LightmapFlags: 4
@@ -56,7 +55,7 @@ Material:
         m_Scale: {x: 44, y: 44}
         m_Offset: {x: 0, y: 0}
     - _MetallicGlossMap:
-        m_Texture: {fileID: 2800000, guid: 432f8c73a8b520443b016225fed9df30, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 44, y: 44}
         m_Offset: {x: 0, y: 0}
     - _OcclusionMap:

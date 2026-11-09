@@ -82,6 +82,15 @@ namespace CarParty.Tests
             Debug.Log($"[MapMemory] meshes of the spleef's map still in memory in the room: {left.Length}");
             Assert.IsEmpty(left, "the map's meshes left the memory");
         }
+
+        [UnityTest]
+        public IEnumerator EveryWeaponModelIsFoundByName()
+        {
+            yield return null;
+            foreach (string file in CombatRaceNet.IconModels.Concat(CombatRaceNet.MountModels)
+                         .Concat(new[] { "Icon_Mystery", "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" }))
+                Assert.IsTrue(PartyArt.Instance.GetWeapon(file), file);
+        }
     }
 }
 #endif

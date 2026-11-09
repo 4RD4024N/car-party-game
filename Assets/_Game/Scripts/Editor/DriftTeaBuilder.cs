@@ -196,7 +196,6 @@ namespace CarParty.EditorTools
                 m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(PaletteTexture));
                 m.SetFloat("_Smoothness", 0.15f);
             }
-            m.enableInstancing = true;
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -386,7 +385,6 @@ namespace CarParty.EditorTools
                 m.SetColor("_BaseColor", color);
                 m.SetFloat("_Smoothness", smoothness);
                 m.SetFloat("_Metallic", metallic);
-                m.enableInstancing = true;
                 EditorUtility.SetDirty(m);
                 return m;
             }

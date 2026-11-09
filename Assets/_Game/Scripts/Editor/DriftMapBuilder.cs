@@ -316,7 +316,6 @@ namespace CarParty.EditorTools
                 m.SetColor("_BaseColor", color);
                 m.SetFloat("_Smoothness", smoothness);
                 m.SetFloat("_Metallic", metallic);
-                m.enableInstancing = true;
                 EditorUtility.SetDirty(m);
                 return m;
             }
