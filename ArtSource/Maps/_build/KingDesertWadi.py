@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # KingDesertWadi.py - KRAL ARABASI: Cöl Kalesi, the wadi layout's parts. All numbers from KingDesertWadiLayout.py.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingDesertWadi.py
-# Out: Assets/_Game/Art/Party/KingDesertWadi*.fbx, ArtSource/Maps/KingDesertWadi.blend, _build/KingDesertWadi_report.json
+# Out: Assets/_Game/Art/Resources/Party/KingDesertWadi*.fbx, ArtSource/Maps/KingDesertWadi.blend, _build/KingDesertWadi_report.json
 # Sizes (X, Y, Z) = Unity box (x, z, y); Blender +X = Unity +x, Blender +Y = Unity +z (ArenaKit.Dress turns them so).
 #   Floor : 124 x 174 x 2.07, z -2 .. .07: exactly the collider's surface (the same rows), overlays a few cm over it.
 #   Bank  : 1.9 x 6.4 x 1.97: rock on the bank's face, +X to the bed; no back, no bottom.

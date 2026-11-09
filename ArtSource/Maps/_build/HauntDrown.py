@@ -3,7 +3,7 @@
 # streets over shallow water, narrow piers over the deep canals, flat roofs with ramps, the dam to the north and the
 # church tower sticking out of the town pool.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/HauntDrown.py
-# Out:   Assets/_Game/Art/Party/HauntDrown*.fbx, ArtSource/Maps/HauntDrown.blend, ArtSource/Maps/_build/HauntDrown_report.json
+# Out:   Assets/_Game/Art/Resources/Party/HauntDrown*.fbx, ArtSource/Maps/HauntDrown.blend, ArtSource/Maps/_build/HauntDrown_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), its +X
 # stays the box's +X. HauntDrownArena.cs places these: keep the heights named below in step with it.
 import bpy, math, os, sys, json

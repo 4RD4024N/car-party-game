@@ -3,7 +3,7 @@
 # corridors (dinosaurs / space / Egypt) split by walls with doorways, rejoining at every checkpoint hall; marble floors,
 # moonlight through real holes in the roof, a giant night guard whose flashlight sweeps on red.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/RedLightMuseum.py
-# Out:   Assets/_Game/Art/Party/RedLightMuseum*.fbx, ArtSource/Maps/RedLightMuseum.blend, ArtSource/Maps/_build/RedLightMuseum_report.json
+# Out:   Assets/_Game/Art/Resources/Party/RedLightMuseum*.fbx, ArtSource/Maps/RedLightMuseum.blend, ArtSource/Maps/_build/RedLightMuseum_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), its +X
 # stays the box's +X. RedLightMuseumArena.cs places these: keep the sizes in step with its constants.
 import bpy, math, os, sys, json

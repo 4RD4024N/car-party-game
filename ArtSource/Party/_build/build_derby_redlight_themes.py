@@ -3,7 +3,7 @@
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_derby_redlight_themes.py
 #   DR_ONLY=<Anahtar,Anahtar> yalnizca bu parcalari kurar ve disa aktarir (blend/rapor yazilmaz); DR_OUT=<klasor> FBX'leri oraya yazar
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/DerbyRedLightThemes.blend
 #   ArtSource/Party/_build/derby_redlight_report.json
 #   ArtSource/Renders/bomb_<Anahtar>.png (DR_RENDERS=1)

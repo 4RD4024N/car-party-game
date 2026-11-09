@@ -3,7 +3,7 @@
 # An empty opera house at night: red velvet, gold balconies, a chandelier, one spotlight.
 #
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/SpleefOpera.py
-# Out:  Assets/_Game/Art/Party/SpleefOpera<Part>.fbx, ArtSource/Maps/SpleefOpera.blend,
+# Out:  Assets/_Game/Art/Resources/Party/SpleefOpera<Part>.fbx, ArtSource/Maps/SpleefOpera.blend,
 #       ArtSource/Maps/_build/spleefopera_report.json
 #
 # Conventions: dims = (X, Y, Z) in Blender = (Unity x, z, height). In Unity (ArenaKit.Dress) Blender +Y is the shape's

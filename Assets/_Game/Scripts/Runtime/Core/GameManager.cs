@@ -137,6 +137,11 @@ namespace CarParty.Core
         float loadingSince;
         // Every machine: the map change still to report ready (-1: none).
         int reportToken = -1;
+        // Every machine: which map's assets the memory is for, and the freeing of the map before it (see FreeUnusedAssets).
+        const float OldMapLeaveTimeout = 3f;
+        string assetsMapKey;
+        bool freeAssetsDue;
+        Coroutine freeingAssets;
         // Server: the room's park is (re)loading; everyone waits out of the world until all have it.
         bool lobbyPending;
 
@@ -303,6 +308,7 @@ namespace CarParty.Core
             map.OnValueChanged += OnMapChanged;
             if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
             if (!GetComponent<ChaosDrone>()) gameObject.AddComponent<ChaosDrone>();
+            freeingAssets = null; // one cut off by the last session ending
             ShowMapHere(map.Value); // joined mid-match: the map being played on
             if (IsServer && State == GameState.Lobby) BeginLobby(); // the room opens: its park first
         }
@@ -955,8 +961,28 @@ namespace CarParty.Core
             if (mode) mode.SetMapChoice(state.Choice);
             string key = mode ? mode.MapKey : string.Empty;
             foreach (var m in modes) if (m && m.MapShown && m.MapKey != key) m.HideMap();
+            if (key != assetsMapKey)
+            {
+                assetsMapKey = key;
+                if (PartyArt.Instance) PartyArt.Instance.ReleaseModels(); // before the new arena reads its own
+                freeAssetsDue = true;
+            }
             if (mode) mode.ShowMap();
             reportToken = state.Token;
+        }
+
+        // Every machine: the old map's textures and meshes out of memory, behind the loading screen. Taking an additive
+        // scene down does not free its assets; only this does. Waits for the old scene, which on a client can still be
+        // leaving when the new one has come, and for what the arena built in code destroyed (gone at the frame's end).
+        IEnumerator FreeUnusedAssets(string scene)
+        {
+            int scenesLeft = string.IsNullOrEmpty(scene) ? 1 : 2; // the Playground, and the new map
+            float until = Time.realtimeSinceStartup + OldMapLeaveTimeout;
+            while (UnityEngine.SceneManagement.SceneManager.sceneCount > scenesLeft && Time.realtimeSinceStartup < until)
+                yield return null;
+            yield return null;
+            yield return Resources.UnloadUnusedAssets();
+            freeingAssets = null;
         }
 
         // Every machine: tells the host when the map it was told to show is ready (its scene loaded and linked).
@@ -968,6 +994,13 @@ namespace CarParty.Core
             // No mode's map: the room's park.
             string scene = mode ? mode.MapScene : lobbyScene;
             if (!string.IsNullOrEmpty(scene) && !MapLinks.IsReady(scene)) return;
+            // Ready only once the old map has left the memory: its hitch stays behind the loading screen.
+            if (freeAssetsDue)
+            {
+                freeAssetsDue = false;
+                freeingAssets = StartCoroutine(FreeUnusedAssets(scene));
+            }
+            if (freeingAssets != null) return;
             reportToken = -1;
             MapReadyRpc(state.Token);
         }

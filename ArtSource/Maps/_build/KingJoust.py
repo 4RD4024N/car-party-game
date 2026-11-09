@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # KingJoust.py - KRAL ARABASI: "Turnuva Meydani". A medieval jousting tournament on a bright banner-day.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingJoust.py
-# Writes Assets/_Game/Art/Party/KingJoust*.fbx, ArtSource/Maps/KingJoust.blend, ArtSource/Maps/_build/KingJoust_report.json
+# Writes Assets/_Game/Art/Resources/Party/KingJoust*.fbx, ArtSource/Maps/KingJoust.blend, ArtSource/Maps/_build/KingJoust_report.json
 #
 # Dims (X, Y, Z) = Unity (x, z, height). Blender (x, y, z) arrives in the shape's space as (x, z, y) through ArenaKit's
 # half turn, so a part's front is +Y (door, flag's tail) or +X (the stand's seats). The numbers the code needs for parts

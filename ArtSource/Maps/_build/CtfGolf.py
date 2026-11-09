@@ -2,7 +2,7 @@
 # BAYRAK KAPMA map "Golf Kulubu" (docs/MapPlan.md 3.11.1): the reference 140 x 76 field as a golf course on a sunny afternoon.
 # Parts for the code-built arena (Assets/_Game/Scripts/Runtime/Modes/Party/CaptureTheFlagMode.CtfGolf.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/CtfGolf.py
-# Out: Assets/_Game/Art/Party/CtfGolf*.fbx, ArtSource/Maps/CtfGolf.blend, ArtSource/Maps/_build/CtfGolf_report.json
+# Out: Assets/_Game/Art/Resources/Party/CtfGolf*.fbx, ArtSource/Maps/CtfGolf.blend, ArtSource/Maps/_build/CtfGolf_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit has turned the model.
 # BUNKERS, the floor's holes and CourseHeight are the same numbers as in the C# file: change them together.
 import bpy, math, os, sys, json, random

@@ -1,6 +1,6 @@
 # MAYIN TARLASI "Savana" (MapPlan 3.15 #3): the parts of a golden savanna at sunset, placed in code by MineSavannaArena.cs.
 #
-# Parts (Assets/_Game/Art/Party/<Key>.fbx). dims = (X, Y, Z) in Blender = (Unity x, Unity z, height); fronts face +Y.
+# Parts (Assets/_Game/Art/Resources/Party/<Key>.fbx). dims = (X, Y, Z) in Blender = (Unity x, Unity z, height); fronts face +Y.
 #   MineSavannaKopje    20 x 40 x 8      a granite outcrop: boulders piled in tiers, a balancing rock, bushes in the cracks
 #   MineSavannaAcacia   13 x 13 x 8.5    flat-topped umbrella tree
 #   MineSavannaGiraffe  1.2 x 3.3 x 5.4  faceted, patches as whole facets (nothing laid over anything)

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # build_hideouts.py - "GECE AVI" modu saklanma yerleri (12 FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_hideouts.py
-# Cikti: Assets/_Game/Art/Party/<Anahtar>.fbx, ArtSource/Party/Hideouts.blend,
+# Cikti: Assets/_Game/Art/Resources/Party/<Anahtar>.fbx, ArtSource/Party/Hideouts.blend,
 #        ArtSource/Renders/hideout_<Anahtar>.png, ArtSource/Party/_build/hideouts_report.json
 # build_traffic.py'deki yardimcilari (b2, cyl, fit, export...) kullanir.
 # Sadece bazi parcalar: HIDEOUT_KEYS=HauntBus,HauntTarp (virgulle). Bu durumda Hideouts.blend yazilmaz,

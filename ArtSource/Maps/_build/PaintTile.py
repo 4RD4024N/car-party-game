@@ -3,7 +3,7 @@
 #   Parts for the code arena PaintTileArena.cs: all of them modelled at the layout's base size (the 32-cell floor, an
 #   octagon of apothem 48 m); the arena scales the courtyard's parts uniformly with the floor (k = side / 32).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/PaintTile.py
-# Out:   Assets/_Game/Art/Party/PaintTile*.fbx, ArtSource/Maps/PaintTile.blend, ArtSource/Maps/_build/PaintTile_report.json
+# Out:   Assets/_Game/Art/Resources/Party/PaintTile*.fbx, ArtSource/Maps/PaintTile.blend, ArtSource/Maps/_build/PaintTile_report.json
 #
 # Facing: Blender +X becomes the part's local +x in Unity, Blender +Y its local +z (ArenaKit.Dress). Rim and Arcade are
 # long along Y and show their finished face to +X: the arena turns that side to the courtyard.

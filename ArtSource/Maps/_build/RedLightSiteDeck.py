@@ -2,7 +2,7 @@
 # RED LIGHT map "Santiye" (docs/MapPlan.md 3.10.3): a zigzag haul road through a building site, up a ramp onto a +3 m
 # scaffold deck for the middle third, then down again, with tower cranes swinging loads across the route.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/RedLightSiteDeck.py
-# Out:   Assets/_Game/Art/Party/RedLightSiteDeck*.fbx, ArtSource/Maps/RedLightSiteDeck.blend,
+# Out:   Assets/_Game/Art/Resources/Party/RedLightSiteDeck*.fbx, ArtSource/Maps/RedLightSiteDeck.blend,
 #        ArtSource/Maps/_build/RedLightSiteDeck_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), so Blender
 # x, y are Unity's x, z in a dressed box. RedLightSiteDeckArena.cs places these: keep NODES, S_NODES, the deck's s range

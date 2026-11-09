@@ -97,7 +97,7 @@ Hırsız Polis, Futbol, Kral Arabası, Bayrak Kapma, Takım Sumo, Gece Avı ve T
 (Otomatik ya da elle, ör. 7 kişide 3'e 4); Gece Avı'nda egzozun kapalı kalabilme süresi (3–30 sn) ve dolma süresi
 (5–60 sn); Trafikte Saklambaç'ta trafik yoğunluğu.
 
-Gökyüzündeki arenalar kodla kurulur (`Modes/Party`); Blender modelleri `Assets/_Game/Art/Party/<Anahtar>.fbx` olarak gelince
+Gökyüzündeki arenalar kodla kurulur (`Modes/Party`); Blender modelleri `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx` olarak gelince
 proje açıkken otomatik bakım onları düz şekillerin yerine takar (çarpışma kutuları aynı kalır; elle: **Car Party → Update
 Playground From Models**).
 

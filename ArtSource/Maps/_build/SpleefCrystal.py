@@ -1,5 +1,5 @@
 # COKEN ZEMIN map 1: "Kristal Magara" (MapPlan 3.8.1). Parts for the code-built arena SpleefMode.Arena.SpleefCrystal.cs,
-# exported to Assets/_Game/Art/Party/<Key>.fbx (PartyArt picks every FBX there up by file name).
+# exported to Assets/_Game/Art/Resources/Party/<Key>.fbx (PartyArt picks every FBX there up by file name).
 #
 # X = Unity x, Y = Unity z, Z = height (ArenaKit.Dress's half turn undoes the export's flip: Blender (x, y) lands on
 # Unity (x, z)). Every part's box is what the code stretches it to, so raw stays at dims.

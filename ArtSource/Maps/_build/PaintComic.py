@@ -15,7 +15,7 @@
 # Blender (x, y, z) ends up as Unity box-local (x, z, y): text drawn with x to the right reads from -Y (Unity -Z, looking
 # along +Z); the +Y side has its own mirrored copy so it reads from there too.
 # Usage: blender -b --factory-startup --python PaintComic.py
-# Out: Assets/_Game/Art/Party/PaintComic*.fbx, ArtSource/Maps/PaintComic.blend, ArtSource/Maps/_build/PaintComic_report.json
+# Out: Assets/_Game/Art/Resources/Party/PaintComic*.fbx, ArtSource/Maps/PaintComic.blend, ArtSource/Maps/_build/PaintComic_report.json
 import bpy, math, os, sys, json, random
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon

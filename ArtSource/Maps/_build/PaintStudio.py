@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # PaintStudio.py - BOYA SAVASI: Ressam Atolyesi (kod arenasi parcalari, FBX)
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/PaintStudio.py
-# Out: Assets/_Game/Art/Party/PaintStudio*.fbx, ArtSource/Maps/PaintStudio.blend, ArtSource/Maps/_build/PaintStudio_report.json
+# Out: Assets/_Game/Art/Resources/Party/PaintStudio*.fbx, ArtSource/Maps/PaintStudio.blend, ArtSource/Maps/_build/PaintStudio_report.json
 #
 # Dims (X, Y, Z) = Unity box (x, z, y). A Blender point (x, y, z) lands at Unity local (x, z, y) after ArenaKit.Dress.
 #   PaintStudioTube / TubeBlue  3 x 10 x 2       a squeezed tube; low crimp at -Y, cap and the ramp's lip at +Y

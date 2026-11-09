@@ -47,7 +47,7 @@ oyun kendisi çiziyor (renkleri değişiyor). Araba da yapma.
     ve raporla.
   - Kod ile kur, yeniden üretilebilir olsun. `ArtSource/Party/_build/build_remaining_modes.py` yaz, kaynak dosyayı
     `ArtSource/Party/RemainingModes.blend` olarak kaydet.
-- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
+- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
   birebir aynı olmalı (büyük/küçük harf dahil).
   - Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı: `axis_forward='-Z', axis_up='Y', apply_unit_scale=True,
     apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE', object_types={'MESH'},
@@ -149,7 +149,7 @@ oyun kendisi çiziyor (renkleri değişiyor). Araba da yapma.
 
 ## Kontrol listesi (bitirmeden doğrula)
 
-1. **22 FBX var**, hepsi `Assets/_Game/Art/Party/` içinde:
+1. **22 FBX var**, hepsi `Assets/_Game/Art/Resources/Party/` içinde:
    - **RedLight (9):** RedLightFloor, RedLightWall, RedLightHayBale, RedLightGantryPost, RedLightGantry, RedLightHousing,
      RedLightStand, RedLightWatcherBody, RedLightWatcherHead
    - **Paint (2):** PaintRim, PaintPot
@@ -169,7 +169,7 @@ oyun kendisi çiziyor (renkleri değişiyor). Araba da yapma.
 ## Unity tarafında (modeller gelince)
 
 Bu parçaların kodu hazır; her biri kendi anahtarıyla modeli bekliyor. Proje açılınca otomatik bakım
-(`PrototypeBuilder.Auto`) `Art/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı = anahtar). Elle bir şey yapmaya
+(`PrototypeBuilder.Auto`) `Art/Resources/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı = anahtar). Elle bir şey yapmaya
 gerek yok.
 
 Model gelmeyen parça, yerinde düz renkli kutu olarak kalıyor. Model gelen parçada oyunun düz kutularla yaptığı süsler

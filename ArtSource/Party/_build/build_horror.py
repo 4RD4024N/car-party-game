@@ -1,4 +1,4 @@
-# GECE AVI (horror mode) map pieces -> ArtSource/Party/Horror.blend + Assets/_Game/Art/Party/<Key>.fbx
+# GECE AVI (horror mode) map pieces -> ArtSource/Party/Horror.blend + Assets/_Game/Art/Resources/Party/<Key>.fbx
 # Run (from Blender's Python):  exec(open(r"...\build_horror.py", encoding="utf-8").read())
 # or:  blender --background --python build_horror.py
 # HORROR_ONLY=HauntCrate,HauntLamp  -> rebuild/export only those keys (swapped into the existing Horror.blend)
@@ -17,7 +17,7 @@ importlib.reload(G)
 from arena_lib import MB
 from horror_geo import (Xf, Jit, pivot_rot, euler_m, hexa, obox, beam, prof_prism, ring_pts, cyl, frame_loft, sheet)
 
-OUT_FBX = BASE + r"\Assets\_Game\Art\Party"
+OUT_FBX = BASE + r"\Assets\_Game\Art\Resources\Party"
 BLEND = BASE + r"\ArtSource\Party\Horror.blend"
 
 # ---- palette (dark, desaturated, nothing below #18 per channel)

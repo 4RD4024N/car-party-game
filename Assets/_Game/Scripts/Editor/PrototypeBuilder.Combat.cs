@@ -15,15 +15,11 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const string WeaponsFolder = Root + "/Art/Weapons";
+        const string WeaponsFolder = Root + "/Art/Resources/Weapons";
 
-        /// <summary>Model files for <see cref="CombatRaceNet"/>'s icons, in <see cref="WeaponType"/> order.</summary>
-        static readonly string[] WeaponIconModels =
-            {
-                "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp",
-                // The later power-ups (ArtSource/Weapons/NEW_ICONS_BLENDER_PROMPT.md); a missing one is built from shapes.
-                "Icon_Teleport", "Icon_Leader", "Icon_Hook", "Icon_Ghost", "Icon_Smoke", "Icon_FakeBox", "Icon_Jump", "Icon_BoostThief", "Icon_Mirror",
-            };
+        static readonly string[] WeaponIconModels = CombatRaceNet.IconModels;
+
+        static readonly string[] OtherWeaponModels = { "Icon_Mystery", "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" };
 
         /// <summary>Adds (or rebuilds) the combat race in the Playground, on the same tracks and laps as the race.</summary>
         public static void AddCombatRaceToPlayground()
@@ -74,24 +70,19 @@ namespace CarParty.EditorTools
             return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
-        /// <summary>Model files for the kit a car carries (CombatRaceNet's mounts), in <see cref="WeaponType"/> order.</summary>
-        static readonly string[] WeaponMountModels =
-            { "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp" };
+        static readonly string[] WeaponMountModels = CombatRaceNet.MountModels;
 
         static int CountWeaponModels() =>
-            WeaponIconModels.Concat(WeaponMountModels).Concat(new[] { "Icon_Mystery", "PickupBox", "Rocket", "HomingRocket", "Mine", "OilSlick", "ShieldBubble", "ShockRing" })
+            WeaponIconModels.Concat(WeaponMountModels).Concat(OtherWeaponModels)
                 .Count(n => AssetDatabase.LoadAssetAtPath<GameObject>($"{WeaponsFolder}/{n}.fbx"));
 
         /// <summary>
-        /// The Playground's combat race lacks a model that is in Art/Weapons now (a new icon, a new mount): its file is not
-        /// referenced in the scene.
+        /// The Playground still names the combat race's models in the scene, which would load them all with it (they are
+        /// read by name now, see <see cref="CombatRaceNet"/>).
         /// </summary>
-        static bool WeaponModelsOutOfDate(string sceneText) =>
-            sceneText.Contains("CombatRaceNet") && WeaponIconModels.Concat(WeaponMountModels)
-                .Select(n => AssetDatabase.AssetPathToGUID($"{WeaponsFolder}/{n}.fbx"))
-                .Any(guid => !string.IsNullOrEmpty(guid) && !sceneText.Contains(guid));
+        static bool WeaponModelsOutOfDate(string sceneText) => sceneText.Contains("\n  pickupModel:");
 
-        /// <summary>Every model in Art/Weapons onto the open Playground's combat race, the mode itself left as it is set up.</summary>
+        /// <summary>The open Playground's combat race set up again, the mode itself left as it is.</summary>
         static void RewireCombatRace()
         {
             var net = Object.FindFirstObjectByType<CombatRaceNet>();
@@ -103,24 +94,9 @@ namespace CarParty.EditorTools
 
         static void AssignWeaponModels(CombatRaceNet net)
         {
+            foreach (string model in WeaponIconModels.Concat(WeaponMountModels).Concat(OtherWeaponModels)) WeaponModel(model); // their import
             var so = new SerializedObject(net);
             so.FindProperty("modelMaterial").objectReferenceValue = PaletteMaterial();
-            so.FindProperty("pickupModel").objectReferenceValue = WeaponModel("PickupBox");
-            var icons = so.FindProperty("iconModels");
-            icons.arraySize = WeaponIconModels.Length;
-            for (int i = 0; i < WeaponIconModels.Length; i++)
-                icons.GetArrayElementAtIndex(i).objectReferenceValue = WeaponModel(WeaponIconModels[i]);
-            so.FindProperty("mysteryIconModel").objectReferenceValue = WeaponModel("Icon_Mystery");
-            so.FindProperty("rocketModel").objectReferenceValue = WeaponModel("Rocket");
-            so.FindProperty("homingModel").objectReferenceValue = WeaponModel("HomingRocket");
-            so.FindProperty("mineModel").objectReferenceValue = WeaponModel("Mine");
-            so.FindProperty("oilModel").objectReferenceValue = WeaponModel("OilSlick");
-            so.FindProperty("shieldModel").objectReferenceValue = WeaponModel("ShieldBubble");
-            so.FindProperty("shockModel").objectReferenceValue = WeaponModel("ShockRing");
-            var mounts = so.FindProperty("mountModels");
-            mounts.arraySize = WeaponMountModels.Length;
-            for (int i = 0; i < WeaponMountModels.Length; i++)
-                mounts.GetArrayElementAtIndex(i).objectReferenceValue = WeaponModel(WeaponMountModels[i]);
             // Materials the show copies at runtime: from the project, so a build keeps their shaders.
             so.FindProperty("glowBase").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(Root + "/Materials/FxGlow.mat");
             so.FindProperty("shapeBase").objectReferenceValue = CreateMaterial("CombatShape", Color.white, 0.35f);

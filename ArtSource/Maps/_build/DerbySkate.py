@@ -4,7 +4,7 @@
 # corners, a spine ramp between each kidney and the big bowl, rails and palm planters on the open deck.
 #
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/DerbySkate.py
-# Out:  Assets/_Game/Art/Party/DerbySkate<Part>.fbx, ArtSource/Maps/DerbySkate.blend,
+# Out:  Assets/_Game/Art/Resources/Party/DerbySkate<Part>.fbx, ArtSource/Maps/DerbySkate.blend,
 #       ArtSource/Maps/_build/DerbySkate_report.json,
 #       Assets/_Game/Scripts/Runtime/Modes/Party/DerbySkateLayout.cs (GENERATED: the ground collider, the placements)
 #

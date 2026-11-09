@@ -2,7 +2,7 @@
 # TronAurora.py - TRON: Aurora Tas Cemberi (kod arenasi parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/TronAurora.py
 # Cikti:
-#   Assets/_Game/Art/Party/TronAurora{Stone,Rune,Moor,Sky}.fbx
+#   Assets/_Game/Art/Resources/Party/TronAurora{Stone,Rune,Moor,Sky}.fbx
 #   ArtSource/Maps/TronAurora.blend
 #   ArtSource/Maps/_build/TronAurora_report.json
 # Olculer (X, Y, Z) = Unity'de kutunun (x, z, y) boyutu. TronAuroraArena.cs bu olculeri sabit olarak kullanir:

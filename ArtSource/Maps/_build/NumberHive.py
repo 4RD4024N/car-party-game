@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # NumberHive.py - SAYI KAPMACA: "Ari Kovani". Inside a giant beehive: wax walls, hanging combs, a honey pool, bees.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/NumberHive.py
-# Writes Assets/_Game/Art/Party/NumberHive*.fbx, ArtSource/Maps/NumberHive.blend, ArtSource/Maps/_build/NumberHive_report.json
+# Writes Assets/_Game/Art/Resources/Party/NumberHive*.fbx, ArtSource/Maps/NumberHive.blend, ArtSource/Maps/_build/NumberHive_report.json
 #
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn. The hexagons of the cell, pool and
 # dome have their points on Blender Y (Unity Z), their flats on X: the same way round as the floor's brick rows and the

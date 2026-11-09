@@ -18,22 +18,21 @@ namespace CarParty.Modes
     /// </summary>
     public class CombatRaceNet : NetworkBehaviour
     {
-        [Header("Models (Art/Weapons, optional)")]
-        [SerializeField] Material modelMaterial;
-        [SerializeField] GameObject pickupModel;
-        [Tooltip("One per power-up, in WeaponType order (Rocket .. Shield).")]
-        [SerializeField] GameObject[] iconModels = new GameObject[Weapons.Count];
-        [Tooltip("The '?' of a box that hides what it holds.")]
-        [SerializeField] GameObject mysteryIconModel;
-        [SerializeField] GameObject rocketModel;
-        [SerializeField] GameObject homingModel;
-        [SerializeField] GameObject mineModel;
-        [SerializeField] GameObject oilModel;
-        [SerializeField] GameObject shieldModel;
-        [SerializeField] GameObject shockModel;
-        [Tooltip("The kit a car carries while it holds a power-up, in WeaponType order (Rocket .. Shield).")]
-        [SerializeField] GameObject[] mountModels = new GameObject[Weapons.Count];
+        /// <summary>Model files (Art/Resources/Weapons) of the icons, in <see cref="WeaponType"/> order.</summary>
+        public static readonly string[] IconModels =
+        {
+            "Icon_Rocket", "Icon_Homing", "Icon_Gun", "Icon_Mine", "Icon_Oil", "Icon_Shockwave", "Icon_Nitro", "Icon_Shield", "Icon_Emp",
+            // The later power-ups (ArtSource/Weapons/NEW_ICONS_BLENDER_PROMPT.md); a missing one is built from shapes.
+            "Icon_Teleport", "Icon_Leader", "Icon_Hook", "Icon_Ghost", "Icon_Smoke", "Icon_FakeBox", "Icon_Jump", "Icon_BoostThief", "Icon_Mirror",
+        };
+
+        /// <summary>Model files of the kit a car carries while it holds a power-up, in <see cref="WeaponType"/> order.</summary>
+        public static readonly string[] MountModels =
+            { "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp" };
+
         [Header("Materials (from the project, so a build keeps their shaders)")]
+        [Tooltip("The palette the models from Art/Resources/Weapons are drawn with.")]
+        [SerializeField] Material modelMaterial;
         [Tooltip("The additive glow (FxGlow): trails, tracers, flames, blasts.")]
         [SerializeField] Material glowBase;
         [Tooltip("A plain lit material: the stand-in shapes until the models come.")]
@@ -189,7 +188,7 @@ namespace CarParty.Modes
             var type = (WeaponType)kind;
             var colour = Weapons.Color(type);
             bool leader = type == WeaponType.Leader;
-            var go = Model(type == WeaponType.Homing || leader ? homingModel : rocketModel, $"Projectile_{id}");
+            var go = Model(Weapon(type == WeaponType.Homing || leader ? "HomingRocket" : "Rocket"), $"Projectile_{id}");
             if (go)
             {
                 // Bigger than life, so it reads at speed and at a distance (the leader missile bigger still).
@@ -266,7 +265,7 @@ namespace CarParty.Modes
                 SoundBank.PlayAt(SoundBank.MineDrop, position, 0.5f);
                 return;
             }
-            var go = Model(type == WeaponType.Mine ? mineModel : oilModel, $"Drop_{id}");
+            var go = Model(Weapon(type == WeaponType.Mine ? "Mine" : "OilSlick"), $"Drop_{id}");
             if (!go)
             {
                 go = type == WeaponType.Mine
@@ -297,7 +296,7 @@ namespace CarParty.Modes
             var car = Find(player);
             if (!car) return;
             var bubble = CarParty.Fx.FxShieldBubble.Create(car.transform, Vector3.up * 0.7f, new Vector3(4.6f, 3f, 6f), Weapons.Color(WeaponType.Shield));
-            var go = bubble ? bubble.gameObject : Model(shieldModel, "Shield");
+            var go = bubble ? bubble.gameObject : Model(Weapon("ShieldBubble"), "Shield");
             if (!go) go = Shape(PrimitiveType.Sphere, "Shield", Weapons.Color(WeaponType.Shield), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
             go.transform.SetParent(car.transform, false);
             go.transform.localPosition = Vector3.up * 0.7f;
@@ -308,7 +307,7 @@ namespace CarParty.Modes
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ShockRpc(Vector3 position)
         {
-            var go = Model(shockModel, "Shockwave");
+            var go = Model(Weapon("ShockRing"), "Shockwave");
             if (!go) go = Shape(PrimitiveType.Cylinder, "Shockwave", Weapons.Color(WeaponType.Shockwave), new Vector3(1f, 0.05f, 1f), 0f, glow: true);
             go.transform.position = position + Vector3.up * 0.5f;
             flashes.Add(new FlashView { t = go.transform, life = 0.45f, size = Weapons.ShockRadius * 2f });
@@ -347,7 +346,7 @@ namespace CarParty.Modes
                 flames[i] = flame;
             }
             nitros.Add(new NitroView { car = car.transform, flames = flames });
-            var ring = Model(shockModel, "NitroRing");
+            var ring = Model(Weapon("ShockRing"), "NitroRing");
             if (!ring) ring = Shape(PrimitiveType.Cylinder, "NitroRing", colour, new Vector3(1f, 0.05f, 1f), 0f, glow: true);
             ring.transform.SetPositionAndRotation(car.transform.TransformPoint(new Vector3(0f, bounds.center.y, bounds.min.z - 1f)),
                 car.transform.rotation * Quaternion.Euler(90f, 0f, 0f));
@@ -921,7 +920,7 @@ namespace CarParty.Modes
             holder.transform.position = car.transform.TransformPoint(spot);
             holder.transform.rotation = car.transform.rotation;
             int index = (int)type - 1;
-            var part = index >= 0 && index < mountModels.Length ? Model(mountModels[index], "Turn") : null;
+            var part = index >= 0 && index < MountModels.Length ? Model(Weapon(MountModels[index]), "Turn") : null;
             if (!part) part = StandInKit(type);
             part.transform.SetParent(holder.transform, false);
             part.transform.localPosition = Vector3.zero;
@@ -1353,7 +1352,7 @@ namespace CarParty.Modes
             var car = Find(player);
             if (!car) return;
             // A ring blown out flat under the car as it leaves the ground.
-            var ring = Model(shockModel, "JumpRing");
+            var ring = Model(Weapon("ShockRing"), "JumpRing");
             if (!ring) ring = Shape(PrimitiveType.Cylinder, "JumpRing", Weapons.Color(WeaponType.Jump), new Vector3(1f, 0.05f, 1f), 0f, glow: true);
             ring.transform.position = car.transform.position + Vector3.up * 0.2f;
             flashes.Add(new FlashView { t = ring.transform, life = 0.4f, size = 6f });
@@ -1549,7 +1548,7 @@ namespace CarParty.Modes
             foreach (Transform child in view.spin) Destroy(child.gameObject);
             bool mystery = view.type == WeaponType.None;
             int icon = (int)view.type - 1;
-            var shell = Model(pickupModel, "Shell");
+            var shell = Model(Weapon("PickupBox"), "Shell");
             if (shell)
             {
                 shell.transform.SetParent(view.spin, false);
@@ -1564,8 +1563,8 @@ namespace CarParty.Modes
                 shell.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
             }
             view.shell = shell.GetComponentsInChildren<Renderer>();
-            var symbol = mystery ? Model(mysteryIconModel, "Icon")
-                : icon >= 0 && icon < iconModels.Length ? Model(iconModels[icon], "Icon") : null;
+            var symbol = mystery ? Model(Weapon("Icon_Mystery"), "Icon")
+                : icon >= 0 && icon < IconModels.Length ? Model(Weapon(IconModels[icon]), "Icon") : null;
             if (!symbol && mystery) symbol = QuestionMark();
             if (!symbol && !mystery) symbol = BuiltIcon(view.type);
             if (symbol) symbol.transform.SetParent(view.spin, false);
@@ -1705,6 +1704,9 @@ namespace CarParty.Modes
                 return root.transform;
             }
         }
+
+        // Read when first shown, so outside this mode's maps none of them is in memory (see PartyArt).
+        static GameObject Weapon(string file) => PartyArt.Instance ? PartyArt.Instance.GetWeapon(file) : null;
 
         GameObject Model(GameObject prefab, string name)
         {

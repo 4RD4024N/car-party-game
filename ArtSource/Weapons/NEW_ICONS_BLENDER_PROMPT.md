@@ -67,7 +67,7 @@ Ana renkler oyundaki `Weapons.Color` değerleriyle aynı. Aynısını kullan. Vu
   - Yeni betik: `ArtSource/Weapons/_build/build_icons_new.py`. Yardımcıları `build_weapons`'tan import et; o dosya
     `__main__` korumalı, import edince bir şey kurmaz. `build_weapons.py`'yi **değiştirme**.
   - Kaynak dosyayı `ArtSource/Weapons/NewIcons.blend` olarak kaydet.
-- **Dışa aktarım:** Her simge ayrı FBX olsun: `Assets/_Game/Art/Weapons/<Anahtar>.fbx`.
+- **Dışa aktarım:** Her simge ayrı FBX olsun: `Assets/_Game/Art/Resources/Weapons/<Anahtar>.fbx`.
   - `build_weapons.py`'deki `export_one` ile birebir aynı ayarları kullan: `axis_forward='-Z', axis_up='Y',
     apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE',
     object_types={'MESH'}, add_leaf_bones=False, bake_anim=False`.

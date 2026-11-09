@@ -2,7 +2,7 @@
 # AKROBASI YARISI map "Ruzgar Santrali" (docs/MapPlan.md 3.23.4): sea cliffs with turning wind turbines; the jumps cross
 # between cliff tops. Parts for the code-built track (Assets/_Game/Scripts/Runtime/Modes/Party/StuntWindTrack.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/StuntWind.py
-# Out: Assets/_Game/Art/Party/StuntWind*.fbx, ArtSource/Maps/StuntWind.blend, ArtSource/Maps/_build/StuntWind_report.json
+# Out: Assets/_Game/Art/Resources/Party/StuntWind*.fbx, ArtSource/Maps/StuntWind.blend, ArtSource/Maps/_build/StuntWind_report.json
 # dims (X, Y, Z) = ArenaKit box (x, z, y). Blender +X = box +X and Blender +Y = box +Z once ArenaKit has turned the model.
 # Numbers the C# repeats (constants there): the tower's hub height and hub offset, the rotor's box and where its hub sits
 # in that box, the sock's pivot, the fan's sizes, the cliff top's share of the base.

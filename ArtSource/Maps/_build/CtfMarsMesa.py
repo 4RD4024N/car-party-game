@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # CtfMarsMesa.py - BAYRAK KAPMA: Mars Ussu's new two-level layout (code arena parts, FBX).
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/CtfMarsMesa.py
-# Out: Assets/_Game/Art/Party/CtfMarsMesa*.fbx, ArtSource/Maps/CtfMarsMesa.blend, ArtSource/Maps/_build/CtfMarsMesa_report.json
+# Out: Assets/_Game/Art/Resources/Party/CtfMarsMesa*.fbx, ArtSource/Maps/CtfMarsMesa.blend, ArtSource/Maps/_build/CtfMarsMesa_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). Blender (x, y, z) arrives in Unity as local (x, z, y) (see ArenaKit.Dress).
 # Layout numbers (metres from the arena's centre), the same as CaptureTheFlagMode.CtfMarsMesa.cs:
 #   mesa top +4 over |x| >= 44; ramps |x| 24..44, |z| 27.4..37.4; crater flat r < 13 at -2, rim r = 22 at 0;

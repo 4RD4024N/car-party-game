@@ -2,7 +2,7 @@
 # MineRetro.py - MAYIN TARLASI, "Dev Mayin Avcisi": inside a retro 90s desktop. Parts for the code-built arena
 # (Assets/_Game/Scripts/Runtime/Modes/Party/MineRetroArena.cs).
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/MineRetro.py
-# Out: Assets/_Game/Art/Party/MineRetro*.fbx, ArtSource/Maps/MineRetro.blend, ArtSource/Maps/_build/MineRetro_report.json
+# Out: Assets/_Game/Art/Resources/Party/MineRetro*.fbx, ArtSource/Maps/MineRetro.blend, ArtSource/Maps/_build/MineRetro_report.json
 #
 # Axes: Blender (x, y, z) reaches Unity as (x, z, y) inside an ArenaKit box, not mirrored. So a glyph drawn in XY with
 # +Y as "up" reads right from above with Unity +Z as "up"; a standing piece has its front on -Y (the box's local -Z)
@@ -24,7 +24,7 @@ import build_bomb_factory as F  # noqa: E402
 A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "MineRetro.blend")
 OUT_REPORT = os.path.join(HERE, "MineRetro_report.json")
-F.OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Party")
+F.OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 
 # ---------------------------------------------------------------- palette cells (PaintedMetal / Plaster / Plastic)
 HI = "#F2F2F7"; PALE = "#E6E6E6"; GREY = "#C9CDD2"; MID = "#B6BDC4"; LOW = "#8E949B"; DUSK = "#6B7380"; DEEP = "#4A4E54"

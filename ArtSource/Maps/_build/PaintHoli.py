@@ -2,7 +2,7 @@
 # PaintHoli.py - BOYA SAVASI: Holi Festivali (kod arenasi parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/PaintHoli.py
 # Cikti:
-#   Assets/_Game/Art/Party/PaintHoli*.fbx
+#   Assets/_Game/Art/Resources/Party/PaintHoli*.fbx
 #   ArtSource/Maps/PaintHoli.blend
 #   ArtSource/Maps/_build/paint_holi_report.json
 # Yardimcilar ve palet ArtSource/Party/_build/build_bomb_factory.py'den: renkler sehir paletinin en yakin hucresine oturur.

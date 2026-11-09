@@ -2,7 +2,7 @@
 # AKROBASI YARISI map "Mini Bahce" (docs/MapPlan.md 3.23.5): a tiny car in a garden.
 # Parts for the code-built track (Assets/_Game/Scripts/Runtime/Modes/Party/StuntGardenTrack*.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/StuntGarden.py
-# Out: Assets/_Game/Art/Party/StuntGarden*.fbx, ArtSource/Maps/StuntGarden.blend, ArtSource/Maps/_build/StuntGarden_report.json
+# Out: Assets/_Game/Art/Resources/Party/StuntGarden*.fbx, ArtSource/Maps/StuntGarden.blend, ArtSource/Maps/_build/StuntGarden_report.json
 # dims (X, Y, Z) = ArenaKit box (x, z, y). Blender +X = box +X and Blender +Y = box +Z once ArenaKit has turned the model.
 # The C# repeats: the dims of each part, the house's tap outlet (x 240 from its middle, y -30, z 34).
 import bpy, math, os, sys, json

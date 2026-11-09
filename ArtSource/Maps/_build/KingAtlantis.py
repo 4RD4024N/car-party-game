@@ -2,7 +2,7 @@
 # KRAL ARABASI map 4 - "Batik Atlantis" (docs/MapPlan.md 3.13.4): sunlit shallow underwater ruins. Two temples as castles,
 # collapsed colonnades making 3 lanes, a sunken plaza (-3 m) with four ramps and a giant two-faced statue head.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/KingAtlantis.py
-# Out:   Assets/_Game/Art/Party/KingAtlantis*.fbx, ArtSource/Maps/KingAtlantis.blend, ArtSource/Maps/_build/KingAtlantis_report.json
+# Out:   Assets/_Game/Art/Resources/Party/KingAtlantis*.fbx, ArtSource/Maps/KingAtlantis.blend, ArtSource/Maps/_build/KingAtlantis_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z).
 # KingCarMode.KingAtlantis.cs places these and owns the colliders: keep the numbers named below in step with it.
 import bpy, math, os, sys, json

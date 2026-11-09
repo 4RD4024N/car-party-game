@@ -2,7 +2,7 @@
 # build_bomb_factory.py - BOMBA modu: Bomba Fabrikasi parcalari, tasinan bomba ve arena tehlikeleri (34 FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_bomb_factory.py
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/BombFactory.blend
 #   ArtSource/Renders/bomb_<Anahtar>.png
 #   ArtSource/Party/_build/bomb_factory_report.json
@@ -15,7 +15,7 @@ BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import arena_lib as A
 
-OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Party")
+OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Party", "BombFactory.blend")
 OUT_REPORT = os.path.join(HERE, "bomb_factory_report.json")

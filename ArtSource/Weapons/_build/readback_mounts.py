@@ -1,7 +1,7 @@
 
 import bpy, os, json, math
 from io_scene_fbx import parse_fbx
-D = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Art\Weapons"
+D = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Art\Resources\Weapons"
 NAMES = ["Mount_Gun","Mount_Rocket","Mount_Homing","Mount_Shield","Mount_Shockwave","Mount_Oil","Mount_Mine","Mount_Nitro"]
 def raw_bbox(path):
     root, ver = parse_fbx.parse(path)

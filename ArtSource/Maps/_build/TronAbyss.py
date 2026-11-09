@@ -3,7 +3,7 @@
 # flat: the trails are judged in 2D), a rock rim round it, four coral pillars as obstacles, jellyfish, black-smoker
 # vents outside the rim, anglerfish in the dark and the trench's walls rising far off into the black water.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/TronAbyss.py
-# Out:   Assets/_Game/Art/Party/TronAbyss*.fbx, ArtSource/Maps/TronAbyss.blend, ArtSource/Maps/_build/TronAbyss_report.json
+# Out:   Assets/_Game/Art/Resources/Party/TronAbyss*.fbx, ArtSource/Maps/TronAbyss.blend, ArtSource/Maps/_build/TronAbyss_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z).
 # TronAbyssArena.cs places these: keep CoralTips, the vent mouth and the angler's lure in step with it.
 import bpy, math, os, sys, json

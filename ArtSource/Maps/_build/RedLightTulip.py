@@ -3,7 +3,7 @@
 # Dutch tulip fields on a spring morning: a straight canal, two white bridges, a windmill that watches.
 #
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/RedLightTulip.py
-# Out:  Assets/_Game/Art/Party/RedLightTulip<Part>.fbx, ArtSource/Maps/RedLightTulip.blend,
+# Out:  Assets/_Game/Art/Resources/Party/RedLightTulip<Part>.fbx, ArtSource/Maps/RedLightTulip.blend,
 #       ArtSource/Maps/_build/RedLightTulip_report.json
 #
 # dims = (X, Y, Z) in Blender = (Unity x, z, height); Blender +X is the shape's local +X and +Y its local +Z (ArenaKit.Dress).

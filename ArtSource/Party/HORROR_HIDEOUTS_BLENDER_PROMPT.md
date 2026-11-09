@@ -56,7 +56,7 @@ Bir araba yaklaşık **2.0 m genişlik × 4.5 m uzunluk × 1.5 m yükseklik**.
   - **Paletin mevcut hücrelerini değiştirme**, yalnızca boş hücrelere ekle.
   - Kod ile kur, yeniden üretilebilir olsun: `ArtSource/Party/_build/build_hideouts.py` yaz, kaynak dosyayı
     `ArtSource/Party/Hideouts.blend` olarak kaydet.
-- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
+- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
   birebir aynı olmalı (büyük/küçük harf dahil).
   - Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı: `axis_forward='-Z', axis_up='Y', apply_unit_scale=True,
     apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE', object_types={'MESH'},
@@ -131,7 +131,7 @@ ama kenarlardan bakınca da delikli, düzensiz görünsün.
 
 ## Kontrol listesi (bitirmeden doğrula)
 
-1. **12 FBX var**, hepsi `Assets/_Game/Art/Party/` içinde: HauntBarnWall, HauntBarnRoof, HauntBigCrypt, HauntCulvert,
+1. **12 FBX var**, hepsi `Assets/_Game/Art/Resources/Party/` içinde: HauntBarnWall, HauntBarnRoof, HauntBigCrypt, HauntCulvert,
    HauntTarp, HauntBus, HauntWreckPile, HauntRuinCorner, HauntHayWall, HauntBush, HauntTallGrass, HauntGraveHole.
 2. Her birinin bbox'u istenen boyutun ±%1'i içinde. Pivot bbox merkezinde, alt yüz bbox tabanında.
 3. İç boşluklar (BigCrypt girişi ve içi, Culvert içi, Tarp altı, RuinCorner'ın önü) yazılan ölçülerden küçük değil ve
@@ -145,5 +145,5 @@ ama kenarlardan bakınca da delikli, düzensiz görünsün.
 ## Unity tarafında (modeller gelince)
 
 Yerleşim kodu hazır: oyun bu parçaları köyün her bölgesine koyuyor. Proje açılınca otomatik bakım
-(`PrototypeBuilder.Auto`) `Art/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı = anahtar). Elle bir şey yapmaya
+(`PrototypeBuilder.Auto`) `Art/Resources/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı = anahtar). Elle bir şey yapmaya
 gerek yok. Model gelmeyen parça, yerinde düz renkli kutu olarak kalıyor.

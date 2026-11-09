@@ -2,7 +2,7 @@
 # AKROBASI YARISI map "Aquapark Kaydiraklari" (docs/MapPlan.md 3.23.2): tube-slide rails, tiered pools, inflatables.
 # Parts for the code-built track (Assets/_Game/Scripts/Runtime/Modes/Party/StuntAquaTrack.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/StuntAqua.py
-# Out: Assets/_Game/Art/Party/StuntAqua*.fbx, ArtSource/Maps/StuntAqua.blend, ArtSource/Maps/_build/StuntAqua_report.json
+# Out: Assets/_Game/Art/Resources/Party/StuntAqua*.fbx, ArtSource/Maps/StuntAqua.blend, ArtSource/Maps/_build/StuntAqua_report.json
 # dims (X, Y, Z) = ArenaKit box (x, z, y). Blender +X = box +X and Blender +Y = box +Z once ArenaKit has turned the model.
 import bpy, math, os, sys, json, random
 

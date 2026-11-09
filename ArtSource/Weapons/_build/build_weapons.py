@@ -2,7 +2,7 @@
 # Weapons / power-up models (PickupBox, 8 icons, Rocket, HomingRocket, Mine, OilSlick, ShieldBubble, ShockRing)
 # Run: blender --background --python build_weapons.py
 # One DECO_<Name> mesh per model, scale 1, metres, Z up, palette colours only. Projectiles: nose towards Blender -Y.
-# Output: ArtSource/Weapons/Weapons.blend and Assets/_Game/Art/Weapons/<Name>.fbx (one FBX per model).
+# Output: ArtSource/Weapons/Weapons.blend and Assets/_Game/Art/Resources/Weapons/<Name>.fbx (one FBX per model).
 import sys, math, json, os, random
 import bpy, bmesh
 from mathutils import Vector
@@ -12,7 +12,7 @@ import arena_lib as L
 from arena_lib import MB
 
 OUT_BLEND = BASE + r"\ArtSource\Weapons\Weapons.blend"
-OUT_DIR = BASE + r"\Assets\_Game\Art\Weapons"
+OUT_DIR = BASE + r"\Assets\_Game\Art\Resources\Weapons"
 
 C_ROCKET, C_HOMING, C_GUN, C_MINE = "ff591a", "f2268c", "ffd933", "e61a1a"
 C_OIL, C_SHOCK, C_NITRO, C_SHIELD = "40335a", "4d99ff", "33f2ff", "59ff73"

@@ -3,7 +3,7 @@
 # DerbyMode.Arena.DerbyColosseum.cs). A Roman colosseum at bright midday.
 #
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/DerbyColosseum.py
-# Out:  Assets/_Game/Art/Party/DerbyColosseum<Part>.fbx, ArtSource/Maps/DerbyColosseum.blend,
+# Out:  Assets/_Game/Art/Resources/Party/DerbyColosseum<Part>.fbx, ArtSource/Maps/DerbyColosseum.blend,
 #       ArtSource/Maps/_build/derbycolosseum_report.json
 #
 # Conventions: dims = (X, Y, Z) in Blender = (Unity x, z, height). Blender +Y is the shape's local +Z (ArenaKit.Dress),

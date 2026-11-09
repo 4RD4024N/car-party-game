@@ -3,7 +3,7 @@
 # (Assets/_Game/Scripts/Runtime/Modes/Party/HauntZooArena.cs): an octagon 300 m across, a ring path round a shallow lake
 # with an island, and the houses as cover.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/HauntZoo.py
-# Out: Assets/_Game/Art/Party/HauntZoo*.fbx, ArtSource/Maps/HauntZoo.blend, ArtSource/Maps/_build/HauntZoo_report.json
+# Out: Assets/_Game/Art/Resources/Party/HauntZoo*.fbx, ArtSource/Maps/HauntZoo.blend, ArtSource/Maps/_build/HauntZoo_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit.Dress has turned the
 # model: a front on +Y faces the box's +Z. Every base is at z = 0. Colours are palette cells; nothing lies coplanar.
 import bpy, math, os, sys, json, random

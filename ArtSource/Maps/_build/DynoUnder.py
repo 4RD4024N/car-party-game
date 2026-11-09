@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # DynoUnder.py - DYNO: Yeralti Tuning Garaji (kodla kurulan salonun parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/DynoUnder.py
-# Cikti: Assets/_Game/Art/Party/DynoUnder*.fbx, ArtSource/Maps/DynoUnder.blend, ArtSource/Maps/_build/DynoUnder_report.json
+# Cikti: Assets/_Game/Art/Resources/Party/DynoUnder*.fbx, ArtSource/Maps/DynoUnder.blend, ArtSource/Maps/_build/DynoUnder_report.json
 # Olculer (X, Y, Z) = Unity'de kutunun (x, z, y) boyutu; Blender X -> Unity x, Y -> z, Z -> y (ArenaKit.Dress).
 # Kurallar: ayni duzlemde ust uste binen yuz yok; yuzeye konan seyler en az 4 mm onde; gizli yuz yok.
 import bpy, math, os, sys, json, random

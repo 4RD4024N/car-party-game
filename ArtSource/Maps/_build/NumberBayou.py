@@ -3,7 +3,7 @@
 # the water, Spanish moss, a giant cypress with a lit tree house (the set piece), a stilt shack with its dock, a pirogue,
 # fireflies, duckweed. The rafts, lilies and frogs are the old pond's (NumberRaftCell, NumberPondLily, NumberPondFrog).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/NumberBayou.py
-# Out:   Assets/_Game/Art/Party/NumberBayou*.fbx, ArtSource/Maps/NumberBayou.blend, ArtSource/Maps/_build/NumberBayou_report.json
+# Out:   Assets/_Game/Art/Resources/Party/NumberBayou*.fbx, ArtSource/Maps/NumberBayou.blend, ArtSource/Maps/_build/NumberBayou_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), its +X
 # stays the box's +X. The report's "anchors" (moss hooks, box-bottom-centred) are copied into NumberBayouRig.cs's table.
 import bpy, math, os, sys, json

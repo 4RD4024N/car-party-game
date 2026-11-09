@@ -2,7 +2,7 @@
 # TronRetro.py - TRON: Retrowave Gun Batimi (code arena parts, FBX). An abstract 80s vector world: striped sun, purple
 # wireframe mountains, neon-banded pillars, palm silhouettes, a low neon wall for the hexagon's sides.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/TronRetro.py
-# Out: Assets/_Game/Art/Party/TronRetro*.fbx, ArtSource/Maps/TronRetro.blend, ArtSource/Maps/_build/tron_retro_report.json
+# Out: Assets/_Game/Art/Resources/Party/TronRetro*.fbx, ArtSource/Maps/TronRetro.blend, ArtSource/Maps/_build/tron_retro_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). The sun and the mountains are closed both ways on purpose: they read the
 # same whichever way they are turned, so their placement in code cannot show a back face.
 import bpy, math, os, sys, json, random

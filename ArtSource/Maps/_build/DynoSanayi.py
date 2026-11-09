@@ -2,7 +2,7 @@
 # DYNO map "Mahalle Sanayisi" (docs/MapPlan.md 3.22.2): a Turkish small-shop industrial-estate street at evening.
 # Parts for the runtime-built hall (Assets/_Game/Scripts/Runtime/Modes/Party/DynoSanayiHall.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/DynoSanayi.py
-# Out: Assets/_Game/Art/Party/DynoSanayi*.fbx, ArtSource/Maps/DynoSanayi.blend, ArtSource/Maps/_build/DynoSanayi_report.json
+# Out: Assets/_Game/Art/Resources/Party/DynoSanayi*.fbx, ArtSource/Maps/DynoSanayi.blend, ArtSource/Maps/_build/DynoSanayi_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit has turned the model.
 # Shops, shutters, signs: the door looks along Blender +Y (the street side); the C# yaws them to their side of the street.
 # Sizes and offsets here are numbers in the C# file too (see the report's raw/center): change them together.

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SpleefPuzzle.py - COKEN ZEMIN: "Dev Yapboz". A giant jigsaw on a wooden table under a banker's lamp.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefPuzzle.py
-# Writes Assets/_Game/Art/Party/SpleefPuzzle*.fbx, ArtSource/Maps/SpleefPuzzle.blend, ArtSource/Maps/_build/SpleefPuzzle_report.json
+# Writes Assets/_Game/Art/Resources/Party/SpleefPuzzle*.fbx, ArtSource/Maps/SpleefPuzzle.blend, ArtSource/Maps/_build/SpleefPuzzle_report.json
 #
 # The pieces truly interlock. One model has knobs on +-X and sockets on +-Y (bbox symmetric, so its pivot is the cell's
 # centre); the code gives every other cell a quarter turn, so each knob sits in its neighbour's socket with a 4.5 cm gap.

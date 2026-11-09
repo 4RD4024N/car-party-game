@@ -361,10 +361,10 @@ namespace CarParty.EditorTools
                          ("MK_IGLOO_", "KingIceIgloo"), ("MK_SNOWMAN_", "KingIceSnowman"), ("MK_PINE_", "KingIcePine"), ("MK_BERG_", "SpleefIceberg"),
                      })
             {
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Root}/Art/Party/{key}.fbx");
+                var asset = AssetDatabase.LoadAssetAtPath<GameObject>($"{PartyArtFolder}/{key}.fbx");
                 if (!asset)
                 {
-                    Debug.LogWarning($"[CarParty] Buz Fiyordu: Art/Party/{key}.fbx is missing; its places stay empty.");
+                    Debug.LogWarning($"[CarParty] Buz Fiyordu: Art/Resources/Party/{key}.fbx is missing; its places stay empty.");
                     continue;
                 }
                 foreach (var marker in FindAllPrefixed(root, prefix))

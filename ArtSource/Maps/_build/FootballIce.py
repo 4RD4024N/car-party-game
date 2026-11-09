@@ -27,7 +27,7 @@ OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "FootballIce.fb
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "FootballIce.blend")
 OUT_REPORT = os.path.join(HERE, "FootballIce_report.json")
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
-PARTY = os.path.join(BASE, "Assets", "_Game", "Art", "Party")
+PARTY = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
 # ---------------------------------------------------------------- measures

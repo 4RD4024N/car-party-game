@@ -3,7 +3,7 @@
 # buildings hung with neon, izakaya fronts, lantern strings, vending machines, four LED towers round a scramble crossing,
 # and the elevated ring expressway (20 m pieces, a curved corner, portal frames over the streets, ramps).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/TrafficTokyo.py
-# Out:   Assets/_Game/Art/Party/TrafficTokyo*.fbx, ArtSource/Maps/TrafficTokyo.blend, ArtSource/Maps/_build/TrafficTokyo_report.json
+# Out:   Assets/_Game/Art/Resources/Party/TrafficTokyo*.fbx, ArtSource/Maps/TrafficTokyo.blend, ArtSource/Maps/_build/TrafficTokyo_report.json
 # Sizes are (X, Y, Z) = Unity box (x, z, y). A model's front is Blender +Y (ArenaKit turns it to the box's +Z), its +X stays
 # the box's +X. The expressway numbers are mirrored in TrafficTokyo.cs (DeckHalf, DeckTop, ArcRadius, RampRun...).
 import bpy, math, os, sys, json

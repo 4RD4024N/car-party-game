@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # KingToy.py - KRAL ARABASI: "Oyuncak Odasi". A child's bedroom floor in warm evening lamplight.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/KingToy.py
-# Writes Assets/_Game/Art/Party/KingToy*.fbx, ArtSource/Maps/KingToy.blend, ArtSource/Maps/_build/KingToy_report.json
+# Writes Assets/_Game/Art/Resources/Party/KingToy*.fbx, ArtSource/Maps/KingToy.blend, ArtSource/Maps/_build/KingToy_report.json
 #
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn, so a part made at world numbers lands
 # at world numbers. Nothing here has a bottom face where it stands on something; flats climb the ladder (+0.03, ...).

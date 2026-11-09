@@ -41,7 +41,7 @@ bunları yapma.** Arabalar oyunun mevcut araba modelleri; **araba yapma.**
   - **Paletin mevcut hücrelerini değiştirme**, yalnızca boş hücrelere ekle.
   - Kod ile kur, yeniden üretilebilir olsun. `ArtSource/Party/_build/build_four_modes.py` yaz, kaynak dosyayı
     `ArtSource/Party/FourModes.blend` olarak kaydet.
-- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
+- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
   birebir aynı olmalı (büyük/küçük harf dahil).
   - Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı: `axis_forward='-Z', axis_up='Y', apply_unit_scale=True,
     apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE', object_types={'MESH'},
@@ -141,7 +141,7 @@ bunları yapma.** Arabalar oyunun mevcut araba modelleri; **araba yapma.**
 
 ## Kontrol listesi (bitirmeden doğrula)
 
-1. **33 FBX var**, hepsi `Assets/_Game/Art/Party/` içinde:
+1. **33 FBX var**, hepsi `Assets/_Game/Art/Resources/Party/` içinde:
    - **Park (7):** ParkFloor, ParkPillar, ParkBarrier, ParkBooth, ParkLamp, ParkWheelStop, ParkTargetSign
    - **Derby (7):** DerbyFloor, DerbyBarrier, DerbyTires, DerbySmoke, DerbyStand, DerbyLight, DerbyFlag
    - **King (11):** KingFloor, KingWall, KingTower, KingGate, KingBannerRed, KingBannerBlue, KingThrone, KingStatue,
@@ -157,5 +157,5 @@ bunları yapma.** Arabalar oyunun mevcut araba modelleri; **araba yapma.**
 ## Unity tarafında (modeller gelince)
 
 Dört modun kodu ve yerleşimi hazır. Proje açılınca otomatik bakım (`PrototypeBuilder.Auto`) modları oyuna ekliyor ve
-`Art/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı = anahtar). Elle bir şey yapmaya gerek yok. Model gelmeyen
+`Art/Resources/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı = anahtar). Elle bir şey yapmaya gerek yok. Model gelmeyen
 parça, yerinde düz renkli kutu olarak kalıyor.

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # TRAFIKTE SAKLAMBAC map 2 - "Istanbul Mahallesi" (docs/MapPlan.md 3.19.2). Parts for the code arena TrafficIstCity.cs.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/TrafficIst.py
-# Out:   Assets/_Game/Art/Party/TrafficIst*.fbx, ArtSource/Maps/TrafficIst.blend, ArtSource/Maps/_build/TrafficIst_report.json
+# Out:   Assets/_Game/Art/Resources/Party/TrafficIst*.fbx, ArtSource/Maps/TrafficIst.blend, ArtSource/Maps/_build/TrafficIst_report.json
 #
 # Facing: Blender +X = the part's local +x in Unity, Blender +Y = its local +z (ArenaKit.Dress), fronts look along +Y.
 # Long parts (tram, wall, rail, ferry) run along Y. Nothing has a bottom face where it stands on the ground.

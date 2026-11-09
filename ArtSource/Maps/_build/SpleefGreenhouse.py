@@ -3,7 +3,7 @@
 # (SpleefMode.SpleefGreenhouse.cs): the floor cell, the central planter and its iron pedestal, the dome ribs, the palm,
 # the hanging fern, the garden far below and the hills outside.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/SpleefGreenhouse.py
-# Out: Assets/_Game/Art/Party/SpleefGreenhouse*.fbx, ArtSource/Maps/SpleefGreenhouse.blend,
+# Out: Assets/_Game/Art/Resources/Party/SpleefGreenhouse*.fbx, ArtSource/Maps/SpleefGreenhouse.blend,
 #      ArtSource/Maps/_build/SpleefGreenhouse_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Colours are palette cells (see models brief); nothing lies coplanar on anything.
 import bpy, math, os, sys, json, random

@@ -9,7 +9,7 @@ Car Party adlı Unity araba parti oyunu için, kodla kurulan 6 yeni mini oyun ar
 - "Boyuna gerilir" diye işaretli parçalar oyunda farklı uzunluklara (Y ekseninde) gerilecek: o eksende tekrar eden detay koyma (tuğla, direk, yazı yok). Detayı yükseklik ve kalınlık yönünde ver (bantlar, süpürgelik, başlık), uçlar düz kesik olsun.
 - Stil: oyunun şehri ve arenalarıyla aynı **keskin, köşeli, low-poly, düz renk** (flat shaded, gradient/texture boyama yok). Parça başına 20–1500 üçgen; büyük zeminler 200 altı.
 - **Renk/malzeme:** tek malzeme, tek doku: şehir paleti `Assets/_Game/Art/City/city_palette.png`. Her yüzün UV'si paletin tek bir renk hücresine otursun. Bunun için mevcut yardımcıyı kullan: `ArtSource/Arenas/_build/arena_lib.py` (`cell_of('#RRGGBB')` hücre verir/yoksa paletin boş hücresine ekler, `get_material()` palet malzemesi, `MeshBuilder.face/box/loft` ve `finish()` paleti kaydeder). Kod ile kur, yeniden üretilebilir olsun: `ArtSource/Party/_build/build_party.py` yaz, kaynak dosyayı `ArtSource/Party/Party.blend` olarak kaydet. Paleti değiştirirsen yedeği `arena_lib` zaten alıyor.
-- **Dışa aktarım:** her parça ayrı FBX: `Assets/_Game/Art/Party/<Anahtar>.fbx` (dosya adı = aşağıdaki anahtar, birebir, büyük/küçük harf dahil). Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı: `axis_forward='-Z', axis_up='Y', apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE', object_types={'MESH'}, add_leaf_bones=False, bake_anim=False`.
+- **Dışa aktarım:** her parça ayrı FBX: `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx` (dosya adı = aşağıdaki anahtar, birebir, büyük/küçük harf dahil). Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı: `axis_forward='-Z', axis_up='Y', apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE', object_types={'MESH'}, add_leaf_bones=False, bake_anim=False`.
 - Pivot: aksi yazmıyorsa sınır kutusunun merkezi (oyun zaten kutuya sığdırıyor). Normaller dışarı baksın, kapalı mesh, çift yüz yok.
 - Bitince her parçadan küçük bir önizleme render'ı al (`ArtSource/Renders/party_<Anahtar>.png`) ve boyutları bir tabloda raporla (ölçülen bbox vs istenen).
 
@@ -50,7 +50,7 @@ Car Party adlı Unity araba parti oyunu için, kodla kurulan 6 yeni mini oyun ar
 - **StuntHub** — silindir, ekseni Blender Z: çap 1.2, yükseklik 2.0 (bbox `1.2 × 1.2 × 2.0`). Koyu metal göbek, üstte uyarı sarısı halka.
 
 ## Kontrol listesi (bitirmeden doğrula)
-1. 24 FBX var: SpleefCell, NumberCell, MazeWall, MazeBlock, MazeFloor, MazeExit, CtfFloor, CtfWall, CtfBlock, CtfRamp, CtfBase_Red, CtfBase_Blue, Flag_Red, Flag_Blue, DynoFloor, DynoWall, DynoScreen, DynoBay, DynoRoller, DynoPost, StuntFinishPost, StuntFinishBanner, StuntSweeper, StuntHub — hepsi `Assets/_Game/Art/Party/` içinde.
+1. 24 FBX var: SpleefCell, NumberCell, MazeWall, MazeBlock, MazeFloor, MazeExit, CtfFloor, CtfWall, CtfBlock, CtfRamp, CtfBase_Red, CtfBase_Blue, Flag_Red, Flag_Blue, DynoFloor, DynoWall, DynoScreen, DynoBay, DynoRoller, DynoPost, StuntFinishPost, StuntFinishBanner, StuntSweeper, StuntHub — hepsi `Assets/_Game/Art/Resources/Party/` içinde.
 2. Her birinin bbox'u istenen boyutun ±%1'i içinde (bayraklar hariç: onlar gerçek boyutta, pivot direğin dibi).
 3. Tek malzeme (palet), tüm UV'ler palet hücrelerinin içinde, collider/kamera/ışık/armature yok.
 4. `ArtSource/Party/Party.blend` ve `ArtSource/Party/_build/build_party.py` kaydedildi; script baştan çalıştırınca aynı sonucu üretiyor.

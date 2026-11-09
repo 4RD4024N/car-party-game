@@ -2,7 +2,7 @@
 # TrafficSub.py - TRAFIKTE SAKLAMBAC: Banliyo (code arena parts, FBX). An American suburb on a sunny weekend: three kinds of
 # house, picket fences, a brick school with a yellow bus, a playground, a gazebo, a water tower over it all.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/TrafficSub.py
-# Out: Assets/_Game/Art/Party/TrafficSub*.fbx, ArtSource/Maps/TrafficSub.blend, ArtSource/Maps/_build/traffic_sub_report.json
+# Out: Assets/_Game/Art/Resources/Party/TrafficSub*.fbx, ArtSource/Maps/TrafficSub.blend, ArtSource/Maps/_build/traffic_sub_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). Every model's front is Blender +Y (the box's +Z), its right Blender +X. Nothing
 # has a floor face: they all stand on the ground. A house's garage door is where TrafficSubLayout.Garage says.
 import bpy, math, os, sys, json, random

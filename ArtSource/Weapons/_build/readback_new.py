@@ -2,7 +2,7 @@
 import bpy, os, json, math, sys
 sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\ZFix2\_build")
 from io_scene_fbx import parse_fbx
-D = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Art\Weapons"
+D = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Art\Resources\Weapons"
 NAMES = ["Icon_Emp", "Mount_Emp", "Icon_Mystery"]
 def raw_bbox(path):
     root, ver = parse_fbx.parse(path)

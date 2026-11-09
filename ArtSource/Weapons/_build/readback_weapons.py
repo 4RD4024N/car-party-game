@@ -3,7 +3,7 @@
 import bpy, sys, os, json, math
 from mathutils import Vector
 from io_scene_fbx import parse_fbx
-D = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Art\Weapons"
+D = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\Assets\_Game\Art\Resources\Weapons"
 OUT = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Weapons\_build\readback.json"
 def raw_info(path):
     root, ver = parse_fbx.parse(path)

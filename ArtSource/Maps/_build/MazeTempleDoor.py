@@ -3,7 +3,7 @@
 # and statues stay the MazeTemple* parts of build_maze_number_themes.py.
 # Code: Assets/_Game/Scripts/Runtime/Modes/Party/LabyrinthMode.MazeTempleDoor.cs, MazeTempleDoorRig.cs
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/MazeTempleDoor.py
-# Out: Assets/_Game/Art/Party/MazeTempleDoor*.fbx, ArtSource/Maps/MazeTempleDoor.blend, ArtSource/Maps/_build/MazeTempleDoor_report.json
+# Out: Assets/_Game/Art/Resources/Party/MazeTempleDoor*.fbx, ArtSource/Maps/MazeTempleDoor.blend, ArtSource/Maps/_build/MazeTempleDoor_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit has turned the model.
 # The slab must stay within +-0.2 in X: when open it hides inside MazeTempleWall, whose masonry core is +-0.24 thick.
 # The dial's arcs are the door clock of MazeTempleDoorRig (20 degrees a second, clockwise from +Y): change them together.

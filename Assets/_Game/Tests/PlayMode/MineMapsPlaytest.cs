@@ -52,7 +52,7 @@ namespace CarParty.Tests
                 Assert.GreaterOrEqual(index, 0, "No minefield mode");
                 mine = (MineRaceMode)modes[index];
 
-                var keys = Directory.GetFiles("Assets/_Game/Art/Party", "Mine*.fbx").Select(Path.GetFileNameWithoutExtension).ToArray();
+                var keys = Directory.GetFiles("Assets/_Game/Art/Resources/Party", "Mine*.fbx").Select(Path.GetFileNameWithoutExtension).ToArray();
                 var missing = keys.Where(k => !ArenaKit.HasModel(k)).ToArray();
                 Log(missing.Length == 0 ? $"models: all {keys.Length} resolve" : "MODELS MISSING: " + string.Join(", ", missing));
 

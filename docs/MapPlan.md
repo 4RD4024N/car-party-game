@@ -186,7 +186,7 @@ off every ramp. The test asserts that no car ends up outside the shell or below 
   - Large partials split per theme: `<Mode>.Arena.<Theme>.cs`.
 - **Models:** one Python build script per mode wave, in `ArtSource/Party/_build/`, using `build_bomb_factory as F` and
   `arena_lib as A` as in the brief:
-  - Exports go to `Assets/_Game/Art/Party/<Key>.fbx`.
+  - Exports go to `Assets/_Game/Art/Resources/Party/<Key>.fbx`.
   - Renders go to `ArtSource/Renders/`.
   - Colours are palette cells only.
   - Tri budgets: small props < 1500 tris, walls < 2500, floors < 9000.

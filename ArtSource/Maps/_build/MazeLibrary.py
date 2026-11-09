@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # MazeLibrary.py - LABIRENT: "Dev Kutuphane". A grand old library at night: bookcase walls 4 m high, parquet, brass, green lamps.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/MazeLibrary.py
-# Writes Assets/_Game/Art/Party/MazeLibrary*.fbx, ArtSource/Maps/MazeLibrary.blend, ArtSource/Maps/_build/MazeLibrary_report.json
+# Writes Assets/_Game/Art/Resources/Party/MazeLibrary*.fbx, ArtSource/Maps/MazeLibrary.blend, ArtSource/Maps/_build/MazeLibrary_report.json
 #
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn. Long pieces run along Blender Y.
 # Models that stand against a wall have their back at -Y and their front at +Y (Unity +Z after the Box's rotation).

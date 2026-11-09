@@ -3,7 +3,7 @@
 #   KIRMIZI ISIK YESIL ISIK, BOYA SAVASI, DRIFT KRALI, TRON, AKROBASI YARISI, MAYIN TARLASI
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_remaining_modes.py
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/RemainingModes.blend
 #   ArtSource/Renders/remaining_<Anahtar>.png
 #   ArtSource/Party/_build/remaining_modes_report.json
@@ -20,7 +20,7 @@ import build_bomb_factory as BF
 from build_bomb_factory import (b2, bs, ccw, pprism, cyl, cylY, revolve, ext_y, beam, stripes, quad_uv, banded_sides,
                                 sector, octagon, fit, check_mesh)
 
-OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Party")
+OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Party", "RemainingModes.blend")
 OUT_REPORT = os.path.join(HERE, "remaining_modes_report.json")

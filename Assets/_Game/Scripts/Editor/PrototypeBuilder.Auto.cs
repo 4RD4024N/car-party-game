@@ -14,7 +14,7 @@ namespace CarParty.EditorTools
     /// <list type="bullet">
     /// <item>A car model added, changed or gone in Art/RealCars: the car library is fitted again (facing, wheel anchors,
     /// hull, lamps, tunings) and the car prefab rebaked. A new folder there is a new car.</item>
-    /// <item>Party models added or changed in Art/Party: wired into the Playground's party art.</item>
+    /// <item>Party and weapon models added or changed in Art/Resources: imported like the arenas.</item>
     /// <item>A party mode the code has and the Playground lacks (a new mode): added to the Playground with its
     /// settings.</item>
     /// <item>A fixed map in the Playground (after it was rebuilt from scratch, or one newly made a scene of its own:
@@ -33,6 +33,8 @@ namespace CarParty.EditorTools
     {
         // Imports the upkeep caused itself (a model's import settings set again): not news.
         static readonly HashSet<string> SelfImports = new(StringComparer.OrdinalIgnoreCase);
+        // Party and weapon models come in: read by name at runtime, only their import needs setting up.
+        static readonly HashSet<string> modelImportsDue = new(StringComparer.OrdinalIgnoreCase);
         // carsDue: look at the cars; carNews: a model really came in or changed (fit again even if the list matches).
         static bool carsDue, carNews, playgroundDue, driftPortDue, waitingLogged, upkeepFailed;
         static double nextTry;
@@ -69,7 +71,12 @@ namespace CarParty.EditorTools
                     {
                         if (!SelfImports.Remove(path)) carsDue = carNews = true;
                     }
-                    else if (path.Contains("/Art/Party/") || path.Contains("/Art/Weapons/") || path.EndsWith(SumoModelPath)) playgroundDue = true;
+                    else if (path.Contains("/Art/Resources/Party/") || path.Contains("/Art/Resources/Weapons/"))
+                    {
+                        modelImportsDue.Add(path);
+                        playgroundDue = true;
+                    }
+                    else if (path.EndsWith(SumoModelPath)) playgroundDue = true;
                     else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true; // Taç Kapma's maps (PrototypeBuilder.HillMaps)
                     else if (path.Contains("/Art/Arenas/Cops")) playgroundDue = true; // Hırsız Polis's maps (PrototypeBuilder.CopsMaps)
                     else if (IsSumoMapModel(path)) playgroundDue = true; // the sumo's maps (PrototypeBuilder.SumoMaps)
@@ -168,11 +175,16 @@ namespace CarParty.EditorTools
             Debug.Log("[CarParty] Upkeep run from the command line.");
         }
 
-        // The Playground: missing party modes and new party art in, fixed maps split off. Opened only when there is
-        // something to do there (read from the scene file first), and the scenes open before put back after.
+        /// <summary>Only the Playground's upkeep, from the command line.</summary>
+        public static void RunPlaygroundUpkeepOnce() => UpdatePlayground();
+
+        // The Playground: missing party modes in, models named in the scene out, fixed maps split off. Opened only when
+        // there is something to do there (read from the scene file first), and the scenes open before put back after.
         static void UpdatePlayground()
         {
-            string text = System.IO.File.Exists(PlaygroundScenePath) ? System.IO.File.ReadAllText(PlaygroundScenePath) : null;
+            foreach (string path in modelImportsDue.ToArray()) ConfigurePrefixedImport(path);
+            modelImportsDue.Clear();
+            string text =System.IO.File.Exists(PlaygroundScenePath) ? System.IO.File.ReadAllText(PlaygroundScenePath) : null;
             if (text == null) return;
             bool modesMissing = PartyModeTypes.Any(t => !text.Contains($"m_EditorClassIdentifier: CarParty.Runtime::{t.FullName}\n")
                                                          && !text.Contains($"m_EditorClassIdentifier: CarParty.Runtime::{t.FullName}\r\n"));
@@ -180,7 +192,6 @@ namespace CarParty.EditorTools
             // A map back in the Playground, or a map of several (islands, tracks) still in one scene.
             bool mapsInside = MapScenes.Any(m => m.roots.Any(roots.Contains)) || SplitMapsDue();
             bool artChanged = PartyArtOutOfDate(text);
-            // A combat race model (an icon, a mount) in Art/Weapons the scene does not have yet.
             bool weaponsChanged = WeaponModelsOutOfDate(text);
             // The sumo islands' model redrawn (more starts, a bigger ring) since their scenes were made.
             bool sumoChanged = !mapsInside && SumoMapsOutOfDate();
@@ -233,13 +244,8 @@ namespace CarParty.EditorTools
             return roots;
         }
 
-        // Every party model in Art/Party is named in the Playground's party art (by its guid).
-        static bool PartyArtOutOfDate(string playgroundText)
-        {
-            if (!AssetDatabase.IsValidFolder(PartyArtFolder)) return false;
-            return AssetDatabase.FindAssets("t:Model", new[] { PartyArtFolder })
-                .Where(g => AssetDatabase.GUIDToAssetPath(g).EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
-                .Any(g => !playgroundText.Contains(g));
-        }
+        // The Playground still lists the party models, which would load them all with the scene (PartyArt reads them by name).
+        static bool PartyArtOutOfDate(string playgroundText) =>
+            System.Text.RegularExpressions.Regex.IsMatch(playgroundText, @"CarParty\.Modes\.PartyArt\r?\n  models:");
     }
 }

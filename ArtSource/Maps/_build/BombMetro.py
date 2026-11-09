@@ -2,7 +2,7 @@
 # BombMetro.py - BOMBA: Metro Istasyonu (kod arenasi parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/BombMetro.py
 # Cikti:
-#   Assets/_Game/Art/Party/BombMetro*.fbx
+#   Assets/_Game/Art/Resources/Party/BombMetro*.fbx
 #   ArtSource/Maps/BombMetro.blend
 #   ArtSource/Maps/_build/bomb_metro_report.json
 #   ArtSource/Renders/bomb_BombMetro*.png   (METRO_RENDERS=1, kucuk ve az ornekli)

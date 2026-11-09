@@ -2,7 +2,7 @@
 # AKROBASI YARISI map "Saat Kulesi" (docs/MapPlan.md 3.23.3): brass and copper clockwork around a climbing spiral.
 # Parts for the code-built track (Assets/_Game/Scripts/Runtime/Modes/Party/StuntClockTrack.cs).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/StuntClock.py
-# Out: Assets/_Game/Art/Party/StuntClock*.fbx, ArtSource/Maps/StuntClock.blend, ArtSource/Maps/_build/StuntClock_report.json
+# Out: Assets/_Game/Art/Resources/Party/StuntClock*.fbx, ArtSource/Maps/StuntClock.blend, ArtSource/Maps/_build/StuntClock_report.json
 # dims (X, Y, Z) = ArenaKit box (x, z, y). Blender +X = box +X and Blender +Y = box +Z once ArenaKit has turned the model.
 # Numbers the C# repeats (kept together there as constants): the gears' tooth count and tip radius, the pendulum's pivot
 # and frame heights, the dial's centre and the hand's pivot.

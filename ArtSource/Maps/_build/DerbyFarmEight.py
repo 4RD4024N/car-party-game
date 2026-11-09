@@ -3,7 +3,7 @@
 # the other, the two crossing at the middle where the repair kit drops. Parts for the code-built arena
 # (Assets/_Game/Scripts/Runtime/Modes/Party/DerbyMode.DerbyFarmEight.cs, DerbyFarmEightLayout.cs: same numbers).
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/DerbyFarmEight.py
-# Out: Assets/_Game/Art/Party/DerbyFarmEight*.fbx, ArtSource/Maps/DerbyFarmEight.blend, ArtSource/Maps/_build/DerbyFarmEight_report.json
+# Out: Assets/_Game/Art/Resources/Party/DerbyFarmEight*.fbx, ArtSource/Maps/DerbyFarmEight.blend, ArtSource/Maps/_build/DerbyFarmEight_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X, Blender +Y = Unity +Z once ArenaKit.Dress has turned the model.
 # The old farm's barn, silo, fence, bale, stand, flag, light and tractor (DerbyFarm*) are reused as they are.
 import bpy, math, os, sys, json, random

@@ -2,7 +2,7 @@
 # build_traffic.py - "TRAFIKTE SAKLAMBAC" modu sehir parcalari (16 FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_traffic.py
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/Traffic.blend
 #   ArtSource/Renders/traffic_<Anahtar>.png
 #   ArtSource/Party/_build/traffic_report.json
@@ -16,7 +16,7 @@ BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import arena_lib as A
 
-OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Party")
+OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Resources", "Party")
 OUT_REN = os.path.join(BASE, "ArtSource", "Renders")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Party", "Traffic.blend")
 OUT_REPORT = os.path.join(HERE, "traffic_report.json")

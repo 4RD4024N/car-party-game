@@ -3,7 +3,7 @@
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_maze_number_themes.py
 #   (MN_RENDERS=1 ile onizlemeler, MN_ONLY=Anahtar1,Anahtar2 ile sadece bazi parcalar)
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/MazeNumberThemes.blend
 #   ArtSource/Party/_build/maze_number_report.json
 #   ArtSource/Renders/bomb_<Anahtar>.png (+ maze_scene_*.png sahne onizlemeleri)

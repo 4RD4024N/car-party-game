@@ -2,7 +2,7 @@
 # build_king_spleef_arenas.py - KRAL ARABASI: Col Kalesi ve Buz Kalesi; COKEN ZEMIN: Lav Golu ve Buzul (parcalar FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_king_spleef_arenas.py
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/KingSpleefArenas.blend
 #   ArtSource/Party/_build/king_spleef_report.json
 # Yardimcilar ve palet build_bomb_factory.py'den: renkler sehir paletinin en yakin hucresine oturur, palet degismez.

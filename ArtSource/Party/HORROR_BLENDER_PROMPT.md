@@ -51,7 +51,7 @@ uyar.
     paleti kaydeder.
   - Kod ile kur, yeniden üretilebilir olsun: `ArtSource/Party/_build/build_horror.py` yaz, kaynak dosyayı
     `ArtSource/Party/Horror.blend` olarak kaydet. Paleti değiştirirsen yedeği `arena_lib` zaten alıyor.
-- **Dışa aktarım:** Her parça ayrı FBX: `Assets/_Game/Art/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla birebir
+- **Dışa aktarım:** Her parça ayrı FBX: `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla birebir
   aynı olmalı (büyük/küçük harf dahil). Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı:
   `axis_forward='-Z', axis_up='Y', apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True,
   mesh_smooth_type='FACE', object_types={'MESH'}, add_leaf_bones=False, bake_anim=False`.
@@ -159,7 +159,7 @@ modelleri kendi malzemeleriyle geliyor).
 
 ## Kontrol listesi (bitirmeden doğrula)
 
-1. **21 FBX var**, hepsi `Assets/_Game/Art/Party/` içinde: HauntFloor, HauntWall, HauntChapelWall, HauntChapelRoof,
+1. **21 FBX var**, hepsi `Assets/_Game/Art/Resources/Party/` içinde: HauntFloor, HauntWall, HauntChapelWall, HauntChapelRoof,
    HauntSteeple, HauntAltar, HauntPew, HauntGrave, HauntCross, HauntCrypt, HauntFence, HauntTree, HauntScarecrow,
    HauntShedWall, HauntShedRoof, HauntWell, HauntWreck, HauntCrate, HauntRuinWall, HauntHay, HauntLamp.
 2. Her birinin bbox'u istenen boyutun ±%1'i içinde.

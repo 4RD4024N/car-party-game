@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # build_four_modes.py - PARK USTASI / DEMOLITION DERBY / KRAL ARABASI / MAYIN TARLASI parcalari (33 FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_four_modes.py
-# Cikti: Assets/_Game/Art/Party/<Anahtar>.fbx, ArtSource/Party/FourModes.blend,
+# Cikti: Assets/_Game/Art/Resources/Party/<Anahtar>.fbx, ArtSource/Party/FourModes.blend,
 #        ArtSource/Renders/modes_<Anahtar>.png, ArtSource/Party/_build/four_modes_report.json
 # build_traffic.py ve build_hideouts.py'deki yardimcilari kullanir (palet doluysa en yakin mevcut renge dusme dahil).
 # Sadece bazi parcalar: FM_KEYS=DerbyStand,KingWall (virgulle). Bu durumda FourModes.blend yazilmaz, renders atlanir

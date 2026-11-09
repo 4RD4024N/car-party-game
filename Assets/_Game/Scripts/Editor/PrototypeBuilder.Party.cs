@@ -110,44 +110,33 @@ namespace CarParty.EditorTools
                 Debug.Log($"[CarParty] Added to the Playground: {string.Join(", ", missing.Select(m => m.type.Name))}");
                 changed = true;
             }
-            var art = systems.GetComponent<PartyArt>() ? systems.GetComponent<PartyArt>() : systems.AddComponent<PartyArt>();
-            var before = new SerializedObject(art).FindProperty("models").arraySize;
-            AssignPartyArt(art);
-            changed |= new SerializedObject(art).FindProperty("models").arraySize != before;
+            if (!systems.GetComponent<PartyArt>())
+            {
+                systems.AddComponent<PartyArt>();
+                changed = true;
+            }
+            AssignPartyArt(systems.GetComponent<PartyArt>());
             return changed;
         }
 
-        const string PartyArtFolder = Root + "/Art/Party";
+        const string PartyArtFolder = Root + "/Art/Resources/Party";
 
         /// <summary>
-        /// Every FBX in Art/Party (made in Blender, see ArtSource/Party) by its file name as the key - SpleefCell.fbx is
-        /// the "SpleefCell" part - imported like the arenas (no materials, colliders or animation) and shown on the city
-        /// palette.
+        /// Every FBX in Art/Resources/Party (made in Blender, see ArtSource/Party), its file name the key at runtime -
+        /// SpleefCell.fbx is the "SpleefCell" part - imported like the arenas (no materials, colliders or animation), and
+        /// the city palette they are shown on. The scene names no model: <see cref="PartyArt"/> reads each when asked.
         /// </summary>
         static void AssignPartyArt(PartyArt art)
         {
-            var entries = new List<(string key, GameObject model)>();
             if (AssetDatabase.IsValidFolder(PartyArtFolder))
                 foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { PartyArtFolder }))
                 {
                     string path = AssetDatabase.GUIDToAssetPath(guid);
-                    if (!path.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase)) continue;
-                    ConfigurePrefixedImport(path);
-                    var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                    if (model) entries.Add((System.IO.Path.GetFileNameWithoutExtension(path), model));
+                    if (path.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase)) ConfigurePrefixedImport(path);
                 }
             var so = new SerializedObject(art);
-            var list = so.FindProperty("models");
-            list.arraySize = entries.Count;
-            for (int i = 0; i < entries.Count; i++)
-            {
-                var element = list.GetArrayElementAtIndex(i);
-                element.FindPropertyRelative("key").stringValue = entries[i].key;
-                element.FindPropertyRelative("model").objectReferenceValue = entries[i].model;
-            }
             so.FindProperty("palette").objectReferenceValue = PaletteMaterial();
             so.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log($"[CarParty] Party art: {(entries.Count == 0 ? "no models yet (plain shapes)" : string.Join(", ", entries.Select(e => e.key)))}");
         }
 
         /// <summary>

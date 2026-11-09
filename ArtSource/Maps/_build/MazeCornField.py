@@ -2,7 +2,7 @@
 # MazeCornField.py - LABIRENT: "Misir Tarlasi" new parts: crop circles, scarecrows, crows, a crate of cobs.
 # The field's walls, blocks and floor stay the MazeCorn* parts of build_maze_number_themes.py.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/MazeCornField.py
-# Writes Assets/_Game/Art/Party/MazeCornField*.fbx, ArtSource/Maps/MazeCornField.blend, ArtSource/Maps/_build/MazeCornField_report.json
+# Writes Assets/_Game/Art/Resources/Party/MazeCornField*.fbx, ArtSource/Maps/MazeCornField.blend, ArtSource/Maps/_build/MazeCornField_report.json
 #
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn, the front (+Y) to the box's +Z.
 # Sizes here are the ones LabyrinthMode.MazeCornField.cs asks for. No part has a bottom face where it stands on something.

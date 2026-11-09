@@ -59,7 +59,7 @@ Oyun harita parçalarını düz kutuların yerine otomatik takıyor; çarpışma
     - `MeshBuilder.face/box/loft` ve `finish()` paleti kaydeder.
   - Kod ile kur, yeniden üretilebilir olsun. `ArtSource/Party/_build/build_traffic.py` yaz, kaynak dosyayı
     `ArtSource/Party/Traffic.blend` olarak kaydet. Paleti değiştirirsen yedeğini `arena_lib` zaten alıyor.
-- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
+- **Dışa aktarım:** Her parça ayrı FBX olsun: `Assets/_Game/Art/Resources/Party/<Anahtar>.fbx`. Dosya adı aşağıdaki anahtarla
   birebir aynı olmalı (büyük/küçük harf dahil).
   - Ayarlar `ArtSource/Arenas/_build/export_fbx.py` ile aynı: `axis_forward='-Z', axis_up='Y', apply_unit_scale=True,
     apply_scale_options='FBX_SCALE_ALL', bake_space_transform=True, mesh_smooth_type='FACE', object_types={'MESH'},
@@ -134,7 +134,7 @@ bir kutu olmasın: bantlar, birkaç pencere, yangın merdiveni gibi). Zemin kat�
 
 ## Kontrol listesi (bitirmeden doğrula)
 
-1. **16 FBX var**, hepsi `Assets/_Game/Art/Party/` içinde: TrafficTowerA, TrafficTowerB, TrafficOffice,
+1. **16 FBX var**, hepsi `Assets/_Game/Art/Resources/Party/` içinde: TrafficTowerA, TrafficTowerB, TrafficOffice,
    TrafficApartment, TrafficShop, TrafficPoliceStation, TrafficRoofUnit, TrafficStreetLamp, TrafficSignal,
    TrafficFence, TrafficParkingSign, TrafficWall, TrafficTree, TrafficHedge, TrafficFountain, TrafficBench.
 2. Her birinin bbox'u istenen boyutun ±%1'i içinde. Pivot bbox merkezinde, alt yüz bbox tabanında.
@@ -145,5 +145,5 @@ bir kutu olmasın: bantlar, birkaç pencere, yangın merdiveni gibi). Zemin kat�
 
 ## Unity tarafında (modeller gelince)
 
-Proje açılınca otomatik bakım (`PrototypeBuilder.Auto`) `Art/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı =
+Proje açılınca otomatik bakım (`PrototypeBuilder.Auto`) `Art/Resources/Party` içindeki yeni FBX'leri bulup takıyor (dosya adı =
 anahtar). Elle bir şey yapmaya gerek yok. Model gelmeyen parça, yerinde düz renkli kutu olarak kalıyor.

@@ -5,7 +5,7 @@
 # separate pumping arm, the light towers at the other tips, the truss cross that carries the ball, the club's far walls
 # and the second, huge dance floor far below the kill line.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/NumberDiamond.py
-# Out: Assets/_Game/Art/Party/NumberDiamond*.fbx, ArtSource/Maps/NumberDiamond.blend, ArtSource/Maps/_build/NumberDiamond_report.json
+# Out: Assets/_Game/Art/Resources/Party/NumberDiamond*.fbx, ArtSource/Maps/NumberDiamond.blend, ArtSource/Maps/_build/NumberDiamond_report.json
 # dims (X, Y, Z) = the Unity box's (x, z, y). Front = Blender +Y = the box's local +Z in Unity.
 # The booth and the tower have their base 9 m under the floor's top (Blender z = Unity y + 9), the deck top at y = -0.6.
 import bpy, math, os, sys, json

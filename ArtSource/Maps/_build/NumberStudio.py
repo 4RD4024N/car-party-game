@@ -2,7 +2,7 @@
 # NumberStudio.py - SAYI KAPMACA: "Yarisma Studyosu". A TV quiz show set: four podium quadrants, a big screen, a host, an
 # audience on three sides, confetti cannons, a lit truss. The closed hall is seen from inside only.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/NumberStudio.py
-# Writes Assets/_Game/Art/Party/NumberStudio*.fbx, ArtSource/Maps/NumberStudio.blend, ArtSource/Maps/_build/NumberStudio_report.json
+# Writes Assets/_Game/Art/Resources/Party/NumberStudio*.fbx, ArtSource/Maps/NumberStudio.blend, ArtSource/Maps/_build/NumberStudio_report.json
 #
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn. A model's "front" (what faces the floor
 # at yaw 0) is Blender -Y (Unity -Z), the audience's is -X. Where the C# depends on a number it is written in NumberStudio.cs.

@@ -3,7 +3,7 @@
 #   blender --background --factory-startup --python ArtSource/Party/_build/build_party.py
 # Output:
 #   ArtSource/Party/Party.blend                 source (all parts laid out in a row)
-#   Assets/_Game/Art/Party/<Key>.fbx            one FBX per part, pivot at origin
+#   Assets/_Game/Art/Resources/Party/<Key>.fbx            one FBX per part, pivot at origin
 #   ArtSource/Renders/party_<Key>.png           preview renders
 #   ArtSource/Party/_build/party_report.json    measured bbox / tris / manifold / UV / FBX readback
 # Visual meshes only: no colliders, cameras, lights or armatures. Fully procedural, re-running gives the same result.
@@ -20,7 +20,7 @@ from arena_lib import MB
 PARTY = os.path.join(ROOT, "ArtSource", "Party")
 BUILD = os.path.join(PARTY, "_build")
 BLEND = os.path.join(PARTY, "Party.blend")
-FBX_DIR = os.path.join(ROOT, "Assets", "_Game", "Art", "Party")
+FBX_DIR = os.path.join(ROOT, "Assets", "_Game", "Art", "Resources", "Party")
 RENDER_DIR = os.path.join(ROOT, "ArtSource", "Renders")
 for _d in (BUILD, FBX_DIR, RENDER_DIR):
     os.makedirs(_d, exist_ok=True)

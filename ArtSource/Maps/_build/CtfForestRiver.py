@@ -2,7 +2,7 @@
 # BAYRAK KAPMA map "Orman Kampi": the forest camp cut in two by a river gully. Parts for the code-built arena
 # (CaptureTheFlagMode.CtfForestRiver.cs); the pines, tents, campfires, log piles, boulder and palisade stay the CtfForest* art.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/CtfForestRiver.py
-# Out: Assets/_Game/Art/Party/CtfForestRiver*.fbx, ArtSource/Maps/CtfForestRiver.blend,
+# Out: Assets/_Game/Art/Resources/Party/CtfForestRiver*.fbx, ArtSource/Maps/CtfForestRiver.blend,
 #      ArtSource/Maps/_build/CtfForestRiver_report.json
 # dims (X, Y, Z) = Unity (x, z, y). World heights, field top y = 0: gully shelf -3.0, channel bed -3.3, water -3.05 (5 cm below
 # the shelf's lip, 25 cm deep), deck top +0.12.

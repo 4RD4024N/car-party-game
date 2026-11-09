@@ -2,7 +2,7 @@
 # build_bomb_arenas.py - BOMBA modu: iki yeni arena, Hurdalik ve Tas Ocagi (parcalar FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Party/_build/build_bomb_arenas.py
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/BombArenas.blend
 #   ArtSource/Renders/bomb_<Anahtar>.png
 #   ArtSource/Party/_build/bomb_arenas_report.json

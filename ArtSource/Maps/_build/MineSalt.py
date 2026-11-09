@@ -2,7 +2,7 @@
 # MineSalt.py - MAYIN TARLASI: Tuz Golu (kod arenasi parcalari, FBX)
 # Calistir: blender -b --factory-startup --python ArtSource/Maps/_build/MineSalt.py
 # Cikti:
-#   Assets/_Game/Art/Party/MineSalt*.fbx
+#   Assets/_Game/Art/Resources/Party/MineSalt*.fbx
 #   ArtSource/Maps/MineSalt.blend
 #   ArtSource/Maps/_build/MineSalt_report.json
 # Yardimcilar ve palet ArtSource/Party/_build/build_bomb_factory.py'den: renkler sehir paletinin en yakin hucresine oturur.

@@ -3,7 +3,7 @@
 # A fantasy forest at night: giant glowing mushrooms, twisty trails between thickets, two cap plateaus on spiral ramps.
 #
 # Run:  blender -b --factory-startup --python ArtSource/Maps/_build/HauntShroom.py
-# Out:  Assets/_Game/Art/Party/HauntShroom<Part>.fbx, ArtSource/Maps/HauntShroom.blend,
+# Out:  Assets/_Game/Art/Resources/Party/HauntShroom<Part>.fbx, ArtSource/Maps/HauntShroom.blend,
 #       ArtSource/Maps/_build/HauntShroom_report.json
 #
 # Conventions: dims = (X, Y, Z) in Blender = (Unity x, z, height). In Unity (ArenaKit.Dress) Blender +Y is the shape's

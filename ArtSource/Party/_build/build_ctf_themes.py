@@ -4,7 +4,7 @@
 #   CTF_ONLY=Key1,Key2  -> yalniz bu parcalar;  CTF_RENDERS=1 -> ArtSource/Renders/bomb_<Key>.png onizlemeleri
 #   CTF_EXPORT=Key1,Key2 -> hepsi kurulur (blend ve rapor tam kalir) ama yalniz bu parcalarin FBX'i yazilir
 # Cikti:
-#   Assets/_Game/Art/Party/<Anahtar>.fbx
+#   Assets/_Game/Art/Resources/Party/<Anahtar>.fbx
 #   ArtSource/Party/CtfThemes.blend
 #   ArtSource/Party/_build/ctf_themes_report.json
 # Yardimcilar ve palet build_bomb_factory.py'den: renkler sehir paletinin en yakin hucresine oturur, palet degismez.

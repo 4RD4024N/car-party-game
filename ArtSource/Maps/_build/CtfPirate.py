@@ -4,7 +4,7 @@
 # ends, a sandy island with a two-faced skull rock and a treasure tunnel in the middle, a shallow lagoon, rope bridges on
 # the flanks.
 # Usage: blender -b --factory-startup --python ArtSource/Maps/_build/CtfPirate.py
-# Out: Assets/_Game/Art/Party/CtfPirate*.fbx, ArtSource/Maps/CtfPirate.blend, ArtSource/Maps/_build/CtfPirate_report.json
+# Out: Assets/_Game/Art/Resources/Party/CtfPirate*.fbx, ArtSource/Maps/CtfPirate.blend, ArtSource/Maps/_build/CtfPirate_report.json
 # dims (X, Y, Z) = Unity (x, z, y). Blender +X = Unity +X and Blender +Y = Unity +Z once ArenaKit.Dress has turned the
 # model. Colours are palette cells; nothing lies coplanar. height_at below is the same function as PirateHeight in C#.
 import bpy, math, os, sys, json, random

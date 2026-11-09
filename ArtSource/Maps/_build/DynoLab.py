@@ -2,7 +2,7 @@
 # DynoLab.py - DYNO: "Ar-Ge Laboratuvari". A clean white OEM test lab: eight dyno stations in a semicircle round a central
 # screen drum, a glass control room on top of the drum, robot arms between the bays, a wind tunnel on the far wall.
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/DynoLab.py
-# Writes Assets/_Game/Art/Party/DynoLab*.fbx, ArtSource/Maps/DynoLab.blend, ArtSource/Maps/_build/DynoLab_report.json
+# Writes Assets/_Game/Art/Resources/Party/DynoLab*.fbx, ArtSource/Maps/DynoLab.blend, ArtSource/Maps/_build/DynoLab_report.json
 #
 # Blender (x, y, z) arrives in Unity as (x, z, height) through ArenaKit's half turn. A model's front (what faces the car at
 # yaw 0) is Blender -Y (Unity -Z). The numbers the C# depends on are the PARTS dims: they are repeated in DynoLabHall.cs.
