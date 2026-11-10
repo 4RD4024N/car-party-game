@@ -31,7 +31,7 @@
     {
       "key": "BrickWall",
       "tileMeters": 2.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.15,
       "directional": true,
@@ -59,7 +59,7 @@
     {
       "key": "ConcretePanels",
       "tileMeters": 2.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.25,
       "directional": false,
@@ -115,7 +115,7 @@
     {
       "key": "Gravel",
       "tileMeters": 2.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.15,
       "directional": false,
@@ -129,7 +129,7 @@
     {
       "key": "Hay",
       "tileMeters": 1.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.1,
       "directional": false,
@@ -143,7 +143,7 @@
     {
       "key": "Hedge",
       "tileMeters": 3.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.1,
       "directional": false,
@@ -157,7 +157,7 @@
     {
       "key": "Ice",
       "tileMeters": 3.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.8,
       "directional": false,
@@ -172,7 +172,7 @@
     {
       "key": "MetalCorrugated",
       "tileMeters": 2.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 1.0,
       "smoothness": 0.45,
       "directional": true,
@@ -186,7 +186,7 @@
     {
       "key": "MetalTread",
       "tileMeters": 1.5,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 1.0,
       "smoothness": 0.5,
       "directional": false,
@@ -200,7 +200,7 @@
     {
       "key": "PaintedMetal",
       "tileMeters": 2.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.6,
       "smoothness": 0.55,
       "directional": false,
@@ -214,7 +214,7 @@
     {
       "key": "Plaster",
       "tileMeters": 3.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.2,
       "directional": false,
@@ -228,7 +228,7 @@
     {
       "key": "Plastic",
       "tileMeters": 1.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.65,
       "directional": false,
@@ -242,7 +242,7 @@
     {
       "key": "RockCliff",
       "tileMeters": 6.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.2,
       "directional": true,
@@ -256,7 +256,7 @@
     {
       "key": "Rubber",
       "tileMeters": 1.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.3,
       "directional": false,
@@ -284,7 +284,7 @@
     {
       "key": "Stone",
       "tileMeters": 3.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.2,
       "directional": true,
@@ -313,7 +313,7 @@
     {
       "key": "WoodPlanks",
       "tileMeters": 2.0,
-      "resolution": 1024,
+      "resolution": 2048,
       "metallic": 0.0,
       "smoothness": 0.25,
       "directional": true,

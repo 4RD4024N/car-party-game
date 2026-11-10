@@ -1,20 +1,20 @@
 {
  "key": "Hay",
- "resolution": 1024,
+ "resolution": 2048,
  "tileMeters": 1.0,
  "directional": false,
  "device": "OPTIX",
  "nodes": 70,
- "seam_basecolor": 1.373,
- "seam_normal": 1.16,
+ "seam_basecolor": 1.415,
+ "seam_normal": 1.206,
  "detail_mean": 0.5,
  "detail_p1": 0.4471,
  "detail_p99": 0.5569,
  "detail_rgb_equal": true,
  "basecolor_mean_srgb": [
-  0.734,
-  0.632,
-  0.367
+  0.745,
+  0.644,
+  0.372
  ],
  "basecolor_luma_dev": 0.051,
  "basecolor_luma_dev_raw": 0.051,
@@ -32,7 +32,7 @@
  "alpha_saved": true,
  "bump_distance": 0.004,
  "depth_m": 0.004,
- "bake_seconds": 1.4,
+ "bake_seconds": 3.0,
  "files": [
   "Hay/Hay_BaseColor.png",
   "Hay/Hay_Detail.png",
@@ -46,10 +46,5 @@
   "smoothness": true,
   "normal": true
  },
- "preview_seconds": 5.7,
- "previews": [
-  "ArtSource/Renders/surface_Hay.png",
-  "ArtSource/Renders/surface_Hay_close.png"
- ],
- "seconds": 8.2
+ "seconds": 7.1
 }

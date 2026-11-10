@@ -39,6 +39,9 @@ namespace CarParty.Networking
         readonly Dictionary<HSteamNetConnection, ulong> connectionToClient = new();
         readonly IntPtr[] messagePointers = new IntPtr[MaxMessagesPerPoll];
         readonly Queue<(ulong clientId, byte[] data)> receivedMessages = new();
+        // Reliable messages Steam's full send buffer refused, oldest first. Netcode never resends a message once the
+        // transport has it: one lost here (a car coming back into the world, say) would stay lost.
+        readonly Dictionary<HSteamNetConnection, Queue<byte[]>> backlogs = new();
 
         Callback<SteamNetConnectionStatusChangedCallback_t> statusChangedCallback;
         HSteamListenSocket listenSocket = HSteamListenSocket.Invalid;
@@ -118,6 +121,7 @@ namespace CarParty.Networking
                         serverConnection = HSteamNetConnection.Invalid;
                         pendingEvents.Enqueue(new PendingEvent(NetworkEvent.Disconnect, ServerClientId));
                     }
+                    backlogs.Remove(connection);
                     SteamNetworkingSockets.CloseConnection(connection, 0, null, false);
                     break;
             }
@@ -150,6 +154,7 @@ namespace CarParty.Networking
 
         void ReceiveBatch()
         {
+            FlushBacklogs(); // every frame, so what waits leaves even when nothing new is sent
             int count;
             if (isServer)
             {
@@ -183,16 +188,53 @@ namespace CarParty.Networking
                 : serverConnection;
             if (connection == HSteamNetConnection.Invalid || payload.Count == 0) return;
 
+            bool reliable = networkDelivery is not (NetworkDelivery.Unreliable or NetworkDelivery.UnreliableSequenced);
+            if (reliable && backlogs.TryGetValue(connection, out var backlog) && backlog.Count > 0)
+            {
+                FlushBacklog(connection, backlog);
+                if (backlog.Count > 0) // still no room: behind the ones waiting, to keep the order
+                {
+                    backlog.Enqueue(payload.AsSpan().ToArray());
+                    return;
+                }
+            }
+
+            int flags = reliable ? Constants.k_nSteamNetworkingSend_ReliableNoNagle : Constants.k_nSteamNetworkingSend_UnreliableNoNagle;
+            var result = SendNow(connection, payload, flags);
+            if (result == EResult.k_EResultLimitExceeded)
+            {
+                if (!reliable) return; // the next update replaces it
+                if (!backlogs.TryGetValue(connection, out backlog)) backlogs[connection] = backlog = new Queue<byte[]>();
+                backlog.Enqueue(payload.AsSpan().ToArray());
+            }
+            else if (result != EResult.k_EResultOK && result != EResult.k_EResultIgnored)
+                Debug.LogWarning($"[SteamTransport] Send to {clientId} failed: {result}");
+        }
+
+        EResult SendNow(HSteamNetConnection connection, ArraySegment<byte> payload, int flags)
+        {
             EnsureSendBuffer(payload.Count);
             Marshal.Copy(payload.Array, payload.Offset, sendBuffer, payload.Count);
+            return SteamNetworkingSockets.SendMessageToConnection(connection, sendBuffer, (uint)payload.Count, flags, out _);
+        }
 
-            int flags = networkDelivery is NetworkDelivery.Unreliable or NetworkDelivery.UnreliableSequenced
-                ? Constants.k_nSteamNetworkingSend_UnreliableNoNagle
-                : Constants.k_nSteamNetworkingSend_ReliableNoNagle;
+        void FlushBacklogs()
+        {
+            foreach (var (connection, backlog) in backlogs)
+                if (backlog.Count > 0) FlushBacklog(connection, backlog);
+        }
 
-            var result = SteamNetworkingSockets.SendMessageToConnection(connection, sendBuffer, (uint)payload.Count, flags, out _);
-            if (result != EResult.k_EResultOK && result != EResult.k_EResultIgnored)
-                Debug.LogWarning($"[SteamTransport] Send to {clientId} failed: {result}");
+        // Oldest first, until Steam's buffer is full again.
+        void FlushBacklog(HSteamNetConnection connection, Queue<byte[]> backlog)
+        {
+            while (backlog.Count > 0)
+            {
+                var result = SendNow(connection, new ArraySegment<byte>(backlog.Peek()), Constants.k_nSteamNetworkingSend_ReliableNoNagle);
+                if (result == EResult.k_EResultLimitExceeded) return;
+                if (result != EResult.k_EResultOK && result != EResult.k_EResultIgnored)
+                    Debug.LogWarning($"[SteamTransport] Queued send failed: {result}");
+                backlog.Dequeue();
+            }
         }
 
         void EnsureSendBuffer(int size)
@@ -207,12 +249,14 @@ namespace CarParty.Networking
         {
             if (!clientToConnection.TryGetValue(clientId, out var connection)) return;
             RemoveClient(clientId);
+            backlogs.Remove(connection);
             SteamNetworkingSockets.CloseConnection(connection, 0, "Disconnected by host", true);
         }
 
         public override void DisconnectLocalClient()
         {
             if (serverConnection == HSteamNetConnection.Invalid) return;
+            backlogs.Remove(serverConnection);
             SteamNetworkingSockets.CloseConnection(serverConnection, 0, "Client left", true);
             serverConnection = HSteamNetConnection.Invalid;
         }
@@ -248,6 +292,7 @@ namespace CarParty.Networking
             connectionToClient.Clear();
             pendingEvents.Clear();
             receivedMessages.Clear();
+            backlogs.Clear();
             listenSocket = HSteamListenSocket.Invalid;
             pollGroup = HSteamNetPollGroup.Invalid;
             serverConnection = HSteamNetConnection.Invalid;

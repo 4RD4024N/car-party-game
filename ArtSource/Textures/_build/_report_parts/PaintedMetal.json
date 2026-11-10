@@ -1,20 +1,20 @@
 {
  "key": "PaintedMetal",
- "resolution": 1024,
+ "resolution": 2048,
  "tileMeters": 2.0,
  "directional": false,
  "device": "OPTIX",
  "nodes": 74,
- "seam_basecolor": 0.852,
- "seam_normal": 1.014,
+ "seam_basecolor": 0.925,
+ "seam_normal": 1.056,
  "detail_mean": 0.5,
  "detail_p1": 0.4863,
  "detail_p99": 0.5137,
  "detail_rgb_equal": true,
  "basecolor_mean_srgb": [
-  0.603,
-  0.599,
-  0.587
+  0.595,
+  0.593,
+  0.584
  ],
  "basecolor_luma_dev": 0.012,
  "basecolor_luma_dev_raw": 0.012,
@@ -32,7 +32,7 @@
  "alpha_saved": true,
  "bump_distance": 0.00025,
  "depth_m": 0.0005,
- "bake_seconds": 1.3,
+ "bake_seconds": 3.1,
  "files": [
   "PaintedMetal/PaintedMetal_BaseColor.png",
   "PaintedMetal/PaintedMetal_Detail.png",
@@ -46,10 +46,5 @@
   "smoothness": true,
   "normal": true
  },
- "preview_seconds": 5.5,
- "previews": [
-  "ArtSource/Renders/surface_PaintedMetal.png",
-  "ArtSource/Renders/surface_PaintedMetal_close.png"
- ],
- "seconds": 7.9
+ "seconds": 7.4
 }

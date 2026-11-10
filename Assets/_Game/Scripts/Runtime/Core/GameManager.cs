@@ -135,6 +135,9 @@ namespace CarParty.Core
         Coroutine sceneSwap;
         readonly HashSet<ulong> mapReady = new();
         float loadingSince;
+        // Server: when every machine had the map loading now (-1: not yet), and how long the loading screen stays after.
+        float everyoneLoadedAt = -1f;
+        const float ShowLoadedFor = 0.5f;
         // Every machine: the map change still to report ready (-1: none).
         int reportToken = -1;
         // Every machine: which map's assets the memory is for, and the freeing of the map before it (see FreeUnusedAssets).
@@ -307,6 +310,7 @@ namespace CarParty.Core
             state.OnValueChanged += OnStateChanged;
             map.OnValueChanged += OnMapChanged;
             if (IsServer) NetworkPlayer.Despawned += OnPlayerDespawned;
+            if (NetworkManager.SceneManager != null) NetworkManager.SceneManager.OnSceneEvent += OnLoadSceneEvent;
             if (!GetComponent<ChaosDrone>()) gameObject.AddComponent<ChaosDrone>();
             freeingAssets = null; // one cut off by the last session ending
             ShowMapHere(map.Value); // joined mid-match: the map being played on
@@ -318,6 +322,7 @@ namespace CarParty.Core
             state.OnValueChanged -= OnStateChanged;
             map.OnValueChanged -= OnMapChanged;
             NetworkPlayer.Despawned -= OnPlayerDespawned;
+            if (NetworkManager && NetworkManager.SceneManager != null) NetworkManager.SceneManager.OnSceneEvent -= OnLoadSceneEvent;
             CarParty.Cars.CarController.BouncyCrashes = false;
             foreach (var m in modes) if (m) m.HideMap();
         }
@@ -332,6 +337,7 @@ namespace CarParty.Core
         {
             if (!IsSpawned) return;
             ReportMapReady();
+            TrackLoadProgress();
             CountForStats();
             // The bumper cars' crashes, worked out alike on every machine (both cars of a crash need it).
             CarParty.Cars.CarController.BouncyCrashes = Mutator == RoundMutator.BumperCars && State is GameState.Countdown or GameState.Playing;
@@ -340,7 +346,15 @@ namespace CarParty.Core
             switch (State)
             {
                 case GameState.Loading:
-                    if (sceneSwap == null && (EveryoneHasTheMap || Time.time - loadingSince > mapLoadTimeout)) BeginRound(currentMode.Value);
+                    if (sceneSwap != null) break;
+                    if (Time.time - loadingSince > mapLoadTimeout) BeginRound(currentMode.Value);
+                    else if (EveryoneHasTheMap)
+                    {
+                        // A moment more on the loading screen: everyone sees the last car get to the line.
+                        if (everyoneLoadedAt < 0f) everyoneLoadedAt = Time.time;
+                        if (Time.time - everyoneLoadedAt >= ShowLoadedFor) BeginRound(currentMode.Value);
+                    }
+                    else everyoneLoadedAt = -1f;
                     break;
 
                 case GameState.Lobby:
@@ -908,6 +922,7 @@ namespace CarParty.Core
             }
             mapReady.Clear();
             loadingSince = Time.time;
+            everyoneLoadedAt = -1f;
             map.Value = new MapState { Mode = pick, Choice = choice, Token = map.Value.Token + 1 };
             SetState(GameState.Loading, 0f);
             SwapMapScene(modes[pick].MapScene);
@@ -981,7 +996,9 @@ namespace CarParty.Core
             while (UnityEngine.SceneManagement.SceneManager.sceneCount > scenesLeft && Time.realtimeSinceStartup < until)
                 yield return null;
             yield return null;
-            yield return Resources.UnloadUnusedAssets();
+            freeAssetsOp = Resources.UnloadUnusedAssets();
+            yield return freeAssetsOp;
+            freeAssetsOp = null;
             freeingAssets = null;
         }
 

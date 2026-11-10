@@ -85,6 +85,9 @@ namespace CarParty.UI
         VisualElement hud, scoreboard, hudTop, hudCenter, speedo, boostFill, loadingPanel, loadingLogo;
         Label loadingTitle, loadingMode;
         LoadingTrack loadingTrack;
+        LoadingRace loadingRace;
+        readonly List<LoadingRace.Racer> racers = new();
+        int raceToken = -1;
         Button loadingCancel;
         Label hudTitle, hudStatus, countdown, announce, subAnnounce, personal, hint, speed, boostText, muffleText;
         ModeCard modeCard;
@@ -2021,11 +2024,34 @@ namespace CarParty.UI
             loadingTitle = Text("HARİTA YÜKLENİYOR", "loading-title");
             loadingCancel = Btn("İptal", () => SessionManager.Instance.LeaveRoom(), "loading-cancel");
             loadingPanel.Add(loadingTrack);
+            // A map change instead: every player's car on a road, as far along as their machine has loaded.
+            loadingRace = With(new LoadingRace(), "loading-race");
+            loadingPanel.Add(loadingRace);
             loadingPanel.Add(loadingMode);
             loadingPanel.Add(loadingTitle);
             loadingPanel.Add(loadingCancel);
             Show(loadingPanel, false);
             root.Add(loadingPanel);
+        }
+
+        // Every player (bots too, who load with the host), in their slots' order: their own car and their machine's progress.
+        void RefreshLoadingRace(GameManager gm)
+        {
+            int token = gm.MapToken;
+            if (token != raceToken)
+            {
+                raceToken = token;
+                loadingRace.Restart();
+            }
+            var library = Progression.FindLibrary();
+            racers.Clear();
+            foreach (var p in NetworkPlayer.All.Where(p => p).OrderBy(p => p.Slot))
+                racers.Add(new LoadingRace.Racer
+                {
+                    name = p.DisplayName, color = p.Color, car = LoadingCarPortraits.Get(library, p.CarModel, p.Color),
+                    progress = p.LoadProgress(token), local = p == NetworkPlayer.Local,
+                });
+            loadingRace.Refresh(racers);
         }
 
         void RefreshHud()
@@ -2117,6 +2143,10 @@ namespace CarParty.UI
             }
             Show(loadingMode, loading);
             Show(loadingCancel, joining);
+            bool race = (loading || park) && gm;
+            Show(loadingRace, race);
+            Show(loadingTrack, !race);
+            if (race) RefreshLoadingRace(gm);
 
             Show(scoreboard, inMatch && !loading);
             if (inMatch && !loading) RefreshScoreboard(gm);
@@ -2226,7 +2256,7 @@ namespace CarParty.UI
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
                 help += (help.Length > 0 ? "\n" : "") + $"C: Kamera ({chaseCamera.ModeName})   ·   Mouse: Etrafa bak" + (inMatch ? "   ·   1-4: Emote" : "")
                     + (chaseCamera.IsSpectating ? "   ·   Q/E: Oyuncu değiştir" : "");
-            if (!menuOpen && flying) help = "WASD: Uç   ·   Mouse: Dön   ·   F / Sol tık: Bırak   ·   Q/E: Oyuncuya atla   ·   1-4: Emote";
+            if (!menuOpen && flying) help = "WASD: Uç   ·   Mouse: Dön   ·   Tekerlek: Yakınlaş / uzaklaş   ·   F / Sol tık: Bırak   ·   Q/E: Oyuncuya atla   ·   1-4: Emote";
             helpMarked = KeyHints(help);
             SetText(hint, helpMarked);
             Show(hint, help.Length > 0);

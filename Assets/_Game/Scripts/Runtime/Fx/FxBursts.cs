@@ -11,7 +11,8 @@ namespace CarParty.Fx
     /// </summary>
     public static class FxBursts
     {
-        static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti;
+        static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch;
+        static FxFlashLights lights;
         static FxClock clock;
         static GameObject root;
 
@@ -37,7 +38,9 @@ namespace CarParty.Fx
             tracers = Tracers();
             fireworks = Fireworks();
             confetti = Confetti();
+            scorch = Scorch();
             clock = root.AddComponent<FxClock>();
+            lights = root.AddComponent<FxFlashLights>();
             return true;
         }
 
@@ -79,9 +82,25 @@ namespace CarParty.Fx
                     new Vector3(dir.x, 0f, dir.z) * 1.8f * s + Vector3.up * Random.Range(1.5f, 3f) * s,
                     size * Random.Range(0.55f, 0.85f), Random.Range(2.8f, 4.2f), new Color(0.42f, 0.4f, 0.38f, 0.6f));
             }
-            // The shockwave, flat on the ground under the blast.
+            lights.Flash(point, new Color(1f, 0.62f, 0.3f), 14f * Mathf.Sqrt(s), size * 3.2f, 0.5f);
+            // On the ground under the blast: the shockwave, a ring of the ground's dust rolling out, and a scorch mark
+            // left behind for a few seconds.
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
+            {
                 Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.6f, 0.5f, new Color(1f, 0.8f, 0.55f, 0.75f));
+                Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(7f, 9f),
+                    new Color(0.05f, 0.04f, 0.035f, 0.8f));
+                var dust = GroundSurface.DustColor(GroundSurface.At(hit.point + Vector3.up * 0.5f));
+                dust.a = 0.5f;
+                int puffs = Mathf.Clamp(Mathf.RoundToInt(14 * Mathf.Sqrt(s)), 8, 20);
+                for (int i = 0; i < puffs; i++)
+                {
+                    float a = (i + Random.value * 0.6f) / puffs * Mathf.PI * 2f;
+                    var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    Emit(smoke, hit.point + outward * 0.6f * s + Vector3.up * 0.3f, outward * Random.Range(6f, 9f) * s + Vector3.up * 0.4f,
+                        size * Random.Range(0.25f, 0.4f), Random.Range(1.4f, 2.2f), dust);
+                }
+            }
 
             int sparkCount = Mathf.Clamp(Mathf.RoundToInt(60 * s), 20, 120);
             for (int i = 0; i < sparkCount; i++)
@@ -124,6 +143,19 @@ namespace CarParty.Fx
                     Random.Range(0.25f, 0.7f), new Color(1f, Random.Range(0.7f, 1f), 0.45f, 1f));
             }
             Emit(flash, point, Vector3.zero, Mathf.Lerp(0.9f, 2.6f, strength), 0.1f, new Color(1f, 0.9f, 0.7f, 1f));
+            if (strength > 0.35f)
+            {
+                // A hard one lights up what is round it for a moment, and throws a few hot bits that fall, bounce and
+                // cool down on the ground.
+                lights.Flash(point, new Color(1f, 0.72f, 0.42f), Mathf.Lerp(2f, 6f, strength), Mathf.Lerp(3f, 7f, strength), 0.16f);
+                for (int i = 0; i < Mathf.RoundToInt(Mathf.Lerp(3f, 10f, strength)); i++)
+                {
+                    var dir = Random.onUnitSphere;
+                    dir.y = Mathf.Abs(dir.y) * 0.8f + 0.3f;
+                    Emit(sparks, point, dir * Random.Range(2f, 5f), Random.Range(0.1f, 0.16f), Random.Range(1f, 1.6f),
+                        new Color(1f, Random.Range(0.45f, 0.65f), 0.2f, 1f));
+                }
+            }
             if (strength > 0.3f)
                 for (int i = 0; i < 1 + Mathf.RoundToInt(strength * 3f); i++)
                     Emit(smoke, point + Random.insideUnitSphere * 0.3f, Random.insideUnitSphere * 1.5f + Vector3.up * 0.6f,
@@ -358,7 +390,9 @@ namespace CarParty.Fx
             collision.enabled = true;
             collision.type = ParticleSystemCollisionType.World;
             collision.mode = ParticleSystemCollisionMode.Collision3D;
-            collision.quality = ParticleSystemCollisionQuality.Medium;
+            // Low: answers from a coarse cache of the world instead of new ray casts. Sparks, drops and confetti bounce
+            // off the ground the same; only a thin rail or a curb's edge might be missed.
+            collision.quality = ParticleSystemCollisionQuality.Low;
             collision.bounce = bounce;
             collision.dampen = dampen;
             collision.lifetimeLoss = 0.15f;
@@ -471,6 +505,48 @@ namespace CarParty.Fx
             return system;
         }
 
+        // A blast's scorch mark: a dark, ragged-edged stain flat on the ground, fading after a few seconds.
+        static ParticleSystem Scorch()
+        {
+            var system = Create("Scorch", FxKind.Smoke, 24);
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            renderer.sortingFudge = 50f; // under the smoke and the fire drawn over it
+            var material = CarParty.Modes.ArenaKit.Fade(Color.white);
+            material.name = "Scorch";
+            material.SetTexture("_BaseMap", ScorchTexture());
+            renderer.sharedMaterial = material;
+            var sheet = system.textureSheetAnimation;
+            sheet.enabled = false;
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 0f), (0.02f, 1f), (0.6f, 0.85f), (1f, 0f));
+            return system;
+        }
+
+        // Soft round falloff with a ragged rim (a few octaves of noise round the edge).
+        static Texture2D ScorchTexture()
+        {
+            const int Side = 64;
+            var texture = new Texture2D(Side, Side, TextureFormat.RGBA32, false) { name = "Scorch", wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[Side * Side];
+            for (int y = 0; y < Side; y++)
+            for (int x = 0; x < Side; x++)
+            {
+                float u = (x + 0.5f) / Side * 2f - 1f, v = (y + 0.5f) / Side * 2f - 1f;
+                float r = Mathf.Sqrt(u * u + v * v);
+                float angle = Mathf.Atan2(v, u);
+                float rim = 0.78f + 0.12f * Mathf.PerlinNoise(Mathf.Cos(angle) * 2f + 5f, Mathf.Sin(angle) * 2f + 5f)
+                            + 0.06f * Mathf.PerlinNoise(Mathf.Cos(angle) * 6f + 9f, Mathf.Sin(angle) * 6f + 9f);
+                float alpha = Mathf.Clamp01((rim - r) / 0.35f);
+                alpha *= 0.75f + 0.25f * Mathf.PerlinNoise(u * 4f + 3f, v * 4f + 3f);
+                pixels[y * Side + x] = new Color32(255, 255, 255, (byte)(alpha * alpha * 255f));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
         static ParticleSystem Ring()
         {
             var system = Create("Shockwave", FxKind.Ring, 16);
@@ -570,6 +646,7 @@ namespace CarParty.Fx
             noise.strength = 1.2f;
             noise.frequency = 0.35f;
             noise.scrollSpeed = 0.3f;
+            noise.quality = ParticleSystemNoiseQuality.Medium; // up to 2000 pieces: 2D noise flutters them just as well
             SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.85f, 1f), new Keyframe(1f, 0f));
             Collide(system, 0f, 0.95f);
             var collision = system.collision;
@@ -592,6 +669,56 @@ namespace CarParty.Fx
             Collide(system, 0.3f, 0.45f);
             SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f));
             return system;
+        }
+    }
+    /// <summary>
+    /// The bursts' moment of light (a hard hit, an explosion): a few point lights, no shadows, reused round the pool,
+    /// each fading out in a fraction of a second.
+    /// </summary>
+    public sealed class FxFlashLights : MonoBehaviour
+    {
+        const int Count = 4;
+        readonly Light[] pool = new Light[Count];
+        readonly float[] born = new float[Count], life = new float[Count], peak = new float[Count];
+        int next;
+
+        void Awake()
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                var go = new GameObject("FlashLight");
+                go.transform.SetParent(transform, false);
+                var light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.shadows = LightShadows.None;
+                light.enabled = false;
+                pool[i] = light;
+            }
+        }
+
+        public void Flash(Vector3 at, Color color, float intensity, float range, float seconds)
+        {
+            var light = pool[next];
+            light.transform.position = at;
+            light.color = color;
+            light.range = range;
+            light.intensity = intensity;
+            light.enabled = true;
+            born[next] = Time.time;
+            life[next] = Mathf.Max(0.05f, seconds);
+            peak[next] = intensity;
+            next = (next + 1) % Count;
+        }
+
+        void Update()
+        {
+            for (int i = 0; i < Count; i++)
+            {
+                if (!pool[i].enabled) continue;
+                float k = (Time.time - born[i]) / life[i];
+                if (k >= 1f) pool[i].enabled = false;
+                else pool[i].intensity = peak[i] * (1f - k) * (1f - k);
+            }
         }
     }
 }

@@ -34,8 +34,8 @@ def s_stone():
     return dict(c=c, h=h, r=r, m=0.0)
 
 EXTRA_SETS = {
-    "Ice":   dict(T=3.0, res=1024, m=0.0, s=0.80, depth=0.001, dir=False, fn=s_ice,
+    "Ice":   dict(T=3.0, res=2048, m=0.0, s=0.80, depth=0.001, dir=False, fn=s_ice,
                   why="Spleef zemin bloklari (SpleefMode.SolidA/B) ve build_party ICE/ICE_FRAME; buz yuzeyi listede yoktu"),
-    "Stone": dict(T=3.0, res=1024, m=0.0, s=0.20, depth=0.012, dir=True, fn=s_stone, pattern=True,
+    "Stone": dict(T=3.0, res=2048, m=0.0, s=0.20, depth=0.012, dir=True, fn=s_stone, pattern=True,
                   why="Kesme tas duvar/zemin: KingCarMode.Stone, LabyrinthMode zemini, build_four_modes ve build_hideouts stone renkleri"),
 }

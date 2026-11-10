@@ -20,7 +20,9 @@ namespace CarParty.Players
         static readonly Color ArrowColor = new(1f, 0.15f, 0.12f);
 
         const float Height = 3.2f;     // over the car's origin, above the light bar
-        const float Spacing = 0.9f;    // between stacked arrows (one per robber)
+        const float Spacing = 1.25f;   // between stacked arrows (one per robber)
+        const float ArrowScale = 0.7f;
+        const float LabelGap = 1.2f;   // from the arrow's middle to its text, clear of the arrow's reach
         const float PopTime = 0.2f;
         const int LabelSize = 48;
 
@@ -102,11 +104,13 @@ namespace CarParty.Players
             float pop = Mathf.SmoothStep(0f, 1f, shownFor / PopTime);
             float bob = Mathf.Sin(Time.time * 4f) * 0.08f;
 
+            // Stacked along the camera's own up: the rows stay apart on screen however steeply it looks down.
+            var cam = Camera.main;
+            Vector3 stackUp = cam ? cam.transform.up : Vector3.up;
+            Vector3 position = from + Vector3.up * Height + stackUp * (index * Spacing + bob);
+            arrow.root.SetPositionAndRotation(position, Quaternion.identity);
             // Pointing at the robber (level, whatever the car is doing under it), and turned about that direction so
             // its flat face is toward the camera: from a chase camera behind the car it would otherwise be seen edge-on.
-            Vector3 position = from + Vector3.up * (Height + index * Spacing + bob);
-            arrow.root.SetPositionAndRotation(position, Quaternion.identity);
-            var cam = Camera.main;
             if (flat.sqrMagnitude > 0.01f)
             {
                 Vector3 direction = flat.normalized;
@@ -117,6 +121,8 @@ namespace CarParty.Players
             arrow.root.localScale = Vector3.one * pop;
 
             arrow.label.text = $"{target.DisplayName}  {Mathf.RoundToInt(to.magnitude)} m";
+            // Beside its arrow, not over it: the arrow can point anywhere and would cross the text.
+            arrow.label.transform.position = position + (cam ? cam.transform.right : Vector3.right) * (LabelGap * pop);
             if (cam) arrow.label.transform.rotation = cam.transform.rotation;
         }
 
@@ -127,6 +133,7 @@ namespace CarParty.Players
             root.SetParent(transform, false);
             var pivot = new GameObject("Pivot").transform;
             pivot.SetParent(root, false);
+            pivot.localScale = Vector3.one * ArrowScale;
 
             var block = new MaterialPropertyBlock();
             block.SetColor(BaseColorId, ArrowColor);
@@ -137,14 +144,13 @@ namespace CarParty.Players
 
             var labelObject = new GameObject("Distance");
             labelObject.transform.SetParent(root, false);
-            labelObject.transform.localPosition = new Vector3(0f, 0.55f, 0f);
             var label = labelObject.AddComponent<TextMesh>();
             var font = LabelFont;
             label.font = font;
             label.fontSize = LabelSize;
             label.characterSize = 0.06f;
-            label.anchor = TextAnchor.LowerCenter;
-            label.alignment = TextAlignment.Center;
+            label.anchor = TextAnchor.MiddleLeft;
+            label.alignment = TextAlignment.Left;
             label.fontStyle = FontStyle.Bold;
             label.color = ArrowColor;
             var labelRenderer = labelObject.GetComponent<MeshRenderer>();

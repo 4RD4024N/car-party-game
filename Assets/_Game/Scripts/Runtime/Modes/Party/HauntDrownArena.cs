@@ -512,7 +512,7 @@ namespace CarParty.Modes
                 drift.z = new ParticleSystem.MinMaxCurve(-1.5f);
                 ps.Play();
             }
-            var foam = ArenaWeather.Snow(root, W(new Vector3(x, 0.4f, 127f)), new Vector3(7f, 0.2f, 2.2f), 26f);
+            var foam = ArenaWeather.Mist(root, W(new Vector3(x, 0.4f, 127f)), new Vector3(7f, 0.2f, 2.2f), 26f);
             if (foam)
             {
                 var ps = foam.GetComponent<ParticleSystem>();
@@ -813,7 +813,7 @@ namespace CarParty.Modes
             moon.enabled = false; // only inside the mode's night: SetNight must not take it for the sun
 
             // Mist lying on the water.
-            var mist = ArenaWeather.Snow(root, W(new Vector3(0f, 1.8f, -5f)), new Vector3(Half * 2f, 2.4f, 260f), 10f);
+            var mist = ArenaWeather.Mist(root, W(new Vector3(0f, 1.8f, -5f)), new Vector3(Half * 2f, 2.4f, 260f), 10f);
             if (mist)
             {
                 var ps = mist.GetComponent<ParticleSystem>();

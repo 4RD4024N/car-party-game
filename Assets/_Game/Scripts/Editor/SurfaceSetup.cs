@@ -10,7 +10,7 @@ namespace CarParty.EditorTools
 {
     /// <summary>
     /// Art/Surfaces (the tileable surface textures and surfaces.json, made in Blender) into the game: each map's import
-    /// settings set (1024², the formats the arrays need), the four kinds packed into texture arrays, the palette's cells
+    /// settings set (the sizes and formats the arrays need), the four kinds packed into texture arrays, the palette's cells
     /// told their surface (a 16×16 map), every palette colour and code colour listed for ArenaKit, and the shared palette
     /// material and the old flat materials put on the "CarParty/Surface Triplanar" shader.
     /// <para>
@@ -28,11 +28,17 @@ namespace CarParty.EditorTools
         const string ShaderPath = "Assets/_Game/Shaders/SurfaceTriplanar.shader";
         const string PalettePath = "Assets/_Game/Art/City/city_palette.png";
         const string PaletteMaterialPath = "Assets/_Game/Materials/CityPalette.mat";
-        const int Size = 1024, Cells = 16;
+        const int Size = 2048, Cells = 16;
 
-        // The detail and metallic/smoothness carry slow changes only: half the size is enough (a quarter of the memory
-        // and of the repository). Colour and relief keep the full 1024².
-        static int SizeOf(Kind kind) => kind is Kind.Detail or Kind.MetallicSmoothness ? Size / 2 : Size;
+        // What each kind is drawn at (the maps are made at 2048²): the colour, what the eye reads up close, at the full
+        // 2048²; the relief and the detail at 1024²; the metallic/smoothness, slow changes only, at 512² (the memory a
+        // full set would cost is not worth it there).
+        static int SizeOf(Kind kind) => kind switch
+        {
+            Kind.BaseColor => Size,
+            Kind.MetallicSmoothness => Size / 4,
+            _ => Size / 2,
+        };
 
         // The old flat materials (the Playground's own shapes) and the surface each is.
         static readonly (string material, string surface, bool detail)[] FlatMaterials =

@@ -80,6 +80,13 @@ namespace CarParty.Modes
 
         public override string DisplayName => "ÇÖKEN ZEMİN";
         public override ChaosKind Chaos => ChaosKind.Crack;
+
+        // The floor's top: through a hole a drone would aim at the cells that fell (or the crystal cave's lower floor).
+        public override bool ChaosAimHeight(out float y)
+        {
+            y = center.y;
+            return true;
+        }
         public override string Instructions => TwoFloors ? CrystalInstructions : ArenaName + ": Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik." + GreenhouseHint + (Arena == OperaArena ? OperaTip : string.Empty);
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));

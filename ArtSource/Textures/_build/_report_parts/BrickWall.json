@@ -1,20 +1,20 @@
 {
  "key": "BrickWall",
- "resolution": 1024,
+ "resolution": 2048,
  "tileMeters": 2.0,
  "directional": true,
  "device": "OPTIX",
  "nodes": 98,
- "seam_basecolor": 0.212,
- "seam_normal": 0.131,
+ "seam_basecolor": 0.184,
+ "seam_normal": 0.139,
  "detail_mean": 0.5,
  "detail_p1": 0.4863,
  "detail_p99": 0.5608,
  "detail_rgb_equal": true,
  "basecolor_mean_srgb": [
-  0.6,
-  0.362,
-  0.284
+  0.597,
+  0.366,
+  0.285
  ],
  "basecolor_luma_dev": 0.762,
  "basecolor_luma_dev_raw": 0.762,
@@ -22,7 +22,7 @@
  "normal_mean": [
   0.5,
   0.5,
-  0.982
+  0.981
  ],
  "normal_16bit": true,
  "metallic": 0.0,
@@ -32,7 +32,7 @@
  "alpha_saved": true,
  "bump_distance": 0.004,
  "depth_m": 0.008,
- "bake_seconds": 1.3,
+ "bake_seconds": 3.2,
  "files": [
   "BrickWall/BrickWall_BaseColor.png",
   "BrickWall/BrickWall_Detail.png",
@@ -46,10 +46,5 @@
   "smoothness": true,
   "normal": true
  },
- "preview_seconds": 5.4,
- "previews": [
-  "ArtSource/Renders/surface_BrickWall.png",
-  "ArtSource/Renders/surface_BrickWall_close.png"
- ],
- "seconds": 7.8
+ "seconds": 7.7
 }

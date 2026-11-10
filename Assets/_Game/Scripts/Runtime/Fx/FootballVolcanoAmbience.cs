@@ -69,6 +69,7 @@ namespace CarParty.Fx
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.3f, 0.28f, 0.27f, 0.9f), new Color(0.55f, 0.52f, 0.5f, 0.8f));
                 main.startSize = new ParticleSystem.MinMaxCurve(0.06f, 0.16f);
                 main.gravityModifier = 0.035f;
+                ArenaWeather.Wind(ash, new Vector3(1f, 0f, 0.4f));
             }
             foreach (var point in smokes)
                 if (point) FxEmitters.SmokeColumn(transform, point.position, 7f);

@@ -33,6 +33,8 @@ namespace CarParty.Modes
         [Header("View")]
         [SerializeField] float cameraHeight = 10f;
         [SerializeField] float cameraFieldOfView = 72f;
+        [Tooltip("Degrees below the horizon the camera looks (90: straight down).")]
+        [SerializeField] float cameraPitch = 78f;
         [SerializeField] Color fogColor = new(0.52f, 0.55f, 0.6f);
         [SerializeField] float fogStart = 6f;
         [SerializeField] float fogEnd = 24f;
@@ -750,12 +752,13 @@ namespace CarParty.Modes
             }
         }
 
-        // One camera only: straight down from a fixed height over the floor, north up.
+        // One camera only: from a fixed height right over the car (moved back it would end up inside a wall), tipped a
+        // little off straight down, north up.
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
         {
             if (!target || !InMazeArea(target.position)) return base.CameraPose(target, out position, out rotation, out fieldOfView);
             position = new Vector3(target.position.x, center.y + cameraHeight, target.position.z);
-            rotation = Quaternion.Euler(90f, 0f, 0f);
+            rotation = Quaternion.Euler(cameraPitch, 0f, 0f);
             fieldOfView = cameraFieldOfView;
             return true;
         }

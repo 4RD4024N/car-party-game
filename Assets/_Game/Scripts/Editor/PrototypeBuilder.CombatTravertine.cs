@@ -288,13 +288,15 @@ namespace CarParty.EditorTools
                 Part("DECO_CombatTravertineSteam"), Part("DECO_CombatTravertineGlint"), Part("DECO_CombatTravertineSplash"), Part("DECO_CombatTravertineGlider"), sky);
         }
 
-        /// <summary>A dome the show keeps round the camera: warm at the horizon, blue overhead, the sun's glow and disc.</summary>
-        static Transform CombatTravertineSky(Transform parent)
+        static string CombatTravertineSkyPath => $"{CombatTravertineFolder}/Sky.png";
+
+        /// <summary>The dome's picture, Sky.png: warm at the horizon, blue overhead, the sun's glow, thin high streaks.</summary>
+        internal static void CombatTravertineSkyTexture()
         {
             Vector3 sun = (Quaternion.Euler(CombatTravertineSunAngles) * Vector3.back).normalized;
             float sunAz = Mathf.Atan2(sun.z, sun.x) * Mathf.Rad2Deg, sunV = Mathf.Asin(sun.y) / (Mathf.PI * 0.5f);
 
-            const int w = 512, h = 256;
+            const int w = 2048, h = 1024; // the dome all round: 512 wide was a blur
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             Color[] stops = { new(1f, 0.82f, 0.56f), new(1f, 0.88f, 0.68f), new(0.86f, 0.87f, 0.8f), new(0.52f, 0.7f, 0.88f), new(0.3f, 0.5f, 0.8f) };
             float[] at = { 0f, 0.07f, 0.2f, 0.45f, 1f };
@@ -312,10 +314,11 @@ namespace CarParty.EditorTools
                     float noise = Mathf.PerlinNoise(Mathf.Cos(u * Mathf.PI * 2f) * 3f + 5f + v * 2f, Mathf.Sin(u * Mathf.PI * 2f) * 3f + v * 26f);
                     float cloud = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.58f, 0.76f, noise)) * Mathf.InverseLerp(0.05f, 0.14f, v) * (1f - Mathf.InverseLerp(0.4f, 0.7f, v));
                     c = Color.Lerp(c, new Color(1f, 0.93f, 0.8f), cloud * 0.6f);
+                    c += Dither(x, y);
                     c.a = 1f;
                     tex.SetPixel(x, y, c);
                 }
-            string texPath = $"{CombatTravertineFolder}/Sky.png";
+            string texPath = CombatTravertineSkyPath;
             File.WriteAllBytes(texPath, tex.EncodeToPNG());
             Object.DestroyImmediate(tex);
             AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceUpdate);
@@ -327,6 +330,14 @@ namespace CarParty.EditorTools
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }
+        }
+
+        /// <summary>A dome the show keeps round the camera: warm at the horizon, blue overhead, the sun's glow and disc.</summary>
+        static Transform CombatTravertineSky(Transform parent)
+        {
+            Vector3 sun = (Quaternion.Euler(CombatTravertineSunAngles) * Vector3.back).normalized;
+            CombatTravertineSkyTexture();
+            string texPath = CombatTravertineSkyPath;
 
             Material Unlit(string name, Color colour, Texture2D map = null)
             {

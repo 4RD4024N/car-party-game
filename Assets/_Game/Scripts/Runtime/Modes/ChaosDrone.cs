@@ -38,6 +38,8 @@ namespace CarParty.Modes
         const float FlySpeed = 34f, MouseTurn = 0.12f, StickTurn = 130f, BoundsMargin = 30f;
         const float CameraBack = 9f, CameraUp = 3.5f, SendInterval = 0.12f, ViewTimeout = 1.2f, DropHeight = 14f;
         const float DroneScale = 1.6f, RoofClearance = 1.5f, RoofSearch = 40f, RotorSpeed = 1400f;
+        // The mouse wheel's zoom: the drone's height and the camera's distance behind it, times this.
+        const float MinZoom = 0.6f, MaxZoom = 2.2f, ZoomStep = 1.12f, ZoomEase = 10f;
 
         static readonly Color TyreColor = new(0.06f, 0.06f, 0.07f);
         static readonly Color BarrelColor = new(0.3f, 0.22f, 0.42f);
@@ -71,6 +73,9 @@ namespace CarParty.Modes
         Vector3 focus;
         float yaw, readyAt, nextSend, floorY;
         bool worldShown;
+        // Kept for the session: whoever zoomed out once wants it so in the next round too.
+        static float zoomTarget = 1f;
+        float zoom = 1f;
 
         /// <summary>This machine's player is flying now: the camera is the drone's.</summary>
         public bool Flying { get; private set; }
@@ -157,7 +162,9 @@ namespace CarParty.Modes
         {
             if (!LivingBounds(gm, out var bounds, out float carsY)) return;
             float dt = Time.deltaTime;
-            floorY = Mathf.Lerp(floorY, carsY, 1f - Mathf.Exp(-dt * 4f));
+            // A floor whose cells fall away (Spleef): its own level, not the cars falling through it.
+            bool fixedAim = gm.Mode.ChaosAimHeight(out float aimY);
+            floorY = Mathf.Lerp(floorY, fixedAim ? aimY : carsY, 1f - Mathf.Exp(-dt * 4f));
 
             // Q/E (the spectator keys) jump to the one now watched; a watched car going out moves nothing.
             var watched = chase ? chase.SpectatedPlayer : null;
@@ -167,7 +174,9 @@ namespace CarParty.Modes
                 lastWatched = watched;
             }
 
-            var (move, turn, fire) = ReadControls(dt);
+            var (move, turn, fire, scroll) = ReadControls(dt);
+            if (scroll != 0) zoomTarget = Mathf.Clamp(zoomTarget * Mathf.Pow(ZoomStep, -scroll), MinZoom, MaxZoom);
+            zoom = Mathf.Lerp(zoom, zoomTarget, 1f - Mathf.Exp(-dt * ZoomEase));
             yaw += turn;
             var heading = Quaternion.Euler(0f, yaw, 0f);
             focus += heading * new Vector3(move.x, 0f, move.y) * (FlySpeed * dt);
@@ -175,9 +184,9 @@ namespace CarParty.Modes
             focus.x = Mathf.Clamp(focus.x, bounds.min.x, bounds.max.x);
             focus.z = Mathf.Clamp(focus.z, bounds.min.z, bounds.max.z);
 
-            float height = Mathf.Min(Hover, RoomAbove(focus, floorY));
-            bool hasGround = GroundAt(focus, floorY, out float ground);
-            if (!hasGround) ground = floorY;
+            float height = Mathf.Min(Hover * zoom, RoomAbove(focus, floorY));
+            float ground = aimY;
+            if (!fixedAim && !GroundAt(focus, floorY, out ground)) ground = floorY;
             var dronePosition = new Vector3(focus.x, floorY + height, focus.z);
             var aim = new Vector3(focus.x, ground, focus.z);
 
@@ -200,16 +209,18 @@ namespace CarParty.Modes
             }
 
             Vector3 forward = heading * Vector3.forward;
-            Vector3 eye = dronePosition - forward * CameraBack + Vector3.up * CameraUp;
+            Vector3 eye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
             if (Physics.Linecast(dronePosition, eye, out var hit, ~0, QueryTriggerInteraction.Ignore))
                 eye = hit.point + (dronePosition - eye).normalized * 0.4f;
             CameraPosition = eye;
             CameraRotation = Quaternion.LookRotation(aim + forward * 2f - eye);
         }
 
-        static (Vector2 move, float turn, bool fire) ReadControls(float dt)
+        // scroll: wheel notches this frame, out positive (-1, 0 or 1).
+        static (Vector2 move, float turn, bool fire, int scroll) ReadControls(float dt)
         {
-            if (CarInput.Blocked) return (Vector2.zero, 0f, false);
+            if (CarInput.Blocked) return (Vector2.zero, 0f, false, 0);
+            int scroll = 0;
             Vector2 move = Vector2.zero;
             float turn = 0f;
             bool fire = false;
@@ -227,6 +238,8 @@ namespace CarParty.Modes
             {
                 turn += mouse.delta.ReadValue().x * MouseTurn;
                 fire |= mouse.leftButton.wasPressedThisFrame;
+                float wheel = mouse.scroll.ReadValue().y;
+                if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1; // wheel up: closer
             }
             var pad = Gamepad.current;
             if (pad != null)
@@ -235,7 +248,7 @@ namespace CarParty.Modes
                 turn += pad.rightStick.ReadValue().x * StickTurn * dt;
                 fire |= pad.buttonWest.wasPressedThisFrame;
             }
-            return (Vector2.ClampMagnitude(move, 1f), turn, fire);
+            return (Vector2.ClampMagnitude(move, 1f), turn, fire, scroll);
         }
 
         static NetworkPlayer FirstCar(GameManager gm)

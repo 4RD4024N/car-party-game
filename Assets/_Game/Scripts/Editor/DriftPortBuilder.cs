@@ -1832,8 +1832,8 @@ namespace CarParty.EditorTools
             {
                 Current = this;
                 Asphalt = Paint("Asphalt", new Color(0.92f, 0.92f, 0.95f), 0.28f);
-                Asphalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_BaseColor_1K.png"));
-                Asphalt.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_Normal_1K.png"));
+                Asphalt.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_BaseColor_2K.png"));
+                Asphalt.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Art}/Textures/Drift_Asphalt_Normal_2K.png"));
                 Asphalt.EnableKeyword("_NORMALMAP");
                 // The art's own concretes, toned down: as they are they glare white in the sun.
                 Yard = Tinted("Materials/PortSurfaceRevision/Port_Yard_Concrete.mat", "Concrete_Yard", new Color(0.6f, 0.59f, 0.56f));

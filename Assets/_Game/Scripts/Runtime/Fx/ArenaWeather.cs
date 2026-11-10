@@ -9,9 +9,19 @@ namespace CarParty.Fx
     public static class ArenaWeather
     {
         /// <summary>Light snow falling over a box <paramref name="size"/> wide from <paramref name="top"/> down.</summary>
-        public static GameObject Snow(Transform parent, Vector3 top, Vector3 size, float rate = 180f)
+        public static GameObject Snow(Transform parent, Vector3 top, Vector3 size, float rate = 180f) =>
+            Drift("Snowfall", FxKind.Blob, parent, top, size, rate);
+
+        /// <summary>
+        /// The same drift in soft see-through puffs, for mist and foam: snow's flakes are solid little spheres that take
+        /// no notice of a colour's alpha.
+        /// </summary>
+        public static GameObject Mist(Transform parent, Vector3 top, Vector3 size, float rate = 10f) =>
+            Drift("Mist", FxKind.Smoke, parent, top, size, rate);
+
+        static GameObject Drift(string name, FxKind kind, Transform parent, Vector3 top, Vector3 size, float rate)
         {
-            var ps = Make("Snowfall", parent, top, FxKind.Blob, 3000);
+            var ps = Make(name, parent, top, kind, 3000);
             if (!ps) return null;
             var main = ps.main;
             main.startLifetime = 14f;
@@ -27,8 +37,32 @@ namespace CarParty.Fx
             noise.strength = 0.6f;
             noise.frequency = 0.15f;
             noise.scrollSpeed = 0.1f;
+            noise.quality = ParticleSystemNoiseQuality.Medium;
             ps.Play();
             return ps.gameObject;
+        }
+
+        /// <summary>
+        /// Blows <paramref name="weather"/> (made by <see cref="Snow"/>) along <paramref name="wind"/>, in m/s, gusting a
+        /// little. Its box is moved upwind by half the way a flake drifts in its life, so the flakes still fall over the
+        /// ground they are meant for rather than piling up on one side.
+        /// </summary>
+        public static void Wind(GameObject weather, Vector3 wind)
+        {
+            if (!weather || !weather.TryGetComponent(out ParticleSystem ps)) return;
+            var velocity = ps.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World;
+            velocity.x = new ParticleSystem.MinMaxCurve(wind.x * 0.7f, wind.x * 1.3f);
+            velocity.y = new ParticleSystem.MinMaxCurve(0f, 0f);
+            velocity.z = new ParticleSystem.MinMaxCurve(wind.z * 0.7f, wind.z * 1.3f);
+            var noise = ps.noise;
+            noise.strength = 0.9f; // gusts: the flakes swirl more in a wind
+            float life = ps.main.startLifetime.constantMax;
+            weather.transform.position -= new Vector3(wind.x, 0f, wind.z) * (life * 0.5f);
+            ps.Clear();
+            ps.Simulate(ps.main.duration, true, true); // the prewarm again, now with the wind
+            ps.Play();
         }
 
         /// <summary>Embers lifting off lava over a box <paramref name="size"/> wide at <paramref name="surface"/>.</summary>
@@ -79,6 +113,8 @@ namespace CarParty.Fx
             var main = ps.main;
             main.duration = 10f;
             main.loop = true;
+            // Flakes, ash and bubbles are far too small to cast a shadow anyone sees (the blob is a mesh: each one did).
+            ps.GetComponent<ParticleSystemRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             main.prewarm = true;
             main.maxParticles = max;
             main.simulationSpace = ParticleSystemSimulationSpace.World;

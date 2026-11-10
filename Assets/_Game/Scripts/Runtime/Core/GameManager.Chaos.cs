@@ -13,7 +13,7 @@ namespace CarParty.Core
     public partial class GameManager
     {
         /// <summary>Seconds between one drone's drops.</summary>
-        public const float ChaosCooldown = 6f;
+        public const float ChaosCooldown = 12f;
         /// <summary>Seconds from the drop to the landing: the ring on the ground is the warning.</summary>
         public const float ChaosFallSeconds = 1.1f;
         /// <summary>Seconds an oil slick stays on the ground.</summary>
@@ -171,8 +171,8 @@ namespace CarParty.Core
                 if (!ChaosTarget(p) || Blasts.BodyDistance(p, strike.at) > radius) continue;
                 if (strike.kind == ChaosKind.Tyre)
                 {
-                    Blasts.Strike(p, strike.at, 13f, 5.5f, 0.5f);
-                    p.PlayHitEverywhere(p.transform.position, 18f);
+                    Blasts.Strike(p, strike.at, 7.5f, 3f, 0.7f);
+                    p.PlayHitEverywhere(p.transform.position, 11f);
                 }
                 chaosCredit[p] = (strike.by, Time.time + ChaosCreditSeconds);
             }
@@ -235,7 +235,7 @@ namespace CarParty.Core
                 if (send) ShowDroneEverywhere(id, target.transform.position + Vector3.up * ChaosDrone.Hover);
                 if (now >= drone.nextStrike)
                 {
-                    drone.nextStrike = now + UnityEngine.Random.Range(7f, 12f);
+                    drone.nextStrike = now + ChaosCooldown + UnityEngine.Random.Range(0f, 5f);
                     Vector3 lead = target.Car ? target.Car.Velocity * ChaosFallSeconds * 0.8f : Vector3.zero;
                     Vector2 miss = UnityEngine.Random.insideUnitCircle * 3f;
                     Vector3 at = target.transform.position + new Vector3(lead.x + miss.x, 0f, lead.z + miss.y);

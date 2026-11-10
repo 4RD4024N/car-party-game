@@ -66,7 +66,7 @@ namespace CarParty.Modes
         const float BotCutRoom = 12f;      // m: a bot cuts when every heading of its fan is walled in closer than this
 
         static readonly Color Floor = new(0.03f, 0.035f, 0.06f);
-        static readonly Color GridLine = new(0.1f, 0.45f, 0.6f);
+        static readonly Color GridLine = new(0.05f, 0.2f, 0.27f);
         static readonly Color Edge = new(0.3f, 0.9f, 1f);
 
         sealed class Runner
@@ -137,11 +137,11 @@ namespace CarParty.Modes
                 if (p && p.ModeValue > 0) yield return ("Işık Duvarı", "metre", p, p.ModeValue);
         }
 
-        // Cold and hard: blue-shifted, deeper blacks, the neon standing out.
+        // Cool and calm: long rounds of neon on black tire the eyes when it is pushed harder than this.
         public override ScreenGrade Grade => IsRetro ? TronRetroArena.Grade : new ScreenGrade
         {
-            Temperature = -32f, Tint = 6f, Saturation = 18f, Contrast = 22f, Exposure = -0.15f, Vignette = 0.12f,
-            Filter = new Color(0.88f, 0.96f, 1.08f),
+            Temperature = -18f, Tint = 3f, Saturation = 4f, Contrast = 8f, Exposure = -0.15f, Vignette = 0.12f,
+            Filter = new Color(0.94f, 0.98f, 1.04f),
         };
         public override string Instructions =>
             ArenaName + ": Arkanda ışık duvarı bırakırsın! Hiçbir duvara (kendininkine de) değme, rakiplerin önünü kes." + ArenaWarnings[Arena] + " İzler bir süre sonra söner, alan zamanla daralır. Korna (H) ile 3 sn iz bırakmazsın. Yavaşlarsan ışığın söner. Son kalan kazanır.";
@@ -215,7 +215,7 @@ namespace CarParty.Modes
             {
                 ArenaKit.Box(root, "Floor", center - Vector3.up * 0.5f, new Vector3(half * 2f + 6f, 1f, half * 2f + 6f), Floor);
                 var marks = new FlatMarks();
-                for (float t = -half; t <= half + 0.01f; t += 10f)
+                for (float t = -half; t <= half + 0.01f; t += 20f)
                 {
                     marks.Add(GridLine, center + new Vector3(t, 0.02f, 0f), 0.15f, half * 2f);
                     marks.Add(GridLine, center + new Vector3(0f, 0.021f, t), half * 2f, 0.15f);
@@ -272,9 +272,9 @@ namespace CarParty.Modes
                 }
             }
             if (!edgeGlow) return;
-            float warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 6f) : 0f;
+            float warn = Closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3f) : 0f;
             var color = Color.Lerp(EdgeTint, new Color(1f, 0.25f, 0.2f), warn);
-            ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 2f); // past full: the bloom catches it
+            ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 1.2f);
         }
 
         void Update()
@@ -311,7 +311,7 @@ namespace CarParty.Modes
                 if (player && player.Color != ribbon.color)
                 {
                     ribbon.color = player.Color;
-                    ArenaKit.SetGlow(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f), 2.2f);
+                    ArenaKit.SetGlow(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f), 1.35f);
                 }
                 if (ribbon.dirty) Rebuild(ribbon, now);
             }

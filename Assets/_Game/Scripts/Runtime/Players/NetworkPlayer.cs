@@ -92,6 +92,8 @@ namespace CarParty.Players
         readonly NetworkVariable<uint> wear = new();
         // Host: this player's round trip to it in ms (0: the host itself, or a bot), for the room's player list.
         readonly NetworkVariable<ushort> ping = new();
+        // Its own machine's progress with the map change in hand (the loading screen's race): bots go with the host's.
+        readonly NetworkVariable<LoadMark> loadMark = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         float pingRefreshAt;
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
@@ -133,6 +135,17 @@ namespace CarParty.Players
             : colorIndex.Value >= 0 ? PaintColors[colorIndex.Value % PaintColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
+
+        /// <summary>How far this player's machine is with the map change <paramref name="token"/> (0 .. 1; 0 before it starts on it).</summary>
+        public float LoadProgress(int token) => loadMark.Value.Token == token ? loadMark.Value.Percent / 100f : 0f;
+
+        /// <summary>Owner (the host for a bot): how far its machine is with the map change <paramref name="token"/>; sent only as the percent changes.</summary>
+        public void ReportLoad(int token, float progress)
+        {
+            if (!IsSpawned || !IsOwner) return;
+            var mark = new LoadMark { Token = token, Percent = (byte)Mathf.RoundToInt(Mathf.Clamp01(progress) * 100f) };
+            if (!mark.Equals(loadMark.Value)) loadMark.Value = mark;
+        }
         /// <summary>The round trip from this player's machine to the host, in ms (0: the host's own player or a bot).</summary>
         public int Ping => ping.Value;
 
@@ -1222,5 +1235,16 @@ namespace CarParty.Players
             car.Teleport(position, rotation, freshStart);
             networkTransform.Teleport(position, rotation, transform.localScale);
         }
+    }
+
+    /// <summary>A machine's progress with a map change: the change's token (GameManager.MapToken) and the percent done.</summary>
+    public struct LoadMark : INetworkSerializeByMemcpy, IEquatable<LoadMark>
+    {
+        public int Token;
+        public byte Percent;
+
+        public bool Equals(LoadMark other) => Token == other.Token && Percent == other.Percent;
+        public override bool Equals(object obj) => obj is LoadMark other && Equals(other);
+        public override int GetHashCode() => (Token * 397) ^ Percent;
     }
 }

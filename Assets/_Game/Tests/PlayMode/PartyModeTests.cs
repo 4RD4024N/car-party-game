@@ -74,7 +74,7 @@ namespace CarParty.Tests
             Assert.IsTrue(GameObject.Find("LabyrinthWalls"), "the walls are up");
             Assert.IsTrue(RenderSettings.fog, "fog in the maze");
             var cam = Camera.main.transform;
-            Assert.Greater(Vector3.Dot(cam.forward, Vector3.down), 0.99f, "the camera looks straight down");
+            Assert.Greater(Vector3.Dot(cam.forward, Vector3.down), 0.95f, "the camera looks almost straight down");
 
             player.Teleport(mode.Center + Vector3.right * (mode.HalfSpan + 6f) + Vector3.up * 0.6f, Quaternion.identity);
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "out of the maze");

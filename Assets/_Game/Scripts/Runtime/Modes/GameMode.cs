@@ -218,6 +218,16 @@ namespace CarParty.Modes
         /// <summary>Host: a drone's charge lands at <paramref name="at"/> (<see cref="ChaosKind.Crack"/>): the floor there goes.</summary>
         public virtual void ChaosCrack(Vector3 at) { }
 
+        /// <summary>
+        /// The height a drone aims at in this mode whatever is under it (a floor whose cells fall away: the cells still
+        /// up, not the ones lying below), or false to aim at the ground.
+        /// </summary>
+        public virtual bool ChaosAimHeight(out float y)
+        {
+            y = 0f;
+            return false;
+        }
+
         /// <summary>A player disconnected mid-round.</summary>
         public virtual void OnPlayerLeft(NetworkPlayer player) { }
 

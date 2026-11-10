@@ -242,7 +242,7 @@ namespace CarParty.Fx
             }
             // Low by the tyre, flung out flat - backwards off the spinning tread and out to the side the car slides
             // from - keeping only a little of the car's own speed.
-            count = Mathf.Max(1, count / 2);
+            count = Mathf.Max(1, count / 3);
             Vector3 side = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
             float sliding = Vector3.Dot(car.Velocity, side);
             for (int i = 0; i < count; i++)
@@ -303,7 +303,7 @@ namespace CarParty.Fx
             }
             trail.alignment = LineAlignment.TransformZ;
             trail.time = SkidMarkLifetime;
-            trail.minVertexDistance = 0.25f;
+            trail.minVertexDistance = 0.35f; // a point every 35 cm: still a smooth arc, a third fewer vertices
             trail.widthMultiplier = 0.28f;
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trail.receiveShadows = false;
@@ -441,14 +441,21 @@ namespace CarParty.Fx
                 if (FxLibrary.Dress(fx.flame, FxKind.Fire, .25f))
                 {
                     RichFlame(fx.flame);
-                    fx.core = CreateSystem("BoostCore", glowMaterial, transform, p);
-                    if (FxLibrary.Dress(fx.core, FxKind.Flare)) ConfigureFlameCore(fx.core);
+                    fx.core = CreateSystem("BoostJet", glowMaterial, transform, p);
+                    fx.core.transform.localRotation = fx.flame.transform.localRotation;
+                    if (FxLibrary.Dress(fx.core, FxKind.Fire, .5f)) FlameJet(fx.core);
+                    else
+                    {
+                        Destroy(fx.core.gameObject);
+                        fx.core = null;
+                    }
                 }
                 fx.idle = CreateSystem("IdleExhaust", smokeMaterial, transform, p);
                 ConfigureIdleExhaust(fx.idle);
                 if (modelName == "SK_veh_Truck_01")
                 {
                     fx.flame.transform.localRotation = Quaternion.LookRotation(Vector3.up);
+                    if (fx.core) fx.core.transform.localRotation = fx.flame.transform.localRotation;
                     fx.idle.transform.localRotation = Quaternion.LookRotation(Vector3.up);
                     fx.diesel = CreateSystem("DieselExhaust", smokeMaterial, transform, p);
                     ConfigureDieselExhaust(fx.diesel);
@@ -543,40 +550,69 @@ namespace CarParty.Fx
             system.Play();
         }
 
+        // The boost flame's outer tongue: orange, flickering, narrow at the pipe and only a little longer than the car's
+        // bumper is deep - an anti-lag flame, not a jet engine's. Moves with the car.
         static void RichFlame(ParticleSystem system)
         {
             var main = system.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.16f, 0.3f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(6f, 10f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.55f, 0.95f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(6f, 9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.26f, 0.42f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.78f, 0.4f), new Color(1f, 0.5f, 0.18f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.55f, 0.2f), new Color(1f, 0.38f, 0.12f));
             var emission = system.emission;
-            emission.rateOverTime = 110f;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(80f, 110f);
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 6f;
+            shape.radius = 0.05f;
             var size = system.sizeOverLifetime;
-            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.35f, 1f), new Keyframe(1f, 0.6f)));
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.3f, 1.25f), new Keyframe(1f, 0.7f)));
             var colour = system.colorOverLifetime;
             colour.enabled = true;
             var g = new Gradient();
-            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 1f) },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.5f), new GradientAlphaKey(0f, 1f) });
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.8f, 0.5f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.15f), 0.45f), new GradientColorKey(new Color(0.6f, 0.15f, 0.05f), 1f) },
+                new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0.6f, 0.5f), new GradientAlphaKey(0f, 1f) });
             colour.color = g;
+            // Turbulence: the tongue licks and wavers instead of streaming out straight.
+            var noise = system.noise;
+            noise.enabled = true;
+            noise.strength = 0.35f;
+            noise.frequency = 4f;
+            noise.scrollSpeed = 2f;
         }
 
-        // A white-blue glow sitting in the nozzle under the flame.
-        static void ConfigureFlameCore(ParticleSystem system)
+        // The flame's hot inner jet: thin, short and white-yellow, right out of the pipe.
+        static void FlameJet(ParticleSystem system)
         {
             var main = system.main;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
-            main.startLifetime = 0.07f;
-            main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.1f);
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.04f, 0.08f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(9f, 12f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.24f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(0.65f, 0.8f, 1f, 0.9f);
-            main.maxParticles = 20;
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.95f, 0.8f), new Color(1f, 0.85f, 0.55f));
+            main.maxParticles = 60;
             var emission = system.emission;
             emission.enabled = false;
-            emission.rateOverTime = 45f;
+            emission.rateOverTime = new ParticleSystem.MinMaxCurve(120f, 150f);
+            var shape = system.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 2f;
+            shape.radius = 0.03f;
+            var size = system.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.4f, 1f), new Keyframe(1f, 0.4f)));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.97f, 0.88f), 0f), new GradientColorKey(new Color(1f, 0.75f, 0.35f), 1f) },
+                new[] { new GradientAlphaKey(0.95f, 0f), new GradientAlphaKey(0f, 1f) });
+            colour.color = g;
             system.Play();
         }
 
@@ -590,21 +626,23 @@ namespace CarParty.Fx
             tyreSmokeMaterial = Brighter(renderer.sharedMaterial, 1.35f);
             renderer.sharedMaterial = tyreSmokeMaterial;
             var main = system.main;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(3.5f, 5.5f);
+            // Fewer clouds that live less long than they did (5.5 s, up to 1200 a car): a drifting field of eight cars
+            // stacked thousands of screen-wide see-through quads. Each one starts a little bigger to keep it as thick.
+            main.startLifetime = new ParticleSystem.MinMaxCurve(2.6f, 3.8f);
             main.startSize3D = true;
-            main.startSizeX = new ParticleSystem.MinMaxCurve(1.3f, 1.9f);
-            main.startSizeY = new ParticleSystem.MinMaxCurve(1f, 1.4f);
+            main.startSizeX = new ParticleSystem.MinMaxCurve(1.5f, 2.1f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(1.1f, 1.5f);
             main.startSizeZ = 1f;
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.9f, 0.9f, 0.92f, 0.42f), new Color(0.8f, 0.8f, 0.82f, 0.5f));
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.92f, 0.91f, 0.9f, 0.48f), new Color(0.8f, 0.79f, 0.78f, 0.56f));
             main.gravityModifier = -0.006f;
-            main.maxParticles = 1200;
+            main.maxParticles = 420;
             var size = system.sizeOverLifetime;
             size.enabled = true;
             size.separateAxes = true;
             // Swelling fast as it leaves the tyre, then spreading on slowly: much wider than it gets tall.
-            size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 3f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 3.4f)));
-            size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(0.3f, 1.2f), new Keyframe(1f, 2f)));
+            size.x = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 3f), new Keyframe(0.3f, 1.5f), new Keyframe(1f, 2.8f)));
+            size.y = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 2.5f), new Keyframe(0.3f, 1.2f), new Keyframe(1f, 1.8f)));
             size.z = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Constant(0f, 1f, 1f));
             var spin = system.rotationOverLifetime;
             spin.enabled = true;
@@ -625,12 +663,13 @@ namespace CarParty.Fx
             noise.strengthZ = 0.45f;
             noise.frequency = 0.12f;
             noise.scrollSpeed = 0.1f;
-            noise.octaveCount = 2;
+            noise.octaveCount = 1;
+            noise.quality = ParticleSystemNoiseQuality.Medium; // 2D noise: the slow curl reads the same, at a third of the cost
             var colour = system.colorOverLifetime;
             var fade = new Gradient();
             fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
-                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.05f), new GradientAlphaKey(0.75f, 0.35f),
-                    new GradientAlphaKey(0.4f, 0.75f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.06f), new GradientAlphaKey(0.7f, 0.4f),
+                    new GradientAlphaKey(0.3f, 0.8f), new GradientAlphaKey(0f, 1f) });
             colour.color = fade;
         }
 

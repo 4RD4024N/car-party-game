@@ -918,16 +918,13 @@ namespace CarParty.EditorTools
 
         // ================= The sky =================
 
-        // A dome painted with the sunset (one texture: orange at the horizon, deepening through rose to violet overhead, the
-        // glow gathered round the sun, thin cloud streaks lit from under), the sun's disc on it. Well inside the camera's far
-        // plane (1500 m) wherever on the field the camera is, the fog only a light veil on it.
-        static void DriftAirSky(Transform root, AirKit kit)
+        static string DriftAirSkyPath => $"{DriftAirFolder}/Sky.png";
+
+        /// <summary>The sunset dome's picture, Sky.png (the sun at <paramref name="sunAngle"/> round the horizon, radians).</summary>
+        internal static void DriftAirSkyTexture(float sunAngle)
         {
-            const float radius = 950f;
-            Vector3 sun = (Quaternion.Euler(9f, 75f, 0f) * Vector3.back).normalized;
-            float sunAngle = Mathf.Atan2(sun.z, sun.x);
-            string path = $"{DriftAirFolder}/Sky.png";
-            const int w = 512, h = 256;
+            string path = DriftAirSkyPath;
+            const int w = 2048, h = 1024; // the dome all round: 512 wide was a blur
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             Color[] stops = { new(1f, 0.56f, 0.26f), new(0.98f, 0.46f, 0.3f), new(0.76f, 0.36f, 0.42f), new(0.36f, 0.28f, 0.52f), new(0.11f, 0.13f, 0.32f) };
             float[] at = { 0f, 0.08f, 0.2f, 0.42f, 1f };
@@ -945,6 +942,7 @@ namespace CarParty.EditorTools
                     float noise = Mathf.PerlinNoise(Mathf.Cos(u * Mathf.PI * 2f) * 3f + 5f + v * 2f, Mathf.Sin(u * Mathf.PI * 2f) * 3f + v * 34f);
                     float cloud = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.56f, 0.74f, noise)) * Mathf.InverseLerp(0.03f, 0.09f, v) * (1f - Mathf.InverseLerp(0.3f, 0.6f, v));
                     c = Color.Lerp(c, Color.Lerp(new Color(0.42f, 0.28f, 0.42f), new Color(1f, 0.62f, 0.42f), Mathf.Cos(off) * 0.5f + 0.5f), cloud * 0.75f);
+                    c += Dither(x, y);
                     c.a = 1f;
                     tex.SetPixel(x, y, c);
                 }
@@ -959,6 +957,37 @@ namespace CarParty.EditorTools
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
                 importer.SaveAndReimport();
             }
+        }
+
+        /// <summary>The sun's bearing round the horizon (radians) the air field's sky is painted for.</summary>
+        internal static float DriftAirSunAngle()
+        {
+            Vector3 sun = (Quaternion.Euler(9f, 75f, 0f) * Vector3.back).normalized;
+            return Mathf.Atan2(sun.z, sun.x);
+        }
+
+        /// <summary>
+        /// A colour's worth of noise under one step of 8 bits (±half a step), different every pixel: a smooth sky saved in
+        /// 8 bits shows its steps as bands, and this breaks them up.
+        /// </summary>
+        static Color Dither(int x, int y)
+        {
+            uint n = (uint)(x * 73856093) ^ (uint)(y * 19349663);
+            n = (n ^ (n >> 13)) * 1274126177u;
+            float r = ((n >> 8) & 255) / 255f - 0.5f;
+            return new Color(r, r, r, 0f) / 255f;
+        }
+
+        // A dome painted with the sunset (one texture: orange at the horizon, deepening through rose to violet overhead, the
+        // glow gathered round the sun, thin cloud streaks lit from under), the sun's disc on it. Well inside the camera's far
+        // plane (1500 m) wherever on the field the camera is, the fog only a light veil on it.
+        static void DriftAirSky(Transform root, AirKit kit)
+        {
+            const float radius = 950f;
+            Vector3 sun = (Quaternion.Euler(9f, 75f, 0f) * Vector3.back).normalized;
+            float sunAngle = Mathf.Atan2(sun.z, sun.x);
+            DriftAirSkyTexture(sunAngle);
+            string path = DriftAirSkyPath;
 
             Material Unlit(string name, Color colour, Texture2D map = null)
             {

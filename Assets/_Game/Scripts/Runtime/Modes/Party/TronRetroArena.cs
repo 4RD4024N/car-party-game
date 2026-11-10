@@ -34,9 +34,9 @@ namespace CarParty.Modes
         const float DeckY = -0.6f;
         const float DeckRadius = 1080f;
         const float DeckCell = 30f;
-        const float DeckScroll = 3f;       // m/s: the plain's grid runs from the sun toward the arena
+        const float DeckScroll = 0f;       // m/s: the plain's grid stays still; a moving one tires the eyes
         const float SkyRadius = 1150f;
-        const float FloorCell = 10f;
+        const float FloorCell = 20f;
         const float SunDistance = 640f;
         const float SunHeight = 125f;
         const float SunSink = 0.1f;        // m/s: it really is setting
@@ -56,7 +56,7 @@ namespace CarParty.Modes
         /// <summary>Warm and hot: magenta-shifted, saturated, the sun and the neon burning.</summary>
         public static ScreenGrade Grade => new()
         {
-            Temperature = 10f, Tint = 14f, Saturation = 24f, Contrast = 14f, Exposure = -0.05f, Vignette = 0.2f,
+            Temperature = 6f, Tint = 7f, Saturation = 6f, Contrast = 6f, Exposure = -0.05f, Vignette = 0.2f,
             Filter = new Color(1.05f, 0.94f, 1.06f),
         };
 
@@ -287,7 +287,7 @@ namespace CarParty.Modes
                     grid.Add(GridColor, center + new Vector3(mid.x, 0.02f + k * 0.004f, mid.y), 0.16f, t1 - t0, bearing + 90f);
                 }
             }
-            Glowing(root, "RetroFloorGrid", grid, GridColor * 0.9f);
+            Glowing(root, "RetroFloorGrid", grid, GridColor * 0.45f);
 
             // Where the edge stops: a hexagon line round the last stand.
             var endZone = new FlatMarks();
@@ -310,7 +310,7 @@ namespace CarParty.Modes
             }
             deckLines = new GameObject("RetroPlainLines").transform;
             deckLines.SetParent(root, false);
-            Glowing(deckLines, "RetroPlainGrid", plainGrid, DeckGridColor * 1.1f);
+            Glowing(deckLines, "RetroPlainGrid", plainGrid, DeckGridColor * 0.5f);
         }
 
         // The stretch of the line (from + tangent * t) inside the hexagon.
@@ -472,8 +472,8 @@ namespace CarParty.Modes
         {
             float t = Time.time - builtAt;
             float beat = 0.5f + 0.5f * Mathf.Sin(Time.time * 2.4f);
-            if (pillarMaterial) pillarMaterial.SetColor("_EmissionColor", Color.white * Mathf.Lerp(1f, 1.7f, beat));
-            if (haloGlow) ArenaKit.SetGlow(haloGlow, new Color(1f, 0.2f, 0.8f, Mathf.Lerp(0.18f, 0.42f, beat)), 1.2f);
+            if (pillarMaterial) pillarMaterial.SetColor("_EmissionColor", Color.white * Mathf.Lerp(1f, 1.15f, beat));
+            if (haloGlow) ArenaKit.SetGlow(haloGlow, new Color(1f, 0.2f, 0.8f, Mathf.Lerp(0.18f, 0.24f, beat)), 1.2f);
             if (sunMaterial) sunMaterial.SetColor("_EmissionColor", Color.white * (1.55f + 0.1f * Mathf.Sin(Time.time * 0.7f)));
             if (sun) sun.position = sunStart + Vector3.down * Mathf.Min(t * SunSink, 40f);
             if (deckLines) deckLines.position = Vector3.back * Mathf.Repeat(t * DeckScroll, DeckCell);
@@ -484,7 +484,7 @@ namespace CarParty.Modes
                 float edge = shownEdge > 0f ? shownEdge : maxEdge;
                 float run = Mathf.Repeat(t / 5f, 1f);
                 pulse.localScale = new Vector3(1f, 1f, 1f) * Mathf.Lerp(10f, edge, run);
-                ArenaKit.SetGlow(pulseGlow, new Color(1f, 0.3f, 0.9f, 0.5f * (1f - run) * Mathf.Clamp01(run * 8f)), 1.5f);
+                ArenaKit.SetGlow(pulseGlow, new Color(1f, 0.3f, 0.9f, 0.16f * (1f - run) * Mathf.Clamp01(run * 8f)), 1.5f);
             }
         }
 
@@ -504,9 +504,9 @@ namespace CarParty.Modes
                 }
             }
             if (!edgeGlow) return;
-            float warn = closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 6f) : 0f;
+            float warn = closing ? 0.5f + 0.5f * Mathf.Sin(Time.time * 3f) : 0f;
             var color = Color.Lerp(EdgeColor, EdgeWarn, warn);
-            ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 2f);
+            ArenaKit.SetGlow(edgeGlow, new Color(color.r, color.g, color.b, 0.75f), 1.2f);
         }
 
         // ================= Parts =================

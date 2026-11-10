@@ -18,7 +18,7 @@ namespace CarParty.Modes
         readonly List<(Material material, Color color, float strength, float seed)> flickers = new();
         readonly List<Material> screenRows = new();
         Material beacon;
-        Transform rain;
+        Transform rain, splash;
 
         static readonly Color[][] Ads =
         {
@@ -111,12 +111,12 @@ namespace CarParty.Modes
             main.duration = 10f;
             main.loop = true;
             main.prewarm = true;
-            main.maxParticles = 2800;
+            main.maxParticles = 2000;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.scalingMode = ParticleSystemScalingMode.Hierarchy;
             main.startLifetime = 1.3f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.05f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.06f); // a little thicker: as wet with fewer drops
             main.startColor = new Color(0.62f, 0.76f, 1f, 0.5f);
             main.gravityModifier = 0f;
             var shape = ps.shape;
@@ -131,9 +131,50 @@ namespace CarParty.Modes
             velocity.y = new ParticleSystem.MinMaxCurve(-30f, -25f);
             velocity.z = new ParticleSystem.MinMaxCurve(-0.6f, 0.6f);
             var emission = ps.emission;
-            emission.rateOverTime = 1900f;
+            emission.rateOverTime = 1350f;
             ps.Play();
             rain = go.transform;
+            StartSplashes();
+        }
+
+        // The rain landing: little rings opening on the wet road round the camera.
+        void StartSplashes()
+        {
+            var go = new GameObject("RainSplash");
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (!FxLibrary.Dress(ps, FxKind.Ring))
+            {
+                Destroy(go);
+                return;
+            }
+            var main = ps.main;
+            main.loop = true;
+            main.maxParticles = 300;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.22f, 0.32f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.22f);
+            main.startColor = new Color(0.75f, 0.85f, 1f, 0.45f);
+            main.gravityModifier = 0f;
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(34f, 0f, 34f);
+            var size = ps.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.3f, 1f, 1.6f));
+            var colour = ps.colorOverLifetime;
+            colour.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+            colour.color = fade;
+            var emission = ps.emission;
+            emission.rateOverTime = 260f;
+            ps.Play();
+            splash = go.transform;
         }
 
         void Update()
@@ -141,6 +182,10 @@ namespace CarParty.Modes
             float t = Time.time;
             var cam = Camera.main;
             if (rain && cam) rain.position = cam.transform.position + cam.transform.forward * 8f + Vector3.up * RainHeight;
+            // The splashes on whatever the camera looks down on (the road, a roof).
+            if (splash && cam && Physics.Raycast(cam.transform.position + cam.transform.forward * 8f + Vector3.up * 2f, Vector3.down,
+                    out var ground, 80f, ~0, QueryTriggerInteraction.Ignore))
+                splash.position = ground.point + Vector3.up * 0.03f;
 
             foreach (var (material, color, strength, seed) in flickers)
             {

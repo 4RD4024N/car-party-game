@@ -1,20 +1,20 @@
 {
  "key": "MetalCorrugated",
- "resolution": 1024,
+ "resolution": 2048,
  "tileMeters": 2.0,
  "directional": true,
  "device": "OPTIX",
  "nodes": 108,
- "seam_basecolor": 0.76,
- "seam_normal": 1.434,
+ "seam_basecolor": 0.751,
+ "seam_normal": 1.433,
  "detail_mean": 0.5,
  "detail_p1": 0.4667,
  "detail_p99": 0.5333,
  "detail_rgb_equal": true,
  "basecolor_mean_srgb": [
-  0.625,
-  0.642,
-  0.656
+  0.626,
+  0.656,
+  0.665
  ],
  "basecolor_luma_dev": 0.03,
  "basecolor_luma_dev_raw": 0.03,
@@ -22,7 +22,7 @@
  "normal_mean": [
   0.5,
   0.5,
-  0.988
+  0.997
  ],
  "normal_16bit": true,
  "metallic": 1.0,
@@ -32,7 +32,7 @@
  "alpha_saved": true,
  "bump_distance": 0.0075,
  "depth_m": 0.015,
- "bake_seconds": 1.7,
+ "bake_seconds": 3.5,
  "files": [
   "MetalCorrugated/MetalCorrugated_BaseColor.png",
   "MetalCorrugated/MetalCorrugated_Detail.png",
@@ -46,10 +46,5 @@
   "smoothness": true,
   "normal": true
  },
- "preview_seconds": 5.7,
- "previews": [
-  "ArtSource/Renders/surface_MetalCorrugated.png",
-  "ArtSource/Renders/surface_MetalCorrugated_close.png"
- ],
- "seconds": 8.5
+ "seconds": 7.1
 }

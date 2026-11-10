@@ -60,7 +60,7 @@ namespace CarParty.Fx
 
         void Start()
         {
-            ArenaWeather.Snow(transform, transform.TransformPoint(snowCentre), snowSize, 210f);
+            ArenaWeather.Wind(ArenaWeather.Snow(transform, transform.TransformPoint(snowCentre), snowSize, 210f), new Vector3(1.8f, 0f, 0.7f));
             if (funnelSmoke) Smoke(funnelSmoke, 1f, new Color(0.22f, 0.22f, 0.24f, 0.65f), new Color(0.42f, 0.42f, 0.45f, 0.5f), 7f);
             foreach (var chimney in chimneys)
                 if (chimney) Smoke(chimney, 0.32f, new Color(0.75f, 0.77f, 0.82f, 0.45f), new Color(0.9f, 0.9f, 0.95f, 0.35f), 2.5f);

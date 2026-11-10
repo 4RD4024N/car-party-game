@@ -1,28 +1,28 @@
 {
  "key": "ConcretePanels",
- "resolution": 1024,
+ "resolution": 2048,
  "tileMeters": 2.0,
  "directional": false,
  "device": "OPTIX",
  "nodes": 111,
- "seam_basecolor": 1.207,
- "seam_normal": 0.902,
+ "seam_basecolor": 2.308,
+ "seam_normal": 0.927,
  "detail_mean": 0.5,
  "detail_p1": 0.4392,
  "detail_p99": 0.5098,
  "detail_rgb_equal": true,
  "basecolor_mean_srgb": [
-  0.683,
-  0.677,
-  0.648
+  0.709,
+  0.688,
+  0.652
  ],
- "basecolor_luma_dev": 0.304,
- "basecolor_luma_dev_raw": 0.304,
+ "basecolor_luma_dev": 0.305,
+ "basecolor_luma_dev_raw": 0.305,
  "basecolor_compress": 1.0,
  "normal_mean": [
   0.5,
   0.5,
-  0.997
+  0.998
  ],
  "normal_16bit": true,
  "metallic": 0.0,
@@ -32,7 +32,7 @@
  "alpha_saved": true,
  "bump_distance": 0.004,
  "depth_m": 0.008,
- "bake_seconds": 1.4,
+ "bake_seconds": 3.2,
  "files": [
   "ConcretePanels/ConcretePanels_BaseColor.png",
   "ConcretePanels/ConcretePanels_Detail.png",
@@ -41,15 +41,10 @@
  ],
  "why": null,
  "checks": {
-  "seam": true,
+  "seam": false,
   "detail": true,
   "smoothness": true,
   "normal": true
  },
- "preview_seconds": 5.2,
- "previews": [
-  "ArtSource/Renders/surface_ConcretePanels.png",
-  "ArtSource/Renders/surface_ConcretePanels_close.png"
- ],
- "seconds": 7.5
+ "seconds": 7.0
 }

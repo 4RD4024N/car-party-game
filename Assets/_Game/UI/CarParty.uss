@@ -1583,6 +1583,34 @@
     margin-bottom: 14px;
 }
 
+/* A map change: every player's car on a road, as far along as their machine has loaded (LoadingRace lays it out). */
+.loading-race {
+    flex-grow: 1;
+    align-self: stretch;
+    min-height: 240px;
+    margin-left: 6%;
+    margin-right: 6%;
+    margin-bottom: 14px;
+}
+
+.loading-race-name {
+    font-size: 20px;
+    -unity-text-align: middle-right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.loading-race-car {
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.loading-race-percent {
+    font-size: 18px;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-left;
+}
+
 /* On the grass in the middle of the track (placed and sized by GameUI). */
 .loading-logo {
     position: absolute;
