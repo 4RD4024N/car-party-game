@@ -39,41 +39,39 @@ namespace CarParty.Tests
             var touch = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 3f, 3f), s);
             Assert.AreEqual(0f, touch.depth);
             Assert.Greater(touch.scratch, 0f);
-            // A wall dents deeper than wood, wood deeper than rubber.
+            // The dent as it always was: by the energy alone, the same off a wall or a crate (no softening).
             float wall = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 15f, 15f), s).depth;
-            float wood = CarDamage.ShapeOf(Hit(ImpactSurface.Wood, 15f, 15f), s).depth;
-            float rubber = CarDamage.ShapeOf(Hit(ImpactSurface.Rubber, 15f, 15f), s).depth;
-            Assert.Greater(wall, wood);
-            Assert.Greater(wood, rubber);
+            Assert.AreEqual(wall, CarDamage.ShapeOf(Hit(ImpactSurface.Wood, 15f, 15f), s).depth, 1e-5f);
             // Harder is deeper and scratches more.
             Assert.Greater(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 20f, 20f), s).depth, wall);
             Assert.Greater(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 20f, 20f), s).scratch, touch.scratch);
         }
 
         [Test]
-        public void Scrape_IsALongShallowGroove()
+        public void Scrape_DentStaysRound_ScratchRunsAlong()
         {
             var s = CarDamage.DentSettings.Default;
             var square = CarDamage.ShapeOf(Hit(ImpactSurface.MetalBarrier, 12f, 12f, 0f), s);
             var scrape = CarDamage.ShapeOf(Hit(ImpactSurface.MetalBarrier, 4.5f, 12f, 18f), s);
             Assert.AreEqual(1f, square.stretch, 1e-4f);
-            Assert.Greater(scrape.stretch, 2f);
-            Assert.Less(scrape.depth, square.depth);
+            Assert.AreEqual(1f, scrape.stretch, 1e-4f, "dents keep their natural round crumple");
+            Assert.AreEqual(square.depth, scrape.depth, 1e-5f);
+            Assert.Greater(scrape.scratchStretch, 2f);
+            // The scratch is light: even a wreck does not take the paint to bare metal in one go.
+            Assert.Less(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 25f, 25f), s).scratch, 0.6f);
 
-            // On a panel: the groove runs along the car (x) much further than across it (y).
+            // On a panel: the scrape's scratch runs along the car (x) much further than across it (y).
             var stock = Panel();
-            var offsets = new Vector3[stock.Length];
-            var moved = (Vector3[])stock.Clone();
-            CarDamage.Deform(stock, offsets, moved, null, Vector3.zero, new Vector3(0f, 0f, scrape.depth), Vector3.right,
-                scrape.radius, scrape.stretch, 0.42f, 0.35f, 1f);
+            var mask = new List<Vector2>(new Vector2[stock.Length]);
+            CarDamage.Scratch(stock, mask, null, Vector3.zero, Vector3.right, scrape.scratchRadius, scrape.scratchStretch, scrape.scratch, 0f);
             float alongX = 0f, alongY = 0f;
             for (int i = 0; i < stock.Length; i++)
             {
-                if (offsets[i].sqrMagnitude < 1e-8f) continue;
+                if (mask[i].x <= 0f) continue;
                 if (Mathf.Abs(stock[i].y) < 0.03f) alongX = Mathf.Max(alongX, Mathf.Abs(stock[i].x));
                 if (Mathf.Abs(stock[i].x) < 0.03f) alongY = Mathf.Max(alongY, Mathf.Abs(stock[i].y));
             }
-            Assert.Greater(alongX, alongY * 1.8f, $"groove {alongX:0.00} m along, {alongY:0.00} m across");
+            Assert.Greater(alongX, alongY * 1.8f, $"scratch {alongX:0.00} m along, {alongY:0.00} m across");
         }
 
         [Test]
@@ -98,14 +96,14 @@ namespace CarParty.Tests
                 var shape = CarDamage.ShapeOf(e, s);
                 var push = new Vector3(0f, 0f, shape.depth);
                 CarDamage.Deform(stock, oa, a, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f);
-                CarDamage.Scratch(stock, ma, null, at, Vector3.right, shape.scratchRadius, shape.stretch, shape.scratch, 0f);
+                CarDamage.Scratch(stock, ma, null, at, Vector3.right, shape.scratchRadius, shape.scratchStretch, shape.scratch, 0f);
             }
             foreach (var (e, at) in hits)
             {
                 var shape = CarDamage.ShapeOf(e, s);
                 var push = new Vector3(0f, 0f, shape.depth);
                 CarDamage.Deform(stock, ob, b, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f);
-                CarDamage.Scratch(stock, mb, null, at, Vector3.right, shape.scratchRadius, shape.stretch, shape.scratch, 0f);
+                CarDamage.Scratch(stock, mb, null, at, Vector3.right, shape.scratchRadius, shape.scratchStretch, shape.scratch, 0f);
             }
             bool any = false;
             for (int i = 0; i < stock.Length; i++)

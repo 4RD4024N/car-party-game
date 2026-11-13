@@ -107,6 +107,25 @@ namespace CarParty.Cars
         public void Configure(Renderer frontLens, Renderer rearLens, Renderer reverseLens, Light[] frontBeams, Light[] backBeams = null)
         { front = frontLens; rear = rearLens; reverse = reverseLens; beams = frontBeams; rearBeams = backBeams; }
 
+        public Renderer FrontLens => front;
+        public Renderer RearLens => rear;
+        public Light[] FrontBeams => beams;
+        public Light[] BackBeams => rearBeams;
+
+        // Which lamps still work (CarLights: smashed in a crash, or flickering in a dent): front left, front right, rear
+        // left, rear right. One lens covers both sides on these models: it goes dark only when both its lamps are out;
+        // each side's light goes with its own lamp.
+        readonly bool[] working = { true, true, true, true };
+
+        /// <summary>Whether lamp <paramref name="index"/> (0 front left, 1 front right, 2 rear left, 3 rear right) lights.</summary>
+        public void SetWorking(int index, bool on)
+        {
+            if (index >= 0 && index < working.Length) working[index] = on;
+        }
+
+        // A light's side: 0 the car's left, 1 its right (by where it is on the body, not by its name).
+        int SideOf(Transform t) => transform.InverseTransformPoint(t.position).x < 0f ? 0 : 1;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetState() { headlamps = false; lastFrame = -1; }
 
@@ -166,7 +185,7 @@ namespace CarParty.Cars
 
             bool headlightsActive = currentHeadlightGlow > 0.005f;
             float frontEm = customFrontEmission ?? frontEmission;
-            Set(front, headlightsActive, new Color(1f, .9f, .72f), frontEm * currentHeadlightGlow);
+            Set(front, headlightsActive && (working[0] || working[1]), new Color(1f, .9f, .72f), frontEm * currentHeadlightGlow);
 
             // 2. Brake halogen thermal response (warm-up / cool-down)
             float targetBrake = braking ? 1f : 0f;
@@ -197,7 +216,8 @@ namespace CarParty.Cars
             }
 
             bool runningLightActive = tailLightsEnabled && headlightsActive;
-            bool tailActive = tailLightsEnabled && (runningLightActive || currentBrakeGlow > 0.005f);
+            bool rearWorks = working[2] || working[3];
+            bool tailActive = tailLightsEnabled && rearWorks && (runningLightActive || currentBrakeGlow > 0.005f);
 
             float tailEm = customTailEmission ?? tailEmission;
             float brakeEm = customBrakeEmission ?? brakeEmission;
@@ -211,13 +231,13 @@ namespace CarParty.Cars
                 if (rear) rear.enabled = false;
                 properties ??= new MaterialPropertyBlock();
                 paletteBody.GetPropertyBlock(properties, paletteIndex);
-                properties.SetColor("_EmissionColor", new Color(1f, .025f, .01f) * (tailLightsEnabled ? emissionIntensity : 0f));
+                properties.SetColor("_EmissionColor", new Color(1f, .025f, .01f) * (tailLightsEnabled && rearWorks ? emissionIntensity : 0f));
                 paletteBody.SetPropertyBlock(properties, paletteIndex);
             }
             else Set(rear, tailActive, new Color(1f, .025f, .01f), emissionIntensity);
 
             float revEm = customReverseEmission ?? reverseEmission;
-            Set(reverse, reverseOn, new Color(0.95f, 0.95f, 0.92f), revEm);
+            Set(reverse, reverseOn && rearWorks, new Color(0.95f, 0.95f, 0.92f), revEm);
 
             if (beams != null)
             {
@@ -225,7 +245,7 @@ namespace CarParty.Cars
                 foreach (var light in beams)
                 {
                     if (!light) continue;
-                    light.enabled = headlightsActive;
+                    light.enabled = headlightsActive && working[SideOf(light.transform)];
                     if (headlightsActive) light.intensity = frontLightVal * currentHeadlightGlow;
                 }
             }
@@ -239,7 +259,7 @@ namespace CarParty.Cars
                 foreach (var light in rearBeams)
                 {
                     if (!light) continue;
-                    light.enabled = tailActive;
+                    light.enabled = tailActive && working[2 + SideOf(light.transform)];
                     if (tailActive) light.intensity = lightIntensity;
                 }
             }

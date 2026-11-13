@@ -97,7 +97,7 @@ Shader "CarParty/Car Paint Damage"
             float broad = Noise3(p * 0.6);
             float fine = Noise3(p * 4.0 + 7.3);
             // The mask broken up: ragged edges, patches rather than smooth blobs.
-            float k = saturate(scratch * 1.25 + (broad - 0.5) * 0.55);
+            float k = saturate(scratch + (broad - 0.5) * 0.5);
             // Fine scratches: thin streaks along the body (stretched noise on the long axis), lighter than the paint.
             float streak = Noise3(float3(p.x * 0.35, p.y * 6.0, p.z * 6.0) + 3.1);
             float lines = smoothstep(0.62, 0.8, streak) * smoothstep(0.05, 0.3, k);
@@ -107,8 +107,8 @@ Shader "CarParty/Car Paint Damage"
             float smear = smoothstep(0.12, 0.4, k) * (1.0 - smoothstep(0.55, 0.75, k)) * smoothstep(0.35, 0.6, fine) * _ScratchColor.a;
             albedo = lerp(albedo, _ScratchColor.rgb, smear * 0.75);
             // Paint off: grey primer, then bare metal at the heart of it.
-            float primer = smoothstep(0.5, 0.62, k + (fine - 0.5) * 0.2);
-            float bare = smoothstep(0.72, 0.86, k + (fine - 0.5) * 0.25);
+            float primer = smoothstep(0.62, 0.74, k + (fine - 0.5) * 0.2);
+            float bare = smoothstep(0.84, 0.96, k + (fine - 0.5) * 0.25);
             albedo = lerp(albedo, half3(0.52, 0.53, 0.52), primer);
             albedo = lerp(albedo, half3(0.62, 0.63, 0.65) * (0.85 + 0.3 * fine), bare);
             metallic = lerp(metallic, 0.0, primer);

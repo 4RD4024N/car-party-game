@@ -120,6 +120,7 @@ namespace CarParty.Cars
             var imported = body ? body.GetComponent<ImportedLampTest>() : null;
             if (imported)
             {
+                UpdateImportedDamage(imported);
                 bool importedVisible = car.IsInWorld;
                 bool importedBraking = state.Burnout || CarController.IsServiceBraking(state.Throttle, car.ForwardSpeed);
                 bool importedReversing = car.ForwardSpeed < -0.5f ||
@@ -127,6 +128,7 @@ namespace CarParty.Cars
                 imported.Apply(importedVisible && state.Headlights, importedVisible && importedBraking, importedVisible && importedReversing, importedVisible && TailLights);
                 return;
             }
+            boundImported = null; // a rig model now: its own lamps, not an imported one's points
             var currentRig = transform.Find("Body/LampRig");
             if (rig != currentRig || (rig && headlights == null)) Bind(currentRig);
             if (!rig) return;
@@ -448,12 +450,7 @@ namespace CarParty.Cars
         {
             if (!lamp) return false;
             if (!damage && !TryGetComponent(out damage)) return true;
-            if (!listening)
-            {
-                damage.Repaired += () => brokenLamps.Clear();
-                damage.HitTaken += OnHit;
-                listening = true;
-            }
+            Listen();
             if (brokenLamps.Contains(lamp)) return false;
             var filter = lamp.GetComponent<MeshFilter>();
             Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
@@ -462,7 +459,7 @@ namespace CarParty.Cars
             if (dent >= BrokenFrom)
             {
                 brokenLamps.Add(lamp);
-                Break(lamp, centre);
+                Break(centre);
                 return false;
             }
             float flicker = Mathf.PerlinNoise(Time.time * 9f, (lamp.name.GetHashCode() & 1023) * 0.37f);
@@ -479,6 +476,18 @@ namespace CarParty.Cars
         void OnHit(in Impact.ImpactEvent e)
         {
             if (e.equivalent < LampBreakSpeed) return;
+            if (boundImported)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    if (importedBroken[i]) continue;
+                    Vector3 at = transform.TransformPoint(importedLamps[i]);
+                    if ((at - e.point).sqrMagnitude > LampBreakReach * LampBreakReach) continue;
+                    importedBroken[i] = true;
+                    Break(at);
+                }
+                return;
+            }
             BreakNear(headlights, e.point);
             BreakNear(frontSignals, e.point);
             BreakNear(rearBrake, e.point);
@@ -496,18 +505,111 @@ namespace CarParty.Cars
                 Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
                 if ((centre - point).sqrMagnitude > LampBreakReach * LampBreakReach) continue;
                 brokenLamps.Add(lamp);
-                Break(lamp, centre);
+                Break(centre);
+            }
+        }
+
+        // ================= Imported models (their own lamp surfaces, ImportedLampTest) =================
+
+        // Their lamps as four points in the car's space (front left, front right, rear left, rear right), from the
+        // model itself (its lights, else its lenses, else its body's corners), and which of them are smashed.
+        ImportedLampTest boundImported;
+        readonly Vector3[] importedLamps = new Vector3[4];
+        readonly bool[] importedBroken = new bool[4];
+
+        void UpdateImportedDamage(ImportedLampTest imported)
+        {
+            if (!damage && !TryGetComponent(out damage)) return;
+            Listen();
+            if (boundImported != imported) BindImported(imported);
+            for (int i = 0; i < 4; i++)
+            {
+                bool on = true;
+                if (importedBroken[i]) on = false;
+                else
+                {
+                    Vector3 at = transform.TransformPoint(importedLamps[i]);
+                    float dent = damage.DentAt(at);
+                    if (dent >= BrokenFrom)
+                    {
+                        importedBroken[i] = true;
+                        Break(at);
+                        on = false;
+                    }
+                    else if (dent >= BrokenFrom * 0.5f)
+                        on = Mathf.PerlinNoise(Time.time * 9f, i * 1.7f + 0.3f) > Mathf.InverseLerp(BrokenFrom * 0.5f, BrokenFrom, dent) * 0.8f;
+                }
+                imported.SetWorking(i, on);
+            }
+        }
+
+        void BindImported(ImportedLampTest imported)
+        {
+            boundImported = imported;
+            System.Array.Clear(importedBroken, 0, importedBroken.Length);
+            var (centre, half, rotation) = car.BodyBox();
+            Vector3 Corner(float x, float z) => transform.InverseTransformPoint(centre + rotation * new Vector3(x * half.x * 0.7f, 0f, z * half.z));
+            Pair(imported.FrontBeams, imported.FrontLens, 0, Corner(-1f, 1f), Corner(1f, 1f));
+            Pair(imported.BackBeams, imported.RearLens, 2, Corner(-1f, -1f), Corner(1f, -1f));
+        }
+
+        // A pair of lamp points (left, right) at <paramref name="first"/>: the two lights' places when there are two,
+        // else the lens's two ends, else the given corners.
+        void Pair(Light[] lights, Renderer lens, int first, Vector3 left, Vector3 right)
+        {
+            var found = new List<Vector3>();
+            if (lights != null)
+                foreach (var light in lights)
+                    if (light) found.Add(transform.InverseTransformPoint(light.transform.position));
+            if (found.Count >= 2)
+            {
+                found.Sort((a, b) => a.x.CompareTo(b.x));
+                left = found[0];
+                right = found[found.Count - 1];
+            }
+            else if (lens)
+            {
+                var b = lens.bounds;
+                Vector3 c = transform.InverseTransformPoint(b.center);
+                float spread = Mathf.Max(0.2f, Vector3.Dot(b.extents, new Vector3(Mathf.Abs(transform.right.x), Mathf.Abs(transform.right.y), Mathf.Abs(transform.right.z))) * 0.7f);
+                left = c + Vector3.left * spread;
+                right = c + Vector3.right * spread;
+            }
+            importedLamps[first] = left;
+            importedLamps[first + 1] = right;
+        }
+
+        void Listen()
+        {
+            if (listening || !damage) return;
+            damage.Repaired += () =>
+            {
+                brokenLamps.Clear();
+                System.Array.Clear(importedBroken, 0, importedBroken.Length);
+            };
+            damage.HitTaken += OnHit;
+            listening = true;
+        }
+
+        /// <summary>How many of an imported model's four lamps are smashed (for checks).</summary>
+        public int ImportedBrokenCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (bool b in importedBroken) if (b) n++;
+                return n;
             }
         }
 
         /// <summary>Whether <paramref name="lamp"/> is smashed (for checks).</summary>
         public bool IsBroken(Renderer lamp) => lamp && brokenLamps.Contains(lamp);
 
-        /// <summary>How many of this car's lamps are smashed.</summary>
-        public int BrokenCount => brokenLamps.Count;
+        /// <summary>How many of this car's lamps are smashed (rig lamps and an imported model's four).</summary>
+        public int BrokenCount => brokenLamps.Count + ImportedBrokenCount;
 
         // The moment a lamp goes: glass flying, its sound from the lamp, a spark, and the lens blackened.
-        void Break(Renderer lamp, Vector3 centre)
+        void Break(Vector3 centre)
         {
             Vector3 outward = centre - transform.position;
             outward = outward.sqrMagnitude > 1e-4f ? outward.normalized : transform.forward;

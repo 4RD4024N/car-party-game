@@ -15,9 +15,8 @@ namespace CarParty.Cars
     /// worked out from the vertex positions alone, so all players see the same car. Purely visual: no effect on the
     /// handling. A battered car smokes from under the bonnet (grey, then black), and a lamp in a dent flickers and
     /// goes out (<see cref="DentAt"/>, read by CarLights). Repaired when a new round starts (or when the body is swapped).
-    /// <para>A hit is sized by its energy and what it hit (docs/IMPACT_PLAN.md section 6): the dent by the equivalent
-    /// speed times the material's dent factor (a cone or hay leaves none), stretched along the car and made shallower when
-    /// the hit slides (a door-long groove from a scrape). Every hit also scratches: a mask per vertex (UV3: x scratches,
+    /// <para>A hit is sized by its energy (docs/IMPACT_PLAN.md section 6): the dent by the equivalent speed, round with
+    /// its crumple; a cone or hay leaves none. Every hit also scratches lightly (drawn out along the car when it slides): a mask per vertex (UV3: x scratches,
     /// y soot) that the paint shader (CarParty/Car Paint Damage) turns into fine scratches, a smear of what was hit,
     /// primer and bare metal; a touch scratches without denting.</para>
     /// </summary>
@@ -55,8 +54,10 @@ namespace CarParty.Cars
         {
             /// <summary>Dent depth and radius (m); depth 0: no dent.</summary>
             public float depth, radius;
-            /// <summary>How far the dent and the scratch are drawn out along the car (1: round).</summary>
+            /// <summary>How far the dent is drawn out along the car (1: round - dents keep their natural crumple).</summary>
             public float stretch;
+            /// <summary>How far the scratch is drawn out along the car (a scrape marks a long band).</summary>
+            public float scratchStretch;
             /// <summary>Scratch strength (0..1, 1 takes the paint to bare metal at the middle) and its radius (m).</summary>
             public float scratch, scratchRadius;
         }
@@ -496,7 +497,7 @@ namespace CarParty.Cars
                 bool changed = Deform(part.stock, part.offsets, part.moved, part.bodyWeight, local, push, localAlong,
                     shape.radius / part.scale, shape.stretch, maxDent / part.scale, crumple, part.scale, dentIt);
                 bool scratched = Scratch(part.stock, part.mask, part.bodyWeight, local, localAlong, shape.scratchRadius / part.scale,
-                    shape.stretch, shape.scratch, 0f);
+                    shape.scratchStretch, shape.scratch, 0f);
                 if (changed)
                 {
                     part.mesh.vertices = part.moved;
@@ -522,31 +523,27 @@ namespace CarParty.Cars
         /// </summary>
         public static DentShape ShapeOf(in ImpactEvent e, DentSettings s)
         {
-            var shape = new DentShape { stretch = 1f };
+            var shape = new DentShape { stretch = 1f, scratchStretch = 1f };
             float v = float.IsFinite(e.equivalent) ? Mathf.Max(0f, e.equivalent) : 0f;
             float speed = float.IsFinite(e.speed) ? Mathf.Max(0f, e.speed) : 0f;
             float slide = float.IsFinite(e.slide) ? Mathf.Max(0f, e.slide) : 0f;
             float sliding = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.9f, slide / (slide + speed + 1e-3f)));
-            shape.stretch = 1f + 2.5f * sliding;
-            float factor = ImpactSurfaceTable.Current[e.surface].dentScale;
-            // Plastic and soft things never bend the body, however hard (docs/IMPACT_PLAN.md 6.1).
-            if (v >= s.minImpact && factor >= 0.2f)
+            shape.scratchStretch = 1f + 2.5f * sliding;
+            // The dent as it always was: by the equivalent speed, round, with its crumple. Plastic and soft things
+            // (dent factor under 0.2: a cone, hay) never bend the body (docs/IMPACT_PLAN.md 6.1).
+            if (v >= s.minImpact && ImpactSurfaceTable.Current[e.surface].dentScale >= 0.2f)
             {
                 float t = Mathf.InverseLerp(s.minImpact, s.fullImpact, v);
-                float depth = Mathf.Lerp(s.depth.x, s.depth.y, t) * factor * (1f - 0.5f * sliding);
-                // Under a centimetre is nothing to see: a soft thing leaves no dent at all.
-                if (depth >= 0.01f)
-                {
-                    shape.depth = depth;
-                    shape.radius = Mathf.Lerp(s.radius.x, s.radius.y, t) * Mathf.Lerp(0.6f, 1f, factor);
-                }
+                shape.depth = Mathf.Lerp(s.depth.x, s.depth.y, t);
+                shape.radius = Mathf.Lerp(s.radius.x, s.radius.y, t);
             }
-            // The scratch: a touch already marks the paint; a smash takes it off. Soft things and glass barely mark it.
+            // The scratch: light - a touch marks the paint, only a hard hit (or many) takes it off. Soft things and
+            // glass barely mark it.
             if (v >= 1f || slide >= 2f)
             {
                 float soft = e.surface is ImpactSurface.Soft or ImpactSurface.Glass ? 0.3f : 1f;
-                shape.scratch = Mathf.Clamp01(0.2f + 0.045f * v + 0.35f * sliding) * soft;
-                shape.scratchRadius = Mathf.Max(shape.radius * 1.15f, 0.3f + 0.025f * v);
+                shape.scratch = Mathf.Clamp01(0.08f + 0.018f * v + 0.2f * sliding) * soft;
+                shape.scratchRadius = Mathf.Max(shape.radius * 0.7f, 0.2f + 0.012f * v);
             }
             return shape;
         }
@@ -637,11 +634,12 @@ namespace CarParty.Cars
             }
         }
 
-        // The smear a scratch leaves: what was hit (another car's paint, a cone's orange), when it scratched hard enough.
+        // The smear a scratch leaves: what was hit (a cone's orange, a tyre's black), when it scratched hard enough.
+        // Another car leaves none of its paint.
         void TakeScratchColour(in ImpactEvent e, float strength)
         {
-            Color colour = e.surface == ImpactSurface.MetalCar && e.otherColor.a > 0f ? e.otherColor
-                : ImpactSurfaceTable.Current[e.surface].scratchColor;
+            if (e.surface == ImpactSurface.MetalCar) return;
+            Color colour = ImpactSurfaceTable.Current[e.surface].scratchColor;
             if (colour.a <= 0f || strength < scratchColorStrength * 0.6f) return;
             var visuals = GetComponent<CarVisuals>();
             var paint = visuals ? visuals.PaintMaterial : null;
