@@ -2064,7 +2064,7 @@ namespace CarParty.Cars
                 equivalent = shove.Impact,
                 surface = Impact.ImpactSurface.MetalCar,
                 other = Impact.ImpactOther.Car,
-                zone = Impact.ImpactEvent.ZoneOf(this, point),
+                zone = Impact.ImpactEvent.ZoneOf(this, point, normal),
                 otherColor = visuals ? visuals.Color : Color.clear,
                 otherCar = other,
             };
@@ -2249,16 +2249,19 @@ namespace CarParty.Cars
             var body = collision.rigidbody;
             float impact = Impact.ImpactEvent.EquivalentSpeed(speed, rb.mass, body);
             lastCrashTime = Time.time;
+            // The face really hit (the contact normal of a fast hit is often the car's own): for the direction, the
+            // slide and the side only - the speed above stays as it always was.
+            Vector3 face = Impact.ImpactEvent.SurfaceNormal(collision.collider, point, normal);
             var e = new Impact.ImpactEvent
             {
                 point = point,
-                normal = normal,
+                normal = face,
                 speed = speed,
-                slide = Impact.ImpactEvent.SlideOf(collision.relativeVelocity, normal),
+                slide = Impact.ImpactEvent.SlideOf(collision.relativeVelocity, face),
                 equivalent = impact,
                 surface = Impact.ImpactSurfaces.Of(collision),
                 other = body && !body.isKinematic ? Impact.ImpactOther.Prop : Impact.ImpactOther.World,
-                zone = Impact.ImpactEvent.ZoneOf(this, point),
+                zone = Impact.ImpactEvent.ZoneOf(this, point, face),
             };
             // A light prop (a cone hit fast) is only a touch: no Bumped (no crash for the modes), but an impact all the same.
             if (impact >= minCrashSpeed)

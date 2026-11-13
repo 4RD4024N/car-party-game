@@ -66,7 +66,7 @@ namespace CarParty.Dev
         Quaternion facing;
         CarController car;
         Vector3 holdVelocity;
-        float holdUntil;
+        float holdUntil, stopAt = -1f;
 
         /// <summary>
         /// Builds the lab (or returns the one built) on a pad well away from the map, on the same layer as the ground
@@ -89,8 +89,9 @@ namespace CarParty.Dev
             pad.name = "Pad";
             pad.layer = groundLayer;
             pad.transform.SetParent(root.transform, false);
-            pad.transform.position = rig.origin + new Vector3((Targets.Length - 1) * Spacing * 0.5f, -0.5f, 0f);
-            pad.transform.localScale = new Vector3(Targets.Length * Spacing + 40f, 1f, 80f);
+            // Long past the targets: a car that knocks a light one aside runs on before it stops (see FixedUpdate).
+            pad.transform.position = rig.origin + new Vector3((Targets.Length - 1) * Spacing * 0.5f, -0.5f, 60f);
+            pad.transform.localScale = new Vector3(Targets.Length * Spacing + 40f, 1f, 200f);
             Paint(pad, new Color(0.32f, 0.33f, 0.35f));
             ImpactSurfaceTag.Set(pad, ImpactSurface.Concrete);
 
@@ -147,12 +148,22 @@ namespace CarParty.Dev
             car.Teleport(start, heading);
             holdVelocity = heading * Vector3.forward * speed;
             holdUntil = Time.time + HoldTime;
+            stopAt = -1f;
             car.Body.linearVelocity = holdVelocity;
         }
 
         void FixedUpdate()
         {
-            if (!car || Time.time > holdUntil) return;
+            if (!car) return;
+            if (stopAt > 0f && Time.time >= stopAt)
+            {
+                // A moment after the hit (the sound and the sparks are out): stop, so the next shot starts clean.
+                stopAt = -1f;
+                var b = car.Body;
+                b.linearVelocity = new Vector3(0f, b.linearVelocity.y, 0f);
+                b.angularVelocity = Vector3.zero;
+            }
+            if (Time.time > holdUntil) return;
             // Hold the run-up speed (the engine is idle) until the first hit.
             var body = car.Body;
             Vector3 v = body.linearVelocity;
@@ -161,6 +172,7 @@ namespace CarParty.Dev
 
         void OnImpacted(in ImpactEvent e)
         {
+            if (holdUntil > 0f) stopAt = Time.time + 1f;
             holdUntil = 0f;
             LastHit = e;
             LastHitTime = Time.time;

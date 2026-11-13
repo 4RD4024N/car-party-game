@@ -1143,7 +1143,7 @@ namespace CarParty.Players
                 equivalent = ImpactEvent.EquivalentSpeed(closingSpeed, car.Body.mass, prop.Body ? prop.Body.mass : 0f),
                 surface = ImpactSurfaces.Of(hit),
                 other = ImpactOther.Prop,
-                zone = ImpactEvent.ZoneOf(car, point),
+                zone = ImpactEvent.ZoneOf(car, point, intoCar),
             };
             PlayImpactHere(e, null);
             e.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte surface, out byte kind);

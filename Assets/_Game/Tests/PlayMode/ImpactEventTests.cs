@@ -65,6 +65,9 @@ namespace CarParty.Tests
             Assert.AreEqual(ImpactZone.Right, ImpactEvent.ZoneOf(new Vector3(0.9f, 0.2f, -1f), half));
             Assert.AreEqual(ImpactZone.Roof, ImpactEvent.ZoneOf(new Vector3(0.1f, 0.7f, 0.3f), half));
             Assert.AreEqual(ImpactZone.Under, ImpactEvent.ZoneOf(new Vector3(0f, -0.7f, 0.5f), half));
+            // A low hit under the bumper with a level normal is the front, not the underside.
+            Assert.AreEqual(ImpactZone.Front, ImpactEvent.ZoneOf(new Vector3(0f, -0.7f, 2.0f), half, Vector3.back));
+            Assert.AreEqual(ImpactZone.Roof, ImpactEvent.ZoneOf(new Vector3(0.1f, 0.7f, 0.3f), half, Vector3.down));
             // A front corner a little more forward than sideways (in box units) is the front.
             Assert.AreEqual(ImpactZone.Front, ImpactEvent.ZoneOf(new Vector3(0.85f, 0f, 2.15f), half));
         }

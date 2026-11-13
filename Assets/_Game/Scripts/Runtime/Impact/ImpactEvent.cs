@@ -72,25 +72,47 @@ namespace CarParty.Impact
 
         /// <summary>
         /// The side of a car hit at <paramref name="localOffset"/> from the middle of its body box (the car's own
-        /// frame) with half extents <paramref name="half"/>: whichever face the point is nearest, in box units.
+        /// frame) with half extents <paramref name="half"/>: whichever face the point is nearest, in box units. With a
+        /// level <paramref name="localNormal"/> (pointing into the car, its own frame) the roof and the underside are
+        /// out: a low cone hit under the bumper is a hit on the front.
         /// </summary>
-        public static ImpactZone ZoneOf(Vector3 localOffset, Vector3 half)
+        public static ImpactZone ZoneOf(Vector3 localOffset, Vector3 half, Vector3 localNormal = default)
         {
+            bool level = localNormal.sqrMagnitude > 1e-6f && Mathf.Abs(localNormal.normalized.y) < 0.7f;
             float x = localOffset.x / Mathf.Max(0.01f, half.x);
             float y = localOffset.y / Mathf.Max(0.01f, half.y);
             float z = localOffset.z / Mathf.Max(0.01f, half.z);
             float ax = Mathf.Abs(x), ay = Mathf.Abs(y), az = Mathf.Abs(z);
-            if (ay > ax && ay > az) return y > 0f ? ImpactZone.Roof : ImpactZone.Under;
+            if (!level && ay > ax && ay > az) return y > 0f ? ImpactZone.Roof : ImpactZone.Under;
             if (ax > az) return x > 0f ? ImpactZone.Right : ImpactZone.Left;
             return z >= 0f ? ImpactZone.Front : ImpactZone.Rear;
         }
 
-        /// <summary>The side of <paramref name="car"/> a hit at <paramref name="point"/> (world) landed on.</summary>
-        public static ImpactZone ZoneOf(CarController car, Vector3 point)
+        /// <summary>
+        /// The side of <paramref name="car"/> a hit at <paramref name="point"/> (world) landed on; <paramref name="normal"/>
+        /// (world, into the car) when known.
+        /// </summary>
+        public static ImpactZone ZoneOf(CarController car, Vector3 point, Vector3 normal = default)
         {
             if (!car) return ImpactZone.Front;
             var (center, half, rotation) = car.BodyBox();
-            return ZoneOf(Quaternion.Inverse(rotation) * (point - center), half);
+            var inverse = Quaternion.Inverse(rotation);
+            return ZoneOf(inverse * (point - center), half, inverse * normal);
+        }
+
+        /// <summary>
+        /// The face of <paramref name="other"/> a hit at <paramref name="point"/> met, pointing into the car. A fast hit
+        /// sinks into what it hits before the solver sees it, and the contact normal it reports is then often the car's
+        /// own face (straight back along its way): a ray along that normal onto the other collider finds the real face.
+        /// Falls back to <paramref name="contactNormal"/>.
+        /// </summary>
+        public static Vector3 SurfaceNormal(Collider other, Vector3 point, Vector3 contactNormal)
+        {
+            if (!other || !(contactNormal.sqrMagnitude > 1e-6f)) return contactNormal;
+            var ray = new Ray(point + contactNormal * 1.5f, -contactNormal);
+            if (!other.Raycast(ray, out var hit, 3f)) return contactNormal;
+            // Its outward face is the normal into the car; a face turned away (hit from behind) says nothing.
+            return Vector3.Dot(hit.normal, contactNormal) > 0.1f ? hit.normal : contactNormal;
         }
 
         /// <summary>The speed along the contact: what is left of <paramref name="relativeVelocity"/> off the normal.</summary>
