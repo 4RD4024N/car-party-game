@@ -1168,6 +1168,7 @@ MonoBehaviour:
   wallThickness: 1
   cameraHeight: 10
   cameraFieldOfView: 72
+  cameraPitch: 78
   fogColor: {r: 0.52, g: 0.55, b: 0.6, a: 1}
   fogStart: 6
   fogEnd: 24
@@ -1206,7 +1207,6 @@ MonoBehaviour:
   speedUp: 0.955
   powerPerKey: 12
   stallSeconds: 2.2
-  showCenterHudText: 0
 --- !u!114 &614448341
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1483,7 +1483,7 @@ MonoBehaviour:
     assistedInputShare: 1
     handbrakeResponseTime: 0.1
     handbrakeRearGrip: 1
-    forwardAcceleration: 2
+    forwardAcceleration: 1
   simProfile:
     mass: 1200
     centerOfMassAboveAxles: 0.18
@@ -2996,7 +2996,7 @@ Light:
   serializedVersion: 13
   m_Type: 1
   m_Color: {r: 1, g: 0.95, b: 0.84, a: 1}
-  m_Intensity: 1
+  m_Intensity: 1.35
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
