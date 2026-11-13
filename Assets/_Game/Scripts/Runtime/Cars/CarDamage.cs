@@ -114,7 +114,7 @@ namespace CarParty.Cars
         readonly List<Part> parts = new();
         // Every dent (in the car's space) and its depth, for DentAt.
         readonly List<(Vector3 point, float depth, float radius)> dents = new();
-        const int MaxDents = 64;
+        const int MaxDents = 64; // dents remembered for DentAt (the body keeps denting past it)
         Transform body;
         Vector3 localCentre; // the body's middle, in the car's space
         Vector3 localExtents;
@@ -470,7 +470,8 @@ namespace CarParty.Cars
         {
             Vector3 point = e.point;
             var shape = ShapeOf(e, Settings);
-            bool dentIt = shape.depth > 0f && dents.Count < MaxDents;
+            // Past the dent list's end the body still dents (only DentAt stops counting new ones).
+            bool dentIt = shape.depth > 0f;
             if (!dentIt && shape.scratch <= 0f) return;
 
             // In towards the middle of the car, mostly level: a side hit pushes the door in, not down. A hit from
@@ -511,7 +512,7 @@ namespace CarParty.Cars
             if (!dented) return;
             Amount = Mathf.Min(1f, Amount + shape.depth / maxDent * 0.25f);
             Vector3 localHit = transform.InverseTransformPoint(point);
-            dents.Add((localHit, shape.depth, shape.radius));
+            if (dents.Count < MaxDents) dents.Add((localHit, shape.depth, shape.radius));
             if (glass.Count > 0) CheckGlass(e, localHit);
         }
 
@@ -574,7 +575,7 @@ namespace CarParty.Cars
                 // neighbouring faces (and every machine) move alike and no seams open.
                 float ripple = 1f + crumple * (Hash(v * (8f * scale)) * 2f - 1f);
                 Vector3 offset = offsets[i] + push * (falloff * ripple);
-                offsets[i] = Vector3.ClampMagnitude(offset, limit);
+                offsets[i] = Saturate(offset, limit * VertexLimit(v, crumple, scale));
                 moved[i] = v + offsets[i];
                 changed = true;
             }
@@ -606,6 +607,28 @@ namespace CarParty.Cars
                 changed = true;
             }
             return changed;
+        }
+
+        /// <summary>
+        /// How far (times the limit) this vertex can be pushed in at most: different for every vertex (from its own
+        /// position), so a panel battered to its limit stays crumpled instead of all its vertices stopping at one
+        /// depth - which would leave a straight, merely shifted bumper that looks undamaged.
+        /// </summary>
+        static float VertexLimit(Vector3 v, float crumple, float scale) =>
+            1f - crumple * 0.8f + crumple * 1.6f * Hash(v * (13f * scale) + new Vector3(3.1f, 1.7f, 5.3f));
+
+        /// <summary>
+        /// The offset, its length eased towards <paramref name="limit"/> rather than cut at it: free to 60 %, then each
+        /// push counts for less and less, never past the limit.
+        /// </summary>
+        static Vector3 Saturate(Vector3 offset, float limit)
+        {
+            float length = offset.magnitude;
+            float knee = limit * 0.6f;
+            if (length <= knee || length < 1e-6f) return offset;
+            float room = limit - knee;
+            float eased = knee + room * (1f - Mathf.Exp(-(length - knee) / room));
+            return offset * (eased / length);
         }
 
         // Squared distance with the part along the stretch axis shrunk: a stretched circle (an ellipse) round the hit.

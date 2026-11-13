@@ -113,8 +113,33 @@ namespace CarParty.Tests
                 any |= a[i] != stock[i];
             }
             Assert.IsTrue(any, "the hits dented the panel");
-            // Never pushed past the limit, however many hits.
-            foreach (var o in oa) Assert.LessOrEqual(o.magnitude, 0.42f + 1e-4f);
+            // Never pushed past each vertex's own limit (at most 1.28 x 0.42 with this crumple), however many hits.
+            foreach (var o in oa) Assert.LessOrEqual(o.magnitude, 0.42f * 1.29f);
+        }
+
+        [Test]
+        public void Battered_StaysCrumpled()
+        {
+            // Forty hard hits on one spot: the panel reaches its limit but stays uneven (it must not come back flat,
+            // as a bumper whose every vertex stopped at one depth would look undamaged).
+            var s = CarDamage.DentSettings.Default;
+            var shape = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 24f, 24f), s);
+            var stock = Panel();
+            var offsets = new Vector3[stock.Length];
+            var moved = (Vector3[])stock.Clone();
+            for (int k = 0; k < 40; k++)
+                CarDamage.Deform(stock, offsets, moved, null, Vector3.zero, new Vector3(0f, 0f, shape.depth), Vector3.right,
+                    shape.radius, 1f, 0.42f, 0.35f, 1f);
+            // The middle (within 0.3 m), where every vertex is saturated: their depths still spread out.
+            float min = float.MaxValue, max = 0f;
+            for (int i = 0; i < stock.Length; i++)
+            {
+                if (stock[i].magnitude > 0.3f) continue;
+                float d = offsets[i].magnitude;
+                min = Mathf.Min(min, d);
+                max = Mathf.Max(max, d);
+            }
+            Assert.Greater(max - min, 0.1f, $"battered middle {min:0.00}..{max:0.00} m deep: flattened out");
         }
     }
 }
