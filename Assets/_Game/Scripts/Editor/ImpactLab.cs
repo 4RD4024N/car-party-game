@@ -94,7 +94,7 @@ namespace CarParty.EditorTools
                     var names = new string[ImpactLabRig.Targets.Length];
                     for (int i = 0; i < names.Length; i++) names[i] = $"{ImpactLabRig.Targets[i].name} ({ImpactLabRig.Targets[i].surface})";
                     target = GUILayout.SelectionGrid(target, names, 2);
-                    glancing = GUILayout.Toolbar(glancing ? 1 : 0, new[] { "Square on", "Glancing 20°" }) == 1;
+                    glancing = GUILayout.Toolbar(glancing ? 1 : 0, new[] { "Square on", "Along it (scrape)" }) == 1;
                     using (new EditorGUILayout.HorizontalScope())
                         foreach (float speed in Speeds)
                             if (GUILayout.Button($"{speed:0} m/s", GUILayout.Height(28f))) rig.Fire(target, speed, glancing);

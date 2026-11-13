@@ -43,13 +43,13 @@ namespace CarParty.Dev
             new("Crate", ImpactSurface.Wood, PrimitiveType.Cube, Vector3.one * 1.2f, 25f, new Color(0.62f, 0.45f, 0.26f)),
             new("TireStack", ImpactSurface.Rubber, PrimitiveType.Cylinder, new Vector3(1.6f, 0.6f, 1.6f), 0f, new Color(0.1f, 0.1f, 0.1f)),
             new("HayBale", ImpactSurface.Soft, PrimitiveType.Cube, new Vector3(2.4f, 1.2f, 1.2f), 0f, new Color(0.9f, 0.78f, 0.36f)),
-            new("Barrier", ImpactSurface.MetalBarrier, PrimitiveType.Cube, new Vector3(8f, 0.8f, 0.3f), 0f, new Color(0.7f, 0.72f, 0.75f)),
-            new("ConcreteWall", ImpactSurface.Concrete, PrimitiveType.Cube, new Vector3(8f, 2f, 0.6f), 0f, new Color(0.62f, 0.6f, 0.57f)),
+            new("Barrier", ImpactSurface.MetalBarrier, PrimitiveType.Cube, new Vector3(16f, 0.8f, 0.3f), 0f, new Color(0.7f, 0.72f, 0.75f)),
+            new("ConcreteWall", ImpactSurface.Concrete, PrimitiveType.Cube, new Vector3(16f, 2f, 0.6f), 0f, new Color(0.62f, 0.6f, 0.57f)),
             new("GlassPanel", ImpactSurface.Glass, PrimitiveType.Cube, new Vector3(3f, 2f, 0.12f), 0f, new Color(0.55f, 0.85f, 0.95f)),
             new("ParkedCar", ImpactSurface.MetalCar, PrimitiveType.Cube, new Vector3(4.2f, 1.4f, 1.9f), 0f, new Color(0.85f, 0.15f, 0.15f)),
         };
 
-        const float Spacing = 12f;     // m between targets (the long ones are 8 m: room to scrape along)
+        const float Spacing = 20f;     // m between targets (the long ones are 16 m: room to scrape along)
         const float RunUp = 12f;       // m from the launch point to the target
         const float HoldTime = 3f;     // s the launcher holds the speed at most
 
@@ -67,9 +67,9 @@ namespace CarParty.Dev
         CarController car;
         Vector3 holdVelocity;
         float holdUntil, stopAt = -1f, scrapeUntil;
+        Quaternion scrapeHeading = Quaternion.identity;
         bool glancing;
-        const float GlanceAngle = 20f;  // degrees off the face
-        const float ScrapeHold = 1.2f;  // s a glancing shot keeps leaning on what it hit
+        const float LeanSpeed = 1.5f;   // m/s a glancing shot presses into the face
 
         /// <summary>
         /// Builds the lab (or returns the one built) on a pad well away from the map, on the same layer as the ground
@@ -128,7 +128,7 @@ namespace CarParty.Dev
 
         /// <summary>
         /// Throws the lab car at target <paramref name="index"/> at <paramref name="speed"/> m/s: square on, or
-        /// <paramref name="glancing"/> at 20 degrees so it scrapes along. The target is reset first.
+        /// <paramref name="glancing"/>: side-on along its face, leaning on it (a car riding a barrier). The target is reset first.
         /// </summary>
         public void Fire(int index, float speed, bool glancing)
         {
@@ -141,19 +141,34 @@ namespace CarParty.Dev
             Vector3 forward = facing * Vector3.forward;
             Quaternion heading = Quaternion.LookRotation(forward, Vector3.up);
             Vector3 start = target - forward * RunUp;
+            this.glancing = glancing;
+            scrapeUntil = 0f;
+            stopAt = -1f;
             if (glancing)
             {
-                // Come in from the side, 20 degrees off the target's face: the car's side meets it a few metres before its path would.
-                heading = Quaternion.AngleAxis(90f - GlanceAngle, Vector3.up) * heading;
-                start = target - heading * Vector3.forward * RunUp + facing * Vector3.right * 2.5f;
+                // Leaning on it and driving along it: the car side-on to the target's face, already alongside its near
+                // end (never into the end), its left side a hand off it, then driven along the face and pressed into it
+                // (a car riding a barrier).
+                var size = Targets[index].size;
+                var (_, half, _) = car.BodyBox();
+                Vector3 right = facing * Vector3.right;
+                heading = Quaternion.LookRotation(right, Vector3.up);
+                float face = RunUp - size.z * 0.5f;
+                start = origin + facing * new Vector3(index * Spacing - size.x * 0.5f + half.z + 0.5f, 0f, face - half.x - 0.35f);
+                start.y = origin.y + 0.6f;
+                car.Teleport(start, heading);
+                holdVelocity = right * speed + forward * LeanSpeed;
+                scrapeHeading = heading;
+                scrapeUntil = Time.time + (size.x - 2f * half.z) / Mathf.Max(1f, speed);
+                stopAt = scrapeUntil + 0.05f;
+                holdUntil = 0f;
+                car.Body.linearVelocity = holdVelocity;
+                return;
             }
             start.y = origin.y + 0.6f;
             car.Teleport(start, heading);
             holdVelocity = heading * Vector3.forward * speed;
             holdUntil = Time.time + HoldTime;
-            stopAt = -1f;
-            this.glancing = glancing;
-            scrapeUntil = 0f;
             car.Body.linearVelocity = holdVelocity;
         }
 
@@ -172,8 +187,11 @@ namespace CarParty.Dev
             Vector3 v = body.linearVelocity;
             if (Time.time < scrapeUntil)
             {
-                // A glancing shot after the hit: keep sliding along the face at the run-up speed, leaning on it.
+                // A glancing shot: sliding along the face at its speed, leaning on it, the car held straight (a hit's
+                // spin would turn it off the face at once).
                 body.linearVelocity = new Vector3(holdVelocity.x, v.y, holdVelocity.z);
+                body.angularVelocity = Vector3.zero;
+                if (scrapeHeading != Quaternion.identity) body.MoveRotation(scrapeHeading);
                 return;
             }
             if (Time.time > holdUntil) return;
@@ -183,17 +201,7 @@ namespace CarParty.Dev
 
         void OnImpacted(in ImpactEvent e)
         {
-            if (holdUntil > 0f)
-            {
-                if (glancing && e.normal.sqrMagnitude > 0.01f)
-                {
-                    // Along the face, pressed lightly into it.
-                    holdVelocity = Vector3.ProjectOnPlane(holdVelocity, e.normal) - e.normal * 1f;
-                    scrapeUntil = Time.time + ScrapeHold;
-                    stopAt = scrapeUntil + 0.4f;
-                }
-                else stopAt = Time.time + 1f;
-            }
+            if (holdUntil > 0f) stopAt = Time.time + 1f;
             holdUntil = 0f;
             LastHit = e;
             LastHitTime = Time.time;

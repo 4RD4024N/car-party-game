@@ -130,15 +130,32 @@ namespace CarParty.Tests
                     }
             Assert.IsFalse(CarScrape.Unpack(0, out _, out _, out _));
             Assert.IsFalse(CarScrape.Unpack(0xFF, out _, out _, out _)); // side 7: not known
-            Assert.AreEqual(1, CarScrape.LevelOf(4f));
-            Assert.AreEqual(2, CarScrape.LevelOf(10f));
-            Assert.AreEqual(3, CarScrape.LevelOf(20f));
-            Assert.Greater(CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 2), 0f);
-            Assert.Greater(CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Roof, 1), 0f); // the roof on the road
-            Assert.AreEqual(0f, CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Left, 3));
-            Assert.AreEqual(0f, CarScrape.EmitRate(ImpactSurface.Soft, ImpactZone.Right, 3));
+            Assert.AreEqual(1, CarScrape.LevelOf(0.2f));
+            Assert.AreEqual(2, CarScrape.LevelOf(0.5f));
+            Assert.AreEqual(3, CarScrape.LevelOf(0.8f));
+            // Hotter the faster, and the harder pressed; never past 1.
+            Assert.Less(CarScrape.HeatOf(5f), CarScrape.HeatOf(15f));
+            Assert.Less(CarScrape.HeatOf(15f, 0.1f), CarScrape.HeatOf(15f, 1.5f));
+            Assert.AreEqual(1f, CarScrape.HeatOf(60f, 3f));
+            Assert.AreEqual(0f, CarScrape.HeatOf(1f));
+            // More sparks the hotter; none off the soft things.
+            Assert.Greater(CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 0.9f),
+                CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 0.2f));
+            Assert.Greater(CarScrape.EmitRate(ImpactSurface.MetalBarrier, ImpactZone.Left, 0.5f), CarScrape.EmitRate(ImpactSurface.Concrete, ImpactZone.Left, 0.5f));
+            Assert.Greater(CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Roof, 0.3f), 0f); // the roof on the road
+            Assert.AreEqual(0f, CarScrape.EmitRate(ImpactSurface.Plastic, ImpactZone.Left, 1f));
+            Assert.AreEqual(0f, CarScrape.EmitRate(ImpactSurface.Soft, ImpactZone.Right, 1f));
             Assert.IsNull(CarScrape.ClipOf(ImpactSurface.Soft, ImpactZone.Left));
             Assert.AreEqual(SoundBank.ScrapeMetal, CarScrape.ClipOf(ImpactSurface.MetalBarrier, ImpactZone.Left));
+            // Two bands for each scrape sound, both loops, all distinct.
+            foreach (ScrapeSound sound in System.Enum.GetValues(typeof(ScrapeSound)))
+            {
+                var slow = SoundBank.ScrapeClip(sound, false);
+                var fast = SoundBank.ScrapeClip(sound, true);
+                Assert.IsNotNull(slow);
+                Assert.IsNotNull(fast);
+                Assert.AreNotEqual(slow, fast);
+            }
         }
 
         [Test]

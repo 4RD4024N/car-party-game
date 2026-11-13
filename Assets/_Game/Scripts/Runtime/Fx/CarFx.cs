@@ -39,6 +39,8 @@ namespace CarParty.Fx
         public Material GlowMaterial => glowMaterial;
         /// <summary>The soft smoke puff (tyre smoke; also a battered engine's, see CarDamage).</summary>
         public Material SmokeMaterial => smokeMaterial;
+        /// <summary>The skid marks' material (also the scuffs a scrape leaves on a wall, Impact.CarScrape).</summary>
+        public Material SkidMaterial => skidMaterial;
         readonly Dictionary<CarController.Wheel, TrailRenderer> skidMarks = new();
         float smokeAccumulator;
 

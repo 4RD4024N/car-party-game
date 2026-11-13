@@ -256,36 +256,123 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>
-        /// A scrape's spray for one frame at <paramref name="point"/>: sparks off metal (and the roof on the road), a
-        /// trail of dust off concrete; <paramref name="along"/> is the way the car slides (m/s), <paramref name="amount"/>
-        /// the particles to emit now. Nothing off plastic, rubber, hay or glass.
-        /// </summary>
-        public static bool Scrape(Vector3 point, Vector3 normal, Vector3 along, CarParty.Impact.ImpactSurface surface, int amount)
+        /// <summary>What a scrape still owes of each of its particles (fractions carried from frame to frame).</summary>
+        public struct ScrapeDebt
         {
-            if (!Ready() || amount <= 0) return false;
-            Vector3 back = -Vector3.ClampMagnitude(along, 30f);
-            switch (surface)
+            public float sparks, streaks, glow, embers, flakes, bits, dust;
+        }
+
+        /// <summary>
+        /// One frame of a scrape at <paramref name="point"/> (docs/IMPACT_PLAN.md section 7), all of it scaled by its
+        /// <paramref name="heat"/> (0..1: how fast and how hard it slides). Metal and the roof on the road: a stream of
+        /// sparks dragged along with the car (<paramref name="carVelocity"/>) and left behind it, bouncing on the
+        /// ground, whiter the hotter; a glowing core at the contact; drifting embers; flakes of
+        /// <paramref name="paint"/> and bare metal; friction smoke when it is really hot. Concrete: fewer, fatter
+        /// sparks, a plume of grey dust and grit. Wood: splinters. Hay: straw. Rubber: dark rubber smoke. Plastic: a
+        /// little scuff dust. Glass: glints. Half as much with the screen effects off.
+        /// </summary>
+        public static bool Scrape(Vector3 point, Vector3 normal, Vector3 carVelocity, CarParty.Impact.ImpactSurface surface,
+            bool roof, float heat, float dt, Color paint, ref ScrapeDebt debt)
+        {
+            if (!Ready() || !(dt > 0f)) return false;
+            float h = Mathf.Clamp01(heat);
+            float b = (Core.GraphicsOptions.Effects.Value > 0f ? 1f : 0.5f) * dt;
+            if (normal.sqrMagnitude < 0.01f) normal = Vector3.up;
+            normal.Normalize();
+            Vector3 along = Vector3.ProjectOnPlane(carVelocity, normal);
+            paint.a = 1f;
+            bool metal = roof || surface == CarParty.Impact.ImpactSurface.MetalCar || surface == CarParty.Impact.ImpactSurface.MetalBarrier;
+            bool concrete = !roof && surface == CarParty.Impact.ImpactSurface.Concrete;
+
+            if (metal || concrete)
+            {
+                float rate = metal ? (40f + 260f * h) * (roof ? 1.3f : 1f) : 15f + 90f * h;
+                for (int i = Take(ref debt.sparks, rate * b); i > 0; i--)
+                {
+                    // Torn off the moving car: they keep part of its speed, so they fall behind it along the face.
+                    var v = along * Random.Range(0.15f, 0.75f) + normal * Random.Range(0.5f, 3f + 5f * h)
+                            + Vector3.up * Random.Range(0.3f, 2.5f) + Random.insideUnitSphere * (1f + 3f * h);
+                    var hot = Color.Lerp(new Color(1f, 0.62f, 0.22f, 1f), Color.white, h * Random.Range(0.3f, 1f));
+                    float size = Random.Range(0.07f, 0.13f) * (concrete ? 1.3f : 1f) * (1f + 0.6f * h);
+                    Emit(sparks, point + Random.insideUnitSphere * 0.08f, v, size, Random.Range(0.3f, 0.8f) * (0.8f + 0.6f * h), hot);
+                }
+                // Hot and fast: a few long streaks flung far (drawn stretched by their speed).
+                if (metal && h > 0.45f)
+                    for (int i = Take(ref debt.streaks, (h - 0.45f) * 80f * b); i > 0; i--)
+                        Emit(sparks, point, along * Random.Range(0.5f, 0.9f) + normal * Random.Range(4f, 9f) + Vector3.up * Random.Range(2f, 5f),
+                            Random.Range(0.08f, 0.14f), Random.Range(0.5f, 0.9f), Color.Lerp(new Color(1f, 0.8f, 0.5f, 1f), Color.white, 0.6f));
+                // The glowing core where it bites, flickering.
+                if (h > (metal ? 0.12f : 0.4f))
+                    for (int i = Take(ref debt.glow, 30f * b); i > 0; i--)
+                        Emit(flash, point + normal * 0.05f, Vector3.zero, (0.4f + 0.9f * h) * Random.Range(0.7f, 1.2f), 0.05f,
+                            new Color(1f, 0.75f, 0.45f, 0.9f));
+                if (metal)
+                    for (int i = Take(ref debt.embers, (4f + 20f * h) * b); i > 0; i--)
+                        Emit(embers, point + normal * 0.1f, along * 0.2f + normal * Random.Range(0.3f, 1f) + Vector3.up * 0.6f,
+                            Random.Range(0.04f, 0.08f), Random.Range(0.6f, 1.4f), new Color(1f, 0.5f, 0.15f, 1f));
+            }
+
+            // Flakes of the car's own paint and bare metal, from a proper scrape up.
+            if (h > 0.35f && surface != CarParty.Impact.ImpactSurface.Soft)
+                for (int i = Take(ref debt.flakes, (3f + 12f * h) * b); i > 0; i--)
+                {
+                    var c = Random.value < 0.65f ? paint : new Color(0.62f, 0.63f, 0.66f, 1f);
+                    Emit(blobs, point, along * Random.Range(0.1f, 0.5f) + normal * Random.Range(1f, 3f) + Vector3.up * Random.Range(0.5f, 2f),
+                        Random.Range(0.02f, 0.045f), Random.Range(0.8f, 1.5f), c, true);
+                }
+
+            // What the surface itself gives off.
+            Color bitColor = default, dustColor = default;
+            float bitRate = 0f, dustRate = 0f, dustSize = 0.6f;
+            switch (roof ? CarParty.Impact.ImpactSurface.MetalBarrier : surface)
             {
                 case CarParty.Impact.ImpactSurface.MetalCar:
                 case CarParty.Impact.ImpactSurface.MetalBarrier:
-                    for (int i = 0; i < amount; i++)
-                        Emit(sparks, point, back * Random.Range(0.25f, 0.6f) + (normal + Random.insideUnitSphere * 0.6f) * Random.Range(1f, 4f)
-                                            + Vector3.up * Random.Range(0.5f, 2f),
-                            Random.Range(0.04f, 0.08f), Random.Range(0.2f, 0.5f), new Color(1f, Random.Range(0.7f, 1f), 0.45f, 1f));
-                    return true;
+                    if (h > 0.5f) { dustRate = 2f + 6f * h; dustColor = new Color(0.55f, 0.55f, 0.55f, 0.35f); }
+                    break;
                 case CarParty.Impact.ImpactSurface.Concrete:
-                    for (int i = 0; i < amount; i++)
-                        if (Random.value < 0.35f)
-                            Emit(smoke, point, back * 0.15f + normal * 0.6f + Vector3.up * 0.4f, Random.Range(0.4f, 0.8f),
-                                Random.Range(0.6f, 1f), new Color(0.72f, 0.7f, 0.66f, 0.4f));
-                        else
-                            Emit(sparks, point, back * Random.Range(0.2f, 0.5f) + Random.insideUnitSphere * 2f + Vector3.up,
-                                Random.Range(0.03f, 0.06f), Random.Range(0.15f, 0.35f), new Color(1f, 0.85f, 0.55f, 1f));
-                    return true;
-                default:
-                    return true;
+                    bitRate = 6f + 25f * h; bitColor = new Color(0.58f, 0.57f, 0.53f);
+                    dustRate = 6f + 22f * h; dustColor = new Color(0.74f, 0.72f, 0.68f, 0.45f); dustSize = 0.6f + 0.8f * h;
+                    break;
+                case CarParty.Impact.ImpactSurface.Wood:
+                    bitRate = 8f + 30f * h; bitColor = new Color(0.68f, 0.5f, 0.3f);
+                    dustRate = 3f + 8f * h; dustColor = new Color(0.7f, 0.6f, 0.45f, 0.35f);
+                    break;
+                case CarParty.Impact.ImpactSurface.Plastic:
+                    bitRate = 2f + 6f * h; bitColor = new Color(1f, 0.5f, 0.15f);
+                    dustRate = 4f + 8f * h; dustColor = new Color(0.88f, 0.86f, 0.82f, 0.3f); dustSize = 0.4f;
+                    break;
+                case CarParty.Impact.ImpactSurface.Rubber:
+                    dustRate = 6f + 14f * h; dustColor = new Color(0.2f, 0.19f, 0.18f, 0.45f); dustSize = 0.6f + 0.6f * h;
+                    break;
+                case CarParty.Impact.ImpactSurface.Soft:
+                    bitRate = 10f + 30f * h; bitColor = new Color(0.86f, 0.74f, 0.36f);
+                    dustRate = 4f + 10f * h; dustColor = new Color(0.82f, 0.74f, 0.5f, 0.4f); dustSize = 0.7f;
+                    break;
+                case CarParty.Impact.ImpactSurface.Glass:
+                    bitRate = 4f + 10f * h; bitColor = new Color(0.78f, 0.93f, 1f);
+                    for (int i = Mathf.RoundToInt((10f + 30f * h) * b); i > 0; i--)
+                        Emit(tintSparks, point, along * 0.3f + normal * Random.Range(1f, 3f) + Random.insideUnitSphere,
+                            Random.Range(0.02f, 0.04f), Random.Range(0.1f, 0.3f), new Color(0.9f, 0.97f, 1f, 1f));
+                    break;
             }
+            for (int i = Take(ref debt.bits, bitRate * b); i > 0; i--)
+                Emit(blobs, point, along * Random.Range(0.1f, 0.4f) + normal * Random.Range(1f, 3f + 3f * h) + Vector3.up * Random.Range(0.5f, 2.5f),
+                    Random.Range(0.025f, 0.06f), Random.Range(0.7f, 1.3f), Color.Lerp(bitColor, Color.black, Random.Range(0f, 0.25f)), true);
+            for (int i = Take(ref debt.dust, dustRate * b); i > 0; i--)
+                Emit(smoke, point + normal * 0.2f + Random.insideUnitSphere * 0.15f,
+                    along * Random.Range(0.05f, 0.25f) + normal * Random.Range(0.4f, 1.2f) + Vector3.up * Random.Range(0.3f, 0.9f),
+                    dustSize * Random.Range(0.7f, 1.3f), Random.Range(0.8f, 1.6f), dustColor);
+            return true;
+        }
+
+        // Whole particles owed now; the fraction stays for the next frame.
+        static int Take(ref float debt, float add)
+        {
+            debt += add;
+            int n = Mathf.FloorToInt(debt);
+            debt -= n;
+            return Mathf.Min(n, 40);
         }
 
         // A direction round the normal (a cone, <paramref name="spread"/> wide), tipped up a little, swept along the slide.

@@ -26,13 +26,25 @@ namespace CarParty.Audio
         Glass,
     }
 
+    /// <summary>The scrape loops (CarScrape): what the car's metal is sliding on.</summary>
+    public enum ScrapeSound
+    {
+        /// <summary>Metal: a guardrail, a container, another car.</summary>
+        Metal,
+        /// <summary>Concrete, stone, the road, wood (duller).</summary>
+        Concrete,
+        /// <summary>The car on its roof, sliding on the road.</summary>
+        Roof,
+    }
+
     public static partial class SoundBank
     {
         /// <summary>Takes of each material sound (different seeds and a little pitch): never the same twice in a row.</summary>
         public const int ImpactVariants = 3;
 
         static readonly AudioClip[,] impactClips = new AudioClip[Enum.GetValues(typeof(ImpactSound)).Length, ImpactVariants];
-        static AudioClip scrapeGrind, scrapeMetal, scrapeRoof;
+        static readonly AudioClip[,] scrapeClips = new AudioClip[Enum.GetValues(typeof(ScrapeSound)).Length, 2];
+        static readonly AudioClip[] scrapeTicks = new AudioClip[ImpactVariants];
 
         /// <summary>Take <paramref name="variant"/> (0..<see cref="ImpactVariants"/>-1) of a material sound.</summary>
         public static AudioClip ImpactClip(ImpactSound sound, int variant)
@@ -58,12 +70,60 @@ namespace CarParty.Audio
             return clip;
         }
 
-        /// <summary>Metal grinding over concrete or the road: a gritty, rasping loop (a car's side along a wall).</summary>
-        public static AudioClip ScrapeGrind => scrapeGrind ? scrapeGrind : scrapeGrind = BuildLoop("Scrape_Grind", 1.6f, GrindSample(5101));
-        /// <summary>Metal on metal: a hard rasp with a thin squeal over it (along a guardrail, door to door).</summary>
-        public static AudioClip ScrapeMetal => scrapeMetal ? scrapeMetal : scrapeMetal = BuildLoop("Scrape_Metal", 1.6f, MetalScrapeSample(5203));
-        /// <summary>The roof sliding on the ground: a lower, heavier grind.</summary>
-        public static AudioClip ScrapeRoof => scrapeRoof ? scrapeRoof : scrapeRoof = BuildLoop("Scrape_Roof", 1.8f, GrindSample(5307, 0.6f));
+        /// <summary>Metal on metal, slow band (along a guardrail, door to door).</summary>
+        public static AudioClip ScrapeMetal => ScrapeClip(ScrapeSound.Metal, false);
+        /// <summary>The car's metal grinding along concrete or stone, slow band.</summary>
+        public static AudioClip ScrapeGrind => ScrapeClip(ScrapeSound.Concrete, false);
+        /// <summary>The roof sliding on the road, slow band.</summary>
+        public static AudioClip ScrapeRoof => ScrapeClip(ScrapeSound.Roof, false);
+
+        /// <summary>
+        /// A scrape's loop: the <paramref name="fast"/> band (a dense, bright rasp, crossfaded in as the slide speeds
+        /// up) or the slow one (sparse, chattering). Built like the real thing: a stick-slip train of tiny knocks, each
+        /// ringing the surface's own resonances, over the hiss of the rub.
+        /// </summary>
+        public static AudioClip ScrapeClip(ScrapeSound sound, bool fast)
+        {
+            ref var clip = ref scrapeClips[(int)sound, fast ? 1 : 0];
+            if (clip) return clip;
+            int seed = 5101 + (int)sound * 37 + (fast ? 11 : 0);
+            string name = "Scrape_" + sound + (fast ? "_Fast" : "_Slow");
+            clip = sound switch
+            {
+                // A steel panel on a steel rail: bright, ringing modes; the fast band adds the squeal.
+                ScrapeSound.Metal => BuildLoop(name, 1.7f, StickSlip(seed, fast ? 1500f : 220f,
+                    fast ? new[] { 760f, 1730f, 3150f, 5300f } : new[] { 540f, 1260f, 2410f, 3950f },
+                    fast ? new[] { 140f, 200f, 300f, 450f } : new[] { 55f, 85f, 130f, 210f },
+                    fast ? new[] { 0.5f, 0.45f, 0.35f, 0.2f } : new[] { 0.55f, 0.45f, 0.3f, 0.15f },
+                    fast ? 0.32f : 0.14f, fast ? 0.35f : 0.18f, squeal: fast ? 0.09f : 0.04f)),
+                // Metal on concrete: duller, the stone damps it; grit crackling in the hiss.
+                ScrapeSound.Concrete => BuildLoop(name, 1.7f, StickSlip(seed, fast ? 1000f : 150f,
+                    fast ? new[] { 300f, 690f, 1420f, 2900f } : new[] { 190f, 450f, 960f, 2100f },
+                    fast ? new[] { 150f, 240f, 380f, 600f } : new[] { 90f, 150f, 260f, 420f },
+                    fast ? new[] { 0.55f, 0.45f, 0.3f, 0.15f } : new[] { 0.6f, 0.45f, 0.25f, 0.1f },
+                    fast ? 0.45f : 0.3f, fast ? 0.22f : 0.12f, grit: fast ? 0.0035f : 0.0018f)),
+                // The roof on the road: heavy and low, the whole shell drumming.
+                _ => BuildLoop(name, 1.9f, StickSlip(seed, fast ? 900f : 260f,
+                    fast ? new[] { 170f, 420f, 880f, 1800f } : new[] { 130f, 330f, 720f, 1500f },
+                    fast ? new[] { 90f, 150f, 240f, 380f } : new[] { 60f, 100f, 170f, 280f },
+                    fast ? new[] { 0.6f, 0.45f, 0.3f, 0.15f } : new[] { 0.65f, 0.45f, 0.25f, 0.12f },
+                    fast ? 0.4f : 0.25f, fast ? 0.15f : 0.08f, grit: 0.002f)),
+            };
+            return clip;
+        }
+
+        /// <summary>A short metallic tick (a burr catching, a chip flying): the chatter over a scrape, in a few takes.</summary>
+        public static AudioClip ScrapeTick(int variant)
+        {
+            variant = Mathf.Clamp(variant, 0, ImpactVariants - 1);
+            ref var clip = ref scrapeTicks[variant];
+            if (clip) return clip;
+            var random = new System.Random(7301 + variant * 17);
+            float f = 1800f + (float)random.NextDouble() * 1600f, g = f * 1.73f;
+            return clip = Build("Scrape_Tick" + variant, 0.08f, t =>
+                (Mathf.Sin(2f * Mathf.PI * f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * g * t) * 0.3f + Noise(random) * Mathf.Exp(-t * 400f) * 0.6f)
+                * Mathf.Exp(-t * 60f) * Attack(t, 0.0005f));
+        }
 
         // ================= The hit limiter (all hit sounds) =================
 
@@ -128,8 +188,13 @@ namespace CarParty.Audio
             for (int i = 0; i < fade; i++)
             {
                 float w = i / (float)fade;
-                data[i] = Mathf.Clamp(raw[i] * w + raw[count + i] * (1f - w), -1f, 1f);
+                data[i] = raw[i] * w + raw[count + i] * (1f - w);
             }
+            // Every loop at the same level (0.8 peak): the scrape's volume is the caller's to set.
+            float peak = 0f;
+            for (int i = 0; i < count; i++) peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+            float gain = peak > 1e-4f ? 0.8f / peak : 1f;
+            for (int i = 0; i < count; i++) data[i] = Mathf.Clamp(data[i] * gain, -1f, 1f);
             var clip = AudioClip.Create(name, count, 1, Rate, false);
             clip.SetData(data, 0);
             clip.hideFlags = HideFlags.DontUnloadUnusedAsset;
@@ -321,35 +386,61 @@ namespace CarParty.Audio
             };
         }
 
-        /// <summary>A grind: band-limited rasp, roughened by a fast random flutter, with grit crackling in it.</summary>
-        static Func<float, float> GrindSample(int seed, float darkness = 1f)
+        /// <summary>
+        /// Stick-slip friction: random tiny knocks (about <paramref name="density"/> a second, random strength and sign)
+        /// ring a bank of resonators (the surface's modes: centre frequencies, bandwidths in Hz, gains), with the rub's
+        /// hiss (low-passed noise, <paramref name="hiss"/>) and its high edge (<paramref name="air"/>) under them. A
+        /// slow random flutter of the density makes it catch and release; <paramref name="squeal"/> adds a thin
+        /// wavering tone (metal on metal), <paramref name="grit"/> sparse crackles (stone).
+        /// </summary>
+        static Func<float, float> StickSlip(int seed, float density, float[] freqs, float[] bandwidths, float[] gains,
+            float hiss, float air, float squeal = 0f, float grit = 0f)
         {
             var random = new System.Random(seed);
-            float low = 0f, band = 0f, flutter = 1f, grain = 0f;
+            int n = freqs.Length;
+            var a1 = new float[n];
+            var a2 = new float[n];
+            var y1 = new float[n];
+            var y2 = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float r = Mathf.Exp(-Mathf.PI * bandwidths[i] / Rate);
+                a1[i] = 2f * r * Mathf.Cos(2f * Mathf.PI * freqs[i] / Rate);
+                a2[i] = -r * r;
+            }
+            float low = 0f, prevNoise = 0f, flutter = 1f, flutterTarget = 1f, grain = 0f, squealPhase = 0f;
             return t =>
             {
-                float n = Noise(random);
-                low += (n - low) * (0.22f * darkness);
-                band += (low - band) * 0.02f;
-                if (random.NextDouble() < 0.02) flutter = 0.6f + (float)random.NextDouble() * 0.8f;
-                if (random.NextDouble() < 0.003) grain = 1f;
+                // The catch-and-release: the knock rate drifts between sticking and slipping.
+                if (random.NextDouble() < 25.0 / Rate) flutterTarget = 0.35f + (float)random.NextDouble() * 1.3f;
+                flutter += (flutterTarget - flutter) * 0.002f;
+                float x = 0f;
+                if (random.NextDouble() < density * flutter / Rate)
+                    x = (float)(0.3 + random.NextDouble() * 0.7) * (random.NextDouble() < 0.5 ? -1f : 1f);
+                float ring = 0f;
+                for (int i = 0; i < n; i++)
+                {
+                    float y = a1[i] * y1[i] + a2[i] * y2[i] + x * (1f - Mathf.Abs(a2[i]));
+                    y2[i] = y1[i];
+                    y1[i] = y;
+                    ring += y * gains[i];
+                }
+                float noise = Noise(random);
+                low += (noise - low) * 0.12f;
+                float edge = noise - prevNoise;
+                prevNoise = noise;
+                float rub = (low * hiss * 1.8f + edge * air * 0.5f) * (0.7f + 0.3f * flutter);
+                if (grit > 0f && random.NextDouble() < grit) grain = (float)(0.4 + random.NextDouble() * 0.6);
                 grain *= 0.97f;
-                float rasp = (low - band) * flutter * 2.2f;
-                return SoftClip(rasp + n * grain * 0.25f) * 0.8f;
-            };
-        }
-
-        /// <summary>Metal on metal: the grind, brighter, with a thin wavering squeal over it.</summary>
-        static Func<float, float> MetalScrapeSample(int seed)
-        {
-            var grind = GrindSample(seed, 1.6f);
-            float phase = 0f;
-            return t =>
-            {
-                float pitch = 1850f + 140f * Mathf.Sin(2f * Mathf.PI * 0.625f * t) + 60f * Mathf.Sin(2f * Mathf.PI * 3.125f * t);
-                phase += 2f * Mathf.PI * pitch / Rate;
-                float squeal = Mathf.Sin(phase) * (0.12f + 0.06f * Mathf.Sin(2f * Mathf.PI * 1.25f * t));
-                return SoftClip(grind(t) * 0.9f + squeal);
+                float crackle = grain * noise * 0.5f;
+                float tone = 0f;
+                if (squeal > 0f)
+                {
+                    float pitch = 2350f + 160f * Mathf.Sin(2f * Mathf.PI * 0.625f * t) + 70f * Mathf.Sin(2f * Mathf.PI * 3.125f * t);
+                    squealPhase += 2f * Mathf.PI * pitch / Rate;
+                    tone = Mathf.Sin(squealPhase) * squeal * (0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * 1.25f * t)) * flutter;
+                }
+                return SoftClip(ring * 6f + rub + crackle + tone);
             };
         }
     }
