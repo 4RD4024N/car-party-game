@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -72,8 +73,6 @@ namespace CarParty.Modes
         // Every machine: the bays' marks as shown.
         readonly Dictionary<int, (GameObject marks, Material material, byte shown)> shownBays = new();
         readonly Dictionary<int, (GameObject car, Material material, byte appearance)> parkedCars = new();
-        // Every machine: this player's points before the turn going now (what a bay taken in it earned: the difference).
-        int turnStartValue;
 
         // ================= The maps =================
 
@@ -129,18 +128,6 @@ namespace CarParty.Modes
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))
                 yield return ("Usta Vale", "puan", p, p.ModeValue);
-        }
-
-        public override string Status
-        {
-            get
-            {
-                var net = PartyModeNet.Instance;
-                int free = 0;
-                if (net) for (int i = 0; i < net.CellCount; i++) if (net.Cell(i) == Lit) free++;
-                string phase = net && net.Phase == Break ? $"Yeni park yerleri {Mathf.CeilToInt(net.PhaseRemaining)} sn sonra" : $"Boş yer: {free}";
-                return $"{MapTag}Tur {turn}   ·   {phase}   ·   {Seconds(TimeRemaining)} sn";
-            }
         }
 
         protected override bool BuildsMap => !HasMapSceneSet;
@@ -347,8 +334,6 @@ namespace CarParty.Modes
                         && net.CellCount == bays.Count;
             SyncParkedCars(net, mine);
             float pulse = 0.55f + 0.45f * Mathf.Sin(Time.time * 6f);
-            // Points only come while bays are lit: what this player had before them is its count outside that.
-            if (NetworkPlayer.Local && (!mine || net.Phase != Parking)) turnStartValue = NetworkPlayer.Local.ModeValue;
             for (int i = 0; i < bays.Count; i++)
             {
                 byte cell = mine ? net.Cell(i) : (byte)0;
@@ -743,31 +728,179 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(mouth, Vector3.Distance(position, mouth) < 3f ? 0f : 16f).AvoidingCars();
         }
 
-        // ================= HUD =================
+        // ================= The HUD as data (every machine, replicated state only; task M-08) =================
+        // Each car's points are its ModeValue; the bays (lit, or taken by a slot) are the party net's cells and the turn
+        // its phase. A bay the local car takes is scored here again from how it stands in it (the same Fit the host
+        // judged by), for the popups: +3 PARK, +1 DÜZ, +1 GERİ GERİ, +1 TABLA.
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            $"Puanın {player.ModeValue}   ·   Yeşil yanan yere park et ve dur   ·   Düz/ortalı +1, geri geri +1" + (expo ? "   ·   Dönen tabla +1" : string.Empty);
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1, hudPhase = -1, hudHoldBay = -1;
+        float hudHoldSince;
+        byte[] hudCells = System.Array.Empty<byte>();
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        public override HudArchetype HudLayout => HudArchetype.Points;
+
+        bool BaysReady(PartyModeNet net) => net && net.CellCount == bays.Count && bays.Count > 0;
+
+        List<NetworkPlayer> HudOrder()
+        {
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p).OrderByDescending(p => p.ModeValue));
+            return hudOrder;
+        }
+
+        int PlaceOf(NetworkPlayer p)
+        {
+            var order = HudOrder();
+            int i = order.IndexOf(p);
+            while (i > 0 && order[i - 1].ModeValue == p.ModeValue) i--;
+            return i + 1;
+        }
+
+        int FreeBays(PartyModeNet net)
+        {
+            int free = 0;
+            if (BaysReady(net)) for (int i = 0; i < bays.Count; i++) if (net.Cell(i) == Lit && net.ParkedCar(i) == 0) free++;
+            return free;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var net = PartyModeNet.Instance;
+            var local = NetworkPlayer.Local;
+            if (!BaysReady(net)) return;
+            if (hudCells.Length != bays.Count)
+            {
+                hudCells = new byte[bays.Count];
+                quiet = true;
+            }
+            int phase = net.Phase;
+            if (!quiet && phase == Parking && hudPhase == Break) HudEvents.Raise(HudEvent.Center(new HudText("hud.park.newbays")));
+            hudPhase = phase;
+            for (int i = 0; i < bays.Count; i++)
+            {
+                byte now = net.Cell(i), was = hudCells[i];
+                hudCells[i] = now;
+                if (quiet || was != Lit || now < TakenBase || !local) continue;
+                if (now == TakenBase + local.Slot)
+                {
+                    // Taken by this car: what it earned, part by part.
+                    Fit(local.transform, bays[i], out bool neat, out bool backwards);
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.park.parked")));
+                    HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.park", Points), HudTone.Gain));
+                    if (neat) HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.neat"), HudTone.Gain));
+                    if (backwards) HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.back"), HudTone.Gain));
+                    if (expo && expo.IsTurntable(i)) HudEvents.Raise(HudEvent.Popup(new HudText("hud.park.gain.table"), HudTone.Gain));
+                }
+                else if (local.IsInWorld && Fit(local.transform, bays[i], out _, out _) != Fitting.Outside)
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.park.stolen")));
+            }
+            var order = HudOrder();
+            var leader = order.Count > 0 && order[0].ModeValue > 0 && (order.Count == 1 || order[1].ModeValue < order[0].ModeValue) ? order[0] : null;
+            if (hud.LeaderChanged(leader) && !quiet) HudEvents.Raise(HudEvent.Feed(HudIcon.Crown, leader));
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Rank = PlaceOf(player);
+            entry.Kind = HudValueKind.Count;
+            entry.Value = player.ModeValue;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            var net = PartyModeNet.Instance;
+            if (!BaysReady(net)) return;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Parking, Key = "hud.park.free", Value = FreeBays(net), Team = -1 });
+            into.Chips.Add(net.Phase == Break
+                ? new HudChip(HudChipKind.Event, "hud.park.next", net.PhaseRemaining)
+                : new HudChip(HudChipKind.Event, "hud.park.turn", net.PhaseRemaining));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            int place = PlaceOf(local);
+            into.Main = new HudText("hud.park.score", local.ModeValue);
+            into.Sub = new HudText("hud.race.rank", place, HudOrder().Count);
+            into.Trend = hud.Trend(place);
+        }
+
+        // Standing still in a lit bay, inside its lines: the hold running up to the bay being taken (holdTime).
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
             var net = PartyModeNet.Instance;
-            var gm = GameManager.Instance;
-            if (!local || !net || !gm || gm.State != GameState.Playing) return (string.Empty, string.Empty);
-            for (int i = 0; i < net.CellCount; i++)
-                if (net.Cell(i) == TakenBase + local.Slot && net.Phase == Parking)
+            if (!local || !local.IsInWorld || !BaysReady(net) || net.Phase != Parking)
+            {
+                hudHoldBay = -1;
+                return;
+            }
+            int bay = -1;
+            for (int i = 0; i < bays.Count; i++)
+                if (net.Cell(i) == Lit && net.ParkedCar(i) == 0 && Fit(local.transform, bays[i], out _, out _) == Fitting.Parked)
                 {
-                    // What it earned: the points, and by how many came on top of them, how clean the job was.
-                    int gained = local.ModeValue - turnStartValue;
-                    if (gained < Points) return ("PARK ETTİN!", string.Empty);
-                    return ($"PARK ETTİN!  +{gained}", gained >= Points + 2 ? "Kusursuz!" : gained > Points ? "Temiz park" : "Düz ve ortada dur: +1");
+                    bay = i;
+                    break;
                 }
-            if (net.Phase == Break) return ($"{Mathf.CeilToInt(net.PhaseRemaining)}", "Yeni park yerleri yanıyor...");
-            // In a lit bay but not inside its lines (or askew): one word, so the player knows why it is not taken yet.
-            if (net.Phase == Parking && local.IsInWorld && local.Car && local.Car.Velocity.magnitude < 2f && net.CellCount == bays.Count)
+            bool still = local.Car && local.Car.Velocity.magnitude < 0.8f + (expo && bay >= 0 ? expo.CarrySpeed(bay, local.transform.position) : 0f);
+            if (bay < 0 || !still)
+            {
+                hudHoldBay = -1;
+                return;
+            }
+            if (bay != hudHoldBay)
+            {
+                hudHoldBay = bay;
+                hudHoldSince = Time.time;
+            }
+            var slot = HudSlot.Make(HudIcon.Parking, null, "hud.park.hold");
+            slot.Cooldown = Mathf.Clamp01(1f - (Time.time - hudHoldSince) / Mathf.Max(0.1f, holdTime));
+            into.Add(slot);
+        }
+
+        // The lit bays still free, the nearest the one that matters.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            var net = PartyModeNet.Instance;
+            if (!local || !local.IsInWorld || !BaysReady(net) || net.Phase != Parking) return;
+            int nearest = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < bays.Count; i++)
+            {
+                if (net.Cell(i) != Lit || net.ParkedCar(i) != 0) continue;
+                float d = (bays[i].middle - local.transform.position).sqrMagnitude;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = i;
+                }
+            }
+            for (int i = 0; i < bays.Count; i++)
+                if (net.Cell(i) == Lit && net.ParkedCar(i) == 0)
+                    into.Add(new HudArrow { Icon = HudIcon.Parking, Position = bays[i].middle, Team = -1, Primary = i == nearest, OnScreen = true });
+        }
+
+        // The break's countdown to the next bays; in a lit bay but askew, one word for why it is not taken yet.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            var net = PartyModeNet.Instance;
+            if (!local || !BaysReady(net)) return default;
+            if (net.Phase == Break) return (new HudText("hud.park.countdown", Mathf.Ceil(net.PhaseRemaining)), new HudText("hud.park.countdown.sub"));
+            if (net.Phase == Parking && local.IsInWorld && local.Car && local.Car.Velocity.magnitude < 2f)
                 for (int i = 0; i < bays.Count; i++)
                     if (net.Cell(i) == Lit && Fit(local.transform, bays[i], out _, out _) == Fitting.Crooked)
-                        return (string.Empty, "Hizala");
-            return (string.Empty, string.Empty);
+                        return (default, new HudText("hud.park.align"));
+            return default;
         }
     }
 }

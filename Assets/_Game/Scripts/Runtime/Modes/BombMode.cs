@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -88,18 +89,6 @@ namespace CarParty.Modes
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || bombsDone || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
-
-        // No seconds on the screen: the fuse over the carrier's car is the clock.
-        public override string Status
-        {
-            get
-            {
-                var names = bombs.Where(b => b.carrier != null).Select(b => b.carrier.DisplayName).ToList();
-                return names.Count > 0
-                    ? $"{ArenaName}   ·   Bomba: {string.Join(", ", names)}   ·   Ayakta: {alive.Count}"
-                    : $"{ArenaName}   ·   Ayakta: {alive.Count}";
-            }
-        }
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -572,25 +561,185 @@ namespace CarParty.Modes
             return new List<NetworkPlayer>(alive); // the last survivor (or everyone left when time runs out)
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.Badge == Badge
-                ? "BOMBA SENDE! Birine hızla çarp, bomba geçsin! (Aracın daha çevik)  ·  H: bombayı öndekine fırlat"
-                : "Bombacıdan kaç!";
-
-        // The fuse's last seconds, for the one holding the bomb only (from the replicated badge and fuse tenths).
-        public override (string main, string sub) CenterText(NetworkPlayer local)
-        {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
-            if (!local || !local.IsInWorld || local.Badge != Badge) return (string.Empty, string.Empty);
-            int tenths = local.ModeValue;
-            if (tenths <= 0 || tenths > LastCallTenths) return (string.Empty, string.Empty);
-            return ("BOMBA PATLIYOR!", "Hemen birine çarp!");
-        }
-
         const string Badge = "BOMBA";
         // The fuse left (tenths of a second) under which the carrier gets the big warning.
         const int LastCallTenths = 50;
+
+        // ================= The HUD as data (every machine, replicated state only; task M-04) =================
+        // Standing is being in the world; a carrier is a car with the bomb's badge, its fuse (tenths of a second) its
+        // ModeValue. A pass is the badge leaving one car and reaching another in the same look; a bang is a carrier
+        // falling out of the world. No seconds anywhere: the fuse is a bar that burns down.
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudFell = new();
+        readonly List<NetworkPlayer> hudCarriers = new();
+        readonly List<NetworkPlayer> hudCarriersNow = new();
+        readonly List<NetworkPlayer> hudLost = new();
+        // The local car on this machine: when it last got a bomb, when it last threw one, when its horn last went down.
+        float hudGotAt = -100f, hudThrewAt = -100f, hudHornAt = -100f;
+        bool hudHornHeld;
+
+        public override HudArchetype HudLayout => HudArchetype.Elimination;
+
+        /// <summary>Holding a lit bomb now (any machine): the badge, in the world.</summary>
+        static bool HoldsBomb(NetworkPlayer p) => p && p.IsInWorld && p.Badge == Badge;
+
+        static float FuseSeconds(NetworkPlayer p) => p ? p.ModeValue / 10f : 0f;
+
+        /// <summary>
+        /// Any machine: whether <paramref name="local"/> holds a bomb now, and its fuse in seconds (the red vignette's
+        /// beat; nothing on the screen shows the number).
+        /// </summary>
+        public bool HudCarrying(NetworkPlayer local, out float seconds)
+        {
+            var gm = GameManager.Instance;
+            bool playingNow = gm && gm.Mode == this && gm.State == GameState.Playing;
+            seconds = playingNow && HoldsBomb(local) ? FuseSeconds(local) : 0f;
+            return seconds > 0f;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            if (quiet)
+            {
+                hudCarriers.Clear();
+                hudGotAt = hudThrewAt = hudHornAt = -100f;
+                hudHornHeld = false;
+            }
+            hudFell.Clear();
+            hud.ObserveFalls(hudFell);
+            hudCarriersNow.Clear();
+            foreach (var p in NetworkPlayer.All)
+                if (HoldsBomb(p)) hudCarriersNow.Add(p);
+
+            // The local horn going down (a throw is the horn's press while holding the bomb).
+            bool horn = local && local.InputState.Horn;
+            if (horn && !hudHornHeld) hudHornAt = Time.time;
+            hudHornHeld = horn;
+
+            // Passes: who lost the badge still standing, who got it.
+            hudLost.Clear();
+            foreach (var p in hudCarriers)
+                if (p && p.IsInWorld && !hudCarriersNow.Contains(p)) hudLost.Add(p);
+            int given = 0;
+            foreach (var p in hudCarriersNow)
+            {
+                if (hudCarriers.Contains(p)) continue;
+                var from = given < hudLost.Count ? hudLost[given++] : null;
+                if (p == local)
+                {
+                    hudGotAt = Time.time;
+                    // Always, even in the first look of the round: the first bomb may land on this car at once.
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.bomb.yours"), new HudText("hud.bomb.yours.sub")));
+                }
+                if (!quiet && from) HudEvents.Raise(HudEvent.Feed(HudIcon.Bomb, from, p));
+            }
+            // The local car let it go with its horn just pressed: thrown (the throw's cooldown starts).
+            if (local && hudLost.Contains(local) && Time.time - hudHornAt < 0.4f) hudThrewAt = Time.time;
+
+            if (!quiet)
+                foreach (var fallen in hudFell)
+                {
+                    if (fallen == local) HudEvents.Raise(HudEvent.Center(new HudText(hudCarriers.Contains(fallen) ? "hud.bomb.boom" : "hud.elim.you")));
+                    else HudEvents.Raise(HudEvent.Feed(hudCarriers.Contains(fallen) ? HudIcon.Explosion : HudIcon.Skull, fallen));
+                }
+
+            hudCarriers.Clear();
+            hudCarriers.AddRange(hudCarriersNow);
+        }
+
+        // The tower: standing first, the fallen under them by when they fell; a bomb on each carrier's row.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            hud.EliminationRow(ref entry);
+            if (HoldsBomb(player)) entry.Badge = HudIcon.Bomb;
+            return entry;
+        }
+
+        // The header: how many still stand, how many bombs burn (two in a big round), the last-bomb warning, and the
+        // fuse that matters to this machine - its own when it holds one, else the nearest carrier's.
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.bomb." + Arena;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = RaceHudKit.Standing, Team = -1 });
+            if (hudCarriersNow.Count > 1)
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Bomb, Key = "hud.bomb.count", Value = hudCarriersNow.Count, Team = -1 });
+            var gm = GameManager.Instance;
+            if (gm && gm.State == GameState.Playing && gm.RoundTimeRemaining > 0f && gm.RoundTimeRemaining < LastBombMinimum)
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.bomb.last.chip", gm.RoundTimeRemaining));
+
+            var local = NetworkPlayer.Local;
+            NetworkPlayer shown = HoldsBomb(local) ? local : null;
+            if (!shown && local)
+            {
+                float best = float.MaxValue;
+                foreach (var p in hudCarriersNow)
+                {
+                    float d = (p.transform.position - local.transform.position).sqrMagnitude;
+                    if (d < best)
+                    {
+                        best = d;
+                        shown = p;
+                    }
+                }
+            }
+            if (!shown && hudCarriersNow.Count > 0) shown = hudCarriersNow[0];
+            if (shown && shown.ModeValue > 0) into.Fuse = Mathf.Clamp01(FuseSeconds(shown) / Mathf.Max(1f, fuseSeconds.y));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            hud.EliminationPlate(local, into);
+            if (!local || !local.IsInWorld) return;
+            bool carrying = HoldsBomb(local);
+            into.Sub = new HudText(carrying ? "hud.bomb.you" : "hud.bomb.run");
+            if (carrying) into.Hint = new HudText("hud.bomb.hint");
+        }
+
+        // The throw ({Horn}), for the carrier only: its ring the second after the bomb came (no passing on at once)
+        // or the throw's own few seconds; lit with a car to catch it in the cone ahead.
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (!HoldsBomb(local)) return;
+            var slot = HudSlot.Make(HudIcon.Bomb, "Horn", "hud.bomb.throw");
+            float sinceGot = Time.time - hudGotAt, sinceThrow = Time.time - hudThrewAt;
+            slot.Cooldown = Mathf.Max(Mathf.Clamp01(1f - sinceGot / Mathf.Max(0.1f, passCooldown)), Mathf.Clamp01(1f - sinceThrow / ThrowCooldown));
+            slot.Lit = slot.Cooldown <= 0f && HudThrowTarget(local);
+            into.Add(slot);
+        }
+
+        // A car the throw would reach from this machine's view (any standing car without a bomb in the cone ahead).
+        static bool HudThrowTarget(NetworkPlayer from)
+        {
+            Vector3 forward = from.transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.01f) return false;
+            forward.Normalize();
+            float cosCone = Mathf.Cos(ThrowCone * Mathf.Deg2Rad);
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p || p == from || !p.IsInWorld || HoldsBomb(p)) continue;
+                Vector3 to = p.transform.position - from.transform.position;
+                to.y = 0f;
+                float distance = to.magnitude;
+                if (distance < 0.1f || distance > ThrowRange) continue;
+                if (Vector3.Dot(to / distance, forward) >= cosCone) return true;
+            }
+            return false;
+        }
+
+        // The fuse's last seconds, for the one holding the bomb only.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!HudCarrying(local, out _) || local.ModeValue > LastCallTenths) return default;
+            return (new HudText("hud.bomb.lastcall"), new HudText("hud.bomb.lastcall.sub"));
+        }
 
         // ================= The bomb over the carrier (every machine) =================
 

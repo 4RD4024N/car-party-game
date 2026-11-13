@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -194,26 +195,6 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             (TimeRemaining <= 0f && !InOvertime) || held.Values.Any(t => t >= targetSeconds)
             || (TeamPlay && (teamHeld[0] >= targetSeconds || teamHeld[1] >= targetSeconds)) || (Players != null && Players.Count == 0);
-
-        public override string Status
-        {
-            get
-            {
-                if (TeamPlay)
-                {
-                    string ring = contested ? "Halka çekişmeli!" : holder == 0 ? "Halka KIRMIZI'da" : holder == 1 ? "Halka MAVİ'de" : "Halka boş";
-                    string time = TimeRemaining > 0f ? $"{Seconds(TimeRemaining)} sn"
-                        : InOvertime ? $"UZATMA {Seconds(OvertimeMax - overtime)}" : "Süre doldu";
-                    return $"{MapTag}KIRMIZI {teamHeld[0]:0}  -  {teamHeld[1]:0} MAVİ  /{targetSeconds:0}   ·   {ring}   ·   {time}";
-                }
-                string crown = king ? $"Kral: {king.DisplayName}" : contested ? "Halka çekişmeli!" : "Halka boş";
-                var leader = held.OrderByDescending(h => h.Value).FirstOrDefault();
-                string lead = leader.Key ? $"   ·   Lider: {leader.Key.DisplayName} {leader.Value:0}/{targetSeconds:0}" : "";
-                string clock = TimeRemaining > 0f ? $"{Seconds(TimeRemaining)} sn"
-                    : InOvertime ? $"UZATMA {Seconds(OvertimeMax - overtime)}" : "Süre doldu";
-                return $"{MapTag}{crown}{lead}   ·   {clock}";
-            }
-        }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
         {
@@ -430,22 +411,188 @@ namespace CarParty.Modes
 
         static bool IsKing(NetworkPlayer p) => p && p.Badge.StartsWith(KingBadge);
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            IsKing(player) ? $"KRALSIN!  Halkada: {player.ModeValue}/{targetSeconds:0} sn"
-                : player.Badge == SumoMode.RedTeam || player.Badge == SumoMode.BlueTeam
-                    ? $"Takımının halka süresi: {player.ModeValue}/{targetSeconds:0} sn   ·   Halkada sadece takımın olsun"
-                    : $"Halkada geçen süren: {player.ModeValue}/{targetSeconds:0} sn";
+        // ================= The HUD as data (every machine, replicated state only; task M-08) =================
+        // Each car's time in the ring is its ModeValue (the team's in the team crown); the king's badge says who holds
+        // it; who is in the ring now every machine sees from the cars' places (the ring itself: the host's pick, found
+        // on a client as the arena's ring nearest its own car).
 
-        // Overtime, and a king about to win: for the king a short line, for everyone else the call to stop it.
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1, hudHillRound = -1;
+        Transform hudHill;
+        float hudRadius;
+        bool hudWasKing;
+
+        public override HudArchetype HudLayout => HudArchetype.Points;
+        public override string HudMetricKey => "hud.metric.hill";
+
+        static int TeamOfHud(NetworkPlayer p) => !p ? -1 : p.TeamColorIs(RedPaint) ? 0 : p.TeamColorIs(BluePaint) ? 1 : -1;
+
+        // This round's ring on this machine: the host's own; a client's, the arena ring nearest its car.
+        Transform HudHill
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            get
+            {
+                var gm = GameManager.Instance;
+                if (!gm || gm.IsServer || !arenas)
+                {
+                    hudRadius = hillRadius;
+                    return hill;
+                }
+                if (hudHillRound == gm.RoundNumber && hudHill) return hudHill;
+                var local = NetworkPlayer.Local;
+                if (!local) return hill;
+                hudHill = hill;
+                hudRadius = hillRadius;
+                float best = float.MaxValue;
+                foreach (var a in arenas.Arenas)
+                {
+                    if (a == null || !a.hill) continue;
+                    float d = (a.hill.position - local.transform.position).sqrMagnitude;
+                    if (d >= best) continue;
+                    best = d;
+                    hudHill = a.hill;
+                    hudRadius = a.hillRadius;
+                }
+                hudHillRound = gm.RoundNumber;
+                return hudHill;
+            }
+        }
+
+        bool InRing(NetworkPlayer p)
+        {
+            var ring = HudHill;
+            if (!ring || !p || !p.IsInWorld) return false;
+            Vector3 offset = p.transform.position - ring.position;
+            return new Vector2(offset.x, offset.z).magnitude <= hudRadius && Mathf.Abs(offset.y) < 2.5f;
+        }
+
+        /// <summary>The ring now: 0 empty, 1 held (by <paramref name="holder"/>, or its team), 2 fought over.</summary>
+        int RingState(out NetworkPlayer holder)
+        {
+            holder = null;
+            int count = 0, team = -2;
+            bool mixed = false;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!InRing(p)) continue;
+                count++;
+                holder ??= p;
+                int t = TeamOfHud(p);
+                if (team == -2) team = t;
+                else if (t < 0 || t != team) mixed = true;
+            }
+            if (count == 0) return 0;
+            return count == 1 || !mixed ? 1 : 2;
+        }
+
+        static bool Overtime
+        {
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.State == GameState.Playing && gm.RoundTimeRemaining <= 0f;
+            }
+        }
+
+        List<NetworkPlayer> HudOrder()
+        {
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p).OrderByDescending(p => p.ModeValue));
+            return hudOrder;
+        }
+
+        int PlaceOf(NetworkPlayer p)
+        {
+            var order = HudOrder();
+            int i = order.IndexOf(p);
+            while (i > 0 && order[i - 1].ModeValue == p.ModeValue) i--;
+            return i + 1;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            bool king = IsKing(local);
+            if (king && !hudWasKing && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.hill.yours")));
+            hudWasKing = king;
+            var order = HudOrder();
+            var leader = order.Count > 0 && order[0].ModeValue > 0 && (order.Count == 1 || order[1].ModeValue < order[0].ModeValue) ? order[0] : null;
+            if (hud.LeaderChanged(leader) && !quiet && TeamOfHud(leader) < 0) HudEvents.Raise(HudEvent.Feed(HudIcon.Crown, leader));
+            hud.TrackLocal(local);
+        }
+
+        // The tower: each one's time in the ring as a bar to the target, the king crowned.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Rank = PlaceOf(player);
+            entry.Team = TeamOfHud(player);
+            entry.Kind = HudValueKind.Seconds;
+            entry.Value = player.ModeValue;
+            entry.Max = targetSeconds;
+            if (IsKing(player)) entry.Badge = HudIcon.Crown;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            // The team crown: each team's time; alone: the leader's.
+            var redCar = NetworkPlayer.All.FirstOrDefault(p => TeamOfHud(p) == 0);
+            var blueCar = NetworkPlayer.All.FirstOrDefault(p => TeamOfHud(p) == 1);
+            if (redCar || blueCar)
+            {
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Ring, Key = "hud.team.held.red", Value = redCar ? redCar.ModeValue : 0, Max = targetSeconds, Team = 0 });
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Ring, Key = "hud.team.held.blue", Value = blueCar ? blueCar.ModeValue : 0, Max = targetSeconds, Team = 1 });
+            }
+            else
+            {
+                var order = HudOrder();
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Crown, Key = "hud.hill.lead", Value = order.Count > 0 ? order[0].ModeValue : 0, Max = targetSeconds, Team = -1 });
+            }
+            int ring = RingState(out var holder);
+            var local = NetworkPlayer.Local;
+            bool mine = holder && (holder == local || (TeamOfHud(holder) >= 0 && TeamOfHud(holder) == TeamOfHud(local)));
+            into.Chips.Add(ring == 0 ? new HudChip(HudChipKind.Event, "hud.hill.ring.empty")
+                : ring == 2 ? new HudChip(HudChipKind.Warning, "hud.hill.ring.contested")
+                : mine ? new HudChip(HudChipKind.Mutator, "hud.hill.ring.yours")
+                : new HudChip(HudChipKind.Event, "hud.hill.ring.taken"));
+            if (Overtime) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.hill.overtime"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            into.Main = new HudText("hud.hill.held", local.ModeValue, targetSeconds);
+            bool inside = InRing(local);
+            int ring = RingState(out _);
+            into.Sub = new HudText(!inside ? "hud.hill.you.out" : ring == 2 ? "hud.hill.you.contested" : "hud.hill.you.in");
+            into.Trend = hud.Trend(PlaceOf(local));
+        }
+
+        // The ring, while the local car is not in it.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            var ring = HudHill;
+            if (!local || !local.IsInWorld || !ring || InRing(local)) return;
+            into.Add(new HudArrow { Icon = HudIcon.Ring, Position = ring.position, Team = -1, Primary = true, OnScreen = true });
+        }
+
+        // A king about to win: for the king a short line, for everyone else the call to stop it; overtime.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
             var closing = NetworkPlayer.All.FirstOrDefault(p => IsKing(p) && p.IsInWorld && p.ModeValue >= targetSeconds - ClosingIn);
-            if (closing == local && closing) return (string.Empty, "Dayan, az kaldı!");
-            if (closing) return ($"{closing.DisplayName} KAZANMAK ÜZERE!", "Halkaya gir, onu dışarı it");
-            if (gm.RoundTimeRemaining <= 0f) return ("UZATMA!", "Halkada çekişme bitene kadar");
-            return (string.Empty, string.Empty);
+            if (closing && closing == local) return (default, new HudText("hud.hill.hold"));
+            if (closing) return (new HudText("hud.hill.closing", player: closing), new HudText("hud.hill.closing.sub"));
+            if (Overtime) return (new HudText("hud.hill.overtime.big"), new HudText("hud.hill.overtime.sub"));
+            return default;
         }
     }
 }

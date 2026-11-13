@@ -38,6 +38,18 @@ namespace CarParty.Players
             Save();
         }
 
+        /// <summary>A round of mode <paramref name="mode"/> (its class name) played, and won or not: the stats page's mode cards.</summary>
+        public static void AddModeRound(string mode, bool won)
+        {
+            if (string.IsNullOrEmpty(mode)) return;
+            Add("mode." + mode + ".rounds", 1);
+            if (won) Add("mode." + mode + ".wins", 1);
+            Save();
+        }
+
+        public static int ModeRounds(string mode) => Get("mode." + mode + ".rounds");
+        public static int ModeWins(string mode) => Get("mode." + mode + ".wins");
+
         /// <summary>The best <paramref name="key"/> so far (0: none yet).</summary>
         public static int Best(string key) => Get("best." + key);
 

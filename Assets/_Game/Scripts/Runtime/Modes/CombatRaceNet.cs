@@ -3,6 +3,7 @@ using CarParty.Audio;
 using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Players;
 using Unity.Netcode;
 using UnityEngine;
@@ -47,7 +48,7 @@ namespace CarParty.Modes
         class GunView { public ulong shooter, target; public bool backward; public float left, nextShot; }
         class BulletView { public Transform t; public Vector3 from, to; public float age, life; }
         class MountView { public GameObject go; public WeaponType type; public float age; public bool roof; }
-        class ShieldView { public GameObject go; public ulong player; public float until; }
+        class ShieldView { public GameObject go; public ulong player; public float until, seconds; public WeaponType kind; }
         class FlashView { public Transform t; public float age, life, size; }
         class TetherView { public LineRenderer line; public ulong from, to; public bool backward, caught; public float age, life, range; }
         class GhostView { public NetworkPlayer car; public float until; public Renderer[] renderers; }
@@ -76,7 +77,7 @@ namespace CarParty.Modes
         bool lockFromBehind, lockLeader, underFire;
         // How far the local car is in a smoke cloud's blindness (0 clear .. 1 blind), and until when it lasts.
         float smokeAmount, blindUntil;
-        GUIStyle cardTitle, cardHint, warning;
+        GUIStyle warning;
         Texture2D white;
 
         void Awake() => mode = GetComponent<CombatRaceMode>();
@@ -300,7 +301,7 @@ namespace CarParty.Modes
             if (!go) go = Shape(PrimitiveType.Sphere, "Shield", Weapons.Color(WeaponType.Shield), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
             go.transform.SetParent(car.transform, false);
             go.transform.localPosition = Vector3.up * 0.7f;
-            shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds });
+            shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds, seconds = seconds, kind = WeaponType.Shield });
             SoundBank.PlayAt(SoundBank.ShieldUp, car.transform.position, 0.9f);
         }
 
@@ -625,6 +626,48 @@ namespace CarParty.Modes
             SoundBank.Play2D(SoundBank.Beep, 0.35f);
         }
 
+        /// <summary>This machine's car: a homing rocket (or the leader missile) after it, how far off (m); -1: none.</summary>
+        public float LockDistance => lockDistance;
+        /// <summary>The rocket after the local car comes from behind it.</summary>
+        public bool LockFromBehind => lockFromBehind;
+        /// <summary>The rocket after the local car is the leader missile.</summary>
+        public bool LockLeader => lockLeader;
+        /// <summary>The local car is under gunfire now.</summary>
+        public bool UnderFire => underFire;
+
+        /// <summary>
+        /// Any machine: what guards <paramref name="player"/> right now - <see cref="WeaponType.Shield"/>,
+        /// <see cref="WeaponType.Mirror"/>, <see cref="WeaponType.Ghost"/> or None - and the share of its time still to go
+        /// (1 just up .. 0 over), from the effects every machine was sent.
+        /// </summary>
+        public WeaponType Protection(ulong player, out float left)
+        {
+            left = 0f;
+            var kind = WeaponType.None;
+            float time = Time.time;
+            foreach (var sh in shields)
+            {
+                if (sh.player != player || time >= sh.until || sh.seconds <= 0f) continue;
+                float share = (sh.until - time) / sh.seconds;
+                if (share <= left) continue;
+                left = share;
+                kind = sh.kind;
+            }
+            foreach (var g in ghosts)
+            {
+                if (!g.car || g.car.NetworkObjectId != player || time >= g.until) continue;
+                float share = Mathf.Clamp01((g.until - time) / Weapons.GhostTime);
+                if (share <= left) continue;
+                left = share;
+                kind = WeaponType.Ghost;
+            }
+            left = Mathf.Clamp01(left);
+            return kind;
+        }
+
+        // The power-up in hand, the warnings (a lock, gunfire, an EMP) and the EMP's key map are the HUD's now (zone F,
+        // the middle; CombatRaceMode's HUD data and UI/Hud/Modes/CombatRaceHud). Drawn here: what sits on the world -
+        // the lock brackets round a car - and the smoke's grey.
         void OnGUI()
         {
             var local = NetworkPlayer.Local;
@@ -637,41 +680,6 @@ namespace CarParty.Modes
             // In a smoke cloud: the screen goes grey (the HUD below stays readable).
             if (smokeAmount > 0.01f)
                 Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.52f, 0.53f, 0.55f, smokeAmount * 0.88f));
-
-            // The power-up in hand: a card in its colour, bottom left (the speedometer is bottom right).
-            var type = Weapons.FromName(local.Badge);
-            var card = new Rect(28f * k, Screen.height - 150f * k, 380f * k, 120f * k);
-            Color colour = type == WeaponType.None ? new Color(0.15f, 0.15f, 0.18f) : Weapons.Color(type);
-            Fill(card, new Color(0f, 0f, 0f, 0.55f));
-            Fill(new Rect(card.x, card.y, 12f * k, card.height), colour);
-            var inner = new Rect(card.x + 30f * k, card.y + 12f * k, card.width - 40f * k, card.height - 20f * k);
-            cardTitle.normal.textColor = type == WeaponType.None ? new Color(1f, 1f, 1f, 0.45f) : Color.Lerp(colour, Color.white, 0.35f);
-            GUI.Label(new Rect(inner.x, inner.y, inner.width, 56f * k), type == WeaponType.None ? "—" : Weapons.Name(type), cardTitle);
-            GUI.Label(new Rect(inner.x, inner.y + 58f * k, inner.width, 40f * k),
-                type == WeaponType.None ? "Kutudan güçlendirici al" : Weapons.Hint(type), cardHint);
-
-            // Threats: top centre, blinking.
-            float scrambled = local.ScrambledFor;
-            // An EMP's shuffled keys: what each one does now, on a second line.
-            string keys = local.KeyMapText;
-            string alert = scrambled > 0f && keys != null ? $"EMP! TUŞLAR KARIŞTI · {Mathf.CeilToInt(scrambled)} sn\n{keys}"
-                : scrambled > 0f ? $"EMP! KONTROLLER TERS · {Mathf.CeilToInt(scrambled)} sn"
-                : lockDistance >= 0f && lockLeader ? $"LİDER FÜZESİ GELİYOR! · {Mathf.RoundToInt(lockDistance)} m"
-                : lockDistance >= 0f
-                ? $"GÜDÜMLÜ ROKET KİLİTLENDİ!  {(lockFromBehind ? "ARKADAN" : "ÖNDEN")} · {Mathf.RoundToInt(lockDistance)} m"
-                : underFire ? "TARANIYORSUN!" : null;
-            if (alert == null) return;
-            bool on = Mathf.Repeat(Time.time * (lockDistance >= 0f ? 4f : 3f), 1f) < 0.65f;
-            var bar = new Rect(Screen.width * 0.5f - 420f * k, 120f * k, 840f * k, (keys != null && scrambled > 0f ? 112f : 70f) * k);
-            Fill(bar, scrambled > 0f ? new Color(0.4f, 0.1f, 0.7f, on ? 0.8f : 0.45f) : new Color(0.6f, 0f, 0f, on ? 0.75f : 0.35f));
-            if (lockDistance >= 0f)
-            {
-                var held = Weapons.FromName(local.Badge);
-                if (held == WeaponType.Shield) alert += "  — KALKANI AÇ (F)";
-                else if (held == WeaponType.Mirror) alert += "  — AYNAYI AÇ (F)";
-                else if (held == WeaponType.Ghost) alert += "  — HAYALET OL (F)";
-            }
-            GUI.Label(bar, alert, warning);
         }
 
         /// <summary>
@@ -689,7 +697,7 @@ namespace CarParty.Modes
                 if ((p.kind != WeaponType.Homing && p.kind != WeaponType.Leader) || p.shooter != me || !p.go) continue;
                 var target = Find(p.target);
                 if (!target) continue;
-                Bracket(camera, target, k, "KİLİTLİ", true);
+                Bracket(camera, target, k, Loc.T("hud.combat.mark.locked"), true);
                 any = true;
             }
             if (any) return;
@@ -703,10 +711,11 @@ namespace CarParty.Modes
                 : type == WeaponType.Hook ? FindTarget(NetworkPlayer.All, local, forward, Weapons.HookRange, Weapons.HookCone)
                 : type == WeaponType.BoostThief ? FindTarget(NetworkPlayer.All, local, forward, Weapons.ThiefRange, Weapons.ThiefCone)
                 : FindTarget(NetworkPlayer.All, local, forward, Weapons.EmpRange, Weapons.EmpCone);
-            string label = type switch
+            string label = Loc.T(type switch
             {
-                WeaponType.Teleport => "YER DEĞİŞ", WeaponType.Hook => "KANCA", WeaponType.BoostThief => "BOOST ÇAL", _ => "HEDEF",
-            };
+                WeaponType.Teleport => "hud.combat.mark.swap", WeaponType.Hook => "hud.combat.mark.hook",
+                WeaponType.BoostThief => "hud.combat.mark.thief", _ => "hud.combat.mark.target",
+            });
             if (aim) Bracket(camera, aim, k, label, false);
         }
 
@@ -768,12 +777,7 @@ namespace CarParty.Modes
                 white.SetPixel(0, 0, Color.white);
                 white.Apply();
             }
-            cardTitle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-            cardHint ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
             warning ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            cardTitle.fontSize = Mathf.RoundToInt(44f * k);
-            cardHint.fontSize = Mathf.RoundToInt(22f * k);
-            cardHint.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
             warning.fontSize = Mathf.RoundToInt(30f * k);
             warning.normal.textColor = Color.white;
         }
@@ -1342,7 +1346,7 @@ namespace CarParty.Modes
             var go = bubble ? bubble.gameObject : Shape(PrimitiveType.Sphere, "Mirror", Weapons.Color(WeaponType.Mirror), new Vector3(4.6f, 3f, 6f), 0f, glow: true);
             go.transform.SetParent(car.transform, false);
             go.transform.localPosition = Vector3.up * 0.7f;
-            shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds });
+            shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds, seconds = seconds, kind = WeaponType.Mirror });
             SoundBank.PlayAt(SoundBank.ShieldUp, car.transform.position, 0.9f);
         }
 

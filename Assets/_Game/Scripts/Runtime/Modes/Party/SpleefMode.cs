@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -95,20 +96,6 @@ namespace CarParty.Modes
         {
             foreach (var (p, seconds) in aliveFor)
                 if (p && seconds > 0f) yield return ("Hayatta Kalan", "saniye", p, seconds);
-        }
-
-        public override string Status
-        {
-            get
-            {
-                float collapseLeft = ClosingTimeLeft(Elapsed);
-                string pressure = collapseLeft > 0f
-                    ? $"   ·   Halka çöküyor: {Seconds(collapseLeft)} sn"
-                    : closingRings < MaximumClosingRings
-                        ? $"   ·   Daralma: {Seconds(Mathf.Max(0f, NextShrinkAt - Elapsed))} sn"
-                        : "   ·   SON ALAN";
-                return $"{ArenaName}   ·   Ayakta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{pressure}";
-            }
         }
 
         float Half => ArenaSide * cellSize * 0.5f;
@@ -466,20 +453,72 @@ namespace CarParty.Modes
             return alive.Count == 1 && Supported(alive[0]) ? new List<NetworkPlayer> { alive[0] } : new List<NetworkPlayer>();
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
+        // Standing is being in the world; when each car fell is noted here. The rings' closing follows the round's
+        // clock alike on every machine (the host's own count while no round runs, as the tests drive it).
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudFell = new();
+        int hudPreview = -1;
+
+        public override HudArchetype HudLayout => HudArchetype.Elimination;
+
+        // Seconds into the round: the host's own count (it runs the rings), a client's from the shared clock.
+        float HudElapsed
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
-            if (Arena == OperaArena && OperaCenterText(out var operaMain, out var operaSub)) return (operaMain, operaSub);
-            if (MaximumClosingRings == 0) return (string.Empty, string.Empty);
-            float elapsed = roundTimeLimit - gm.RoundTimeRemaining;
-            float left = ClosingTimeLeft(elapsed);
-            if (left > 0f)
-                return ("DIŞ HALKA ÇÖKÜYOR!", $"İçeri ilerle · {Seconds(left)} sn");
-            int preview = PreviewRing(elapsed);
-            if (preview >= 0)
-                return ("ZEMİN DARALIYOR!", $"İşaretli halkadan uzaklaş · {Seconds(firstShrinkAfter + preview * Mathf.Max(1f, shrinkInterval) - elapsed)} sn");
-            return (string.Empty, string.Empty);
+            get
+            {
+                var gm = GameManager.Instance;
+                bool client = gm && gm.IsSpawned && !gm.IsServer && gm.Mode == this && gm.State == GameState.Playing;
+                return client ? roundTimeLimit - gm.RoundTimeRemaining : Elapsed;
+            }
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            hudFell.Clear();
+            hud.ObserveFalls(hudFell);
+            if (!quiet) RaceHudKit.RaiseFalls(hudFell);
+            // The next ring marked: once, in the middle.
+            int preview = MaximumClosingRings > 0 ? PreviewRing(HudElapsed) : -1;
+            if (preview >= 0 && preview != hudPreview && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.spleef.shrink.big"), new HudText("hud.spleef.shrink.sub")));
+            hudPreview = preview;
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (player) hud.EliminationRow(ref entry);
+            return entry;
+        }
+
+        // Up top: how many still stand, and the floor's next squeeze - the ring collapsing now, or the next one's countdown.
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.spleef." + Arena;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = RaceHudKit.Standing, Team = -1 });
+            if (MaximumClosingRings == 0) return;
+            float elapsed = HudElapsed;
+            float collapsing = ClosingTimeLeft(elapsed);
+            int closed = elapsed < firstShrinkAfter ? 0 : Mathf.FloorToInt((elapsed - firstShrinkAfter) / Mathf.Max(1f, shrinkInterval)) + 1;
+            if (collapsing > 0f) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.spleef.collapse", collapsing));
+            else if (closed < MaximumClosingRings)
+                into.Chips.Add(new HudChip(HudChipKind.Event, "hud.spleef.shrink", Mathf.Max(0f, firstShrinkAfter + closed * Mathf.Max(1f, shrinkInterval) - elapsed)));
+            else into.Chips.Add(new HudChip(HudChipKind.Event, "hud.spleef.final"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into) => hud.EliminationPlate(local, into);
+
+        // The opera's chandelier while it falls; the ring collapsing under the cars.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (Arena == OperaArena && OperaCenterKeys(out float chandelier)) return (new HudText("hud.spleef.chandelier"), new HudText("hud.spleef.chandelier.sub", Mathf.Ceil(chandelier)));
+            if (MaximumClosingRings == 0) return default;
+            float left = ClosingTimeLeft(HudElapsed);
+            return left > 0f ? (new HudText("hud.spleef.collapse.big"), new HudText("hud.spleef.collapse.sub", Mathf.Ceil(left))) : default;
         }
 
         // Bots: a route over solid ground - breadth-first over the cells, never through a warning or gone one, and

@@ -33,14 +33,14 @@ namespace CarParty.Modes
         bool ShroomHidden(NetworkPlayer hider, float distance) =>
             shroomRig && distance > 8f && hider.RevealedFor <= 0f && shroomRig.InSpore(hider.transform.position);
 
-        // A hider's own screen: the light is why it shows (CenterText says "the exhaust" otherwise).
-        bool ShroomCenterText(NetworkPlayer local, out (string main, string sub) text)
+        // A hider's own screen: the light is why it shows (HudCenter says "the exhaust" otherwise).
+        bool ShroomCenterKeys(NetworkPlayer local, out string main, out string sub)
         {
-            text = (string.Empty, string.Empty);
+            main = sub = null;
             if (!shroomRig || !IsHider(local) || !shroomRig.InLight(local)) return false;
-            text = shroomRig.Exposed(local)
-                ? ("MANTAR IŞIĞI!", "Yaratıklar seni görüyor: karanlığa kaç!")
-                : (string.Empty, "Mantar ışığındasın: burada durma!");
+            bool exposed = shroomRig.Exposed(local);
+            main = exposed ? "hud.night.shroom" : null;
+            sub = exposed ? "hud.night.shroom.seen" : "hud.night.shroom.lit";
             return true;
         }
     }

@@ -26,6 +26,7 @@ namespace CarParty.Core
         const string MusicKey = Prefix + "volume.music";
         const string LimiterKey = Prefix + "limiterSound";
         const string PlayerCarKey = Prefix + "volume.car.";
+        const string LanguageKey = Prefix + "language";
 
         /// <summary>Raised whenever a setting changes (the music, say, follows its volume).</summary>
         public static event Action Changed;
@@ -69,6 +70,23 @@ namespace CarParty.Core
             set
             {
                 PlayerPrefs.SetInt(LimiterKey, (int)value);
+                PlayerPrefs.Save();
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// The language the game is shown in (a code of <see cref="CarParty.Localization.Loc.All"/>), empty until the
+        /// player picks one or Steam's is taken at the first launch. Switch it with Loc.SetLanguage, which redraws the
+        /// screen; this only keeps it.
+        /// </summary>
+        public static string Language
+        {
+            get => PlayerPrefs.GetString(LanguageKey, string.Empty);
+            set
+            {
+                if (Language == (value ?? string.Empty)) return;
+                PlayerPrefs.SetString(LanguageKey, value ?? string.Empty);
                 PlayerPrefs.Save();
                 Changed?.Invoke();
             }

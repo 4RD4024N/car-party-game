@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -124,20 +125,6 @@ namespace CarParty.Modes
                 if (p) yield return ("Kaçak", "kurtuluş", p, 1f);
         }
 
-        public override string Status
-        {
-            get
-            {
-                float wait = releaseAt - Time.time;
-                string release = playing && wait > 0f ? $"Yaratıklar {Mathf.CeilToInt(wait)} sn sonra salınıyor   ·   " : string.Empty;
-                // The bell (never first in the line: HuntersWaiting reads its start).
-                string bell = playing && Time.time - tolledAt < bellHold + 0.5f ? "   ·   ÇAN ÇALDI: saklananlar göründü!"
-                    : playing && wait <= 0f && nextToll < bellTolls.Length && TimeRemaining - bellTolls[nextToll] < 6f
-                        ? $"   ·   Çan {Mathf.CeilToInt(Mathf.Max(0f, TimeRemaining - bellTolls[nextToll]))} sn sonra" : string.Empty;
-                return $"{release}Saklanan {hiding.Count}/{hiding.Count + caught.Count}   ·   {Seconds(TimeRemaining)} sn{bell}";
-            }
-        }
-
         protected override bool BuildsMap => true;
 
         protected override void ClearMap()
@@ -219,6 +206,7 @@ namespace CarParty.Modes
             while (nextToll < bellTolls.Length && bellTolls[nextToll] > roundTimeLimit - headStart - 5f) nextToll++;
             playing = false;
             hadHunters = hunters.Count > 0;
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // whatever the mode before left in it
             int van = VanModel();
             foreach (var p in players)
             {
@@ -259,6 +247,8 @@ namespace CarParty.Modes
         {
             playing = true;
             releaseAt = Time.time + headStart;
+            // The wait, to every machine's HUD (the party net's phase, for as long as it lasts).
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(ReleasePhase, headStart);
             // The hiders are off; the hunters wait in the chapel a little.
             foreach (var h in hunters) if (h) h.SetInputEnabled(false);
             NetworkPlayer.CarsCollided -= OnCarsCollided;
@@ -296,6 +286,7 @@ namespace CarParty.Modes
             {
                 nextToll++;
                 tolledAt = Time.time;
+                if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(BellPhase, bellHold);
                 foreach (var hider in hiding) if (hider && hider.IsInWorld) hider.Reveal(bellHold);
             }
             foreach (var hunter in hunters)
@@ -501,68 +492,152 @@ namespace CarParty.Modes
             return input.Horn ? 1f : engine;
         }
 
-        // ================= HUD =================
+        // ================= The HUD as data (every machine, replicated state only; task M-07) =================
+        // Roles are the badges; a hider caught is out of the world; a hunter's catches are its ModeValue. The hunters'
+        // wait and the bell are the party net's phase (ReleasePhase, BellPhase: set by the host for their length) -
+        // no longer read out of the host's status line. Names stay hidden: the tower lists only the local side, the
+        // other is a count up top, and nothing in the feed names a car.
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        /// <summary><see cref="PartyModeNet.Phase"/>: the hunters still wait in their den; the bell has just shown every hider.</summary>
+        const int ReleasePhase = 1, BellPhase = 2;
+
+        readonly RaceHudKit hud = new();
+        bool hudWaiting, hudWasCaught;
+
+        public override HudArchetype HudLayout => HudArchetype.Asymmetric;
+        public override string HudMetricKey => "hud.metric.score";
+
+        static bool HiderBadged(NetworkPlayer p) => p && p.Badge == HiderBadge;
+
+        // Any machine: the hunters' wait, and the bell's moment (the party net's phase while it lasts).
+        static bool HuntersWaiting => PhaseOn(ReleasePhase);
+        static bool BellTolled => PhaseOn(BellPhase);
+
+        static bool PhaseOn(int phase)
         {
+            var gm = GameManager.Instance;
+            var net = PartyModeNet.Instance;
+            return gm && net && gm.State == GameState.Playing && net.Phase == phase && net.PhaseRemaining > 0f;
+        }
+
+        // Any machine: seconds until the next bell (MaxValue: none left), from the round's clock and the tolls.
+        float NextBellIn()
+        {
+            var gm = GameManager.Instance;
+            if (!gm || gm.State != GameState.Playing) return float.MaxValue;
+            float left = gm.RoundTimeRemaining, best = float.MaxValue;
+            foreach (float toll in bellTolls)
+                if (toll <= roundTimeLimit - headStart - 5f && toll < left) best = Mathf.Min(best, left - toll);
+            return best;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            bool waiting = HuntersWaiting;
+            if (!waiting && hudWaiting && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.night.released"), new HudText("hud.night.released.sub")));
+            hudWaiting = waiting;
+            bool caughtNow = HiderBadged(local) && !local.IsInWorld;
+            if (caughtNow && !hudWasCaught && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.night.caughtyou")));
+            hudWasCaught = caughtNow;
+        }
+
+        // The local side only (who is who stays hidden).
+        public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
+        {
+            var local = NetworkPlayer.Local;
+            bool hunter = IsHunter(local), hider = HiderBadged(local);
+            if (!hunter && !hider || players == null) return;
+            foreach (var p in players)
+                if (p && (hunter ? IsHunter(p) : HiderBadged(p))) into.Add(HudRank(p, players));
+            into.Sort(CompareRows);
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
             if (IsHunter(player))
             {
-                if (HuntersWaiting) return DenText + " Saklananlar dağılıyor...";
-                bool given = NetworkPlayer.All.Any(p => IsHider(p) && p.RevealedFor > 0f);
-                return given ? (BellTolled ? "Çan çaldı! Kırmızı görünen arabalara git!" : "PATTT! Biri yerini belli etti: kırmızı görünen arabaya git!")
-                    : "Saklananları bul ve dokun!   ·   Gürültü halkalarını ve far ışıklarını takip et";
+                entry.Badge = HudIcon.Ghost;
+                if (player.ModeValue > 0)
+                {
+                    entry.Kind = HudValueKind.Count;
+                    entry.Value = player.ModeValue;
+                }
+                return entry;
             }
-            if (player.Badge != HiderBadge) return string.Empty;
-            if (!player.IsInWorld) return "Yakalandın! Kalanları izliyorsun.";
-            float noise = Noise(player);
-            string meter = new string('▮', Mathf.RoundToInt(noise * 5f)) + new string('▯', 5 - Mathf.RoundToInt(noise * 5f));
-            string exhaust = string.Empty;
-            var car = player.Car;
-            var gm = GameManager.Instance;
-            if (car && gm)
+            if (!player.IsInWorld)
             {
-                float seconds = car.MuffleNormalized * gm.Rules.MuffleSecondsValue;
-                exhaust = car.IsMuffled ? $"   ·   EGZOZ KAPALI {Mathf.CeilToInt(seconds)} sn (max 40 km/s)"
-                    : $"   ·   Egzoz (Alt): {Mathf.FloorToInt(seconds)} sn";
+                entry.State = HudRankState.Out;
+                entry.ValueKey = "hud.night.caught";
+                return entry;
             }
-            return $"Gürültün {meter}{exhaust}   ·   Far: H";
+            entry.ValueKey = "hud.night.free";
+            return entry;
         }
 
-        // Any machine (clients have no releaseAt): the hunters' wait is in the replicated status line.
-        static bool HuntersWaiting
+        public override void FillHudObjective(HudObjective into)
         {
-            get
-            {
-                var gm = GameManager.Instance;
-                return gm && gm.State == GameState.Playing && gm.ModeStatus.StartsWith("Yaratıklar");
-            }
+            ObserveHud();
+            into.MapKey = "map.night." + Arena;
+            int free = NetworkPlayer.All.Count(IsHider), all = NetworkPlayer.All.Count(HiderBadged);
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.night.hiding", Value = free, Max = all, Team = -1 });
+            var net = PartyModeNet.Instance;
+            if (HuntersWaiting) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.night.release", net.PhaseRemaining));
+            else if (BellTolled) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.night.bell"));
+            else if (NextBellIn() < 6f) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.night.bellsoon", NextBellIn()));
         }
 
-        // Any machine: the chapel bell has just shown every hider (from the replicated status line).
-        static bool BellTolled
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
         {
-            get
+            if (IsHunter(local))
             {
-                var gm = GameManager.Instance;
-                return gm && gm.State == GameState.Playing && gm.ModeStatus.Contains("ÇAN ÇALDI");
+                into.Main = new HudText("hud.night.role.hunter");
+                into.Sub = HuntersWaiting ? new HudText("hud.night.wait") : new HudText("hud.night.catches", local.ModeValue);
+                return;
             }
+            if (!HiderBadged(local)) return;
+            if (!local.IsInWorld)
+            {
+                into.Main = new HudText("hud.night.caughtyou");
+                into.Sub = new HudText("hud.race.watch");
+                return;
+            }
+            into.Main = new HudText("hud.night.role.hider");
+            into.Sub = new HudText(Noise(local) > 0.5f ? "hud.night.loud" : "hud.night.quiet");
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        // A hider's own noise (a ring filling with it: throttle, boost, the horn) and its headlights, on or off.
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
         {
-            if (!local) return (string.Empty, string.Empty);
-            if (ShroomCenterText(local, out var shroomText)) return shroomText;
-            if (!HuntersWaiting)
+            if (!IsHider(local)) return;
+            var noise = HudSlot.Make(HudIcon.Noise, null, "hud.night.noise");
+            noise.Cooldown = Noise(local);
+            into.Add(noise);
+            var lights = HudSlot.Make(HudIcon.Headlight, "Headlights", "hud.night.lights");
+            lights.Lit = local.InputState.Headlights;
+            into.Add(lights);
+        }
+
+        // The wait, being given away, the mushrooms' light: the middle while it lasts.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!local) return default;
+            if (ShroomCenterKeys(local, out string shroomMain, out string shroomSub))
+                return (new HudText(shroomMain), new HudText(shroomSub));
+            if (HuntersWaiting)
             {
-                // Given away (the bell, the bang): the hider must know it is seen.
-                if (IsHider(local) && local.RevealedFor > 0f)
-                    return ("YERİN BELLİ OLDU!", BellTolled ? "Çan çaldı: yaratıklar herkesi gördü, yer değiştir!" : "Egzoz patladı: hemen uzaklaş!");
-                if (IsHunter(local) && BellTolled) return ("ÇAN ÇALDI!", "Saklananlar kırmızı görünüyor");
-                return (string.Empty, string.Empty);
+                if (IsHunter(local)) return (new HudText("hud.night.wait.big"), new HudText("hud.night.wait.sub"));
+                if (IsHider(local)) return (new HudText("hud.night.hide"), new HudText("hud.night.hide.sub"));
+                return default;
             }
-            if (IsHunter(local)) return ("BEKLE...", "Saklananlar saklanıyor");
-            if (IsHider(local)) return ("SAKLAN!", "Yaratıklar birazdan salınacak");
-            return (string.Empty, string.Empty);
+            if (IsHider(local) && local.RevealedFor > 0f)
+                return (new HudText("hud.night.seen"), new HudText(BellTolled ? "hud.night.seen.bell" : "hud.night.seen.bang"));
+            if (IsHunter(local) && BellTolled) return (new HudText("hud.night.bell.big"), new HudText("hud.night.bell.sub"));
+            return default;
         }
 
         // ================= The night, the rings, the outlines (every machine) =================

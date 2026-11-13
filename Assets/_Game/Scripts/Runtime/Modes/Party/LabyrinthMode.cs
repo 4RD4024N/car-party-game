@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -106,7 +107,6 @@ namespace CarParty.Modes
             + CornFieldTip + (Arena == TempleArena ? " Taş kapılar sırayla kapanır: yerdeki saat ne zaman kapanacağını gösterir." : string.Empty) + MazeLibraryInstructions;
         public override bool ShowNameTags => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (roundStarted && racing.Count == 0);
-        public override string Status => $"{ArenaName}   ·   {StyleName}   ·   Çıkan: {finished.Count}/{finished.Count + racing.Count}   ·   {Seconds(TimeRemaining)} sn";
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -1044,42 +1044,131 @@ namespace CarParty.Modes
             return 1;
         }
 
-        // A direction on the screen (the camera looks straight down, north up), eight ways or four.
-        static string ScreenDirection(Vector3 offset, bool eightWays)
-        {
-            float angle = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
-            if (!eightWays) return new[] { "yukarı", "sağa", "aşağı", "sola" }[(Mathf.RoundToInt(angle / 90f) % 4 + 4) % 4];
-            return new[] { "yukarıda", "sağ üstte", "sağda", "sağ altta", "aşağıda", "sol altta", "solda", "sol üstte" }
-                [(Mathf.RoundToInt(angle / 45f) % 8 + 8) % 8];
-        }
+        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
+        // A car out is out of the world with its place as its ModeValue (1, 2...); the maze, the walls smashed and
+        // each region's break are grown and replicated on every machine. How far into the maze a car is stays hidden
+        // (it would give the way away): no progress strip, only in / out. The hints are arrows, not words.
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        readonly RaceHudKit hud = new();
+        int hudHintLevel;
+
+        public override HudArchetype HudLayout => HudArchetype.Race;
+
+        static bool Out(NetworkPlayer p) => p && p.ModeValue > 0 && !p.IsInWorld;
+
+        void ObserveHud()
         {
-            if (player.ModeValue > 0) return $"Çıktın! {player.ModeValue}. sıradasın.";
-            const string Plain = "Yeşil işaretli çıkışı bul!   ·   Takılırsan Backspace: başa dön";
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
             int level = HintLevel(out _);
-            if (level == 0 || templateToExit == null || !TemplateCell(player.transform.position, out var cell, out int region))
-                return Plain + BreakHint(player);
-            if (cell == templateExit) return "Çıkış hemen burada, dışarı sür!";
-            Vector3 here = CellWorld(MapCell(cell, region));
-            if (level == 2)
-                return $"İpucu: doğru yol {ScreenDirection(CellWorld(MapCell(StepDown(cell, templateToExit), region)) - here, false)}" + BreakHint(player);
-            return $"İpucu: çıkışın {ScreenDirection(CellWorld(MapCell(templateExit, region)) - player.transform.position, true)}" + BreakHint(player);
+            if (!quiet && level > hudHintLevel && local && !Out(local))
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.maze.hint"),
+                    new HudText(level == 1 ? "hud.maze.hint.exit.sub" : "hud.maze.hint.way.sub")));
+            hudHintLevel = level;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                bool newlyOut = Out(p) && hud.DoneAt(p) < 0f;
+                hud.MarkDone(p, Out(p));
+                if (!newlyOut || quiet) continue;
+                HudEvents.Raise(HudEvent.Feed(HudIcon.Finish, p));
+                if (p != local) HudEvents.Raise(HudEvent.Center(new HudText("hud.maze.someoneout", player: p)));
+            }
         }
 
-        // The one-use wall break, left or used (from the replicated cells, by the region the car is in).
-        string BreakHint(NetworkPlayer player)
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
-            if (!TemplateCell(player.transform.position, out _, out int region)) return string.Empty;
-            return "   ·   Korna (H / LB): duvar kır " + (BreakUsedIn(region) ? "(kullanıldı)" : "(1)");
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            if (Out(player))
+            {
+                entry.Rank = player.ModeValue;
+                entry.State = HudRankState.Finished;
+                float at = hud.DoneAt(player);
+                if (at >= 0f)
+                {
+                    entry.Kind = HudValueKind.Seconds;
+                    entry.Value = at;
+                }
+                else entry.ValueKey = "hud.maze.out";
+                return entry;
+            }
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Watching;
+                return entry;
+            }
+            entry.ValueKey = "hud.maze.in";
+            return entry;
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        public override void FillHudObjective(HudObjective into)
         {
-            if (!local || local.ModeValue > 0 || !local.IsInWorld) return base.CenterText(local);
-            int level = HintLevel(out float since);
-            if (level == 0 || since > 2.5f) return base.CenterText(local);
-            return level == 1 ? ("İPUCU!", "Çıkışının yönü artık alttaki satırda") : ("İPUCU!", "Doğru yol artık alttaki satırda");
+            ObserveHud();
+            into.MapKey = "map.maze." + Arena;
+            int outCount = 0, inCount = 0;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (Out(p)) outCount++;
+                else if (p && p.IsInWorld) inCount++;
+            }
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Finish, Key = "hud.maze.outcount", Value = outCount, Max = outCount + inCount, Team = -1 });
+            if (hudHintLevel > 0)
+                into.Chips.Add(new HudChip(HudChipKind.Event, hudHintLevel == 1 ? "hud.maze.hint.exit" : "hud.maze.hint.way"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            if (Out(local))
+            {
+                into.Main = local.ModeValue == 1 ? new HudText("hud.race.won") : new HudText("hud.maze.youout", local.ModeValue);
+                into.Done = true;
+                into.Sub = new HudText("hud.race.watch");
+                return;
+            }
+            into.Main = new HudText("hud.maze.find");
+            if (templateToExit != null && TemplateCell(local.transform.position, out var cell, out _) && cell == templateExit)
+                into.Sub = new HudText("hud.maze.exit.here");
+            else if (hudHintLevel > 0)
+                into.Sub = new HudText(hudHintLevel == 1 ? "hud.maze.hint.exit.sub" : "hud.maze.hint.way.sub");
+        }
+
+        // The one-use wall break (the horn): left or used by the region the car is in; lit with a wall to smash ahead.
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (!local || Out(local) || !local.IsInWorld || templateLinks == null) return;
+            if (!TemplateCell(local.transform.position, out _, out int region)) return;
+            bool used = BreakUsedIn(region);
+            var slot = HudSlot.Make(HudIcon.Wall, "Horn", "hud.maze.break");
+            slot.Count = used ? 0 : 1;
+            slot.Lit = !used && WallAhead(local, out _, out _, out _);
+            into.Add(slot);
+        }
+
+        // The hints as arrows: the way your exit lies, then the next cell of the right way at every turn.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || Out(local) || hudHintLevel == 0 || templateToExit == null) return;
+            if (!TemplateCell(local.transform.position, out var cell, out int region)) return;
+            into.Add(new HudArrow
+            {
+                Icon = HudIcon.Finish,
+                Position = CellWorld(MapCell(templateExit, region)),
+                Team = -1,
+                Primary = hudHintLevel == 1,
+                OnScreen = true,
+            });
+            if (hudHintLevel < 2 || cell == templateExit) return;
+            into.Add(new HudArrow
+            {
+                Icon = HudIcon.Gate,
+                Position = CellWorld(MapCell(StepDown(cell, templateToExit), region)),
+                Team = -1,
+                Primary = true,
+                OnScreen = true,
+            });
         }
     }
 }

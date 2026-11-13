@@ -87,7 +87,8 @@ namespace CarParty.Tests
             ball.linearVelocity = Vector3.zero;
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "goal");
             Assert.AreEqual(GameManager.WinPoints, player.Score);
-            Assert.That(gm.ModeStatus, Does.Contain("GOOOL"));
+            // The score reaches every machine as the cars' value (their team's goals; a hundred per goal of their own).
+            Assert.AreEqual(1, player.ModeValue % 100, "Kırmızı's goal on its car");
         }
 
         [UnityTest]
@@ -126,7 +127,10 @@ namespace CarParty.Tests
             yield return StartMode<BombMode>();
             yield return null;
             Assert.AreEqual("BOMBA", player.Badge, "the only player gets the bomb");
-            Assert.That(gm.ModeStatus, Does.Contain("Bomba"));
+            var slots = new List<CarParty.Modes.Hud.HudSlot>();
+            gm.Mode.FillHudSlots(player, slots);
+            Assert.AreEqual(1, slots.Count, "the carrier's throw slot");
+            Assert.AreEqual("Horn", slots[0].Action);
         }
 
         [UnityTest]

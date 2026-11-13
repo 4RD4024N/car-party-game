@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -354,16 +355,6 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || banked >= LootTarget || (cops.Count > 0 && arrests >= ArrestTarget)
             || (playing && (CopsGone || RobbersGone));
-
-        public override string Status
-        {
-            get
-            {
-                string loot = $"Kasa {banked}/{LootTarget}";
-                string arrested = cops.Count > 0 ? $"   ·   Tutuklama {arrests}/{ArrestTarget}" : string.Empty;
-                return $"{MapTag}{loot}{arrested}   ·   {Seconds(TimeRemaining)} sn";
-            }
-        }
 
         // ================= Round =================
 
@@ -868,34 +859,169 @@ namespace CarParty.Modes
             return winners.Where(p => p).ToList();
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-07) =================
+        // Roles are the badges. A cop's arrests are its ModeValue; a robber's is the bags it carries, plus a hundred for
+        // each it has banked (UpdateRobber) - the vault is the sum of those. The tower lists only the local player's
+        // own side (names stay hidden in this mode: no row, no feed line names the other side's cars); the other side
+        // is a count up top. Item counts are the party net's.
+
+        const int BankedUnit = 100;
+
+        readonly RaceHudKit hud = new();
+        int hudVault = -1;
+        bool hudWasJailed;
+
+        public override HudArchetype HudLayout => HudArchetype.Asymmetric;
+        public override string HudMetricKey => "hud.metric.score";
+
+        static bool IsCop(NetworkPlayer p) => p && p.Badge == CopBadge;
+        static bool IsRobber(NetworkPlayer p) => p && p.Badge.StartsWith(RobberBadge);
+        static int Carried(NetworkPlayer p) => p ? p.ModeValue % BankedUnit : 0;
+
+        static int RobberCount => NetworkPlayer.All.Count(IsRobber);
+        static int CopCount => NetworkPlayer.All.Count(IsCop);
+        static int Vault => NetworkPlayer.All.Where(IsRobber).Sum(p => p.ModeValue / BankedUnit);
+        static int Arrests => NetworkPlayer.All.Where(IsCop).Sum(p => p.ModeValue);
+
+        void ObserveHud()
         {
-            int charges = ChargesShown(player);
-            if (player.Badge == CopBadge)
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            int vault = Vault;
+            if (!quiet && hudVault >= 0 && vault > hudVault)
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.cops.banked", vault - hudVault), new HudText("hud.cops.banked.sub", vault, Mathf.Max(1, RobberCount) * lootPerRobber)));
+            hudVault = vault;
+            bool jailed = IsRobber(local) && !local.IsInWorld;
+            if (jailed && !hudWasJailed && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.cops.jailed.you"), new HudText("hud.cops.jailed.sub", jailTime)));
+            hudWasJailed = jailed;
+        }
+
+        // The local side only, in slot order (the other side is a count up top: who is who stays hidden).
+        public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
+        {
+            var local = NetworkPlayer.Local;
+            bool cop = IsCop(local), robber = IsRobber(local);
+            if (!cop && !robber || players == null) return;
+            foreach (var p in players)
+                if (p && (cop ? IsCop(p) : IsRobber(p))) into.Add(HudRank(p, players));
+            into.Sort(CompareRows);
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            if (IsCop(player))
             {
-                string spikes = charges >= 0 ? $"   ·   H: dikenli şerit ({charges})" : string.Empty;
-                // Its own scramble is the paint bomb's blind (see LocalBlinded): only the player's own machine knows it.
-                if (player.ScrambledFor > 0f) return $"Boya bombası! Gözün kapalı, kontroller ters: {Mathf.CeilToInt(player.ScrambledFor)} sn{spikes}";
-                return TrackerShowing ? "Oklar hırsızları gösteriyor!" + spikes
-                    : $"Hırsızlara hızla vur ve tutukla!   ·   Hırsız konumu {Mathf.CeilToInt(TrackerIn)} sn sonra   ·   Sığınakta tutuklama yok{spikes}";
+                entry.Badge = HudIcon.Police;
+                if (player.ModeValue > 0)
+                {
+                    entry.Kind = HudValueKind.Count;
+                    entry.Value = player.ModeValue;
+                }
+                return entry;
             }
-            if (!player.Badge.StartsWith(RobberBadge)) return string.Empty;
-            if (!player.IsInWorld) return "Tutuklandın! Birazdan sığınaktan yeniden çıkıyorsun.";
-            string paint = charges >= 0 ? $"   ·   H: boya bombası ({charges})" : string.Empty;
-            if (InHideout(player.transform.position))
-                return (player.ModeValue > 0 ? "Sığınaktasın: çantalar kasada!" : "Sığınaktasın: burada polis seni tutuklayamaz.") + paint;
-            return (player.ModeValue > 0
-                ? $"{player.ModeValue} çanta sende: sığınağa ya da yeşil kaçış noktasına götür!"
-                : "Altın çantaları topla, polislere yakalanma!") + paint;
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Out;
+                entry.ValueKey = "hud.cops.jailed";
+                entry.Badge = HudIcon.Handcuffs;
+                return entry;
+            }
+            int carried = Carried(player);
+            if (carried > 0)
+            {
+                entry.Kind = HudValueKind.Count;
+                entry.Value = carried;
+                entry.Max = maxCarried;
+                entry.Badge = HudIcon.Money;
+            }
+            return entry;
+        }
+
+        // Up top: both sides' goals, whichever fills first wins; a cop's tracker.
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            int robbers = Mathf.Max(1, RobberCount);
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Money, Key = "hud.cops.vault", Value = Vault, Max = robbers * lootPerRobber, Team = -1 });
+            if (CopCount > 0)
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Handcuffs, Key = "hud.cops.arrests", Value = Arrests, Max = robbers * arrestsPerRobber, Team = -1 });
+            if (!IsCop(NetworkPlayer.Local)) return;
+            into.Chips.Add(TrackerShowing ? new HudChip(HudChipKind.Warning, "hud.cops.radar.on")
+                : new HudChip(HudChipKind.Event, "hud.cops.radar", TrackerIn));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (IsCop(local))
+            {
+                into.Main = new HudText("hud.cops.role.cop");
+                into.Sub = local.ScrambledFor > 0f ? new HudText("hud.cops.blind", Mathf.Ceil(local.ScrambledFor))
+                    : TrackerShowing ? new HudText("hud.cops.radar.on") : new HudText("hud.cops.hunt");
+                return;
+            }
+            if (!IsRobber(local)) return;
+            if (!local.IsInWorld)
+            {
+                into.Main = new HudText("hud.cops.jailed.you");
+                return;
+            }
+            into.Main = new HudText("hud.cops.role.robber");
+            int carried = Carried(local);
+            into.Sub = InHideout(local.transform.position) ? new HudText("hud.cops.safe")
+                : carried > 0 ? new HudText("hud.cops.carry", carried, maxCarried) : new HudText("hud.cops.collect");
+        }
+
+        // A cop's spike strips, a robber's paint bombs ({Horn}).
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (!local || !local.IsInWorld) return;
+            bool cop = IsCop(local);
+            if (!cop && !IsRobber(local)) return;
+            int charges = ChargesShown(local);
+            if (charges < 0) return;
+            var slot = HudSlot.Make(cop ? HudIcon.None : HudIcon.Paint, "Horn", cop ? "hud.cops.spikes" : "hud.cops.paint");
+            slot.Count = charges;
+            into.Add(slot);
+        }
+
+        // A robber: the nearest bag lying in the city while there is room, the nearest drop zone while carrying.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!IsRobber(local) || !local.IsInWorld) return;
+            Vector3 at = local.transform.position;
+            int carried = Carried(local);
+            if (carried > 0)
+            {
+                var zone = dropZones.Where(z => z).OrderBy(z => Horizontal(z.position, at)).FirstOrDefault();
+                if (zone) into.Add(new HudArrow { Icon = HudIcon.Money, Position = zone.position, Team = -1, Primary = true, OnScreen = true });
+            }
+            if (carried >= maxCarried || !lootState) return;
+            int mask = lootState.LootMask;
+            Transform nearest = null;
+            float best = float.MaxValue;
+            for (int i = 0; i < lootPoints.Length; i++)
+            {
+                if ((mask & (1 << i)) == 0 || !lootPoints[i]) continue;
+                float d = Horizontal(lootPoints[i].position, at);
+                if (d >= best) continue;
+                best = d;
+                nearest = lootPoints[i];
+            }
+            if (nearest) into.Add(new HudArrow { Icon = HudIcon.Money, Position = nearest.position, Team = -1, Primary = carried == 0, OnScreen = true });
         }
 
         // ================= Helpers =================
 
         void UpdateRobber(Robber robber)
         {
-            // The badge shows the loot carried (everyone sees whom to chase); the mode value is the same, for the HUD.
+            // The badge shows the loot carried (everyone sees whom to chase); the mode value the same, plus a hundred
+            // for each bag banked (every machine's vault, see the HUD).
             robber.player.SetBadge(robber.carried > 0 ? $"{RobberBadge} ${robber.carried}" : RobberBadge);
-            robber.player.SetModeValue(robber.carried);
+            robber.player.SetModeValue(robber.carried + BankedUnit * robber.banked);
         }
 
         // An arrested or resetting robber loses the bags; they turn up again somewhere in the city.

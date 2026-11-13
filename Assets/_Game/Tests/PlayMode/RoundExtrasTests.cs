@@ -93,7 +93,7 @@ namespace CarParty.Tests
             var first = gm.Mode;
             EndTheRound();
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "the round's end");
-            yield return WaitUntil(() => gm.VoteOpen, 8f, "the vote");
+            yield return WaitUntil(() => gm.VoteOpen, GameManager.RoundShowSeconds + 3f, "the vote (after the round's sequence)");
 
             var vote = gm.Vote;
             var offered = Enumerable.Range(0, RoundVote.Choices).Select(vote.ModeAt).Where(i => i >= 0).Select(i => gm.Modes[i]).ToList();
@@ -122,6 +122,7 @@ namespace CarParty.Tests
             yield return StartMatch();
             EndTheRound();
             yield return WaitUntil(() => gm.State == GameState.RoundEnd, 3f, "the round's end");
+            Assert.That(gm.StateTimeRemaining, Is.GreaterThan(GameManager.RoundShowSeconds - 1f), "room for the round's sequence (A-01)");
             bool opened = false;
             float end = Time.realtimeSinceStartup + 60f;
             while (gm.State == GameState.RoundEnd && Time.realtimeSinceStartup < end)

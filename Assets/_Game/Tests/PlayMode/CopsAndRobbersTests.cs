@@ -1,10 +1,12 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using CarParty.Core;
 using CarParty.Modes;
+using CarParty.Modes.Hud;
 using CarParty.Networking;
 using CarParty.Players;
 using NUnit.Framework;
@@ -69,6 +71,14 @@ namespace CarParty.Tests
             yield return new WaitForSeconds(0.5f);
         }
 
+        // The HUD's goal line, as every machine works it out (the vault, the arrests).
+        static HudCounter Counter(string key)
+        {
+            var objective = new HudObjective();
+            GameManager.Instance.Mode.FillHudObjective(objective);
+            return objective.Counters.First(c => c.Key == key);
+        }
+
         static GameObject ActiveLoot() =>
             GameObject.Find("City").transform.Find("CopsAndRobbers").Cast<Transform>()
                 .FirstOrDefault(t => t.name.StartsWith("Loot_") && t.gameObject.activeSelf)?.gameObject;
@@ -79,7 +89,9 @@ namespace CarParty.Tests
             yield return StartCopsAndRobbers(host);
             Assert.AreEqual(CopsAndRobbersMode.RobberBadge, host.Badge, "alone, the host is a robber");
             Assert.AreEqual(4, host.Car.GroundedWheelCount, "starts on the ground at the hideout");
-            Assert.That(gm.ModeStatus, Does.Contain("Kasa 0/3"));
+            var vault = Counter("hud.cops.vault");
+            Assert.AreEqual(0f, vault.Value, "the vault is empty");
+            Assert.AreEqual(3f, vault.Max, "one robber: three bags to win");
 
             // Three bags (the most a robber carries), then the hideout.
             for (int i = 0; i < 3; i++)
@@ -108,6 +120,14 @@ namespace CarParty.Tests
 
             var cop = NetworkPlayer.All.First(p => p.Badge == CopsAndRobbersMode.CopBadge);
             var robber = NetworkPlayer.All.First(p => p.Badge.StartsWith(CopsAndRobbersMode.RobberBadge));
+
+            // Names are hidden in this mode: the tower shows only the local player's own side.
+            var rows = new List<HudRankEntry>();
+            gm.Mode.HudRanks(gm.Players, rows);
+            bool hostIsCop = host.Badge == CopsAndRobbersMode.CopBadge;
+            Assert.AreEqual(1, rows.Count, "one car on each side: only the host's own row");
+            Assert.AreEqual(host, rows[0].Player);
+            Assert.AreEqual(hostIsCop, rows[0].Player.Badge == CopsAndRobbersMode.CopBadge);
             Assert.AreEqual(0, cop.DrivenModel, "the cop drives the police car");
             Assert.IsTrue(cop.InputEnabled, "no waiting at the station");
             Assert.IsTrue(robber.InputEnabled, "the robber drives off at once");
@@ -129,7 +149,7 @@ namespace CarParty.Tests
             cop.Knock(ahead * 16f, 0f, 0f);
             yield return WaitUntil(() => !robber.IsInWorld, 3f, "the arrest");
             Assert.AreEqual(1, cop.ModeValue, "one arrest for the cop");
-            yield return WaitUntil(() => gm.ModeStatus.Contains("Tutuklama 1/2"), 1f, "the HUD counts the arrest");
+            yield return WaitUntil(() => Counter("hud.cops.arrests").Value == 1f && Counter("hud.cops.arrests").Max == 2f, 1f, "the HUD counts the arrest");
 
             yield return WaitUntil(() => robber.IsInWorld, 9f, "out of jail");
             Assert.AreEqual(CopsAndRobbersMode.RobberBadge, robber.Badge);

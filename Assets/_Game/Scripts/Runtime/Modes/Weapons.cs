@@ -1,3 +1,5 @@
+using CarParty.Localization;
+using CarParty.Modes.Hud;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -31,6 +33,10 @@ namespace CarParty.Modes
     {
         public const int Count = 18;
 
+        /// <summary>
+        /// The power-up's id on the wire: what a car's badge carries while it holds one (<see cref="FromName"/>), the same
+        /// on every machine whatever its language. Not for the screen: <see cref="NameKey"/> is.
+        /// </summary>
         public static string Name(WeaponType type) => type switch
         {
             WeaponType.Rocket => "ROKET",
@@ -54,29 +60,58 @@ namespace CarParty.Modes
             _ => "",
         };
 
-        /// <summary>How to use it, for the HUD.</summary>
-        public static string Hint(WeaponType type) => type switch
+        /// <summary>The power-up's name in the language tables ("item.rocket"); null for None.</summary>
+        public static string NameKey(WeaponType type) => type == WeaponType.None ? null : "item." + type.ToString().ToLowerInvariant();
+
+        /// <summary>How to use it, a key of the language tables (its text names the actions, {Fire} / {FireBack}, never a key).</summary>
+        public static string HintKey(WeaponType type) => type == WeaponType.None ? null : "item." + type.ToString().ToLowerInvariant() + ".hint";
+
+        /// <summary>How to use it, in this machine's language (the action placeholders as text).</summary>
+        [System.Obsolete("Use HintKey: the text belongs to the HUD, which draws the actions as the device in use has them.")]
+        public static string Hint(WeaponType type) => type == WeaponType.None ? string.Empty : Loc.T(HintKey(type));
+
+        /// <summary>
+        /// The HUD's picture for it (UI/Resources/Icons); None where no picture fits yet - the slot shows its name instead.
+        /// </summary>
+        public static HudIcon Icon(WeaponType type) => type switch
         {
-            WeaponType.Rocket => "F ileri · G geri at",
-            WeaponType.Homing => "F: öndekine kilitlen · G: arkadakine",
-            WeaponType.Gun => "F: öndekini tara · G: arkadakini",
-            WeaponType.Mine => "F/G: arkaya bırak",
-            WeaponType.Oil => "F/G: arkaya dök",
-            WeaponType.Shockwave => "F/G: etrafındakileri savur",
-            WeaponType.Nitro => "F/G: ateşle",
-            WeaponType.Shield => "F/G: kalkanı aç",
-            WeaponType.Emp => "F: öndekinin WASD tuşlarını karıştır · G: arkadakinin",
-            WeaponType.Teleport => "F: öndekiyle yer değiştir · G: arkadakiyle",
-            WeaponType.Leader => "F/G: lidere fırlat",
-            WeaponType.Hook => "F: öndekine takıl, yavaşlat · G: arkadakini çek",
-            WeaponType.Ghost => "F/G: içinden geç, hiçbir şey değmez",
-            WeaponType.Smoke => "F/G: arkaya sis bırak",
-            WeaponType.FakeBox => "F/G: arkaya tuzak kutu bırak",
-            WeaponType.Jump => "F/G: zıpla",
-            WeaponType.BoostThief => "F: öndekinin boostunu çal · G: arkadakinin",
-            WeaponType.Mirror => "F/G: gelen roketi geri yolla",
-            _ => "",
+            WeaponType.Rocket => HudIcon.Rocket,
+            WeaponType.Homing => HudIcon.Ring,
+            WeaponType.Gun => HudIcon.Star,
+            WeaponType.Mine => HudIcon.Mine,
+            WeaponType.Oil => HudIcon.Paint,
+            WeaponType.Shockwave => HudIcon.Explosion,
+            WeaponType.Nitro => HudIcon.Boost,
+            WeaponType.Shield => HudIcon.Shield,
+            WeaponType.Leader => HudIcon.Crown,
+            WeaponType.Ghost => HudIcon.Ghost,
+            WeaponType.FakeBox => HudIcon.Bomb,
+            WeaponType.BoostThief => HudIcon.Money,
+            _ => HudIcon.None,
         };
+
+        /// <summary>
+        /// Aimed at a car, so forward ({Fire}) and back ({FireBack}) do different things: two slots on the HUD. The rest
+        /// (dropped behind, used on oneself) do the same either way: one slot.
+        /// </summary>
+        public static bool AimsBothWays(WeaponType type) => type is WeaponType.Rocket or WeaponType.Homing or WeaponType.Gun
+            or WeaponType.Emp or WeaponType.Teleport or WeaponType.Hook or WeaponType.BoostThief;
+
+        /// <summary>Aimed at the nearest car in a cone: the HUD lights the slot while one is there to hit.</summary>
+        public static bool NeedsTarget(WeaponType type, out float range, out float cone)
+        {
+            (range, cone) = type switch
+            {
+                WeaponType.Homing => (HomingRange, HomingCone),
+                WeaponType.Gun => (GunRange, GunCone),
+                WeaponType.Emp => (EmpRange, EmpCone),
+                WeaponType.Teleport => (TeleportRange, TeleportCone),
+                WeaponType.Hook => (HookRange, HookCone),
+                WeaponType.BoostThief => (ThiefRange, ThiefCone),
+                _ => (0f, 0f),
+            };
+            return range > 0f;
+        }
 
         /// <summary>The power-up's colour (pickup glow, projectile trail, HUD).</summary>
         public static Color Color(WeaponType type) => type switch

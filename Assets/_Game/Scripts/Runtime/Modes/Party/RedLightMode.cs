@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Audio;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -118,16 +119,6 @@ namespace CarParty.Modes
                 if (!playing) return false;
                 var racing = (Players ?? new List<NetworkPlayer>()).Where(p => p && p.IsInWorld).ToList();
                 return racing.Count > 0 && racing.All(finished.Contains);
-            }
-        }
-
-        public override string Status
-        {
-            get
-            {
-                var leader = (Players ?? new List<NetworkPlayer>()).Where(p => p).OrderByDescending(p => p.ModeValue).FirstOrDefault();
-                string lead = finished.Count > 0 ? $"{finished[0].DisplayName} bitirdi!" : leader ? $"Önde: {leader.DisplayName} %{leader.ModeValue}" : string.Empty;
-                return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
 
@@ -442,25 +433,169 @@ namespace CarParty.Modes
             return through >= 0 ? 1000f - through : player ? player.ModeValue : 0f;
         }
 
-        // ================= HUD (every machine) =================
+        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
+        // How far along the route each car is, as a share, is its ModeValue (100: over the line); the light is the
+        // PartyModeNet's phase; a car caught is held by the host, which every machine sees as its input going off.
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1;
+        int hudLastPhase = -1;
+        float hudStalledAt = -1f;
+
+        public override HudArchetype HudLayout => HudArchetype.Race;
+
+        /// <summary>
+        /// Any machine: the light as the HUD shows it (its copy of the lamp up top, the screen's edge in its colour):
+        /// <see cref="Green"/>, <see cref="Amber"/>, <see cref="Red"/>, or <see cref="Idle"/> outside a round.
+        /// </summary>
+        public int HudLight
         {
-            var net = PartyModeNet.Instance;
-            var gm = GameManager.Instance;
-            if (!net || !gm || gm.Mode != this || gm.State != GameState.Playing) return base.CenterText(local);
-            if (local && local.ModeValue >= 100) return ("BİTİRDİN!", string.Empty);
-            return net.Phase switch
+            get
             {
-                Green => ("<color=#40FF66>YEŞİL IŞIK</color>", net.Pick == FakeOut ? "Kandırdı! Devam, bas gaza!" : "Bas gaza!"),
-                Amber => ("<color=#FFC828>DİKKAT!</color>", "Kırmızı geliyor, yavaşla!"),
-                Red => ("<color=#FF3B30>KIRMIZI IŞIK</color>", $"KIPIRDAMA!   {net.PhaseRemaining:0.0} sn"),
-                _ => base.CenterText(local),
-            };
+                var net = PartyModeNet.Instance;
+                var gm = GameManager.Instance;
+                return net && gm && gm.Mode == this && gm.State == GameState.Playing ? net.Phase : Idle;
+            }
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.ModeValue >= 100 ? "Bitirdin!" : $"Yol: %{player.ModeValue}   ·   Kırmızıda kıpırdarsan başa dönersin!";
+        static bool Over(NetworkPlayer p) => p && p.ModeValue >= 100;
+
+        List<NetworkPlayer> HudOrder()
+        {
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(Over).OrderBy(p => hud.DoneAt(p) < 0f ? float.MaxValue : hud.DoneAt(p)));
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p && p.IsInWorld && !Over(p)).OrderByDescending(p => p.ModeValue));
+            return hudOrder;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            if (quiet)
+            {
+                hudStalledAt = -1f;
+                hudLastPhase = -1;
+            }
+            var local = NetworkPlayer.Local;
+            var net = PartyModeNet.Instance;
+            // The watcher only pretended: an amber gone back to green.
+            int phase = net ? net.Phase : Idle;
+            if (!quiet && hudLastPhase == Amber && phase == Green && net.Pick == FakeOut && local && !Over(local))
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.redlight.fakeout"), new HudText("hud.redlight.fakeout.sub")));
+            hudLastPhase = phase;
+
+            bool anyOver = NetworkPlayer.All.Any(p => hud.DoneAt(p) >= 0f);
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                bool over = Over(p);
+                bool newlyOver = over && hud.DoneAt(p) < 0f;
+                hud.MarkDone(p, over);
+                if (newlyOver && !quiet)
+                {
+                    HudEvents.Raise(HudEvent.Feed(HudIcon.Finish, p));
+                    if (!anyOver && p != local && local && !Over(local))
+                        HudEvents.Raise(HudEvent.Center(new HudText("hud.race.firstin", player: p),
+                            new HudText("hud.race.closing.sub", Mathf.Ceil(GameManager.Instance.RoundTimeRemaining))));
+                    anyOver = true;
+                }
+                if (!hud.Stalled(p) || quiet || !p.IsInWorld) continue;
+                // Caught moving on red (or off the route): back to its last checkpoint, held a moment (caughtStall).
+                HudEvents.Raise(HudEvent.Feed(HudIcon.TrafficLight, p));
+                if (p != local) continue;
+                hudStalledAt = Time.time;
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.redlight.caught"), new HudText("hud.redlight.caught.sub")));
+            }
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            var order = HudOrder();
+            int index = order.IndexOf(player);
+            if (Over(player))
+            {
+                entry.Rank = index + 1;
+                entry.State = HudRankState.Finished;
+                entry.Progress = 1f;
+                float at = hud.DoneAt(player);
+                if (at >= 0f)
+                {
+                    entry.Kind = HudValueKind.Seconds;
+                    entry.Value = at;
+                }
+                else entry.ValueKey = "hud.state.finished";
+                return entry;
+            }
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Watching;
+                return entry;
+            }
+            int first = index;
+            while (first > 0 && !Over(order[first - 1]) && order[first - 1].ModeValue == player.ModeValue) first--;
+            entry.Rank = first + 1;
+            entry.Kind = HudValueKind.Metres;
+            entry.Value = player.ModeValue / 100f * length;
+            entry.Progress = Mathf.Clamp01(player.ModeValue / 100f);
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.redlight." + Arena;
+            var gm = GameManager.Instance;
+            if (gm && NetworkPlayer.All.Any(Over))
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            var order = HudOrder();
+            int rank = order.IndexOf(local) + 1;
+            if (Over(local))
+            {
+                into.Main = rank == 1 ? new HudText("hud.race.won") : new HudText("hud.race.finished", rank);
+                into.Done = true;
+                into.Sub = new HudText("hud.race.watch");
+                return;
+            }
+            into.Main = new HudText("hud.race.rank", rank, order.Count);
+            into.Sub = new HudText("hud.race.metresleft", Mathf.Ceil((100 - local.ModeValue) / 100f * length));
+            into.Trend = hud.Trend(rank);
+        }
+
+        // Held after being caught: the stop as a slot running down (the same seconds on every machine).
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (!local || local.InputEnabled || hudStalledAt < 0f) return;
+            float left = 1f - (Time.time - hudStalledAt) / Mathf.Max(0.1f, caughtStall);
+            if (left <= 0f) return;
+            var slot = HudSlot.Make(HudIcon.TrafficLight, null, "hud.redlight.caught");
+            slot.Cooldown = Mathf.Clamp01(left);
+            into.Add(slot);
+        }
+
+        // The light itself is the lamp up top and the screen's edge (RaceHud); the middle has the moment that matters:
+        // red, with the seconds it lasts, and amber's warning. Nothing once over the line.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            var net = PartyModeNet.Instance;
+            if (!local || !net || Over(local) || HudLight == Idle) return default;
+            return net.Phase switch
+            {
+                Red => (new HudText("hud.redlight.freeze"), new HudText("hud.redlight.freeze.sub", Mathf.Ceil(net.PhaseRemaining * 10f) / 10f)),
+                Amber => (default, new HudText("hud.redlight.slow")),
+                _ => default,
+            };
+        }
 
         // ================= Bots (host) =================
 

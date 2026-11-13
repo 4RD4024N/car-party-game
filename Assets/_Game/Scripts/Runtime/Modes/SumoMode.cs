@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -109,23 +110,6 @@ namespace CarParty.Modes
             ? "Takım sumo: rakip takımı platformdan it! Arabası ayakta kalan son takım kazanır."
             : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.");
         public IReadOnlyList<NetworkPlayer> Alive => alive;
-
-        public override string Status
-        {
-            get
-            {
-                if (!string.IsNullOrEmpty(verdict)) return verdict;
-                string clock = TimeRemaining <= SuddenDeath && TimeRemaining > 0f ? $"ANİ ÖLÜM {Seconds(TimeRemaining)} sn" : $"{Seconds(TimeRemaining)} sn";
-                string count = TeamPlay ? $"KIRMIZI {RedAlive}  -  {BlueAlive} MAVİ" : $"Ayakta: {alive.Count}";
-                if (!string.IsNullOrEmpty(feed) && Time.time < feedUntil) return $"{feed}   ·   {count}   ·   {clock}";
-                if (!TeamPlay)
-                {
-                    var top = alive.Where(p => p && KnockOffs(p) > 0).OrderByDescending(KnockOffs).FirstOrDefault();
-                    if (top) return $"{MapTag}{count}   ·   En çok düşüren: {top.DisplayName} ({KnockOffs(top)})   ·   {clock}";
-                }
-                return $"{MapTag}{count}   ·   {clock}";
-            }
-        }
 
         /// <summary>This round's arena (null without an arena set).</summary>
         public SumoArenaSet.Arena Arena => arena;
@@ -622,18 +606,98 @@ namespace CarParty.Modes
 
         // ================= HUD (every machine, from replicated state) =================
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            player.IsInWorld ? $"Düşürdüğün: {player.ModeValue}   ·   Kenardakini merkezden dışarı it"
-                : $"Düştün! Düşürdüğün: {player.ModeValue}";
+        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
+        // Standing is being in the world; a car's knock-offs are its ModeValue; the teams are the badges. When each car
+        // fell is noted here as this machine sees it (the order of the fallen on the tower).
 
-        // Sudden death announced for its first seconds, then only the small line under it.
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudFell = new();
+        bool hudSudden;
+
+        public override HudArchetype HudLayout => HudArchetype.Elimination;
+        public override string HudMetricKey => "hud.metric.knocks";
+
+        static int HudTeam(NetworkPlayer p) => !p ? -1 : p.Badge == RedTeam ? 0 : p.Badge == BlueTeam ? 1 : -1;
+
+        static bool InSuddenDeath
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return (string.Empty, string.Empty);
-            float left = gm.RoundTimeRemaining;
-            if (left <= 0f || left > SuddenDeath) return (string.Empty, string.Empty);
-            return (left > SuddenDeath - 3f ? "ANİ ÖLÜM!" : string.Empty, "Rüzgar, kayalar ve zemin arka arkaya");
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.State == GameState.Playing && gm.RoundTimeRemaining > 0f && gm.RoundTimeRemaining <= SuddenDeath;
+            }
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            hudFell.Clear();
+            hud.ObserveFalls(hudFell);
+            if (!quiet)
+            {
+                // A fall with a knock-off counted in the same look: who shoved whom, in the feed.
+                NetworkPlayer by = null;
+                foreach (var p in NetworkPlayer.All)
+                    if (p && hud.Changed(p, p.ModeValue, out int was) && p.ModeValue > was) by = p;
+                var local = NetworkPlayer.Local;
+                foreach (var fallen in hudFell)
+                {
+                    if (fallen == local) HudEvents.Raise(HudEvent.Center(new HudText("hud.elim.you")));
+                    else HudEvents.Raise(by ? HudEvent.Feed(HudIcon.Explosion, by, fallen) : HudEvent.Feed(HudIcon.Skull, fallen));
+                }
+            }
+            else
+                foreach (var p in NetworkPlayer.All)
+                    if (p) hud.Changed(p, p.ModeValue, out _);
+            bool sudden = InSuddenDeath;
+            if (sudden && !hudSudden && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.elim.sudden"), new HudText("hud.sumo.sudden.sub")));
+            hudSudden = sudden;
+        }
+
+        // The tower: standing first, the fallen under them by when they fell; each one's knock-offs.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            hud.EliminationRow(ref entry);
+            entry.Team = HudTeam(player);
+            if (player.ModeValue > 0)
+            {
+                entry.Kind = HudValueKind.Count;
+                entry.Value = player.ModeValue;
+                entry.Badge = HudIcon.Explosion;
+            }
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            int red = 0, blue = 0;
+            bool teams = false;
+            foreach (var p in NetworkPlayer.All)
+            {
+                int team = HudTeam(p);
+                teams |= team >= 0;
+                if (!p || !p.IsInWorld) continue;
+                if (team == 0) red++;
+                else if (team == 1) blue++;
+            }
+            if (teams)
+            {
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.team.left.red", Value = red, Team = 0 });
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.team.left.blue", Value = blue, Team = 1 });
+            }
+            else into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = RaceHudKit.Standing, Team = -1 });
+            if (InSuddenDeath) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.elim.sudden.chip", GameManager.Instance.RoundTimeRemaining));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            hud.EliminationPlate(local, into);
+            if (local && local.IsInWorld) into.Sub = new HudText("hud.sumo.knocks", local.ModeValue);
         }
     }
 }

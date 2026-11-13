@@ -151,7 +151,7 @@ namespace CarParty.Tests
             gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is CopsAndRobbersMode));
             yield return new WaitForSeconds(0.2f);
             yield return Shot("11_solo_room_mode");
-            yield return Press("Maçı Başlat (F1)");
+            yield return Press("MAÇI BAŞLAT");
             yield return new WaitForSeconds(1f);
             yield return Shot("12_countdown");
             yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
@@ -173,7 +173,7 @@ namespace CarParty.Tests
             gm.SetRules(rules);
             gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is BombMode));
             yield return new WaitForSeconds(0.2f);
-            yield return Press("Maçı Başlat (F1)");
+            yield return Press("MAÇI BAŞLAT");
             yield return WaitUntil(() => gm.State == GameState.Countdown, 20f, "countdown");
             Assert.AreNotEqual(RoundMutator.None, gm.Mutator);
             yield return new WaitForSeconds(0.9f);

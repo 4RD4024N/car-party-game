@@ -90,10 +90,12 @@ namespace CarParty.Cars
 
         public bool ReadyPressedThisFrame => !Blocked && ready != null && ready.WasPressedThisFrame();
 
-        /// <summary>Back to start / last checkpoint: Backspace or the gamepad's select button.</summary>
+        /// <summary>
+        /// Back to start / last checkpoint: Backspace, or a tap of the gamepad's select button (held, select shows the
+        /// match table instead: <see cref="Controls.PadInput"/>).
+        /// </summary>
         public static bool ResetPressedThisFrame =>
-            !Blocked && ((Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame) ||
-                         (Gamepad.current != null && Gamepad.current.selectButton.wasPressedThisFrame));
+            !Blocked && ((Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame) || Controls.PadInput.SelectTapped);
 
         void Awake()
         {
@@ -110,7 +112,12 @@ namespace CarParty.Cars
             hazards = instance.FindAction("Hazards", true);
         }
 
-        void OnEnable() => instance.Enable();
+        void OnEnable()
+        {
+            instance.Enable();
+            // The key hints show this car's bindings as they are now (a rebound key as rebound).
+            UI.InputGlyphs.Register(instance);
+        }
         void OnDisable() => instance.Disable();
         void OnDestroy() => Destroy(instance);
 
@@ -118,7 +125,9 @@ namespace CarParty.Cars
         {
             if (!Blocked)
             {
-                if (headlightsAction.WasPressedThisFrame()) headlightsOn = !headlightsOn;
+                // The keys' press switches the lights; on the pad it is a tap of d-pad up (held, it opens the emote wheel).
+                bool keyLights = headlightsAction.WasPressedThisFrame() && !(headlightsAction.activeControl?.device is Gamepad);
+                if (keyLights || Controls.PadInput.UpTapped) headlightsOn = !headlightsOn;
                 if (leftSignal.WasPressedThisFrame())
                     signal = signal == CarTurnSignal.Left ? CarTurnSignal.Off : CarTurnSignal.Left;
                 if (rightSignal.WasPressedThisFrame())

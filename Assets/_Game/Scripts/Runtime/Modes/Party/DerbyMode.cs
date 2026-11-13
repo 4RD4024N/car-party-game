@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -201,19 +202,6 @@ namespace CarParty.Modes
             var players = NetworkPlayer.All;
             red = gm && gm.Rules.DerbyTeams && !gm.IsFinalRound && players.Count >= 2
                 ? Teams.FirstTeam(players, gm.Rules.DerbyRedCount(players.Count)) : null;
-        }
-
-        public override string Status
-        {
-            get
-            {
-                if (!string.IsNullOrEmpty(verdict)) return verdict;
-                string clock = TimeRemaining <= SuddenDeath && TimeRemaining > 0f ? $"ANİ ÖLÜM {Seconds(TimeRemaining)} sn" : $"{Seconds(TimeRemaining)} sn";
-                if (TeamPlay) return $"KIRMIZI {RedAlive}  -  {BlueAlive} MAVİ   ·   {clock}";
-                var leader = alive.Where(p => p && Points(p) > 0).OrderByDescending(Points).FirstOrDefault();
-                string lead = leader ? $"   ·   Lider: {leader.DisplayName} {Points(leader)} P" : string.Empty;
-                return $"Ayakta: {alive.Count}{lead}   ·   {clock}";
-            }
         }
 
         protected override bool BuildsMap => true;
@@ -717,34 +705,189 @@ namespace CarParty.Modes
         static bool NoseHitOf(NetworkPlayer p) => p.ModeValue % PointsUnit >= NoseFlag;
         static int PointsOf(NetworkPlayer p) => p.ModeValue / PointsUnit;
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-05) =================
+        // What of each car holds, its points and a nose hit just landed are its ModeValue (HealthOf, PointsOf,
+        // NoseHitOf); overheating and a wreck are in its badge; the team is its paint; the kit is the party net's phase.
+        // The damage dealt and taken pops up as numbers over the slots (HudEvents, Popup).
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1;
+        int hudHealth = -1, hudPoints = -1;
+        bool hudHot, hudKitUp, hudSudden;
+
+        public override HudArchetype HudLayout => HudArchetype.Elimination;
+
+        static bool Wrecked(NetworkPlayer p) => p && !p.IsInWorld && p.Badge == "HURDA";
+        static bool Hot(NetworkPlayer p) => p && p.IsInWorld && p.Badge.EndsWith(HotTag);
+        static int TeamOf(NetworkPlayer p) => !p ? -1 : p.TeamColorIs(RedPaint) ? 0 : p.TeamColorIs(BluePaint) ? 1 : -1;
+
+        bool KitUp
         {
-            if (!player.IsInWorld) return $"Hurdaya döndün! Puanın {PointsOf(player)}. Diğerlerini izle.";
-            var w = player.Wear;
-            static string Pct(float v) => $"%{Mathf.RoundToInt(v * 100f)}";
-            return $"Sağlam %{HealthOf(player)}   ·   Hasar: motor {Pct(w.x)}, arka {Pct(w.y)}, sol {Pct(w.z)}, sağ {Pct(w.w)}   ·   " +
-                   $"Puanın {PointsOf(player)}   ·   Motorunu koru, yandan ve arkadan vur   ·   Takıldıysan R (motora hasar)";
+            get
+            {
+                var net = PartyModeNet.Instance;
+                return net && net.Phase == KitPhase && net.PhaseRemaining > 0f;
+            }
         }
 
-        // A nose hit just landed and overheating (for the car's own driver), a kit up, and sudden death: announced for
-        // its first seconds, then a small line.
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        static bool InSuddenDeath
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing || !local) return (string.Empty, string.Empty);
-            if (local.IsInWorld && NoseHitOf(local)) return ("BURUN VURUŞU x1.5", "Önden vurmak daha çok puan");
-            if (local.IsInWorld && local.Badge.EndsWith(HotTag)) return ("MOTOR ISINIYOR!", "Birine çarp, yoksa motor yıpranır");
-            float left = gm.RoundTimeRemaining;
-            if (left > 0f && left <= SuddenDeath) return (left > SuddenDeath - 3f ? "ANİ ÖLÜM!" : string.Empty, "Her çarpma iki kat hasar");
-            var net = PartyModeNet.Instance;
-            if (net && net.Phase == KitPhase && net.PhaseRemaining > 0f)
-                return (net.PhaseRemaining > KitLife - 3f ? "TAMİR KİTİ!" : string.Empty, $"Ortadaki kiti kap: her bölge +{KitHeal:0}   ·   {Seconds(net.PhaseRemaining)} sn");
-            if (Arena == ColosseumArena)
+            get
             {
-                string line = ColosseumLiftNotice();
-                if (line.Length > 0) return (string.Empty, line);
+                var gm = GameManager.Instance;
+                return gm && gm.State == GameState.Playing && gm.RoundTimeRemaining > 0f && gm.RoundTimeRemaining <= SuddenDeath;
             }
-            return (string.Empty, string.Empty);
+        }
+
+        // The cars still running, soundest first.
+        List<NetworkPlayer> HudOrder()
+        {
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p && p.IsInWorld).OrderByDescending(HealthOf));
+            return hudOrder;
+        }
+
+        // What changed since the last look, once: the local car's damage taken and dealt (popups), its engine
+        // overheating, a car wrecked, the kit, sudden death.
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            if (local && local.IsInWorld)
+            {
+                int health = HealthOf(local), pts = PointsOf(local);
+                if (!quiet && hudHealth >= 0)
+                {
+                    if (health < hudHealth) HudEvents.Raise(HudEvent.Popup(new HudText("hud.derby.taken", hudHealth - health), HudTone.Loss));
+                    else if (health > hudHealth + 1) HudEvents.Raise(HudEvent.Popup(new HudText("hud.derby.mended", health - hudHealth), HudTone.Gain));
+                    if (pts > hudPoints && hudPoints >= 0) HudEvents.Raise(HudEvent.Popup(new HudText("hud.derby.dealt", pts - hudPoints), HudTone.Gain));
+                }
+                hudHealth = health;
+                hudPoints = pts;
+                bool hot = Hot(local);
+                if (hot && !hudHot && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.derby.hot"), new HudText("hud.derby.hot.sub")));
+                hudHot = hot;
+            }
+            else hudHealth = hudPoints = -1;
+
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                if (!hud.Changed(p, Wrecked(p) ? 1 : 0, out int was) || quiet || was != 0) continue;
+                HudEvents.Raise(HudEvent.Feed(HudIcon.Explosion, p));
+                if (p == local)
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.derby.youwrecked"), new HudText("hud.derby.points", PointsOf(p))));
+            }
+
+            bool kit = KitUp;
+            if (kit && !hudKitUp && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.derby.kit"), new HudText("hud.derby.kit.sub", KitHeal)));
+            hudKitUp = kit;
+            bool sudden = InSuddenDeath;
+            if (sudden && !hudSudden && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.derby.sudden"), new HudText("hud.derby.sudden.sub")));
+            hudSudden = sudden;
+            hud.TrackLocal(local);
+        }
+
+        // The tower: a health bar per car, soundest first (level ones share the place); a wreck dimmed at the bottom.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Team = TeamOf(player);
+            if (Wrecked(player))
+            {
+                entry.State = HudRankState.Out;
+                entry.ValueKey = "hud.derby.wreck";
+                entry.Badge = HudIcon.Skull;
+                return entry;
+            }
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Watching;
+                return entry;
+            }
+            var order = HudOrder();
+            int index = order.IndexOf(player), health = HealthOf(player);
+            while (index > 0 && HealthOf(order[index - 1]) == health) index--;
+            entry.Rank = index + 1;
+            entry.Kind = HudValueKind.Health;
+            entry.Value = health;
+            entry.Max = ZoneMax;
+            if (Hot(player)) entry.Badge = HudIcon.Heat;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.derby." + Arena;
+            int red = 0, blue = 0, running = 0;
+            bool teams = false;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                int team = TeamOf(p);
+                teams |= team >= 0;
+                if (!p.IsInWorld) continue;
+                running++;
+                if (team == 0) red++;
+                else if (team == 1) blue++;
+            }
+            if (teams)
+            {
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.team.left.red", Value = red, Team = 0 });
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.team.left.blue", Value = blue, Team = 1 });
+            }
+            else into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = running, Team = -1 });
+
+            var gm = GameManager.Instance;
+            if (InSuddenDeath) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.derby.sudden.chip", gm.RoundTimeRemaining));
+            if (KitUp) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.derby.kit.chip", PartyModeNet.Instance.PhaseRemaining));
+            var local = NetworkPlayer.Local;
+            if (Hot(local)) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.derby.hot.chip"));
+            if (local && local.IsInWorld && NoseHitOf(local)) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.derby.nose"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            if (!local.IsInWorld)
+            {
+                if (!Wrecked(local)) return;
+                into.Main = new HudText("hud.derby.youwrecked");
+                into.Sub = new HudText("hud.derby.points", PointsOf(local));
+                return;
+            }
+            into.Main = new HudText("hud.derby.health", HealthOf(local));
+            into.Sub = new HudText("hud.derby.points", PointsOf(local));
+            // Flipped or wedged: the way out costs the engine a little (OnRespawnRequested).
+            if (hud.StillFor > 3f) into.Hint = new HudText("hud.derby.unstuck");
+        }
+
+        // The repair kit, while it lies there.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || !local.IsInWorld || !KitUp) return;
+            into.Add(new HudArrow
+            {
+                Icon = HudIcon.Repair,
+                Position = KitPosition(Mathf.Clamp(PartyModeNet.Instance.Pick, 0, KitSpots.Length - 1)) + Vector3.up * KitHover,
+                Team = -1,
+                Primary = true,
+                OnScreen = true,
+            });
+        }
+
+        // The middle keeps only the colosseum's lifts (a moment of the arena's own); the rest come as events.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!local || !local.IsInWorld || Arena != ColosseumArena) return default;
+            string key = ColosseumLiftKey();
+            return key == null ? default : (default, new HudText(key));
         }
     }
 }

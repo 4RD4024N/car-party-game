@@ -339,9 +339,14 @@ namespace CarParty.Cameras
         void ReadControls()
         {
             lookingBack = false;
-            if (InputBlocked || CarInput.Blocked || !Application.isFocused)
+            if (InputBlocked || CarInput.Blocked || !Application.isFocused || ResultsUp)
             {
                 ReleaseMouse();
+                if (ResultsUp && Application.isFocused)
+                {
+                    Cursor.lockState = CursorLockMode.None;
+                    Cursor.visible = true;
+                }
                 return;
             }
             var keyboard = Keyboard.current;
@@ -352,7 +357,19 @@ namespace CarParty.Cameras
                 if (keyboard.eKey.wasPressedThisFrame) CycleSpectator(1);
                 lookingBack = keyboard.bKey.isPressed;
             }
-            if (Gamepad.current != null && Gamepad.current.rightStickButton.isPressed) lookingBack = true;
+            // The pad (G-02): R3 changes the camera; RB held looks back while driving; watching, LB / RB go through
+            // the cars still in.
+            var pad = Gamepad.current;
+            if (pad != null)
+            {
+                if (pad.rightStickButton.wasPressedThisFrame && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+                if (IsSpectating)
+                {
+                    if (pad.leftShoulder.wasPressedThisFrame) CycleSpectator(-1);
+                    if (pad.rightShoulder.wasPressedThisFrame) CycleSpectator(1);
+                }
+                else if (pad.rightShoulder.isPressed) lookingBack = true;
+            }
             if (ModeOverride) lookingBack = false;
             var mouse = Mouse.current;
             if (!target || mouse == null)
@@ -373,6 +390,17 @@ namespace CarParty.Cameras
             // The hood view looks where the car points; the mouse does not turn it (nor a mode's fixed camera).
             if (Mode == CarCameraMode.Hood || ModeOverride) mouseLook.Reset();
             else mouseLook.Step(mouse.delta.ReadValue(), Time.unscaledDeltaTime);
+        }
+
+        // The match's results are up: the mouse is free for their buttons (back to the room, leave) without Esc; the
+        // next look after them (the room, a new match) takes it back.
+        static bool ResultsUp
+        {
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.IsSpawned && gm.State == GameState.MatchEnd;
+            }
         }
 
         void ReleaseMouse()

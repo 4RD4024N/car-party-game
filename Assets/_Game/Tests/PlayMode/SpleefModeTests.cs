@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using CarParty.Core;
 using CarParty.Modes;
+using CarParty.Modes.Hud;
 using CarParty.Networking;
 using CarParty.Players;
 using NUnit.Framework;
@@ -190,12 +191,22 @@ namespace CarParty.Tests
         {
             mode.Tick(32f);
             Assert.AreEqual(PartyModeNet.Solid, PartyModeNet.StateOf(Net.Cell(0)));
-            Assert.That(mode.Status, Does.Contain("Daralma: 3 sn"));
+            AssertChip("hud.spleef.shrink", 3f);
             mode.Tick(3f);
             Assert.AreEqual(PartyModeNet.Warning, PartyModeNet.StateOf(Net.Cell(0)));
-            Assert.That(mode.Status, Does.Contain("Halka çöküyor: 4 sn"));
+            AssertChip("hud.spleef.collapse", 4f);
             mode.Tick(4f);
-            Assert.That(mode.Status, Does.Contain("Daralma: 4 sn"));
+            AssertChip("hud.spleef.shrink", 4f);
+        }
+
+        // The HUD's chip for the floor's next squeeze: its key and its seconds (as the chip shows them, rounded up).
+        void AssertChip(string key, float seconds)
+        {
+            var objective = new HudObjective();
+            mode.FillHudObjective(objective);
+            var chip = objective.Chips.Find(c => c.Key == key);
+            Assert.AreEqual(key, chip.Key, $"the {key} chip");
+            Assert.AreEqual(seconds, Mathf.Ceil(chip.Seconds), $"{key}: seconds");
         }
 
         [UnityTest]

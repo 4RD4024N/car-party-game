@@ -198,13 +198,11 @@ namespace CarParty.Modes
         }
 
         /// <summary>The chandelier's warning, while it is coming: it goes before the floor's own lines.</summary>
-        bool OperaCenterText(out string main, out string sub)
+        // The chandelier coming down: the seconds left to get out of its shadow (the HUD's middle says so).
+        bool OperaCenterKeys(out float secondsLeft)
         {
-            main = sub = string.Empty;
-            if (!operaRig || operaRig.ChandelierLeft <= 0f) return false;
-            main = "AVİZE DÜŞÜYOR!";
-            sub = $"Gölgeden kaç · {Seconds(operaRig.ChandelierLeft)} sn";
-            return true;
+            secondsLeft = operaRig ? operaRig.ChandelierLeft : 0f;
+            return secondsLeft > 0f;
         }
 
         // ================= The house (every machine) =================

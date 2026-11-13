@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
 using CarParty.Cars;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -86,16 +87,6 @@ namespace CarParty.Modes
                 if (!playing) return false;
                 var racing = (Players ?? new List<NetworkPlayer>()).Where(p => p && p.IsInWorld).ToList();
                 return racing.Count > 0 && racing.All(finished.Contains);
-            }
-        }
-
-        public override string Status
-        {
-            get
-            {
-                var leader = (Players ?? new List<NetworkPlayer>()).Where(p => p).OrderByDescending(p => p.ModeValue).FirstOrDefault();
-                string lead = finished.Count > 0 ? $"{finished[0].DisplayName} bitirdi!" : leader ? $"Önde: {leader.DisplayName} %{leader.ModeValue}" : string.Empty;
-                return $"{lead}   ·   {Seconds(TimeRemaining)} sn";
             }
         }
 
@@ -982,11 +973,146 @@ namespace CarParty.Modes
             return extra + (state == Crossed ? 0f : state == Blown ? BlownCost : untouchedCost);
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
+        // How far up the strip each car is, as a share, is its ModeValue (100: over the line); a car blown up is held
+        // by the host, which every machine sees as its input going off. Nothing of the host's is read.
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1;
+        int hudBooms;
+        float hudStalledAt = -1f;
+
+        public override HudArchetype HudLayout => HudArchetype.Race;
+
+        /// <summary>The strip's length up to the finish line (m): what ModeValue's 100 % stands for.</summary>
+        float StripMetres => rows * cell;
+
+        static bool Over(NetworkPlayer p) => p && p.ModeValue >= 100;
+
+        // Over the line first (in the order this machine saw them come in), then the rest by how far up.
+        List<NetworkPlayer> HudOrder()
         {
-            if (player.ModeValue >= 100) return "Bitirdin!";
-            if (MineRetroOn) return $"Yol: %{player.ModeValue}   ·   Sayı: çevredeki mayın   ·   R: son güvenli konuma dön";
-            return $"Yol: %{player.ModeValue}   ·   Teker izlerini takip et   ·   R: son güvenli konuma dön";
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(Over).OrderBy(p => hud.DoneAt(p) < 0f ? float.MaxValue : hud.DoneAt(p)));
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p && p.IsInWorld && !Over(p)).OrderByDescending(p => p.ModeValue));
+            return hudOrder;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            if (quiet)
+            {
+                hudBooms = 0;
+                hudStalledAt = -1f;
+            }
+            var local = NetworkPlayer.Local;
+            bool anyOver = NetworkPlayer.All.Any(p => hud.DoneAt(p) >= 0f);
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                bool over = Over(p);
+                bool newlyOver = over && hud.DoneAt(p) < 0f;
+                hud.MarkDone(p, over);
+                if (newlyOver && !quiet)
+                {
+                    HudEvents.Raise(HudEvent.Feed(HudIcon.Finish, p));
+                    if (!anyOver && p != local && local && !Over(local))
+                        HudEvents.Raise(HudEvent.Center(new HudText("hud.race.firstin", player: p),
+                            new HudText("hud.race.closing.sub", Mathf.Ceil(GameManager.Instance.RoundTimeRemaining))));
+                    anyOver = true;
+                }
+                hud.Changed(p, p.ModeValue, out _);
+                if (!hud.Stalled(p) || quiet || !p.IsInWorld) continue;
+                // A mine under it: the host holds the car a moment (stallSeconds).
+                HudEvents.Raise(HudEvent.Feed(HudIcon.Mine, p));
+                if (p != local) continue;
+                hudBooms++;
+                hudStalledAt = Time.time;
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.mine.boom"), new HudText("hud.mine.boom.sub")));
+            }
+            hud.TrackLocal(local);
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            var order = HudOrder();
+            int index = order.IndexOf(player);
+            if (Over(player))
+            {
+                entry.Rank = index + 1;
+                entry.State = HudRankState.Finished;
+                entry.Progress = 1f;
+                float at = hud.DoneAt(player);
+                if (at >= 0f)
+                {
+                    entry.Kind = HudValueKind.Seconds;
+                    entry.Value = at;
+                }
+                else entry.ValueKey = "hud.state.finished";
+                return entry;
+            }
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Watching;
+                return entry;
+            }
+            // Level on the strip: the same place (the first of them).
+            int first = index;
+            while (first > 0 && !Over(order[first - 1]) && order[first - 1].ModeValue == player.ModeValue) first--;
+            entry.Rank = first + 1;
+            entry.Kind = HudValueKind.Metres;
+            entry.Value = player.ModeValue / 100f * StripMetres;
+            entry.Progress = Mathf.Clamp01(player.ModeValue / 100f);
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.mine." + Arena;
+            var local = NetworkPlayer.Local;
+            if (local && hudBooms > 0)
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Mine, Key = "hud.mine.booms", Value = hudBooms, Team = -1 });
+            var gm = GameManager.Instance;
+            if (gm && NetworkPlayer.All.Any(Over))
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            var order = HudOrder();
+            int rank = order.IndexOf(local) + 1;
+            if (Over(local))
+            {
+                into.Main = rank == 1 ? new HudText("hud.race.won") : new HudText("hud.race.finished", rank);
+                into.Done = true;
+                into.Sub = new HudText("hud.race.watch");
+                return;
+            }
+            into.Main = new HudText("hud.race.rank", rank, order.Count);
+            into.Sub = new HudText("hud.race.metresleft", Mathf.Ceil((100 - local.ModeValue) / 100f * StripMetres));
+            into.Trend = hud.Trend(rank);
+            if (hud.StillFor > 3f) into.Hint = new HudText("hud.hint.safe");
+            else if (MineRetroOn) into.Hint = new HudText("hud.mine.retro");
+        }
+
+        // Held after a mine: the stop as a slot running down (the same seconds on every machine).
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (!local || local.InputEnabled || hudStalledAt < 0f) return;
+            float left = 1f - (Time.time - hudStalledAt) / Mathf.Max(0.1f, stallSeconds);
+            if (left <= 0f) return;
+            var slot = HudSlot.Make(HudIcon.Mine, null, "hud.mine.boom");
+            slot.Cooldown = Mathf.Clamp01(left);
+            into.Add(slot);
         }
     }
 }

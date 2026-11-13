@@ -400,7 +400,17 @@ namespace CarParty.Tests
                 foreach (var p in NetworkPlayer.All.Where(p => p && p.IsInWorld && p.Car && !(mode is DynoMode)))
                     if (p.Car.GroundedWheelCount != 4)
                         failures.Add($"{name}: {p.DisplayName} on {p.Car.GroundedWheelCount} wheels, not standing on the arena");
-                if (string.IsNullOrEmpty(gm.ModeStatus)) failures.Add($"{name}: no status line");
+                // A mode still on text has its status line; one on the HUD data (UI_HUD_PLAN 10) a row per player instead.
+                if (mode.HudLayout == CarParty.Modes.Hud.HudArchetype.Legacy)
+                {
+                    if (string.IsNullOrEmpty(gm.ModeStatus)) failures.Add($"{name}: no status line");
+                }
+                else
+                {
+                    var rows = new List<CarParty.Modes.Hud.HudRankEntry>();
+                    mode.HudRanks(gm.Players, rows);
+                    if (rows.Count == 0) failures.Add($"{name}: no rows in the HUD's tower");
+                }
 
                 // The bots' map of the arena.
                 if (!mode.BotsUseGrid || mode.Navigation != null) continue;

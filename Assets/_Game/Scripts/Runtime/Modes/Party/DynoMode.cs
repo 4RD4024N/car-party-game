@@ -6,7 +6,9 @@ using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Fx;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.UI.Hud;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -98,8 +100,7 @@ namespace CarParty.Modes
         int MaxKeyPower => powerPerKey + MaxGear * 18 + 20 * 2 + 10;
         const float MinKeyGap = 0.05f;
 
-        /// <summary>Ergonomic WASD/Arrow drive keys (0..3) plus SPACE (4) for Redline Gear Upshift.</summary>
-        static readonly string[] KeyNames = { "W", "A", "S", "D", "⇧ SPACE" };
+        /// <summary>Ergonomic WASD/Arrow drive keys (0..3) plus SPACE (4) for Redline Gear Upshift (names: <see cref="KeyLabel"/>).</summary>
         static readonly Key[][] KeyAnswers =
         {
             new[] { Key.W, Key.UpArrow },
@@ -202,16 +203,6 @@ namespace CarParty.Modes
         public override bool BotsUseGrid => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (playing && runs.Count > 0 && runs.Values.All(r => r.done));
 
-        public override string Status
-        {
-            get
-            {
-                var leader = runs.Where(r => r.Key).OrderByDescending(r => r.Value.peak).FirstOrDefault();
-                string lead = leader.Key ? $"Lider: {leader.Key.DisplayName} {leader.Value.peak} HP" : "Lider yok";
-                return $"{MapName}   ·   {lead}   ·   Devam eden: {runs.Values.Count(r => !r.done)}   ·   {Seconds(TimeRemaining)} sn";
-            }
-        }
-
         // ShowMap may precede the additive scene load. Binding is retried until MapLinks supplies it.
         protected override bool BuildsMap => true;
         // The stations go into the baked workshop scene (one per room size), which still loads.
@@ -269,6 +260,8 @@ namespace CarParty.Modes
             qteKeysLabel = qteLeftLabel = qteRightLabel = null;
             qteTimerFill = null;
             qteTimerRenderer = null;
+            if (screen) Destroy(screen.gameObject);
+            screen = null;
         }
 
         bool RoundLayoutLocked
@@ -913,6 +906,8 @@ namespace CarParty.Modes
             localStallUntil = 0f;
             localStarted = localDone = false;
             slideTime = 0f;
+            trace.Clear();
+            nextTraceAt = 0f;
         }
 
         void PlayLocal()
@@ -923,6 +918,7 @@ namespace CarParty.Modes
             {
                 // The first key's clock starts with the round, not the countdown.
                 localStarted = true;
+                localStartedAt = Time.time;
                 localDeadline = Time.time + localWindow;
             }
 
@@ -1035,136 +1031,189 @@ namespace CarParty.Modes
             slideTime = Mathf.Clamp(localWindow * 0.3f, 0.06f, 0.24f);
         }
 
-        [Header("UI")]
-        [Tooltip("Show 2D HUD center overlay text on screen. Disabled by default to keep the camera view clean.")]
-        [SerializeField] bool showCenterHudText = false;
+        // ================= The big screen (this machine's own run, task M-09) =================
+        // The hall's one screen, drawn by each machine for its own player: the middle a console made with the HUD's
+        // UI (UI/Hud/Modes/DynoScreen) - the key strip, the key's time, the three heat tries, gear and streak, the run's
+        // power curve - put over the old text in the world; the bays' power columns round it stay everyone's.
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
-        {
-            if (!showCenterHudText) return (string.Empty, string.Empty);
-            // Personal inputs stay readable when the shared camera includes eight physical screens.
-            if (!hall || !hall.IsModular || !local || !localActive) return (string.Empty, string.Empty);
-            if (localDone) return ("KOŞUN BİTTİ", $"REKOR {localPeakPower} HP");
-            if (localStallUntil > Time.time) return ("MOTOR HARARET!", $"Soğutuluyor · REKOR {localPeakPower} HP");
-            if (queue.Count == 0) return ("HAZIR OL!", string.Empty);
-            string next = string.Join("   ", queue.Skip(1).Select(k => KeyNames[k]));
-            string hearts = new string('♥', Mathf.Max(0, lives - localMisses));
-            return ($"[ {KeyNames[queue[0]]} ]", $"SIRADAKİ  {next}\n{hearts}  ·  VİTES {localGear}  ·  {localPower} HP");
-        }
+        DynoScreen screen;
+        readonly List<Vector2> trace = new();
+        float nextTraceAt, localStartedAt;
 
         void UpdateScreenQte(GameState state)
         {
             if (!qteKeysLabel) return;
             if (lab) lab.FacePlayerBay(LocalBayIndex());
-            if (qteLeftLabel && !lab)
+            if (!screen && ScreenPose(out var parent, out var position, out var rotation, out var size))
             {
-                var p = qteLeftLabel.transform.position;
-                p.x = center.x;
-                qteLeftLabel.transform.position = p;
-            }
-            if (qteRightLabel && !lab)
-            {
-                var p = qteRightLabel.transform.position;
-                p.x = center.x;
-                qteRightLabel.transform.position = p;
-            }
-            int shownMisses = localStallUntil > Time.time ? lives : Mathf.Clamp(localMisses, 0, lives);
-            string hearts = new string('♥', Mathf.Max(0, lives - shownMisses)) + new string('♡', shownMisses);
-            string gearText = localGear >= MaxGear ? $"VİTES {localGear} MAX" : $"VİTES {localGear}";
-            string powerStatus = $"ANLIK {localPower}   ·   REKOR {localPeakPower} HP   ·   {Seconds(TimeRemaining)}s";
-
-            if (!localActive || state == GameState.Countdown)
-            {
-                qteKeysLabel.transform.position = QtePosition;
-                qteKeysLabel.text = "HAZIR OL!";
-                qteKeysLabel.color = new Color(1f, 0.92f, 0.48f);
-                if (qteLeftLabel) qteLeftLabel.text = $"{hearts}   ·   VİTES 1   ·   SERİ x0";
-                if (qteRightLabel) qteRightLabel.text = "ANLIK 0   ·   REKOR 0 HP";
-                SetQteTimerBar(1f, new Color(0.28f, 0.85f, 1f));
-                return;
-            }
-
-            if (localDone)
-            {
-                qteKeysLabel.transform.position = QtePosition;
-                qteKeysLabel.text = $"KOŞUN BİTTİ — REKOR {localPeakPower} HP";
-                qteKeysLabel.color = new Color(1f, 0.78f, 0.32f);
-                if (qteLeftLabel) qteLeftLabel.text = $"{hearts}   ·   BİTTİ";
-                if (qteRightLabel) qteRightLabel.text = powerStatus;
-                SetQteTimerBar(0f, new Color(0.35f, 0.38f, 0.44f));
-                return;
-            }
-
-            if (localStallUntil > Time.time)
-            {
-                float coolLeft = Mathf.Clamp01((localStallUntil - Time.time) / Mathf.Max(0.1f, stallSeconds));
-                qteKeysLabel.transform.position = QtePosition;
-                qteKeysLabel.text = $"<color=#FF4A3D>MOTOR HARARET! 0 HP</color>  <color=#FFD447>(REKOR {localPeakPower} HP)</color>";
-                qteKeysLabel.color = Color.white;
-                if (qteLeftLabel)
+                screen = DynoScreen.Create(parent, position, rotation, size);
+                if (screen)
                 {
-                    qteLeftLabel.text = $"♡ ♡ ♡   ·   {gearText}   ·   HARARET!";
-                    qteLeftLabel.color = new Color(1f, 0.35f, 0.28f);
+                    // The console takes the old world text's place.
+                    foreach (var label in new[] { qteKeysLabel, qteLeftLabel, qteRightLabel })
+                        if (label) label.gameObject.SetActive(false);
+                    if (qteTimerFill) qteTimerFill.gameObject.SetActive(false);
                 }
-                if (qteRightLabel)
-                {
-                    qteRightLabel.text = powerStatus;
-                }
-                SetQteTimerBar(coolLeft, new Color(1f, 0.32f, 0.18f));
-                return;
             }
-
-            bool good = Time.time - flashGood < 0.15f;
-            bool bad = Time.time - flashBad < 0.3f;
-            bool shifting = queue.Count > 0 && queue[0] == ShiftKey;
-            string activeHex = bad ? "#FF4A3D" : shifting ? "#FFD447" : good ? "#5CFF7A" : "#FFFFFF";
-
-            float t = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f;
-            float eased = 1f - (1f - t) * (1f - t) * (1f - t);
-            qteKeysLabel.transform.position = QtePosition + (lab ? lab.PanelRight : Vector3.right) * ((1f - eased) * .55f);
-
-            if (queue.Count > 0)
-            {
-                var sb = new StringBuilder();
-                sb.Append($"<color={activeHex}>[ {KeyNames[queue[0]]} ]</color>");
-                for (int i = 1; i < queue.Count; i++)
-                {
-                    string upcomingHex = queue[i] == ShiftKey ? "#E8B84B" : "#7A8699";
-                    sb.Append($"   <color={upcomingHex}>{KeyNames[queue[i]]}</color>");
-                }
-                qteKeysLabel.text = sb.ToString();
-                qteKeysLabel.color = Color.white;
-            }
-
-            if (qteLeftLabel)
-            {
-                qteLeftLabel.text = $"{hearts}   ·   {gearText}   ·   SERİ x{localStreak}";
-                qteLeftLabel.color = bad ? new Color(1f, 0.38f, 0.32f)
-                    : (shifting || Time.time - flashShift < 0.35f) ? new Color(1f, 0.88f, 0.36f)
-                    : new Color(0.62f, 0.95f, 1f);
-            }
-            if (qteRightLabel)
-            {
-                qteRightLabel.text = powerStatus;
-            }
-
-            float activeWindow = shifting ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow;
-            float left = localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, activeWindow)) : 1f;
-            Color timerColor = shifting
-                ? Color.Lerp(new Color(1f, 0.55f, 0.15f), new Color(1f, 0.90f, 0.28f), 0.5f + 0.5f * Mathf.Sin(Time.time * 16f))
-                : left > 0.5f
-                    ? Color.Lerp(new Color(0.95f, 0.82f, 0.2f), new Color(0.3f, 0.95f, 0.48f), (left - 0.5f) * 2f)
-                    : Color.Lerp(new Color(1f, 0.28f, 0.22f), new Color(0.95f, 0.82f, 0.2f), left * 2f);
-            SetQteTimerBar(left, timerColor);
+            if (!screen) return;
+            RecordTrace(state);
+            HudConsole(out var view, state);
+            screen.Refresh(view);
         }
 
-        void SetQteTimerBar(float share, Color color)
+        // Where the console goes: across the screen's text band, from over its top line down to under the key timer,
+        // as wide as the timer and a little more, facing the way the text faces.
+        bool ScreenPose(out Transform parent, out Vector3 localPosition, out Quaternion localRotation, out Vector2 size)
         {
-            if (!qteTimerFill) return;
-            float w = Mathf.Max(0.06f, Mathf.Clamp01(share) * currentTimerMaxWidth);
-            qteTimerFill.position = TimerPosition;
-            qteTimerFill.localScale = new Vector3(w, sanayi ? sanayi.TimerHeight : hall && hall.IsModular ? .08f : .18f, 0.025f);
-            if (qteTimerRenderer) qteTimerRenderer.sharedMaterial = ArenaKit.Lit(color);
+            var keys = qteKeysLabel.transform;
+            parent = keys.parent ? keys.parent : root;
+            localPosition = Vector3.zero;
+            localRotation = Quaternion.identity;
+            size = Vector2.zero;
+            if (!parent) return false;
+            Quaternion facing = keys.rotation;
+            Quaternion back = Quaternion.Inverse(facing);
+            Vector3 origin = QtePosition;
+            float top = 0.4f;
+            foreach (var label in new[] { qteLeftLabel, qteRightLabel })
+                if (label) top = Mathf.Max(top, (back * (label.transform.position - origin)).y);
+            float bottom = Mathf.Min(-0.4f, (back * (TimerPosition - origin)).y);
+            float up = top + 0.45f, down = bottom - 0.3f;
+            float scale = qteTimerFill && qteTimerFill.parent ? qteTimerFill.parent.lossyScale.x : 1f;
+            size = new Vector2(currentTimerMaxWidth * scale + 0.8f, up - down);
+            if (size.x < 1f || size.y < 0.5f) return false;
+            Vector3 middle = origin + facing * new Vector3(0f, (up + down) * 0.5f, -0.03f);
+            localPosition = parent.InverseTransformPoint(middle);
+            localRotation = Quaternion.Inverse(parent.rotation) * facing;
+            return true;
+        }
+
+        // The run's power a few times a second, for the curve behind the keys (x: share of the round gone).
+        void RecordTrace(GameState state)
+        {
+            if (state != GameState.Playing || !localActive || !localStarted || localDone || Time.time < nextTraceAt) return;
+            nextTraceAt = Time.time + 0.2f;
+            float gone = Time.time - localStartedAt;
+            float total = Mathf.Max(1f, gone + TimeRemaining);
+            trace.Add(new Vector2(Mathf.Clamp01(gone / total), localPower));
+        }
+
+        public enum DynoPhase { Ready, Running, Cooling, Done }
+
+        /// <summary>What this machine's console shows (the local player's run, read here: never from the host).</summary>
+        public struct DynoConsole
+        {
+            public DynoPhase Phase;
+            /// <summary>The keys to come, the first the one to press (0..3 W A S D, 4 the shift).</summary>
+            public IReadOnlyList<int> Keys;
+            /// <summary>0..1 of the key's time left; while cooling, 0..1 of the cooling left.</summary>
+            public float Left;
+            public int HeatLeft, Heat, Streak, StreakTop, Gear, MaxGear, Power, Peak;
+            /// <summary>0..1 of the way to the next shift (the keys pressed in this gear).</summary>
+            public float GearShare;
+            /// <summary>Seconds since the last right key, wrong key, shift.</summary>
+            public float SinceGood, SinceBad, SinceShift;
+            /// <summary>The strip's slide by one key, 0 (just moved) .. 1 (settled).</summary>
+            public float Slide;
+            public IReadOnlyList<Vector2> Trace;
+        }
+
+        public const int ShiftKeyIndex = ShiftKey;
+        static readonly string[] KeyLetters = { "W", "A", "S", "D", "SPACE" };
+
+        /// <summary>The key's name on the keyboard ("W", "SPACE").</summary>
+        public static string KeyLabel(int key) => key >= 0 && key < KeyLetters.Length ? KeyLetters[key] : "?";
+
+        /// <summary>This machine's run as its console shows it; false outside a round of the dyno.</summary>
+        public bool HudConsole(out DynoConsole view) =>
+            HudConsole(out view, GameManager.Instance && GameManager.Instance.Mode == this ? GameManager.Instance.State : GameState.Lobby);
+
+        bool HudConsole(out DynoConsole view, GameState state)
+        {
+            bool cooling = localStallUntil > Time.time;
+            bool shifting = queue.Count > 0 && queue[0] == ShiftKey;
+            float window = shifting ? Mathf.Max(localWindow * 1.25f, 0.85f) : localWindow;
+            view = new DynoConsole
+            {
+                Phase = state == GameState.RoundEnd || localDone ? DynoPhase.Done
+                    : !localActive || state != GameState.Playing ? DynoPhase.Ready
+                    : cooling ? DynoPhase.Cooling
+                    : DynoPhase.Running,
+                Keys = queue,
+                Left = cooling ? Mathf.Clamp01((localStallUntil - Time.time) / Mathf.Max(0.1f, stallSeconds))
+                    : localStarted ? Mathf.Clamp01((localDeadline - Time.time) / Mathf.Max(0.05f, window)) : 1f,
+                Heat = lives,
+                HeatLeft = cooling ? 0 : Mathf.Clamp(lives - localMisses, 0, lives),
+                Streak = localStreak,
+                StreakTop = 20,
+                Gear = localGear,
+                MaxGear = MaxGear,
+                GearShare = shifting || localGear >= MaxGear ? 1f : Mathf.Clamp01(localGearHits / (float)HitsPerGear),
+                Power = localPower,
+                Peak = localPeakPower,
+                SinceGood = Time.time - flashGood,
+                SinceBad = Time.time - flashBad,
+                SinceShift = Time.time - flashShift,
+                Slide = slideTime > 0f ? Mathf.Clamp01((Time.time - slideStart) / slideTime) : 1f,
+                Trace = trace,
+            };
+            var gm = GameManager.Instance;
+            return gm && gm.Mode == this && state is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
+        }
+
+        // ================= The HUD as data (every machine; task M-09) =================
+        // Live power is each car's ModeValue; its best (the round's measure) is noted here as this machine sees it -
+        // its own run's exactly. The keys, the tries, the gear are on the big screen (above), not in the shared zones.
+
+        readonly RaceHudKit hudKit = new();
+        readonly Dictionary<ulong, int> hudPeaks = new();
+
+        public override HudArchetype HudLayout => HudArchetype.Special;
+        public override string HudMetricKey => "hud.metric.power";
+
+        int HudPeak(NetworkPlayer p)
+        {
+            if (!p) return 0;
+            if (hudKit.Begin(this))
+            {
+                if (hudKit.FreshRound) hudPeaks.Clear();
+                foreach (var o in NetworkPlayer.All)
+                    if (o) hudPeaks[o.NetworkObjectId] = Mathf.Max(hudPeaks.GetValueOrDefault(o.NetworkObjectId), o.ModeValue);
+            }
+            int seen = Mathf.Max(hudPeaks.GetValueOrDefault(p.NetworkObjectId), p.ModeValue);
+            return p == NetworkPlayer.Local && localActive ? Mathf.Max(seen, localPeakPower) : seen;
+        }
+
+        // The tower: each car's best pull, the best first.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            int peak = HudPeak(player);
+            int rank = 1;
+            foreach (var o in NetworkPlayer.All)
+                if (o && o != player && HudPeak(o) > peak) rank++;
+            entry.Rank = rank;
+            entry.State = HudRankState.Playing;
+            entry.Kind = HudValueKind.Count;
+            entry.Value = peak;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            into.MapKey = "map.dyno." + ThemeOf(MapChoice);
+            int best = 0;
+            foreach (var p in NetworkPlayer.All) best = Mathf.Max(best, HudPeak(p));
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Trophy, Key = "hud.dyno.top", Value = best, Team = -1 });
+        }
+
+        // The plate: the run's best big, the power now under it.
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            into.Main = new HudText("hud.dyno.peak", HudPeak(local));
+            into.Sub = new HudText("hud.dyno.now", local == NetworkPlayer.Local && localActive ? localPower : local.ModeValue);
         }
 
         public override bool CameraPose(Transform target, out Vector3 position, out Quaternion rotation, out float fieldOfView)
@@ -1390,7 +1439,5 @@ namespace CarParty.Modes
 
         // The places behind the winner: the best power each made.
         public override float Placing(NetworkPlayer player) => player ? player.ModeValue : 0f;
-
-        public override string DescribeForPlayer(NetworkPlayer player) => $"Rekor Dyno gücün: {player.ModeValue} HP";
     }
 }

@@ -247,6 +247,9 @@ namespace CarParty.Modes
                 move += pad.leftStick.ReadValue();
                 turn += pad.rightStick.ReadValue().x * StickTurn * dt;
                 fire |= pad.buttonWest.wasPressedThisFrame;
+                // The zoom on the triggers (G-02): RT closer, LT further.
+                if (pad.rightTrigger.wasPressedThisFrame) scroll = -1;
+                else if (pad.leftTrigger.wasPressedThisFrame) scroll = 1;
             }
             return (Vector2.ClampMagnitude(move, 1f), turn, fire, scroll);
         }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -50,13 +51,6 @@ namespace CarParty.Modes
         public override bool PlaysInTeams => true;
         public override string Instructions => ArenaName + ": Kralını koru, karşı takımın kralına dokun! Taçlı araba kraldır; kralı yakalanan takım kaybeder.";
         public override bool IsRoundOver => TimeRemaining <= 0f || winner != 0 || (playing && bothKings && (!redKing || !blueKing));
-
-        public override string Status => winner switch
-        {
-            1 => "Mavi kral yakalandı! KIRMIZI kazandı",
-            2 => "Kırmızı kral yakalandı! MAVİ kazandı",
-            _ => $"Kralını koru, onlarınkini yakala   ·   {Seconds(TimeRemaining)} sn",
-        };
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -435,42 +429,110 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-06) =================
+        // Teams and kings are the badges (IsRed, IsBlue, IsKing), the danger is how near an enemy is to a king: all of it
+        // every machine sees.
+
+        readonly RaceHudKit hud = new();
+        bool hudWasKing;
+
+        public override HudArchetype HudLayout => HudArchetype.Team;
+
+        static int HudTeam(NetworkPlayer p) => IsRed(p) ? 0 : IsBlue(p) ? 1 : -1;
+
+        static NetworkPlayer KingOf(int team)
         {
-            if (!IsRed(player) && !IsBlue(player)) return string.Empty;
-            // From the badges every machine sees: how far the other king is (the king: also the nearest enemy).
-            Vector3 position = player.transform.position;
-            float enemyKing = float.MaxValue, enemy = float.MaxValue;
+            foreach (var p in NetworkPlayer.All)
+                if (p && p.IsInWorld && IsKing(p) && HudTeam(p) == team) return p;
+            return null;
+        }
+
+        /// <summary>How far (m, flat) the nearest car of the other team is from <paramref name="car"/>; MaxValue: none.</summary>
+        static float NearestEnemy(NetworkPlayer car)
+        {
+            float nearest = float.MaxValue;
+            if (!car) return nearest;
             foreach (var p in NetworkPlayer.All)
             {
-                if (!p || !p.IsInWorld || (!IsRed(p) && !IsBlue(p)) || SameTeam(p, player)) continue;
-                float d = Flat(p.transform.position - position).magnitude;
-                enemy = Mathf.Min(enemy, d);
-                if (IsKing(p)) enemyKing = Mathf.Min(enemyKing, d);
+                if (!p || p == car || !p.IsInWorld || HudTeam(p) < 0 || SameTeam(p, car)) continue;
+                nearest = Mathf.Min(nearest, Flat(p.transform.position - car.transform.position).magnitude);
             }
-            string kingHint = enemyKing < float.MaxValue ? $"   ·   Karşı kral {Mathf.RoundToInt(enemyKing)} m" : string.Empty;
+            return nearest;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            var local = NetworkPlayer.Local;
+            bool king = IsKing(local);
+            if (king && !hudWasKing) HudEvents.Raise(HudEvent.Center(new HudText("hud.king.youareking"), new HudText("hud.king.youareking.sub")));
+            hudWasKing = king;
+        }
+
+        // The tower: by team, the kings crowned.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Team = HudTeam(player);
             if (IsKing(player))
-                return "Sen KRALSIN! Karşı takımdan kimse sana dokunmasın"
-                       + (enemy < float.MaxValue ? $"   ·   En yakın rakip {Mathf.RoundToInt(enemy)} m" : string.Empty) + kingHint;
-            return "Taçlı arabalar kral: kendi kralını koru, karşı kralı yakala" + kingHint;
+            {
+                entry.Badge = HudIcon.Crown;
+                entry.ValueKey = "hud.king.role.king";
+            }
+            return entry;
+        }
+
+        // Up top: each king, free or in danger (an enemy within reach of a touch soon).
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.king." + Arena;
+            for (int team = 0; team < 2; team++)
+            {
+                var king = KingOf(team);
+                if (!king) continue;
+                bool danger = NearestEnemy(king) < WarnReach;
+                string side = team == 0 ? "red" : "blue";
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Crown, Key = danger ? $"hud.king.{side}.danger" : $"hud.king.{side}.free", Team = team });
+            }
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local || HudTeam(local) < 0) return;
+            if (IsKing(local))
+            {
+                into.Main = new HudText("hud.king.you.king");
+                float nearest = NearestEnemy(local);
+                if (nearest < float.MaxValue) into.Sub = new HudText("hud.king.nearest", Mathf.Round(nearest));
+                return;
+            }
+            into.Main = new HudText("hud.king.you.guard");
+            var enemyKing = KingOf(1 - HudTeam(local));
+            if (enemyKing) into.Sub = new HudText("hud.king.enemyking", Mathf.Round(Flat(enemyKing.transform.position - local.transform.position).magnitude));
+        }
+
+        // The other team's king to hunt; your own to guard (not for the king itself).
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || !local.IsInWorld || HudTeam(local) < 0) return;
+            int team = HudTeam(local);
+            var enemyKing = KingOf(1 - team);
+            if (enemyKing) into.Add(new HudArrow { Icon = HudIcon.Crown, Position = enemyKing.transform.position, Team = 1 - team, Primary = true, OnScreen = true });
+            var ownKing = KingOf(team);
+            if (ownKing && ownKing != local) into.Add(new HudArrow { Icon = HudIcon.Crown, Position = ownKing.transform.position, Team = team, Primary = false, OnScreen = false });
         }
 
         // How near (m) an enemy must be for the king's own screen to shout at it.
         const float WarnReach = 15f;
 
-        // The king, with an enemy about to reach it: a warning to run (from the badges and positions every machine sees).
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        // The king, with an enemy about to reach it: a warning to run.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
         {
-            var gm = GameManager.Instance;
-            if (!gm || !local || gm.Mode != this || gm.State != GameState.Playing || !IsKing(local) || !local.IsInWorld)
-                return (string.Empty, string.Empty);
-            float nearest = float.MaxValue;
-            foreach (var p in NetworkPlayer.All)
-            {
-                if (!p || p == local || !p.IsInWorld || (!IsRed(p) && !IsBlue(p)) || SameTeam(p, local)) continue;
-                nearest = Mathf.Min(nearest, Flat(p.transform.position - local.transform.position).magnitude);
-            }
-            return nearest < WarnReach ? ("KAÇ!", $"Rakip {Mathf.RoundToInt(nearest)} m yakında") : (string.Empty, string.Empty);
+            if (!local || !IsKing(local) || !local.IsInWorld) return default;
+            float nearest = NearestEnemy(local);
+            return nearest < WarnReach ? (new HudText("hud.king.run"), new HudText("hud.king.run.sub", Mathf.Round(nearest))) : default;
         }
     }
 }

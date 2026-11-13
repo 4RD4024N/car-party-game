@@ -83,6 +83,33 @@ namespace CarParty.UI
             return plate;
         }
 
+        /// <summary>
+        /// Where <paramref name="world"/> is on the panel: true and its point while it is on screen; otherwise false
+        /// and the point on the screen's edge (<paramref name="margin"/> in from it) towards it, with the angle an
+        /// arrow pointing up must turn to point at it (behind the camera counts as the other way round).
+        /// </summary>
+        public static bool ScreenPoint(IPanel panel, Camera cam, Vector3 world, float margin, out Vector2 at, out float angle)
+        {
+            angle = 0f;
+            var size = panel.visualTree.layout.size;
+            Vector3 view = cam.WorldToViewportPoint(world);
+            bool behind = view.z < 0f;
+            if (!behind && view.x >= 0f && view.x <= 1f && view.y >= 0f && view.y <= 1f)
+            {
+                at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, world, cam);
+                return true;
+            }
+            // From the screen's middle towards it (panel y grows down), flipped when it is behind.
+            var dir = new Vector2((view.x - 0.5f) * size.x, (0.5f - view.y) * size.y);
+            if (behind) dir = -dir;
+            if (dir.sqrMagnitude < 0.0001f) dir = new Vector2(0f, size.y);
+            var half = new Vector2(Mathf.Max(1f, size.x * 0.5f - margin), Mathf.Max(1f, size.y * 0.5f - margin));
+            float k = Mathf.Min(half.x / Mathf.Max(0.0001f, Mathf.Abs(dir.x)), half.y / Mathf.Max(0.0001f, Mathf.Abs(dir.y)));
+            at = size * 0.5f + dir * k;
+            angle = Mathf.Atan2(dir.x, -dir.y) * Mathf.Rad2Deg;
+            return false;
+        }
+
         static T Make<T>(string className) where T : VisualElement, new()
         {
             var e = new T { pickingMode = PickingMode.Ignore };

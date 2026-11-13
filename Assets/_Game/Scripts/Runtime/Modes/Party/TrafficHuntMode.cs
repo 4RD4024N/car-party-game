@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -126,20 +127,6 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (hiding.Count == 0 || (hadHunters && hunters.Count(h => h) == 0)));
 
-        public override string Status
-        {
-            get
-            {
-                float wait = releaseAt - Time.time;
-                string release = playing && wait > 0f ? $"Polis {Mathf.CeilToInt(wait)} sn sonra çıkıyor   ·   " : string.Empty;
-                // The radio (never first in the line: PoliceWaiting reads its start).
-                float next = NextPingIn();
-                string radio = playing && Time.time - pingedAt < radioPingHold + 0.5f ? "   ·   TELSİZ: kaçaklar göründü!"
-                    : playing && released && next < 6f ? $"   ·   Telsiz {Mathf.CeilToInt(next)} sn sonra" : string.Empty;
-                return $"{release}Kaçak {hiding.Count}/{hiding.Count + caught.Count}   ·   {Seconds(TimeRemaining)} sn{radio}";
-            }
-        }
-
         public override BotNavGraph Navigation => city?.Navigation;
 
         readonly Dictionary<NetworkPlayer, (Vector3 where, float at)> lastSeen = new(); // a police bot's last sight of a hider
@@ -233,6 +220,7 @@ namespace CarParty.Modes
             while (nextPing < radioPings.Length && radioPings[nextPing] > roundTimeLimit - headStart - 5f) nextPing++;
             playing = released = false;
             hadHunters = hunters.Count > 0;
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(0, 0f); // whatever the mode before left in it
             int police = PoliceModel();
             foreach (var p in players)
             {
@@ -274,6 +262,8 @@ namespace CarParty.Modes
         {
             playing = true;
             releaseAt = Time.time + headStart;
+            // The wait, to every machine's HUD (the party net's phase, for as long as it lasts).
+            if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(ReleasePhase, headStart);
             // The hiders are off into the traffic; the police wait at the station a little.
             foreach (var h in hunters) if (h) h.SetInputEnabled(false);
             NetworkPlayer.CarsCollided -= OnCarsCollided;
@@ -323,6 +313,7 @@ namespace CarParty.Modes
             {
                 nextPing++;
                 pingedAt = now;
+                if (PartyModeNet.Instance) PartyModeNet.Instance.SetPhase(RadioPhase, radioPingHold);
                 foreach (var hider in hiding) if (hider && hider.IsInWorld) hider.Reveal(radioPingHold);
             }
 
@@ -729,61 +720,174 @@ namespace CarParty.Modes
             marks.Clear();
         }
 
-        // ================= HUD =================
+        // ================= The HUD as data (every machine, replicated state only; task M-07) =================
+        // Roles are the badges; a hider caught is out of the world; a police car's catches are its ModeValue. The
+        // police's wait and the radio are the party net's phase (ReleasePhase, RadioPhase: set by the host for their
+        // length) - no longer read out of the host's status line. A hider's own stillness is counted on its machine
+        // (localStillness); a police car held for hitting a street car is its input going off. Names stay hidden: the
+        // tower lists only the local side, the other is a count up top, and nothing in the feed names a car.
 
-        // Any machine (clients have no releaseAt): the police's wait is in the replicated status line.
-        static bool PoliceWaiting
+        /// <summary><see cref="PartyModeNet.Phase"/>: the police still wait at the station; the radio has just shown every hider.</summary>
+        const int ReleasePhase = 1, RadioPhase = 2;
+
+        readonly RaceHudKit hud = new();
+        bool hudWaiting, hudWasCaught, hudWasHeld;
+        float hudHeldAt = -1f;
+
+        public override HudArchetype HudLayout => HudArchetype.Asymmetric;
+        public override string HudMetricKey => "hud.metric.score";
+
+        static bool HiderBadged(NetworkPlayer p) => p && p.Badge == HiderBadge;
+
+        // Any machine: the police's wait, and the radio's moment (the party net's phase while it lasts).
+        static bool PoliceWaiting => PhaseOn(ReleasePhase);
+        static bool RadioPinged => PhaseOn(RadioPhase);
+
+        static bool PhaseOn(int phase)
         {
-            get
-            {
-                var gm = GameManager.Instance;
-                return gm && gm.State == GameState.Playing && gm.ModeStatus.StartsWith("Polis");
-            }
+            var gm = GameManager.Instance;
+            var net = PartyModeNet.Instance;
+            return gm && net && gm.State == GameState.Playing && net.Phase == phase && net.PhaseRemaining > 0f;
         }
 
-        // Any machine: the police radio has just shown every hider (from the replicated status line).
-        static bool RadioPinged
+        // Any machine: seconds until the next radio ping (MaxValue: none left), from the round's clock and the pings.
+        float NextPingAnyMachine()
         {
-            get
-            {
-                var gm = GameManager.Instance;
-                return gm && gm.State == GameState.Playing && gm.ModeStatus.Contains("TELSİZ:");
-            }
+            var gm = GameManager.Instance;
+            if (!gm || gm.State != GameState.Playing) return float.MaxValue;
+            float left = gm.RoundTimeRemaining, best = float.MaxValue;
+            foreach (float ping in radioPings)
+                if (ping <= roundTimeLimit - headStart - 5f && ping < left) best = Mathf.Min(best, left - ping);
+            return best;
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        void ObserveHud()
         {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            bool waiting = PoliceWaiting;
+            if (!waiting && hudWaiting && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.traffic.released"), new HudText("hud.traffic.released.sub")));
+            hudWaiting = waiting;
+            bool caughtNow = HiderBadged(local) && !local.IsInWorld;
+            if (caughtNow && !hudWasCaught && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.traffic.caughtyou")));
+            hudWasCaught = caughtNow;
+            // A police car held after the wait: it hit an innocent street car.
+            bool held = IsHunter(local) && !waiting && !local.InputEnabled;
+            if (held && !hudWasHeld)
+            {
+                hudHeldAt = Time.time;
+                if (!quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.traffic.wrongcar"), new HudText("hud.traffic.wrongcar.sub")));
+            }
+            hudWasHeld = held;
+        }
+
+        // The local side only (who is who stays hidden).
+        public override void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
+        {
+            var local = NetworkPlayer.Local;
+            bool hunter = IsHunter(local), hider = HiderBadged(local);
+            if (!hunter && !hider || players == null) return;
+            foreach (var p in players)
+                if (p && (hunter ? IsHunter(p) : HiderBadged(p))) into.Add(HudRank(p, players));
+            into.Sort(CompareRows);
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
             if (IsHunter(player))
             {
-                if (PoliceWaiting) return "Karakoldasın. Kaçaklar trafiğe karışıyor...";
-                bool given = NetworkPlayer.All.Any(p => IsHider(p) && p.RevealedFor > 0f);
-                return given ? "Kaçak görüldü: kırmızı işaretli arabaya git ve dokun!"
-                    : "Trafikte tuhaf süren arabayı bul ve dokun   ·   Masum arabaya çarpma: ceza!";
+                entry.Badge = HudIcon.Police;
+                if (player.ModeValue > 0)
+                {
+                    entry.Kind = HudValueKind.Count;
+                    entry.Value = player.ModeValue;
+                }
+                return entry;
             }
-            if (player.Badge != HiderBadge) return string.Empty;
-            if (!player.IsInWorld) return "Yakalandın! Kalanları izliyorsun.";
-            float kmh = player.Car ? Mathf.Abs(player.Car.ForwardSpeed) * 3.6f : 0f;
-            return $"Hızın {Mathf.RoundToInt(kmh)} km/s   ·   {Mathf.RoundToInt(slowKmh)} km/s altında ya da aynı yerde {Mathf.RoundToInt(slowSeconds)} sn kalma";
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Out;
+                entry.ValueKey = "hud.traffic.caught";
+                return entry;
+            }
+            entry.ValueKey = "hud.traffic.free";
+            return entry;
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        public override void FillHudObjective(HudObjective into)
         {
-            if (!local) return (string.Empty, string.Empty);
-            var gm = GameManager.Instance;
-            if (!gm || gm.State != GameState.Playing) return (string.Empty, string.Empty);
+            ObserveHud();
+            into.MapKey = "map.traffic." + Arena;
+            int free = NetworkPlayer.All.Count(IsHider), all = NetworkPlayer.All.Count(HiderBadged);
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.traffic.hiding", Value = free, Max = all, Team = -1 });
+            var net = PartyModeNet.Instance;
+            if (PoliceWaiting) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.traffic.release", net.PhaseRemaining));
+            else if (RadioPinged) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.traffic.radio"));
+            else if (NextPingAnyMachine() < 6f) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.traffic.radiosoon", NextPingAnyMachine()));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (IsHunter(local))
+            {
+                into.Main = new HudText("hud.traffic.role.police");
+                into.Sub = PoliceWaiting ? new HudText("hud.traffic.wait") : new HudText("hud.traffic.catches", local.ModeValue);
+                return;
+            }
+            if (!HiderBadged(local)) return;
+            if (!local.IsInWorld)
+            {
+                into.Main = new HudText("hud.traffic.caughtyou");
+                into.Sub = new HudText("hud.race.watch");
+                return;
+            }
+            into.Main = new HudText("hud.traffic.role.hider");
+            into.Sub = new HudText("hud.traffic.rule", slowKmh, slowSeconds);
+        }
+
+        // A hider: the ring filling while it is too slow or keeps to one spot (full: it shows). The police: the stop for
+        // hitting a street car, running down.
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (IsHider(local) && !PoliceWaiting)
+            {
+                float still = localStillness.Longest(slowSeconds) / Mathf.Max(0.1f, slowSeconds);
+                if (still <= 0.05f && local.RevealedFor <= 0f) return;
+                var slot = HudSlot.Make(HudIcon.Eye, null, local.RevealedFor > 0f ? "hud.traffic.seen.short" : "hud.traffic.still");
+                slot.Cooldown = local.RevealedFor > 0f ? 1f : Mathf.Clamp01(still);
+                slot.Lit = local.RevealedFor > 0f;
+                into.Add(slot);
+                return;
+            }
+            if (!IsHunter(local) || local.InputEnabled || PoliceWaiting || hudHeldAt < 0f) return;
+            float left = 1f - (Time.time - hudHeldAt) / Mathf.Max(0.1f, wrongCarPenalty);
+            if (left <= 0f) return;
+            var penalty = HudSlot.Make(HudIcon.Police, null, "hud.traffic.wrongcar");
+            penalty.Cooldown = Mathf.Clamp01(left);
+            into.Add(penalty);
+        }
+
+        // The wait, being seen, too slow: the middle while it lasts.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!local) return default;
             if (PoliceWaiting)
             {
-                if (IsHunter(local)) return ("BEKLE...", "Kaçaklar trafiğe karışıyor");
-                if (IsHider(local)) return ("TRAFİĞE KARIŞ!", "Polis birazdan karakoldan çıkıyor");
-                return (string.Empty, string.Empty);
+                if (IsHunter(local)) return (new HudText("hud.traffic.wait.big"), new HudText("hud.traffic.wait.sub"));
+                if (IsHider(local)) return (new HudText("hud.traffic.blend"), new HudText("hud.traffic.blend.sub"));
+                return default;
             }
-            if (IsHunter(local) && !local.InputEnabled) return ("YANLIŞ ARABA!", "Masum bir sürücüye çarptın: biraz bekle");
-            if (!IsHider(local)) return (string.Empty, string.Empty);
+            if (!IsHider(local)) return default;
             if (local.RevealedFor > 0f)
-                return ("YERİN GÖRÜNÜYOR!", RadioPinged ? "Polis telsizi herkesi gösterdi: yön değiştir!" : "Hızlan ve trafiğe karış");
+                return (new HudText("hud.traffic.seen"), new HudText(RadioPinged ? "hud.traffic.seen.radio" : "hud.traffic.seen.sub"));
             float left = slowSeconds - localStillness.Longest(slowSeconds);
-            if (left < slowSeconds - 1.5f) return ($"{Mathf.CeilToInt(Mathf.Max(0f, left))}", localStillness.SameSpotLonger ? "Aynı yerde dolanıyorsun!" : "Çok yavaşsın: hızlan!");
-            return (string.Empty, string.Empty);
+            if (left < slowSeconds - 1.5f)
+                return (new HudText("hud.traffic.count", Mathf.Ceil(Mathf.Max(0f, left))),
+                    new HudText(localStillness.SameSpotLonger ? "hud.traffic.samespot" : "hud.traffic.tooslow"));
+            return default;
         }
 
         // ================= Too slow, too long =================

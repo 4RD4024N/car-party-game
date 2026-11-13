@@ -372,12 +372,12 @@ namespace CarParty.Modes
             return center + new Vector3(local.x, world.y - center.y, local.z);
         }
 
-        /// <summary>The screen's line for the lifts (empty: nothing to say).</summary>
-        string ColosseumLiftNotice() => DerbyColosseumRig.Notice(this) switch
+        /// <summary>The middle's line for the lifts, a key of the language tables (null: nothing to say).</summary>
+        string ColosseumLiftKey() => DerbyColosseumRig.Notice(this) switch
         {
-            0 => "Asansörler kalkıyor! Yanan kapaklardan uzak dur ya da rampaya hazırlan",
-            1 => "Asansörler rampa oldu: gazla ve duvarın üstünden uç",
-            _ => string.Empty,
+            0 => "hud.derby.lift.rising",
+            1 => "hud.derby.lift.ramp",
+            _ => null,
         };
     }
 }

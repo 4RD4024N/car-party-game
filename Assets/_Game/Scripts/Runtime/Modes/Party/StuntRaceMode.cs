@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -54,19 +55,6 @@ namespace CarParty.Modes
         public override string Instructions => $"{MapName}: duvarlarda sür, takla at, ilk bitişe ulaşan kazanır!";
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (roundStarted && Players != null && Players.Where(p => p).All(p => finished.Contains(p)));
-
-        public override string Status
-        {
-            get
-            {
-                var leader = Players != null ? Standings(Players.Where(p => p && !finished.Contains(p))).FirstOrDefault() : null;
-                string lead = finished.Count > 0 ? $"Birinci: {finished[0].DisplayName}"
-                    : !leader ? ""
-                    : TimeRemaining <= 0f ? $"Süre bitti! En önde: {leader.DisplayName}"
-                    : $"Önde: {leader.DisplayName} {reached.GetValueOrDefault(leader)}/{Goal}";
-                return $"{MapName}   ·   {lead}   ·   {Seconds(TimeRemaining)} sn";
-            }
-        }
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -378,26 +366,152 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(target, wanted, boost: wanted >= MaxSpeed - 0.5f && clear >= 50f).AvoidingCars();
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-01) =================
+        // The checkpoints reached are every car's ModeValue; a car through is out of the world with all of them, its
+        // place in its badge ("2."); the track is built on every machine. Nothing of the host's is read.
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1;
+        int hudFalls;
+        float hudSavedUntil;
+
+        public override HudArchetype HudLayout => HudArchetype.Race;
+        public override string HudMetricKey => "hud.metric.progress";
+
+        /// <summary>Any machine: through the finish (out of the world with every checkpoint reached).</summary>
+        bool Through(NetworkPlayer p) => p && Goal > 0 && p.ModeValue >= Goal && !p.IsInWorld;
+
+        // The race order this frame: the ones through by their places, then those racing by how far along.
+        List<NetworkPlayer> HudOrder()
         {
-            if (!player.IsInWorld && !string.IsNullOrEmpty(player.Badge))
-                return $"{player.Badge} sırada bitirdin! Diğerlerini izle.";
-            // Where it stands: among those racing and those already through (the same on every machine).
-            var standings = Standings(NetworkPlayer.All.Where(p => p && (p.IsInWorld || p.ModeValue >= Goal)));
-            int rank = standings.IndexOf(player) + 1;
-            string place = standings.Count > 1 && rank > 0 ? $"Sıra {rank}/{standings.Count}   ·   " : "";
-            return $"{place}Kontrol noktası {player.ModeValue}/{Goal}   ·   Düşersen ya da Backspace: son kontrol noktası";
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(Through).OrderBy(RaceHudKit.BadgePlace));
+            hudOrder.AddRange(Standings(NetworkPlayer.All.Where(p => p && p.IsInWorld && !Through(p))));
+            return hudOrder;
         }
 
-        // The first car is in and the clock is cut short (afterFirst): the ones still racing see what is left to come
-        // in, from replicated state (a finisher is out of the world with every checkpoint reached).
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        // A car through, the local car on to its next checkpoint or put back: once, as this machine sees it.
+        void ObserveHud()
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing || !local || !local.IsInWorld) return (string.Empty, string.Empty);
+            if (!hud.Begin(this)) return;
+            // The first look at a round (joined late, too) only takes note: nothing "just" happened.
+            bool quiet = hud.FreshRound;
+            if (quiet)
+            {
+                hudFalls = 0;
+                hudSavedUntil = 0f;
+            }
+            var local = NetworkPlayer.Local;
             int goal = Goal;
-            if (goal <= 0 || !NetworkPlayer.All.Any(p => p && !p.IsInWorld && p.ModeValue >= goal)) return (string.Empty, string.Empty);
-            return (Seconds(gm.RoundTimeRemaining), "Birinci bitirdi: sıran için bitişe yetiş!");
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                bool through = Through(p);
+                bool first = through && hud.DoneAt(p) < 0f && !NetworkPlayer.All.Any(o => o && o != p && hud.DoneAt(o) >= 0f);
+                hud.MarkDone(p, through);
+                if (first && !quiet && p != local && local && local.IsInWorld)
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.race.firstin", player: p),
+                        new HudText("hud.race.closing.sub", Mathf.Ceil(GameManager.Instance.RoundTimeRemaining))));
+                if (!hud.Changed(p, p.ModeValue, out int before)) continue;
+                if (p.ModeValue >= goal && before < goal && goal > 0) HudEvents.Raise(HudEvent.Feed(HudIcon.Finish, p));
+                else if (p == local && p.ModeValue > before)
+                {
+                    hudSavedUntil = Time.time + 2.5f;
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.stunt.checkpoint")));
+                }
+            }
+            if (hud.TrackLocal(local) && !quiet && local.ModeValue < goal)
+            {
+                hudFalls++;
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.stunt.fell"), new HudText("hud.stunt.fell.sub")));
+            }
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player || Goal <= 0) return entry;
+            var order = HudOrder();
+            entry.Rank = order.IndexOf(player) + 1;
+            if (Through(player))
+            {
+                entry.State = HudRankState.Finished;
+                entry.Progress = 1f;
+                float at = hud.DoneAt(player);
+                if (at >= 0f)
+                {
+                    entry.Kind = HudValueKind.Seconds;
+                    entry.Value = at;
+                }
+                else entry.ValueKey = "hud.state.finished";
+                return entry;
+            }
+            if (!player.IsInWorld)
+            {
+                entry.State = HudRankState.Watching;
+                entry.Rank = 0;
+                return entry;
+            }
+            entry.Kind = HudValueKind.Count;
+            entry.Value = player.ModeValue;
+            entry.Progress = Mathf.Clamp01(Progress(player) / Goal);
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.stunt." + MapIndex;
+            var local = NetworkPlayer.Local;
+            if (local && Goal > 0 && !Through(local))
+            {
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Gate, Key = "hud.stunt.cp", Value = local.ModeValue, Max = Goal, Team = -1 });
+                if (hudFalls > 0)
+                    into.Counters.Add(new HudCounter { Icon = HudIcon.Skull, Key = "hud.stunt.falls", Value = hudFalls, Team = -1 });
+            }
+            if (Time.time < hudSavedUntil) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.stunt.saved"));
+            // The first car is in: the clock is cut short for the rest (afterFirst).
+            var gm = GameManager.Instance;
+            if (gm && NetworkPlayer.All.Any(Through))
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local || Goal <= 0) return;
+            if (Through(local))
+            {
+                int place = RaceHudKit.BadgePlace(local);
+                into.Main = place == 1 ? new HudText("hud.race.won") : new HudText("hud.race.finished", place);
+                into.Done = true;
+                into.Sub = new HudText("hud.race.watch");
+                return;
+            }
+            var order = HudOrder();
+            int rank = order.IndexOf(local) + 1;
+            into.Main = new HudText("hud.race.rank", rank, order.Count);
+            into.Sub = local.ModeValue + 1 >= Goal ? new HudText("hud.race.finishline")
+                : new HudText("hud.stunt.next", local.ModeValue + 1, Goal);
+            into.Trend = hud.Trend(rank);
+            if (hud.StillFor > 3f) into.Hint = new HudText("hud.hint.checkpoint");
+        }
+
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            var track = Track;
+            if (!local || track == null || Goal <= 0 || !local.IsInWorld || local.ModeValue >= Goal) return;
+            int next = Mathf.Clamp(local.ModeValue + 1, 0, Goal);
+            into.Add(new HudArrow
+            {
+                Icon = next == Goal ? HudIcon.Finish : HudIcon.Gate,
+                Position = track.Checkpoints[next].position,
+                Team = -1,
+                Primary = true,
+                OnScreen = true,
+            });
         }
     }
 }

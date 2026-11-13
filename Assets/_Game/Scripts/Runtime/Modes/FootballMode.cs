@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
 using CarParty.Networking;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -191,12 +192,6 @@ namespace CarParty.Modes
         // The host's goals to win the round (the room's settings), or this mode's own.
         int GoalsToWin => GameManager.Instance ? GameManager.Instance.Rules.GoalsValue(Mathf.Max(1, goalsToWin)) : Mathf.Max(1, goalsToWin);
 
-        public override string Status => scoringTeam != null && Time.time < goalShownUntil
-            ? $"GOOOL! {scoringTeam} attı!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
-            : Time.time < secondBallShownUntil
-                ? $"İKİNCİ TOP SAHADA!   KIRMIZI {redGoals} - {blueGoals} MAVİ"
-                : $"{MapTag}KIRMIZI {redGoals} - {blueGoals} MAVİ   ·   {Seconds(TimeRemaining)} sn";
-
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in goals)
@@ -358,6 +353,7 @@ namespace CarParty.Modes
             if (ball) PutOut(Track(ref first, ball));
             ResetBall(ball);
             ParkSecondBall();
+            PublishScore();
         }
 
         public override void Tick(float deltaTime)
@@ -439,6 +435,7 @@ namespace CarParty.Modes
             else blueGoals++;
             // The scorer: the last one on the ball, when it plays for the side that scored (an own goal is nobody's).
             if (s.LastTouch && TeamOf(s.LastTouch) == team) goals[s.LastTouch] = goals.GetValueOrDefault(s.LastTouch) + 1;
+            PublishScore();
             s.LastTouch = null;
             if (GameManager.Instance) GameManager.Instance.Celebrate(s.Body.position);
             PutOut(s);
@@ -672,7 +669,139 @@ namespace CarParty.Modes
             return winners;
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            TeamOf(player) == RedTeam ? "Takımın: KIRMIZI   ·   MAVİ kaleye at" : "Takımın: MAVİ   ·   KIRMIZI kaleye at";
+        // ================= The HUD as data (every machine, replicated state only; task M-06) =================
+        // The score is the host's; it reaches every machine through the cars' ModeValue - each car's team's goals, plus
+        // a hundred for each goal of its own (PublishScore) - and the teams through their badges. The balls are on
+        // every machine (their proxies), their fire found on each alike; the last minute's goals narrowing and second
+        // ball follow the round's clock.
+
+        const int OwnGoalUnit = 100;
+
+        readonly RaceHudKit hud = new();
+        readonly int[] hudGoals = { -1, -1 };
+        bool hudNarrow, hudSecond;
+
+        public override HudArchetype HudLayout => HudArchetype.Team;
+        public override string HudMetricKey => "hud.metric.goals";
+
+        // Host: the score onto every car, for every machine's HUD.
+        void PublishScore()
+        {
+            if (Players == null) return;
+            foreach (var p in Players)
+                if (p) p.SetModeValue((TeamOf(p) == RedTeam ? redGoals : blueGoals) + OwnGoalUnit * goals.GetValueOrDefault(p));
+        }
+
+        static int HudTeam(NetworkPlayer p) => !p ? -1 : p.Badge == RedTeam ? 0 : p.Badge == BlueTeam ? 1 : -1;
+        static int OwnGoals(NetworkPlayer p) => p ? p.ModeValue / OwnGoalUnit : 0;
+
+        /// <summary>Any machine: a team's goals this round (0 Kırmızı, 1 Mavi), from its cars.</summary>
+        static int TeamGoals(int team)
+        {
+            int goalsNow = 0;
+            foreach (var p in NetworkPlayer.All)
+                if (HudTeam(p) == team) goalsNow = Mathf.Max(goalsNow, p.ModeValue % OwnGoalUnit);
+            return goalsNow;
+        }
+
+        static float ClockLeft
+        {
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.State == GameState.Playing ? gm.RoundTimeRemaining : float.MaxValue;
+            }
+        }
+
+        // The balls in play on this machine: the first always, the second once it is up from under the pitch.
+        bool SecondBallUp => ball2 && field && field.InverseTransformPoint(ball2.position).y > ballOutHeight;
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            for (int team = 0; team < 2; team++)
+            {
+                int now = TeamGoals(team);
+                if (!quiet && hudGoals[team] >= 0 && now > hudGoals[team])
+                {
+                    // The scorer: the car of that team whose own goals just went up (an own goal is nobody's).
+                    NetworkPlayer scorer = null;
+                    foreach (var p in NetworkPlayer.All)
+                        if (HudTeam(p) == team && hud.Changed(p, OwnGoals(p), out int was) && OwnGoals(p) > was) scorer = p;
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.football.goal"),
+                        scorer ? new HudText("hud.football.goal.by", player: scorer) : new HudText(team == 0 ? "hud.team.red" : "hud.team.blue")));
+                    if (scorer) HudEvents.Raise(HudEvent.Feed(HudIcon.Ball, scorer));
+                }
+                hudGoals[team] = now;
+            }
+            foreach (var p in NetworkPlayer.All)
+                if (p) hud.Changed(p, OwnGoals(p), out _);
+            bool narrow = ClockLeft <= NarrowFrom, secondIn = ClockLeft <= SecondBallAt && ball2;
+            if (narrow && !hudNarrow && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.football.narrow")));
+            if (secondIn && !hudSecond && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.football.secondball")));
+            hudNarrow = narrow;
+            hudSecond = secondIn;
+        }
+
+        // The tower: grouped by team; each car's own goals as its value.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Team = HudTeam(player);
+            if (OwnGoals(player) > 0)
+            {
+                entry.Kind = HudValueKind.Count;
+                entry.Value = OwnGoals(player);
+                entry.Badge = HudIcon.Ball;
+            }
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Ball, Key = "hud.team.score.red", Value = TeamGoals(0), Team = 0 });
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Ball, Key = "hud.team.score.blue", Value = TeamGoals(1), Team = 1 });
+            if (GoalsToWin <= 1) into.Chips.Add(new HudChip(HudChipKind.Mutator, "hud.football.golden"));
+            if (ClockLeft <= NarrowFrom) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.football.narrow.chip"));
+            if (ClockLeft <= SecondBallAt && ball2) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.football.secondball.chip"));
+            if ((first != null && first.OnFire) || (second != null && second.OnFire && SecondBallUp))
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.football.fire"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            int team = HudTeam(local);
+            if (team < 0) return;
+            into.Main = new HudText(team == 0 ? "hud.team.red" : "hud.team.blue");
+            into.Sub = new HudText(team == 0 ? "hud.football.attack.blue" : "hud.football.attack.red");
+        }
+
+        // The ball (both in the last minute), burning ones marked.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || !local.IsInWorld || !ball) return;
+            into.Add(new HudArrow
+            {
+                Icon = first != null && first.OnFire ? HudIcon.Explosion : HudIcon.Ball,
+                Position = ball.position,
+                Team = -1,
+                Primary = true,
+                OnScreen = false,
+            });
+            if (!SecondBallUp) return;
+            into.Add(new HudArrow
+            {
+                Icon = second != null && second.OnFire ? HudIcon.Explosion : HudIcon.Ball,
+                Position = ball2.position,
+                Team = -1,
+                Primary = false,
+                OnScreen = false,
+            });
+        }
     }
 }

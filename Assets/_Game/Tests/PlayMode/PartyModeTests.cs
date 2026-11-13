@@ -135,7 +135,7 @@ namespace CarParty.Tests
             Assert.That(pick, Is.InRange(1, 4));
             int safe = Enumerable.Range(0, net.CellCount).Count(i => PartyModeNet.LabelOf(net.Cell(i)) == pick);
             Assert.AreEqual(40, safe, "40 cells carry the number the first time");
-            var (main, _) = gm.Mode.CenterText(player);
+            string main = gm.Mode.HudCenter(player).main.Render();
             StringAssert.Contains(pick.ToString(), main, "the number is on the screen");
             yield return WaitUntil(() => net.Phase == NumberFloorMode.Vanish, 5f, "the vanish");
             yield return WaitUntil(() => net.Phase == NumberFloorMode.Shuffle, 3f, "the next shuffle");
@@ -155,7 +155,7 @@ namespace CarParty.Tests
             player.Teleport(mode.BaseOf(CaptureTheFlagMode.BlueTeam) + Vector3.up * 0.6f, Quaternion.identity);
             yield return WaitUntil(() => player.Badge == CaptureTheFlagMode.CarrierBadge, 2f, "the flag taken");
             player.Teleport(mode.BaseOf(CaptureTheFlagMode.RedTeam) + Vector3.up * 0.6f, Quaternion.identity);
-            yield return WaitUntil(() => gm.ModeStatus.Contains("KIRMIZI 1"), 2f, "the capture");
+            yield return WaitUntil(() => player.ModeValue >= 1, 2f, "the capture");
             Assert.AreEqual(CaptureTheFlagMode.RedTeam, player.Badge, "the flag went home");
         }
 

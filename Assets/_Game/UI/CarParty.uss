@@ -21,8 +21,11 @@
     --edge: rgba(255, 255, 255, 0.08);
     --edge-strong: rgba(255, 255, 255, 0.16);
     --text: rgb(238, 240, 244);
-    --muted: rgb(148, 156, 172);
+    --muted: rgb(170, 178, 192); /* at least this light: small text stays readable (UI_HUD_PLAN 3.1) */
     --hud-plate: rgba(10, 12, 16, 0.78);
+    --team-red: rgb(228, 66, 74);
+    --team-blue: rgb(61, 139, 255);
+    --teal: rgb(50, 166, 163);
 }
 
 .cp-root {
@@ -90,7 +93,91 @@
     right: 36px;
     top: 36px;
     bottom: 36px;
-    width: 700px;
+    width: 520px;
+    padding: 22px 24px 22px 24px;
+}
+
+/* ---------- The room panel's tabs and pages (A-03, UI_HUD_PLAN 9) ---------- */
+
+.room-tabs {
+    margin: 8px 0 2px 0;
+}
+
+.room-tabs .tab {
+    font-size: 19px;
+    height: 46px;
+    letter-spacing: 1.5px;
+}
+
+.room-tab-page {
+    flex-shrink: 0;
+}
+
+.room-mode-head {
+    align-items: center;
+    margin-top: 6px;
+}
+
+.room-mode-count {
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--text);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.room-mode-filters {
+    flex-wrap: wrap;
+    margin: 6px 0 2px 0;
+}
+
+.room-mode-filters .chip {
+    margin: 2px 4px 2px 0;
+}
+
+.mode-meta {
+    font-size: 13px;
+    letter-spacing: 1px;
+    margin: 2px 0 0 0;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+
+.mode-card--off .mode-meta {
+    color: rgba(255, 255, 255, 0.25);
+}
+
+/* The slot's number on its colour. */
+.player-slot {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    border-radius: 4px;
+    font-size: 19px;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+    margin-right: 10px;
+}
+
+/* Kick / remove only on the row under the pointer: no wall of red buttons. */
+.list-row .player-kick {
+    display: none;
+}
+
+.list-row:hover .player-kick {
+    display: flex;
+}
+
+/* The host's start button while it waits for something: grey, saying what. */
+.btn-primary.btn-waiting,
+.btn-primary.btn-waiting:hover,
+.btn-primary.btn-waiting:disabled {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--edge-strong);
+    color: var(--muted);
+    opacity: 1;
 }
 
 .room-body {
@@ -914,7 +1001,7 @@
 .hud-hint {
     max-width: 1100px;
     white-space: normal;
-    font-size: 19px;
+    font-size: 20px;
     margin-top: 10px;
     color: rgb(200, 206, 218);
 }
@@ -923,7 +1010,7 @@
     position: absolute;
     left: 24px;
     top: 22px;
-    width: 440px;
+    width: 360px;
 }
 
 /* Each player's row, its edge in their colour (set by GameUI). */
@@ -1004,14 +1091,6 @@
     border-radius: 0;
 }
 
-.bar-small {
-    height: 6px;
-    width: 90px;
-    min-width: 90px;
-    margin-top: 0;
-    margin-left: 10px;
-    flex-shrink: 0;
-}
 
 .room-hint {
     position: absolute;
@@ -1078,7 +1157,98 @@
 }
 
 .result-score {
+    width: 80px;
     font-size: 30px;
+    -unity-text-align: middle-right;
+}
+
+/* The results' table (A-02): column headers over the rows, rounds won, the titles under each name, the buttons. */
+.result-columns {
+    flex-direction: row;
+    align-items: flex-end;
+    padding: 0 18px;
+    margin-top: 6px;
+    border-left-width: 3px;
+    border-left-color: rgba(0, 0, 0, 0);
+}
+
+.result-col {
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.result-col--rank {
+    width: 64px;
+}
+
+.result-col--player {
+    flex-grow: 1;
+    padding-left: 20px;
+}
+
+.result-col--rounds {
+    width: 70px;
+    -unity-text-align: lower-center;
+}
+
+.result-col--points {
+    width: 80px;
+    -unity-text-align: lower-right;
+}
+
+.result-who {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 8px;
+}
+
+.result-who .result-name {
+    flex-grow: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.result-title {
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    white-space: normal;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.result-rounds {
+    width: 70px;
+    font-size: 28px;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+
+.result-row--local {
+    border-width: 1px;
+    border-left-width: 3px;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.results-buttons {
+    margin-top: 14px;
+    justify-content: space-between;
+}
+
+.results-button {
+    flex-grow: 1;
+    margin: 0 4px;
+}
+
+.results-button--waiting {
+    opacity: 0.75;
 }
 
 /* ---------- Title screen ---------- */
@@ -1113,7 +1283,7 @@
 
 .tagline {
     font-size: 22px;
-    color: var(--muted);
+    color: rgb(214, 218, 228);
     letter-spacing: 3px;
     margin-bottom: 44px;
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
@@ -1137,7 +1307,7 @@
 }
 
 .menu-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(0, 0, 0, 0);
     border-left-width: 6px;
     border-left-color: var(--accent);
     color: rgb(255, 255, 255);
@@ -1163,7 +1333,128 @@
 }
 
 .title-footer {
+    font-size: 20px;
+    color: rgb(214, 218, 228);
+}
+
+/* ---------- Menus (A-04a, UI_HUD_PLAN 9): Steam off as a teal chip, the player card, the stats' mode cards, the
+   garage's car chips ---------- */
+
+.pause-live {
+    align-self: flex-start;
+    padding: 3px 12px;
+    margin: 2px 0 6px 0;
+    border-radius: 3px;
     font-size: 18px;
+    letter-spacing: 2px;
+    color: rgb(255, 255, 255);
+    background-color: var(--teal);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.title-footer--off {
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 3px;
+    color: rgb(255, 255, 255);
+    background-color: var(--teal);
+    white-space: normal;
+    max-width: 640px;
+}
+
+.menu-btn-tag {
+    position: absolute;
+    right: 16px;
+    top: 18px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 15px;
+    letter-spacing: 1.5px;
+    color: rgb(255, 255, 255);
+    background-color: var(--teal);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.title-player {
+    position: absolute;
+    right: 40px;
+    bottom: 36px;
+    width: 340px;
+    padding: 12px 16px 8px 16px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+}
+
+.title-player-name {
+    font-size: 26px;
+    letter-spacing: 1px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.title-player .level-block {
+    margin: 4px 0 6px 0;
+}
+
+.stat-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.stat-card {
+    width: 226px;
+    margin: 4px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background-color: var(--row);
+    border-left-width: 3px;
+    border-left-color: var(--edge-strong);
+}
+
+.stat-card--unplayed {
+    opacity: 0.55;
+}
+
+.stat-card-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.stat-card-logo {
+    width: 34px;
+    height: 34px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.stat-card-name {
+    font-size: 21px;
+    letter-spacing: 1px;
+    margin: 0;
+    flex-shrink: 1;
+    white-space: normal;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.stat-card-line {
+    font-size: 17px;
+    margin: 1px 0;
+    color: var(--text);
+}
+
+.stat-card-best {
+    color: var(--accent);
+}
+
+/* The garage's page never squashes its parts together: a tall one scrolls instead. */
+.garage-page > * {
+    flex-shrink: 0;
 }
 
 .page-header {
@@ -1365,8 +1656,8 @@
 }
 
 .mode-card {
-    width: 114px;
-    height: 132px;
+    width: 104px;
+    height: 128px;
     margin: 3px;
     padding: 10px 4px 6px 4px;
     flex-shrink: 0;
@@ -1428,8 +1719,8 @@
 }
 
 .mode-logo {
-    width: 72px;
-    height: 72px;
+    width: 60px;
+    height: 60px;
     flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
     align-items: center;
@@ -1553,7 +1844,7 @@
 }
 
 .boost-text {
-    font-size: 19px;
+    font-size: 20px;
     letter-spacing: 1px;
     color: rgb(255, 140, 120);
     margin-top: 4px;
@@ -1606,7 +1897,7 @@
 }
 
 .loading-race-percent {
-    font-size: 18px;
+    font-size: 20px;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-left;
 }
@@ -1622,6 +1913,22 @@
     color: rgb(255, 255, 255);
     letter-spacing: 2px;
     -unity-text-align: middle-center;
+}
+
+.loading-rule {
+    font-size: 26px;
+    color: var(--text);
+    margin-top: 4px;
+    max-width: 900px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.loading-keys {
+    margin-top: 8px;
+    justify-content: center;
+    font-size: 20px;
+    color: var(--muted);
 }
 
 .loading-title {
@@ -1647,7 +1954,7 @@
 }
 
 .muffle-text {
-    font-size: 17px;
+    font-size: 20px;
     letter-spacing: 1px;
     color: rgb(170, 220, 230);
 }
@@ -1864,7 +2171,67 @@
 /* The controls' lists: a little air around them for the key caps. */
 .key-hints {
     margin: 4px 0;
+    font-size: 22px;
     -unity-paragraph-spacing: 6px;
+}
+
+/* Key hints by action (GlyphText / InputGlyphs, UI_HUD_PLAN 12): a key cap on the keyboard, the button's glyph on a
+   pad, redrawn when the player switches device. The text between takes the hint's own colour and size. */
+.glyph-text {
+    flex-direction: column;
+}
+
+.glyph-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 2px 0;
+}
+
+.hud-hint .glyph-row {
+    justify-content: center;
+}
+
+.room-hint .glyph-row {
+    justify-content: flex-end;
+}
+
+.glyph-label {
+    margin: 0 4px;
+    padding: 0;
+    white-space: nowrap;
+}
+
+.glyph-group {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 2px;
+}
+
+.glyph {
+    width: 32px;
+    height: 32px;
+    margin: 0 1px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.key-cap {
+    min-width: 30px;
+    height: 30px;
+    padding: 0 8px;
+    margin: 0 1px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.2);
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.glyph-separator {
+    margin: 0 2px;
+    padding: 0;
 }
 
 
@@ -1886,7 +2253,7 @@
 }
 
 .plate-badge {
-    font-size: 16px;
+    font-size: 20px;
     letter-spacing: 1.5px;
     padding: 1px 9px;
     margin-bottom: 3px;
@@ -1897,7 +2264,7 @@
 }
 
 .plate-ready {
-    font-size: 15px;
+    font-size: 20px;
     letter-spacing: 2px;
     padding: 1px 9px;
     margin-top: 3px;
@@ -1971,7 +2338,7 @@
 }
 
 .feed-text {
-    font-size: 19px;
+    font-size: 20px;
     color: rgb(222, 226, 236);
 }
 
@@ -2038,7 +2405,7 @@
     top: -16px;
     padding: 3px 12px;
     border-radius: 3px;
-    font-size: 18px;
+    font-size: 20px;
     letter-spacing: 2px;
     color: var(--ink);
     background-color: var(--accent);
@@ -2089,12 +2456,325 @@
 }
 
 .standing-plus {
-    font-size: 17px;
+    font-size: 20px;
     margin-left: 8px;
     padding: 0 7px;
     border-radius: 3px;
     color: var(--ink);
     background-color: var(--accent);
+}
+
+/* ---------- A round's end as a sequence (A-01, UI_HUD_PLAN 8.2; UI/RoundShow): banner, the round's standings, the
+   points, the match table, the feats ---------- */
+
+.rs-banner {
+    position: absolute;
+    left: 50%;
+    top: 9%;
+    translate: -50% 0;
+    align-items: center;
+    padding: 10px 72px 14px 72px;
+    border-radius: 4px;
+    background-color: rgba(10, 12, 16, 0.9);
+    border-bottom-width: 4px;
+    border-bottom-color: var(--accent);
+}
+
+.rs-banner-tag, .rs-banner-sub, .rs-board-title, .rs-leader, .rs-rank, .rs-name, .rs-metric, .rs-badge, .rs-score,
+.rs-feat-title, .rs-feat-line, .round-card-chip {
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.rs-banner-tag {
+    font-size: 26px;
+    letter-spacing: 6px;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+
+.rs-banner-names {
+    font-size: 84px;
+    letter-spacing: 1px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.rs-banner-sub {
+    font-size: 30px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    -unity-text-align: middle-center;
+}
+
+.rs-board {
+    position: absolute;
+    left: 50%;
+    top: 31%;
+    translate: -50% 0;
+    width: 820px;
+    padding: 14px 20px 18px 20px;
+    border-radius: 6px;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--edge);
+    border-top-width: 3px;
+    border-top-color: var(--accent);
+}
+
+.rs-board-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.rs-board-title {
+    font-size: 22px;
+    letter-spacing: 5px;
+    color: var(--muted);
+}
+
+.rs-leader {
+    padding: 3px 12px;
+    border-radius: 3px;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: var(--ink);
+    background-color: var(--accent);
+}
+
+/* The column headers, laid out like the rows under them. */
+.rs-columns {
+    flex-direction: row;
+    align-items: flex-end;
+    height: 24px;
+    margin-bottom: 4px;
+    padding: 0 12px;
+    border-left-width: 4px;
+    border-left-color: rgba(0, 0, 0, 0);
+}
+
+.rs-col-rank {
+    width: 40px;
+}
+
+.rs-col {
+    font-size: 17px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.rs-col--player {
+    flex-grow: 1;
+}
+
+.rs-col--metric {
+    width: 170px;
+    -unity-text-align: lower-right;
+}
+
+.rs-col--points {
+    width: 190px;
+    -unity-text-align: lower-right;
+}
+
+.rs-col--match {
+    width: 318px;
+    margin-right: 56px;
+    -unity-text-align: lower-right;
+}
+
+.rs-rows {
+    position: relative;
+}
+
+.rs-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 42px;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 3px;
+    border-left-width: 4px;
+    background-color: var(--row);
+}
+
+.rs-row--local {
+    border-width: 1px;
+    border-left-width: 4px;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.rs-row--scored {
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+.rs-row--point {
+    background-color: rgba(255, 199, 44, 0.26);
+}
+
+.rs-rank {
+    width: 40px;
+    font-size: 26px;
+    color: var(--muted);
+}
+
+.rs-row--winner .rs-rank {
+    color: var(--accent);
+}
+
+.rs-crown {
+    width: 26px;
+    height: 26px;
+    margin-right: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: var(--accent);
+}
+
+.rs-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 25px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rs-metric {
+    width: 170px;
+    font-size: 25px;
+    color: var(--text);
+    -unity-text-align: middle-right;
+}
+
+.rs-badges {
+    flex-direction: row;
+    justify-content: flex-end;
+    width: 190px;
+}
+
+.rs-badge {
+    margin-left: 8px;
+    padding: 1px 10px;
+    border-radius: 3px;
+    font-size: 23px;
+    color: var(--ink);
+    background-color: var(--accent);
+}
+
+.rs-badge--2 {
+    background-color: rgb(206, 212, 224);
+}
+
+.rs-badge--1 {
+    background-color: rgb(214, 150, 92);
+}
+
+.rs-badge--drone {
+    color: rgb(255, 255, 255);
+    background-color: var(--teal);
+}
+
+.rs-bar {
+    width: 220px;
+    height: 10px;
+    margin: 0 12px;
+    background-color: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.rs-fill {
+    height: 100%;
+    width: 0;
+}
+
+.rs-gain {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+}
+
+.rs-row--counting {
+    background-color: rgba(255, 199, 44, 0.14);
+}
+
+/* What this round added, staying beside the match points. */
+.rs-gained {
+    width: 46px;
+    margin-left: 10px;
+    -unity-text-align: middle-center;
+    border-radius: 3px;
+    font-size: 21px;
+    color: var(--ink);
+    background-color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.rs-score {
+    width: 74px;
+    font-size: 25px;
+    -unity-text-align: middle-right;
+}
+
+.rs-feats {
+    position: absolute;
+    left: 50%;
+    bottom: 9%;
+    translate: -50% 0;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.rs-feat {
+    margin: 0 8px;
+    padding: 8px 18px 10px 18px;
+    border-radius: 4px;
+    background-color: var(--panel);
+    border-width: 1px;
+    border-color: var(--edge);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--teal);
+    align-items: center;
+}
+
+.rs-feat-title {
+    font-size: 19px;
+    letter-spacing: 3px;
+    color: var(--muted);
+}
+
+.rs-feat-line {
+    font-size: 25px;
+    color: var(--text);
+}
+
+/* The next round's card: the final, or someone at match point. */
+.round-card-chip {
+    align-self: center;
+    margin-bottom: 6px;
+    padding: 3px 14px;
+    border-radius: 3px;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--ink);
+    background-color: var(--accent);
+}
+
+.round-card-chip--final {
+    font-size: 30px;
+    letter-spacing: 8px;
+    color: rgb(255, 255, 255);
+    background-color: var(--red);
 }
 
 /* ---------- The match: the clock's last seconds, a point scored, a hit ---------- */
@@ -2180,7 +2860,7 @@
 }
 
 .how-to-caption {
-    font-size: 15px;
+    font-size: 20px;
     letter-spacing: 2.5px;
     padding: 2px 9px;
     margin-right: 12px;
@@ -2223,7 +2903,7 @@
 }
 
 .vote-sub {
-    font-size: 19px;
+    font-size: 20px;
     color: rgb(214, 218, 228);
     margin-bottom: 4px;
 }
@@ -2280,7 +2960,7 @@
 }
 
 .vote-hint {
-    font-size: 16px;
+    font-size: 20px;
     -unity-text-align: middle-center;
     white-space: normal;
     color: rgb(214, 218, 228);
@@ -2288,13 +2968,1586 @@
 }
 
 .vote-count {
-    font-size: 18px;
+    font-size: 20px;
     -unity-font-style: bold;
     color: var(--accent);
 }
 
 .vote-timer {
-    font-size: 18px;
+    font-size: 20px;
     color: rgb(214, 218, 228);
     margin-top: 6px;
+}
+
+
+/* =====================================================================================================
+   HUD zones (UI_HUD_PLAN 5; GameUI.Hud + UI/Hud/). A: the round's standings. B: under the clock. C: the
+   match points. G: the local player's plate. The match table while Tab is held.
+   ===================================================================================================== */
+
+/* ---------- A · the tower (HudTower): rows placed by code (top), sliding to a new place ---------- */
+
+/* Top left: the local player's own value (G) at the head of the tower (A), one column. */
+.hud-left {
+    position: absolute;
+    left: 24px;
+    top: 22px;
+    width: 360px;
+}
+
+.hud-tower {
+    position: relative;
+    width: 360px;
+}
+
+.tower-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 12px 0 8px;
+    border-radius: 3px;
+    background-color: var(--hud-plate);
+    border-left-width: 4px;
+    border-left-color: rgb(255, 255, 255);
+    transition-property: top, opacity, scale;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out-cubic;
+}
+
+/* Just made: in its place at once, no slide in. */
+.tower-row--new {
+    transition-duration: 0s;
+}
+
+.tower-row--local {
+    border-width: 2px;
+    border-left-width: 4px;
+    border-color: var(--accent);
+    background-color: rgba(30, 26, 10, 0.86);
+    scale: 1.03 1.03;
+}
+
+.tower-row--out {
+    opacity: 0.45;
+}
+
+.tower-row--watching {
+    opacity: 0.35;
+}
+
+.tower-row--team {
+    border-right-width: 3px;
+}
+
+.tower-rank {
+    font-size: 26px;
+    min-width: 30px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: rgb(255, 255, 255);
+    margin: 0;
+    padding: 0;
+}
+
+.tower-slot {
+    font-size: 20px;
+    min-width: 24px;
+    height: 24px;
+    margin: 0 8px 0 4px;
+    padding: 0;
+    border-radius: 3px;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
+.tower-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 24px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.tower-value {
+    font-size: 24px;
+    margin: 0 0 0 8px;
+    padding: 0;
+    flex-shrink: 0;
+    color: var(--text);
+    -unity-text-align: middle-right;
+}
+
+/* Through the finish: the row turns green (its edge, its place, its value); the first through on a brighter green with the
+   cup (HudTower gives it the badge). */
+.tower-row--done {
+    background-color: rgba(22, 92, 52, 0.82);
+    border-right-width: 4px;
+    border-right-color: var(--green-lit);
+}
+
+.tower-row--done .tower-rank,
+.tower-row--done .tower-value {
+    color: rgb(120, 236, 160);
+}
+
+.tower-row--done .tower-value {
+    -unity-font-style: bold;
+}
+
+.tower-row--first {
+    background-color: rgba(30, 128, 70, 0.9);
+    border-right-width: 6px;
+}
+
+.tower-row--first .tower-rank,
+.tower-row--first .tower-value {
+    color: rgb(170, 255, 196);
+}
+
+.tower-badge.hud-icon--trophy {
+    -unity-background-image-tint-color: rgb(255, 214, 102);
+}
+
+.tower-badge {
+    width: 14px;
+    height: 14px;
+    margin-left: 6px;
+    border-radius: 7px;
+    background-color: var(--accent);
+    flex-shrink: 0;
+}
+
+/* A bar under the row (health, time in the ring, %): only when the mode gives one. */
+.tower-bar {
+    position: absolute;
+    left: 42px;
+    right: 12px;
+    bottom: 3px;
+    height: 4px;
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+.tower-fill {
+    height: 100%;
+    background-color: var(--green);
+}
+
+.tower-strike {
+    position: absolute;
+    left: 70px;
+    right: 12px;
+    top: 50%;
+    height: 2px;
+    background-color: rgba(255, 255, 255, 0.75);
+    display: none;
+}
+
+.tower-row--out .tower-strike {
+    display: flex;
+}
+
+.tower-team-head {
+    position: absolute;
+    left: 4px;
+    height: 30px;
+    font-size: 22px;
+    letter-spacing: 2px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* Five to eight players: slimmer rows, still 20 px text. */
+.hud-tower--compact .tower-rank {
+    font-size: 22px;
+}
+
+.hud-tower--compact .tower-name,
+.hud-tower--compact .tower-value {
+    font-size: 20px;
+}
+
+.hud-tower--compact .tower-slot {
+    height: 22px;
+    min-width: 22px;
+}
+
+/* ---------- B · under the clock (HudHeader) ---------- */
+
+.hud-header {
+    align-items: center;
+}
+
+.hud-map {
+    font-size: 24px;
+    letter-spacing: 3px;
+    margin-top: 6px;
+    color: var(--text);
+}
+
+.hud-objective {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 6px;
+}
+
+.hud-counter {
+    font-size: 28px;
+    letter-spacing: 1px;
+    margin: 0 4px;
+    padding: 2px 16px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+    border-bottom-width: 0;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.hud-counter--team {
+    border-bottom-width: 3px;
+}
+
+.hud-chips {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 6px;
+}
+
+/* A chip: the twist (yellow), an event (teal), a warning (red). */
+.hud-chip {
+    font-size: 20px;
+    letter-spacing: 2px;
+    margin: 0 3px;
+    padding: 3px 14px;
+    border-radius: 3px;
+    -unity-font-style: bold;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    color: rgb(255, 255, 255);
+    background-color: var(--teal);
+}
+
+.hud-chip--mutator {
+    color: var(--ink);
+    background-color: var(--accent);
+}
+
+.hud-chip--event {
+    background-color: var(--teal);
+}
+
+.hud-chip--warning {
+    background-color: var(--red);
+}
+
+/* The bomb's fuse: no number, a burning bar (red in its last quarter). */
+.hud-fuse {
+    width: 420px;
+    height: 10px;
+    margin-top: 8px;
+    border-radius: 5px;
+    background-color: rgba(0, 0, 0, 0.55);
+    overflow: hidden;
+}
+
+.hud-fuse-fill {
+    height: 100%;
+    background-color: var(--accent);
+}
+
+.hud-fuse--short .hud-fuse-fill {
+    background-color: var(--red);
+}
+
+/* ---------- B · red light's lamp, and the screen's edge in its colour (M-01, UI/Hud/Modes/RaceHud) ---------- */
+
+.race-lamp {
+    align-items: center;
+    margin-top: 8px;
+}
+
+.race-lamp-housing {
+    flex-direction: row;
+    padding: 6px 10px;
+    border-radius: 22px;
+    background-color: var(--hud-plate);
+}
+
+.race-lamp-bulb {
+    width: 30px;
+    height: 30px;
+    margin: 0 5px;
+    border-radius: 15px;
+    opacity: 0.22;
+    transition-property: opacity, scale;
+    transition-duration: 110ms;
+}
+
+.race-lamp-bulb--green {
+    background-color: rgb(64, 255, 102);
+}
+
+.race-lamp-bulb--amber {
+    background-color: rgb(255, 200, 40);
+}
+
+.race-lamp-bulb--red {
+    background-color: rgb(255, 59, 48);
+}
+
+.race-lamp-bulb--on {
+    opacity: 1;
+    scale: 1.15 1.15;
+}
+
+.race-lamp-word {
+    font-size: 22px;
+    letter-spacing: 3px;
+    margin-top: 4px;
+    -unity-font-style: bold;
+}
+
+.race-lamp--green .race-lamp-word {
+    color: rgb(64, 255, 102);
+}
+
+.race-lamp--amber .race-lamp-word {
+    color: rgb(255, 200, 40);
+}
+
+.race-lamp--red .race-lamp-word {
+    color: rgb(255, 59, 48);
+}
+
+/* A thin frame round the whole screen, the light's colour: read without looking up. */
+.race-edge {
+    border-width: 6px;
+    border-color: rgba(0, 0, 0, 0);
+    transition-property: border-color;
+    transition-duration: 150ms;
+}
+
+.race-edge--green {
+    border-color: rgba(64, 255, 102, 0.55);
+}
+
+.race-edge--amber {
+    border-color: rgba(255, 200, 40, 0.7);
+}
+
+.race-edge--red {
+    border-color: rgba(255, 59, 48, 0.85);
+}
+
+/* ---------- The dyno (M-09): the console on the hall's screen (UI/Hud/Modes/DynoScreen; sizes in the screen
+   texture's pixels, about 1536 x 500) and the rev counter where the speed is (UI/Hud/Modes/DynoHud) ---------- */
+
+.dyno-console {
+    flex-grow: 1;
+    padding: 24px 40px 22px 40px;
+    background-color: rgb(8, 12, 20);
+    border-width: 4px;
+    border-color: rgba(80, 170, 255, 0.35);
+}
+
+.dyno-console--cooling {
+    background-color: rgb(42, 8, 8);
+    border-color: rgba(255, 74, 61, 0.85);
+}
+
+.dyno-console--done {
+    border-color: rgba(255, 199, 44, 0.6);
+}
+
+.dyno-curve {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    top: 96px;
+    bottom: 72px;
+}
+
+.dyno-top {
+    flex-direction: row;
+    align-items: center;
+    height: 80px;
+}
+
+.dyno-heat {
+    flex-direction: row;
+    width: 300px;
+}
+
+.dyno-heat-icon {
+    width: 64px;
+    height: 64px;
+    margin-right: 14px;
+    -unity-background-scale-mode: scale-to-fit;
+    -unity-background-image-tint-color: rgb(255, 96, 64);
+}
+
+.dyno-heat-icon--spent {
+    -unity-background-image-tint-color: rgba(255, 255, 255, 0.16);
+}
+
+.dyno-status {
+    flex-grow: 1;
+    font-size: 66px;
+    color: var(--accent);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.dyno-status--good {
+    color: rgb(92, 255, 122);
+}
+
+.dyno-meta {
+    width: 300px;
+    align-items: flex-end;
+}
+
+.dyno-gear, .dyno-streak, .dyno-key-letter, .dyno-key-note, .dyno-power, .dyno-tach-caption {
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+}
+
+.dyno-gear {
+    font-size: 42px;
+    color: rgb(158, 220, 255);
+}
+
+.dyno-streak {
+    font-size: 36px;
+    color: var(--text);
+}
+
+.dyno-streak--hot {
+    color: var(--accent);
+}
+
+.dyno-keys {
+    flex-grow: 1;
+    justify-content: center;
+    align-items: center;
+}
+
+.dyno-strip {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 80px;
+}
+
+.dyno-key {
+    width: 150px;
+    height: 150px;
+    margin: 0 20px;
+    border-radius: 14px;
+    border-width: 3px;
+    border-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.05);
+    justify-content: center;
+    align-items: center;
+}
+
+.dyno-key--active {
+    width: 230px;
+    height: 230px;
+    border-width: 6px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dyno-key--shift {
+    width: 260px;
+    border-color: rgb(255, 199, 44);
+    background-color: rgba(255, 199, 44, 0.16);
+}
+
+.dyno-key--active.dyno-key--shift {
+    width: 360px;
+}
+
+.dyno-key--good {
+    border-color: rgb(92, 255, 122);
+    background-color: rgba(92, 255, 122, 0.25);
+}
+
+.dyno-key--bad {
+    border-color: rgb(255, 74, 61);
+    background-color: rgba(255, 74, 61, 0.3);
+}
+
+.dyno-key-letter {
+    font-size: 84px;
+    color: rgb(200, 208, 222);
+    -unity-text-align: middle-center;
+}
+
+.dyno-key--active .dyno-key-letter {
+    font-size: 150px;
+    color: rgb(255, 255, 255);
+}
+
+.dyno-key--shift .dyno-key-letter {
+    font-size: 58px;
+    color: rgb(255, 214, 102);
+}
+
+.dyno-key--active.dyno-key--shift .dyno-key-letter {
+    font-size: 92px;
+}
+
+.dyno-key-note {
+    font-size: 30px;
+    letter-spacing: 4px;
+    color: rgb(255, 199, 44);
+    -unity-text-align: middle-center;
+}
+
+.dyno-big {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    font-size: 132px;
+    color: var(--accent);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.dyno-console--cooling .dyno-big {
+    color: rgb(255, 74, 61);
+}
+
+.dyno-bottom {
+    flex-direction: row;
+    align-items: center;
+    height: 56px;
+}
+
+.dyno-bar {
+    flex-grow: 1;
+    height: 26px;
+    border-radius: 13px;
+    background-color: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.dyno-bar-fill {
+    height: 100%;
+    border-radius: 13px;
+    background-color: rgb(77, 242, 122);
+}
+
+.dyno-bar-fill--low {
+    background-color: rgb(255, 72, 56);
+}
+
+.dyno-bar-fill--shift {
+    background-color: rgb(255, 199, 44);
+}
+
+.dyno-bar-fill--cool {
+    background-color: rgb(255, 96, 48);
+}
+
+.dyno-power {
+    width: 560px;
+    font-size: 38px;
+    color: rgb(255, 227, 122);
+    -unity-text-align: middle-right;
+}
+
+.dyno-tach {
+    position: absolute;
+    right: 30px;
+    bottom: 24px;
+    width: 260px;
+    height: 200px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+    border-bottom-width: 3px;
+    border-bottom-color: var(--accent);
+}
+
+.dyno-tach--cooling {
+    border-bottom-color: var(--red-lit);
+}
+
+.dyno-dial {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 8px;
+    bottom: 26px;
+}
+
+.dyno-tach-gear {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 62px;
+    font-size: 78px;
+    color: var(--text);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-font-style: normal;
+}
+
+.dyno-tach--redline .dyno-tach-gear {
+    color: var(--red-lit);
+}
+
+.dyno-tach-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--muted);
+}
+
+/* ---------- The bomb's vignette: red round the edges while this car holds a bomb (M-04, UI/Hud/Modes/BombHud) ---------- */
+
+.bomb-vignette {
+    background-image: url("Textures/vignette.png");
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-background-image-tint-color: rgb(255, 40, 24);
+}
+
+/* ---------- E · the combat race's EMP: which way each direction drives now (M-02, UI/Hud/Modes/CombatRaceHud) ---------- */
+
+.emp-plate {
+    flex-direction: row;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    border-bottom-width: 3px;
+    border-color: rgb(184, 90, 255);
+    background-color: var(--hud-plate);
+}
+
+.emp-cell {
+    align-items: center;
+    margin: 0 12px;
+}
+
+.emp-cell--same {
+    opacity: 0.35;
+}
+
+.emp-arrow {
+    width: 30px;
+    height: 34px;
+}
+
+.emp-arrow--pushed {
+    color: rgb(255, 255, 255);
+}
+
+.emp-arrow--drives {
+    color: var(--accent);
+}
+
+.emp-link {
+    width: 3px;
+    height: 12px;
+    margin: 4px 0;
+    background-color: var(--muted);
+}
+
+/* ---------- B · the paint war's floor as one stacked bar (M-08, UI/Hud/Modes/PointsHud) ---------- */
+
+.paint-strip {
+    flex-direction: row;
+    width: 520px;
+    height: 14px;
+    margin-top: 8px;
+    border-radius: 7px;
+    overflow: hidden;
+    background-color: rgba(0, 0, 0, 0.55);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.paint-strip-part {
+    height: 100%;
+    transition-property: width;
+    transition-duration: 0.25s;
+}
+
+/* ---------- F · the drift combo plate over the slots (M-08, UI/Hud/Modes/PointsHud) ---------- */
+
+.drift-combo {
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 6px 22px 8px 14px;
+    border-radius: 6px;
+    background-color: var(--hud-plate);
+    border-bottom-width: 3px;
+    border-color: var(--accent);
+}
+
+.drift-combo-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.drift-combo-ringbox {
+    width: 64px;
+    height: 64px;
+    margin-right: 12px;
+    align-items: center;
+    justify-content: center;
+}
+
+.drift-combo-ring {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    color: rgb(92, 255, 122);
+}
+
+.drift-combo-chain {
+    font-size: 30px;
+    margin: 0;
+    padding: 0;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.drift-combo-points {
+    font-size: 64px;
+    margin: 0;
+    padding: 0;
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+
+.drift-combo-chips {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.drift-chip {
+    margin-top: 2px;
+}
+
+.drift-combo-note {
+    font-size: 20px;
+    margin-top: 2px;
+    color: var(--muted);
+}
+
+.drift-combo--banked {
+    border-color: var(--green-lit);
+    background-color: rgba(22, 92, 52, 0.85);
+}
+
+.drift-combo--banked .drift-combo-points,
+.drift-combo--banked .drift-combo-note {
+    color: rgb(120, 236, 160);
+}
+
+.drift-combo--lost {
+    border-color: var(--red-lit);
+    background-color: rgba(110, 24, 28, 0.85);
+}
+
+.drift-combo--lost .drift-combo-points,
+.drift-combo--lost .drift-combo-note {
+    color: rgb(255, 140, 140);
+}
+
+/* ---------- C · the match points (HudMatchStrip) ---------- */
+
+.hud-strip {
+    position: absolute;
+    right: 26px;
+    top: 22px;
+    align-items: flex-end;
+}
+
+.strip-items {
+    flex-direction: row;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+}
+
+.strip-item {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 5px;
+    padding: 0 4px;
+    border-radius: 3px;
+    border-width: 0;
+    transition-property: scale, background-color;
+    transition-duration: 0.3s;
+}
+
+.strip-item--local {
+    border-bottom-width: 2px;
+    border-bottom-color: var(--accent);
+}
+
+.strip-item--leader {
+    background-color: rgba(255, 199, 44, 0.22);
+}
+
+.strip-item--pulse {
+    scale: 1.2 1.2;
+    background-color: rgba(255, 199, 44, 0.5);
+}
+
+.strip-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    margin-right: 5px;
+}
+
+.strip-points {
+    font-size: 24px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.strip-plus {
+    position: absolute;
+    top: -22px;
+    right: -6px;
+    font-size: 22px;
+    color: var(--accent);
+    transition-property: translate, opacity;
+    transition-duration: 1.2s;
+    transition-timing-function: ease-out-cubic;
+}
+
+.strip-plus--gone {
+    translate: 0 -24px;
+    opacity: 0;
+}
+
+.strip-match-point {
+    margin-top: 6px;
+}
+
+.hud-strip .twist-chip {
+    margin-top: 6px;
+}
+
+.match-feed {
+    top: 140px;
+}
+
+/* ---------- G · the local player's plate (HudPersonalPlate) ---------- */
+
+.personal-plate {
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.personal-top {
+    flex-direction: row;
+    align-items: center;
+}
+
+.personal-main {
+    font-size: 76px;
+    margin: 0;
+    padding: 0 6px 0 2px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    color: rgb(255, 255, 255);
+    text-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+}
+
+.personal-trend {
+    font-size: 34px;
+    margin-left: 4px;
+}
+
+.personal-trend--up {
+    color: var(--green);
+}
+
+.personal-trend--down {
+    color: var(--red);
+}
+
+.personal-sub {
+    font-size: 24px;
+    letter-spacing: 1px;
+    margin-top: -4px;
+    padding: 3px 14px;
+    border-radius: 4px;
+    border-left-width: 3px;
+    border-left-color: var(--accent);
+    background-color: var(--hud-plate);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+/* Through: the plate goes green ("1ST PLACE!", "FINISHED · P3"). */
+.personal-plate--done .personal-main {
+    color: rgb(120, 236, 160);
+}
+
+.personal-plate--done .personal-sub {
+    border-left-color: var(--green-lit);
+    background-color: rgba(22, 92, 52, 0.85);
+}
+
+/* The plate's hint, bottom centre under the slots (HudPersonalPlate.Hint). */
+.personal-hint {
+    font-size: 22px;
+    margin-top: 8px;
+    padding: 4px 16px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.personal-hint .glyph-row {
+    justify-content: center;
+}
+
+/* ---------- The match table, Tab held (HudScoreTable) ---------- */
+
+.score-table {
+    position: absolute;
+    left: 50%;
+    top: 18%;
+    width: 760px;
+    translate: -50% 0;
+    padding: 18px 24px 22px 24px;
+    border-radius: 6px;
+    background-color: var(--panel);
+    border-top-width: 3px;
+    border-top-color: var(--accent);
+}
+
+.score-table-title {
+    font-size: 40px;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    -unity-text-align: middle-center;
+}
+
+.score-table-row {
+    flex-direction: row;
+    align-items: center;
+    height: 44px;
+    margin-bottom: 3px;
+    padding: 0 12px;
+    border-radius: 3px;
+    background-color: var(--row);
+    border-left-width: 4px;
+    border-left-color: rgba(0, 0, 0, 0);
+}
+
+.score-table-row--head {
+    height: 30px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.score-table-row--head .label,
+.score-table-row--head Label {
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: var(--muted);
+}
+
+.score-table-row--local {
+    border-width: 2px;
+    border-left-width: 4px;
+    border-color: var(--accent);
+}
+
+.score-table-rank {
+    width: 44px;
+    font-size: 26px;
+    margin: 0;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+.score-table-name {
+    flex-grow: 1;
+    font-size: 26px;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.score-table-cell {
+    width: 110px;
+    font-size: 26px;
+    margin: 0;
+    -unity-text-align: middle-right;
+}
+
+.score-table-points {
+    color: var(--accent);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+/* =====================================================================================================
+   Shared HUD pieces (H-03; UI/Hud/). F slots, edge arrows, the progress strip, E's events, the feed's
+   icon. Icons are classes (hud-icon--rocket ...) waiting for art: a background-image each.
+   ===================================================================================================== */
+
+/* ---------- F · slots (HudSlots) ---------- */
+
+/* Bottom centre, over the hint: a card each - the square (icon, count, ring), then the key and the name. */
+.hud-slots {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+    margin-bottom: 4px;
+}
+
+.hud-slot {
+    align-items: center;
+    margin: 0 8px;
+    transition-property: scale;
+    transition-duration: 0.15s;
+}
+
+.hud-slot-box {
+    width: 88px;
+    height: 88px;
+    border-radius: 6px;
+    background-color: var(--hud-plate);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.1);
+    transition-property: border-color;
+    transition-duration: 0.15s;
+}
+
+.hud-slot--lit {
+    scale: 1.05 1.05;
+}
+
+.hud-slot--lit .hud-slot-box {
+    border-color: var(--accent);
+}
+
+.hud-slot--empty {
+    opacity: 0.45;
+}
+
+.hud-slot-icon {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    right: 14px;
+    bottom: 14px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.hud-slot .hud-ring {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    color: rgba(255, 199, 44, 0.85);
+}
+
+.hud-slot--cooling .hud-slot-icon {
+    opacity: 0.4;
+}
+
+.hud-slot-count {
+    position: absolute;
+    right: 6px;
+    top: 2px;
+    font-size: 22px;
+    margin: 0;
+    padding: 0;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+}
+
+/* Under the square: the key (as the device in use has it) and the item's name from the tables. */
+.hud-slot-label {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 6px;
+    padding: 2px 10px 2px 6px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+}
+
+.hud-slot-key {
+    font-size: 20px;
+    margin: 0 6px 0 0;
+    padding: 0;
+}
+
+.hud-slot-key .glyph {
+    width: 30px;
+    height: 30px;
+}
+
+.hud-slot-name {
+    font-size: 22px;
+    letter-spacing: 1px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    -unity-font-style: bold;
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    color: var(--text);
+}
+
+.hud-slot--lit .hud-slot-name {
+    color: var(--accent);
+}
+
+/* ---------- Popups over the slots (HudPopups): a number punches in, floats up, fades ---------- */
+
+.hud-popups {
+    height: 0;
+    width: 100%;
+    overflow: visible;
+}
+
+.hud-popup {
+    position: absolute;
+    bottom: 16px;
+    font-size: 44px;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+}
+
+.hud-popup--gain {
+    color: var(--accent);
+}
+
+.hud-popup--loss {
+    color: var(--red-lit);
+}
+
+/* ---------- Edge arrows and markers (HudArrows) ---------- */
+
+.hud-mark {
+    position: absolute;
+    align-items: center;
+    translate: -50% -50%;
+}
+
+.hud-arrow-shape {
+    width: 30px;
+    height: 34px;
+    color: rgb(255, 255, 255);
+}
+
+.hud-mark-pin {
+    width: 16px;
+    height: 16px;
+    rotate: 45deg;
+    border-radius: 2px;
+    background-color: rgb(255, 255, 255);
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0.6);
+}
+
+.hud-mark-distance {
+    font-size: 20px;
+    margin-top: 4px;
+    padding: 0 6px;
+    border-radius: 3px;
+    background-color: var(--hud-plate);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.hud-mark--primary .hud-arrow-shape {
+    width: 40px;
+    height: 46px;
+    color: var(--accent);
+}
+
+.hud-mark--primary .hud-mark-pin {
+    width: 22px;
+    height: 22px;
+    background-color: var(--accent);
+}
+
+/* ---------- The race's progress strip (HudProgressStrip) ---------- */
+
+.progress-strip {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+    padding: 6px 14px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+}
+
+.progress-end {
+    font-size: 20px;
+    letter-spacing: 2px;
+    margin: 0;
+    padding: 0;
+    color: var(--muted);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.progress-end--finish {
+    color: var(--text);
+}
+
+.progress-track {
+    width: 600px;
+    height: 34px;
+    margin: 0 14px;
+    justify-content: center;
+}
+
+/* The line itself, under the dots. */
+.progress-track > .progress-dots {
+    height: 4px;
+    border-radius: 2px;
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+.progress-dot {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    translate: -50% -5px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0.7);
+    transition-property: left, top;
+    transition-duration: 0.12s;
+}
+
+.progress-dot--local {
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    translate: -50% -9px;
+    border-width: 3px;
+    border-color: var(--accent);
+}
+
+.progress-dot--done {
+    opacity: 0.6;
+}
+
+/* ---------- E · one event at a time (HudCenter) ---------- */
+
+.hud-event {
+    align-items: center;
+    transition-property: scale, opacity;
+    transition-duration: 0.11s;
+}
+
+.hud-event--in {
+    scale: 1.15 1.15;
+}
+
+.hud-event-main {
+    font-size: 72px;
+    letter-spacing: 2px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+}
+
+.hud-event-sub {
+    font-size: 28px;
+    margin-top: 8px;
+    padding: 6px 22px;
+    border-radius: 4px;
+    background-color: var(--hud-plate);
+    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+/* ---------- D · the feed's icon between two names (MatchFeed.Push(HudEvent)) ---------- */
+
+.feed-icon {
+    width: 26px;
+    height: 26px;
+    margin: 0 8px;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.85);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ---------- Icons (HudIcon → UI/Resources/Icons/, game-icons.net by Delapouite and Lorc, CC BY 3.0) ----------
+   White pictures: tint with -unity-background-image-tint-color where a colour helps. */
+
+.tower-badge.hud-icon--bomb, .tower-badge.hud-icon--crown, .tower-badge.hud-icon--flag, .tower-badge.hud-icon--rocket,
+.tower-badge.hud-icon--mine, .tower-badge.hud-icon--powerup, .tower-badge.hud-icon--shield, .tower-badge.hud-icon--money,
+.tower-badge.hud-icon--police, .tower-badge.hud-icon--skull, .tower-badge.hud-icon--ball, .tower-badge.hud-icon--star,
+.tower-badge.hud-icon--handcuffs, .tower-badge.hud-icon--ghost, .tower-badge.hud-icon--paint, .tower-badge.hud-icon--finish,
+.tower-badge.hud-icon--trophy, .tower-badge.hud-icon--ring, .tower-badge.hud-icon--explosion, .tower-badge.hud-icon--boost {
+    width: 24px;
+    height: 24px;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.feed-icon--art {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hud-icon--gate {
+    background-image: url("Resources/Icons/gate.png");
+}
+
+.hud-icon--lap {
+    background-image: url("Resources/Icons/lap.png");
+}
+
+.hud-icon--flag {
+    background-image: url("Resources/Icons/flag.png");
+}
+
+.hud-icon--finish {
+    background-image: url("Resources/Icons/finish.png");
+}
+
+.hud-icon--bomb {
+    background-image: url("Resources/Icons/bomb.png");
+}
+
+.hud-icon--crown {
+    background-image: url("Resources/Icons/crown.png");
+}
+
+.hud-icon--ball {
+    background-image: url("Resources/Icons/ball.png");
+}
+
+.hud-icon--health {
+    background-image: url("Resources/Icons/health.png");
+}
+
+.hud-icon--repair {
+    background-image: url("Resources/Icons/repair.png");
+}
+
+.hud-icon--clock {
+    background-image: url("Resources/Icons/clock.png");
+}
+
+.hud-icon--car {
+    background-image: url("Resources/Icons/car.png");
+}
+
+.hud-icon--skull {
+    background-image: url("Resources/Icons/skull.png");
+}
+
+.hud-icon--shield {
+    background-image: url("Resources/Icons/shield.png");
+}
+
+.hud-icon--rocket {
+    background-image: url("Resources/Icons/rocket.png");
+}
+
+.hud-icon--mine {
+    background-image: url("Resources/Icons/mine.png");
+}
+
+.hud-icon--boost {
+    background-image: url("Resources/Icons/boost.png");
+}
+
+.hud-icon--powerup {
+    background-image: url("Resources/Icons/powerUp.png");
+}
+
+.hud-icon--paint {
+    background-image: url("Resources/Icons/paint.png");
+}
+
+.hud-icon--parking {
+    background-image: url("Resources/Icons/parking.png");
+}
+
+.hud-icon--money {
+    background-image: url("Resources/Icons/money.png");
+}
+
+.hud-icon--police {
+    background-image: url("Resources/Icons/police.png");
+}
+
+.hud-icon--eye {
+    background-image: url("Resources/Icons/eye.png");
+}
+
+.hud-icon--noise {
+    background-image: url("Resources/Icons/noise.png");
+}
+
+.hud-icon--headlight {
+    background-image: url("Resources/Icons/headlight.png");
+}
+
+.hud-icon--wall {
+    background-image: url("Resources/Icons/wall.png");
+}
+
+.hud-icon--trail {
+    background-image: url("Resources/Icons/trail.png");
+}
+
+.hud-icon--ring {
+    background-image: url("Resources/Icons/ring.png");
+}
+
+.hud-icon--star {
+    background-image: url("Resources/Icons/star.png");
+}
+
+.hud-icon--combo {
+    background-image: url("Resources/Icons/combo.png");
+}
+
+.hud-icon--heat {
+    background-image: url("Resources/Icons/heat.png");
+}
+
+.hud-icon--gear {
+    background-image: url("Resources/Icons/gear.png");
+}
+
+.hud-icon--number {
+    background-image: url("Resources/Icons/number.png");
+}
+
+.hud-icon--handcuffs {
+    background-image: url("Resources/Icons/handcuffs.png");
+}
+
+.hud-icon--explosion {
+    background-image: url("Resources/Icons/explosion.png");
+}
+
+.hud-icon--trophy {
+    background-image: url("Resources/Icons/trophy.png");
+}
+
+.hud-icon--ghost {
+    background-image: url("Resources/Icons/ghost.png");
+}
+
+.hud-icon--trafficlight {
+    background-image: url("Resources/Icons/trafficLight.png");
+}
+
+.hud-icon--speed {
+    background-image: url("Resources/Icons/speed.png");
+}
+
+/* ---------- The gamepad (G-02, G-03; UI/GameUI.Pad): the focus frame, what only the mouse used to reach, the emote
+   wheel ---------- */
+
+/* The focused control: a 3 px yellow frame, a touch lighter. */
+.pad-focus {
+    border-width: 3px;
+    border-color: var(--accent);
+    background-color: rgba(255, 199, 44, 0.12);
+}
+
+.menu-btn.pad-focus {
+    border-width: 0;
+    border-left-width: 6px;
+    border-left-color: var(--accent);
+    translate: 10px 0;
+}
+
+/* The room's Kick / Remove: on the row under the mouse, and always with the pad. */
+.pad-mode .list-row .player-kick {
+    display: flex;
+}
+
+.emote-wheel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 360px;
+    height: 360px;
+    translate: -50% -50%;
+    border-radius: 180px;
+    background-color: rgba(10, 12, 16, 0.55);
+}
+
+.emote-slot {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 55px;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.emote-slot--up {
+    left: 125px;
+    top: 10px;
+}
+
+.emote-slot--right {
+    left: 240px;
+    top: 125px;
+}
+
+.emote-slot--down {
+    left: 125px;
+    top: 240px;
+}
+
+.emote-slot--left {
+    left: 10px;
+    top: 125px;
+}
+
+.emote-slot--picked {
+    border-color: var(--accent);
+    background-color: rgba(255, 199, 44, 0.25);
+    scale: 1.12 1.12;
+}
+
+.emote-icon {
+    width: 56px;
+    height: 56px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.emote-word {
+    font-size: 18px;
+    margin: 2px 0 0 0;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
 }

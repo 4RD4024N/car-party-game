@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CarParty.Audio;
+using CarParty.Cars;
+using CarParty.Core;
+using CarParty.Networking;
+using CarParty.Players;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UIElements;
+
+namespace CarParty.UI
+{
+    public partial class GameUI
+    {
+        // ================= Garage (car model + paint) =================
+
+        static CarModelLibrary Library
+        {
+            get
+            {
+                var local = NetworkPlayer.Local;
+                if (local && local.TryGetComponent(out CarVisuals v) && v.Library) return v.Library;
+                var any = FindAnyObjectByType<CarVisuals>();
+                return any ? any.Library : null;
+            }
+        }
+
+        VisualElement BuildGarage()
+        {
+            var garage = With(new VisualElement(), "garage-page");
+            var library = Library;
+            int modelCount = library ? library.Count : 1;
+            var buttons = new List<Button>();
+            Button auto = null;
+            // A locked car being looked at (-1: none, the car driven is shown): its name and stats, not driven.
+            int browsed = -1;
+
+            garage.Add(LevelBlock());
+            garage.Add(Text("ARABA", "section"));
+            var modelName = Text("", "picker-name");
+            var modelSummary = Text("", "muted");
+            var modelLock = Text("", "garage-lock");
+            // Speed, acceleration, grip and weight as bars of five, each in its own colour.
+            var modelStats = With(new VisualElement(), "stat-grid");
+            var statPips = new List<VisualElement[]>();
+            foreach (var (statName, kind) in new[] { ("HIZ", "stat--speed"), ("HIZLANMA", "stat--accel"), ("YOL TUTUŞ", "stat--grip"), ("AĞIRLIK", "stat--weight") })
+            {
+                var cell = With(new VisualElement(), "stat", kind);
+                cell.Add(Text(statName, "stat-name"));
+                var pips = With(new VisualElement(), "stat-pips");
+                var five = new VisualElement[5];
+                for (int i = 0; i < five.Length; i++) pips.Add(five[i] = With(new VisualElement(), "stat-pip"));
+                cell.Add(pips);
+                modelStats.Add(cell);
+                statPips.Add(five);
+            }
+            garage.Add(Row(Btn("◀", () => ChangeModel(-1), "btn-small"), modelName, Btn("▶", () => ChangeModel(1), "btn-small")));
+            garage.Add(modelLock);
+            garage.Add(modelSummary);
+            garage.Add(modelStats);
+
+            garage.Add(Text("RENK", "section"));
+            var swatches = With(new VisualElement(), "chips");
+            auto = Btn("Otomatik", () => ApplyLook(CurrentModel(), PlayerProfile.AutoColor), "swatch", "swatch-auto");
+            swatches.Add(auto);
+            for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
+            {
+                int index = i;
+                var swatch = Btn("", () =>
+                {
+                    if (Progression.IsPaintOpen(index)) ApplyLook(CurrentModel(), index);
+                }, "swatch");
+                swatch.style.backgroundColor = NetworkPlayer.PaintColors[i];
+                swatches.Add(swatch);
+                buttons.Add(swatch);
+            }
+            garage.Add(swatches);
+
+            void Refresh()
+            {
+                int model = browsed >= 0 ? browsed : CurrentModel();
+                bool locked = browsed >= 0;
+                modelName.text = library ? library[model].displayName : "—";
+                modelName.EnableInClassList("picker-name--locked", locked);
+                modelLock.text = locked && library ? $"KİLİTLİ  ·  Seviye {Progression.CarLevel(library[model].displayName)}'te açılır" : "";
+                Show(modelLock, locked);
+                var tuning = library ? library[model].tuning : null;
+                modelSummary.text = tuning != null ? tuning.summary : "";
+                Show(modelStats, tuning != null);
+                if (tuning != null)
+                {
+                    int[] ratings = { tuning.SpeedRating, tuning.AccelerationRating, tuning.HandlingRating, tuning.WeightRating };
+                    for (int s = 0; s < ratings.Length; s++)
+                        for (int i = 0; i < 5; i++) statPips[s][i].EnableInClassList("stat-pip--on", i < ratings[s]);
+                }
+                int color = CurrentColor();
+                auto.EnableInClassList("swatch--active", color == PlayerProfile.AutoColor);
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    bool open = Progression.IsPaintOpen(i);
+                    buttons[i].EnableInClassList("swatch--active", i == color);
+                    buttons[i].EnableInClassList("swatch--locked", !open);
+                    buttons[i].text = open ? "" : Progression.PaintLevel(i).ToString();
+                    buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : $"{PlayerProfile.ColorNames[i]}: Seviye {Progression.PaintLevel(i)}'te açılır";
+                }
+            }
+
+            // Every car is shown, the locked ones too (what a level will open), but only an open one is driven.
+            void ChangeModel(int step)
+            {
+                int from = browsed >= 0 ? browsed : CurrentModel();
+                int next = library ? library.Step(from, step) : (from + step + modelCount) % modelCount;
+                if (Progression.IsCarOpen(library, next))
+                {
+                    browsed = -1;
+                    ApplyLook(next, CurrentColor());
+                    return;
+                }
+                browsed = next == CurrentModel() ? -1 : next;
+                Refresh();
+            }
+
+            void ApplyLook(int model, int color)
+            {
+                var local = NetworkPlayer.Local;
+                browsed = -1;
+                if (local) local.ChangeLook(model, color);
+                else
+                {
+                    PlayerProfile.CarModel = model;
+                    PlayerProfile.ColorIndex = color;
+                    ApplyOfflineLook();
+                }
+                garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
+                Refresh();
+            }
+
+            Refresh();
+            return garage;
+        }
+
+        static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
+        static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;
+
+        /// <summary>Offline: show the saved look on the drivable car (OfflineOnly) right away.</summary>
+        static void ApplyOfflineLook()
+        {
+            var offline = FindAnyObjectByType<OfflineOnly>();
+            if (!offline || !offline.TryGetComponent(out CarVisuals visuals)) return;
+            visuals.SetModel(Progression.OpenModel(visuals.Library, PlayerProfile.CarModel));
+            int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
+            visuals.SetColor(color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0]);
+        }
+    }
+}

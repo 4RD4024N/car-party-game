@@ -1,5 +1,7 @@
+using System.Linq;
 using CarParty.Audio;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Modes;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,7 +18,7 @@ namespace CarParty.UI
         public enum Icon { Flag, Bomb, Ring, Crown, Ball, Siren, Swirl, Light, Drop, Grid, Moon, Bolt, Gauge, Target, Burst, Warning, Star }
 
         readonly VisualElement badge;
-        readonly Label title, rule, twist, footer, ribbon;
+        readonly Label title, rule, twist, footer, ribbon, chip;
         Icon icon;
         Color accent = Color.white;
         int shownRound = -1;
@@ -36,6 +38,10 @@ namespace CarParty.UI
             ribbon = new Label("YENİ OYUN") { pickingMode = PickingMode.Ignore };
             ribbon.AddToClassList("round-card-ribbon");
             Add(ribbon);
+            // The final, or someone at match point (UI_HUD_PLAN 8.2): a chip over the name.
+            chip = new Label { pickingMode = PickingMode.Ignore };
+            chip.AddToClassList("round-card-chip");
+            Add(chip);
             title = new Label { pickingMode = PickingMode.Ignore };
             title.AddToClassList("round-card-title");
             Add(title);
@@ -80,6 +86,11 @@ namespace CarParty.UI
                     ? $"MUTATÖR: {GameManager.MutatorTitle(gm.Mutator)}\n<size=22>{TwistSource(gm)}{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
                 twist.style.display = twisted ? DisplayStyle.Flex : DisplayStyle.None;
                 twistLanded = !twisted;
+                var close = gm.IsFinalRound ? null : gm.Players.Where(p => p).OrderByDescending(p => p.Score)
+                    .FirstOrDefault(p => p.Score > 0 && gm.PointsToWin - p.Score <= 3 && p.Score < gm.PointsToWin);
+                chip.text = gm.IsFinalRound ? Loc.T("round.final") : close ? Loc.T("hud.match.point", ("player", close.DisplayName)) : string.Empty;
+                chip.EnableInClassList("round-card-chip--final", gm.IsFinalRound);
+                chip.style.display = string.IsNullOrEmpty(chip.text) ? DisplayStyle.None : DisplayStyle.Flex;
                 footer.text = gm.IsFinalRound ? $"FİNAL   ·   Sadece berabere kalanlar oynuyor, kazanan şampiyon"
                     : $"TUR {Mathf.Max(1, gm.RoundNumber)}   ·   {gm.PointsToWin} puan alan şampiyon";
                 style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = accent;

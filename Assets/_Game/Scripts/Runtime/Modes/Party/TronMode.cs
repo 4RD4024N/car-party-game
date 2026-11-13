@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -149,7 +150,6 @@ namespace CarParty.Modes
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (alive.Count == 0 || (startingPlayers > 1 && alive.Count <= 1)));
 
-        public override string Status => $"Hayatta: {alive.Count}   ·   {Seconds(TimeRemaining)} sn{(Closing ? "   ·   Alan daralıyor!" : string.Empty)}";
 
         // ================= The edge closing in (every machine) =================
 
@@ -729,23 +729,73 @@ namespace CarParty.Modes
             return winners.Count > 0 ? winners : outTogether.Where(p => p).ToList();
         }
 
-        // ================= HUD (every machine) =================
+        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
+        // Standing is being in the world; a car's trail so far is its ModeValue (m); the edge closing in is the party
+        // net's phase; the local car's own slowness and cut cooldown are counted on its machine (localSlowFor,
+        // localCutReadyAt from its badge).
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudFell = new();
+
+        public override HudArchetype HudLayout => HudArchetype.Elimination;
+        public override string HudMetricKey => "hud.metric.trail";
+
+        void ObserveHud()
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing || !local || !local.IsInWorld) return base.CenterText(local);
-            if (localSlowFor > 0.8f)
-                return ("<color=#FF5A3A>YAVAŞLAMA!</color>", $"Işığın sönüyor   {Mathf.Max(0f, slowSeconds - localSlowFor):0.0} sn");
-            return base.CenterText(local);
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            hudFell.Clear();
+            hud.ObserveFalls(hudFell);
+            if (!quiet) RaceHudKit.RaiseFalls(hudFell, HudIcon.Trail);
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // The tower: standing first, the fallen under them by when their light went out; each one's trail.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
-            if (!player.IsInWorld) return "Elendin! Diğerlerini izle.";
-            float cooldown = localCutReadyAt - Time.time;
-            string cut = player.Badge == CutBadge ? "iz kesiliyor" : cooldown > 0f ? $"{Seconds(cooldown)} sn" : "hazır";
-            return $"İzin: {player.ModeValue} m   ·   H: iz kes ({cut})   ·   Hiçbir duvara değme!";
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            hud.EliminationRow(ref entry);
+            entry.Kind = HudValueKind.Metres;
+            entry.Value = player.ModeValue;
+            if (player.Badge == CutBadge) entry.Badge = HudIcon.Trail;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.tron." + Arena;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = RaceHudKit.Standing, Team = -1 });
+            if (Closing) into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.tron.closing"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            hud.EliminationPlate(local, into);
+            if (local && local.IsInWorld) into.Sub = new HudText("hud.tron.trail", local.ModeValue);
+        }
+
+        // The trail cut ({Horn}: ready, cutting, or cooling down); too slow, the ring running out.
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            if (!local || !local.IsInWorld) return;
+            var cut = HudSlot.Make(HudIcon.Trail, "Horn", "hud.tron.cut");
+            bool cutting = local.Badge == CutBadge;
+            float cooling = localCutReadyAt - Time.time;
+            cut.Cooldown = cutting ? 0f : Mathf.Clamp01(cooling / CutCooldown);
+            cut.Lit = cutting || cooling <= 0f;
+            into.Add(cut);
+            if (localSlowFor <= 0.3f) return;
+            var slow = HudSlot.Make(HudIcon.Speed, null, "hud.tron.slow");
+            slow.Cooldown = Mathf.Clamp01(1f - localSlowFor / Mathf.Max(0.1f, slowSeconds));
+            into.Add(slow);
+        }
+
+        // Too slow for a moment: the light is going out.
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!local || !local.IsInWorld || localSlowFor <= 0.8f) return default;
+            return (new HudText("hud.tron.slow.big"), new HudText("hud.tron.slow.sub", Mathf.Ceil(Mathf.Max(0f, slowSeconds - localSlowFor) * 10f) / 10f));
         }
 
         // ================= Bots (host) =================

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -105,17 +106,6 @@ namespace CarParty.Modes
             ? $"{ArenaName}: Takım boya: geçtiğin yer takımının rengine boyanır! Boya bombası büyük alan boyar. Daha çok alanı boyayan takım kazanır."
             : $"{ArenaName}: Geçtiğin yer senin rengine boyanır, başkasının boyasının üstünden de geçebilirsin! Boya bombası büyük alan boyar ve çoğu zaman liderin alanına düşer. En çok alanı boyayan kazanır.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
-
-        public override string Status
-        {
-            get
-            {
-                if (TeamPlay) return $"{ArenaName}   ·   KIRMIZI %{Percent(counts[RedPaint])}  -  %{Percent(counts[BluePaint])} MAVİ   ·   {Seconds(TimeRemaining)} sn";
-                var leader = paintOf.Where(pair => pair.Key).OrderByDescending(pair => counts[pair.Value]).FirstOrDefault();
-                string lead = leader.Key && counts[leader.Value] > 0 ? $"Lider: {leader.Key.DisplayName} %{Percent(counts[leader.Value])}" : "Boyamaya başla!";
-                return $"{ArenaName}   ·   {lead}   ·   {Seconds(TimeRemaining)} sn";
-            }
-        }
 
         int Percent(int cells) => PaintableCells > 0 ? Mathf.RoundToInt(cells * 100f / PaintableCells) : 0;
 
@@ -662,24 +652,142 @@ namespace CarParty.Modes
             return 0;
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-08) =================
+        // Each car's floor is its ModeValue (cells of its paint; in team paint, its team's); its paint is its car's
+        // colour (PaintOfLocal); the floor every machine draws gives the shares (shownCounts) and the bombs lying there.
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1, hudMine = -1;
+        bool hudFinale;
+
+        public override HudArchetype HudLayout => HudArchetype.Points;
+        public override string HudMetricKey => "hud.metric.area";
+
+        /// <summary>A team round (as every machine knows from the room's rules).</summary>
+        static bool TeamRound
         {
-            int paint = PaintOfLocal(player);
-            if (paint == 0 || shown == null) return string.Empty;
-            int mine = shownCounts[paint];
-            if (GameManager.Instance && GameManager.Instance.Mode == this && GameManager.Instance.Rules.PaintTeams && !GameManager.Instance.IsFinalRound)
-                return $"Takımının boyası: %{Percent(mine)}   ·   Rakip: %{Percent(shownCounts[paint == RedPaint ? BluePaint : RedPaint])}";
-            int place = 1 + Enumerable.Range(1, 8).Count(p => p != paint && shownCounts[p] > mine);
-            return $"Senin boyan: %{Percent(mine)}   ·   {place}. sıradasın";
+            get
+            {
+                var gm = GameManager.Instance;
+                return gm && gm.Rules.PaintTeams && !gm.IsFinalRound && NetworkPlayer.All.Count(p => p) >= 2;
+            }
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        int PercentOf(NetworkPlayer p) => p ? Percent(p.ModeValue) : 0;
+
+        List<NetworkPlayer> HudOrder()
         {
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p).OrderByDescending(p => p.ModeValue));
+            return hudOrder;
+        }
+
+        int PlaceOf(NetworkPlayer p)
+        {
+            var order = HudOrder();
+            int i = order.IndexOf(p);
+            while (i > 0 && order[i - 1].ModeValue == p.ModeValue) i--;
+            return i + 1;
+        }
+
+        /// <summary>
+        /// Any machine: the floor's shares for the stacked strip under the header, biggest first - each paint's colour
+        /// and its share of the paintable floor (0..1); the bare floor is left out.
+        /// </summary>
+        public void HudShares(List<(Color color, float share)> into)
+        {
+            into.Clear();
+            if (PaintableCells <= 0) return;
+            for (int paint = 1; paint < shownCounts.Length; paint++)
+                if (shownCounts[paint] > 0) into.Add((PaintColor(paint), shownCounts[paint] / (float)PaintableCells));
+            into.Sort((a, b) => b.share.CompareTo(a.share));
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            // A big jump in one look: a bomb taken (a disc of paint at once).
+            int mine = PercentOf(local);
+            if (!quiet && hudMine >= 0 && mine - hudMine >= 3) HudEvents.Raise(HudEvent.Popup(new HudText("hud.paint.bomb", mine - hudMine), HudTone.Gain));
+            hudMine = local ? mine : -1;
             var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return base.CenterText(local);
-            float left = gm.RoundTimeRemaining;
-            if (left <= finaleSeconds && left > finaleSeconds - 3f) return ("BOMBA YAĞMURU!", "Son saniyelerde bombalar sıklaşıyor!");
-            return left <= 10f && left > 0f ? ($"SON {Mathf.CeilToInt(left)} SANİYE!", "Boyamaya devam!") : base.CenterText(local);
+            bool finale = gm && gm.RoundTimeRemaining > 0f && gm.RoundTimeRemaining <= finaleSeconds;
+            if (finale && !hudFinale && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.paint.rain"), new HudText("hud.paint.rain.sub")));
+            hudFinale = finale;
+            if (!TeamRound)
+            {
+                var order = HudOrder();
+                var leader = order.Count > 0 && order[0].ModeValue > 0 && (order.Count == 1 || order[1].ModeValue < order[0].ModeValue) ? order[0] : null;
+                if (hud.LeaderChanged(leader) && !quiet) HudEvents.Raise(HudEvent.Feed(HudIcon.Crown, leader));
+            }
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Rank = PlaceOf(player);
+            entry.Kind = HudValueKind.Percent;
+            entry.Value = PercentOf(player);
+            if (TeamRound)
+            {
+                int paint = PaintOfLocal(player);
+                entry.Team = paint == RedPaint ? 0 : paint == BluePaint ? 1 : -1;
+            }
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.paint." + Arena;
+            if (TeamRound)
+            {
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Paint, Key = "hud.team.share.red", Value = Percent(shownCounts[RedPaint]), Team = 0 });
+                into.Counters.Add(new HudCounter { Icon = HudIcon.Paint, Key = "hud.team.share.blue", Value = Percent(shownCounts[BluePaint]), Team = 1 });
+            }
+            var gm = GameManager.Instance;
+            if (gm && gm.RoundTimeRemaining > 0f && gm.RoundTimeRemaining <= finaleSeconds)
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.paint.rain.chip"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            int paint = PaintOfLocal(local);
+            into.Main = new HudText("hud.paint.mine", PercentOf(local));
+            if (TeamRound && (paint == RedPaint || paint == BluePaint))
+                into.Sub = new HudText("hud.paint.rival", Percent(shownCounts[paint == RedPaint ? BluePaint : RedPaint]));
+            else
+            {
+                int place = PlaceOf(local);
+                into.Sub = new HudText("hud.race.rank", place, HudOrder().Count);
+                into.Trend = hud.Trend(place);
+            }
+        }
+
+        // The bombs lying on the floor (or coming down), the nearest the one that matters.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || !local.IsInWorld || bombViews.Count == 0) return;
+            int nearest = -1;
+            float best = float.MaxValue;
+            foreach (int cell in bombViews.Keys)
+            {
+                float d = (CellCenter(cell) - local.transform.position).sqrMagnitude;
+                if (d < best)
+                {
+                    best = d;
+                    nearest = cell;
+                }
+            }
+            foreach (int cell in bombViews.Keys)
+                into.Add(new HudArrow { Icon = HudIcon.Paint, Position = CellCenter(cell), Team = -1, Primary = cell == nearest, OnScreen = true });
         }
 
         // ================= Bots (host) =================

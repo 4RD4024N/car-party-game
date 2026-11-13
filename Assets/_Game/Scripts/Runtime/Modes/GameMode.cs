@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -11,6 +12,11 @@ namespace CarParty.Modes
     /// Change what clients see through NetworkPlayer's server API (SetInWorld, Teleport, SetBadge,
     /// SetModeValue, ...) and <see cref="Status"/>, which the GameManager replicates for the HUD.
     /// Client-side presentation can read <see cref="DescribeForPlayer"/> and the replicated player state.
+    /// <para>The HUD (UI_HUD_PLAN 10, task H-01): a mode hands the HUD <b>data</b>, not text - <see cref="HudLayout"/>,
+    /// <see cref="HudRank"/>, <see cref="FillHudObjective"/>, <see cref="FillHudPersonal"/>, <see cref="FillHudSlots"/>,
+    /// <see cref="FillHudArrows"/>, <see cref="HudCenter"/> - worked out on every machine from replicated state, so each
+    /// draws it in its own language and nothing of it is sent. The text members (Status, DescribeForPlayer,
+    /// CenterText) stay as the fallback of modes not moved yet (<see cref="HudArchetype.Legacy"/>).</para>
     /// </summary>
     public abstract class GameMode : MonoBehaviour
     {
@@ -147,6 +153,7 @@ namespace CarParty.Modes
         public abstract bool IsRoundOver { get; }
 
         /// <summary>Host: one line of live round info for everyone's HUD (leader, timer, score...).</summary>
+        [Obsolete("Host text in the host's language: give the HUD data instead (FillHudObjective, HudRank; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual string Status => string.Empty;
 
         protected IReadOnlyList<NetworkPlayer> Players { get; private set; }
@@ -380,6 +387,7 @@ namespace CarParty.Modes
         }
 
         /// <summary>Any machine: personal progress line for the HUD (e.g. lap and checkpoint), from replicated state.</summary>
+        [Obsolete("Use FillHudPersonal (data, rendered in each machine's language; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual string DescribeForPlayer(NetworkPlayer player) => string.Empty;
 
         /// <summary>
@@ -395,7 +403,79 @@ namespace CarParty.Modes
         /// Any machine, while playing: big text in the middle of the screen (a number to find, a key to press) and a
         /// smaller line under it; empty leaves the middle clear.
         /// </summary>
+        [Obsolete("Use HudCenter (keys, rendered in each machine's language; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual (string main, string sub) CenterText(NetworkPlayer local) => (string.Empty, string.Empty);
+
+        // ================= The HUD as data (H-01) =================
+        // Every member below runs on EVERY machine and may read only what every machine has: the replicated player
+        // state (ModeValue, IsInWorld, Badge, Slot...), the map, this machine's own presentation state. Never the host's
+        // rule state (the Players list, a winner field, scores kept in a dictionary): a client has none of it. The HUD
+        // asks about ten times a second; the containers come in cleared.
+
+        /// <summary>Which layout the HUD draws this mode with; <see cref="HudArchetype.Legacy"/>: the text members.</summary>
+        public virtual HudArchetype HudLayout => HudArchetype.Legacy;
+
+        /// <summary>
+        /// What the number on the tower is, as a column header in the tables (a key: "hud.metric.knocks"); null: named
+        /// by its kind (points, time, gap, %...).
+        /// </summary>
+        public virtual string HudMetricKey => null;
+
+        /// <summary>
+        /// Any machine: <paramref name="player"/>'s row in the tower, its place among <paramref name="players"/> (the
+        /// GameManager's list, the same on every machine) by this round's measure.
+        /// </summary>
+        public virtual HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            entry.State = player && player.IsInWorld ? HudRankState.Playing : HudRankState.Out;
+            return entry;
+        }
+
+        /// <summary>
+        /// Any machine: the tower, top to bottom - every player's <see cref="HudRank"/>, those still playing first by
+        /// place, then the finished, then those out. A mode may fill it at once instead (one pass over the standings).
+        /// </summary>
+        public virtual void HudRanks(IReadOnlyList<NetworkPlayer> players, List<HudRankEntry> into)
+        {
+            if (players == null) return;
+            foreach (var p in players)
+                if (p) into.Add(HudRank(p, players));
+            into.Sort(CompareRows);
+        }
+
+        /// <summary>The tower's order: playing, finished, out, watching; then by place (0 = none, last); then slot.</summary>
+        protected static int CompareRows(HudRankEntry a, HudRankEntry b)
+        {
+            int byState = Order(a.State).CompareTo(Order(b.State));
+            if (byState != 0) return byState;
+            int byRank = (a.Rank <= 0 ? int.MaxValue : a.Rank).CompareTo(b.Rank <= 0 ? int.MaxValue : b.Rank);
+            if (byRank != 0) return byRank;
+            return (a.Player ? a.Player.Slot : 99).CompareTo(b.Player ? b.Player.Slot : 99);
+
+            static int Order(HudRankState s) => s switch
+            {
+                HudRankState.Playing => 0,
+                HudRankState.Finished => 0, // a race's finishers keep their places above those still on the road
+                HudRankState.Out => 1,
+                _ => 2,
+            };
+        }
+
+        /// <summary>Any machine: the header's goal line (counters and chips; never the clock, the header has it).</summary>
+        public virtual void FillHudObjective(HudObjective into) { }
+
+        /// <summary>Any machine: <paramref name="local"/>'s own plate.</summary>
+        public virtual void FillHudPersonal(NetworkPlayer local, HudPersonal into) { }
+
+        /// <summary>Any machine: <paramref name="local"/>'s items and abilities (zone F); none, no plate.</summary>
+        public virtual void FillHudSlots(NetworkPlayer local, List<HudSlot> into) { }
+
+        /// <summary>Any machine: where <paramref name="local"/> should look (edge arrows, markers).</summary>
+        public virtual void FillHudArrows(NetworkPlayer local, List<HudArrow> into) { }
+
+        /// <summary>Any machine, while playing: the middle's big text and the line under it; empty leaves it clear.</summary>
+        public virtual (HudText main, HudText sub) HudCenter(NetworkPlayer local) => default;
 
         /// <summary>
         /// Any machine, in the countdown and while playing: the mode's own camera (the labyrinth's top-down view) for

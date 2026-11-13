@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -75,7 +76,6 @@ namespace CarParty.Modes
         // fall line a frame or two apart, and the first one gone must not hand the round to the other, falling too.
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
-        public override string Status => $"Ayakta: {alive.Count}   ·   Tur {cycle + 1}";
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -193,34 +193,6 @@ namespace CarParty.Modes
                 }
             }
         }
-
-        public override (string main, string sub) CenterText(NetworkPlayer local)
-        {
-            var net = PartyModeNet.Instance;
-            if (!net) return base.CenterText(local);
-            switch (net.Phase)
-            {
-                case Shuffle:
-                {
-                    int n = 1 + Mathf.FloorToInt(Time.time * 8.3f) % 4;
-                    return ($"<size=140%><color=#{ColorUtility.ToHtmlStringRGB(NumberColors[n])}>{n}</color></size>", "Sayı seçiliyor...");
-                }
-                case Reveal:
-                {
-                    int n = Mathf.Clamp(net.Pick, 1, 4);
-                    return ($"<size=180%><color=#{ColorUtility.ToHtmlStringRGB(NumberColors[n])}>{n}</color></size>",
-                        $"{n} yazan kareye geç!   {net.PhaseRemaining:0.0} sn");
-                }
-                case Vanish:
-                {
-                    int n = Mathf.Clamp(net.Pick, 1, 4);
-                    return ($"<size=180%><color=#{ColorUtility.ToHtmlStringRGB(NumberColors[n])}>{n}</color></size>", "Kareler yok oluyor!");
-                }
-            }
-            return base.CenterText(local);
-        }
-
-        // ================= Round (host) =================
 
         public override Pose GetSpawnPose(int slot)
         {
@@ -460,7 +432,92 @@ namespace CarParty.Modes
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-        public override string DescribeForPlayer(NetworkPlayer player) =>
-            !player.IsInWorld ? "Düştün! Diğerlerini izle." : "Seçilen sayının yazdığı kareye geç!";
+        // ================= The HUD as data (every machine, replicated state only; task M-03) =================
+        // The phase, the number picked and the cells are the party net's; standing is being in the world. The rounds
+        // of the floor are counted here from the reveals this machine sees.
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudFell = new();
+        int hudPhase = -1, hudCycle;
+
+        public override HudArchetype HudLayout => HudArchetype.Elimination;
+
+        // The cells still standing that carry the number picked.
+        static int SafeCells(PartyModeNet net)
+        {
+            int pick = net.Pick, safe = 0;
+            for (int i = 0; i < net.CellCount; i++)
+            {
+                byte cell = net.Cell(i);
+                if (PartyModeNet.LabelOf(cell) == pick && PartyModeNet.StateOf(cell) != PartyModeNet.Gone) safe++;
+            }
+            return safe;
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            if (quiet) hudCycle = 0;
+            hudFell.Clear();
+            hud.ObserveFalls(hudFell);
+            if (!quiet) RaceHudKit.RaiseFalls(hudFell);
+            var net = PartyModeNet.Instance;
+            int phase = net ? net.Phase : Idle;
+            if (phase == Reveal && hudPhase != Reveal) hudCycle++;
+            hudPhase = phase;
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (player) hud.EliminationRow(ref entry);
+            return entry;
+        }
+
+        // Up top: how many still stand, and the phase - shuffling, the number picked (with its seconds), the floor going.
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.number." + Arena;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Car, Key = "hud.derby.left", Value = RaceHudKit.Standing, Team = -1 });
+            var net = PartyModeNet.Instance;
+            if (!net) return;
+            switch (net.Phase)
+            {
+                case Shuffle: into.Chips.Add(new HudChip(HudChipKind.Event, "hud.number.shuffle", net.PhaseRemaining)); break;
+                case Reveal: into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.number.reveal", net.PhaseRemaining)); break;
+                case Vanish: into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.number.vanish")); break;
+            }
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            hud.EliminationPlate(local, into);
+            if (!local || !local.IsInWorld) return;
+            var net = PartyModeNet.Instance;
+            into.Sub = net && net.Phase is Reveal or Vanish ? new HudText("hud.number.safe", SafeCells(net))
+                : new HudText("hud.number.round", Mathf.Max(1, hudCycle + (net && net.Phase == Shuffle ? 1 : 0)));
+        }
+
+        // The number, big, in its colour for as long as it matters (its key in the tables carries the colour).
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            var net = PartyModeNet.Instance;
+            if (!net) return default;
+            switch (net.Phase)
+            {
+                case Shuffle:
+                    return (new HudText("hud.number.pick." + (1 + Mathf.FloorToInt(Time.time * 8.3f) % 4)), new HudText("hud.number.picking"));
+                case Reveal:
+                {
+                    int n = Mathf.Clamp(net.Pick, 1, 4);
+                    return (new HudText("hud.number.pick." + n), new HudText("hud.number.go", n, Mathf.Ceil(net.PhaseRemaining * 10f) / 10f));
+                }
+                case Vanish:
+                    return (new HudText("hud.number.pick." + Mathf.Clamp(net.Pick, 1, 4)), new HudText("hud.number.vanishing"));
+            }
+            return default;
+        }
     }
 }

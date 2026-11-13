@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -52,19 +53,6 @@ namespace CarParty.Modes
         public override string Instructions =>
             $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Yoldaki kutulardan güçlendirici topla: F ileri, G geri ateşle! Kapılardan geçip {Laps} turu ilk bitiren kazanır.";
 
-        // The race's line, and how many cars hold a power-up right now (their badges name it).
-        public override string Status
-        {
-            get
-            {
-                int armed = 0;
-                if (Players != null)
-                    foreach (var p in Players)
-                        if (p && p.IsInWorld && !string.IsNullOrEmpty(p.Badge)) armed++;
-                return armed > 0 ? $"{base.Status}   ·   Silahlı: {armed}" : base.Status;
-            }
-        }
-
         // The race's gates, and on top the power-up hits landed.
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
@@ -112,10 +100,92 @@ namespace CarParty.Modes
             hits[by] = hits.GetValueOrDefault(by) + 1;
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-02) =================
+        // The race's own (RaceMode) plus the power-ups: what a car holds is its badge (Weapons.FromName, the same on
+        // every machine); the shield, mirror and ghost, the locks, the gunfire are what CombatRaceNet was sent; an EMP's
+        // shuffle is the local player's own. The EMP's key map is drawn by UI/Hud/Modes/CombatRaceHud.
+
+        /// <summary>How long a power-up just taken shows as a "?" in its slot before it turns over.</summary>
+        const float RevealSeconds = 0.45f;
+
+        WeaponType hudHeld;
+        float hudHeldAt = -1f;
+
+        // The tower: the race's row, and a small icon on the row of a car holding something.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
-            // The power-up in hand has its own card (CombatRaceNet), bottom left: this line stays the race's.
-            return base.DescribeForPlayer(player);
+            var entry = base.HudRank(player, players);
+            if (!player || !player.IsInWorld || entry.State != HudRankState.Playing) return entry;
+            var type = Weapons.FromName(player.Badge);
+            if (type != WeaponType.None)
+                entry.Badge = Weapons.Icon(type) != HudIcon.None ? Weapons.Icon(type) : HudIcon.PowerUp;
+            return entry;
+        }
+
+        // Zone F: the power-up in hand - forward ({Fire}) and, for one aimed at a car, back ({FireBack}) - lit while
+        // there is a car to hit; a "?" turning over as it is taken. Then a shield, mirror or ghost running down.
+        public override void FillHudSlots(NetworkPlayer local, List<HudSlot> into)
+        {
+            base.FillHudSlots(local, into);
+            if (!local || !local.IsInWorld) return;
+            var type = Weapons.FromName(local.Badge);
+            if (type != hudHeld)
+            {
+                if (type != WeaponType.None) hudHeldAt = Time.time;
+                hudHeld = type;
+            }
+            if (type != WeaponType.None)
+            {
+                bool revealing = Time.time - hudHeldAt < RevealSeconds;
+                var icon = revealing ? HudIcon.PowerUp : Weapons.Icon(type);
+                string name = revealing ? "item.mystery" : Weapons.NameKey(type);
+                var forward = HudSlot.Make(icon, "Fire", name);
+                forward.Lit = !revealing && HasTarget(local, type, false);
+                into.Add(forward);
+                if (Weapons.AimsBothWays(type))
+                {
+                    var back = HudSlot.Make(icon, "FireBack", name);
+                    back.Lit = !revealing && HasTarget(local, type, true);
+                    into.Add(back);
+                }
+            }
+            if (!net) return;
+            var guard = net.Protection(local.NetworkObjectId, out float left);
+            if (guard == WeaponType.None) return;
+            var ring = HudSlot.Make(Weapons.Icon(guard), null, Weapons.NameKey(guard));
+            ring.Cooldown = left;
+            into.Add(ring);
+        }
+
+        // Something to hit that way: the car the host would aim it at (a rocket flies anyway).
+        static bool HasTarget(NetworkPlayer local, WeaponType type, bool backward)
+        {
+            if (!Weapons.NeedsTarget(type, out float range, out float cone)) return true;
+            Vector3 forward = Vector3.ProjectOnPlane(local.transform.forward, Vector3.up);
+            return CombatRaceNet.FindTarget(NetworkPlayer.All, local, backward ? -forward : forward, range, cone);
+        }
+
+        // The middle: an EMP's scrambled controls first, then a rocket locked on (what to do about it, holding a shield,
+        // a mirror or a ghost), then gunfire; otherwise the race's own (wrong way, final lap).
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!local || !local.IsInWorld) return base.HudCenter(local);
+            if (local.ScrambledFor > 0f)
+                return (new HudText("hud.combat.emp"), new HudText("hud.combat.emp.sub", Mathf.Ceil(local.ScrambledFor)));
+            if (net && net.LockDistance >= 0f)
+            {
+                var held = Weapons.FromName(local.Badge);
+                var sub = held switch
+                {
+                    WeaponType.Shield => new HudText("hud.combat.lock.shield"),
+                    WeaponType.Mirror => new HudText("hud.combat.lock.mirror"),
+                    WeaponType.Ghost => new HudText("hud.combat.lock.ghost"),
+                    _ => new HudText(net.LockFromBehind ? "hud.combat.lock.behind" : "hud.combat.lock.front", Mathf.Round(net.LockDistance)),
+                };
+                return (new HudText(net.LockLeader ? "hud.combat.leaderlock" : "hud.combat.locked"), sub);
+            }
+            if (net && net.UnderFire) return (new HudText("hud.combat.underfire"), default);
+            return base.HudCenter(local);
         }
 
         // ================= The round (host) =================

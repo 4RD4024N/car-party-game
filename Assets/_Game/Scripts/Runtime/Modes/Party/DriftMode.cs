@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -156,16 +157,6 @@ namespace CarParty.Modes
         public override string Instructions => MapPrefix +
             "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; sağdan sola (ya da soldan sağa) geçtikçe çarpan artar, viraj dışındaki sarı dikdörtgenlerde 2 kat, kayan bir rakibin dibinde (tandem) 1,5 kat. Duvara çarpar ya da dönersen kombo gider.";
         public override bool IsRoundOver => TimeRemaining <= 0f;
-
-        public override string Status
-        {
-            get
-            {
-                var leader = (Players ?? new List<NetworkPlayer>()).Where(p => p).OrderByDescending(p => p.ModeValue).FirstOrDefault();
-                string lead = leader && leader.ModeValue > 0 ? $"Lider: {leader.DisplayName} {Points(leader.ModeValue)}" : "Drift zamanı!";
-                return $"{MapTag}{lead}   ·   {Seconds(TimeRemaining)} sn";
-            }
-        }
 
         protected override bool BuildsMap => true;
         protected override bool BuildsOverScene => HasMapSceneSet;
@@ -773,28 +764,120 @@ namespace CarParty.Modes
             localRun.Reset();
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        // ================= The HUD as data (every machine; task M-08) =================
+        // Each car's points (banked and the drift going now, as the host holds them) are its ModeValue. The local car's
+        // own run (localRun) is counted here, on its own machine: the combo plate (UI/Hud/Modes/PointsHud) reads it every
+        // refresh through HudCombo, and its banking and losing come as middle events.
+
+        /// <summary>The local car's drift going now, for the combo plate.</summary>
+        public struct ComboView
         {
-            var gm = GameManager.Instance;
-            if (!gm || gm.Mode != this || gm.State != GameState.Playing) return base.CenterText(local);
-            float now = Time.time;
-            if (localRun.Combo > 0f)
-                return ($"<color=#FFD24A>{Points((int)localRun.Combo)}</color>",
-                    $"DRİFT  x{localRun.Chain}{(localRun.Chain < DriftRun.MaxChain ? $"   ·   yön değiştir → x{localRun.Chain + 1}" : string.Empty)}" +
-                    $"{(localRun.InZone ? "   ·   <color=#FFB020>2X BÖLGE</color>" : string.Empty)}" +
-                    $"{(localRun.InTandem ? $"   ·   <color=#4AE0FF>TANDEM x{DriftRun.TandemBonus:0.#}</color>" : string.Empty)}");
-            if (now - localRun.LostAt < 1.5f) return ("<color=#FF4A3A>KOMBO GİTTİ!</color>", localRun.LostBySpin ? "Döndün" : "Çarptın");
-            if (now - localRun.BankedAt < 1.5f) return ($"<color=#5CFF7A>+{Points((int)localRun.LastBanked)}</color>", "Kombo kaydedildi");
-            float left = gm.RoundTimeRemaining;
-            if (left <= 10f && left > 0f) return ($"SON {Mathf.CeilToInt(left)} SANİYE!", "Bir drift daha!");
-            return base.CenterText(local);
+            /// <summary>The combo's points, and its multiplier (x1 .. x5).</summary>
+            public int Combo, Chain;
+            /// <summary>In a drift zone (2X), in a tandem (x1.5).</summary>
+            public bool Zone, Tandem;
+            /// <summary>0..1 of the way to the combo being banked (driving straight); 0 while sliding.</summary>
+            public float Bank;
+            /// <summary>The last combo banked, and how long ago; how long ago one was lost (and whether by a spin).</summary>
+            public int LastBanked;
+            public float SinceBanked, SinceLost;
+            public bool LostBySpin;
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        /// <summary>How long the plate stays on after a combo is banked or lost (green / red).</summary>
+        public const float ComboAfter = 0.9f;
+
+        readonly RaceHudKit hud = new();
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1;
+        float hudBankedAt = -10f, hudLostAt = -10f;
+
+        public override HudArchetype HudLayout => HudArchetype.Points;
+
+        /// <summary>This machine: the local car's combo now; false when there is none to show (not sliding, nothing just banked or lost).</summary>
+        public bool HudCombo(out ComboView view)
         {
-            int mine = player == NetworkPlayer.Local ? Mathf.Max(player.ModeValue, (int)(localRun.Banked + localRun.Combo)) : player.ModeValue;
-            int place = 1 + NetworkPlayer.All.Count(p => p && p != player && p.ModeValue > mine);
-            return $"Puan: {Points(mine)}   ·   {place}. sıradasın";
+            view = default;
+            var gm = GameManager.Instance;
+            if (!gm || gm.Mode != this || gm.State != GameState.Playing || !NetworkPlayer.Local) return false;
+            float now = Time.time;
+            view.Combo = (int)localRun.Combo;
+            view.Chain = localRun.Chain;
+            view.Zone = localRun.InZone;
+            view.Tandem = localRun.InTandem;
+            view.Bank = localRun.BankProgress;
+            view.LastBanked = (int)localRun.LastBanked;
+            view.SinceBanked = now - localRun.BankedAt;
+            view.SinceLost = now - localRun.LostAt;
+            view.LostBySpin = localRun.LostBySpin;
+            return view.Combo > 0 || view.SinceBanked < ComboAfter || view.SinceLost < ComboAfter;
+        }
+
+        // The local car's points: the host's count, or its own run if that is ahead (the reports go every 0.3 s).
+        int Mine(NetworkPlayer p) => p == NetworkPlayer.Local ? Mathf.Max(p.ModeValue, (int)(localRun.Banked + localRun.Combo)) : p ? p.ModeValue : 0;
+
+        List<NetworkPlayer> HudOrder()
+        {
+            if (hudOrderFrame == Time.frameCount) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrder.Clear();
+            hudOrder.AddRange(NetworkPlayer.All.Where(p => p).OrderByDescending(p => p.ModeValue));
+            return hudOrder;
+        }
+
+        int PlaceOf(NetworkPlayer p)
+        {
+            int mine = Mine(p);
+            return 1 + NetworkPlayer.All.Count(o => o && o != p && o.ModeValue > mine);
+        }
+
+        void ObserveHud()
+        {
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            // The local combo banked or lost: once, in the middle.
+            if (localRun.BankedAt > hudBankedAt)
+            {
+                hudBankedAt = localRun.BankedAt;
+                if (!quiet && localRun.LastBanked >= 1f)
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.drift.banked", Mathf.Floor(localRun.LastBanked)), new HudText("hud.drift.banked.sub")));
+            }
+            if (localRun.LostAt > hudLostAt)
+            {
+                hudLostAt = localRun.LostAt;
+                if (!quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.drift.lost"), new HudText(localRun.LostBySpin ? "hud.drift.lost.spin" : "hud.drift.lost.crash")));
+            }
+            var order = HudOrder();
+            var leader = order.Count > 0 && order[0].ModeValue > 0 && (order.Count == 1 || order[1].ModeValue < order[0].ModeValue) ? order[0] : null;
+            if (hud.LeaderChanged(leader) && !quiet) HudEvents.Raise(HudEvent.Feed(HudIcon.Crown, leader));
+        }
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            var order = HudOrder();
+            int i = order.IndexOf(player);
+            while (i > 0 && order[i - 1].ModeValue == player.ModeValue) i--;
+            entry.Rank = i + 1;
+            entry.Kind = HudValueKind.Count;
+            entry.Value = player.ModeValue;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            int place = PlaceOf(local);
+            into.Main = new HudText("hud.drift.points", Mine(local));
+            into.Sub = new HudText("hud.race.rank", place, NetworkPlayer.All.Count(p => p));
+            into.Trend = hud.Trend(place);
         }
 
         /// <summary>Points with a dot every three digits (12.400).</summary>
@@ -883,6 +966,8 @@ namespace CarParty.Modes
         public bool InTandem { get; private set; }
         /// <summary>The combo's multiplier: x1, and one more for every change of side in the slide, up to x5.</summary>
         public int Chain => 1 + Mathf.Min(MaxChain - 1, switches);
+        /// <summary>0..1 of the way to the combo going now being banked (straight for a moment); 0 while sliding or with none.</summary>
+        public float BankProgress => Combo > 0f ? Mathf.Clamp01(gapTime / BankAfter) : 0f;
 
         float gapTime, sideTime;
         int switches, side; // side: which way the tail is out (1 / -1), 0 before the combo's first slide

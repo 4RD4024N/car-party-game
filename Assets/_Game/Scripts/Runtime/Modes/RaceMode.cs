@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -42,7 +43,16 @@ namespace CarParty.Modes
         static readonly float[] RespawnLanes = { 0f, -3.2f, 3.2f, -6.4f, 6.4f };
         // Every machine, for its own car: the final lap's flash and the wrong-way warning.
         int cueValue = -1;
-        float finalLapUntil, wrongWayFor;
+        float finalLapUntil, wrongWayFor, stillFor;
+        // Every machine, for its own plate: the place it showed last, and until when the ▲/▼ of a change stays.
+        int hudShownRank;
+        int hudTrend;
+        float hudTrendUntil;
+        // Every machine: the race order worked out this frame (the tower and the plate ask in the same frame).
+        readonly List<NetworkPlayer> hudOrder = new();
+        int hudOrderFrame = -1;
+        RaceTrackSet.Track hudOrderTrack;
+        readonly Dictionary<RaceTrackSet.Track, float> metresPerGate = new();
         RaceTrackSet.Track track;
         NetworkPlayer winner;
         MaterialPropertyBlock block;
@@ -93,22 +103,6 @@ namespace CarParty.Modes
         Transform[] GatesOf(RaceTrackSet.Track t) => t != null ? t.gates : checkpoints;
         int TotalGatesOf(RaceTrackSet.Track t) => laps * GatesOf(t).Length + 1;
         float FallHeight => track != null ? track.fallY : fallHeight;
-
-        public override string Status
-        {
-            get
-            {
-                if (winner) return $"{winner.DisplayName} bitirdi!";
-                var leader = Players != null ? Standings(track, Players).FirstOrDefault() : null;
-                int lap = leader ? LapOf(leader.ModeValue, Gates.Count) : 0;
-                string lead = !leader ? ""
-                    : TimeRemaining <= 0f ? $"Süre bitti! En önde: {leader.DisplayName}"
-                    : laps > 1 && lap == laps ? $"SON TUR · Önde: {leader.DisplayName}"
-                    : $"Önde: {leader.DisplayName} (tur {lap}/{laps})";
-                string where = string.IsNullOrEmpty(TrackName) ? "" : $"{TrackName}   ·   ";
-                return $"{where}{lead}   ·   {Seconds(TimeRemaining)} sn";
-            }
-        }
 
         int LapOf(int passed, int gateCount) => Mathf.Clamp((passed - 1) / Mathf.Max(1, gateCount) + 1, 1, laps);
 
@@ -268,31 +262,153 @@ namespace CarParty.Modes
             return index < 0 ? 0f : standings.Count - index;
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only) =================
+        // The race needs nothing of the host's: the gates passed are every car's ModeValue, the track is the one
+        // nearest this machine's car (PresentedTrack), the finish is ModeValue reaching the total.
+
+        public override HudArchetype HudLayout => HudArchetype.Race;
+
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
         {
-            var shown = PresentedTrack(player);
-            var gates = GatesOf(shown);
-            if (gates.Length == 0) return string.Empty;
-            int passed = player.ModeValue;
-            int total = laps * gates.Length + 1;
-            if (passed >= total) return "Bitirdin!";
-            int lap = LapOf(Mathf.Max(1, passed), gates.Length);
-            int gate = passed % gates.Length + 1;
-            string next = passed == 0 ? "Başlangıç kapısı" : passed == total - 1 ? "BİTİŞ" : $"Kapı {gate}/{gates.Length}";
-            string lapText = laps > 1 && lap == laps && passed > 0 ? "SON TUR" : $"Tur {lap}/{laps}";
-            // Where it stands among the cars racing, from the replicated progress (the same on every machine).
-            var standings = Standings(shown, NetworkPlayer.All.Where(p => p && p.IsInWorld));
-            int rank = standings.IndexOf(player) + 1;
-            string place = standings.Count > 1 && rank > 0 ? $"Sıra {rank}/{standings.Count}   ·   " : "";
-            return $"{place}{lapText}   ·   Sıradaki: {next}   ·   Takılırsan Backspace";
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            var shown = ShownTrack(player);
+            var order = HudOrder(players, shown);
+            entry.Rank = order.IndexOf(player) + 1;
+            int totalGates = TotalGatesOf(shown);
+            if (GatesOf(shown).Length > 0)
+                entry.Progress = Mathf.Clamp01(RaceProgress(shown, player.ModeValue, player.transform.position) / totalGates);
+            if (player.ModeValue >= totalGates && GatesOf(shown).Length > 0)
+            {
+                entry.State = HudRankState.Finished;
+                entry.ValueKey = "hud.state.finished";
+                return entry;
+            }
+            // Behind the first still on the road, in metres (the leader's row shows none).
+            NetworkPlayer reference = null;
+            foreach (var p in order)
+                if (p.ModeValue < TotalGatesOf(shown))
+                {
+                    reference = p;
+                    break;
+                }
+            if (reference && reference != player)
+            {
+                float behind = RaceProgress(shown, reference.ModeValue, reference.transform.position)
+                               - RaceProgress(shown, player.ModeValue, player.transform.position);
+                entry.Kind = HudValueKind.GapMetres;
+                entry.Value = Mathf.Max(0f, behind * MetresPerGate(shown));
+            }
+            return entry;
         }
 
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        public override void FillHudObjective(HudObjective into)
         {
-            if (!local) return base.CenterText(local);
-            if (wrongWayFor > 1.2f) return ("TERS YÖN!", "Arabanı çevir ya da Backspace");
-            if (Time.time < finalLapUntil) return ("SON TUR!", string.Empty);
-            return base.CenterText(local);
+            if (!string.IsNullOrEmpty(MapScene)) into.MapKey = "map." + MapScene;
+            var local = NetworkPlayer.Local;
+            if (!local) return;
+            var shown = ShownTrack(local);
+            int gateCount = GatesOf(shown).Length;
+            if (gateCount == 0) return;
+            int passed = local.ModeValue;
+            int lap = LapOf(Mathf.Max(1, passed), gateCount);
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Lap, Key = "hud.race.lap", Value = lap, Max = laps, Team = -1 });
+            if (laps > 1 && lap == laps && passed > 0 && passed < TotalGatesOf(shown))
+                into.Chips.Add(new HudChip(HudChipKind.Event, "hud.race.finallap"));
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            var shown = ShownTrack(local);
+            var gates = GatesOf(shown);
+            if (gates.Length == 0) return;
+            int passed = local.ModeValue;
+            int total = TotalGatesOf(shown);
+            var order = HudOrder(NetworkPlayer.All, shown);
+            int rank = order.IndexOf(local) + 1;
+
+            if (passed >= total)
+            {
+                into.Main = rank == 1 ? new HudText("hud.race.won") : new HudText("hud.race.finished", rank);
+                into.Done = true;
+                return;
+            }
+            into.Main = new HudText("hud.race.rank", rank, order.Count);
+            into.Sub = passed == 0 ? new HudText("hud.race.start")
+                : passed == total - 1 ? new HudText("hud.race.finishline")
+                : new HudText("hud.race.gate", passed % gates.Length + 1, gates.Length);
+
+            // A place won or lost: ▲ / ▼ for a moment.
+            if (hudShownRank > 0 && rank > 0 && rank != hudShownRank)
+            {
+                hudTrend = rank < hudShownRank ? 1 : -1;
+                hudTrendUntil = Time.time + 1.5f;
+            }
+            hudShownRank = rank;
+            into.Trend = Time.time < hudTrendUntil ? hudTrend : 0;
+
+            // Back on track only when it helps: turned round, or stuck for a while.
+            if (wrongWayFor > 1.2f || stillFor > 3f) into.Hint = new HudText("hud.hint.reset");
+        }
+
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local) return;
+            var shown = ShownTrack(local);
+            var gates = GatesOf(shown);
+            int passed = local.ModeValue, total = TotalGatesOf(shown);
+            if (gates.Length == 0 || passed >= total) return;
+            var gate = gates[passed % gates.Length];
+            if (!gate) return;
+            into.Add(new HudArrow
+            {
+                Icon = passed == total - 1 ? HudIcon.Finish : HudIcon.Gate,
+                Position = gate.position,
+                Team = -1,
+                Primary = true,
+                OnScreen = true,
+            });
+        }
+
+        public override (HudText main, HudText sub) HudCenter(NetworkPlayer local)
+        {
+            if (!local) return default;
+            if (wrongWayFor > 1.2f) return (new HudText("hud.race.wrongway"), new HudText("hud.race.wrongway.sub"));
+            if (Time.time < finalLapUntil) return (new HudText("hud.race.finallap.big"), default);
+            return default;
+        }
+
+        // The track as this machine sees it: the local car's (every row of one machine's tower on the same track).
+        RaceTrackSet.Track ShownTrack(NetworkPlayer fallback) => PresentedTrack(NetworkPlayer.Local ? NetworkPlayer.Local : fallback);
+
+        List<NetworkPlayer> HudOrder(IReadOnlyList<NetworkPlayer> players, RaceTrackSet.Track shown)
+        {
+            if (hudOrderFrame == Time.frameCount && hudOrderTrack == shown) return hudOrder;
+            hudOrderFrame = Time.frameCount;
+            hudOrderTrack = shown;
+            hudOrder.Clear();
+            if (players != null) hudOrder.AddRange(Standings(shown, players.Where(p => p)));
+            return hudOrder;
+        }
+
+        // Roughly how far apart the gates are, to tell a gap in gates as metres: the track's centre line (or, without
+        // one, the gates' own loop) over the number of gates.
+        float MetresPerGate(RaceTrackSet.Track t)
+        {
+            if (t != null && metresPerGate.TryGetValue(t, out float known)) return known;
+            var gates = GatesOf(t);
+            if (gates.Length == 0) return 0f;
+            float length = 0f;
+            if (t != null && t.path.Length >= 2)
+                for (int i = 0; i < t.path.Length; i++) length += Vector3.Distance(t.path[i], t.path[(i + 1) % t.path.Length]);
+            else
+                for (int i = 0; i < gates.Length; i++)
+                    if (gates[i] && gates[(i + 1) % gates.Length])
+                        length += Vector3.Distance(gates[i].position, gates[(i + 1) % gates.Length].position);
+            float per = length / gates.Length;
+            if (t != null) metresPerGate[t] = per;
+            return per;
         }
 
         /// <summary>
@@ -516,7 +632,7 @@ namespace CarParty.Modes
         }
 
         /// <summary>
-        /// The local car's cues (see <see cref="CenterText"/>): "SON TUR!" for a moment as it starts the last lap, and a
+        /// The local car's cues (see <see cref="HudCenter"/>): "SON TUR!" for a moment as it starts the last lap, and a
         /// warning once it has been driving against the road for a while (spun round, lost after a crash).
         /// </summary>
         void UpdateCues(bool playing, NetworkPlayer local, RaceTrackSet.Track shown)
@@ -524,7 +640,7 @@ namespace CarParty.Modes
             if (!playing)
             {
                 cueValue = -1;
-                finalLapUntil = wrongWayFor = 0f;
+                finalLapUntil = wrongWayFor = stillFor = 0f;
                 return;
             }
             int gateCount = GatesOf(shown).Length;
@@ -545,6 +661,8 @@ namespace CarParty.Modes
                 wrongWay = velocity.magnitude > 5f && road.sqrMagnitude > 0.01f && Vector3.Dot(velocity.normalized, road.normalized) < -0.5f;
             }
             wrongWayFor = wrongWay ? wrongWayFor + Time.deltaTime : 0f;
+            bool still = local.Car && local.IsInWorld && value < TotalGatesOf(shown) && Mathf.Abs(local.Car.ForwardSpeed) < 1f;
+            stillFor = still ? stillFor + Time.deltaTime : 0f;
         }
 
         void Paint(Renderer[] banners, int next)

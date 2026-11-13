@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
 
@@ -70,11 +71,6 @@ namespace CarParty.Modes
         // Host, for the match's titles: captures, carriers knocked loose and flags passed on, per player this round.
         readonly Dictionary<NetworkPlayer, int> captures = new(), tackles = new(), passes = new();
 
-        // Every machine: the local player's last look at the flags, for a short announcement when they change hands.
-        bool wasCarrier;
-        ulong ownCarrierSeen = PartyModeNet.Nobody;
-        string announce = string.Empty, announceSub = string.Empty;
-        float announceUntil;
 
         Transform root;
         Transform redVisual, blueVisual;
@@ -96,7 +92,6 @@ namespace CarParty.Modes
         }
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;
-        public override string Status => $"KIRMIZI {redCaptures}  -  {blueCaptures} MAVİ   ·   {Seconds(TimeRemaining)} sn";
 
         /// <summary>Host: the player's team this round; any machine during a round, from the badge.</summary>
         public string TeamOf(NetworkPlayer player)
@@ -514,47 +509,153 @@ namespace CarParty.Modes
             return BotGoal.DriveTo(enemy.position, 24f, boost: true);
         }
 
-        public override string DescribeForPlayer(NetworkPlayer player)
+        // ================= The HUD as data (every machine, replicated state only; task M-06) =================
+        // The teams are the badges (TeamOf, every machine); each car's captures are its ModeValue, a team's the sum of
+        // its cars'; the flags are the party net's (where each is, who carries it). How long a dropped flag has lain is
+        // timed here, from when this machine saw it fall.
+
+        enum FlagState { Home, Carried, Down }
+
+        readonly RaceHudKit hud = new();
+        readonly int[] hudCaptures = { -1, -1 };
+        readonly FlagState[] hudFlag = { FlagState.Home, FlagState.Home };
+        readonly float[] hudDownSince = new float[2];
+        bool hudWasCarrier;
+
+        public override HudArchetype HudLayout => HudArchetype.Team;
+        public override string HudMetricKey => "hud.metric.flags";
+
+        int HudTeam(NetworkPlayer p) => !p ? -1 : TeamOf(p) == RedTeam ? 0 : 1;
+        static string TeamName(int team) => team == 0 ? RedTeam : BlueTeam;
+
+        /// <summary>Any machine: a team's captures this round (0 Kırmızı, 1 Mavi).</summary>
+        int TeamCaptures(int team)
         {
-            string team = TeamOf(player);
-            var net = PartyModeNet.Instance;
-            ulong own = net ? (team == RedTeam ? net.RedCarrier : net.BlueCarrier) : PartyModeNet.Nobody;
-            if (player.Badge == CarrierBadge)
-                return (own != PartyModeNet.Nobody ? "Bayrak sende! Ama kendi bayrağınız çalındı: geri alın!" : "Bayrak sende! Kendi üssüne götür!")
-                    + "   ·   Bayrakla boost yok, dokunarak pas ver";
-            return $"Takımın: {team}   ·   " + (own != PartyModeNet.Nobody ? "Bayrağınız çalındı, taşıyana çarp!" : "Rakibin bayrağını kap!");
+            int total = 0;
+            foreach (var p in NetworkPlayer.All)
+                if (p && HudTeam(p) == team) total += p.ModeValue;
+            return total;
         }
 
-        // A short announcement the moment the local player takes the flag, or its team's flag is taken (from the badge
-        // and the replicated carriers; the rest of the time the HUD line says it).
-        const float AnnounceSeconds = 2.5f;
-
-        public override (string main, string sub) CenterText(NetworkPlayer local)
+        // Where a team's flag is now, who carries it.
+        FlagState FlagOf(int team, out Vector3 position, out NetworkPlayer carrier)
         {
-            var gm = GameManager.Instance;
             var net = PartyModeNet.Instance;
-            if (!gm || !net || !local || gm.Mode != this || gm.State != GameState.Playing)
+            position = FlagHomeOf(TeamName(team));
+            carrier = null;
+            if (!net) return FlagState.Home;
+            ulong id = team == 0 ? net.RedCarrier : net.BlueCarrier;
+            if (id != PartyModeNet.Nobody)
             {
-                wasCarrier = false;
-                ownCarrierSeen = PartyModeNet.Nobody;
-                announceUntil = 0f;
-                return (string.Empty, string.Empty);
+                carrier = GameManager.FindPlayer(id);
+                if (carrier) position = carrier.transform.position;
+                return FlagState.Carried;
             }
-            bool carrier = local.Badge == CarrierBadge;
-            ulong ownCarrier = TeamOf(local) == RedTeam ? net.RedCarrier : net.BlueCarrier;
-            if (carrier && !wasCarrier) Announce("BAYRAK SENDE!", "Kendi üssüne götür");
-            else if (!carrier && ownCarrier != PartyModeNet.Nobody && ownCarrierSeen == PartyModeNet.Nobody)
-                Announce("BAYRAĞINIZ ÇALINDI!", "Taşıyana çarp, bayrağı düşür");
-            wasCarrier = carrier;
-            ownCarrierSeen = ownCarrier;
-            return Time.time < announceUntil ? (announce, announceSub) : (string.Empty, string.Empty);
+            Vector3 at = team == 0 ? net.RedFlag : net.BlueFlag;
+            if (at == Vector3.zero) return FlagState.Home;
+            position = at;
+            return Flat(at - FlagHomeOf(TeamName(team))).sqrMagnitude < 4f ? FlagState.Home : FlagState.Down;
         }
 
-        void Announce(string main, string sub)
+        void ObserveHud()
         {
-            announce = main;
-            announceSub = sub;
-            announceUntil = Time.time + AnnounceSeconds;
+            if (!hud.Begin(this)) return;
+            bool quiet = hud.FreshRound;
+            var local = NetworkPlayer.Local;
+            int mine = HudTeam(local);
+            for (int team = 0; team < 2; team++)
+            {
+                var state = FlagOf(team, out _, out var carrier);
+                if (state != hudFlag[team])
+                {
+                    if (state == FlagState.Down) hudDownSince[team] = Time.time;
+                    // Our flag just taken: everyone on the team is told.
+                    if (!quiet && state == FlagState.Carried && team == mine && carrier != local)
+                        HudEvents.Raise(HudEvent.Center(new HudText("hud.ctf.stolen"), new HudText("hud.ctf.stolen.sub")));
+                    if (!quiet && state == FlagState.Carried && carrier) HudEvents.Raise(HudEvent.Feed(HudIcon.Flag, carrier));
+                    hudFlag[team] = state;
+                }
+                int captured = TeamCaptures(team);
+                if (!quiet && hudCaptures[team] >= 0 && captured > hudCaptures[team])
+                {
+                    NetworkPlayer scorer = null;
+                    foreach (var p in NetworkPlayer.All)
+                        if (p && HudTeam(p) == team && hud.Changed(p, p.ModeValue, out int was) && p.ModeValue > was) scorer = p;
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.ctf.capture"),
+                        scorer ? new HudText("hud.ctf.capture.by", player: scorer) : new HudText(team == 0 ? "hud.team.red" : "hud.team.blue")));
+                }
+                hudCaptures[team] = captured;
+            }
+            foreach (var p in NetworkPlayer.All)
+                if (p) hud.Changed(p, p.ModeValue, out _);
+            bool carrying = local && local.Badge == CarrierBadge;
+            if (carrying && !hudWasCarrier && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.ctf.yours"), new HudText("hud.ctf.yours.sub")));
+            hudWasCarrier = carrying;
+        }
+
+        // The tower: by team; each car's captures, the flag on the carrier's row.
+        public override HudRankEntry HudRank(NetworkPlayer player, IReadOnlyList<NetworkPlayer> players)
+        {
+            var entry = HudRankEntry.For(player);
+            if (!player) return entry;
+            entry.Team = HudTeam(player);
+            if (player.ModeValue > 0)
+            {
+                entry.Kind = HudValueKind.Count;
+                entry.Value = player.ModeValue;
+            }
+            if (player.Badge == CarrierBadge) entry.Badge = HudIcon.Flag;
+            return entry;
+        }
+
+        public override void FillHudObjective(HudObjective into)
+        {
+            ObserveHud();
+            into.MapKey = "map.ctf." + Arena;
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Flag, Key = "hud.team.score.red.of", Value = TeamCaptures(0), Max = capturesToWin, Team = 0 });
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Flag, Key = "hud.team.score.blue.of", Value = TeamCaptures(1), Max = capturesToWin, Team = 1 });
+            // Each flag's state: at its base, carried, or lying where it fell (and back home when its time runs out).
+            for (int team = 0; team < 2; team++)
+            {
+                var state = FlagOf(team, out _, out _);
+                string side = team == 0 ? "red" : "blue";
+                into.Chips.Add(state switch
+                {
+                    FlagState.Carried => new HudChip(HudChipKind.Warning, $"hud.ctf.{side}.carried"),
+                    FlagState.Down => new HudChip(HudChipKind.Event, $"hud.ctf.{side}.down", Mathf.Max(0f, dropReturnTime - (Time.time - hudDownSince[team]))),
+                    _ => new HudChip(HudChipKind.Event, $"hud.ctf.{side}.home"),
+                });
+            }
+        }
+
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            if (!local) return;
+            int team = HudTeam(local);
+            if (local.Badge == CarrierBadge)
+            {
+                into.Main = new HudText("hud.ctf.yours");
+                into.Sub = new HudText(FlagOf(team, out _, out _) == FlagState.Home ? "hud.ctf.yours.sub" : "hud.ctf.yours.wait");
+                return;
+            }
+            into.Main = new HudText(team == 0 ? "hud.team.red" : "hud.team.blue");
+            into.Sub = new HudText(FlagOf(team, out _, out _) != FlagState.Home ? "hud.ctf.role.recover" : "hud.ctf.role.attack");
+        }
+
+        // The enemy's flag to take; carrying it, your base; your own flag when it is away from home.
+        public override void FillHudArrows(NetworkPlayer local, List<HudArrow> into)
+        {
+            if (!local || !local.IsInWorld) return;
+            int team = HudTeam(local), enemy = 1 - team;
+            bool carrying = local.Badge == CarrierBadge;
+            var enemyState = FlagOf(enemy, out var enemyAt, out var enemyCarrier);
+            if (!carrying && enemyCarrier != local)
+                into.Add(new HudArrow { Icon = HudIcon.Flag, Position = enemyAt, Team = enemy, Primary = enemyState != FlagState.Carried, OnScreen = true });
+            if (carrying)
+                into.Add(new HudArrow { Icon = HudIcon.Flag, Position = BaseOf(TeamName(team)), Team = team, Primary = true, OnScreen = true });
+            var ownState = FlagOf(team, out var ownAt, out _);
+            if (ownState != FlagState.Home)
+                into.Add(new HudArrow { Icon = HudIcon.Flag, Position = ownAt, Team = team, Primary = !carrying && enemyState == FlagState.Carried, OnScreen = true });
         }
 
         static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

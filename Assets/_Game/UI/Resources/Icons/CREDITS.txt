@@ -1,0 +1,19 @@
+HUD icons (this folder)
+=======================
+
+Icons made by Delapouite and Lorc. Available on https://game-icons.net
+Licensed under Creative Commons Attribution 3.0 (CC BY 3.0): https://creativecommons.org/licenses/by/3.0/
+Resized to 128 px; white on transparent, as downloaded.
+
+Delapouite: gate (flag-objective), lap (clockwise-rotation), finish (checkered-flag), ball (soccer-ball),
+  car (steering-wheel), paint (paint-bucket), parking (traffic-cone), money (money-stack), police (police-car),
+  noise (sound-on), headlight (fog-light), wall (brick-wall), trail, star (round-star), combo (tire-tracks),
+  heat (thermometer-hot), gear (gear-stick), number (dice-six-faces-five), trafficLight (traffic-lights-red),
+  speed (speedometer)
+Lorc: flag (flying-flag), bomb (sparky-bomb), crown, health (half-heart), repair (auto-repair), clock (stopwatch),
+  skull (skull-crossed-bones), shield (energy-shield), rocket, mine (land-mine), boost (fire-dash),
+  powerUp (uncertainty), eye (eyeball), ring (on-target), handcuffs, explosion (spiky-explosion), trophy, ghost
+
+The game's credits must carry the line above ("Icons made by Delapouite and Lorc. Available on https://game-icons.net").
+
+Button prompts (UI/Resources/Glyphs): Kenney "Input Prompts", CC0 (see Glyphs/License-Kenney.txt).
