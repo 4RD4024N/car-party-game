@@ -110,55 +110,20 @@ namespace CarParty.Audio
 
         static readonly (AudioClip, float)[] ImpactScratch = new (AudioClip, float)[5];
 
-        const int MaxImpactsPerFrame = 3;
-        const float ImpactMergeDistance = 4f;   // m
-        const float ImpactMergeTime = 0.15f;    // s
-
-        // The last few hit events: two at one spot close in time are one sound (only the louder one plays).
-        struct RecentImpact { public Vector3 position; public float time, impact; public int group; }
-        static readonly RecentImpact[] RecentImpacts = new RecentImpact[8];
-        static int recentImpactNext, impactFrame = -1, impactsThisFrame, impactGroup;
-
         /// <summary>
-        /// A car-on-car hit at a world position, layered by how hard it was. At most three hit events a frame; a
-        /// second one within 4 m and 0.15 s of another is merged with it (the louder of the two is heard).
+        /// A car-on-car hit at a world position, layered by how hard it was. Through the hit limiter
+        /// (<see cref="BeginImpact"/>): at most three a frame, two at one spot merged.
         /// </summary>
         public static void PlayImpact(Vector3 position, float impact)
         {
-            if (Time.frameCount != impactFrame)
-            {
-                impactFrame = Time.frameCount;
-                impactsThisFrame = 0;
-            }
-            if (impactsThisFrame >= MaxImpactsPerFrame) return;
-
-            float now = Time.time;
-            int merge = -1;
-            for (int i = 0; i < RecentImpacts.Length; i++)
-            {
-                ref var r = ref RecentImpacts[i];
-                if (r.group == 0 || now - r.time > ImpactMergeTime) continue;
-                if ((r.position - position).sqrMagnitude > ImpactMergeDistance * ImpactMergeDistance) continue;
-                merge = i;
-                break;
-            }
-            if (merge >= 0)
-            {
-                if (impact <= RecentImpacts[merge].impact) return; // the louder one is already playing
-                OneShotPool.StopGroup(RecentImpacts[merge].group);
-                RecentImpacts[merge].group = 0;
-            }
-
-            impactsThisFrame++;
-            if (++impactGroup == 0) impactGroup = 1;
-            int slot = merge >= 0 ? merge : recentImpactNext++ % RecentImpacts.Length;
-            RecentImpacts[slot] = new RecentImpact { position = position, time = now, impact = impact, group = impactGroup };
-
+            int group = BeginImpact(position, impact);
+            if (group == 0) return;
             int n = ImpactLayers(impact, ImpactScratch);
             for (int i = 0; i < n; i++)
                 OneShotPool.Play(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2,
-                    UnityEngine.Random.Range(0.9f, 1.1f), true, impactGroup);
+                    UnityEngine.Random.Range(0.9f, 1.1f), true, group);
         }
+
         public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.9f, ExplosionSample());
         /// <summary>A firework bursting high up: a sharp pop and a shower of crackles.</summary>
         public static AudioClip Firework => firework ? firework : firework = Build("Firework", 1.6f, FireworkSample());

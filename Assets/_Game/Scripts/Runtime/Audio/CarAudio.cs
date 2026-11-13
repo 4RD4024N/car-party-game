@@ -34,11 +34,39 @@ namespace CarParty.Audio
         float pretendRevs, pretendShift;
         const float PretendDrop = 0.62f, PretendTop = 0.96f, PretendClimb = 0.075f, PretendShiftTime = 0.3f;
         // This machine's volume for this car: all cars, times this player's own (GameSettings), looked up now and then.
-        float volumeScale = 1f, volumeCheck;
+        float volumeScale = 1f, volumeCheck, settingsScale = 1f;
         NetworkPlayer player;
 
         /// <summary>The car's sounds' share of full volume on this machine (the horn uses it too).</summary>
         public float VolumeScale => volumeScale;
+
+        // ---- Ducking (Impact.ImpactAudio): engines and tyres dip for a crash so it stands out ----
+        static float duckDepth, duckStart = -10f, duckLength = 0.25f;
+
+        /// <summary>
+        /// Every car's engine and tyres on this machine dip by <paramref name="depth"/> (0..1) and come back over
+        /// <paramref name="seconds"/>: a big crash of this machine's player heard over its own engine.
+        /// </summary>
+        public static void Duck(float depth, float seconds)
+        {
+            if (!float.IsFinite(depth) || !(seconds > 0f)) return;
+            if (depth < 1f - DuckFactor) return; // a deeper dip is still on
+            duckDepth = Mathf.Clamp01(depth);
+            duckLength = seconds;
+            duckStart = Time.unscaledTime;
+        }
+
+        /// <summary>What the ducking leaves of the cars' volume now (1: none).</summary>
+        public static float DuckFactor
+        {
+            get
+            {
+                float t = (Time.unscaledTime - duckStart) / duckLength;
+                if (t < 0f || t >= 1f) return 1f;
+                // Down at once, back up smoothly.
+                return 1f - duckDepth * (1f - t * t);
+            }
+        }
 
         // Revs and load held from outside (the dyno), instead of the gearbox's, until this time.
         float heldRevs, heldLoad, heldUntil = -1f;
@@ -197,8 +225,9 @@ namespace CarParty.Audio
             {
                 volumeCheck = 0.5f;
                 if (!player) player = GetComponent<NetworkPlayer>();
-                volumeScale = GameSettings.CarVolume * GameSettings.PlayerCarVolume(player ? player.SettingsKey : null);
+                settingsScale = GameSettings.CarVolume * GameSettings.PlayerCarVolume(player ? player.SettingsKey : null);
             }
+            volumeScale = settingsScale * DuckFactor;
             if (!car.IsInWorld)
             {
                 engine.Drive(0f, 0f, 0f);

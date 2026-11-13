@@ -92,6 +92,8 @@ namespace CarParty.Networking
 
         public override void OnNetworkSpawn()
         {
+            // Scenes built before props had their own sounds get them here.
+            if (!GetComponent<Impact.PropImpact>() && !GetComponent<CarController>()) gameObject.AddComponent<Impact.PropImpact>();
             if (!IsServer)
                 foreach (var c in colliders) c.gameObject.layer = PropLayer;
             all.Add(this);

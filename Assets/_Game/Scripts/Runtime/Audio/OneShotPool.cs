@@ -50,10 +50,12 @@ namespace CarParty.Audio
 
         /// <summary>
         /// A one-shot at <paramref name="position"/> with the short, straight fall-off of
-        /// <see cref="SoundBank.Configure3D"/>. Returns the source playing it, or null when it was dropped.
+        /// <see cref="SoundBank.Configure3D"/>, gone at <paramref name="far"/> m (90 by default). Returns the source
+        /// playing it, or null when it was dropped.
         /// </summary>
-        public static AudioSource Play(AudioClip clip, Vector3 position, float volume, float pitch, bool impact = false, int group = 0)
-            => Play(clip, position, volume, pitch, false, 6f, 90f, impact, group);
+        public static AudioSource Play(AudioClip clip, Vector3 position, float volume, float pitch, bool impact = false, int group = 0,
+            float far = 90f)
+            => Play(clip, position, volume, pitch, false, Mathf.Min(6f, far * 0.5f), far, impact, group);
 
         /// <summary>A one-shot heard far: full out to <paramref name="near"/> m, then falling off like real sound.</summary>
         public static AudioSource PlayFar(AudioClip clip, Vector3 position, float volume, float pitch, float near, float far)
@@ -79,6 +81,8 @@ namespace CarParty.Audio
             if (source.isPlaying) source.Stop();
             source.transform.position = position;
             SoundBank.Configure3D(source);
+            source.minDistance = near;
+            source.maxDistance = far;
             if (logarithmic)
             {
                 source.rolloffMode = AudioRolloffMode.Logarithmic;

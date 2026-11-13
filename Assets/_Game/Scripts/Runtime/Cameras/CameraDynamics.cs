@@ -80,6 +80,33 @@ namespace CarParty.Cameras
         public float highSpeedSwayRoll = 0.68f;
 
         public float Fov { get; private set; } = 60f;
+
+        // ---- The hit pulse (Impact.ImpactFeel): a quick widening of the lens, shared by every car camera ----
+        static float pulseDegrees, pulseStart = -10f, pulseLength = 0.1f;
+
+        /// <summary>
+        /// Widens the lens by <paramref name="degrees"/> for <paramref name="seconds"/> (in at once, out smoothly): the
+        /// "moment" of a big crash. A stronger pulse replaces a weaker one still running.
+        /// </summary>
+        public static void Pulse(float degrees, float seconds)
+        {
+            if (!float.IsFinite(degrees) || !float.IsFinite(seconds) || seconds <= 0f) return;
+            if (degrees < PulseFov) return;
+            pulseDegrees = degrees;
+            pulseLength = seconds;
+            pulseStart = Time.unscaledTime;
+        }
+
+        /// <summary>Degrees the hit pulse adds to the lens now (0 when none).</summary>
+        public static float PulseFov
+        {
+            get
+            {
+                float t = (Time.unscaledTime - pulseStart) / pulseLength;
+                if (t < 0f || t >= 1f) return 0f;
+                return pulseDegrees * (1f - t) * (1f - t);
+            }
+        }
         /// <summary>The player's chosen field of view at rest (the settings page; 60 is the game's own).</summary>
         public float RestFov => baseFov + (GraphicsOptions.FieldOfView.Value - 60f);
         public float Pushback { get; private set; }

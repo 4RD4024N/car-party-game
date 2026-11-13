@@ -146,7 +146,8 @@ namespace CarParty.Cameras
             launchPullback = Mathf.SmoothDamp(launchPullback, targetPullback, ref launchPullbackVelocity,
                 targetPullback > launchPullback ? .16f : .40f, Mathf.Infinity, dt);
             lastRawKick = rawLaunch.kick;
-            lens.fieldOfView = Mathf.Lerp(motion.RestFov, motion.Fov, 0.55f) + Mathf.Max(0f, launchPullback) * 1.2f;
+            lens.fieldOfView = Mathf.Lerp(motion.RestFov, motion.Fov, 0.55f) + Mathf.Max(0f, launchPullback) * 1.2f
+                               + DrivingCameraMotion.PulseFov;
 
             float feedbackScale = Mode == CarCameraMode.Hood ? .35f : 1f;
             float shakeSetting = GraphicsOptions.Shake.Value;

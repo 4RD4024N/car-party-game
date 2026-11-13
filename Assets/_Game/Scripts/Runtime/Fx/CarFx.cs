@@ -47,6 +47,7 @@ namespace CarParty.Fx
         /// off and let NetworkPlayer replay hits on every machine.
         /// </summary>
         public bool HandlesOwnBumps { get; set; } = true;
+        CarVisuals visuals;
 
         void Awake()
         {
@@ -74,7 +75,7 @@ namespace CarParty.Fx
         {
             if (!HandlesOwnBumps) return;
             PlayHit(e);
-            if (shakeCameraOnHit && e.equivalent >= TouchImpact) CameraShake.Add(Mathf.Clamp01(e.equivalent / 25f));
+            if (shakeCameraOnHit) ImpactFeel.Play(e, ImpactFeel.Viewer.Driver);
         }
 
         // ================= Public effects =================
@@ -89,36 +90,29 @@ namespace CarParty.Fx
         public void PlayHit(Vector3 point, float impact) => PlayHit(ImpactEvent.Legacy(point, impact));
 
         /// <summary>
-        /// A hit's sparks and sound, and its dent in the body: played on every machine with the same values. Sized by
-        /// the equivalent speed; a light prop hit fast (below <see cref="ImpactEvent.MinSpeed"/> equivalent) is only a
-        /// quiet, high tap.
+        /// A hit's sound, effects and dent: played on every machine with the same values. Its sound and particles say
+        /// what was hit (<see cref="ImpactAudio"/>, <see cref="FxBursts.Impact(in ImpactEvent, Color, Vector3)"/>); its
+        /// size is the equivalent speed, so a light prop hit fast is only a light knock.
         /// </summary>
         public void PlayHit(in ImpactEvent e)
         {
-            Vector3 point = e.point;
-            float impact = e.equivalent;
-            if (e.other == ImpactOther.Prop && impact < ImpactEvent.MinSpeed)
-            {
-                // Temporary until the materials' own sounds (docs/IMPACT_TASKS.md CS-02).
-                float loud = Mathf.InverseLerp(ImpactEvent.MinSpeed, 20f, e.speed);
-                OneShotPool.Play(SoundBank.Tap, point, Mathf.Lerp(0.18f, 0.4f, loud), Random.Range(1.4f, 1.6f), impact: true);
-                return;
-            }
             if (damage || TryGetComponent(out damage)) damage.Hit(e);
-            if (impact < TouchImpact)
-            {
-                SoundBank.PlayImpact(point, impact);
-                return;
-            }
-            float strength = Mathf.Clamp01(impact / 20f);
-            if (FxBursts.Impact(point, strength))
-            {
-                SoundBank.PlayImpact(point, impact);
-                return;
-            }
-            var emit = new ParticleSystem.EmitParams { position = point, applyShapeToPosition = true };
+            ImpactAudio.Play(e);
+            // A weapon or a mode's light knock: its sound alone, as before.
+            bool legacy = e.other == ImpactOther.Weapon && e.surface == ImpactSurface.MetalCar;
+            if (legacy && e.equivalent < TouchImpact) return;
+            if (!visuals) visuals = GetComponent<CarVisuals>();
+            var paint = visuals ? visuals.Color : Color.grey;
+            // The slide's way: this car's motion along the face it hit.
+            Vector3 along = e.normal.sqrMagnitude > 0.01f && e.slide > 0.5f
+                ? Vector3.ProjectOnPlane(car.Velocity, e.normal).normalized * e.slide
+                : Vector3.zero;
+            if (FxBursts.Impact(e, paint, along)) return;
+            // No effects library: the car's own sparks, off metal only.
+            if (e.equivalent < TouchImpact || (e.surface != ImpactSurface.MetalCar && e.surface != ImpactSurface.MetalBarrier)) return;
+            float strength = Mathf.Clamp01(e.equivalent / 20f);
+            var emit = new ParticleSystem.EmitParams { position = e.point, applyShapeToPosition = true };
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));
-            SoundBank.PlayImpact(point, impact);
         }
 
         public void PlayExplosion()

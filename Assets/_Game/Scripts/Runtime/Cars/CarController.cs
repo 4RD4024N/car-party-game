@@ -1589,8 +1589,13 @@ namespace CarParty.Cars
         // The body colliders are frictionless (all grip comes from the tyres, and a hull brushing a kerb or a wall must
         // not drag). Once the car is on its side or roof that would leave it skating along on its roof, so contacts
         // above the centre of mass get friction here: the roof grips, the car keeps rolling over instead of sliding.
+        Impact.CarScrape scrape;
+        /// <summary>This car's scrape state and effects (added on first use).</summary>
+        public Impact.CarScrape Scrape => scrape ? scrape : scrape = Impact.CarScrape.On(this);
+
         void OnCollisionStay(Collision collision)
         {
+            if (simulate) Scrape.Report(collision);
             if (simulate && collision.rigidbody && collision.rigidbody.TryGetComponent(out CarController car) && car != this)
             {
                 lastTouch[car] = Time.time;

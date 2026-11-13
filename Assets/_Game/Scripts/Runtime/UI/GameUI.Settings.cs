@@ -92,6 +92,7 @@ namespace CarParty.UI
             into.Add(Text("KAMERA", "section"));
             into.Add(Text("Sadece senin oyununda. Ekran sarsıntısı başını döndürüyorsa azalt ya da kapat.", "muted"));
             foreach (var setting in GraphicsOptions.Camera) into.Add(GraphicsRow(setting));
+            into.Add(GraphicsRow(GraphicsOptions.Rumble));
 
             if (withControls) BuildControls(into);
         }

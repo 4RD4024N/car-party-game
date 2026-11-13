@@ -237,6 +237,8 @@ namespace CarParty.EditorTools
             var body = go.AddComponent<Rigidbody>();
             body.mass = mass;
             body.interpolation = RigidbodyInterpolation.Interpolate;
+            // Its own knocks and landings (crates, cones, the ball, the city's loose things).
+            go.AddComponent<Impact.PropImpact>();
         }
 
         // ---------- Preview (used to eyeball the layout from batch mode) ----------

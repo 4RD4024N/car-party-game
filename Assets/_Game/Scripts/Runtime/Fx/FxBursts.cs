@@ -163,6 +163,160 @@ namespace CarParty.Fx
             return true;
         }
 
+        // ================= Material hits (docs/IMPACT_PLAN.md section 7) =================
+
+        const int MaxImpactBurstsPerFrame = 3;
+        static int impactBurstFrame = -1, impactBurstsThisFrame;
+
+        /// <summary>
+        /// A hit drawn as what was hit (docs/IMPACT_PLAN.md section 4, "particles"): sparks off metal (a few off
+        /// concrete), dust and grit off concrete, chips off wood, straw off hay, shards off glass, a little dust off
+        /// plastic and rubber. Thrown out round the hit's normal and swept along <paramref name="along"/> (the slide,
+        /// m/s); from a smash up, flakes of <paramref name="carPaint"/> (and the other car's paint) and a flash of light.
+        /// At most three a frame; half as much with the screen effects off. Weapon and mode hits keep the old sparks.
+        /// </summary>
+        public static bool Impact(in CarParty.Impact.ImpactEvent e, Color carPaint, Vector3 along)
+        {
+            if (!Ready()) return false;
+            if (e.other == CarParty.Impact.ImpactOther.Weapon && e.surface == CarParty.Impact.ImpactSurface.MetalCar)
+                return Impact(e.point, Mathf.Clamp01(e.equivalent / 20f));
+            if (Time.frameCount != impactBurstFrame)
+            {
+                impactBurstFrame = Time.frameCount;
+                impactBurstsThisFrame = 0;
+            }
+            if (impactBurstsThisFrame >= MaxImpactBurstsPerFrame) return true; // drawn enough this frame: nothing more
+            impactBurstsThisFrame++;
+
+            var tier = e.Tier;
+            float strength = Mathf.Clamp01(e.equivalent / 20f);
+            // How hard the stuff of the thing hit flies: its own speed counts (a cone hit fast throws dust far).
+            float fling = Mathf.Clamp01(e.speed / 20f);
+            float budget = Core.GraphicsOptions.Effects.Value > 0f ? 1f : 0.5f;
+            Vector3 normal = e.normal.sqrMagnitude > 0.01f ? e.normal.normalized : Vector3.up;
+            Vector3 sweep = Vector3.ClampMagnitude(along, 20f) * 0.35f;
+            Vector3 point = e.point;
+            int Count(float n) => Mathf.Max(0, Mathf.RoundToInt(n * budget));
+
+            switch (e.surface)
+            {
+                case CarParty.Impact.ImpactSurface.MetalCar:
+                case CarParty.Impact.ImpactSurface.MetalBarrier:
+                    if (tier >= CarParty.Impact.ImpactTier.Hit) SparkSpray(point, normal, sweep, Count(Mathf.Lerp(10f, 50f, strength)), strength);
+                    break;
+                case CarParty.Impact.ImpactSurface.Concrete:
+                    if (tier >= CarParty.Impact.ImpactTier.Hit) SparkSpray(point, normal, sweep, Count(Mathf.Lerp(3f, 12f, strength)), strength * 0.6f);
+                    Dust(point, normal, sweep, Count(1f + 4f * strength), 0.6f + strength, new Color(0.72f, 0.7f, 0.66f, 0.6f));
+                    Bits(point, normal, sweep, Count(Mathf.Lerp(2f, 12f, strength)), 0.04f, 0.09f, fling, new Color(0.55f, 0.54f, 0.5f));
+                    break;
+                case CarParty.Impact.ImpactSurface.Wood:
+                    Bits(point, normal, sweep, Count(Mathf.Lerp(4f, 18f, fling)), 0.05f, 0.12f, fling, new Color(0.66f, 0.48f, 0.27f));
+                    Dust(point, normal, sweep, Count(1f + 2f * fling), 0.5f + fling, new Color(0.7f, 0.6f, 0.45f, 0.45f));
+                    break;
+                case CarParty.Impact.ImpactSurface.Plastic:
+                    Dust(point, normal, sweep, Count(1f + 2f * fling), 0.35f + 0.5f * fling, new Color(0.85f, 0.85f, 0.82f, 0.4f));
+                    break;
+                case CarParty.Impact.ImpactSurface.Rubber:
+                    Dust(point, normal, sweep, Count(1f + 2f * fling), 0.4f + 0.5f * fling, new Color(0.35f, 0.33f, 0.31f, 0.45f));
+                    break;
+                case CarParty.Impact.ImpactSurface.Soft:
+                    Bits(point, normal, sweep, Count(Mathf.Lerp(8f, 26f, fling)), 0.04f, 0.09f, fling * 0.7f, new Color(0.86f, 0.74f, 0.36f));
+                    Dust(point, normal, sweep, Count(2f + 3f * fling), 0.7f + fling, new Color(0.82f, 0.74f, 0.5f, 0.5f));
+                    break;
+                case CarParty.Impact.ImpactSurface.Glass:
+                    Bits(point, normal, sweep, Count(Mathf.Lerp(6f, 24f, fling)), 0.03f, 0.07f, fling, new Color(0.75f, 0.92f, 1f));
+                    for (int i = 0; i < Count(6f + 10f * fling); i++)
+                        Emit(tintSparks, point, Spray(normal, sweep, 0.9f) * Random.Range(2f, 6f), Random.Range(0.03f, 0.06f),
+                            Random.Range(0.15f, 0.35f), new Color(0.85f, 0.97f, 1f, 1f));
+                    break;
+            }
+
+            if (tier >= CarParty.Impact.ImpactTier.Smash)
+            {
+                // Paint off both: this car's, and the other car's when it was one.
+                int flakes = Count(Mathf.Lerp(6f, 18f, strength));
+                bool two = e.other == CarParty.Impact.ImpactOther.Car && e.otherColor.a > 0f;
+                for (int i = 0; i < flakes; i++)
+                {
+                    var paint = two && (i & 1) == 1 ? e.otherColor : carPaint;
+                    paint.a = 1f;
+                    Emit(blobs, point, Spray(normal, sweep, 0.8f) * Random.Range(2f, 6f) + Vector3.up * 1.5f,
+                        Random.Range(0.025f, 0.05f), Random.Range(0.8f, 1.4f), paint, true);
+                }
+                bool hot = e.surface == CarParty.Impact.ImpactSurface.MetalCar || e.surface == CarParty.Impact.ImpactSurface.MetalBarrier
+                           || e.surface == CarParty.Impact.ImpactSurface.Concrete;
+                if (hot)
+                {
+                    Emit(flash, point, Vector3.zero, Mathf.Lerp(1.2f, 2.6f, strength), 0.1f, new Color(1f, 0.9f, 0.7f, 1f));
+                    lights.Flash(point, new Color(1f, 0.72f, 0.42f), Mathf.Lerp(2f, 6f, strength), Mathf.Lerp(3f, 7f, strength), 0.16f);
+                }
+                if (tier >= CarParty.Impact.ImpactTier.Wreck)
+                    Dust(point, normal, sweep, Count(2f + 3f * strength), 1f + strength, new Color(0.6f, 0.58f, 0.55f, 0.55f));
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// A scrape's spray for one frame at <paramref name="point"/>: sparks off metal (and the roof on the road), a
+        /// trail of dust off concrete; <paramref name="along"/> is the way the car slides (m/s), <paramref name="amount"/>
+        /// the particles to emit now. Nothing off plastic, rubber, hay or glass.
+        /// </summary>
+        public static bool Scrape(Vector3 point, Vector3 normal, Vector3 along, CarParty.Impact.ImpactSurface surface, int amount)
+        {
+            if (!Ready() || amount <= 0) return false;
+            Vector3 back = -Vector3.ClampMagnitude(along, 30f);
+            switch (surface)
+            {
+                case CarParty.Impact.ImpactSurface.MetalCar:
+                case CarParty.Impact.ImpactSurface.MetalBarrier:
+                    for (int i = 0; i < amount; i++)
+                        Emit(sparks, point, back * Random.Range(0.25f, 0.6f) + (normal + Random.insideUnitSphere * 0.6f) * Random.Range(1f, 4f)
+                                            + Vector3.up * Random.Range(0.5f, 2f),
+                            Random.Range(0.04f, 0.08f), Random.Range(0.2f, 0.5f), new Color(1f, Random.Range(0.7f, 1f), 0.45f, 1f));
+                    return true;
+                case CarParty.Impact.ImpactSurface.Concrete:
+                    for (int i = 0; i < amount; i++)
+                        if (Random.value < 0.35f)
+                            Emit(smoke, point, back * 0.15f + normal * 0.6f + Vector3.up * 0.4f, Random.Range(0.4f, 0.8f),
+                                Random.Range(0.6f, 1f), new Color(0.72f, 0.7f, 0.66f, 0.4f));
+                        else
+                            Emit(sparks, point, back * Random.Range(0.2f, 0.5f) + Random.insideUnitSphere * 2f + Vector3.up,
+                                Random.Range(0.03f, 0.06f), Random.Range(0.15f, 0.35f), new Color(1f, 0.85f, 0.55f, 1f));
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        // A direction round the normal (a cone, <paramref name="spread"/> wide), tipped up a little, swept along the slide.
+        static Vector3 Spray(Vector3 normal, Vector3 sweep, float spread)
+        {
+            var dir = (normal + Random.insideUnitSphere * spread).normalized;
+            dir.y = Mathf.Abs(dir.y) * 0.7f + 0.2f;
+            return (dir + sweep * 0.1f).normalized;
+        }
+
+        static void SparkSpray(Vector3 point, Vector3 normal, Vector3 sweep, int count, float strength)
+        {
+            for (int i = 0; i < count; i++)
+                Emit(sparks, point, Spray(normal, sweep, 0.9f) * Random.Range(4f, 9f + 9f * strength) + sweep,
+                    Random.Range(0.04f, 0.1f), Random.Range(0.25f, 0.7f), new Color(1f, Random.Range(0.7f, 1f), 0.45f, 1f));
+        }
+
+        static void Dust(Vector3 point, Vector3 normal, Vector3 sweep, int count, float size, Color color)
+        {
+            for (int i = 0; i < count; i++)
+                Emit(smoke, point + Random.insideUnitSphere * 0.25f, Spray(normal, sweep, 1f) * Random.Range(0.8f, 2f) + sweep * 0.2f,
+                    size * Random.Range(0.7f, 1.2f), Random.Range(0.7f, 1.3f), color);
+        }
+
+        static void Bits(Vector3 point, Vector3 normal, Vector3 sweep, int count, float minSize, float maxSize, float fling, Color color)
+        {
+            for (int i = 0; i < count; i++)
+                Emit(blobs, point, Spray(normal, sweep, 0.8f) * Random.Range(2f, 4f + 6f * fling) + sweep * 0.5f,
+                    Random.Range(minSize, maxSize), Random.Range(0.8f, 1.5f), Color.Lerp(color, Color.black, Random.Range(0f, 0.25f)), true);
+        }
+
         /// <summary>
         /// A paint bomb bursting at <paramref name="point"/>, its paint reaching <paramref name="radius"/> metres:
         /// drops of paint flung out and falling, a cloud of it, a ring of it running over the ground.

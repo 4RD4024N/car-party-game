@@ -119,6 +119,7 @@ Aynı anda çalışabilecek dalgalar:
 - **Karar gerekir:** sentez mi kayıt mı (Plan Bölüm 12-1). Varsayılan: sentez; set klip atamasını da desteklesin.
 - **Bağımlılık:** CK-03, CS-01.
 - **Kabul:** Lab'da sekiz hedefin sesi gözü kapalı ayırt ediliyor (ekipten biri dinleyip onaylar); koni hiçbir hızda `Bump`/`Crunch` çalmıyor; araba-araba ve duvar-25 m/s öncekinden zayıf değil. Test: `ImpactAudio.Layers(event)` malzeme/kademe tablosuyla uyumlu.
+- **Durum (2026-11-13): uygulandı.** `Audio/SoundBank.Impacts.cs` (9 sentez ailesi × 3 varyant: Plastic, Wood, WoodCrack, Concrete, Gravel, Metal, Rubber, Soft, Glass; sürtünme döngüleri; ortak sınırlayıcı `BeginImpact` buraya taşındı), `Impact/ImpactSoundSet.cs` (ScriptableObject, klip dizisi verilirse sentez yerine o), `Impact/ImpactAudio.cs` (`Play`, `Layers`, `MassPitch`). `OneShotPool.Play`'e `far` (duyulma mesafesi) eklendi. CK-00'ın geçici `Tap`'i kalktı. Testler: `ImpactAudioTests` (koni hiçbir hızda gövde sesi yok; duvar 25 eski katmanları aynı seviyede içeriyor; araba-araba ve silah aynen). Gözü kapalı ayırt etme dinlemesi yapılmadı.
 
 ### CS-03 · Prop'ların kendi sesi
 - **Amaç:** Plan Bölüm 1.3 satır 9: devrilen sandık, yuvarlanan koni.
@@ -126,6 +127,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Prop zemine/başka propa ≥ 2 m/s ile vurunca malzemesinin dokunuş/vuruş sesi (kütleye göre perde). Prop başına 0,25 sn bekleme, sahne genelinde saniyede en çok 6 prop sesi. Yalnızca yerel fizik teması olan makinede değil her makinede duyulması için: host'ta gerçek temas, istemcide proxy'nin hız değişiminden (ani yön/hız kırılması) türetilir; ağ mesajı yok.
 - **Bağımlılık:** CK-02, CS-01, CS-02 (ses aileleri).
 - **Kabul:** Sandık piramidine girince tahta takırtısı duyuluyor ve 16 ses sınırı aşılmıyor; duran prop ses çıkarmıyor; istemcide de duyuluyor.
+- **Durum (2026-11-13): uygulandı.** `Impact/PropImpact.cs`; builder'larda ortak `AddBody` (Playground/City/Arenas üçü de bunu kullanıyor) bileşeni ekler; eski sahneler için `NetworkProp.OnNetworkSpawn` de ekler (araba olmayan prop'lara). İstemcide hız kırılması ≥ 2 m/s; yakında (3 m) araba varsa çalmaz (o arabanın vuruşu). Sandık piramidi ve istemci dinlemesi yapılmadı. **Risk:** istemcide proxy hız tahmini titrerse yanlış ses çıkabilir; iki makinede dinlenmeli.
 
 ### CF-01 · Malzeme parçacıkları
 - **Amaç:** Plan Bölüm 7 ilk üç satır.
@@ -133,6 +135,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Malzeme başına görünüm (Plan Bölüm 4 "Parçacık" sütunu). Kıvılcım yalnızca metal ve az miktarda betonda. Parçacıklar normal etrafında koni, `slide` yönüne savrulur. Çarpma kademesi ve üstünde araba renginde boya pulu. Parlama ışığı yalnızca çarpma+ kademede. Kare başına 3 patlama sınırı; "Görüntü efektleri" düşükken sayılar yarıya iner.
 - **Bağımlılık:** CK-03.
 - **Kabul:** `ImpactShots` görüntülerinde koni/saman/tahta vuruşunda kıvılcım yok; metalde var; boya pulu arabanın renginde. Derby yığılmasında kare süresi öncekinden kötü değil (`PerfLog`).
+- **Durum (2026-11-13): uygulandı.** `FxBursts.Impact(in ImpactEvent, Color carPaint, Vector3 along)` ve `FxBursts.Scrape`; mevcut `sparks/smoke/blobs/tintSparks` sistemleri (yeni sistem yok). Kıvılcım yalnızca metal ve (az) betonda, Hit kademesinden; boya pulu ve parlama Smash'ten; kare başına 3; "Görüntü efektleri: Kapalı" iken yarı sayı. `CarFx.PlayHit` yeni imzayı çağırır; silah/mod vuruşları eski görünüm. `ImpactShots` görüntüleri ve `PerfLog` ölçümü alınmadı.
 
 ### CF-02 · Sürtünme durumu ve kıvılcımı
 - **Amaç:** Plan Bölüm 1.3 satır 6.
@@ -140,6 +143,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Sürtünme = temas sürerken teğet hız ≥ 3 m/s. Durum: açık/kapalı, malzeme, şiddet (3 kademe), temas bölgesi (sol/sağ/ön/arka/tavan). Sahibi hesaplar, 1 bayt çoğaltılır, her makine yayıcıyı yerelde sürer. Metalde kıvılcım şeridi, betonda toz, tavan üstü kaymada sürekli kıvılcım; plastik/yumuşakta yok. Sürtünme sırasında `CarDamage`'a düşük hızlı çizik darbeleri (saniyede en çok 4; CH-02 gelince görünür olur).
 - **Bağımlılık:** CK-03.
 - **Kabul:** Lab'da bariyere 20° ile yaslanıp gidince kesintisiz kıvılcım; ayrılınca 0,2 sn içinde kesiliyor; ikinci makinede aynı görünüyor; duran arabada tetiklenmiyor.
+- **Durum (2026-11-13): uygulandı.** `Impact/CarScrape.cs`; `CarController.OnCollisionStay` başında tek çağrı (`Scrape.Report`); `NetworkPlayer.scrapeState` (bayt: seviye 2 bit, malzeme 3 bit, bölge 3 bit). Proxy'de kıvılcım konumu bölgenin yüz ortası. Çizik darbeleri `CarDamage.Hit`'e eşdeğer hız 1,5 ile gider (görünmez; CH-02) ve `Scratched` olayı. **Not:** proxy'de çizik noktası yaklaşık, CH-02'de makineler arası aynı sonuç için sahibinden gönderilmeli. Lab: bariyere 12 m/s 20° → slide 11,3, seviye 2, ayrılınca 0,1 sn'de kapandı. İkinci makine denenmedi.
 
 ### CS-04 · Sürtünme sesi
 - **Amaç:** CF-02 durumunun sesi.
@@ -147,6 +151,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Araba başına tek döngü kaynağı; şiddet ve perde teğet hıza bağlı; 80 ms'de açılır, 150 ms'de kapanır (tıkırtı olmasın). İki araba yan yana sürtünce tek ses (yakın olan).
 - **Bağımlılık:** CF-02.
 - **Kabul:** Bariyer boyunca sürtünme sesi hızla birlikte değişiyor; ayrılınca temiz kesiliyor; 8 arabada en çok 4 sürtünme sesi aynı anda.
+- **Durum (2026-11-13): uygulandı** (`CarScrape` içinde). Araba başına tek `AudioSource`, 80 ms açılış / 150 ms kapanış, en yakın 4 ses, araba-araba çiftinde tek ses. `CarAudio.cs`'e dokunulmadı (ses seviyesi `GameSettings.EffectsVolume`).
 
 ### CS-05 · Karışım ve ayar turu
 - **Amaç:** Plan Bölüm 5 son satır + genel denge.
@@ -154,6 +159,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Kaza kademesinde yerel oyuncuda motor/lastik 0,25 sn hafif kısılır. Malzeme başına ses seviyeleri ve mesafeler lab'da dengelenir; Derby, Sumo ve Yarış'ta birer tur dinlenip not çıkarılır.
 - **Bağımlılık:** CS-02, CS-03, CS-04.
 - **Kabul:** Üç modda kayıt (video) + ayar tablosu `docs/` altında; kırpılma (clipping) yok.
+- **Durum (2026-11-13): kod kısmı uygulandı, dinleme yapılmadı.** `CarAudio.Duck` / `DuckFactor` (motor ve lastik; kaza kademesinde yerel oyuncuda %35, 0,25 sn); çağrı `ImpactFeel` içinde (görev `ImpactAudio` diyor, izleyici bilgisi orada olduğu için `ImpactFeel`). Ayar tablosu: `docs/IMPACT_AUDIO_TUNING.md` (dinleme notları ve videolar eksik).
 
 ### CD-01 · Kamera hissi
 - **Amaç:** Plan Bölüm 8 ilk iki satır + "vuruş anı".
@@ -161,6 +167,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Sarsıntı `weight`'e bağlı; dokunuş kademesinde yok. Kaza kademesinde 80–120 ms FOV darbesi + hafif vinyet. Yalnızca olaya karışan yerel oyuncuda; izleyici kamerasında yarı şiddet. Ayar ve azaltılmış hareketle ölçeklenir.
 - **Bağımlılık:** CK-03.
 - **Kabul:** Koni sarsmıyor; duvar-25 m/s belirgin; "Ekran sarsıntısı: kapalı" iken hiçbir kamera etkisi yok; `CameraDynamicsTests` geçer.
+- **Durum (2026-11-13): uygulandı.** `Impact/ImpactFeel.cs` (`Play`, `ViewerOf`, `Shake`); `DrivingCameraMotion.Pulse/PulseFov` (`CameraDynamics.cs`) ve `ChaseCamera`'da lense tek satır. Dokunuşta sarsıntı yok, kaza kademesinde 110 ms FOV darbesi; izleyicide yarı şiddet; "Ekran sarsıntısı: Kapalı" → sarsıntı ve FOV darbesi yok. **Yapılmadı:** vinyet (post-process hacmine dokunmak gerekiyor). Depoda ayrı bir "azaltılmış hareket" ayarı yok; yalnızca sarsıntı ayarına bağlı. `CameraDynamicsTests` geçti.
 
 ### CD-02 · Gamepad titreşimi
 - **Amaç:** Plan Bölüm 8 üçüncü satır; HUD planı Bölüm 12'deki titreşim kancasıyla ortak servis.
@@ -168,6 +175,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Kademe başına darbe (düşük motor = ağırlık, yüksek motor = sürtünme sürekli kanalı). Duraklatmada, menüde ve odak kaybında sıfırlanır. Ayar: kapalı / hafif / tam.
 - **Bağımlılık:** CK-03; sürtünme kanalı için CF-02.
 - **Kabul:** Gamepad'le koni: çok hafif tık; duvar: güçlü kısa darbe; bariyere sürtme: sürekli ince titreşim; oyun duraklayınca titreşim kesiliyor.
+- **Durum (2026-11-13): uygulandı.** `Input/Rumble.cs` (`Controls.Rumble`: `Add` darbe, `Hold` sürekli kanal; duraklatma, `CarInput.Blocked` (menü), odak kaybı, `AudioListener.pause` iken sessiz). Ayar `GraphicsOptions.Rumble` ("Gamepad titreşimi": Kapalı/Hafif/Tam), ayarlar sayfasında kamera satırlarının altında. **Sapma:** ayar `GameSettings` yerine `GraphicsOptions`'ta (sayfa satırı hazır geliyor); ayarlar sayfası henüz `Loc.T` kullanmadığı için metin sayfadaki diğerleri gibi Türkçe yazıldı. Gamepad'le denenmedi.
 
 ---
 

@@ -107,6 +107,10 @@ namespace CarParty.Core
 
         public static readonly Setting[] Camera = { Shake, FieldOfView, LookSensitivity, InvertLook };
 
+        /// <summary>How hard the gamepad rumbles on hits and scrapes (times the game's own; 0: never). See Controls.Rumble.</summary>
+        public static readonly Setting Rumble = new("Gamepad titreşimi", "rumble", 2,
+            new Option("Kapalı", 0f), new Option("Hafif", 0.5f), new Option("Tam", 1f));
+
         public static event Action Changed;
 
         /// <summary>At start-up: every graphics setting back in force.</summary>

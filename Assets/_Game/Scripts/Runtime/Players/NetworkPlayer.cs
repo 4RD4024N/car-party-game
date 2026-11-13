@@ -95,6 +95,8 @@ namespace CarParty.Players
         readonly NetworkVariable<ushort> ping = new();
         // Its own machine's progress with the map change in hand (the loading screen's race): bots go with the host's.
         readonly NetworkVariable<LoadMark> loadMark = new(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // The car's scrape (Impact.CarScrape.Packed): worked out by its owner, drawn by every machine.
+        readonly NetworkVariable<byte> scrapeState = new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         float pingRefreshAt;
         readonly NetworkVariable<byte> boostLevel =
             new(BoostSteps, writePerm: NetworkVariableWritePermission.Owner);
@@ -372,6 +374,8 @@ namespace CarParty.Players
                 if (ms != ping.Value) ping.Value = ms;
             }
 
+            if (!IsOwner && car && car.Scrape) car.Scrape.SetRemote(scrapeState.Value);
+
             if (IsOwner && !IsBot)
             {
                 if (localInput && localInput.enabled)
@@ -386,6 +390,8 @@ namespace CarParty.Players
             {
                 var level = (byte)Mathf.RoundToInt(car.BoostNormalized * BoostSteps);
                 if (level != boostLevel.Value) boostLevel.Value = level;
+                byte scraping = car.Scrape ? car.Scrape.Packed : (byte)0;
+                if (scraping != scrapeState.Value) scrapeState.Value = scraping;
                 UpdateHitEchoWindow();
                 // The room's boost settings, on the car this machine drives (bots too: the host drives them).
                 var gm = GameManager.Instance;
@@ -688,7 +694,7 @@ namespace CarParty.Players
             PlayImpactHere(e, by);
         }
 
-        // A hit replayed on this machine: the other car's paint (as this machine knows it), the effects, the shake.
+        // A hit replayed on this machine: the other car's paint (as this machine knows it), the effects, the feel.
         void PlayImpactHere(ImpactEvent e, NetworkPlayer by)
         {
             if (by && by.car)
@@ -698,8 +704,7 @@ namespace CarParty.Players
                 if (visuals) e.otherColor = visuals.Color;
             }
             if (fx) fx.PlayHit(e);
-            bool involvesMe = this == Local || (Local && by == Local);
-            if (involvesMe && e.equivalent >= CarFx.TouchImpact) CameraShake.Add(Mathf.Clamp01(e.equivalent / 25f));
+            ImpactFeel.Play(e, ImpactFeel.ViewerOf(this, by));
         }
 
         /// <summary>
