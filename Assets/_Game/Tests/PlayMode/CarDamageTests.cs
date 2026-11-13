@@ -1,0 +1,122 @@
+using System.Collections.Generic;
+using CarParty.Cars;
+using CarParty.Impact;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace CarParty.Tests
+{
+    /// <summary>Visual damage from hits (docs/IMPACT_TASKS.md CH-01, CH-02): dent size and shape, the same on every machine.</summary>
+    public class CarDamageTests
+    {
+        static ImpactEvent Hit(ImpactSurface surface, float speed, float equivalent, float slide = 0f) => new()
+        {
+            point = Vector3.zero, normal = Vector3.back, speed = speed, equivalent = equivalent, slide = slide,
+            surface = surface, other = ImpactOther.World,
+        };
+
+        // A flat panel of vertices (6 m along x, 2 m high, 5 cm apart) in the XY plane: the side of a car.
+        static Vector3[] Panel()
+        {
+            var v = new List<Vector3>();
+            for (int x = -60; x <= 60; x++)
+                for (int y = -20; y <= 20; y++)
+                    v.Add(new Vector3(x * 0.05f, y * 0.05f, 0f));
+            return v.ToArray();
+        }
+
+        [Test]
+        public void SoftThings_LeaveNoDent()
+        {
+            var s = CarDamage.DentSettings.Default;
+            foreach (float speed in new[] { 10f, 25f, 40f })
+            {
+                // Even counted at a wall's full energy, a cone or a hay bale is no dent.
+                Assert.AreEqual(0f, CarDamage.ShapeOf(Hit(ImpactSurface.Plastic, speed, speed), s).depth, $"cone {speed}");
+                Assert.AreEqual(0f, CarDamage.ShapeOf(Hit(ImpactSurface.Soft, speed, speed), s).depth, $"hay {speed}");
+            }
+            // Below the dent threshold nothing dents, but the paint is marked.
+            var touch = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 3f, 3f), s);
+            Assert.AreEqual(0f, touch.depth);
+            Assert.Greater(touch.scratch, 0f);
+            // A wall dents deeper than wood, wood deeper than rubber.
+            float wall = CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 15f, 15f), s).depth;
+            float wood = CarDamage.ShapeOf(Hit(ImpactSurface.Wood, 15f, 15f), s).depth;
+            float rubber = CarDamage.ShapeOf(Hit(ImpactSurface.Rubber, 15f, 15f), s).depth;
+            Assert.Greater(wall, wood);
+            Assert.Greater(wood, rubber);
+            // Harder is deeper and scratches more.
+            Assert.Greater(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 20f, 20f), s).depth, wall);
+            Assert.Greater(CarDamage.ShapeOf(Hit(ImpactSurface.Concrete, 20f, 20f), s).scratch, touch.scratch);
+        }
+
+        [Test]
+        public void Scrape_IsALongShallowGroove()
+        {
+            var s = CarDamage.DentSettings.Default;
+            var square = CarDamage.ShapeOf(Hit(ImpactSurface.MetalBarrier, 12f, 12f, 0f), s);
+            var scrape = CarDamage.ShapeOf(Hit(ImpactSurface.MetalBarrier, 4.5f, 12f, 18f), s);
+            Assert.AreEqual(1f, square.stretch, 1e-4f);
+            Assert.Greater(scrape.stretch, 2f);
+            Assert.Less(scrape.depth, square.depth);
+
+            // On a panel: the groove runs along the car (x) much further than across it (y).
+            var stock = Panel();
+            var offsets = new Vector3[stock.Length];
+            var moved = (Vector3[])stock.Clone();
+            CarDamage.Deform(stock, offsets, moved, null, Vector3.zero, new Vector3(0f, 0f, scrape.depth), Vector3.right,
+                scrape.radius, scrape.stretch, 0.42f, 0.35f, 1f);
+            float alongX = 0f, alongY = 0f;
+            for (int i = 0; i < stock.Length; i++)
+            {
+                if (offsets[i].sqrMagnitude < 1e-8f) continue;
+                if (Mathf.Abs(stock[i].y) < 0.03f) alongX = Mathf.Max(alongX, Mathf.Abs(stock[i].x));
+                if (Mathf.Abs(stock[i].x) < 0.03f) alongY = Mathf.Max(alongY, Mathf.Abs(stock[i].y));
+            }
+            Assert.Greater(alongX, alongY * 1.8f, $"groove {alongX:0.00} m along, {alongY:0.00} m across");
+        }
+
+        [Test]
+        public void SameHits_SameBody()
+        {
+            var s = CarDamage.DentSettings.Default;
+            var hits = new[]
+            {
+                (Hit(ImpactSurface.Concrete, 18f, 18f), new Vector3(0.3f, 0.1f, 0f)),
+                (Hit(ImpactSurface.MetalBarrier, 6f, 14f, 15f), new Vector3(-0.4f, -0.2f, 0f)),
+                (Hit(ImpactSurface.Wood, 22f, 22f), new Vector3(0f, 0.5f, 0f)),
+                (Hit(ImpactSurface.MetalCar, 9f, 9f), new Vector3(0.6f, -0.6f, 0f)),
+            };
+            var stock = Panel();
+            Vector3[] a = (Vector3[])stock.Clone(), b = (Vector3[])stock.Clone();
+            var oa = new Vector3[stock.Length];
+            var ob = new Vector3[stock.Length];
+            var ma = new List<Vector2>(new Vector2[stock.Length]);
+            var mb = new List<Vector2>(new Vector2[stock.Length]);
+            foreach (var (e, at) in hits)
+            {
+                var shape = CarDamage.ShapeOf(e, s);
+                var push = new Vector3(0f, 0f, shape.depth);
+                CarDamage.Deform(stock, oa, a, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f);
+                CarDamage.Scratch(stock, ma, null, at, Vector3.right, shape.scratchRadius, shape.stretch, shape.scratch, 0f);
+            }
+            foreach (var (e, at) in hits)
+            {
+                var shape = CarDamage.ShapeOf(e, s);
+                var push = new Vector3(0f, 0f, shape.depth);
+                CarDamage.Deform(stock, ob, b, null, at, push, Vector3.right, shape.radius, shape.stretch, 0.42f, 0.35f, 1f, shape.depth > 0f);
+                CarDamage.Scratch(stock, mb, null, at, Vector3.right, shape.scratchRadius, shape.stretch, shape.scratch, 0f);
+            }
+            bool any = false;
+            for (int i = 0; i < stock.Length; i++)
+            {
+                Assert.AreEqual(a[i], b[i], $"vertex {i}");
+                Assert.AreEqual(ma[i], mb[i], $"mask {i}");
+                any |= a[i] != stock[i];
+            }
+            Assert.IsTrue(any, "the hits dented the panel");
+            // Never pushed past the limit, however many hits.
+            foreach (var o in oa) Assert.LessOrEqual(o.magnitude, 0.42f + 1e-4f);
+        }
+    }
+}

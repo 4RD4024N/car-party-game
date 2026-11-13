@@ -495,6 +495,19 @@ namespace CarParty.Fx
             return true;
         }
 
+        /// <summary>A short lick of flame at <paramref name="point"/> (<paramref name="size"/> m): a wrecked engine burning.</summary>
+        public static bool Flame(Vector3 point, float size)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 0.1f, 3f);
+            for (int i = 0; i < 4; i++)
+                Emit(fire, point + Random.insideUnitSphere * 0.15f * s, Vector3.up * Random.Range(1f, 2.5f) + Random.insideUnitSphere * 0.4f,
+                    s * Random.Range(0.6f, 1f), Random.Range(0.25f, 0.45f), new Color(1f, Random.Range(0.55f, 0.75f), 0.3f, 1f));
+            Emit(embers, point, Vector3.up * 1.5f + Random.insideUnitSphere, Random.Range(0.04f, 0.08f), Random.Range(0.6f, 1.2f),
+                new Color(1f, 0.5f, 0.15f, 1f));
+            return true;
+        }
+
         /// <summary>Runs <paramref name="action"/> <paramref name="seconds"/> from now (false without a library).</summary>
         public static bool After(float seconds, System.Action action)
         {

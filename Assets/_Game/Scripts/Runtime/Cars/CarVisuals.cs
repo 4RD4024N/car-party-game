@@ -33,6 +33,8 @@ namespace CarParty.Cars
 
         public int Model => model;
         public Color Color => color;
+        /// <summary>This car's own paint material (the damage-taking paint, see CarDamage), null before it is built.</summary>
+        public Material PaintMaterial => material;
         public CarModelLibrary Library => library;
 
         void Awake()
@@ -280,7 +282,7 @@ namespace CarParty.Cars
             if (!material || materialSource != source)
             {
                 if (material) Destroy(material);
-                material = new Material(source) { name = "CarBody (instance)" };
+                material = DamagePaint(source);
                 materialSource = source;
             }
             if (entry.ownMaterials)
@@ -291,6 +293,39 @@ namespace CarParty.Cars
             }
             material.SetTexture(BaseMapId, PaintedTexture(library, model, color));
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+        }
+
+        static Shader damageShader;
+        static readonly int MetallicId = Shader.PropertyToID("_Metallic"), SmoothnessId = Shader.PropertyToID("_Smoothness"),
+            EmissionColorId = Shader.PropertyToID("_EmissionColor"), EmissionMapId = Shader.PropertyToID("_EmissionMap"),
+            CullId = Shader.PropertyToID("_Cull");
+
+        /// <summary>
+        /// This car's paint: a copy of <paramref name="source"/> on the damage-taking paint shader (CarParty/Car Paint
+        /// Damage), looking the same while undamaged - its colour or map, metallic, smoothness, emission (only if the
+        /// source glows), culling. A source on another shader than URP Lit, or no damage shader, stays as it is.
+        /// </summary>
+        static Material DamagePaint(Material source)
+        {
+            if (!damageShader) damageShader = Shader.Find("CarParty/Car Paint Damage");
+            bool lit = source.shader && source.shader.name == "Universal Render Pipeline/Lit";
+            if (!damageShader || !lit) return new Material(source) { name = "CarBody (instance)" };
+            var paint = new Material(damageShader) { name = "CarBody (instance)" };
+            if (source.HasProperty(BaseMapId))
+            {
+                paint.SetTexture(BaseMapId, source.GetTexture(BaseMapId));
+                paint.SetTextureScale(BaseMapId, source.GetTextureScale(BaseMapId));
+                paint.SetTextureOffset(BaseMapId, source.GetTextureOffset(BaseMapId));
+            }
+            if (source.HasProperty(BaseColorId)) paint.SetColor(BaseColorId, source.GetColor(BaseColorId));
+            if (source.HasProperty(MetallicId)) paint.SetFloat(MetallicId, source.GetFloat(MetallicId));
+            if (source.HasProperty(SmoothnessId)) paint.SetFloat(SmoothnessId, source.GetFloat(SmoothnessId));
+            if (source.HasProperty(CullId)) paint.SetFloat(CullId, source.GetFloat(CullId));
+            bool glows = source.IsKeywordEnabled("_EMISSION") && source.HasProperty(EmissionColorId);
+            paint.SetColor(EmissionColorId, glows ? source.GetColor(EmissionColorId) : Color.black);
+            if (glows && source.HasProperty(EmissionMapId) && source.GetTexture(EmissionMapId))
+                paint.SetTexture(EmissionMapId, source.GetTexture(EmissionMapId));
+            return paint;
         }
 
         static string PaintName(CarModelLibrary.Entry entry) =>

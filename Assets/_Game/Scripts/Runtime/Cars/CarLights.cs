@@ -434,22 +434,96 @@ namespace CarParty.Cars
             renderer.enabled = false;
         }
 
+        // Lamps smashed since the last repair (they stay dark), and the repair that clears them.
+        readonly HashSet<Renderer> brokenLamps = new();
+        bool listening;
+
         /// <summary>
-        /// Whether a lamp still lights this moment: a lamp in a dent (CarDamage) flickers, one smashed in stays dark.
-        /// The flicker comes from the time and the lamp alone, so it looks alike on every machine.
+        /// Whether a lamp still lights this moment: a lamp in a dent (CarDamage) flickers, one smashed in breaks for good
+        /// (until the car is repaired) - with a burst of glass, its tinkle from where it was and a spark, and its lens gone
+        /// dark. The flicker comes from the time and the lamp alone, and the break from the replayed dents, so it looks
+        /// alike on every machine.
         /// </summary>
         bool Working(Renderer lamp)
         {
             if (!lamp) return false;
             if (!damage && !TryGetComponent(out damage)) return true;
+            if (!listening)
+            {
+                damage.Repaired += () => brokenLamps.Clear();
+                damage.HitTaken += OnHit;
+                listening = true;
+            }
+            if (brokenLamps.Contains(lamp)) return false;
             var filter = lamp.GetComponent<MeshFilter>();
             Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
             float dent = damage.DentAt(centre);
             if (dent < BrokenFrom * 0.5f) return true;
-            if (dent >= BrokenFrom) return false;
+            if (dent >= BrokenFrom)
+            {
+                brokenLamps.Add(lamp);
+                Break(lamp, centre);
+                return false;
+            }
             float flicker = Mathf.PerlinNoise(Time.time * 9f, (lamp.name.GetHashCode() & 1023) * 0.37f);
             return flicker > Mathf.InverseLerp(BrokenFrom * 0.5f, BrokenFrom, dent) * 0.8f;
         }
+
+        /// <summary>Equivalent speed (m/s) of a hit that smashes a lamp it lands near, whatever the dent there.</summary>
+        const float LampBreakSpeed = 13f;
+        /// <summary>How near (m) to a lamp such a hit must land.</summary>
+        const float LampBreakReach = 1.3f;
+
+        // A hard hit near a lamp smashes it: a wall takes both headlights even when the dent is in the middle of the
+        // bumper. From the replayed hit: alike on every machine.
+        void OnHit(in Impact.ImpactEvent e)
+        {
+            if (e.equivalent < LampBreakSpeed) return;
+            BreakNear(headlights, e.point);
+            BreakNear(frontSignals, e.point);
+            BreakNear(rearBrake, e.point);
+            BreakNear(rearSignal, e.point);
+            BreakNear(reverseLights, e.point);
+        }
+
+        void BreakNear(Renderer[] lamps, Vector3 point)
+        {
+            if (lamps == null) return;
+            foreach (var lamp in lamps)
+            {
+                if (!lamp || brokenLamps.Contains(lamp)) continue;
+                var filter = lamp.GetComponent<MeshFilter>();
+                Vector3 centre = filter && filter.sharedMesh ? lamp.transform.TransformPoint(filter.sharedMesh.bounds.center) : lamp.transform.position;
+                if ((centre - point).sqrMagnitude > LampBreakReach * LampBreakReach) continue;
+                brokenLamps.Add(lamp);
+                Break(lamp, centre);
+            }
+        }
+
+        /// <summary>Whether <paramref name="lamp"/> is smashed (for checks).</summary>
+        public bool IsBroken(Renderer lamp) => lamp && brokenLamps.Contains(lamp);
+
+        /// <summary>How many of this car's lamps are smashed.</summary>
+        public int BrokenCount => brokenLamps.Count;
+
+        // The moment a lamp goes: glass flying, its sound from the lamp, a spark, and the lens blackened.
+        void Break(Renderer lamp, Vector3 centre)
+        {
+            Vector3 outward = centre - transform.position;
+            outward = outward.sqrMagnitude > 1e-4f ? outward.normalized : transform.forward;
+            var shards = new Impact.ImpactEvent
+            {
+                point = centre, normal = outward, speed = 10f, equivalent = 6f,
+                surface = Impact.ImpactSurface.Glass, other = Impact.ImpactOther.World,
+            };
+            FxBursts.Impact(shards, Color.white, Vector3.zero);
+            FxBursts.Scrape(centre, outward, Vector3.zero, Impact.ImpactSurface.MetalBarrier, false, 0.5f, 0.05f, Color.white, ref sparkDebt);
+            OneShotPool.Play(SoundBank.ImpactClip(ImpactSound.Glass, Random.Range(0, SoundBank.ImpactVariants)), centre,
+                0.65f, Random.Range(1.05f, 1.3f), true, 0, 60f);
+            if (damage) damage.Soot(centre, 0.22f, 0.9f);
+        }
+
+        FxBursts.ScrapeDebt sparkDebt;
 
         /// <summary>A lamp pushed in this far (m) is smashed.</summary>
         const float BrokenFrom = 0.12f;

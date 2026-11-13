@@ -91,7 +91,7 @@ namespace CarParty.Audio
         /// <summary>
         /// The layers of a car hitting a car at <paramref name="impact"/> m/s closing speed, with their volumes: a
         /// rubbery tap for a nudge, a thump with a clank of panels for a proper hit, and on a big one the crunch of
-        /// metal folding and a scatter of glass.
+        /// metal folding.
         /// </summary>
         public static int ImpactLayers(float impact, (AudioClip clip, float volume)[] layers)
         {
@@ -104,7 +104,7 @@ namespace CarParty.Audio
             if (hard > 0.05f) layers[n++] = (Bump, Mathf.Lerp(0.6f, 1f, hard));
             if (hard > 0.3f) layers[n++] = (Clank, 0.12f + 0.25f * hard);
             if (wreck > 0.05f) layers[n++] = (Crunch, 0.45f + 0.55f * wreck);
-            if (wreck > 0.4f) layers[n++] = (Glass, 0.35f * wreck);
+            // No glass here any more: a lamp breaking says it, from where it is (CarLights).
             return n;
         }
 

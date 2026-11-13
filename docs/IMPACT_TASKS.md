@@ -187,6 +187,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Derinlik/yarıçap `v_eq` × malzeme ezik çarpanı. `slide / speed` oranı yüksekse ezik kayma yönünde uzatılır (elips düşüş), derinlik azaltılır. `Amount` artışı aynı ölçekle. Her makinede aynı sonuç (yalnızca olay verisi kullanılır).
 - **Bağımlılık:** CK-03.
 - **Kabul:** Koni/saman ezik bırakmıyor; yan sürtme kapı boyunca oluk bırakıyor; iki ayrı `CarDamage` örneğine aynı olay dizisi verilince köşe konumları birebir aynı (test).
+- **Durum (2026-11-13): uygulandı.** `CarDamage.ShapeOf(in ImpactEvent, DentSettings)`: derinlik/yarıçap eşdeğer hız × `ImpactSurfaceTable.dentScale`; ezik çarpanı 0,2'nin altındaki malzemede (plastik 0,15, yumuşak 0,1) hiç ezik yok. Kayma oranı (`slide / (slide + speed)`) 0,3 → 0,9 arası ezik arabanın boyuna 1 → 3,5 kat uzar ve %50'ye kadar sığlaşır (kayma yönü olayda olmadığı için arabanın uzunlamasına ekseni kullanılır: makineler arası aynı). Deformasyon statik `Deform` / `Scratch` fonksiyonlarına ayrıldı. Testler: `CarDamageTests` (yumuşak malzemede ezik yok, sürtme oluğu boyuna uzun, aynı olay dizisi → birebir aynı köşe ve maske).
 
 ### CH-02 · Çizik ve boya maskesi
 - **Amaç:** Plan Bölüm 6.2: kullanıcının "çizilme yok" şikâyeti.
@@ -194,6 +195,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Köşe rengi R = çizik, G = is/kir, B = boş (ileride). Hit sırasında ezikle aynı düşüşle yazılır; dokunuş kademesi yalnızca R yazar. Çizik rengi olayın malzemesinden (son baskın renk malzeme başına araba özelliği olarak tutulur; köşe başına renk tutulmaz). Shader: nesne-uzayı gürültüyle maske kırılır; düşük değerde ince çizik, yüksekte astar/çıplak metal + pürüzlülük artışı. Önce iki modelde pilot (bir palet arabası, bir gerçekçi model), sonra hepsi.
 - **Bağımlılık:** CK-03, CK-00 doğrulama notu (shader bilgisi).
 - **Kabul:** Lab'da bariyere sürtünce kapıda çizik bandı; koniye vurunca turuncu sürtme izi; duvara sert vuruşta ezik çevresinde boya kalkması; tur başında temiz araba; ikinci makinede aynı görünüm; palet ve gerçekçi modelde çalışıyor; hasarsız arabanın görüntüsü öncekinden farksız (ekran görüntüsü karşılaştırması).
+- **Durum (2026-11-13): uygulandı.** Yeni `Resources/Shaders/CarPaintDamage.shader` ("CarParty/Car Paint Damage"; URP Lit görünümü + UV3 maskesi: x çizik, y is). Plandan sapma: köşe rengi yerine **UV3** kullanıldı (modellerin kendi köşe renkleriyle çakışmasın diye). Maske nesne-uzayı gürültüyle kırılır: az → ince açık çizik + çarpılanın rengi (`_ScratchColor`: araba ise onun boyası, değilse `ImpactSurfaceTable.scratchColor`), orta → gri astar, çok → çıplak metal (metalik, pürüzlü). `CarVisuals.DamagePaint` boya materyalini (palet ve gerçekçi `CarPaint` yolu, ikisi de URP Lit) bu shader'a kopyalar; `PaintMaterial` özelliği eklendi. Her vuruş çizer (dokunuş: yalnızca çizik), tur başında `Repair` maskeyi temizler, `RepairPaint` yalnızca boyayı. **Hasarsız görünüm karşılaştırması:** aynı karede Lit ve yeni shader: ortalama fark 0,05/255, 360 000 pikselin 28'inde en çok 9/255 (kenar yumuşatma). Lab: 25 m/s duvarda kaportada boya kalkması/astar/çıplak metal göründü; bariyer sürtünmesinde temas köşesinde çizik. **Sınır:** krom tampon, ızgara gibi boya olmayan materyaller çizilmez (Dodge'da koni izi ön tampona düştüğü için görünmedi). Makineler arası: maske olaydan türer, ama olay noktası dünya uzayında gönderildiği için proxy'nin anlık konumu kadar kayabilir (mevcut ezik yolu ile aynı sınır).
 
 ### CH-03 · Far, stop ve sinyal kırılması
 - **Amaç:** Plan Bölüm 6.3 ilk üç madde: "farların kırılması".
@@ -201,6 +203,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Lamba durumu sağlam → titriyor → kırık; kırık kalıcı (onarıma kadar). Geçiş anında lambanın konumunda cam kırığı parçacığı + cam sesi + kısa kıvılcım. Kırık lens koyu/çatlak görünür, ışık konisi ve parlama söner. Eski "çok sert vuruşta her yerde cam sesi" katmanı kaldırılır. Durum her makinede aynı olaydan türediği için ayrıca çoğaltılmaz; geç katılan oyuncu için mevcut ezik eşleme yolu neyse aynı (yoksa notla).
 - **Bağımlılık:** CH-01, CS-02, CF-01.
 - **Kabul:** Lab'da önden 15 m/s duvar: iki far kırılıyor, cam sesi farın yerinden geliyor, gece haritasında yol aydınlanmıyor; arkadan vuruşta ön farlar sağlam, stop kırık; hafif vuruşta yalnızca titreme. `VehicleLightCalibrator` ile ayarlanmış modellerde görünüm bozulmuyor.
+- **Durum (2026-11-13): uygulandı.** `CarLights`: kırık lamba kümesi (onarıma kadar kalıcı, `CarDamage.Repaired` ile temizlenir); kırılma anında `FxBursts.Impact` cam kırığı + `FxBursts.Scrape` kıvılcımı + lambanın yerinden cam sesi + lens çevresine is (`CarDamage.Soot`). Kırılma iki yoldan: lambadaki ezik ≥ 12 cm (eskisi gibi) ya da **eşdeğer hızı ≥ 13 m/s olan bir vuruşun lambaya 1,3 m'den yakın düşmesi** (`CarDamage.HitTaken` olayı; noktasal ezik modeli düz bir duvarın bütün önü ezmesini temsil edemiyordu). `SoundBank.ImpactLayers`'tan yerden bağımsız `Glass` katmanı kaldırıldı. Lab (Dodge, model 10): önden 15 m/s → iki far + iki ön sinyal kırık; arkadan 14,6 → ön farlar sağlam, iki stop kırık; 6 m/s → hiçbir lamba kırılmadı. Gece haritası ve `VehicleLightCalibrator` modelleri denenmedi. Geç katılan oyuncu: ezik/lamba durumu çoğaltılmıyor (eski ezik yolu gibi; not).
 
 ### CH-04 · Cam çatlağı
 - **Amaç:** Plan Bölüm 6.3 son madde.
@@ -208,6 +211,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Modelde cam materyali/düğümü tanınır (ad sözlüğü; bulunamazsa model atlanır ve listelenir). Yakınındaki toplam ezik eşiği geçince çatlak görünüm; kaza kademesinde tavan/cam bölgesine vuruşta cam kırığı parçacığı.
 - **Bağımlılık:** CH-03.
 - **Kabul:** Takla sonrası tavan üstü inişte ön cam çatlıyor; cam düğümü olmayan modellerin listesi görev notunda.
+- **Durum (2026-11-13): uygulandı.** `CarDamage` camı materyal adından bulur (glass/window/windshield/windscreen; alt mesh sınırlarıyla). Çatlama: camın çevresindeki toplam ezik ≥ 14 cm ya da kaza kademesinde vuruşun camın kutusuna 2 m'den yakın olması; kaza kademesinde ayrıca cam kırığı + cam sesi. Görünüm: opak camda (çoğu modelin camı opak ve **UV'siz**) hasar shader'ı nesne uzayında hücresel çatlak çizer, vuruşa en yakın noktadan 0,9 m yarıçapla yayılır; UV'li şeffaf camda kodla üretilmiş çatlak dokusu; UV'siz şeffaf camda görünüm yok (sayılır ama çizilmez). Onarımda eski materyal geri gelir. Lab: Dodge'da önden 25 m/s → ön cam köşeden çatladı. **Cam düğümü/materyali olmayan modeller:** palet arabaları 0 sedan, 2 hatchback-sports, 3 race, 4 race-future, 5 suv, 6 truck, 7 van (camları renk paletinin içinde). Takla sonrası tavan üstü iniş denenmedi.
 
 ### CH-05 · Derby'de hasar görünümünün oyun hasarına bağlanması
 - **Amaç:** Plan Bölüm 1.3 satır 13 ve 6.5.
@@ -215,6 +219,7 @@ Aynı anda çalışabilecek dalgalar:
 - **İş:** Aşınma verisi varken duman/buhar ön bölge aşınmasından; ön bölge dolunca siyah duman + ara sıra alev; arka bölgede egzoz tarafı dumanı. Tamir kiti alınınca çizik/is de silinir ve kısa parlama efekti. Aşınma yokken (diğer modlar) bugünkü `Amount` kuralı.
 - **Bağımlılık:** CH-02.
 - **Kabul:** Derby'de motoru %80 aşınmış araba, eziği az olsa da dumanlı; duvara sürtüp ezilmiş ama aşınmasız araba dumansız. Derby testleri geçer.
+- **Durum (2026-11-13): uygulandı, `DerbyMode.cs`'e dokunmadan.** `CarDamage` her makinede çoğaltılan `CarController.Wear`'ı okur: aşınma varken kaput dumanı ön bölgeden (≥ 0,35; 0,85 üstünde ara sıra alev, `FxBursts.Flame`), arka bölge ≥ 0,5 → arkada duman; aşınma yokken eski `Amount` kuralı. Tamir kiti: tur oynanırken üç ya da daha çok bölge aynı anda azalınca boya ve is temizlenir (`RepairPaint`), ezikler kalır, yeşil parlama. Lab: ezik yokken ön %90 aşınma → siyah kaput dumanı + alev, arka %60 → arka duman. Derby içinde oynanarak denenmedi.
 
 ### CH-06 · Sarkan ve kopan parçalar (isteğe bağlı)
 - **Amaç:** Plan Bölüm 6.4. Karar 12-2'ye bağlı.
