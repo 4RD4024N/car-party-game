@@ -291,7 +291,7 @@ namespace CarParty.Impact
                 loop.Play();
             }
             if (!loop.isPlaying && loop.clip) loop.Play();
-            loop.transform.localPosition = Vector3.zero;
+            // The source sits on the car itself (its transform IS the car's: never move it from here).
             loop.volume = loopVolume * GameSettings.EffectsVolume;
             loop.pitch = pitch;
         }
