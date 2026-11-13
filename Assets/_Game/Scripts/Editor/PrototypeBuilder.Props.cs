@@ -1,4 +1,5 @@
 using System.Linq;
+using CarParty.Impact;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -81,6 +82,7 @@ namespace CarParty.EditorTools
         static void DressBall(GameObject ball)
         {
             StripLook(ball);
+            ImpactSurfaceTag.Set(ball, ImpactSurface.Rubber);
             PropModel(FootballBallPath, ball.transform, Vector3.zero, Quaternion.identity, Inverse(ball.transform.localScale));
         }
 
@@ -110,6 +112,7 @@ namespace CarParty.EditorTools
         static void DressCrate(GameObject crate)
         {
             StripLook(crate);
+            ImpactSurfaceTag.Set(crate, ImpactSurface.Wood);
             PropModel(PropsFolder + "/Crate.fbx", crate.transform, Vector3.down * 0.5f, Quaternion.identity, Vector3.one);
         }
 
@@ -117,6 +120,7 @@ namespace CarParty.EditorTools
         static void DressCone(GameObject cone)
         {
             StripLook(cone);
+            ImpactSurfaceTag.Set(cone, ImpactSurface.Plastic);
             var scale = cone.transform.localScale;
             float height = scale.y * 2f;
             PropModel(PropsFolder + "/TrafficCone.fbx", cone.transform, Vector3.down,

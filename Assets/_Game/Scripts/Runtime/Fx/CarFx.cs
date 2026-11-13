@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Cameras;
 using CarParty.Cars;
+using CarParty.Impact;
 using UnityEngine;
 
 namespace CarParty.Fx
@@ -42,7 +43,7 @@ namespace CarParty.Fx
         float smokeAccumulator;
 
         /// <summary>
-        /// When true (offline cars) this component reacts to the car's own Bumped event. Networked cars turn it
+        /// When true (offline cars) this component reacts to the car's own hits (Impacted). Networked cars turn it
         /// off and let NetworkPlayer replay hits on every machine.
         /// </summary>
         public bool HandlesOwnBumps { get; set; } = true;
@@ -56,7 +57,7 @@ namespace CarParty.Fx
             if (FxLibrary.Dress(smoke, FxKind.Smoke, 0.2f)) RichSmoke(smoke);
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
-            car.Bumped += OnBumped;
+            car.Impacted += OnImpacted;
         }
 
         void OnDestroy()
@@ -69,11 +70,11 @@ namespace CarParty.Fx
                 if (trail) Destroy(trail.gameObject, SkidMarkLifetime);
         }
 
-        void OnBumped(CarController other, float impact)
+        void OnImpacted(in ImpactEvent e)
         {
             if (!HandlesOwnBumps) return;
-            PlayHit(car.LastHitPoint, impact);
-            if (shakeCameraOnHit && impact >= TouchImpact) CameraShake.Add(Mathf.Clamp01(impact / 25f));
+            PlayHit(e);
+            if (shakeCameraOnHit && e.equivalent >= TouchImpact) CameraShake.Add(Mathf.Clamp01(e.equivalent / 25f));
         }
 
         // ================= Public effects =================
@@ -84,10 +85,26 @@ namespace CarParty.Fx
         /// </summary>
         public const float TouchImpact = 4f;
 
-        /// <summary>A hit's sparks and sound, and its dent in the body: played on every machine with the same values.</summary>
-        public void PlayHit(Vector3 point, float impact)
+        /// <summary>A hit known only by its point and speed (weapons, modes): as a car's metal, the speed in full.</summary>
+        public void PlayHit(Vector3 point, float impact) => PlayHit(ImpactEvent.Legacy(point, impact));
+
+        /// <summary>
+        /// A hit's sparks and sound, and its dent in the body: played on every machine with the same values. Sized by
+        /// the equivalent speed; a light prop hit fast (below <see cref="ImpactEvent.MinSpeed"/> equivalent) is only a
+        /// quiet, high tap.
+        /// </summary>
+        public void PlayHit(in ImpactEvent e)
         {
-            if (damage || TryGetComponent(out damage)) damage.Hit(point, impact);
+            Vector3 point = e.point;
+            float impact = e.equivalent;
+            if (e.other == ImpactOther.Prop && impact < ImpactEvent.MinSpeed)
+            {
+                // Temporary until the materials' own sounds (docs/IMPACT_TASKS.md CS-02).
+                float loud = Mathf.InverseLerp(ImpactEvent.MinSpeed, 20f, e.speed);
+                OneShotPool.Play(SoundBank.Tap, point, Mathf.Lerp(0.18f, 0.4f, loud), Random.Range(1.4f, 1.6f), impact: true);
+                return;
+            }
+            if (damage || TryGetComponent(out damage)) damage.Hit(e);
             if (impact < TouchImpact)
             {
                 SoundBank.PlayImpact(point, impact);

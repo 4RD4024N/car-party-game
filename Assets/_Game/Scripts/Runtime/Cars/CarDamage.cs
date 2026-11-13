@@ -146,8 +146,13 @@ namespace CarParty.Cars
         }
 
         /// <summary>A hit at <paramref name="point"/> (world) at <paramref name="impact"/> m/s closing speed.</summary>
-        public void Hit(Vector3 point, float impact)
+        public void Hit(Vector3 point, float impact) => Hit(Impact.ImpactEvent.Legacy(point, impact));
+
+        /// <summary>A hit (see <see cref="Impact.ImpactEvent"/>): dents by its equivalent speed, at its point.</summary>
+        public void Hit(in Impact.ImpactEvent e)
         {
+            Vector3 point = e.point;
+            float impact = e.equivalent;
             if (!float.IsFinite(impact) || !float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z)) return;
             if (impact < minImpact || parts.Count == 0) return;
             // A hit far outside the car is not a hit on it (and keeps a flood of bogus ones from piling up dents).

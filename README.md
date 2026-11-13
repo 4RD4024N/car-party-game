@@ -230,6 +230,7 @@ Gövde yatışı: süspansiyonun yatışına ek olarak gövde virajda dışa yat
 - **Steam olmadan (tek bilgisayar):** Window → Multiplayer → **Multiplayer Play Mode** ile sanal oyuncu aç.
   Ana editörde menü → **Yerel → Yerel Oda Aç**, sanal oyuncuda **Yerel Odaya Katıl** (127.0.0.1, port 7790).
 - **PlayMode testleri:** Window → General → Test Runner → PlayMode → Run All (araba fiziği, oda akışı, Playground, her mini oyun).
+- **Çarpışma laboratuvarı:** menü → **Car Party → Impact Lab**. Playground'u solo açar, haritanın üstüne malzeme başına bir hedef (koni, sandık, lastik, saman, bariyer, beton, cam, park arabası) dizer; seçili hedefe 5/10/15/25 m/s ile dik ya da 20° sürtünerek araba fırlatır ve son vuruşun hızını, eşdeğer hızını, kademesini ve malzemesini gösterir. `ImpactShots` (Explicit) her hedefe iki hızda vurup ekran görüntüsü alır (`Recordings/ImpactShots`).
 - **İki süreçli duman testi:** Windows build'ini iki kez başlat:
   `CarParty.exe -batchmode -nographics -nosteam -smoketest host` ve aynısı `client` ile (`-smokemode football` ile futbol).
   Sürüş tepkisi, ışınlama, çarpışma, top vuruşu ve araba seçimi iki tarafta kontrol edilir; sonuç `[Smoke] PASS/FAIL` log satırları.

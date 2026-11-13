@@ -362,6 +362,13 @@ namespace CarParty.Cars
         /// into the world; the impact is the closing speed in m/s (see <see cref="LastHitPoint"/>).</summary>
         public event Action<CarController, float> Bumped;
 
+        /// <summary>
+        /// Raised where this car is simulated for every hit on it, with all that is known about it (see
+        /// <see cref="Impact.ImpactEvent"/>): another car's ram, a crash into the world, a touch on a light prop (which
+        /// raises no <see cref="Bumped"/>). New code listens here; <see cref="Bumped"/> stays for the modes and the network.
+        /// </summary>
+        public event Impact.ImpactHandler Impacted;
+
         /// <summary>Proxies cannot see the boost tank; the network player tells them when to show boosting.</summary>
         public void SetProxyBoosting(bool boosting)
         {
@@ -2035,7 +2042,33 @@ namespace CarParty.Cars
             LastHitTheirSpeed = shove.IntoMe;
             LastHitMySpeed = shove.IntoThem;
             Bumped?.Invoke(other, shove.Impact);
+            if (Impacted != null) RaiseCarImpact(other, shove, point);
             return true;
+        }
+
+        void RaiseCarImpact(CarController other, Shove shove, Vector3 point)
+        {
+            // Into this car: the way the shove pushes it, else away from the other car.
+            Vector3 normal = shove.Push;
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 1e-6f) normal = transform.position - other.transform.position;
+            normal.y = 0f;
+            normal = normal.sqrMagnitude > 1e-6f ? normal.normalized : Vector3.zero;
+            var visuals = other.GetComponent<CarVisuals>();
+            var e = new Impact.ImpactEvent
+            {
+                point = point,
+                normal = normal,
+                speed = shove.Impact,
+                slide = Impact.ImpactEvent.SlideOf(other.Velocity - Velocity, normal),
+                equivalent = shove.Impact,
+                surface = Impact.ImpactSurface.MetalCar,
+                other = Impact.ImpactOther.Car,
+                zone = Impact.ImpactEvent.ZoneOf(this, point),
+                otherColor = visuals ? visuals.Color : Color.clear,
+                otherCar = other,
+            };
+            Impacted?.Invoke(in e);
         }
 
         /// <summary>
@@ -2213,30 +2246,27 @@ namespace CarParty.Cars
             float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
             if (!float.IsFinite(speed) || speed < minCrashSpeed) return;
             speed = Mathf.Min(speed, MaxBumpImpact);
-            float impact = EquivalentSpeed(speed, rb.mass, collision.rigidbody);
+            var body = collision.rigidbody;
+            float impact = Impact.ImpactEvent.EquivalentSpeed(speed, rb.mass, body);
             lastCrashTime = Time.time;
-            if (impact < minCrashSpeed)
+            var e = new Impact.ImpactEvent
             {
-                // A light prop: a quiet, high tap here and nothing else (no sparks, no dent, no shake, not replayed).
-                float loud = Mathf.InverseLerp(minCrashSpeed, 20f, speed);
-                Audio.OneShotPool.Play(Audio.SoundBank.Tap, point, Mathf.Lerp(0.18f, 0.4f, loud),
-                    UnityEngine.Random.Range(1.4f, 1.6f), impact: true);
-                return;
+                point = point,
+                normal = normal,
+                speed = speed,
+                slide = Impact.ImpactEvent.SlideOf(collision.relativeVelocity, normal),
+                equivalent = impact,
+                surface = Impact.ImpactSurfaces.Of(collision),
+                other = body && !body.isKinematic ? Impact.ImpactOther.Prop : Impact.ImpactOther.World,
+                zone = Impact.ImpactEvent.ZoneOf(this, point),
+            };
+            // A light prop (a cone hit fast) is only a touch: no Bumped (no crash for the modes), but an impact all the same.
+            if (impact >= minCrashSpeed)
+            {
+                LastHitPoint = point;
+                Bumped?.Invoke(null, impact);
             }
-            LastHitPoint = point;
-            Bumped?.Invoke(null, impact);
-        }
-
-        /// <summary>
-        /// A hit at <paramref name="speed"/> m/s into <paramref name="body"/> weighed by its mass: the speed into a fixed
-        /// wall with the same energy, <c>v · √(μ / m_car)</c> with μ the reduced mass. No body, or a kinematic one, is
-        /// a fixed wall (the full speed).
-        /// </summary>
-        public static float EquivalentSpeed(float speed, float carMass, Rigidbody body)
-        {
-            if (!body || body.isKinematic) return speed;
-            float other = Mathf.Max(0.01f, body.mass);
-            return speed * Mathf.Sqrt(other / (other + Mathf.Max(0.01f, carMass)));
+            Impacted?.Invoke(in e);
         }
 
         /// <summary>

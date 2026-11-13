@@ -58,6 +58,24 @@ namespace CarParty.Networking
         public Rigidbody Body => body;
         public IReadOnlyList<Collider> Colliders => colliders;
 
+        // Host: when each car (by its owner) last had a hit on this prop played for everyone.
+        readonly Dictionary<ulong, float> lastImpact = new();
+        /// <summary>Seconds within which a second hit of the same car on this prop is the same hit.</summary>
+        public const float ImpactRepeat = 0.2f;
+
+        /// <summary>
+        /// Host: notes a hit of <paramref name="carOwner"/>'s car on this prop. False when that car had one here less
+        /// than <see cref="ImpactRepeat"/> s ago (the same touch, reported twice: play it once).
+        /// </summary>
+        public bool NoteImpact(ulong carOwner)
+        {
+            float now = Time.time;
+            if (lastImpact.TryGetValue(carOwner, out float at) && now - at < ImpactRepeat) return false;
+            if (lastImpact.Count > 32) lastImpact.Clear();
+            lastImpact[carOwner] = now;
+            return true;
+        }
+
         /// <summary>True when the host's copies of client cars touch this prop physically (a light prop).</summary>
         public bool HostContacts => body && body.mass <= HostContactMaxMass && !GetComponent<CarController>();
 

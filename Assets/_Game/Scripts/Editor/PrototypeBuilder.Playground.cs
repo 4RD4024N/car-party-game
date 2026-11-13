@@ -156,6 +156,8 @@ namespace CarParty.EditorTools
             parkedYellow.transform.SetPositionAndRotation(new Vector3(16f, 0.6f, -11f), Quaternion.Euler(0f, 65f, 0f));
             MakeNetworked(parkedBlue);
             MakeNetworked(parkedYellow);
+            Impact.ImpactSurfaceTag.Set(parkedBlue, Impact.ImpactSurface.MetalCar);
+            Impact.ImpactSurfaceTag.Set(parkedYellow, Impact.ImpactSurface.MetalCar);
 
             // Offline car; replaced by the networked player car once a room is opened or joined.
             var player = CreateCarObject("Player", m, model: 0, new Color(0.95f, 0.26f, 0.21f));

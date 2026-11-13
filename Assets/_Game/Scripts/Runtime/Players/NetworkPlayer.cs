@@ -5,6 +5,7 @@ using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Fx;
+using CarParty.Impact;
 using CarParty.Networking;
 using Unity.Collections;
 using Unity.Netcode;
@@ -321,9 +322,9 @@ namespace CarParty.Players
             // light ones (the ball) meet it physically, see NetworkProp.
             if (IsServer && !IsOwner)
                 foreach (var prop in NetworkProp.All) prop.IgnoreRemoteCar(this);
-            // Hits are felt by the owner and replayed on every machine (see OnBumped).
+            // Hits are felt by the owner and replayed on every machine (see OnImpacted).
             if (fx) fx.HandlesOwnBumps = false;
-            if (IsOwner) car.Bumped += OnBumped;
+            if (IsOwner) car.Impacted += OnImpacted;
             // ...and a hit this car gave another player's proxy is sent to that car's owner (see CarHitRpc).
             if (IsOwner) car.RemoteBumped += OnRemoteBumped;
             if (IsOwner) car.RemotePushed += OnRemotePushed;
@@ -349,7 +350,7 @@ namespace CarParty.Players
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
             wear.OnValueChanged -= OnWearChanged;
-            car.Bumped -= OnBumped;
+            car.Impacted -= OnImpacted;
             car.RemoteBumped -= OnRemoteBumped;
             car.RemotePushed -= OnRemotePushed;
             car.Backfired -= OnBackfired;
@@ -525,11 +526,12 @@ namespace CarParty.Players
 
         static bool Finite(Vector3 v) => float.IsFinite(v.x) && float.IsFinite(v.y) && float.IsFinite(v.z);
 
-        void OnBumped(CarController other, float impact)
+        void OnImpacted(in ImpactEvent e)
         {
-            var by = other ? other.GetComponent<NetworkPlayer>() : null;
-            HitFxRpc(car.LastHitPoint, impact, by ? by.NetworkObjectId : ulong.MaxValue,
-                by ? car.LastHitTheirSpeed : 0f, by ? car.LastHitMySpeed : 0f);
+            var by = e.otherCar ? e.otherCar.GetComponent<NetworkPlayer>() : null;
+            e.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte surface, out byte kind);
+            HitFxRpc(e.point, e.equivalent, by ? by.NetworkObjectId : ulong.MaxValue,
+                by ? car.LastHitTheirSpeed : 0f, by ? car.LastHitMySpeed : 0f, normal, slide, speed, surface, kind);
         }
 
         // ================= Car-on-car hits across machines =================
@@ -670,29 +672,48 @@ namespace CarParty.Players
         }
 
         // Sent by the car's own machine (its crashes) or the host (weapons) - nobody else - and bounded on arrival:
-        // a NaN or a huge impact would break the dents and the camera shake for good.
+        // a NaN or a huge impact would break the dents and the camera shake for good; a material or kind this build
+        // does not know drops the hit. impact is the hit's equivalent speed (see ImpactEvent), the rest is packed.
         [Rpc(SendTo.Everyone)]
-        void HitFxRpc(Vector3 point, float impact, ulong byObjectId, float theirSpeed, float mySpeed, RpcParams rpcParams = default)
+        void HitFxRpc(Vector3 point, float impact, ulong byObjectId, float theirSpeed, float mySpeed,
+            ushort normal, byte slide, byte speed, byte surface, byte kind, RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
             if (sender != OwnerClientId && sender != NetworkManager.ServerClientId) return;
-            if (!Finite(point) || !float.IsFinite(impact)) return;
-            impact = Mathf.Clamp(impact, 0f, MaxImpact);
-            if (IsServer && byObjectId != ulong.MaxValue && float.IsFinite(theirSpeed) && float.IsFinite(mySpeed))
-            {
-                var by = GameManager.FindPlayer(byObjectId);
-                if (by && by != this)
-                    CarsCollided?.Invoke(this, by, Mathf.Clamp(theirSpeed, 0f, MaxImpact), Mathf.Clamp(mySpeed, 0f, MaxImpact));
-            }
-            if (fx) fx.PlayHit(point, impact);
-            bool involvesMe = this == Local || (Local && Local.NetworkObjectId == byObjectId);
-            if (involvesMe && impact >= CarFx.TouchImpact) CameraShake.Add(Mathf.Clamp01(impact / 25f));
+            if (!ImpactEvent.TryFromNetwork(point, impact, normal, slide, speed, surface, kind, MaxImpact, out var e)) return;
+            var by = byObjectId != ulong.MaxValue ? GameManager.FindPlayer(byObjectId) : null;
+            if (by == this) by = null;
+            if (IsServer && by && float.IsFinite(theirSpeed) && float.IsFinite(mySpeed))
+                CarsCollided?.Invoke(this, by, Mathf.Clamp(theirSpeed, 0f, MaxImpact), Mathf.Clamp(mySpeed, 0f, MaxImpact));
+            PlayImpactHere(e, by);
         }
 
-        /// <summary>Server: a hit's sparks, sound and dent on every machine (weapons, as a crash would).</summary>
-        public void PlayHitEverywhere(Vector3 point, float impact)
+        // A hit replayed on this machine: the other car's paint (as this machine knows it), the effects, the shake.
+        void PlayImpactHere(ImpactEvent e, NetworkPlayer by)
         {
-            if (IsServer) HitFxRpc(point, impact, ulong.MaxValue, 0f, 0f);
+            if (by && by.car)
+            {
+                e.otherCar = by.car;
+                var visuals = by.car.GetComponent<CarVisuals>();
+                if (visuals) e.otherColor = visuals.Color;
+            }
+            if (fx) fx.PlayHit(e);
+            bool involvesMe = this == Local || (Local && by == Local);
+            if (involvesMe && e.equivalent >= CarFx.TouchImpact) CameraShake.Add(Mathf.Clamp01(e.equivalent / 25f));
+        }
+
+        /// <summary>
+        /// Server: a hit's sparks, sound and dent on every machine (weapons, as a crash would). By default it sounds as
+        /// every hit did before materials (a car's metal); a mode may say what hit the car.
+        /// </summary>
+        public void PlayHitEverywhere(Vector3 point, float impact, ImpactSurface surface = ImpactSurface.MetalCar)
+        {
+            if (!IsServer) return;
+            var e = ImpactEvent.Legacy(point, impact);
+            e.surface = surface;
+            e.zone = ImpactEvent.ZoneOf(car, point);
+            e.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte packedSurface, out byte kind);
+            HitFxRpc(point, impact, ulong.MaxValue, 0f, 0f, normal, slide, speed, packedSurface, kind);
         }
 
         /// <summary>
@@ -1100,7 +1121,51 @@ namespace CarParty.Players
                 PushPropRpc(prop.NetworkObject, normal, point, carVelocity, closing);
                 // Shown at once on this machine; the host's answer replaces it a trip later.
                 prop.PredictPush(normal, carVelocity, car.Body.mass, closing, RoundTrip() * 0.5f);
+                if (closing >= ImpactEvent.MinSpeed) PropImpact(prop, hit, -normal, point, carVelocity, closing);
             }
+        }
+
+        /// <summary>
+        /// Client: its car touched one of the host's props (which its own physics never meets). The hit is played here at
+        /// once and sent through the host, which drops a second one for the same prop and car (see
+        /// <see cref="NetworkProp.NoteImpact"/>) and replays it for everyone else.
+        /// </summary>
+        void PropImpact(NetworkProp prop, Collider hit, Vector3 intoCar, Vector3 point, Vector3 carVelocity, float closing)
+        {
+            float closingSpeed = Mathf.Min(closing, MaxImpact);
+            var e = new ImpactEvent
+            {
+                point = point,
+                normal = intoCar,
+                speed = closingSpeed,
+                slide = ImpactEvent.SlideOf(carVelocity - prop.Velocity, intoCar),
+                // The proxy's body is kinematic here: its mass still says how hard the touch was.
+                equivalent = ImpactEvent.EquivalentSpeed(closingSpeed, car.Body.mass, prop.Body ? prop.Body.mass : 0f),
+                surface = ImpactSurfaces.Of(hit),
+                other = ImpactOther.Prop,
+                zone = ImpactEvent.ZoneOf(car, point),
+            };
+            PlayImpactHere(e, null);
+            e.ToNetwork(out ushort normal, out byte slide, out byte speed, out byte surface, out byte kind);
+            PropHitRpc(prop.NetworkObject, point, e.equivalent, normal, slide, speed, surface, kind);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void PropHitRpc(NetworkObjectReference propReference, Vector3 point, float impact, ushort normal, byte slide, byte speed, byte surface, byte kind)
+        {
+            if (!propReference.TryGet(out NetworkObject propObject) || !propObject.TryGetComponent(out NetworkProp prop)) return;
+            if (!ImpactEvent.TryFromNetwork(point, impact, normal, slide, speed, surface, kind, MaxImpact, out _)) return;
+            if (!IsInWorld || Vector3.Distance(transform.position, prop.Body.position) > 25f) return;
+            if (!prop.NoteImpact(OwnerClientId)) return;
+            PropHitFxRpc(point, impact, normal, slide, speed, surface, kind);
+        }
+
+        // The host's replay of a client's prop touch, for everyone but that client (who played it already).
+        [Rpc(SendTo.NotOwner)]
+        void PropHitFxRpc(Vector3 point, float impact, ushort normal, byte slide, byte speed, byte surface, byte kind, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return;
+            if (ImpactEvent.TryFromNetwork(point, impact, normal, slide, speed, surface, kind, MaxImpact, out var e)) PlayImpactHere(e, null);
         }
 
         // Host: the round trip to this player's machine in ms (0 for its own player and the bots, which it drives).
