@@ -8,7 +8,7 @@ namespace CarParty.Audio
     /// Procedurally synthesised sounds, generated once on first use, so the prototype needs no audio files.
     /// Loops are built from whole cycles so they repeat without clicks.
     /// </summary>
-    public static class SoundBank
+    public static partial class SoundBank
     {
         const int Rate = 44100;
 
@@ -110,11 +110,54 @@ namespace CarParty.Audio
 
         static readonly (AudioClip, float)[] ImpactScratch = new (AudioClip, float)[5];
 
-        /// <summary>A car-on-car hit at a world position, layered by how hard it was.</summary>
+        const int MaxImpactsPerFrame = 3;
+        const float ImpactMergeDistance = 4f;   // m
+        const float ImpactMergeTime = 0.15f;    // s
+
+        // The last few hit events: two at one spot close in time are one sound (only the louder one plays).
+        struct RecentImpact { public Vector3 position; public float time, impact; public int group; }
+        static readonly RecentImpact[] RecentImpacts = new RecentImpact[8];
+        static int recentImpactNext, impactFrame = -1, impactsThisFrame, impactGroup;
+
+        /// <summary>
+        /// A car-on-car hit at a world position, layered by how hard it was. At most three hit events a frame; a
+        /// second one within 4 m and 0.15 s of another is merged with it (the louder of the two is heard).
+        /// </summary>
         public static void PlayImpact(Vector3 position, float impact)
         {
+            if (Time.frameCount != impactFrame)
+            {
+                impactFrame = Time.frameCount;
+                impactsThisFrame = 0;
+            }
+            if (impactsThisFrame >= MaxImpactsPerFrame) return;
+
+            float now = Time.time;
+            int merge = -1;
+            for (int i = 0; i < RecentImpacts.Length; i++)
+            {
+                ref var r = ref RecentImpacts[i];
+                if (r.group == 0 || now - r.time > ImpactMergeTime) continue;
+                if ((r.position - position).sqrMagnitude > ImpactMergeDistance * ImpactMergeDistance) continue;
+                merge = i;
+                break;
+            }
+            if (merge >= 0)
+            {
+                if (impact <= RecentImpacts[merge].impact) return; // the louder one is already playing
+                OneShotPool.StopGroup(RecentImpacts[merge].group);
+                RecentImpacts[merge].group = 0;
+            }
+
+            impactsThisFrame++;
+            if (++impactGroup == 0) impactGroup = 1;
+            int slot = merge >= 0 ? merge : recentImpactNext++ % RecentImpacts.Length;
+            RecentImpacts[slot] = new RecentImpact { position = position, time = now, impact = impact, group = impactGroup };
+
             int n = ImpactLayers(impact, ImpactScratch);
-            for (int i = 0; i < n; i++) PlayAt(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2);
+            for (int i = 0; i < n; i++)
+                OneShotPool.Play(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2,
+                    UnityEngine.Random.Range(0.9f, 1.1f), true, impactGroup);
         }
         public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.9f, ExplosionSample());
         /// <summary>A firework bursting high up: a sharp pop and a shower of crackles.</summary>
@@ -139,20 +182,7 @@ namespace CarParty.Audio
         /// </summary>
         public static void PlayBig(AudioClip clip, Vector3 position, float volume, float near, float far)
         {
-            if (!clip) return;
-            var go = new GameObject("OneShot_" + clip.name);
-            go.transform.position = position;
-            var source = go.AddComponent<AudioSource>();
-            Configure3D(source);
-            source.rolloffMode = AudioRolloffMode.Logarithmic;
-            source.minDistance = near;
-            source.maxDistance = far;
-            source.dopplerLevel = 0f;
-            source.clip = clip;
-            source.volume = volume * GameSettings.EffectsVolume;
-            source.pitch = UnityEngine.Random.Range(0.94f, 1.04f);
-            source.Play();
-            UnityEngine.Object.Destroy(go, clip.length / source.pitch + 0.1f); // pitched down it plays longer
+            OneShotPool.PlayFar(clip, position, volume, UnityEngine.Random.Range(0.94f, 1.04f), near, far);
         }
 
         /// <summary>The match's champion: a short brass fanfare - three rising notes and a long one held over a drum roll.</summary>
@@ -191,16 +221,7 @@ namespace CarParty.Audio
         /// <summary>3D one-shot at a world position.</summary>
         public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f)
         {
-            if (!clip) return;
-            var go = new GameObject("OneShot_" + clip.name);
-            go.transform.position = position;
-            var source = go.AddComponent<AudioSource>();
-            Configure3D(source);
-            source.clip = clip;
-            source.volume = volume * GameSettings.EffectsVolume;
-            source.pitch = UnityEngine.Random.Range(0.9f, 1.1f);
-            source.Play();
-            UnityEngine.Object.Destroy(go, clip.length + 0.1f);
+            OneShotPool.Play(clip, position, volume, UnityEngine.Random.Range(0.9f, 1.1f));
         }
 
         public static void Configure3D(AudioSource source)

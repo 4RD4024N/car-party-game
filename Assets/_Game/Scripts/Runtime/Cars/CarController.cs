@@ -136,8 +136,9 @@ namespace CarParty.Cars
         [SerializeField] float bumpSpin = 0.08f;
         [Tooltip("Share of the sideways rub along the contact that drags this car with the other one.")]
         [SerializeField] float bumpDrag = 0.15f;
-        [Tooltip("Closing speed (m/s) into a wall or obstacle that counts as a crash (sparks, sound, a dent).")]
-        [SerializeField] float minCrashSpeed = 8f;
+        [Tooltip("Equivalent speed (m/s) into a wall or obstacle that counts as a hit (sound; sparks and a dent when harder). " +
+                 "A loose prop counts by its mass: a light one hit fast is only a tap.")]
+        [SerializeField] float minCrashSpeed = 3f;
 
         [Header("Visuals")]
         [SerializeField] Renderer[] tintRenderers = Array.Empty<Renderer>();
@@ -2188,6 +2189,10 @@ namespace CarParty.Cars
         /// Into a wall, a barrier, a building, a loose prop: no shove (the physics does that), but a hit like any other
         /// for the sparks, the sound and the dent (Bumped with no other car). Landing on the wheels is not a crash;
         /// landing on the roof is.
+        /// The hit is sized by its energy, not the speed alone: against a loose body of mass m the closing speed counts
+        /// as <c>v · √(m / (m + m_car))</c> (the reduced mass; a fixed wall counts in full). A cone hit at 20 m/s is a
+        /// 1 m/s nudge - no thump, no dent, no shake, only a light tap heard here (the prop's own sounds come later,
+        /// see docs/IMPACT_TASKS.md CS-02).
         /// </summary>
         void Crash(Collision collision)
         {
@@ -2205,12 +2210,33 @@ namespace CarParty.Cars
             normal.Normalize();
             if (Vector3.Dot(normal, Vector3.up) > 0.7f && Vector3.Dot(transform.up, Vector3.up) > 0.5f) return;
 
-            float impact = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
-            if (!float.IsFinite(impact) || impact < minCrashSpeed) return;
-            impact = Mathf.Min(impact, MaxBumpImpact);
+            float speed = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, normal));
+            if (!float.IsFinite(speed) || speed < minCrashSpeed) return;
+            speed = Mathf.Min(speed, MaxBumpImpact);
+            float impact = EquivalentSpeed(speed, rb.mass, collision.rigidbody);
             lastCrashTime = Time.time;
+            if (impact < minCrashSpeed)
+            {
+                // A light prop: a quiet, high tap here and nothing else (no sparks, no dent, no shake, not replayed).
+                float loud = Mathf.InverseLerp(minCrashSpeed, 20f, speed);
+                Audio.OneShotPool.Play(Audio.SoundBank.Tap, point, Mathf.Lerp(0.18f, 0.4f, loud),
+                    UnityEngine.Random.Range(1.4f, 1.6f), impact: true);
+                return;
+            }
             LastHitPoint = point;
             Bumped?.Invoke(null, impact);
+        }
+
+        /// <summary>
+        /// A hit at <paramref name="speed"/> m/s into <paramref name="body"/> weighed by its mass: the speed into a fixed
+        /// wall with the same energy, <c>v · √(μ / m_car)</c> with μ the reduced mass. No body, or a kinematic one, is
+        /// a fixed wall (the full speed).
+        /// </summary>
+        public static float EquivalentSpeed(float speed, float carMass, Rigidbody body)
+        {
+            if (!body || body.isKinematic) return speed;
+            float other = Mathf.Max(0.01f, body.mass);
+            return speed * Mathf.Sqrt(other / (other + Mathf.Max(0.01f, carMass)));
         }
 
         /// <summary>

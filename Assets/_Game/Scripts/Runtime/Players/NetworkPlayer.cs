@@ -686,7 +686,7 @@ namespace CarParty.Players
             }
             if (fx) fx.PlayHit(point, impact);
             bool involvesMe = this == Local || (Local && Local.NetworkObjectId == byObjectId);
-            if (involvesMe) CameraShake.Add(Mathf.Clamp01(impact / 25f));
+            if (involvesMe && impact >= CarFx.TouchImpact) CameraShake.Add(Mathf.Clamp01(impact / 25f));
         }
 
         /// <summary>Server: a hit's sparks, sound and dent on every machine (weapons, as a crash would).</summary>

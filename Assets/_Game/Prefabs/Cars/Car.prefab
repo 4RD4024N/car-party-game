@@ -1035,7 +1035,7 @@ MonoBehaviour:
   minBumpSpeed: 3
   bumpSpin: 0.08
   bumpDrag: 0.15
-  minCrashSpeed: 8
+  minCrashSpeed: 3
   tintRenderers: []
   bodyRollPerG: 2.5
   bodyPitchPerG: 1.2

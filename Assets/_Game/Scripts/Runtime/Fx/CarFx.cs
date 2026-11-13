@@ -73,15 +73,26 @@ namespace CarParty.Fx
         {
             if (!HandlesOwnBumps) return;
             PlayHit(car.LastHitPoint, impact);
-            if (shakeCameraOnHit) CameraShake.Add(Mathf.Clamp01(impact / 25f));
+            if (shakeCameraOnHit && impact >= TouchImpact) CameraShake.Add(Mathf.Clamp01(impact / 25f));
         }
 
         // ================= Public effects =================
+
+        /// <summary>
+        /// Below this (m/s, the hit's equivalent speed) a hit is a touch: its sound only - no sparks, no camera shake
+        /// (and no dent: <see cref="CarDamage"/> starts at the same speed).
+        /// </summary>
+        public const float TouchImpact = 4f;
 
         /// <summary>A hit's sparks and sound, and its dent in the body: played on every machine with the same values.</summary>
         public void PlayHit(Vector3 point, float impact)
         {
             if (damage || TryGetComponent(out damage)) damage.Hit(point, impact);
+            if (impact < TouchImpact)
+            {
+                SoundBank.PlayImpact(point, impact);
+                return;
+            }
             float strength = Mathf.Clamp01(impact / 20f);
             if (FxBursts.Impact(point, strength))
             {
