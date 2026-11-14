@@ -34,6 +34,33 @@ Shader "CarParty/Car Paint Damage"
             float4 _BaseMap_ST, _BaseColor, _EmissionColor, _ScratchColor, _CrackCenter;
             float _Metallic, _Smoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
         CBUFFER_END
+        // The hits that marked the paint (Cars.PaintMarks), in the body's unscaled space: per pixel, so a mark sits
+        // where the car was hit however coarse the mesh. (Arrays: this shader is not SRP-batched.)
+        #define HIT_MAX 24
+        float4 _HitSpot[HIT_MAX];   // xyz spot, w radius
+        float4 _HitAxis[HIT_MAX];   // xyz half line of a scrape, w strength
+        float4 _HitIn[HIT_MAX];     // xyz push direction
+        float _HitCount;
+        float4x4 _BodyWorldToLocal;
+
+        float HitMask(float3 p)
+        {
+            float total = 0.0;
+            for (int i = 0; i < HIT_MAX; i++)
+            {
+                if (i >= _HitCount) break;
+                float3 q = p - _HitSpot[i].xyz;
+                float3 into = _HitIn[i].xyz;
+                q -= into * (dot(q, into) * 0.65);
+                float3 axis = _HitAxis[i].xyz;
+                float len2 = dot(axis, axis);
+                float along = len2 > 1e-8 ? clamp(dot(q, axis) / len2, -1.0, 1.0) : 0.0;
+                float3 d = q - axis * along;
+                float r = max(_HitSpot[i].w, 1e-3);
+                total += _HitAxis[i].w * saturate(1.0 - dot(d, d) / (r * r));
+            }
+            return saturate(total);
+        }
 
         float Hash3(float3 p)
         {
@@ -178,7 +205,9 @@ Shader "CarParty/Car Paint Damage"
                 half3 albedo = tex.rgb * _BaseColor.rgb;
                 half metallic = _Metallic;
                 half smoothness = _Smoothness;
-                Damage(v.damage, v.positionOS, albedo, metallic, smoothness);
+                float3 bodyPos = mul(_BodyWorldToLocal, float4(v.positionWS, 1.0)).xyz;
+                float2 mask = float2(saturate(v.damage.x + HitMask(bodyPos)), v.damage.y);
+                Damage(mask, bodyPos, albedo, metallic, smoothness);
                 if (_Crack > 0.001)
                 {
                     float crack = Cracks(v.positionOS) * _Crack;
