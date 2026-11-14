@@ -329,6 +329,7 @@ namespace CarParty.Cars
         void Bind(Transform currentRig)
         {
             rig = currentRig;
+            brokenLamps.Clear(); // a new body: its lamps are whole
             if (!rig) return;
             Renderer Find(string name, bool optional = false)
             {

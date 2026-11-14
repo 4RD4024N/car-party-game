@@ -191,6 +191,9 @@ namespace CarParty.Cars
             Amount = 0f;
             dents.Clear();
             scratchColorStrength = 0f;
+            // A new body starts with whole paint too (the old one's marks would land on the new shape).
+            marks.Clear();
+            marksDirty = true;
             FindGlass();
         }
 
