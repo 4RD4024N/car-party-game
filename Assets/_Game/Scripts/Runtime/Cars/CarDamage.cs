@@ -191,9 +191,6 @@ namespace CarParty.Cars
             Amount = 0f;
             dents.Clear();
             scratchColorStrength = 0f;
-            // A new body starts with whole paint too (the old one's marks would land on the new shape).
-            marks.Clear();
-            marksDirty = true;
             FindGlass();
         }
 
@@ -500,6 +497,8 @@ namespace CarParty.Cars
                 Vector3 localAlong = space.InverseTransformDirection(along).normalized;
                 bool changed = Deform(part.stock, part.offsets, part.moved, part.bodyWeight, local, push, localAlong,
                     shape.radius / part.scale, shape.stretch, maxDent / part.scale, crumple, part.scale, dentIt);
+                bool scratched = Scratch(part.stock, part.mask, part.bodyWeight, local, localAlong, shape.scratchRadius / part.scale,
+                    shape.scratchStretch, shape.scratch, 0f);
                 if (changed)
                 {
                     part.mesh.vertices = part.moved;
@@ -507,16 +506,9 @@ namespace CarParty.Cars
                     part.mesh.RecalculateBounds();
                     dented = true;
                 }
+                if (scratched) part.mesh.SetUVs(3, part.mask);
             }
-            if (shape.scratch > 0f)
-            {
-                // The paint is marked where it was hit, per pixel (PaintMarks), not per vertex: a scrape as a line along the car.
-                var toBody = BodySpace.inverse;
-                marks.Add(toBody.MultiplyPoint3x4(point), toBody.MultiplyVector(inward).normalized,
-                    toBody.MultiplyVector(along) * (shape.scratchRadius * (shape.scratchStretch - 1f)), shape.scratchRadius, shape.scratch);
-                marksDirty = true;
-                TakeScratchColour(e, shape.scratch);
-            }
+            if (shape.scratch > 0f) TakeScratchColour(e, shape.scratch);
             if (!dented) return;
             Amount = Mathf.Min(1f, Amount + shape.depth / maxDent * 0.25f);
             Vector3 localHit = transform.InverseTransformPoint(point);
@@ -552,8 +544,7 @@ namespace CarParty.Cars
             {
                 float soft = e.surface is ImpactSurface.Soft or ImpactSurface.Glass ? 0.3f : 1f;
                 shape.scratch = Mathf.Clamp01(0.08f + 0.018f * v + 0.2f * sliding) * soft;
-                // Local: a hand's width for a touch, under half a metre for the hardest crash.
-                shape.scratchRadius = 0.14f + 0.011f * v;
+                shape.scratchRadius = Mathf.Max(shape.radius * 0.7f, 0.2f + 0.012f * v);
             }
             return shape;
         }
@@ -707,44 +698,8 @@ namespace CarParty.Cars
             Repaired?.Invoke();
         }
 
-        // ---- The paint's marks, handed to its material ----
-        readonly PaintMarks marks = new();
-        Material markedPaint;
-        bool marksDirty;
-        CarVisuals paintVisuals;
-        static readonly int HitSpotId = Shader.PropertyToID("_HitSpot"), HitAxisId = Shader.PropertyToID("_HitAxis"),
-            HitInId = Shader.PropertyToID("_HitIn"), HitCountId = Shader.PropertyToID("_HitCount"),
-            BodyWorldToLocalId = Shader.PropertyToID("_BodyWorldToLocal");
-
-        /// <summary>The paint's marks (for checks).</summary>
-        public PaintMarks Marks => marks;
-
-        // The body's own space without its scale (metres): the marks live in it and move, lean and dent with the body.
-        Matrix4x4 BodySpace => body ? Matrix4x4.TRS(body.position, body.rotation, Vector3.one) : transform.localToWorldMatrix;
-
-        void LateUpdate()
-        {
-            if (!paintVisuals && !TryGetComponent(out paintVisuals)) return;
-            var paint = paintVisuals.PaintMaterial;
-            if (!paint) return;
-            if (paint != markedPaint)
-            {
-                markedPaint = paint;
-                marksDirty = true;
-            }
-            paint.SetMatrix(BodyWorldToLocalId, BodySpace.inverse);
-            if (!marksDirty) return;
-            marksDirty = false;
-            paint.SetVectorArray(HitSpotId, marks.Spots);
-            paint.SetVectorArray(HitAxisId, marks.Axes);
-            paint.SetVectorArray(HitInId, marks.Inward);
-            paint.SetFloat(HitCountId, marks.Count);
-        }
-
         void ClearPaint()
         {
-            marks.Clear();
-            marksDirty = true;
             foreach (var part in parts)
             {
                 if (!part.mesh || part.mask == null) continue;

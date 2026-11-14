@@ -141,33 +141,5 @@ namespace CarParty.Tests
             }
             Assert.Greater(max - min, 0.1f, $"battered middle {min:0.00}..{max:0.00} m deep: flattened out");
         }
-
-        [Test]
-        public void PaintMarks_StayWhereTheCarWasHit()
-        {
-            var marks = new PaintMarks();
-            var hit = new Vector3(0.9f, 0.5f, 1f);
-            marks.Add(hit, Vector3.left, Vector3.zero, 0.3f, 0.5f);
-            Assert.AreEqual(0.5f, marks.MaskAt(hit), 1e-4f);
-            Assert.Greater(marks.MaskAt(hit + Vector3.forward * 0.15f), 0f);
-            Assert.AreEqual(0f, marks.MaskAt(hit + Vector3.forward * 0.4f), "0.4 m along the door: untouched");
-            Assert.AreEqual(0f, marks.MaskAt(hit + Vector3.left * 1.8f), "the other side of the car: untouched");
-            // Dented in 25 cm, the panel keeps its mark.
-            Assert.Greater(marks.MaskAt(hit + Vector3.left * 0.25f), 0.3f);
-            // The same spot again adds up, in the same entry; a scrape is a line along the body.
-            marks.Add(hit + Vector3.up * 0.05f, Vector3.left, Vector3.zero, 0.3f, 0.5f);
-            Assert.AreEqual(1, marks.Count);
-            Assert.Greater(marks.MaskAt(hit), 0.7f);
-            marks.Add(new Vector3(-0.9f, 0.5f, 0f), Vector3.right, Vector3.forward * 1f, 0.2f, 0.4f);
-            Assert.AreEqual(2, marks.Count);
-            Assert.Greater(marks.MaskAt(new Vector3(-0.9f, 0.5f, 0.9f)), 0.3f);
-            Assert.AreEqual(0f, marks.MaskAt(new Vector3(-0.9f, 0.9f, 0.9f)));
-            // Never more than the shader's list; the faintest gives way.
-            for (int k = 0; k < 60; k++) marks.Add(new Vector3(0f, 2f, k * 2f), Vector3.down, Vector3.zero, 0.2f, 0.1f + k * 0.01f);
-            Assert.AreEqual(PaintMarks.Max, marks.Count);
-            Assert.Greater(marks.MaskAt(hit), 0.7f, "the strong old mark is kept");
-            marks.Clear();
-            Assert.AreEqual(0f, marks.MaskAt(hit));
-        }
     }
 }
