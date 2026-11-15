@@ -94,7 +94,7 @@ namespace CarParty.Cars
                 case "SK_veh_CargoTruckOld": return new CarTuning
                 {
                     summary = "Ağır eski yük kamyonu; kalkışı ve dönüşleri yavaş, arka çekişli.",
-                    massScale = 1.45f, powerScale = 1.35f, gripScale = .88f,
+                    massScale = 1.45f, powerScale = .89f, gripScale = .83f,
                     steerScale = .82f, suspensionScale = .82f, centerOfMassOffset = .12f, frontDriveShare = 0f,
                     topSpeedScale = .84f, boostScale = .82f, handbrakeScale = .78f, downforceScale = .8f,
                     antiRollScale = .82f, bodyRollPerG = 4.1f, bodyPitchPerG = 2.1f,
@@ -104,8 +104,8 @@ namespace CarParty.Cars
                 case "SK_veh_Hearse": return new CarTuning
                 {
                     summary = "Uzun ve ağır gövde; yumuşak, ölçülü bir klasik sedan sürüşü.",
-                    massScale = 1.38f, powerScale = 1.10f, gripScale = .94f,
-                    steerScale = .94f, suspensionScale = .9f, centerOfMassOffset = .03f, frontDriveShare = .12f,
+                    massScale = 1.38f, powerScale = 1f, gripScale = .91f,
+                    steerScale = .94f, suspensionScale = .9f, centerOfMassOffset = .03f, frontDriveShare = 0f,
                     topSpeedScale = .93f, boostScale = .9f, handbrakeScale = .88f, downforceScale = .95f,
                     antiRollScale = .94f, bodyRollPerG = 3.2f, bodyPitchPerG = 1.65f,
                     gearCount = 4, shiftTime = .34f, engineSound = EngineSound.Standard, idlePitch = .7f,
@@ -114,7 +114,7 @@ namespace CarParty.Cars
                 case "SK_veh_Muscle_01": return new CarTuning
                 {
                     summary = "Güçlü V8 ve arka çekiş; düzlükte hızlı, virajda kaymaya yatkın.",
-                    massScale = 1.15f, powerScale = 1.38f, gripScale = .91f,
+                    massScale = 1.15f, powerScale = 1.25f, gripScale = .97f,
                     steerScale = .89f, suspensionScale = 1.04f, centerOfMassOffset = .02f, frontDriveShare = 0f,
                     topSpeedScale = 1.07f, boostScale = 1.12f, handbrakeScale = 1.16f, downforceScale = .92f,
                     antiRollScale = .94f, bodyRollPerG = 3.1f, bodyPitchPerG = 1.7f,
@@ -124,7 +124,7 @@ namespace CarParty.Cars
                 case "SK_veh_Offroad_01": return new CarTuning
                 {
                     summary = "Dört çeker arazi aracı; yüksek tutuş ve yumuşak süspansiyon.",
-                    massScale = 1.20f, powerScale = 1.08f, gripScale = 1.12f,
+                    massScale = 1.20f, powerScale = 1f, gripScale = .92f,
                     steerScale = 1.08f, suspensionScale = .84f, centerOfMassOffset = .02f, frontDriveShare = .55f,
                     topSpeedScale = 1f, boostScale = 1.04f, handbrakeScale = .98f, downforceScale = 1.03f,
                     antiRollScale = 1.12f, bodyRollPerG = 3.5f, bodyPitchPerG = 1.9f,
@@ -134,8 +134,8 @@ namespace CarParty.Cars
                 case "SK_veh_PickupOld_01": return new CarTuning
                 {
                     summary = "Hafif klasik pikap; sade, arkadan itişli ve dengeli.",
-                    massScale = 1.12f, powerScale = 1f, gripScale = .99f,
-                    steerScale = 1.01f, suspensionScale = .92f, centerOfMassOffset = .01f, frontDriveShare = .05f,
+                    massScale = 1.12f, powerScale = .76f, gripScale = .87f,
+                    steerScale = 1.01f, suspensionScale = .92f, centerOfMassOffset = .01f, frontDriveShare = 0f,
                     topSpeedScale = .93f, boostScale = .9f, handbrakeScale = 1.02f, downforceScale = .92f,
                     antiRollScale = .92f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.6f,
                     gearCount = 4, shiftTime = .36f, engineSound = EngineSound.Buzzy, idlePitch = .72f,
@@ -144,8 +144,8 @@ namespace CarParty.Cars
                 case "SK_veh_Pickup_01": return new CarTuning
                 {
                     summary = "Daha güçlü pikap; iyi kalkış, yüksekte duran gövde ve arka çekiş.",
-                    massScale = 1.35f, powerScale = 1.20f, gripScale = 1.02f,
-                    steerScale = 1.02f, suspensionScale = .96f, centerOfMassOffset = .04f, frontDriveShare = .15f,
+                    massScale = 1.35f, powerScale = 1.18f, gripScale = .95f,
+                    steerScale = 1.02f, suspensionScale = .96f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = 1f, boostScale = 1.02f, handbrakeScale = 1.04f, downforceScale = .98f,
                     antiRollScale = 1.02f, bodyRollPerG = 3.3f, bodyPitchPerG = 1.7f,
                     gearCount = 5, shiftTime = .31f, engineSound = EngineSound.Standard, idlePitch = .7f,
@@ -154,7 +154,7 @@ namespace CarParty.Cars
                 case "SK_veh_PoliceCarSUV_01": return new CarTuning
                 {
                     summary = "Ağır polis SUV'si; güçlü takip hızlanması ve dört çeker çekiş.",
-                    massScale = 1.42f, powerScale = 1.55f, gripScale = 1.04f,
+                    massScale = 1.42f, powerScale = 1.26f, gripScale = .99f,
                     steerScale = 1.02f, suspensionScale = 1.04f, centerOfMassOffset = .03f, frontDriveShare = .5f,
                     topSpeedScale = 1.08f, boostScale = 1.12f, handbrakeScale = 1.05f, downforceScale = 1.1f,
                     antiRollScale = 1.14f, bodyRollPerG = 3f, bodyPitchPerG = 1.5f,
@@ -163,9 +163,9 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_PoliceCarSedan_01": return new CarTuning
                 {
-                    summary = "Hızlı polis sedanı; seri vites, çevik yön değişimi ve güçlü kalkış.",
-                    massScale = 1.02f, powerScale = 1.25f, gripScale = 1.10f,
-                    steerScale = 1.10f, suspensionScale = 1.08f, centerOfMassOffset = .02f, frontDriveShare = .35f,
+                    summary = "Hızlı polis sedanı; arkadan itişli, seri vites, çevik yön değişimi ve güçlü kalkış.",
+                    massScale = 1.02f, powerScale = 1.18f, gripScale = 1f,
+                    steerScale = 1.10f, suspensionScale = 1.08f, centerOfMassOffset = .02f, frontDriveShare = 0f,
                     topSpeedScale = 1.08f, boostScale = 1.1f, handbrakeScale = 1.02f, downforceScale = 1.08f,
                     antiRollScale = 1.08f, bodyRollPerG = 2.6f, bodyPitchPerG = 1.25f,
                     gearCount = 6, shiftTime = .2f, engineSound = EngineSound.Sport, idlePitch = .76f,
@@ -174,7 +174,7 @@ namespace CarParty.Cars
                 case "SK_veh_SUV_01": return new CarTuning
                 {
                     summary = "Klasik yüksek SUV; ağır kalkışlı ve ölçülü dönüşlü dört çeker.",
-                    massScale = 1.38f, powerScale = 1.18f, gripScale = 1.07f,
+                    massScale = 1.38f, powerScale = .91f, gripScale = .91f,
                     steerScale = 1.03f, suspensionScale = .9f, centerOfMassOffset = .05f, frontDriveShare = .5f,
                     topSpeedScale = .92f, boostScale = .94f, handbrakeScale = .94f, downforceScale = .98f,
                     antiRollScale = 1.03f, bodyRollPerG = 3.8f, bodyPitchPerG = 1.8f,
@@ -184,8 +184,8 @@ namespace CarParty.Cars
                 case "SK_veh_Sedan_01": return new CarTuning
                 {
                     summary = "Klasik sedan; önden çekişi ve dengeli tutuşuyla kolay kontrol edilir.",
-                    massScale = .98f, powerScale = 1f, gripScale = 1.10f,
-                    steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = .4f,
+                    massScale = .98f, powerScale = .79f, gripScale = .95f,
+                    steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = 1f,
                     topSpeedScale = .93f, boostScale = .96f, handbrakeScale = .94f, downforceScale = 1f,
                     antiRollScale = 1.02f, bodyRollPerG = 2.8f, bodyPitchPerG = 1.35f,
                     gearCount = 5, shiftTime = .28f, engineSound = EngineSound.Standard, idlePitch = .75f,
@@ -194,7 +194,7 @@ namespace CarParty.Cars
                 case "SK_veh_SportClassic_01": return new CarTuning
                 {
                     summary = "Klasik GT coupe; en yüksek son hız ve güçlü arka çekiş.",
-                    massScale = .95f, powerScale = 1.15f, gripScale = 1.12f,
+                    massScale = .95f, powerScale = 1.12f, gripScale = .99f,
                     steerScale = 1.10f, suspensionScale = 1.12f, centerOfMassOffset = -.01f, frontDriveShare = 0f,
                     topSpeedScale = 1.14f, boostScale = 1.12f, handbrakeScale = 1.04f, downforceScale = 1.1f,
                     antiRollScale = 1.1f, bodyRollPerG = 2.2f, bodyPitchPerG = 1.1f,
@@ -204,7 +204,7 @@ namespace CarParty.Cars
                 case "SK_veh_SportClassic_01a": return new CarTuning
                 {
                     summary = "Açık tavanlı klasik spor; ağır gövde ve daha fazla gövde salınımı.",
-                    massScale = 1.15f, powerScale = 1.18f, gripScale = 1.14f,
+                    massScale = 1.15f, powerScale = 1.09f, gripScale = .97f,
                     steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = 1.08f, boostScale = 1.04f, handbrakeScale = 1.1f, downforceScale = 1.04f,
                     antiRollScale = .96f, bodyRollPerG = 3.4f, bodyPitchPerG = 1.65f,
@@ -214,7 +214,7 @@ namespace CarParty.Cars
                 case "SK_veh_SportClassic_02": return new CarTuning
                 {
                     summary = "Hafif klasik roadster; çok çevik, yüksek tutuşlu ve kısa vitesli.",
-                    massScale = .93f, powerScale = 1.05f, gripScale = 1.18f,
+                    massScale = .93f, powerScale = .82f, gripScale = 1f,
                     steerScale = 1.15f, suspensionScale = 1.14f, centerOfMassOffset = -.01f, frontDriveShare = 0f,
                     topSpeedScale = 1.08f, boostScale = 1.06f, handbrakeScale = 1.12f, downforceScale = 1.12f,
                     antiRollScale = 1.12f, bodyRollPerG = 2.1f, bodyPitchPerG = 1.05f,
@@ -224,7 +224,7 @@ namespace CarParty.Cars
                 case "SK_veh_Truck_01": return new CarTuning
                 {
                     summary = "Uzun dingil mesafeli tır; ağır, yavaş ve görece dengeli dönüşlü.",
-                    massScale = 1.62f, powerScale = 1.18f, gripScale = .98f,
+                    massScale = 1.62f, powerScale = 1.38f, gripScale = .83f,
                     steerScale = 1.02f, suspensionScale = .76f, centerOfMassOffset = .08f, frontDriveShare = 0f,
                     topSpeedScale = .82f, boostScale = .72f, handbrakeScale = .65f, downforceScale = 1f,
                     antiRollScale = .96f, bodyRollPerG = 4.4f, bodyPitchPerG = 2.3f,
@@ -234,7 +234,7 @@ namespace CarParty.Cars
                 case "SK_veh_TruckTow": return new CarTuning
                 {
                     summary = "Çekici; yük taşımaya uygun torklu kalkış, sınırlı son hız.",
-                    massScale = 1.55f, powerScale = 1.40f, gripScale = .99f,
+                    massScale = 1.55f, powerScale = 1.18f, gripScale = .87f,
                     steerScale = .95f, suspensionScale = .88f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = .88f, boostScale = .82f, handbrakeScale = .74f, downforceScale = .94f,
                     antiRollScale = .9f, bodyRollPerG = 4f, bodyPitchPerG = 2f,
@@ -244,8 +244,8 @@ namespace CarParty.Cars
                 case "SK_veh_Van_01": return new CarTuning
                 {
                     summary = "Yüksek tavanlı van; yavaş hızlanır ve virajlarda daha fazla yatar.",
-                    massScale = 1.40f, powerScale = 1f, gripScale = .95f,
-                    steerScale = .90f, suspensionScale = .78f, centerOfMassOffset = .13f, frontDriveShare = .05f,
+                    massScale = 1.40f, powerScale = .73f, gripScale = .87f,
+                    steerScale = .90f, suspensionScale = .78f, centerOfMassOffset = .13f, frontDriveShare = 0f,
                     topSpeedScale = .93f, boostScale = .86f, handbrakeScale = .88f, downforceScale = .88f,
                     antiRollScale = .82f, bodyRollPerG = 4.6f, bodyPitchPerG = 2.2f,
                     gearCount = 5, shiftTime = .36f, engineSound = EngineSound.Standard, idlePitch = .68f,
@@ -254,8 +254,8 @@ namespace CarParty.Cars
                 case "SK_veh_VegetableTruck": return new CarTuning
                 {
                     summary = "Kısa mesafe dağıtım kamyonu; ağır yüküne göre çevik ve kolay döner.",
-                    massScale = 1.18f, powerScale = 1.12f, gripScale = .95f,
-                    steerScale = .95f, suspensionScale = .9f, centerOfMassOffset = .04f, frontDriveShare = .2f,
+                    massScale = 1.18f, powerScale = .84f, gripScale = .87f,
+                    steerScale = .95f, suspensionScale = .9f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = .92f, boostScale = .9f, handbrakeScale = .9f, downforceScale = .9f,
                     antiRollScale = .9f, bodyRollPerG = 3.6f, bodyPitchPerG = 1.8f,
                     gearCount = 4, shiftTime = .32f, engineSound = EngineSound.Diesel, idlePitch = .66f,

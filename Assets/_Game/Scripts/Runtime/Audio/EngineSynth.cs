@@ -116,6 +116,9 @@ namespace CarParty.Audio
         int pipeWrite;
         // The intake: noise band-passed (two one-poles).
         float intakeLow, intakeHigh;
+        // The muffler's second resonance (a growl in the mids, opening with load) and the body's boom (a low drone that
+        // swells as the firings pass the cabin's own note): two more state-variable band-passes.
+        float growlLow, growlBand, boomLow, boomBand;
 
         public EngineSound Sound { get; private set; } = EngineSound.Standard;
         /// <summary>On the rev limiter: the firings stutter.</summary>
@@ -242,7 +245,10 @@ namespace CarParty.Audio
                 pulseAge = 0f;
             }
             pulseAge += dt;
-            float env = Mathf.Exp(-pulseAge / pulseTau);
+            // A pressure wave builds over a fraction of a millisecond rather than jumping: a rounder, warmer firing
+            // without the click (which turned buzzy high up).
+            // (1.45: the rounded pulse peaks at about 0.7 of the sharp one.)
+            float env = 1.45f * Mathf.Exp(-pulseAge / pulseTau) * (1f - Mathf.Exp(-pulseAge / (pulseTau * 0.2f)));
             float x = pulseAmp * env * (1f - v.combustion + v.combustion * Noise() * 1.6f);
 
             // The pipe: each firing's wave comes back inverted from the open end - the hollow, tubular colour of an
@@ -281,7 +287,25 @@ namespace CarParty.Audio
             lp1 += (x - lp1) * a;
             lp2 += (lp1 - lp2) * a;
 
-            float y = lp2 * 1.1f + bodyBand * 0.9f + crank + sub2 * v.sub * 3f;
+            // The muffler: a second, higher resonance (about 2.7 times the first), gliding with the revs - the throaty
+            // growl of a real exhaust under load, almost gone off the throttle.
+            float growlHz = Mathf.Min(v.bodyHz * 2.7f * (0.8f + 0.6f * revs) * (1f + drift), sampleRate * 0.15f);
+            float gf = 2f * Mathf.Sin(Mathf.PI * growlHz / sampleRate);
+            growlLow += gf * growlBand;
+            float growlHigh = x - growlLow - 0.33f * growlBand;
+            growlBand += gf * growlHigh;
+
+            // The body's boom: a narrow low resonance at half the exhaust's note. It hums along under the firings and
+            // swells when their rate passes it - the drone felt in the chest at low revs.
+            float boomHz = v.bodyHz * 0.55f;
+            float bf = 2f * Mathf.Sin(Mathf.PI * boomHz / sampleRate);
+            boomLow += bf * boomBand;
+            float boomHigh = sub2 - boomLow - 0.22f * boomBand;
+            boomBand += bf * boomHigh;
+
+            float y = lp2 * 1.1f + bodyBand * 0.9f + crank + sub2 * v.sub * 3f
+                      + growlBand * 0.15f * (0.25f + 0.75f * load)
+                      + boomBand * 0.25f * v.sub * lowWeight;
 
             // The intake breathing under load: air rushing in, a band of noise, pulsing with each firing.
             float n = Noise();

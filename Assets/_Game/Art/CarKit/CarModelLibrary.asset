@@ -27,15 +27,15 @@ MonoBehaviour:
     - wheel-back-right
     bodyStrips: 2d000000i
     tuning:
-      summary: "Dengeli d\xF6rt \xE7eker; her i\u015Fi g\xF6r\xFCr."
+      summary: "Dengeli, \xF6nden \xE7eki\u015Fli; her i\u015Fi g\xF6r\xFCr."
       massScale: 1
-      powerScale: 1
+      powerScale: 0.89
       launchScale: 1
       gripScale: 1
       steerScale: 1
       suspensionScale: 1
       centerOfMassOffset: 0
-      frontDriveShare: 0.4
+      frontDriveShare: 1
       topSpeedScale: 1
       boostScale: 1
       handbrakeScale: 1
@@ -74,13 +74,13 @@ MonoBehaviour:
     tuning:
       summary: "G\xFC\xE7l\xFC, arkadan iti\u015Fli; gaza bas\u0131nca kuyruk kayar."
       massScale: 1
-      powerScale: 1.2
+      powerScale: 1.24
       launchScale: 1
-      gripScale: 1.05
+      gripScale: 1.07
       steerScale: 1.05
       suspensionScale: 1.15
       centerOfMassOffset: -0.03
-      frontDriveShare: 0.25
+      frontDriveShare: 0
       topSpeedScale: 1.08
       boostScale: 1
       handbrakeScale: 1.1
@@ -123,13 +123,13 @@ MonoBehaviour:
     tuning:
       summary: "Hafif ve \xE7evik, \xF6nden \xE7eki\u015Fli; keskin d\xF6ner."
       massScale: 0.85
-      powerScale: 0.95
+      powerScale: 1
       launchScale: 1
-      gripScale: 1
+      gripScale: 1.04
       steerScale: 1.15
       suspensionScale: 1.1
       centerOfMassOffset: 0
-      frontDriveShare: 0.7
+      frontDriveShare: 1
       topSpeedScale: 0.97
       boostScale: 1.1
       handbrakeScale: 1.2
@@ -168,13 +168,13 @@ MonoBehaviour:
     tuning:
       summary: "Yere yap\u0131\u015F\u0131k ve en h\u0131zl\u0131s\u0131; ama hafif, \xE7arp\u0131nca u\xE7ar."
       massScale: 0.75
-      powerScale: 1.15
+      powerScale: 1.38
       launchScale: 1
-      gripScale: 1.15
+      gripScale: 1.19
       steerScale: 1.1
       suspensionScale: 1.4
       centerOfMassOffset: -0.08
-      frontDriveShare: 0.3
+      frontDriveShare: 0
       topSpeedScale: 1.15
       boostScale: 1
       handbrakeScale: 0.8
@@ -213,9 +213,9 @@ MonoBehaviour:
     tuning:
       summary: "Elektrikli: an\u0131nda tork ve en g\xFC\xE7l\xFC boost."
       massScale: 0.9
-      powerScale: 1.1
+      powerScale: 1.38
       launchScale: 1
-      gripScale: 1.08
+      gripScale: 1.09
       steerScale: 1.05
       suspensionScale: 1.2
       centerOfMassOffset: -0.05
@@ -258,7 +258,7 @@ MonoBehaviour:
     tuning:
       summary: "A\u011F\u0131r ve g\xFC\xE7l\xFC V8; iter, zor itilir. Yumu\u015Fak, yatar."
       massScale: 1.35
-      powerScale: 1.3
+      powerScale: 1.26
       launchScale: 1
       gripScale: 0.95
       steerScale: 0.92
@@ -303,13 +303,13 @@ MonoBehaviour:
     tuning:
       summary: "Arkadan iti\u015Fli dizel kamyonet; a\u011F\u0131r, drift sever."
       massScale: 1.5
-      powerScale: 1.35
+      powerScale: 1.09
       launchScale: 1
       gripScale: 0.92
       steerScale: 0.9
       suspensionScale: 0.75
       centerOfMassOffset: 0.08
-      frontDriveShare: 0.15
+      frontDriveShare: 0
       topSpeedScale: 0.92
       boostScale: 0.9
       handbrakeScale: 1.3
@@ -348,13 +348,13 @@ MonoBehaviour:
     tuning:
       summary: "En a\u011F\u0131r\u0131: sumo tank\u0131. Yava\u015F d\xF6ner, yerinden oynamaz."
       massScale: 1.6
-      powerScale: 1.3
+      powerScale: 0.89
       launchScale: 1
-      gripScale: 0.9
+      gripScale: 0.91
       steerScale: 0.85
       suspensionScale: 0.8
       centerOfMassOffset: 0.1
-      frontDriveShare: 0.4
+      frontDriveShare: 0
       topSpeedScale: 0.88
       boostScale: 0.9
       handbrakeScale: 0.9
@@ -393,9 +393,9 @@ MonoBehaviour:
     tuning:
       summary: "Mavi Ser\xE7e: minicik, arkadan motorlu; hafif ve \xE7evik. \u0130tilince u\xE7ar."
       massScale: 0.7
-      powerScale: 0.75
+      powerScale: 0.55
       launchScale: 1
-      gripScale: 0.95
+      gripScale: 0.91
       steerScale: 1.15
       suspensionScale: 0.85
       centerOfMassOffset: 0.03
@@ -442,7 +442,7 @@ MonoBehaviour:
     tuning:
       summary: "Gece Av\u0131'n\u0131n yarat\u0131\u011F\u0131: a\u011F\u0131r, h\u0131zl\u0131 kalk\u0131\u015Fl\u0131, homurdanan bir avc\u0131."
       massScale: 1.45
-      powerScale: 1.45
+      powerScale: 1.32
       launchScale: 1
       gripScale: 1
       steerScale: 1
@@ -491,9 +491,9 @@ MonoBehaviour:
     tuning:
       summary: "Muscle car: b\xFCy\xFCk V8, arkadan iti\u015Fli. D\xFCzl\xFCkte canavar, virajda y\xFCzer; gaza bas\u0131nca lastik yakar."
       massScale: 1.25
-      powerScale: 1.45
+      powerScale: 1.29
       launchScale: 1
-      gripScale: 0.9
+      gripScale: 0.95
       steerScale: 0.88
       suspensionScale: 0.85
       centerOfMassOffset: 0.04
@@ -540,9 +540,9 @@ MonoBehaviour:
     tuning:
       summary: "Sa\u011Flam Alman sedan\u0131: arkadan iti\u015Fli, a\u011F\u0131r ve oturakl\u0131. \u0130tilince k\u0131p\u0131rdamaz."
       massScale: 1.15
-      powerScale: 1.05
+      powerScale: 0.96
       launchScale: 1
-      gripScale: 1
+      gripScale: 0.97
       steerScale: 0.95
       suspensionScale: 0.95
       centerOfMassOffset: 0
@@ -589,9 +589,9 @@ MonoBehaviour:
     tuning:
       summary: "K\xFC\xE7\xFCk d\xF6rt \xE7eker arazi arac\u0131: g\xFC\xE7s\xFCz ama inat\xE7\u0131; yumu\u015Fak, y\xFCksek ve kolay yatar."
       massScale: 1.1
-      powerScale: 0.85
+      powerScale: 0.69
       launchScale: 1
-      gripScale: 1
+      gripScale: 0.89
       steerScale: 1
       suspensionScale: 0.7
       centerOfMassOffset: 0.1
@@ -638,9 +638,9 @@ MonoBehaviour:
     tuning:
       summary: "Ortadan motorlu V12, arkadan iti\u015Fli; \xE7ok h\u0131zl\u0131 ve yere yap\u0131\u015F\u0131k, ama gazda kuyruk kayar."
       massScale: 1.05
-      powerScale: 1.3
+      powerScale: 1.39
       launchScale: 1
-      gripScale: 1.1
+      gripScale: 1.06
       steerScale: 0.95
       suspensionScale: 1.3
       centerOfMassOffset: -0.06
@@ -687,9 +687,9 @@ MonoBehaviour:
     tuning:
       summary: "D\xF6rt \xE7eker ralli hatchback; hafif, yap\u0131\u015Fkan ve \xE7evik. Virajda burnunu hemen k\u0131v\u0131r\u0131r."
       massScale: 0.9
-      powerScale: 1.15
+      powerScale: 1.02
       launchScale: 1
-      gripScale: 1.1
+      gripScale: 1.04
       steerScale: 1.05
       suspensionScale: 1
       centerOfMassOffset: 0
@@ -736,9 +736,9 @@ MonoBehaviour:
     tuning:
       summary: "Y\xFCksek tavanl\u0131 minib\xFCs: a\u011F\u0131r, dizel, arkadan iti\u015Fli. Yava\u015F d\xF6ner, virajda yatar, itilmez."
       massScale: 1.55
-      powerScale: 1.15
+      powerScale: 0.73
       launchScale: 1
-      gripScale: 0.9
+      gripScale: 0.87
       steerScale: 0.85
       suspensionScale: 0.8
       centerOfMassOffset: 0.14
@@ -785,9 +785,9 @@ MonoBehaviour:
     tuning:
       summary: "A\u011F\u0131r eski y\xFCk kamyonu; kalk\u0131\u015F\u0131 ve d\xF6n\xFC\u015Fleri yava\u015F, arka \xE7eki\u015Fli."
       massScale: 1.45
-      powerScale: 1.35
+      powerScale: 0.89
       launchScale: 1
-      gripScale: 0.88
+      gripScale: 0.83
       steerScale: 0.82
       suspensionScale: 0.82
       centerOfMassOffset: 0.12
@@ -834,13 +834,13 @@ MonoBehaviour:
     tuning:
       summary: "Uzun ve a\u011F\u0131r g\xF6vde; yumu\u015Fak, \xF6l\xE7\xFCl\xFC bir klasik sedan s\xFCr\xFC\u015F\xFC."
       massScale: 1.38
-      powerScale: 1.1
+      powerScale: 1
       launchScale: 1
-      gripScale: 0.94
+      gripScale: 0.91
       steerScale: 0.94
       suspensionScale: 0.9
       centerOfMassOffset: 0.03
-      frontDriveShare: 0.12
+      frontDriveShare: 0
       topSpeedScale: 0.93
       boostScale: 0.9
       handbrakeScale: 0.88
@@ -883,9 +883,9 @@ MonoBehaviour:
     tuning:
       summary: "G\xFC\xE7l\xFC V8 ve arka \xE7eki\u015F; d\xFCzl\xFCkte h\u0131zl\u0131, virajda kaymaya yatk\u0131n."
       massScale: 1.15
-      powerScale: 1.38
+      powerScale: 1.25
       launchScale: 1
-      gripScale: 0.91
+      gripScale: 0.97
       steerScale: 0.89
       suspensionScale: 1.04
       centerOfMassOffset: 0.02
@@ -932,9 +932,9 @@ MonoBehaviour:
     tuning:
       summary: "D\xF6rt \xE7eker arazi arac\u0131; y\xFCksek tutu\u015F ve yumu\u015Fak s\xFCspansiyon."
       massScale: 1.2
-      powerScale: 1.08
+      powerScale: 1
       launchScale: 1
-      gripScale: 1.12
+      gripScale: 0.92
       steerScale: 1.08
       suspensionScale: 0.84
       centerOfMassOffset: 0.02
@@ -981,13 +981,13 @@ MonoBehaviour:
     tuning:
       summary: "Hafif klasik pikap; sade, arkadan iti\u015Fli ve dengeli."
       massScale: 1.12
-      powerScale: 1
+      powerScale: 0.76
       launchScale: 1
-      gripScale: 0.99
+      gripScale: 0.87
       steerScale: 1.01
       suspensionScale: 0.92
       centerOfMassOffset: 0.01
-      frontDriveShare: 0.05
+      frontDriveShare: 0
       topSpeedScale: 0.93
       boostScale: 0.9
       handbrakeScale: 1.02
@@ -1030,13 +1030,13 @@ MonoBehaviour:
     tuning:
       summary: "Daha g\xFC\xE7l\xFC pikap; iyi kalk\u0131\u015F, y\xFCksekte duran g\xF6vde ve arka \xE7eki\u015F."
       massScale: 1.35
-      powerScale: 1.2
+      powerScale: 1.18
       launchScale: 1
-      gripScale: 1.02
+      gripScale: 0.95
       steerScale: 1.02
       suspensionScale: 0.96
       centerOfMassOffset: 0.04
-      frontDriveShare: 0.15
+      frontDriveShare: 0
       topSpeedScale: 1
       boostScale: 1.02
       handbrakeScale: 1.04
@@ -1079,9 +1079,9 @@ MonoBehaviour:
     tuning:
       summary: "A\u011F\u0131r polis SUV'si; g\xFC\xE7l\xFC takip h\u0131zlanmas\u0131 ve d\xF6rt \xE7eker \xE7eki\u015F."
       massScale: 1.42
-      powerScale: 1.55
+      powerScale: 1.26
       launchScale: 1
-      gripScale: 1.04
+      gripScale: 0.99
       steerScale: 1.02
       suspensionScale: 1.04
       centerOfMassOffset: 0.03
@@ -1126,15 +1126,15 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "H\u0131zl\u0131 polis sedan\u0131; seri vites, \xE7evik y\xF6n de\u011Fi\u015Fimi ve g\xFC\xE7l\xFC kalk\u0131\u015F."
+      summary: "H\u0131zl\u0131 polis sedan\u0131; arkadan iti\u015Fli, seri vites, \xE7evik y\xF6n de\u011Fi\u015Fimi ve g\xFC\xE7l\xFC kalk\u0131\u015F."
       massScale: 1.02
-      powerScale: 1.25
+      powerScale: 1.18
       launchScale: 1
-      gripScale: 1.1
+      gripScale: 1
       steerScale: 1.1
       suspensionScale: 1.08
       centerOfMassOffset: 0.02
-      frontDriveShare: 0.35
+      frontDriveShare: 0
       topSpeedScale: 1.08
       boostScale: 1.1
       handbrakeScale: 1.02
@@ -1177,9 +1177,9 @@ MonoBehaviour:
     tuning:
       summary: "Klasik y\xFCksek SUV; a\u011F\u0131r kalk\u0131\u015Fl\u0131 ve \xF6l\xE7\xFCl\xFC d\xF6n\xFC\u015Fl\xFC d\xF6rt \xE7eker."
       massScale: 1.38
-      powerScale: 1.18
+      powerScale: 0.91
       launchScale: 1
-      gripScale: 1.07
+      gripScale: 0.91
       steerScale: 1.03
       suspensionScale: 0.9
       centerOfMassOffset: 0.05
@@ -1226,13 +1226,13 @@ MonoBehaviour:
     tuning:
       summary: "Klasik sedan; \xF6nden \xE7eki\u015Fi ve dengeli tutu\u015Fuyla kolay kontrol edilir."
       massScale: 0.98
-      powerScale: 1
+      powerScale: 0.79
       launchScale: 1
-      gripScale: 1.1
+      gripScale: 0.95
       steerScale: 1.1
       suspensionScale: 1.02
       centerOfMassOffset: 0.04
-      frontDriveShare: 0.4
+      frontDriveShare: 1
       topSpeedScale: 0.93
       boostScale: 0.96
       handbrakeScale: 0.94
@@ -1275,9 +1275,9 @@ MonoBehaviour:
     tuning:
       summary: "Klasik GT coupe; en y\xFCksek son h\u0131z ve g\xFC\xE7l\xFC arka \xE7eki\u015F."
       massScale: 0.95
-      powerScale: 1.15
+      powerScale: 1.12
       launchScale: 1
-      gripScale: 1.12
+      gripScale: 0.99
       steerScale: 1.1
       suspensionScale: 1.12
       centerOfMassOffset: -0.01
@@ -1324,9 +1324,9 @@ MonoBehaviour:
     tuning:
       summary: "A\xE7\u0131k tavanl\u0131 klasik spor; a\u011F\u0131r g\xF6vde ve daha fazla g\xF6vde sal\u0131n\u0131m\u0131."
       massScale: 1.15
-      powerScale: 1.18
+      powerScale: 1.09
       launchScale: 1
-      gripScale: 1.14
+      gripScale: 0.97
       steerScale: 1.1
       suspensionScale: 1.02
       centerOfMassOffset: 0.04
@@ -1373,9 +1373,9 @@ MonoBehaviour:
     tuning:
       summary: "Hafif klasik roadster; \xE7ok \xE7evik, y\xFCksek tutu\u015Flu ve k\u0131sa vitesli."
       massScale: 0.93
-      powerScale: 1.05
+      powerScale: 0.82
       launchScale: 1
-      gripScale: 1.18
+      gripScale: 1
       steerScale: 1.15
       suspensionScale: 1.14
       centerOfMassOffset: -0.01
@@ -1422,9 +1422,9 @@ MonoBehaviour:
     tuning:
       summary: "\xC7ekici; y\xFCk ta\u015F\u0131maya uygun torklu kalk\u0131\u015F, s\u0131n\u0131rl\u0131 son h\u0131z."
       massScale: 1.55
-      powerScale: 1.4
+      powerScale: 1.18
       launchScale: 1
-      gripScale: 0.99
+      gripScale: 0.87
       steerScale: 0.95
       suspensionScale: 0.88
       centerOfMassOffset: 0.04
@@ -1471,9 +1471,9 @@ MonoBehaviour:
     tuning:
       summary: "Uzun dingil mesafeli t\u0131r; a\u011F\u0131r, yava\u015F ve g\xF6rece dengeli d\xF6n\xFC\u015Fl\xFC."
       massScale: 1.62
-      powerScale: 1.18
+      powerScale: 1.38
       launchScale: 1
-      gripScale: 0.98
+      gripScale: 0.83
       steerScale: 1.02
       suspensionScale: 0.76
       centerOfMassOffset: 0.08
@@ -1520,13 +1520,13 @@ MonoBehaviour:
     tuning:
       summary: "Y\xFCksek tavanl\u0131 van; yava\u015F h\u0131zlan\u0131r ve virajlarda daha fazla yatar."
       massScale: 1.4
-      powerScale: 1
+      powerScale: 0.73
       launchScale: 1
-      gripScale: 0.95
+      gripScale: 0.87
       steerScale: 0.9
       suspensionScale: 0.78
       centerOfMassOffset: 0.13
-      frontDriveShare: 0.05
+      frontDriveShare: 0
       topSpeedScale: 0.93
       boostScale: 0.86
       handbrakeScale: 0.88
@@ -1569,13 +1569,13 @@ MonoBehaviour:
     tuning:
       summary: "K\u0131sa mesafe da\u011F\u0131t\u0131m kamyonu; a\u011F\u0131r y\xFCk\xFCne g\xF6re \xE7evik ve kolay d\xF6ner."
       massScale: 1.18
-      powerScale: 1.12
+      powerScale: 0.84
       launchScale: 1
-      gripScale: 0.95
+      gripScale: 0.87
       steerScale: 0.95
       suspensionScale: 0.9
       centerOfMassOffset: 0.04
-      frontDriveShare: 0.2
+      frontDriveShare: 0
       topSpeedScale: 0.92
       boostScale: 0.9
       handbrakeScale: 0.9
