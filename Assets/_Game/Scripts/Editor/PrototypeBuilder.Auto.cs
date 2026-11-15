@@ -83,6 +83,7 @@ namespace CarParty.EditorTools
                     else if (path.Contains("/Art/Arenas/Park")) playgroundDue = true; // Park Ustası's maps (PrototypeBuilder.ParkMaps)
                     else if (path.Contains("/Art/Arenas/RaceHighland")) playgroundDue = true; // YARIŞ İskoç Yaylaları (PrototypeBuilder.RaceHighland)
                     else if (path.Contains("/Art/Arenas/Combat")) playgroundDue = true; // SAVAŞ YARIŞI's maps (PrototypeBuilder.CombatMaps)
+                    else if (path.Contains("/Art/Tracks/")) playgroundDue = true; // YARIŞ's modelled tracks (PrototypeBuilder.RaceTrackScenes)
                 }
             }
         }
@@ -130,6 +131,7 @@ namespace CarParty.EditorTools
                 Try("football ice fjord", BuildFootballIceIfOutOfDate);
                 Try("football pitches", BuildFootballThemesIfOutOfDate); // last: every football map on the mode's list, in order
                 Try("park maps", UpdateParkMaps);
+                Try("race tracks", BuildRaceTrackScenesIfOutOfDate);
                 Try("race highland", BuildRaceHighlandIfOutOfDate);
                 Try("combat maps", BuildCombatMapsIfOutOfDate); // after the playground's: a rebuilt Playground's combat race has no list
             }
@@ -166,6 +168,7 @@ namespace CarParty.EditorTools
             UpdateSumoMaps();
             BuildFootballMapsIfOutOfDate();
             UpdateParkMaps();
+            BuildRaceTrackScenesIfOutOfDate();
             BuildRaceHighlandIfOutOfDate();
             BuildCombatMapsIfOutOfDate();
             DriftPortBuilder.BuildIfOutOfDate();

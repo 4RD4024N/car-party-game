@@ -1,9 +1,15 @@
 # SAVAŞ YARIŞI map 3: "Dinozor Vadisi" (Map_Combat_Dino) - a prehistoric jungle river valley in humid morning haze, no volcano.
-# One closed anticlockwise lap (seen from above, Blender x east, y north), the river down its middle:
-#   the long riverside straight east (y -110, 719 m) -> left into the cliff: the tunnel behind the waterfall (x 425, z 3) ->
-#   out on the north side, the Brachio straight west (y 110, 400 m, flat z 5: the long-neck walks across it, CombatDinoRig) ->
-#   the jungle diagonal up to the crest (z 16) -> west, south, down to the river -> the split: two log bridges (main 16 m,
-#   bowing west, the bots' line; the short one 11 m, straight, with an island and a raptor between them) -> back on the straight.
+# One closed anticlockwise lap of about 4.8 km (seen from above, Blender x east, y north), the river down its middle, the
+# road south of it eastbound and north of it westbound; no straight over ~260 m, corners r 35..100 on the centre line:
+#   the start straight east (y -110, gate 0 at x -230) -> a fast right into the south jungle, a left-left sweep up to the
+#   south crest (z 7) and esses back along the riverbank -> the south hairpin (r 35, the dip, z 1.5) -> up the jungle and a
+#   kink left into the cliff: the tunnel behind the waterfall (x 425, z 3) -> north along the escarpment with two fast kinks
+#   (r 100) -> the NE hairpin (r 40 + r 35, z 12) -> down its return leg onto the Brachio straight west (y 110, flat z 5,
+#   x 280..68: the long-neck walks across it, CombatDinoRig) -> a long right up the north jungle, esses, the climb to the
+#   crest along the valley's north side (z 18) -> down and west, the far-west loop (x -780) and its kink -> the right onto the
+#   west leg: the split, two log bridges (main 16 m, bowing west, the bots' line; the short one 11 m, straight, with an
+#   island and a raptor between them) -> left onto the start straight.
+# Set pieces along the way: the fossil inside the south loop, raptor statues at the corners, sway ferns along the straights.
 # Road 16 m. Rails 1.4 m + invisible walls 8 m (COL_, layer Ignore Raycast in the builder). The Brachio's two crossings are
 # gaps in the rails, kerbed 0.25 m, the invisible wall still closing them (a kinematic body goes through it, a car does not).
 # Land, cliff and jungle have no colliders: nothing can reach them; the race's fall check (MK_FALL_Y, 10 m under the lowest
@@ -54,8 +60,36 @@ UP = (0, 0, 1)
 PFX = "CombatDino"
 W = 8.0
 RAIL_H, WALL_H = 1.4, 8.0
-# corners of the lap: x, y, fillet radius
-CORNERS = [(-400.0, -110.0, 60.0), (425.0, -110.0, 46.0), (425.0, 110.0, 50.0), (-60.0, 110.0, 70.0), (-200.0, 300.0, 70.0), (-400.0, 300.0, 60.0)]
+# corners of the lap, in driving order: x, y, fillet radius (each straight between two must hold both tangent lengths)
+CORNERS = [
+    (-400.0, -110.0, 60.0),     # the west leg onto the start straight
+    (-120.0, -110.0, 70.0),     # fast right into the south jungle
+    (-60.0, -290.0, 50.0),      # left
+    (60.0, -280.0, 60.0),       # left, up to the south crest
+    (100.0, -170.0, 45.0),      # right: the esses along the riverbank
+    (210.0, -150.0, 50.0),      # right, down the jungle
+    (250.0, -360.0, 35.0),      # the south hairpin: left ...
+    (330.0, -360.0, 35.0),      # ... left
+    (340.0, -170.0, 50.0),      # right
+    (425.0, -100.0, 40.0),      # kink left into the tunnel (x 425)
+    (425.0, 170.0, 100.0),      # fast kink left along the escarpment
+    (395.0, 330.0, 100.0),      # fast kink right
+    (395.0, 440.0, 40.0),       # the NE hairpin: left ...
+    (320.0, 440.0, 35.0),       # ... left
+    (320.0, 110.0, 40.0),       # right onto the Brachio straight (y 110)
+    (0.0, 110.0, 55.0),         # long right up the north jungle
+    (40.0, 300.0, 60.0),        # right
+    (200.0, 330.0, 50.0),       # left
+    (190.0, 530.0, 45.0),       # left, up to the crest
+    (-100.0, 560.0, 70.0),      # left, the crest along the valley's north side
+    (-250.0, 470.0, 50.0),      # kink right
+    (-420.0, 470.0, 60.0),      # left, down
+    (-450.0, 330.0, 70.0),      # right: the far-west loop
+    (-760.0, 310.0, 60.0),      # left
+    (-780.0, 180.0, 55.0),      # left
+    (-600.0, 145.0, 90.0),      # kink left
+    (-400.0, 180.0, 50.0),      # right onto the west leg (x -400): the split
+]
 F0, F1, BOW = 105.0, -45.0, 30.0        # the split on the west leg: y where it leaves / rejoins, how far west the main bridge bows
 Z_FORK = 4.0
 BX0, BX1 = -403.0, -392.0               # the short bridge's edges
@@ -69,6 +103,8 @@ WATER_Z, BED_Z = -5.0, -7.0
 NS_Y, NS_Z = 110.0, 5.0                 # the Brachio straight
 XC, RC, WALK = 170.0, 18.0, 55.0        # the walk: middle x, half the distance between its crossings, reach either side of the road
 GAP = 7.0                               # half the rail gap at a crossing
+BOARD = 85.0                            # the warning boards: this far before / after the crossings (on the straight)
+FOSSIL = (150.0, -130.0)                # the giant's bones: between the riverbank esses and the water
 
 # colours
 ROADC, ROADC2, SHOULDER, LINE = "4a3a2c", "3a2e22", "8a6a44", "d9c79e"
@@ -120,6 +156,11 @@ def centre_line():
         m = math.hypot(mx, my)
         o = (cx + mx / m * r / math.sin(half), cy + my / m * r / math.sin(half))
         arcs.append((t0, t1, o, r))
+    for k in range(n):      # no fillet may run past the next one's start
+        t1, nx = arcs[k][1], arcs[(k + 1) % n][0]
+        cx, cy, _ = CORNERS[k]
+        qx, qy, _ = CORNERS[(k + 1) % n]
+        assert (nx[0] - t1[0]) * (qx - cx) + (nx[1] - t1[1]) * (qy - cy) >= -1e-6, "corners %d and %d overlap" % (k, k + 1)
     P = []
 
     def add(p):
@@ -184,12 +225,17 @@ def find_s(x, y):
 
 
 # ---- the height along the lap
-s_e0 = find_s(379, -110)
+s_e0 = find_s(-170, -110)                       # the start straight's flat ends
 s_t0, s_t1 = find_s(425, -64), find_s(425, 60)
-s_n0, s_n1 = find_s(375, NS_Y), find_s(-26, NS_Y)
-s_c0, s_c1 = find_s(-200, 300), find_s(-300, 300)
+s_n0, s_n1 = find_s(280, NS_Y), find_s(68, NS_Y)
+s_c0, s_c1 = find_s(-100, 560), find_s(-250, 470)
 s_f0, s_f1 = find_s(-400, 135), find_s(-396.0, -66.0)
-keys = [(0.0, 0.0), (s_e0, 0.0), (s_t0, TUN_Z), (s_t1, TUN_Z), (s_n0, NS_Z), (s_n1, NS_Z), (s_c0, 16.0), (s_c1, 16.0), (s_f0, Z_FORK), (s_f1, Z_FORK), (LAP, 0.0)]
+keys = [(0.0, 0.0), (s_e0, 0.0), (find_s(-60, -290), 4.0), (find_s(60, -280), 7.0), (find_s(100, -170), 7.0), (find_s(210, -150), 5.0),
+        (find_s(290, -360), 1.5), (find_s(340, -170), 2.0), (s_t0, TUN_Z), (s_t1, TUN_Z), (find_s(395, 330), 10.0), (find_s(357, 440), 12.0),
+        (s_n0, NS_Z), (s_n1, NS_Z), (find_s(40, 300), 8.0), (find_s(200, 330), 11.0), (find_s(190, 530), 15.0), (s_c0, 18.0), (s_c1, 18.0),
+        (find_s(-420, 470), 14.0), (find_s(-450, 330), 11.0), (find_s(-760, 310), 8.0), (find_s(-780, 180), 6.0), (find_s(-600, 145), 5.0),
+        (s_f0, Z_FORK), (s_f1, Z_FORK), (LAP, 0.0)]
+assert all(a[0] < b[0] for a, b in zip(keys, keys[1:])), "height keys out of driving order"
 fine_s = np.arange(0.0, LAP, 1.0)
 fine = np.interp(fine_s, [k[0] for k in keys], [k[1] for k in keys])
 HALF = 18
@@ -628,7 +674,7 @@ def land_z(X, Y):
     n = noise2(X, Y)
     base = 2.0 + 1.8 * n
     # the valley's walls north and south, the west end open down the river
-    wall = smooth(360.0, 860.0, np.abs(Y - 80.0)) * (70.0 + 12.0 * n) * (1.0 - 0.55 * smooth(-500.0, -1200.0, X))
+    wall = smooth(470.0, 970.0, np.abs(Y - 100.0)) * (70.0 + 12.0 * n) * (1.0 - 0.55 * smooth(-500.0, -1200.0, X))
     base = base + wall
     # the plateau the river falls from
     base = lerp(base, 47.0 + 2.2 * n + wall * 0.7, smooth(445.0, 470.0, X))
@@ -664,7 +710,7 @@ def land_colour(z, x, y, steep):
     return ("266b33", "38853d", "3f7a3a", "4a7838", "2f6a32", "4c7a38")[(int(x) // 40 * 3 + int(y) // 40 * 5) % 6]
 
 
-CORE_X, CORE_Y = (-640.0, 640.0), (-340.0, 480.0)
+CORE_X, CORE_Y = (-900.0, 640.0), (-460.0, 680.0)
 
 
 def land_grid(xs, ys, chunk, name, skip=None, drop=None):
@@ -862,9 +908,9 @@ def crossing_signs():
                 k += 1
     build(paint, "DECO_%sCrossingPaint" % PFX)
     build(posts, "DECO_%sCrossingPosts" % PFX)
-    # boards 110 m before and after, a long-neck's silhouette in black on yellow
+    # boards BOARD m before and after, a long-neck's silhouette in black on yellow
     bd = MB()
-    for bx, s in ((XC + RC + 110.0, -1.0), (XC - RC - 110.0, 1.0)):
+    for bx, s in ((XC + RC + BOARD, -1.0), (XC - RC - BOARD, 1.0)):
         for by in (NS_Y + W + 3.0, NS_Y - W - 3.0):
             z = NS_Z - 1.4
             prism(bd, circle(bx, by, 0.18, 6), z, z + 6.0, WOOD4, top=WOOD3)
@@ -880,9 +926,12 @@ def crossing_signs():
 
 
 def fossils(Zl, xs, ys):
-    """A giant's bones beside the riverside straight: ribs, a spine, a skull."""
+    """A giant's bones by the river, inside the riverbank esses: ribs, a spine, a skull."""
     mb = MB()
-    x0, y0 = 90.0, -136.0
+    x0, y0 = FOSSIL
+    for px, py in ((x0 - 13.0, y0), (x0 + 13.0, y0), (x0, y0 - 4.0), (x0, y0 + 4.0), (x0 + 22.0, y0 - 4.0)):
+        assert road_near(px, py) > 14.0, "the fossil is on the road"
+        assert abs(py - float(river_c(px))) > float(river_h(px)), "the fossil is in the river"
     z0 = land_height(Zl, xs, ys, x0, y0) - 0.2
     for k in range(9):
         x = x0 + (k - 4) * 3.0
@@ -898,10 +947,29 @@ def fossils(Zl, xs, ys):
     INFO["fossil_z"] = round(z0, 2)
 
 
+def beside(x, y, side, off):
+    """The point off metres to one side (+1 left of travel, -1 right) of the lap's point nearest (x, y), and the yaw
+    (degrees, 0 = +Y) that faces back to the road from there."""
+    i = find_i(x, y)
+    p = C[i] + NL[i] * side * off
+    d = -NL[i] * side
+    return float(p[0]), float(p[1]), math.degrees(math.atan2(float(d[1]), float(d[0]))) - 90.0
+
+
+# the raptor statues: on the start straight, the outside of the big corners, either side of the split's mouth
+STATUES = [(-262.0, -110.0, -1, 15.0), (-198.0, -110.0, -1, 15.0), (-60.0, -290.0, -1, 18.0), (290.0, -372.0, -1, 18.0), (425.0, -75.0, -1, 15.0),
+           (357.0, 452.0, -1, 18.0), (20.0, 140.0, 1, 18.0), (-100.0, 560.0, -1, 18.0), (-420.0, 470.0, -1, 18.0), (-760.0, 310.0, -1, 18.0),
+           (-400.0, 125.0, 1, 16.0), (-400.0, 125.0, -1, 16.0)]
+
+
 def statues(Zl, xs, ys):
     mb = MB()
-    spots = [(-262.0, -125.0, 0.0), (-198.0, -125.0, 0.0), (-20.0, 95.0, 90.0), (-42.0, 130.0, 90.0), (-133.0, 243.0, 40.0), (-300.0, 322.0, 90.0),
-             (-378.0, 170.0, 200.0), (-428.0, 130.0, 170.0), (390.0, -135.0, 60.0)]
+    spots = []
+    for rx, ry, side, off in STATUES:
+        x, y, a = beside(rx, ry, side, off)
+        assert road_near(x, y) > 12.0 and abs(y - float(river_c(x))) > float(river_h(x)) + 4.0, "statue at %.0f, %.0f is on the road or in the river" % (x, y)
+        spots.append((x, y, a))
+    INFO["statues"] = [(round(x), round(y)) for x, y, _ in spots]
     for x, y, a in spots:
         z = land_height(Zl, xs, ys, x, y)
         raptor(mb, (x, y, z), math.radians(a), s=1.45, col=("7c7f76", "8a8a85", "585c54")[int(abs(x)) % 3])
@@ -927,10 +995,12 @@ def jungle(Zl, xs, ys):
             return False
         if x > 448.0 and abs(y - 0.5 * (CURT[0] + CURT[1])) < 60.0:
             return False
+        if math.hypot(x - FOSSIL[0] - 5.0, y - FOSSIL[1]) < 22.0:
+            return False
         return road_near(x, y) > road_clear
     placed = {"giant": 0, "palm": 0, "fern": 0}
-    for _ in range(900):      # big trees everywhere
-        x, y = rng.uniform(-630.0, 630.0), rng.uniform(-330.0, 470.0)
+    for _ in range(1500):     # big trees everywhere
+        x, y = rng.uniform(-890.0, 630.0), rng.uniform(-450.0, 670.0)
         if not free(x, y, 8.0, 22.0):
             continue
         z = land_height(Zl, xs, ys, x, y)
@@ -940,7 +1010,7 @@ def jungle(Zl, xs, ys):
         else:
             palm(chunk(trees, x, y), x, y, z, rng.uniform(7.0, 14.0), LEAF[rng.randrange(len(LEAF))], rng)
             placed["palm"] += 1
-    for _ in range(420):      # a wall of palms along the road
+    for _ in range(820):      # a wall of palms along the road
         i = rng.randrange(N)
         s = rng.choice((-1, 1)) * rng.uniform(12.5, 26.0)
         x, y = float(C[i, 0] + NL[i, 0] * s), float(C[i, 1] + NL[i, 1] * s)
@@ -949,7 +1019,7 @@ def jungle(Zl, xs, ys):
         z = land_height(Zl, xs, ys, x, y)
         palm(chunk(trees, x, y), x, y, z, rng.uniform(5.5, 11.0), LEAF[rng.randrange(len(LEAF))], rng)
         placed["palm"] += 1
-    for _ in range(1500):     # ferns thick behind the rails and over the banks
+    for _ in range(2800):     # ferns thick behind the rails and over the banks
         i = rng.randrange(N)
         s = rng.choice((-1, 1)) * rng.uniform(9.9, 22.0)
         x, y = float(C[i, 0] + NL[i, 0] * s), float(C[i, 1] + NL[i, 1] * s)
@@ -964,9 +1034,23 @@ def jungle(Zl, xs, ys):
         build(ferns[key], "DECO_%sFern_%02d" % (PFX, k))
     INFO["jungle"] = placed
     # big ferns that sway (the rig's neighbour, DriftWave), on the straights' sides
+    # one every LAP / 18 m along the lap, alternating sides, slid on where that spot is taken (tunnel, split, meadow, river, statue)
+    sway = []
+    taken = [beside(*st)[:2] for st in STATUES]
+    for k in range(18):
+        side = 1 if k % 2 else -1
+        i = int(np.searchsorted(S, (k + 0.3) * LAP / 18.0))
+        for _ in range(40):
+            i = i % N
+            x, y = float(C[i, 0] + NL[i, 0] * side * 14.5), float(C[i, 1] + NL[i, 1] * side * 14.5)
+            if (not (x > 380.0 and -120.0 < y < 120.0) and not (i_f0 - 10 <= i <= i_f1 + 10) and not in_meadow(np.array(x), np.array(y))
+                    and abs(y - float(river_c(x))) > float(river_h(x)) + 6.0 and road_near(x, y) > 11.5 and all(math.hypot(x - a, y - b) > 10.0 for a, b in taken)):
+                sway.append((x, y))
+                taken.append((x, y))
+                break
+            i += 8
     sw = 0
-    for x, y in ((-190.0, -124.0), (-120.0, -90.0), (-40.0, -125.0), (40.0, -91.0), (210.0, -125.0), (300.0, -92.0), (335.0, 125.0), (290.0, 95.0), (70.0, 125.0), (20.0, 95.0),
-                 (-300.0, 285.0), (-250.0, 316.0), (-380.0, 240.0), (-420.0, 200.0)):
+    for x, y in sway:
         z = land_height(Zl, xs, ys, x, y)
         mb = MB()
         fern_blades(mb, 0, 0, 0, 5.2, 3.4, LEAF[sw % len(LEAF)], LEAF[(sw + 3) % len(LEAF)], blades=8)
@@ -976,7 +1060,7 @@ def jungle(Zl, xs, ys):
 
 def start_line():
     mb = MB()
-    x0 = -230.0
+    x0 = START[0]
     cols = 8
     for c in range(cols):
         for r in range(2):
@@ -988,22 +1072,41 @@ def start_line():
 
 
 # ================================================================ build
-GATES = [(-230.0, -110.0), (60.0, -110.0), (340.0, -110.0), (330.0, NS_Y), (40.0, NS_Y), (-135.0, 208.0), (-300.0, 300.0), (-400.0, 200.0), (-382.0, -68.0)]
+START = (-230.0, -110.0)                # gate 0, the start / finish line
+GATE_STEP = 240.0                       # about this far between gates
+
+
+def gate_stations():
+    """Gate 0 on the start line, the rest evenly along the lap after it, each slid off the stretches that take no arch
+    (the tunnel, the split, the Brachio's crossings) to the nearer end of that stretch."""
+    i0 = find_i(*START)
+    s0 = float(S[i0])
+    keep_out = [(s_t0 - 12.0, s_t1 + 12.0), (float(S[i_f0]) - 15.0, float(S[i_f1]) + 15.0),
+                (find_s(XC + RC + GAP + 25.0, NS_Y), find_s(XC - RC - GAP - 25.0, NS_Y))]
+    n = int(round(LAP / GATE_STEP))
+    out = [i0]
+    for k in range(1, n):
+        s = (s0 + k * LAP / n) % LAP
+        for a, b in keep_out:
+            if a <= s <= b:
+                s = a if s - a < b - s else b
+        out.append(int(np.argmin(np.abs(S - s))))
+    gaps = [(float(S[out[(k + 1) % n]]) - float(S[out[k]])) % LAP for k in range(n)]
+    assert all(140.0 <= g <= 320.0 for g in gaps), "gates %s m apart" % [round(g) for g in gaps]
+    return out
 
 
 def markers():
     pts = []
     picked = []
-    for k, (x, y) in enumerate(GATES):
-        i = find_i(x, y)
+    for k, i in enumerate(gate_stations()):
         px, py, pz = float(C[i, 0]), float(C[i, 1]), float(Z[i])
         mk("MK_GATE_%02d" % k, (px, py, pz), face_dir_deg(float(T[i, 0]), float(T[i, 1])))
         pts.extend((round(px, 3), round(py, 3), round(pz, 3)))
         picked.append(i)
-    assert picked == sorted(picked[1:] + picked[:1]) or all((picked[(k + 1) % len(picked)] - picked[k]) % N > 0 for k in range(len(picked)))
     spawns = []
     for k in range(8):
-        x = GATES[0][0] - 10.0 - 7.0 * k
+        x = START[0] - 10.0 - 7.0 * k
         y = -110.0 + (3.5 if k % 2 == 0 else -3.5)
         mk("MK_SPAWN_%02d" % (k + 1), (x, y, 0.05), face_dir_deg(1.0, 0.0))
         spawns.append((round(x, 1), y))
@@ -1057,7 +1160,17 @@ for i in range(N):
         if run > 60:
             straights.append(round(run))
         run = 0.0
-INFO["track"] = {"lap_m": round(LAP, 1), "samples": N, "z_min": float(Z.min()), "z_max": float(Z.max()), "max_slope": round(float(slopes.max()), 4), "min_radius": round(min(turn), 1),
+# the nearest other part of the lap (more than 150 m away along it), centre to centre: two roads and their walls fit in 30 m
+closest = 1e9
+for i in range(0, N, 2):
+    ds = np.abs(S - S[i])
+    ds = np.minimum(ds, LAP - ds)
+    d = np.hypot(C[:, 0] - C[i, 0], C[:, 1] - C[i, 1])
+    closest = min(closest, float(np.min(np.where(ds > 150.0, d, 1e9))))
+wet = [i for i in range(N) if C[i, 0] < 408.0 and not (-440.0 < C[i, 0] < -360.0 and F1 - 30.0 < C[i, 1] < F0 + 30.0)
+       and abs(C[i, 1] - float(river_c(C[i, 0]))) < float(river_h(C[i, 0])) + 14.0]
+assert closest > 30.0 and not wet and min(turn) > 25.0 and slopes.max() < 0.08, (closest, wet[:3], min(turn), slopes.max())
+INFO["track"] = {"closest_other_part_m": round(closest, 1),"lap_m": round(LAP, 1), "samples": N, "z_min": float(Z.min()), "z_max": float(Z.max()), "max_slope": round(float(slopes.max()), 4), "min_radius": round(min(turn), 1),
                  "gates": len(gate_idx), "gate_s": [round(float(S[i])) for i in gate_idx], "spawns": spawns, "straights_m": straights,
                  "bow_len": round(float(S[i_f1] - S[i_f0]), 1), "short_len": F0 - F1, "river_at_bridges": [round(float(river_c(-400) - river_h(-400)), 1), round(float(river_c(-400) + river_h(-400)), 1)]}
 

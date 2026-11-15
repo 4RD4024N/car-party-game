@@ -1,153 +1,200 @@
 {
  "viaduct_clearance_crown": 8.5,
- "deck_over_low_road": 11.05,
+ "deck_over_low_road": 11.02,
  "terrain": {
-  "tiles": 99,
-  "cells": 18375
+  "tiles": 144,
+  "cells": 24687
  },
  "sheep": 18,
  "scatter": {
-  "heather": 1500,
-  "boulders": 130,
-  "pines": 99
+  "heather": 1800,
+  "boulders": 150,
+  "pines": 107
  },
  "checks": {
   "road_missing": 0,
-  "ground_over_road_n": 17,
-  "ground_over_road": [
-   [
-    522,
-    7.9000000000000075,
-    0.05
-   ],
-   [
-    537,
-    7.9000000000000075,
-    0.01
-   ],
-   [
-    558,
-    7.9000000000000075,
-    0.01
-   ],
-   [
-    561,
-    7.9000000000000075,
-    0.16
-   ],
-   [
-    576,
-    6.900000000000007,
-    0.02
-   ],
-   [
-    576,
-    7.9000000000000075,
-    0.29
-   ],
-   [
-    588,
-    -7.89998945963354,
-    0.21
-   ],
-   [
-    591,
-    7.8999569813681765,
-    0.02
-   ]
-  ],
+  "ground_over_road_n": 0,
+  "ground_over_road": [],
   "rail_gaps_n": 0,
   "rail_gaps": [],
   "rail_top_viaduct_ok": true,
-  "headroom_min": 7.64,
+  "headroom_min": 7.61,
   "headroom_where": [
-   778,
-   -5.5,
+   1982,
+   5.5,
    "SOLID_RaceHighlandViaduct"
   ],
-  "deck_over_low_road_ray": 11.06,
+  "deck_over_low_road_ray": 11.02,
   "gates": [
    {
-    "n": "start",
+    "n": "start+0",
     "s": 0,
-    "to_cross": 488.4,
+    "to_cross": 709.9,
     "w": 16.0,
     "z": 1.0
    },
    {
-    "n": "bend1",
-    "s": 440,
-    "to_cross": 308.7,
-    "w": 14.1,
-    "z": 1.5
+    "n": "start+220",
+    "s": 220,
+    "to_cross": 878.4,
+    "w": 15.3,
+    "z": 1.0
    },
    {
-    "n": "lowS",
-    "s": 668,
-    "to_cross": 105.2,
-    "w": 12.1,
-    "z": 4.9
+    "n": "T2-60",
+    "s": 432,
+    "to_cross": 1012.4,
+    "w": 14.4,
+    "z": 1.6
    },
    {
-    "n": "lowN",
-    "s": 878,
-    "to_cross": 104.7,
-    "w": 13.0,
-    "z": 7.6
+    "n": "gate0-40",
+    "s": 600,
+    "to_cross": 893.1,
+    "w": 9.2,
+    "z": 5.3
    },
    {
-    "n": "g_climb",
-    "s": 1067,
-    "to_cross": 283.7,
-    "w": 13.9,
-    "z": 23.0
+    "n": "g_post+25",
+    "s": 857,
+    "to_cross": 734.5,
+    "w": 13.3,
+    "z": 9.6
    },
    {
-    "n": "g_post",
-    "s": 1429,
-    "to_cross": 494.0,
+    "n": "S3+130",
+    "s": 1048,
+    "to_cross": 571.0,
+    "w": 13.8,
+    "z": 13.2
+   },
+   {
+    "n": "S4+120",
+    "s": 1237,
+    "to_cross": 490.0,
+    "w": 13.6,
+    "z": 17.8
+   },
+   {
+    "n": "dunlop+132",
+    "s": 1441,
+    "to_cross": 369.7,
+    "w": 13.3,
+    "z": 20.9
+   },
+   {
+    "n": "deg1-46",
+    "s": 1641,
+    "to_cross": 215.3,
+    "w": 13.1,
+    "z": 20.2
+   },
+   {
+    "n": "deg1+130",
+    "s": 1817,
+    "to_cross": 108.0,
+    "w": 12.2,
+    "z": 13.1
+   },
+   {
+    "n": "cl1+95",
+    "s": 2102,
+    "to_cross": 113.8,
+    "w": 13.2,
+    "z": 4.7
+   },
+   {
+    "n": "hairpin+49",
+    "s": 2301,
+    "to_cross": 230.6,
+    "w": 13.8,
+    "z": 4.4
+   },
+   {
+    "n": "r200+109",
+    "s": 2531,
+    "to_cross": 244.9,
+    "w": 13.3,
+    "z": 10.2
+   },
+   {
+    "n": "spoon1-76",
+    "s": 2751,
+    "to_cross": 456.2,
     "w": 12.8,
-    "z": 35.9
+    "z": 17.7
    },
    {
-    "n": "east",
-    "s": 1562,
-    "to_cross": 493.2,
-    "w": 14.0,
-    "z": 32.9
+    "n": "spoon2+0",
+    "s": 2962,
+    "to_cross": 603.8,
+    "w": 12.4,
+    "z": 22.9
    },
    {
-    "n": "g_far",
-    "s": 1858,
-    "to_cross": 250.2,
+    "n": "spoon2+219",
+    "s": 3181,
+    "to_cross": 402.9,
     "w": 11.9,
-    "z": 22.5
+    "z": 20.9
    },
    {
-    "n": "g_west",
-    "s": 2299,
-    "to_cross": 190.1,
-    "w": 11.9,
-    "z": 11.8
+    "n": "vE-73",
+    "s": 3421,
+    "to_cross": 163.3,
+    "w": 10.1,
+    "z": 18.0
    },
    {
-    "n": "g_turn",
-    "s": 2642,
-    "to_cross": 507.7,
-    "w": 14.7,
-    "z": 3.2
+    "n": "r130+15",
+    "s": 3699,
+    "to_cross": 111.9,
+    "w": 12.1,
+    "z": 13.8
+   },
+   {
+    "n": "casio0-38",
+    "s": 3901,
+    "to_cross": 285.9,
+    "w": 13.2,
+    "z": 11.4
+   },
+   {
+    "n": "final-20",
+    "s": 4148,
+    "to_cross": 516.8,
+    "w": 14.6,
+    "z": 6.1
+   },
+   {
+    "n": "final+153",
+    "s": 4321,
+    "to_cross": 607.8,
+    "w": 15.4,
+    "z": 2.2
    }
   ],
   "gate_order_ok": true,
   "legs_with_a_pass": [
    0,
    0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
    1,
    0,
    0,
    0,
    0,
+   0,
+   0,
    1,
+   0,
+   0,
    0,
    0
   ],
@@ -155,91 +202,95 @@
   "spawns": [
    {
     "n": "MK_SPAWN_01",
-    "above": 0.301,
-    "x": -370.9,
-    "y": -333.8
+    "above": 0.3,
+    "x": -671.0,
+    "y": -198.2
    },
    {
     "n": "MK_SPAWN_02",
     "above": 0.3,
-    "x": -374.1,
-    "y": -326.7
+    "x": -671.9,
+    "y": -205.9
    },
    {
     "n": "MK_SPAWN_03",
-    "above": 0.302,
-    "x": -380.8,
-    "y": -334.2
+    "above": 0.3,
+    "x": -662.3,
+    "y": -203.1
    },
    {
     "n": "MK_SPAWN_04",
     "above": 0.3,
-    "x": -384.2,
-    "y": -327.1
+    "x": -663.2,
+    "y": -210.9
    },
    {
     "n": "MK_SPAWN_05",
-    "above": 0.303,
-    "x": -390.8,
-    "y": -334.7
+    "above": 0.3,
+    "x": -653.6,
+    "y": -208.1
    },
    {
     "n": "MK_SPAWN_06",
     "above": 0.3,
-    "x": -394.1,
-    "y": -327.6
+    "x": -654.5,
+    "y": -215.8
    },
    {
     "n": "MK_SPAWN_07",
-    "above": 0.303,
-    "x": -400.8,
-    "y": -335.1
+    "above": 0.3,
+    "x": -644.9,
+    "y": -213.0
    },
    {
     "n": "MK_SPAWN_08",
     "above": 0.3,
-    "x": -404.1,
-    "y": -328.1
+    "x": -645.8,
+    "y": -220.8
    }
   ],
   "shortcut_open": [],
   "shortcut_open_n": 0,
   "fall_y": -9.0,
-  "grade_max_pct": 8.7,
+  "grade_max_pct": 5.7,
   "min_radius": 22.1,
-  "L": 2924,
+  "L": 4483,
   "road_widths": [
    8.0,
    16.0
   ],
   "bank_max_deg": 4.98,
   "bank_crossing": [
-   -0.0,
-   0.0
+   0.0,
+   -0.0
   ],
   "dims": {
    "SOLID_RaceHighlandViaduct": [
     60.0,
     11.9,
-    14.15
+    14.08
    ],
    "SOLID_RaceHighlandCastleGate": [
-    10.0,
-    20.0,
+    19.9,
+    22.04,
     19.0
    ]
   }
  },
  "new_palette_cells": {},
- "tris": 112122,
+ "tris": 153750,
  "top_objects": [
+  [
+   "DECO_RaceHighlandPines",
+   3210
+  ],
   [
    "DECO_RaceHighlandFences",
    2992
   ],
   [
-   "DECO_RaceHighlandPines",
-   2970
+   "DECO_RaceHighlandBoulders",
+   2700
   ],
   [
    "DECO_RaceHighlandHeather_01",
@@ -252,12 +303,8 @@
   [
    "DECO_RaceHighlandHeather_03",
    2500
-  ],
-  [
-   "DECO_RaceHighlandBoulders",
-   2340
   ]
  ],
- "objects": 316,
+ "objects": 432,
  "degenerate": []
 }

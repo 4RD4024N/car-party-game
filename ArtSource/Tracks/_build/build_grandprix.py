@@ -11,7 +11,7 @@ SH = 1.5
 
 ZE = 0.031   # plane separation used for z-fighting fixes (>= the 3 cm the ZFix pass targeted)
 DZ = 0.0306  # start-line decal height above the asphalt
-GATES_SHIPPED = (0.0, 203.0, 406.0, 610.1, 769.1, 928.1, 1168.1, 1327.9, 1487.7, 1694.2, 1934.2, 2174.2, 2340.2, 2506.3, 2746.3, 2986.3)
+GATES_SHIPPED = (0.0, 155.0, 307.0, 587.0, 752.0, 916.0, 1071.0, 1222.0, 1417.0, 1608.0, 1863.0, 2119.0, 2399.0, 2564.0, 2725.0, 2975.0, 3220.0, 3500.0, 3665.0, 3831.0, 3997.0)
 
 def gp_cloud(mb, rnd, cx, cy, cz, s, cols):
     """sumo_lib.cloud with the puffs' bottoms staggered (they all sat on cz -> coplanar overlapping undersides)"""
@@ -70,41 +70,50 @@ def S_of(tr, x, y):
 def smoothstep(a):
     a = np.clip(a, 0, 1); return a * a * (3 - 2 * a)
 
+# Istanbul Park's character, scaled: S/F on a flat crest, Turn 1 plunges downhill into Turn 2 (lowest point), the
+# climb through Turn 3 up to Turn 4, down again through 5-6 to the Turn 7 hairpin, Turn 8 climbs as it sweeps round,
+# the 9-10 complex sits on the hill top, the back straight runs down and back up to the 12-13-14 section.
+# (corner, offset m along the track, height m)
+Z_PLAN = [("start", 0, 0.0), ("start", 200, 0.0), ("t1", -10, -2.5), ("t2", 0, -11.0), ("t3", 0, -8.0), ("t3", 200, -1.5),
+          ("t4", 0, 3.5), ("t5", 0, 3.0), ("t6", 0, -0.5), ("t6b", 0, -2.0), ("t7", -200, -5.0), ("t7", 0, -6.0),
+          ("t8a", -150, -4.5), ("t8a", 0, -2.5), ("t8c", 0, 0.5), ("t8d", 0, 1.5), ("t9", -200, 4.5), ("t9", 0, 6.0),
+          ("t10", 0, 6.0), ("t10", 200, 3.5), ("t11", 0, 0.0), ("t11", 280, -2.5), ("t12", -150, -0.5), ("t12", 0, 0.8),
+          ("t14", 0, 0.4), ("t14", 100, 0.0)]
+# road width: 22 m on the pit straight and in the tight corners, 20 m elsewhere
+W_PLAN = [("start", 0, 22.0), ("t1", 70, 22.0), ("t2", 60, 20.0), ("t5", -70, 20.0), ("t5", 0, 22.0), ("t6", 30, 22.0),
+          ("t6b", 60, 20.0), ("t7", -70, 20.0), ("t7", 0, 22.0), ("t7", 70, 20.0), ("t9", -60, 20.0), ("t9", 0, 22.0),
+          ("t10", 60, 20.0), ("t12", -90, 20.0), ("t12", 0, 22.0)]
+
 def make_track():
     pts = gp_pts()
     t0 = TrackXY(pts, [(0, 0)], [(0, 18)])
-    S = lambda x, y: S_of(t0, x, y); L_ = t0.L; f = lambda x, y: S(x, y) / L_
-    TOP, R1 = G.TOP, G.T1_R
-    ap = {}
-    ap["t1"] = (G.T1_CX + R1, TOP - R1)
-    ap["chic1"] = (G.T1_CX - 125, G.RET_Y - 17); ap["chic2"] = (G.T1_CX - 160, G.RET_Y - 19)
-    ap["chicm"] = (G.T1_CX - 142.5, G.RET_Y - 18)
-    ap["left"] = (G.LL_CX - G.LL_R, G.RET_Y - G.LL_R)
-    ap["s1"] = (G.BACK_X1 + G.S_R * math.cos(math.radians(45)), G.BACK_Y - G.S_R + G.S_R * math.sin(math.radians(45)))
-    ap["s2"] = (G.BACK_X1 + 2 * G.S_R + G.S_R * math.cos(math.radians(225)), G.BACK_Y - G.S_R + G.S_R * math.sin(math.radians(225)))
-    ex, ey = G.BACK_X1 + 2 * G.S_R, G.BACK_Y - 2 * G.S_R
-    ap["oval"] = (ex + 25 + G.OV_R, ey - G.OV_R)
-    by = ey - 2 * G.OV_R
-    ap["corner"] = (G.NORTH_X + G.FIN_R - G.FIN_R * math.cos(math.radians(45)), by + G.FIN_R - G.FIN_R * math.sin(math.radians(45)))
-    ap["final"] = (G.NORTH_X + G.FIN_R - G.FIN_R * math.cos(math.radians(45)), TOP - G.FIN_R + G.FIN_R * math.sin(math.radians(45)))
+    S = lambda x, y: S_of(t0, x, y); L_ = t0.L
+    ap = {k: G.real_xy(i) for k, i in G.CORNERS.items()}
     sp = {k: S(*v) for k, v in ap.items()}
-    z_ctrl = [(0, 0), (f(*ap["t1"]), 0), (f(*ap["chicm"]), 1.5), (f(*ap["left"]), 3.5), (f(G.LL_CX + 90, G.BACK_Y), 4.5), (f(G.BACK_X1, G.BACK_Y), 9.0), (f(*ap["oval"]), 10.0),
-              (f(G.BACK_X1 - 100, by), 7.5), (f(-50, by), 4.0), (f(G.NORTH_X, by + 150), 1.0), (f(G.NORTH_X, TOP - 80), 0.0)]
-    z_ctrl.sort()
-    w_ctrl = [(0, 22), (f(G.T1_CX - 20, TOP) , 22), (f(G.T1_CX + 20, TOP - 4), 18), (f(G.NORTH_X, TOP - 130), 18), (f(G.NORTH_X + G.FIN_R + 20, TOP), 22)]
-    w_ctrl.sort()
-    bz = [(sp["left"] / L_ - 0.045, sp["left"] / L_ + 0.045, 560.0), (sp["oval"] / L_ - 0.08, sp["oval"] / L_ + 0.08, 780.0)]
-    tr = TrackXY(pts, z_ctrl, w_ctrl, bank_max=10.0, bank_gain=0.0, bank_zones=bz, zsig=60.0, wsig=18.0)
-    return tr, dict(ap=ap, sp=sp, by=by)
+    sp["start"] = 0.0
+    sp["t8"] = 0.5 * (sp["t8b"] + sp["t8c"])
+    ap["t8"] = (float(t0.x[t0.idx(sp["t8"])]), float(t0.y[t0.idx(sp["t8"])]))
+    def ctrl(plan):
+        c = sorted((((sp[k] + d) % L_) / L_, v) for k, d, v in plan)
+        return c
+    z_ctrl = ctrl(Z_PLAN); w_ctrl = ctrl(W_PLAN)
+    bz = [((sp["t8a"] - 60) / L_, (sp["t8d"] + 60) / L_, 650.0), ((sp["t3"] - 80) / L_, (sp["t3"] + 80) / L_, 500.0)]
+    tr = TrackXY(pts, z_ctrl, w_ctrl, bank_max=8.0, bank_gain=0.0, bank_zones=bz, zsig=45.0, wsig=18.0)
+    return tr, dict(ap=ap, sp=sp)
+
+KERB_CORNERS = ("t1", "t2", "t3", "t4", "t5", "t6", "t6b", "t7", "t8a", "t8b", "t8c", "t8d", "t9", "t10", "t12", "t13", "t14")
 
 def runoff_arrays(tr, F):
     sp = F["sp"]; N = tr.N
-    zones = [("t1", +1, 28, 130, "gravel"), ("left", -1, 22, 110, "asphalt"), ("s1", +1, 14, 55, "asphalt"), ("s2", -1, 14, 55, "asphalt"),
-             ("oval", +1, 20, 150, "asphalt"), ("corner", +1, 20, 70, "gravel"), ("final", +1, 18, 60, "gravel")]
+    # (corner, width m, half length m, kind) - always on the outside of the corner
+    zones = [("t1", 28, 120, "gravel"), ("t4", 16, 70, "asphalt"), ("t5", 14, 55, "gravel"), ("t6", 16, 70, "asphalt"),
+             ("t7", 20, 70, "gravel"), ("t8", 24, 210, "asphalt"), ("t9", 16, 60, "asphalt"), ("t12", 22, 70, "gravel"),
+             ("t13", 12, 50, "asphalt"), ("t14", 16, 55, "gravel")]
     ro = {1: np.zeros(N), -1: np.zeros(N)}
     kind = {1: [None] * N, -1: [None] * N}
     s = tr.s
-    for (k, side, wd, half, kd) in zones:
+    for (k, wd, half, kd) in zones:
+        side = -1 if tr.kappa[tr.idx(sp[k])] > 0 else 1
         d = np.abs(s - sp[k]); d = np.minimum(d, tr.L - d)
         prof = wd * smoothstep((half - d) / (half * 0.45))
         for i in np.nonzero(prof > ro[side])[0]:
@@ -119,7 +128,7 @@ def build():
     ro, kind = runoff_arrays(tr, F)
     hw = lambda i: tr.w[i % tr.N] / 2
     kz = []
-    for k in ("t1", "chic1", "chic2", "left", "s1", "s2", "oval", "corner", "final"):
+    for k in KERB_CORNERS:
         for side in (-1, 1):
             kz.append((sp[k] - 45, sp[k] + 45, side))
     b.road(kerb_zones=kz)
@@ -227,7 +236,7 @@ def build():
     b.add(mb, "DECO_pit_building")
     mb = MB(); mbc = MB()
     for k in range(5):
-        for sc_ in np.arange(-130.0, 270.0, 16.0):
+        for sc_ in np.arange(-130.0, 150.0, 16.0):  # ends well before Turn 1's gravel trap
             i = tr.idx(sc_); lat = -(hw(i) + SH + 24.0 + 3.2 * k)
             x, y, z = b.P(i, lat)
             obox(mb, x, y, ang_at(i), 8.0, 1.6, z - 0.3, z + 1.5 + 1.3 * k, "8b8f93", top="d9d9d3")
@@ -258,7 +267,7 @@ def build():
             obox(mb, x, y, ang_at(i), 0.6, 2.4, z + 16.0, z + 17.0, "f3e3a0")
     b.add(mb, "DECO_lights")
     mb = MB()
-    for k in ("t1", "left", "oval", "corner"):
+    for k in ("t1", "t7", "t8", "t12"):
         i = tr.idx(sp[k]); side = -1 if tr.kappa[i] > 0 else 1
         lat = hw(i) + SH + 0.3 + ro[side][i] + 10.0
         x, y, z = b.P(i, side * lat); z = zedge(i, side, lat)
@@ -266,7 +275,7 @@ def build():
     b.add(mb, "DECO_towers")
     # tire stacks
     mb = MB(); nt = 0
-    for k in ("t1", "left", "s1", "s2", "oval", "corner", "final"):
+    for k in ("t1", "t5", "t7", "t8a", "t8", "t9", "t12", "t13", "t14"):
         i0 = tr.idx(sp[k])
         for dd in range(-60, 61, 6):
             i = tr.idx(sp[k] + dd); side = -1 if tr.kappa[i0] > 0 else 1
@@ -300,30 +309,31 @@ def build():
         stg_trees.place(mbt, rec, x, y, hh * 0.28, first=5, tries=6); nt += 1  # overlapping pines: no shared canopy/ring planes
     b.add(mbt, "DECO_trees_01")
     mb = MB(); r2 = random.Random(9)
-    for k in range(14):
-        gp_cloud(mb, r2, r2.uniform(-500, 600), r2.uniform(-450, 450), r2.uniform(110, 160), r2.uniform(22, 36), ["f2f2ed", "ededeb"])
+    for k in range(20):
+        gp_cloud(mb, r2, r2.uniform(tr.x.min() - 100, tr.x.max() + 100), r2.uniform(tr.y.min() - 100, tr.y.max() + 100), r2.uniform(110, 160), r2.uniform(22, 36), ["f2f2ed", "ededeb"])
     b.add(mb, "DECO_clouds")
     # --- gates / spawns / fall
-    req = sorted([sp["t1"], sp["chicm"], sp["left"], 0.5 * (sp["s1"] + sp["s2"]), sp["oval"], sp["corner"], sp["final"]])
-    gates = auto_gates(req, L_)
+    req = sorted([sp["t1"], sp["t4"], sp["t6b"], sp["t7"], sp["t8"], sp["t9"], sp["t11"], sp["t12"], sp["t14"]])
+    gates = auto_gates(req, L_, lo=150.0, hi=280.0)
     if len(gates) == len(GATES_SHIPPED) and max(abs(a - b) for a, b in zip(gates, GATES_SHIPPED)) < 5.0:
         gates = list(GATES_SHIPPED)  # keep the checkpoints of the shipped FBX (auto_gates later moved some by 1-2 m)
     for s in gates: b.gate(s)
     b.spawns(stagger=4.0); b.fall_marker()
     # --- breakables
     for k in range(7):
-        sc = sp["chic1"] - 60 + k * 9
+        sc = sp["t12"] - 110 + k * 9
         b.brk_add("cone", sc, -8.2 if k % 2 else 8.2)
     for k in range(6):
-        b.brk_add("cone", sp["t1"] - 80 + k * 8, 8.4)
-    for kname in ("t1", "left", "oval", "corner", "s1", "s2"):
+        b.brk_add("cone", sp["t1"] - 80 + k * 8, -9.4)  # outside of the (left) Turn 1, on the road edge
+    for kname in ("t1", "t5", "t7", "t8", "t12", "t13"):
         i = tr.idx(sp[kname]); side = -1 if tr.kappa[i] > 0 else 1
         base = hw(i) + SH + 0.3
         for q in range(4):
             b.brk_add("barrier", sp[kname] - 10 + q * 6, side * (base + 5 + (q % 2) * 4))
     for q in range(8): b.brk_add("sign", pit_b - 20 + (q * 40) % 380 if False else (pit_a + q * 40) % L_, 0.0 + (hw(tr.idx(pit_a + q * 40)) + SH + 1.6 + 10.0))
     for q in range(3):
-        b.brk_add("crate", sp["oval"] + 20 + q * 4, (hw(tr.idx(sp["oval"])) + SH + 4 + ro[1][tr.idx(sp["oval"])] * 0.5))
+        i8 = tr.idx(sp["t8"]); side8 = -1 if tr.kappa[i8] > 0 else 1
+        b.brk_add("crate", sp["t8"] + 20 + q * 4, side8 * (hw(i8) + SH + 4 + ro[side8][i8] * 0.5))
     new = L.finish(OUT_BLEND)
     per, total = L.stats()
     meta = dict(gates=[float(s) for s in gates], brk=len(b.brk), tris=total, L=float(tr.L), sp={k: float(v) for k, v in sp.items()}, pit=[pit_a, pit_b], newcells=new)

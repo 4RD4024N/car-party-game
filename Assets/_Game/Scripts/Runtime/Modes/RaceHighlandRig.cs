@@ -12,7 +12,7 @@ namespace CarParty.Modes
     /// <item>Sheep wander and graze inside their round paddocks (never past <see cref="SheepReach"/> from the middle: the fence
     /// stands at 14 m).</item>
     /// <item>Mist rolls: soft cards drift down the wind, each fading in and out over its run and away as the camera nears it.</item>
-    /// <item>The piper sways on the gatehouse's tower and his pipes carry over the climb; clan flags wave at the start; the
+    /// <item>The piper sways on the gatehouse's tower and his pipes carry over the approach to the esses; clan flags wave at the start; the
     /// boat bobs at the jetty; crows wheel round the keep.</item>
     /// </list>
     /// </summary>

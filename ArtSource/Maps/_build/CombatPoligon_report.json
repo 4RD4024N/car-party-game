@@ -4,7 +4,9 @@
   "DECO_CombatPoligonBunker_2",
   "DECO_CombatPoligonBunker_3",
   "DECO_CombatPoligonBunker_4",
-  "DECO_CombatPoligonBunker_5"
+  "DECO_CombatPoligonBunker_5",
+  "DECO_CombatPoligonBunker_6",
+  "DECO_CombatPoligonBunker_7"
  ],
  "flags": [
   "DECO_CombatPoligonFlag_1",
@@ -26,82 +28,341 @@
   "DECO_CombatPoligonTank_3_1",
   "DECO_CombatPoligonTank_3_2"
  ],
- "path_length": 2641.7,
- "path_points": 330,
+ "path_length": 4706.7,
+ "path_points": 588,
  "rows": [
   [
-   -188.4,
+   -349.3,
    -190.0
   ],
   [
-   -18.4,
+   -179.3,
    -190.0
   ],
   [
-   151.6,
-   -190.0
+   -11.1,
+   -205.2
   ],
   [
-   321.6,
-   -190.0
+   137.9,
+   -286.7
   ],
   [
-   474.3,
-   -147.5
+   293.0,
+   -353.2
   ],
   [
-   480.0,
-   21.7
+   462.8,
+   -357.0
   ],
   [
-   455.4,
-   182.9
+   625.9,
+   -325.0
   ],
   [
-   287.8,
-   197.4
+   690.0,
+   -175.5
   ],
   [
-   142.1,
-   265.0
+   778.2,
+   -38.6
   ],
   [
-   -3.2,
-   195.1
+   790.0,
+   129.2
   ],
   [
-   -169.5,
-   186.3
+   790.0,
+   299.2
   ],
   [
-   -335.5,
+   716.0,
+   270.7
+  ],
+  [
+   583.0,
    190.0
   ],
   [
-   -479.3,
-   138.6
+   413.0,
+   190.0
   ],
   [
-   -480.0,
-   -31.3
+   254.6,
+   225.4
   ],
   [
-   -448.9,
-   -187.6
+   98.4,
+   264.9
+  ],
+  [
+   -46.2,
+   190.0
+  ],
+  [
+   -212.0,
+   186.9
+  ],
+  [
+   -379.0,
+   190.0
+  ],
+  [
+   -530.2,
+   254.9
+  ],
+  [
+   -681.8,
+   198.2
+  ],
+  [
+   -760.0,
+   55.4
+  ],
+  [
+   -711.8,
+   -99.4
+  ],
+  [
+   -760.0,
+   -254.4
+  ],
+  [
+   -746.3,
+   -421.4
+  ],
+  [
+   -585.9,
+   -447.2
+  ],
+  [
+   -560.0,
+   -288.1
   ]
  ],
- "path_min_rail_dist": 7.45,
+ "path_min_rail_dist": 7.47,
  "barricade_free_m": [
   14.2,
   14.2,
   14.2
  ],
- "straights_m": {
-  "south": 845.0,
-  "east": 260.0,
-  "west": 275.0,
-  "north_clear": -55.0
- },
+ "straights_m": [
+  408.2,
+  187.6,
+  189.8,
+  42.1,
+  83.4,
+  311.9,
+  0.0,
+  15.0,
+  291.0,
+  52.2,
+  90.3,
+  52.2,
+  376.2,
+  9.0,
+  83.1,
+  61.3,
+  20.0,
+  20.0,
+  191.0,
+  90.0,
+  165.0
+ ],
+ "corners": [
+  {
+   "at": [
+    -560.0,
+    -190.0
+   ],
+   "turn_deg": -90,
+   "radius_m": 55.0
+  },
+  {
+   "at": [
+    -30.0,
+    -190.0
+   ],
+   "turn_deg": -30,
+   "radius_m": 250.0
+  },
+  {
+   "at": [
+    260.0,
+    -357.0
+   ],
+   "turn_deg": 30,
+   "radius_m": 300.0
+  },
+  {
+   "at": [
+    690.0,
+    -357.0
+   ],
+   "turn_deg": 90,
+   "radius_m": 160.0
+  },
+  {
+   "at": [
+    690.0,
+    -130.0
+   ],
+   "turn_deg": -45,
+   "radius_m": 60.0
+  },
+  {
+   "at": [
+    790.0,
+    -30.0
+   ],
+   "turn_deg": 45,
+   "radius_m": 80.0
+  },
+  {
+   "at": [
+    790.0,
+    350.0
+   ],
+   "turn_deg": 90,
+   "radius_m": 35.0
+  },
+  {
+   "at": [
+    720.0,
+    350.0
+   ],
+   "turn_deg": 90,
+   "radius_m": 35.0
+  },
+  {
+   "at": [
+    720.0,
+    190.0
+   ],
+   "turn_deg": -90,
+   "radius_m": 110.0
+  },
+  {
+   "at": [
+    290.0,
+    190.0
+   ],
+   "turn_deg": -45,
+   "radius_m": 70.0
+  },
+  {
+   "at": [
+    215.0,
+    265.0
+   ],
+   "turn_deg": 45,
+   "radius_m": 60.0
+  },
+  {
+   "at": [
+    75.0,
+    265.0
+   ],
+   "turn_deg": 45,
+   "radius_m": 60.0
+  },
+  {
+   "at": [
+    0.0,
+    190.0
+   ],
+   "turn_deg": -45,
+   "radius_m": 70.0
+  },
+  {
+   "at": [
+    -430.0,
+    190.0
+   ],
+   "turn_deg": -45,
+   "radius_m": 60.0
+  },
+  {
+   "at": [
+    -560.0,
+    320.0
+   ],
+   "turn_deg": 90,
+   "radius_m": 150.0
+  },
+  {
+   "at": [
+    -760.0,
+    120.0
+   ],
+   "turn_deg": 45,
+   "radius_m": 120.0
+  },
+  {
+   "at": [
+    -760.0,
+    -20.0
+   ],
+   "turn_deg": 45,
+   "radius_m": 70.0
+  },
+  {
+   "at": [
+    -690.0,
+    -90.0
+   ],
+   "turn_deg": -90,
+   "radius_m": 50.0
+  },
+  {
+   "at": [
+    -760.0,
+    -160.0
+   ],
+   "turn_deg": 45,
+   "radius_m": 70.0
+  },
+  {
+   "at": [
+    -760.0,
+    -450.0
+   ],
+   "turn_deg": 90,
+   "radius_m": 70.0
+  },
+  {
+   "at": [
+    -560.0,
+    -450.0
+   ],
+   "turn_deg": 90,
+   "radius_m": 40.0
+  }
+ ],
+ "route_length": 4699.2,
+ "route_closing_gap_m": 7.86,
+ "path_min_radius_m": 32.5,
+ "route_far_parts_min_m": 70.2,
+ "gates": 17,
+ "gate_gaps_m": [
+  264.1,
+  259.6,
+  266.0,
+  263.5,
+  263.2,
+  267.2,
+  258.9,
+  262.7,
+  266.8,
+  455.2,
+  256.1,
+  271.8,
+  265.5,
+  269.6,
+  271.0,
+  269.9,
+  268.2
+ ],
  "road_width_m": {
   "route": 18.0,
   "lane": 15.0,
@@ -112,26 +373,26 @@
   "through": 348.0
  },
  "problems": [],
- "tris_total": 54034,
+ "tris_total": 85874,
  "per_object": {
   "COL_CombatPoligon_hangar": 72,
-  "COL_CombatPoligon_rails": 4872,
+  "COL_CombatPoligon_rails": 9300,
   "COL_CombatPoligon_tanks": 72,
-  "DECO_CombatPoligon_berm": 216,
-  "DECO_CombatPoligon_berm_props": 1656,
-  "DECO_CombatPoligon_fence": 1354,
+  "DECO_CombatPoligon_berm": 144,
+  "DECO_CombatPoligon_berm_props": 1044,
+  "DECO_CombatPoligon_fence": 2488,
   "DECO_CombatPoligon_flagpole_1": 16,
   "DECO_CombatPoligon_flagpole_2": 16,
   "DECO_CombatPoligon_flagpole_3": 16,
   "DECO_CombatPoligon_glow_lamps": 60,
   "DECO_CombatPoligon_island": 606,
-  "DECO_CombatPoligon_marks": 396,
-  "DECO_CombatPoligon_paint": 1996,
-  "DECO_CombatPoligon_props": 16445,
+  "DECO_CombatPoligon_marks": 716,
+  "DECO_CombatPoligon_paint": 3842,
+  "DECO_CombatPoligon_props": 24223,
   "DECO_CombatPoligon_radarmast": 108,
-  "DECO_CombatPoligon_rails": 9744,
+  "DECO_CombatPoligon_rails": 18600,
   "DECO_CombatPoligon_target_rails": 156,
-  "DECO_CombatPoligon_terrain": 6370,
+  "DECO_CombatPoligon_terrain": 12596,
   "DECO_CombatPoligonBeacon_1": 29,
   "DECO_CombatPoligonBeacon_2": 29,
   "DECO_CombatPoligonBunker_1": 230,
@@ -139,6 +400,8 @@
   "DECO_CombatPoligonBunker_3": 230,
   "DECO_CombatPoligonBunker_4": 230,
   "DECO_CombatPoligonBunker_5": 230,
+  "DECO_CombatPoligonBunker_6": 230,
+  "DECO_CombatPoligonBunker_7": 230,
   "DECO_CombatPoligonFlag_1": 4,
   "DECO_CombatPoligonFlag_2": 4,
   "DECO_CombatPoligonFlag_3": 4,
@@ -171,7 +434,7 @@
   "DECO_CombatPoligonWeed_7": 52,
   "DECO_CombatPoligonWeed_8": 52,
   "ROAD_CombatPoligon_lane": 184,
-  "ROAD_CombatPoligon_route": 1496
+  "ROAD_CombatPoligon_route": 2972
  },
  "dims": {
   "DECO_CombatPoligonTank_1_1": [

@@ -1,13 +1,22 @@
 # SAVAS YARISI map 4: "Gelecek Sehri" (Map_Combat_Future) - a clean white and teal future city on a bright day.
 # Whole-scene track model in the race tracks' prefix convention (ROAD_/SOLID_/COL_/DECO_/MOV_/MK_).
-# Layout (Blender x east, y north, z up), a figure-8 of about 3.3 km, driven in this order:
-#   south straight (+x, 505 m, start) -> 30 degree bend -> diagonal climb (514 m) over the crossing at (0,0), z 12 ->
-#   the ELEVATED RING (240 degrees, radius 160, z 20) round the park and its spire -> diagonal descent under the crossing
-#   (514 m) -> north straight (-x, 505 m) with THE SPLIT -> far west half circle (radius 140) -> south straight.
-# The split (x -300 to -770): straight on through the GLASS TUBE (14 m diameter full tube, x -420 to -660, square-to-round
+# Layout (Blender x east, y north, z up), a figure-8 of about 5.4 km round the bypass, laid as corners (CORNERS: x, y,
+# radius) joined by straights and turned on fillet arcs, so it stays tangent-smooth; no straight over 440 m, no
+# centre-line radius under 32 m. Driven in this order from the start:
+#   START STRAIGHT (+x, y -300, the grid behind the line) -> the S-BENDS between the south towers (r 90, 60, 60, 70:
+#   left, right, left, left) -> a right-hand r 130 onto the climb (heading 30 degrees) over the crossing at (0,0), z 12.4
+#   -> the ELEVATED RING (240 degrees, radius 160, z 20) round the park and its spire -> the descent under the crossing
+#   (heading 150 degrees, flat 25 m before it) -> a right-hander (r 70) and a kinked right (r 45) north into DOWNTOWN ->
+#   the downtown CHICANE (four r 32 flicks round a block) -> the HAIRPIN (two r 40 lefts) -> two long SWEEPERS back west
+#   (r 140 left, r 160 right) -> a left (r 70) and a right (r 60) down onto the tube line heading west -> THE SPLIT ->
+#   the far west SWEEPER (left in three: r 90, 110, 70) -> start straight.
+# The split (x -320 to -760): straight on through the GLASS TUBE (14 m diameter full tube, x -420 to -660, square-to-round
 # mouths 30 m long either end; a StuntSurface in Unity so a fast car rides the wall; a magnetic pull, no boxes, nowhere
 # to dodge) or round it on the 16 m wide GARDEN ROAD under pergolas (longer; the bots' line and so the pickup rows).
-# Maglev trains circle the west infield on a viaduct, behind a glass gallery alongside the tube.
+# Maglev trains circle the west infield (x -792 to -188) on a viaduct, behind a glass gallery alongside the tube.
+# Gates (gate_plan): one 100 m either side of each pass of the crossing (none nearer; each leg holds one pass), one 40 m
+# before the fork and after the rejoin (none on either way between), the rest spread about 240 m apart; checks() writes
+# gate gaps, gate-to-crossing distances, the radii and road gaps into the report and prints TRACK PROBLEMS if one is off.
 # Road 16 m (tube floor arc 15.6 m). Rails 1.5 m + invisible walls to 6.5 m (layer Ignore Raycast, set in the builder).
 # The land has no collider: anything that ever got out falls to MK_FALL_Y (10 m under the lowest road) and the race puts
 # it back at its last gate; a KillVolume sits below that.
@@ -61,12 +70,10 @@ ROAD_O = 8.2            # the road surface runs on under the rail
 RAIL_O = 8.6            # the rail's outer face
 RING_R, RING_C = 160.0, (320.0, 0.0)
 RING_Z = 20.0
-FIL_R = 160.0
-FIL_T = FIL_R * math.tan(math.radians(15.0))
-FIL_X = -242.487 - FIL_T   # x where the straights end and the 30 degree bends start
-NY = 140.0              # the straights' |y|
-X_W = -790.0            # the straights' west end (the half circle's centre x)
-FORK0, FORK1 = -300.0, -770.0
+CLIMB_L = 660.0         # the climb's ramp, ending where the ring starts: about 12.4 m up over the crossing
+DESC_FLAT = 25.0        # the descent is down this far before the crossing
+NY = 140.0              # the tube line's y
+FORK0, FORK1 = -320.0, -760.0
 BOW, BOW_L = 70.0, 150.0
 MA0, MA1 = -390.0, -420.0   # east mouth: starts (square), ends (round)
 MB1, MB0 = -660.0, -690.0   # west mouth: starts (round), ends (square)
@@ -77,10 +84,44 @@ TZC = TR * math.cos(math.radians(TA))
 TROAD = 63.75           # the opaque road reaches this angle either side of the bottom
 WALL_TOP = 6.5
 LOW = -0.35             # the plaza
-SPX0, SPX1 = -680.0, -260.0   # the maglev's straights
+SPX0, SPX1 = -680.0, -300.0   # the maglev's straights
 SPY = 112.0
 SPZ = 6.0
-START_X = -640.0
+START = (-780.0, -300.0)      # the start line, on the straight out of the far west sweeper
+
+# The plan: corners (x, y, centre-line radius) in driving order from the rejoin round to the fork, each turned with a
+# fillet arc; the first and last are the straight's ends on the tube line. The ring's 240 degrees are two 120 degree
+# fillets about the same centre; the crossing legs run through (0, 0) at 30 and 150 degrees.
+_C30, _S30 = math.cos(math.radians(30.0)), math.sin(math.radians(30.0))
+RV1 = (RING_C[0] + 2.0 * RING_R * math.cos(math.radians(60.0)), 2.0 * RING_R * math.sin(math.radians(60.0)))
+RV2 = (RV1[0], -RV1[1])
+CORNERS = [
+    (FORK1, NY, 0.0),
+    (-900.0, NY, 90.0),          # far west: a long left sweeper in three radii
+    (-1040.0, 0.0, 110.0),
+    (-1010.0, -300.0, 70.0),
+    (-680.0, -300.0, 90.0),      # the start straight, then the S-bends between the south towers
+    (-560.0, -190.0, 60.0),
+    (-430.0, -390.0, 60.0),
+    (-260.0, -330.0, 70.0),
+    (-210.0 * _C30, -210.0 * _S30, 130.0),   # onto the climb, over the crossing
+    (RV1[0], RV1[1], RING_R),    # the elevated ring
+    (RV2[0], RV2[1], RING_R),
+    (-130.0 * _C30, 130.0 * _S30, 70.0),     # down under the crossing, then north into downtown
+    (-70.0, 320.0, 45.0),
+    (50.0, 320.0, 32.0),         # the downtown chicane
+    (100.0, 352.0, 32.0),
+    (170.0, 352.0, 32.0),
+    (220.0, 320.0, 32.0),
+    (370.0, 320.0, 40.0),        # the hairpin
+    (370.0, 420.0, 40.0),
+    (200.0, 460.0, 140.0),       # sweepers back west
+    (-20.0, 410.0, 160.0),
+    (-205.0, 445.0, 70.0),
+    (-200.0, NY, 60.0),          # and down onto the tube line
+    (FORK0, NY, 0.0),
+]
+IC_CLIMB, IC_R1, IC_R2 = 8, 9, 10
 
 
 def smooth(t):
@@ -104,6 +145,44 @@ def arc(c, r, a0, a1, end=False):
     n = max(1, int(round(abs(math.radians(a1 - a0)) * r / STEP)))
     return [(c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)))
             for k in range(n + (1 if end else 0))]
+
+
+def fillet_plan(corners):
+    """The centre line through the corners, each turned on its radius: points from the first corner up to (not on) the last,
+    the sample range of every corner's arc, and per corner its turn (degrees), radius and the straight before it."""
+    V = [np.array(c[:2], float) for c in corners]
+    n = len(V)
+    tin, tout, cen, turn, tl = list(V), list(V), [None] * n, [0.0] * n, [0.0] * n
+    for i in range(1, n - 1):
+        d0 = (V[i] - V[i - 1]) / np.linalg.norm(V[i] - V[i - 1])
+        d1 = (V[i + 1] - V[i]) / np.linalg.norm(V[i + 1] - V[i])
+        th = math.atan2(d0[0] * d1[1] - d0[1] * d1[0], float(d0 @ d1))
+        r = corners[i][2]
+        tl[i] = r * math.tan(abs(th) / 2.0)
+        tin[i], tout[i] = V[i] - d0 * tl[i], V[i] + d1 * tl[i]
+        cen[i] = tin[i] + np.array((-d0[1], d0[0])) * r * (1.0 if th > 0 else -1.0)
+        turn[i] = th
+    pts, arcs, table = [], {}, []
+    for i in range(n - 1):
+        a, b = tout[i], tin[i + 1]
+        L = float(np.linalg.norm(V[i + 1] - V[i])) - tl[i] - tl[i + 1]
+        if L < -0.01:
+            raise RuntimeError("corners %d and %d overlap (%.1f m)" % (i, i + 1, L))
+        k = int(round(L / STEP)) if L > 0.5 else 0
+        for m in range(k):
+            pts.append(tuple(a + (b - a) * m / k))
+        if i + 1 < n - 1:
+            c, r, th = cen[i + 1], corners[i + 1][2], turn[i + 1]
+            a0 = math.atan2(tin[i + 1][1] - c[1], tin[i + 1][0] - c[0])
+            k = max(2, int(round(abs(th) * r / STEP)))
+            i0 = len(pts)
+            for m in range(k):
+                pts.append((c[0] + r * math.cos(a0 + th * m / k), c[1] + r * math.sin(a0 + th * m / k)))
+            arcs[i + 1] = (i0, len(pts))
+            table.append({"corner": i + 1, "turn": round(math.degrees(th), 1), "r": r, "straight_before": round(L, 1)})
+        else:
+            table.append({"straight_to_fork": round(L, 1)})
+    return pts, arcs, table
 
 
 def bow_y(x):
@@ -155,34 +234,21 @@ pieces = []
 pieces += line((MB0, NY), (NOSE_B, NY))
 pieces += line((NOSE_B, NY), (FORK1, NY))
 i_fork1 = len(pieces)
-pieces += line((FORK1, NY), (X_W, NY))
-pieces += arc((X_W, 0.0), NY, 90.0, 270.0)
-pieces += line((X_W, -NY), (-340.0, -NY))
-i_climb = len(pieces)
-pieces += line((-340.0, -NY), (FIL_X, -NY))
-pieces += arc((FIL_X, -NY + FIL_R), FIL_R, -90.0, -60.0)
-p0 = (FIL_X + FIL_R * math.sin(math.radians(30.0)), -NY + FIL_R - FIL_R * math.cos(math.radians(30.0)))
-t1 = (RING_C[0] + RING_R * math.cos(math.radians(120.0)), RING_R * math.sin(math.radians(120.0)))
-pieces += line(p0, t1)
-i_t1 = len(pieces)
-pieces += arc(RING_C, RING_R, 120.0, -60.0)
-i_desc = len(pieces)
-pieces += arc(RING_C, RING_R, -60.0, -120.0)
-t2 = (t1[0], -t1[1])
-p1 = (p0[0], -p0[1])
-before_x = (25.0 * math.cos(math.radians(30.0)), -25.0 * math.sin(math.radians(30.0)))
-pieces += line(t2, before_x)
-i_flat = len(pieces)
-pieces += line(before_x, p1)
-pieces += arc((FIL_X, NY - FIL_R), FIL_R, 60.0, 90.0)
-pieces += line((FIL_X, NY), (FORK0, NY))
+_loop, _arcs, CORNER_TABLE = fillet_plan(CORNERS)
+pieces += _loop
 i_fork0 = len(pieces)
 pieces += line((FORK0, NY), (NOSE_A, NY))
 pieces += line((NOSE_A, NY), (MA0, NY), end=True)
 M = Strip(pieces)
-sc0, sc1 = M.S[i_climb], M.S[i_t1]
-sd0, sd1 = M.S[i_desc], M.S[i_flat]
-M.Z = np.array([round(RING_Z * smooth((s - sc0) / (sc1 - sc0)) if s < sc1 else
+i_t1 = i_fork1 + _arcs[IC_R1][0]               # the ring starts (angle 120)
+i_desc = i_fork1 + sum(_arcs[IC_R2]) // 2      # angle -60: the descent starts
+i_t2 = i_fork1 + _arcs[IC_R2][1]               # the ring ends (angle -120)
+_leg = 2.0 * RING_R * math.sin(math.radians(60.0))   # each crossing leg's straight from the ring to (0, 0)
+S_X1 = M.S[i_t1] - _leg                        # over the crossing
+S_X2 = M.S[i_t2] + _leg                        # under it
+sc0, sc1 = M.S[i_t1] - CLIMB_L, M.S[i_t1]
+sd0, sd1 = M.S[i_desc], S_X2 - DESC_FLAT
+M.Z = np.array([round(0.0 if s < sc0 else RING_Z * smooth((s - sc0) / (sc1 - sc0)) if s < sc1 else
                       (RING_Z if s < sd0 else RING_Z * (1.0 - smooth((s - sd0) / (sd1 - sd0)))), 4) for s in M.S])
 
 # B: the garden road, flat like the road it leaves.
@@ -207,6 +273,7 @@ for i in range(B.n - 1):
     route_z.append(0.0)
 RT = Strip(route)
 RT.Z = np.array(route_z)
+RT_LAP = float(RT.S[-1] + np.hypot(*(RT.P[0] - RT.P[-1])))
 
 # Everything a tree or a tower must stay off.
 _tube = np.array([(x, NY) for x in np.arange(MA0, MB0, -STEP)])
@@ -447,12 +514,19 @@ def paint():
             poly = clip_above([B.at(a, 0.15, PAINT), B.at(a + 1, 0.15, PAINT), B.at(a + 1, -0.15, PAINT), B.at(a, -0.15, PAINT)], edge)
             if len(poly) >= 3:
                 mb.face(poly, WHITE, hint=(0, 0, 1))
-    # the start: a chequer across the south straight at the first gate (over the dashes and edge lines)
+    # the start: a chequer across the start straight at the first gate (over the dashes and edge lines)
+    i0 = RT.nearest(*START)
+    o, t, nl = RT.P[i0], RT.T[i0], RT.NL[i0]
+
+    def cp(u, v):
+        p = o + t * u + nl * v
+        return (float(p[0]), float(p[1]), 0.035)
+
     for r in range(2):
         for c in range(16):
-            y0 = -NY - 8.0 + c
+            v0 = -8.0 + c
             col = WHITE if (r + c) % 2 == 0 else "121214"
-            q(mb, (START_X + r, y0, 0.035), (START_X + r + 1, y0, 0.035), (START_X + r + 1, y0 + 1, 0.035), (START_X + r, y0 + 1, 0.035), col, hint=(0, 0, 1))
+            q(mb, cp(r, v0), cp(r + 1, v0), cp(r + 1, v0 + 1), cp(r, v0 + 1), col, hint=(0, 0, 1))
     build(mb, "DECO_CombatFuturePaint")
     build(gl, "DECO_CombatFutureGlowLines")
 
@@ -732,12 +806,23 @@ def city():
         dict(sides=8, twist=0.0, floor=6.0, cols=(WHITE, SKYG2), gardens=(0.5,), ey=0.62),
         dict(sides=5, twist=0.6, floor=12.0, cols=(WHITE3, TEAL), gardens=()),
     ]
-    # by hand: the ones that frame the views along the straights
-    hand = [(-470.0, 268.0, 22.0, 120.0), (-345.0, 262.0, 18.0, 84.0), (-610.0, 280.0, 20.0, 96.0), (-740.0, 255.0, 18.0, 110.0), (-880.0, 225.0, 22.0, 130.0),
-            (-430.0, -222.0, 24.0, 140.0), (-250.0, -240.0, 18.0, 100.0), (-620.0, -226.0, 20.0, 90.0), (-790.0, -230.0, 18.0, 112.0), (-985.0, -120.0, 20.0, 88.0),
-            (-1000.0, 90.0, 22.0, 104.0), (525.0, 150.0, 24.0, 120.0), (560.0, -120.0, 22.0, 150.0), (420.0, 240.0, 20.0, 90.0), (380.0, -250.0, 22.0, 112.0),
-            (150.0, 215.0, 24.0, 134.0), (130.0, -220.0, 20.0, 96.0), (-60.0, 170.0, 18.0, 76.0), (-55.0, -175.0, 18.0, 84.0), (65.0, 0.0, 13.0, 60.0),
-            (-470.0, 0.0, 18.0, 72.0), (-350.0, 30.0, 14.0, 52.0), (-590.0, -30.0, 16.0, 58.0)]
+    # by hand: the ones that frame the corners (the first two carry the sky bridge); any that would crowd a road drop out
+    hand = [(-470.0, 268.0, 22.0, 120.0), (-345.0, 262.0, 18.0, 84.0), (-610.0, 280.0, 20.0, 96.0), (-740.0, 255.0, 18.0, 110.0),
+            # far west, round the sweeper, and the start straight
+            (-1110.0, 170.0, 20.0, 120.0), (-920.0, -120.0, 22.0, 104.0), (-1100.0, -260.0, 18.0, 96.0), (-860.0, -372.0, 18.0, 112.0),
+            (-760.0, -232.0, 20.0, 90.0),
+            # the S-bends: a tower in each bend's lap, more along the outside
+            (-572.0, -282.0, 18.0, 120.0), (-405.0, -318.0, 16.0, 96.0), (-500.0, -460.0, 22.0, 140.0), (-640.0, -160.0, 18.0, 84.0),
+            (-330.0, -440.0, 18.0, 100.0), (-470.0, -170.0, 16.0, 70.0), (-250.0, -240.0, 18.0, 100.0),
+            # the crossing and the ring
+            (-55.0, -175.0, 18.0, 84.0), (130.0, -220.0, 20.0, 96.0), (65.0, 0.0, 13.0, 60.0), (525.0, 150.0, 24.0, 120.0), (560.0, -120.0, 22.0, 150.0),
+            (380.0, -250.0, 22.0, 112.0), (150.0, 215.0, 24.0, 134.0),
+            # downtown: both sides of the chicane, the hairpin's lap and beyond it, the sweepers
+            (135.0, 282.0, 16.0, 110.0), (290.0, 382.0, 16.0, 130.0), (40.0, 385.0, 18.0, 150.0), (-135.0, 250.0, 18.0, 100.0),
+            (230.0, 525.0, 22.0, 140.0), (-100.0, 505.0, 20.0, 120.0), (465.0, 400.0, 20.0, 110.0), (300.0, 250.0, 18.0, 88.0),
+            (-280.0, 400.0, 20.0, 96.0),
+            # the maglev's infield
+            (-470.0, 0.0, 18.0, 72.0), (-370.0, 30.0, 14.0, 52.0), (-590.0, -30.0, 16.0, 58.0)]
     n = 0
     bridge_ends = []
     for k, (x, y, r, h) in enumerate(hand):
@@ -1039,21 +1124,55 @@ def pods():
 
 
 # ================================================================ markers and the route
+GATE_CLEAR = 100.0     # route metres either side of each pass of the crossing: a gate there, none nearer
+GATE_FORK = 40.0       # gates this far before the fork and after the rejoin, none between (both ways count)
+GATE_STEP = 240.0      # the spacing aimed at between those
+
+
+def gate_plan():
+    """Route distances of the gates, gate 0 the start: fixed ones round the crossing and the fork, the rest spread evenly
+    between them. Each leg between two gates then holds at most one pass of the crossing."""
+    lap = RT_LAP
+    s_start = float(RT.S[RT.nearest(*START)])
+    x1, x2 = S_X1 - M.S[i_fork1], S_X2 - M.S[i_fork1]
+    s_fork0 = float(RT.S[i_fork0 - i_fork1])
+    fixed = [x1 - GATE_CLEAR, x1 + GATE_CLEAR, x2 - GATE_CLEAR, x2 + GATE_CLEAR, s_fork0 - GATE_FORK, GATE_FORK]
+    rel = sorted(((s - s_start) % lap) for s in fixed)
+    rel = [0.0] + rel + [lap]
+    out = []
+    for a, b in zip(rel[:-1], rel[1:]):
+        out.append(a)
+        if abs(((a + s_start) % lap) - (s_fork0 - GATE_FORK)) < 1.0:
+            continue   # over the fork: no gate on either way
+        if abs(a - (x1 - GATE_CLEAR - s_start) % lap) < 1.0 or abs(a - (x2 - GATE_CLEAR - s_start) % lap) < 1.0:
+            continue   # the leg over (or under) the crossing
+        n = max(1, int(math.ceil((b - a) / GATE_STEP - 0.25)))
+        out.extend(a + (b - a) * k / n for k in range(1, n))
+    return [(s + s_start) % lap for s in out]
+
+
+def route_at(s):
+    """The route sample nearest route distance s."""
+    return int(np.argmin(np.abs(RT.S - (s % RT_LAP))))
+
+
 def markers():
-    gates = [(START_X, -NY), (-330.0, -NY), (-100.0, -57.74), t1, (RING_C[0] + RING_R, 0.0), t2, (100.0, -57.74), p1, (X_W, NY), (X_W - NY, 0.0)]
     pts = []
     out = []
-    for k, (x, y) in enumerate(gates):
-        i = RT.nearest(x, y)
+    for k, s in enumerate(gate_plan()):
+        i = route_at(s)
         px, py, pz = float(RT.P[i, 0]), float(RT.P[i, 1]), float(RT.Z[i])
         mk("MK_GATE_%02d" % k, (px, py, pz), face_dir_deg(float(RT.T[i, 0]), float(RT.T[i, 1])))
         pts.extend((round(px, 3), round(py, 3), round(pz, 3)))
         out.append((round(px, 1), round(py, 1), round(pz, 2)))
+    # the grid: two by two behind the start line, along the start straight
     spawns = []
+    s0 = float(RT.S[RT.nearest(*START)])
     for k in range(8):
-        x = START_X - 12.0 - 7.0 * k
-        y = -NY + (3.5 if k % 2 == 0 else -3.5)
-        mk("MK_SPAWN_%02d" % (k + 1), (x, y, 0.05), face_dir_deg(1.0, 0.0))
+        i = route_at(s0 - 12.0 - 7.0 * k)
+        p = RT.P[i] + RT.NL[i] * (3.5 if k % 2 == 0 else -3.5)
+        x, y = round(float(p[0]), 2), round(float(p[1]), 2)
+        mk("MK_SPAWN_%02d" % (k + 1), (x, y, float(RT.Z[i]) + 0.05), face_dir_deg(float(RT.T[i, 0]), float(RT.T[i, 1])))
         spawns.append((x, y))
     mk("MK_FALL_Y", (0.0, 0.0, -10.0))
     mk("MK_TUBE_A", (MA0, NY, 0.0))
@@ -1088,11 +1207,60 @@ gate_list, spawns = markers()
 
 slopes = np.abs(np.diff(M.Z)) / np.maximum(np.hypot(*(M.P[1:] - M.P[:-1]).T), 1e-6)
 cand = np.where(np.hypot(M.P[:, 0], M.P[:, 1]) < 8.0)[0]
+
+def checks():
+    """Numbers to read after a build: the lap, the corners, the gates and how far each stays off the crossing."""
+    gs = gate_plan()
+    gaps = [round((gs[(k + 1) % len(gs)] - gs[k]) % RT_LAP, 1) for k in range(len(gs))]
+    gate_x = [round(math.hypot(RT.P[route_at(s), 0], RT.P[route_at(s), 1]), 1) for s in gs]
+    # each leg between gates: how many passes of the crossing it holds
+    x1, x2 = S_X1 - M.S[i_fork1], S_X2 - M.S[i_fork1]
+    passes = [sum(1 for x in (x1, x2) if (x - gs[k]) % RT_LAP < gaps[k]) for k in range(len(gs))]
+    # the smallest turning radius along the route, from each sample and its neighbours
+    P = RT.P
+    rmin = 1e9
+    for i in range(RT.n):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % RT.n]
+        ab, bc, ca = np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c)
+        cr = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+        if cr > 1e-6:
+            rmin = min(rmin, ab * bc * ca / (2.0 * cr))
+    # no two bits of road nearer than this, but for the crossing and neighbouring samples
+    D = np.hypot(P[:, None, 0] - P[None, :, 0], P[:, None, 1] - P[None, :, 1])
+    dS = np.abs(RT.S[:, None] - RT.S[None, :])
+    dS = np.minimum(dS, RT_LAP - dS)
+    D[dS < 80.0] = 1e9
+    nx = np.hypot(P[:, 0], P[:, 1]) < 60.0
+    D[nx[:, None] & nx[None, :]] = 1e9
+    tube_pts = np.array([(x, NY) for x in np.arange(FORK1, FORK0, 4.0)])
+    off_fork = np.where(np.minimum(RT.S, RT_LAP - RT.S) > 60.0)[0]
+    off_fork = off_fork[(off_fork < i_fork0 - i_fork1 - 8)]
+    tube_gap = float(np.min(np.hypot(P[off_fork, None, 0] - tube_pts[None, :, 0], P[off_fork, None, 1] - tube_pts[None, :, 1])))
+    lines = [e["straight_before"] for e in CORNER_TABLE if "straight_before" in e] + [CORNER_TABLE[-1]["straight_to_fork"]]
+    bad = []
+    if min(gate_x) < 90.0:
+        bad.append("a gate within 90 m of the crossing")
+    if max(passes) > 1:
+        bad.append("a leg holds both passes of the crossing")
+    if rmin < 25.0:
+        bad.append("a corner under 25 m")
+    if float(D.min()) < 30.0:
+        bad.append("two roads within 30 m")
+    if tube_gap < 30.0:
+        bad.append("the route comes within 30 m of the tube line")
+    return {"gate_gaps": gaps, "gate_to_crossing": gate_x, "crossing_passes_per_leg": passes, "min_radius": round(rmin, 1),
+            "min_road_gap": round(float(D.min()), 1), "tube_line_gap": round(tube_gap, 1), "longest_straight": max(lines),
+            "corners": CORNER_TABLE, "problems": bad}
+
+
 INFO["track"] = {
-    "route_m": round(float(RT.S[-1] + np.hypot(*(RT.P[0] - RT.P[-1]))), 1), "route_samples": RT.n, "z_max": float(M.Z.max()), "max_slope": round(float(slopes.max()), 4),
+    "route_m": round(RT_LAP, 1), "route_samples": RT.n, "z_max": float(M.Z.max()), "max_slope": round(float(slopes.max()), 4),
     "z_at_crossing": [float(M.Z[i]) for i in cand], "gates": gate_list, "spawns": spawns, "nose_a": NOSE_A, "nose_b": NOSE_B, "nose_a_b": NOSE_A_B, "nose_b_b": NOSE_B_B,
     "bypass_m": round(float(B.S[-1]), 1), "tube_line_m": abs(FORK1 - FORK0), "max_route_gap": round(float(np.max(np.hypot(*(np.roll(RT.P, -1, axis=0) - RT.P).T))), 2),
+    "checks": checks(),
 }
+if INFO["track"]["checks"]["problems"]:
+    print("TRACK PROBLEMS", INFO["track"]["checks"]["problems"])
 
 new = L.finish(OUT_BLEND)
 per, total = L.stats()

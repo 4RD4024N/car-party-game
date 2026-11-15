@@ -23,7 +23,10 @@ namespace CarParty.Modes
         [Tooltip("Always this track (its scene's name, e.g. Map_Race_Highland), to try one out; empty: another each time.")]
         [SerializeField] string onlyTrack = string.Empty;
         [SerializeField] float checkpointRadius = 9f;
+        [Tooltip("Laps of a round when the room leaves it to the mode (MatchRules.RaceLaps / CombatLaps: 0).")]
         [SerializeField, Min(1)] int laps = 2;
+        [Tooltip("The round's clock is for one lap this long (m); a longer track's clock grows with it (never shrinks).")]
+        [SerializeField] float clockLapLength = 3200f;
         [Tooltip("Without a track set: fallen off below this height.")]
         [SerializeField] float fallHeight = -5f;
         [SerializeField] float spawnLift = 0.3f;
@@ -63,7 +66,7 @@ namespace CarParty.Modes
 
         public override string DisplayName => "YARIŞ";
         public override string Instructions =>
-            $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Kapılardan sırayla geç, {laps} tur at! Takılırsan Backspace.";
+            $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Kapılardan sırayla geç, {Laps} tur at! Takılırsan Backspace.";
         public override bool IsRoundOver => winner || TimeRemaining <= 0f;
 
         // Each track scene's name on screen, as its RaceTrackSet has it: every machine knows this round's scene before
@@ -96,15 +99,33 @@ namespace CarParty.Modes
         public RaceTrackSet.Track Track => track;
         /// <summary>Host: this round's gates in driving order.</summary>
         public IReadOnlyList<Transform> Gates => GatesOf(track);
-        public int Laps => laps;
+        /// <summary>
+        /// Laps of this round: the room's setting for this mode (<see cref="RulesLaps"/>), or the mode's own. Read from the
+        /// replicated rules, so every machine counts the same.
+        /// </summary>
+        public int Laps
+        {
+            get
+            {
+                var gm = GameManager.Instance;
+                int set = gm ? RulesLaps(gm.Rules) : 0;
+                return set > 0 ? Mathf.Clamp(set, MatchRules.MinLaps, MatchRules.MaxLaps) : OwnLaps;
+            }
+        }
+
+        /// <summary>The mode's own laps (the room's "mode's own").</summary>
+        public int OwnLaps => Mathf.Max(1, laps);
+
+        /// <summary>The room's laps for this mode (0: the mode's own).</summary>
+        protected virtual int RulesLaps(MatchRules rules) => rules.RaceLaps;
         /// <summary>Gates to pass in total: every gate each lap, then the start gate once more to finish.</summary>
         public int TotalGates => TotalGatesOf(track);
 
         Transform[] GatesOf(RaceTrackSet.Track t) => t != null ? t.gates : checkpoints;
-        int TotalGatesOf(RaceTrackSet.Track t) => laps * GatesOf(t).Length + 1;
+        int TotalGatesOf(RaceTrackSet.Track t) => Laps * GatesOf(t).Length + 1;
         float FallHeight => track != null ? track.fallY : fallHeight;
 
-        int LapOf(int passed, int gateCount) => Mathf.Clamp((passed - 1) / Mathf.Max(1, gateCount) + 1, 1, laps);
+        int LapOf(int passed, int gateCount) => Mathf.Clamp((passed - 1) / Mathf.Max(1, gateCount) + 1, 1, Laps);
 
         // The gates each car passed this round (progress is kept through EndRound; cleared in BeginRound).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
@@ -130,6 +151,15 @@ namespace CarParty.Modes
             botBoosting.Clear();
             foreach (var p in players) progress[p] = 0;
             winner = null;
+            // The clock was set for the mode's own laps on a lap of clockLapLength: more laps or a longer track, as
+            // much more time.
+            TimeRemaining *= Laps / (float)OwnLaps;
+            if (track != null && clockLapLength > 0f && track.path.Length > 2)
+            {
+                float length = 0f;
+                for (int i = 0; i < track.path.Length; i++) length += Vector3.Distance(track.path[i], track.path[(i + 1) % track.path.Length]);
+                TimeRemaining *= Mathf.Max(1f, length / clockLapLength);
+            }
         }
 
         public override void Tick(float deltaTime)
@@ -312,8 +342,8 @@ namespace CarParty.Modes
             if (gateCount == 0) return;
             int passed = local.ModeValue;
             int lap = LapOf(Mathf.Max(1, passed), gateCount);
-            into.Counters.Add(new HudCounter { Icon = HudIcon.Lap, Key = "hud.race.lap", Value = lap, Max = laps, Team = -1 });
-            if (laps > 1 && lap == laps && passed > 0 && passed < TotalGatesOf(shown))
+            into.Counters.Add(new HudCounter { Icon = HudIcon.Lap, Key = "hud.race.lap", Value = lap, Max = Laps, Team = -1 });
+            if (Laps > 1 && lap == Laps && passed > 0 && passed < TotalGatesOf(shown))
                 into.Chips.Add(new HudChip(HudChipKind.Event, "hud.race.finallap"));
         }
 
@@ -645,8 +675,8 @@ namespace CarParty.Modes
             }
             int gateCount = GatesOf(shown).Length;
             int value = local.ModeValue;
-            if (gateCount > 0 && laps > 1 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown)
-                && LapOf(value, gateCount) == laps && LapOf(Mathf.Max(1, cueValue), gateCount) < laps)
+            if (gateCount > 0 && Laps > 1 && cueValue >= 0 && value > cueValue && value < TotalGatesOf(shown)
+                && LapOf(value, gateCount) == Laps && LapOf(Mathf.Max(1, cueValue), gateCount) < Laps)
                 finalLapUntil = Time.time + 2.5f;
             cueValue = value;
 

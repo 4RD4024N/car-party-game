@@ -15,6 +15,10 @@ namespace CarParty.EditorTools
     /// <summary>
     /// SAVAŞ YARIŞI "Pamukkale Travertenleri" (docs/MapPlan.md 3.5 #2): Map_Combat_Travertine, white travertine terraces and
     /// turquoise pools on a golden afternoon, the whole track in one model (ArtSource/Maps/_build/CombatTravertine.py).
+    /// One lap of about 4.6 km: the start straight, sweepers and an ess out along the lowest terraces to the east hairpin,
+    /// esses back west up the terraces to the west hairpin, contour sweepers east, up the east flank onto the top, down
+    /// onto leg 3 with the causeway split and the ancient arch at the crest, then the long cliff descent above the lake.
+    /// 20 gates about 240 m apart (none inside the split).
     /// <list type="bullet">
     /// <item>The model by its prefixes: ROAD_/SOLID_ collide, COL_ the invisible walls (8 m over the road) and the pools'
     /// beds, on Ignore Raycast so weapons and the ground probes never meet them; terraces and land have no colliders.</item>
@@ -29,7 +33,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CombatTravertineVersion = 1;
+        const int CombatTravertineVersion = 2;
         const string CombatTravertineSceneName = "Map_Combat_Travertine";
         const string CombatTravertineTrackName = "Pamukkale Travertenleri";
         const string CombatTravertineStampPrefix = "Combat Travertine #";

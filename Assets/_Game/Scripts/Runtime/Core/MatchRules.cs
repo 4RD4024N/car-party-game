@@ -71,6 +71,12 @@ namespace CarParty.Core
         public bool NoChaos;
         /// <summary>What is voted on between rounds (see <see cref="RoundVoteRule"/>; 0: modes and the last place's twist).</summary>
         public byte VoteRule;
+        /// <summary>Laps of a race round (0: the mode's own; see <see cref="MinLaps"/>..<see cref="MaxLaps"/>).</summary>
+        public byte RaceLaps;
+        /// <summary>Laps of a combat race round (0: the mode's own).</summary>
+        public byte CombatLaps;
+
+        public const int MinLaps = 1, MaxLaps = 5;
 
         /// <summary>The vote between rounds: the next mode and the last place's twist, the mode alone, or none.</summary>
         public enum RoundVoteRule : byte { ModesAndRevenge = 0, ModesOnly = 1, Off = 2 }
@@ -182,6 +188,8 @@ namespace CarParty.Core
             serializer.SerializeValue(ref NoFinal);
             serializer.SerializeValue(ref NoChaos);
             serializer.SerializeValue(ref VoteRule);
+            serializer.SerializeValue(ref RaceLaps);
+            serializer.SerializeValue(ref CombatLaps);
         }
 
         public bool Equals(MatchRules other) =>
@@ -194,7 +202,8 @@ namespace CarParty.Core
             && PaintTeams == other.PaintTeams && PaintRed == other.PaintRed && DerbyTeams == other.DerbyTeams
             && DerbyRed == other.DerbyRed && HillTeams == other.HillTeams && HillRed == other.HillRed
             && Mutators == other.Mutators && CatchUp == other.CatchUp && NoFinal == other.NoFinal
-            && NoChaos == other.NoChaos && VoteRule == other.VoteRule;
+            && NoChaos == other.NoChaos && VoteRule == other.VoteRule
+            && RaceLaps == other.RaceLaps && CombatLaps == other.CombatLaps;
 
         public override bool Equals(object obj) => obj is MatchRules other && Equals(other);
 
@@ -202,6 +211,6 @@ namespace CarParty.Core
             HashCode.Combine(HashCode.Combine(Cops, FootballRed, FlagRed, SumoTeams, SumoRed, BoostPower, BoostDelay, BoostRefill),
                 HashCode.Combine(Creatures, MuffleSeconds, MuffleRefill, Chasers, Traffic, KingRed, BotLevel, Points),
                 HashCode.Combine(RoundTime, Goals, PaintTeams, PaintRed, DerbyTeams, DerbyRed, HillTeams, HillRed),
-                Mutators, CatchUp, NoFinal, NoChaos, VoteRule);
+                HashCode.Combine(Mutators, CatchUp, NoFinal, NoChaos, VoteRule, RaceLaps, CombatLaps));
     }
 }

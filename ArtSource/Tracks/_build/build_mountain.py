@@ -3,7 +3,7 @@ import sys, json
 sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\_build")
 from track_lib2 import *
 from sumo_lib import obox, person, cloud, circle, ringz, loft_out
-from mountain_pts import mountain_pts, APEX, SAPEX
+from mountain_pts import layout
 
 import os
 OUT_BLEND = os.environ.get("MTN_OUT_BLEND") or r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\MountainPass.blend"
@@ -20,28 +20,56 @@ def S_of(tr, x, y):
     d = np.hypot(tr.x - x, tr.y - y)
     return float(tr.s[int(np.argmin(d))])
 
+def _merge(zones):
+    out = []
+    for a, b, w in sorted(zones):
+        if out and a <= out[-1][1] + 40.0:
+            out[-1] = (out[-1][0], max(out[-1][1], b), max(out[-1][2], w))
+        else:
+            out.append((a, b, w))
+    return out
+
 def make_track():
-    pts = mountain_pts()
+    """Kartal Gecidi: a ~0.62 scale Spa-Francorchamps (mountain_pts.SEGS), clockwise, start/finish on the pit straight."""
+    pts, rng, Lraw = layout()
+    ds_raw = Lraw / len(pts)
     t0 = TrackXY(pts, [(0, 0)], [(0, 16)])
-    S = lambda x, y: S_of(t0, x, y)
     L = t0.L
-    f = lambda x, y: S(x, y) / L
-    z_ctrl = [(0, 0), (f(235, -398), 0), (f(400, -280), 8), (f(388, -80), 18), (f(*APEX[0]), 22), (f(*APEX[1]), 28), (f(*APEX[2]), 35), (f(*APEX[3]), 43),
-              (f(255, 310), 48), (f(60, 322), 56), (f(-50, 345), 62), (f(-235, 355), 68), (f(-295, 325), 80), (f(-322, 205), 70), (f(-298, 140), 58),
-              (f(-306, 0), 44), (f(-305, -70), 36), (f(-272, -190), 20), (f(-328, -310), 8), (f(-215, -392), 0)]
-    apex = list(APEX)
-    w_ctrl = [(0, 16)]
-    for (ax, ay) in apex:
-        sa = S(ax, ay)
-        w_ctrl += [((sa - 75) / L, 16), ((sa - 35) / L, 20), ((sa + 35) / L, 20), ((sa + 75) / L, 16)]
-    tr = TrackXY(pts, z_ctrl, w_ctrl, bank_max=6.0, bank_gain=600.0, zsig=70.0, wsig=18.0)
+    def at(name, f=0.0):  # arc length on the final spline of a point f of the way through a named layout segment
+        a, b = rng[name]
+        p = pts[int(round((a + f * (b - a)) / ds_raw)) % len(pts)]
+        return S_of(t0, p[0], p[1])
+    s_bridge = at("eaurouge") - 24.0                # stone arch over the Eau Rouge stream, just before the left flick
+    # elevation (m): the start is 0; Eau Rouge the valley floor, Les Combes the top, Stavelot the lowest point
+    z_pts = [(0.0, 0.0), (at("lasource", 0.5), 1.0), (at("oldpits1", 0.6), -2.0), (at("oldpits2", 0.5), -12.0),
+             (s_bridge, -20.0), (at("eaurouge", 0.6), -20.0), (at("raidillon", 0.5), -10.0), (at("raid_top", 0.7), 1.5),
+             (at("kemmel_bend", 0.5), 13.0), (at("kemmel2", 0.95), 30.0), (at("combes_l", 0.5), 30.0), (at("malmedy", 0.5), 27.0),
+             (at("rivage", 0.5), 15.0), (at("t11", 0.5), 11.0), (at("pouhon1"), 1.0), (at("pouhon2", 1.0), -7.0),
+             (at("fagnes_l", 0.5), -11.0), (at("campus", 0.5), -16.0), (at("stavelot", 0.7), -24.0), (at("carriere", 0.6), -17.0),
+             (at("blanchimont1", 0.5), -9.0), (at("blanchimont2", 0.5), -5.0), (at("busstop_r", 0.5), -1.0), (at("pit", 0.4), 0.0)]
+    z_ctrl = [(sv / L, zv) for sv, zv in z_pts]
+    # width: 16 m, 20 m through the slow corners
+    zones = _merge([(at("lasource") - 40, at("lasource", 1) + 30, 20.0), (at("combes_r") - 30, at("malmedy", 1) + 20, 19.0),
+                    (at("rivage") - 30, at("rivage", 1) + 20, 20.0), (at("t11") - 15, at("t11", 1) + 15, 18.0),
+                    (at("campus") - 20, at("campus", 1) + 20, 18.0), (at("busstop_r") - 40, at("busstop_l", 1) + 30, 20.0)])
+    w_ctrl = [(0.0, 16.0)]
+    for a, b, w in zones:
+        w_ctrl += [((a - 35) / L, 16.0), (a / L, w), (b / L, w), ((b + 35) / L, 16.0)]
+    tr = TrackXY(pts, z_ctrl, w_ctrl, bank_max=6.0, bank_gain=600.0, zsig=30.0, wsig=18.0)
     feats = dict(
-        tunnel=(S(-50, 345) - 60, S(-50, 345) + 60),
-        bridge=(S(-305, -40) - 26, S(-305, -40) + 26),
-        balcony=(S(255, 310), S(-150, 362)),
-        apex=[S(*a) for a in apex] + [S(*a) for a in SAPEX],
-        summit=S(-295, 325),
-        stand=(150.0, 240.0))
+        tunnel=(at("carriere", 0.15), at("carriere", 0.15) + 120.0),     # through the ridge on the forest climb
+        bridge=(s_bridge - 26, s_bridge + 26),
+        balcony=(at("kemmel1") + 20.0, at("kemmel_bend", 1.0)),       # Kemmel climbs along the mountainside
+        rock=[(at("raidillon") - 10.0, at("raid_top", 1.0))],             # extra cliff on the outside of Raidillon
+        # corners: hairpins (kerbs both sides + barrier stacks), other kerbed corners, and corners that must carry a gate
+        hairpins=[at("lasource", 0.5), at("rivage", 0.5), at("busstop_r", 0.5)],
+        kerbs=[at(n, 0.5) for n in ("combes_r", "combes_l", "malmedy", "t11", "campus", "busstop_l", "fagnes_r", "fagnes_l")],
+        apex=[at("lasource", 0.5), at("raidillon", 0.5), at("combes_r", 1.0), at("rivage", 0.5), at("pouhon1", 1.0), at("fagnes_r", 1.0),
+              at("stavelot", 0.5), at("blanchimont2", 0.5), at("busstop_r", 0.5)],
+        corners={n: at(n, 0.5) for n in ("lasource", "eaurouge", "raidillon", "combes_r", "malmedy", "rivage", "pouhon1", "pouhon2",
+                                          "fagnes_r", "campus", "stavelot", "blanchimont1", "blanchimont2", "busstop_r")},
+        summit=at("kemmel2", 0.75),
+        stand=(L - 185.0, L - 5.0))
     return tr, feats
 
 def build():
@@ -51,8 +79,8 @@ def build():
     b = Builder(tr, "MountainPass", sh=1.5, colors=dict(asphalt="4d4d52", asphalt2="55555b", shoulder="8d8478"))
     hw = lambda i: tr.w[i % tr.N] / 2
     c0 = lambda i: tr.w[i % tr.N] / 2 + b.sh + 0.3
-    hairpin_ranges = [(a - 60, a + 60) for a in F["apex"][:4]]
-    b.road(kerb_zones=[(a - 40, a + 40, side) for a in F["apex"][:4] for side in (-1, 1)])
+    kz = [(a - 40, a + 40, side) for a in F["hairpins"] for side in (-1, 1)] + [(a - 25, a + 25, side) for a in F["kerbs"] for side in (-1, 1)]
+    b.road(kerb_zones=kz)
     tun = F["tunnel"]; brg = F["bridge"]; bal = F["balcony"]
     # --- collision walls, both sides, continuous
     for side, nm in ((1, "COL_L"), (-1, "COL_R")):
@@ -61,13 +89,16 @@ def build():
             return 6.0 if (side == -1 and bal[0] - 20 <= s <= bal[1] + 20) else 3.5
         b.walls(nm, side, c0, 0.5, 3.5, base_drop=3.0, colors=("2f4468",) * 3, hfn=hfn)
     # --- visible rails (stone/wood), skip tunnel & bridge
-    free = [(0, tun[0]), (tun[1], brg[0]), (brg[1], tr.L)]
+    free, s_ = [], 0.0
+    for (a, bb) in sorted([tun, brg]):
+        free.append((s_, a)); s_ = bb
+    free.append((s_, tr.L))
     for side, nm in ((1, "SOLID_rail_L"), (-1, "SOLID_rail_R")):
         b.walls(nm, side, c0, 0.3, 0.9, base_drop=0.3, colors=("d9c79e", "eae6dc", "9e9c94"), ranges=free)
     # --- rock wall on the mountain side of the balcony / hairpins climb
-    for k, (a, bb) in enumerate([(bal[0], bal[1])] + [(h[0], h[1]) for h in hairpin_ranges[:0]]):
-        b.walls("SOLID_rock_balcony", 1, lambda i: c0(i) + 0.4, 1.5, 0, base_drop=0.5, colors=("8d8478", "9e9c94", "6e4330"), ranges=[(a, bb)],
-                hfn=lambda i: 9.0 + 6.0 * math.sin(i * 0.05) ** 2)
+    # (one call: the names count up across all ranges)
+    b.walls("SOLID_rock_balcony", 1, lambda i: c0(i) + 0.4, 1.5, 0, base_drop=0.5, colors=("8d8478", "9e9c94", "6e4330"), ranges=sorted([bal] + F["rock"]),
+            hfn=lambda i: 9.0 + 6.0 * math.sin(i * 0.05) ** 2)
     # --- tunnel
     mb = MB()
     i0, i1 = tr.idx(tun[0]), tr.idx(tun[1])
@@ -172,11 +203,12 @@ def build():
     for iy, y in enumerate(ys):
         for ix, x in enumerate(xs):
             G[iy, ix] = g(x, y)
+    z0r = float(tr.z.min())  # colour bands relative to the lowest road point (the old lap's lowest point was z = 0)
     mb = MB()
     for iy in range(len(ys) - 1):
         for ix in range(len(xs) - 1):
             q = [(xs[ix], ys[iy], G[iy, ix]), (xs[ix + 1], ys[iy], G[iy, ix + 1]), (xs[ix + 1], ys[iy + 1], G[iy + 1, ix + 1]), (xs[ix], ys[iy + 1], G[iy + 1, ix])]
-            zc = sum(p[2] for p in q) / 4
+            zc = sum(p[2] for p in q) / 4 - z0r
             col = "3f7a3a" if zc < 18 else ("38853d" if zc < 45 else ("8d8478" if zc < 70 else "ededeb"))
             mb.face(q, col, hint=(0, 0, 1))
     b.add(mb, "DECO_ground")
@@ -210,8 +242,8 @@ def build():
             z += 0.02
         tgrid.setdefault((cx_, cy_), []).append((x, y, r, mine))
         return z
-    zmax_tree = 72
-    while nt < 2300 and tries < 30000:
+    zmax_tree = z0r + 72
+    while nt < 2800 and tries < 40000:
         tries += 1
         x = rnd.uniform(xs[0] + 60, xs[-1] - 60); y = rnd.uniform(ys[0] + 60, ys[-1] - 60)
         near = b.kd.find((x, y, 0))
@@ -228,28 +260,44 @@ def build():
     # --- far peaks and clouds
     mb = MB()
     rnd2 = random.Random(5)
-    cx0, cy0 = 60.0, 0.0
-    for k in range(14):
-        a = 2 * math.pi * k / 14 + rnd2.uniform(-0.1, 0.1)
-        rr = rnd2.uniform(620, 760)
-        px, py = cx0 + rr * math.cos(a), cy0 + rr * math.sin(a)
+    # a ring of peaks on an ellipse ~360 m outside the lap's bounding box (centred on the origin)
+    cx0, cy0 = 0.5 * float(tr.x.min() + tr.x.max()), 0.5 * float(tr.y.min() + tr.y.max())
+    hx, hy = 0.5 * float(tr.x.max() - tr.x.min()), 0.5 * float(tr.y.max() - tr.y.min())
+    for k in range(18):
+        a = 2 * math.pi * k / 18 + rnd2.uniform(-0.08, 0.08)
+        rr = rnd2.uniform(300, 420)
+        px, py = cx0 + (hx + rr) * math.cos(a), cy0 + (hy + rr) * math.sin(a)
         H = rnd2.uniform(180, 300); R_ = rnd2.uniform(130, 210)
-        z0 = -30.0
+        z0 = z0r - 30.0
         rings = [ringz(circle(8, R_, px, py, a), z0), ringz(circle(8, R_ * 0.45, px, py, a), z0 + H * 0.62), ringz(circle(8, R_ * 0.2, px, py, a), z0 + H * 0.85), ringz(circle(8, 1.0, px, py, a), z0 + H)]
         loft_out(mb, rings, ["6f7f95", "8b8f93", "f2f2ed"], cap_bottom="6f7f95")
     b.add(mb, "DECO_peaks")
     mb = MB()
     for k in range(18):
-        a = rnd2.uniform(0, 2 * math.pi); rr = rnd2.uniform(250, 520)
-        cloud_nz(mb, rnd2, cx0 + rr * math.cos(a), cy0 + rr * math.sin(a), rnd2.uniform(130, 190), rnd2.uniform(18, 30), ["f2f2ed", "ededeb"])
+        a = rnd2.uniform(0, 2 * math.pi); rr = rnd2.uniform(0.6, 1.25)
+        cloud_nz(mb, rnd2, cx0 + rr * (hx + 30) * math.cos(a), cy0 + rr * (hy + 30) * math.sin(a), rnd2.uniform(130, 190), rnd2.uniform(18, 30), ["f2f2ed", "ededeb"])
     b.add(mb, "DECO_clouds")
     # --- wooden grandstand near start (left side) + checkpoint flags on the summit
     mb = MB(); rnd3 = random.Random(8)
     ist = tr.idx(F["stand"][0]); jst = tr.idx(F["stand"][1])
     ang = math.atan2(tr.ty[ist], tr.tx[ist])
     cs = 0.5 * (F["stand"][0] + F["stand"][1]); ic = tr.idx(cs)
+    # on the pit straight: take the side whose footprint keeps clear of the rest of the lap (La Source's return leg)
+    far = np.array([((k_ * tr.ds - cs + tr.L / 2) % tr.L - tr.L / 2) for k_ in range(tr.N)])
+    others = np.abs(far) > 130.0
+    def stand_clear(sd_):
+        best = 1e9
+        for u in (-46.0, -23.0, 0.0, 23.0, 46.0):
+            for lat in (17.0, 24.0):
+                x_, y_, _ = b.P(ic, sd_ * lat)
+                x_ += math.cos(ang) * u; y_ += math.sin(ang) * u
+                d_ = np.hypot(tr.x - x_, tr.y - y_) - tr.w / 2 - b.sh - 1.0
+                best = min(best, float(d_[others].min()))
+        return best
+    st_side = max((1, -1), key=stand_clear)
+    F["stand_side"] = st_side; F["stand_clear"] = round(stand_clear(st_side), 1)
     for k in range(3):
-        lat = 18.0 + 2.2 * k
+        lat = st_side * (18.0 + 2.2 * k)
         x, y, z = b.P(ic, lat)
         obox(mb, x, y, ang, 45.0, 1.1, z - 0.2, z + 1.0 + 0.9 * k, "9a5a3c", top="c66a3d")
         for q in range(-22, 23):
@@ -271,6 +319,32 @@ def build():
         obox(mb, x, y, 0, 0.3, 0.3, z, z + 10.5, "d91f1f")
     obox(mb, xs_, ys_, math.atan2(tr.ty[isu], tr.tx[isu]) + math.pi / 2, 0.3, 12.3, zs_ + 10.0, zs_ + 11.0, "d91f1f")
     b.add(mb, "DECO_checkpoint")
+    # --- eagles: a stone eagle on a rock pillar by the summit banner, and a few soaring over the valleys
+    def eagle(mb_, x, y, z, ang_, sc):
+        ca, sa = math.cos(ang_), math.sin(ang_)
+        fwd = lambda u: (x + ca * u * sc, y + sa * u * sc)
+        obox(mb_, x, y, ang_, 0.9 * sc, 0.26 * sc, z, z + 0.42 * sc, "6e4330")                              # body
+        hx_, hy_ = fwd(1.0); obox(mb_, hx_, hy_, ang_, 0.22 * sc, 0.17 * sc, z + 0.12 * sc, z + 0.5 * sc, "f2f2ed")  # white head
+        bx_, by_ = fwd(1.27); obox(mb_, bx_, by_, ang_, 0.1 * sc, 0.06 * sc, z + 0.2 * sc, z + 0.32 * sc, "f5cc1a")  # beak
+        tx2, ty2 = fwd(-1.0); obox(mb_, tx2, ty2, ang_, 0.3 * sc, 0.34 * sc, z + 0.17 * sc, z + 0.27 * sc, "f2f2ed")  # tail
+        for sd_ in (-1, 1):                                                                                   # wings
+            for k_, (off, half, col) in enumerate(((0.95, 0.75, "9a5a3c"), (2.4, 0.75, "6e4330"))):
+                wx = x - sa * sd_ * off * sc + ca * 0.1 * sc * k_; wy = y + ca * sd_ * off * sc + sa * 0.1 * sc * k_
+                zl = z + (0.22 + 0.04 * k_) * sc
+                obox(mb_, wx, wy, ang_, (0.42 - 0.08 * k_) * sc, half * sc, zl, zl + 0.07 * sc, col)
+    mb = MB()
+    x, y, z = b.P(isu - 40, -17.5)
+    obox(mb, x, y, 0.3, 2.2, 2.2, z - 3.0, z + 5.0, "8d8478", top="9e9c94")
+    obox(mb, x, y, 1.1, 1.6, 1.6, z - 3.2, z + 5.6, "6e4330")
+    eagle(mb, x, y, z + 5.5, math.atan2(tr.ty[tr.idx(isu - 40)], tr.tx[tr.idx(isu - 40)]) + math.pi * 0.5, 1.8)
+    rnd4 = random.Random(31)
+    for name, n_ in (("raidillon", 3), ("combes_r", 2), ("pouhon1", 2), ("stavelot", 2)):
+        i0_ = tr.idx(F["corners"][name])
+        for q in range(n_):
+            a_ = rnd4.uniform(0, 2 * math.pi); r_ = rnd4.uniform(25, 70)
+            ex_, ey_ = tr.x[i0_] + r_ * math.cos(a_), tr.y[i0_] + r_ * math.sin(a_)
+            eagle(mb, ex_, ey_, tr.z[i0_] + rnd4.uniform(38, 65), a_ + math.pi / 2, rnd4.uniform(1.6, 2.2))
+    b.add(mb, "DECO_eagles")
     # --- start line (decal 1.5 cm above road)
     mb = MB()
     for lane in range(-8, 8):
@@ -281,19 +355,20 @@ def build():
     b.add(mb, "DECO_startline")
     # --- gates
     req = sorted(F["apex"])
-    gates = auto_gates(req, tr.L, avoid=[(tun[0] - 20, tun[1] + 20), (brg[0] - 15, brg[1] + 15)])
+    gates = auto_gates(req, tr.L, avoid=[(tun[0] - 20, tun[1] + 20), (brg[0] - 15, brg[1] + 15)], lo=150.0, hi=300.0)
     for s in gates: b.gate(s)
     b.spawns()
     b.fall_marker()
     # --- breakables
     for k in range(6):
         b.brk_add("cone", 25 + 18 * k, -6.8); b.brk_add("cone", 25 + 18 * k, 6.8)
-    for a in F["apex"][:4]:
+    for a in F["hairpins"]:
         i = tr.idx(a); sd = -1 if tr.kappa[i] > 0 else 1
         for q, kind in enumerate(("barrier", "barrier", "crate", "barrier", "crate")):
             b.brk_add(kind, a - 14 + 7 * q, sd * (tr.w[i] / 2 + 0.2))
-    for k in range(8):
-        b.brk_add("fence", 700 + 120 * k, (1 if k % 2 else -1) * (tr.w[tr.idx(700 + 120 * k)] / 2 + 0.6))
+    for k in range(8):  # along the Kemmel straight
+        sf = bal[0] + 20 + 50 * k
+        b.brk_add("fence", sf, (1 if k % 2 else -1) * (tr.w[tr.idx(sf)] / 2 + 0.6))
     b.brk_add("sign", 330, 11.0); b.brk_add("sign", F["summit"] - 30, -11.0)
     new = L_.finish(OUT_BLEND)
     per, total = L_.stats()

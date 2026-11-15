@@ -3,13 +3,19 @@
 # Assets/_Game/Art/Arenas/CombatPoligon.fbx; centre line to ArtSource/Tracks/CombatPoligon.path.json (the same format as the
 # race tracks', read by PrototypeBuilder.LoadTrackPath). Unity side: PrototypeBuilder.CombatPoligon.cs, CombatPoligonShow.cs.
 #
-# Layout (Blender x east, y north, z up; driving counter-clockwise; everything flat at z = 0):
-#   south straight (850 m, +x): start, then target dummies on rails across the road, the firing range berm on the outside
-#   east straight (250+ m, +y)
-#   north straight (-x): the HANGAR SPLIT - straight on through the hangar (15 m lane, S-bend, dark, no boxes, 51 m shorter)
-#     or round it on the wide bypass (18 m, two 45-degree S-bends, where the pickup rows and the bots go),
+# Layout (Blender x east, y north, z up; everything flat at z = 0): a winding 4.7 km circuit (v2; v1 was a 2.64 km rectangle),
+# 21 filleted corners (CORNERS), no straight over ~410 m, the tightest bend the NE hairpin (radius 35). In driving order:
+#   START STRAIGHT (y -190, +x, 408 m): grid and start, the target dummies sliding across the road on three rails, the firing
+#     range's berm on the outside (paper targets, flags), the firing line, trucks and range tower on the infield
+#   fast kinks right (r 250) and left (r 300) down to y -357, the long SE sweeper (r 160, 90 deg) onto the east leg
+#   S-bend (r 60 right, r 80 left), the ammunition-store straight north (312 m; igloos outside, the tumbleweeds blow across)
+#   the NE HAIRPIN (180 deg, r 35), a short drop south, right (r 110) onto
+#   the HANGAR STRAIGHT (y 190, -x): the HANGAR SPLIT - straight on through the hangar (15 m lane, S-bend, dark, no boxes,
+#     51 m shorter) or round it on the wide bypass (18 m, two 45-degree S-bends, where the pickup rows and the bots go),
 #     then the TANK CHICANE: three barricades of two tank hulls each, alternate sides, road widened to 31 m, 14 m free
-#   west straight (250+ m, -y)
+#   right out of it (r 60), the NW sweeper (r 150, 90 deg), down the west side into the ESSES (left r 70, right r 50, left r 70),
+#   the tank-park straight south (191 m), two lefts (r 70, r 40) round the SW back up onto the start straight.
+# Gates (MK_GATE_): ~265 m apart (make_gates), none on either branch of the split (that one gap is 455 m).
 #
 # Road 18 m (lane 15 m). All road faces share z = 0 and never overlap: the route is one closed strip; the lane butts on it by
 # two fan-triangulated wedges that use the strip's own edge vertices.
@@ -158,10 +164,8 @@ def smooth(a, b, x):
 ROAD_HW = 9.0
 LANE_HW = 7.5
 CHIC_HW = 15.5
-NORTH = 190.0
-SOUTH = -190.0
-EAST = 480.0
-WEST = -480.0
+NORTH = 190.0      # the hangar / chicane straight (driven -x)
+SOUTH = -190.0     # the start straight past the firing range (driven +x)
 # the split: a straight line through the hangar, the bypass out to y 265
 XB = (290.0, 215.0, 75.0, 0.0)
 BYP_Y = 265.0
@@ -170,12 +174,29 @@ HANGAR_HL = 40.0   # half length (along the road)
 HANGAR_HW = 20.0
 CHIC_X = (-130.0, -190.0, -250.0)
 CHIC_SIDE = (-1, 1, -1)   # the side (y) of the road's middle the barricade closes
-START_X = -280.0
+START_X = -440.0
+S1_X0 = -505.0     # where the start straight begins (corner 0's arc ends)
 
+# The circuit's corner polygon (x, y, fillet radius), driven in this order; the route is its fillet: arcs joined by straights.
 CORNERS = [
-    (EAST, SOUTH, 70.0), (EAST, NORTH, 50.0),
-    (XB[0], NORTH, 70.0), (XB[1], BYP_Y, 60.0), (XB[2], BYP_Y, 60.0), (XB[3], NORTH, 70.0),
-    (WEST, NORTH, 60.0), (WEST, SOUTH, 45.0),
+    (-560.0, SOUTH, 55.0),                  # 0  SW: left onto the start straight
+    (-30.0, SOUTH, 250.0),                  # 1  fast kink right, out of the firing range
+    (260.0, -357.0, 300.0),                 # 2  fast kink left
+    (690.0, -357.0, 160.0),                 # 3  the long SE sweeper, left, onto the east leg
+    (690.0, -130.0, 60.0),                  # 4  S-bend: right ...
+    (790.0, -30.0, 80.0),                   # 5  ... and left, onto the ammunition-store straight
+    (790.0, 350.0, 35.0),                   # 6  the NE HAIRPIN, left 90 ...
+    (720.0, 350.0, 35.0),                   # 7  ... left 90 (one 180-degree turn of radius 35)
+    (720.0, NORTH, 110.0),                  # 8  right, onto the hangar straight
+    (XB[0], NORTH, 70.0), (XB[1], BYP_Y, 60.0), (XB[2], BYP_Y, 60.0), (XB[3], NORTH, 70.0),   # 9-12 the bypass round the hangar
+    (-430.0, NORTH, 60.0),                  # 13 right, out of the chicane straight
+    (-560.0, 320.0, 150.0),                 # 14 the NW sweeper, left
+    (-760.0, 120.0, 120.0),                 # 15 left, down the west side
+    (-760.0, -20.0, 70.0),                  # 16 the ESSES: left ...
+    (-690.0, -90.0, 50.0),                  # 17 ... right ...
+    (-760.0, -160.0, 70.0),                 # 18 ... left, onto the tank-park straight
+    (-760.0, -450.0, 70.0),                 # 19 left (SW)
+    (-560.0, -450.0, 40.0),                 # 20 left, up to the start
 ]
 
 def fillet_route(corners, ds=8.0):
@@ -211,7 +232,18 @@ def fillet_route(corners, ds=8.0):
             out.append((float(q[0]), float(q[1])))
     return np.array(out, float)
 
-R = fillet_route(CORNERS)
+
+def _dedupe(P):
+    """drops points within half a metre of the one before (a zero-length straight leaves one twice)"""
+    keep = [0]
+    for i in range(1, len(P)):
+        if np.linalg.norm(P[i] - P[keep[-1]]) > 0.5:
+            keep.append(i)
+    if np.linalg.norm(P[keep[-1]] - P[0]) <= 0.5:
+        keep.pop()
+    return P[keep]
+
+R = _dedupe(fillet_route(CORNERS))
 N = len(R)
 
 def tangents(P):
@@ -278,15 +310,16 @@ RINGS = [(np.array(right_ring), -1), (np.array(left_ring), 1), (np.array(island_
 
 def seg_dist(px, py, poly):
     """distance from each (px, py) to the closed polyline poly"""
+    px = np.atleast_1d(np.asarray(px, float)); py = np.atleast_1d(np.asarray(py, float))
     a = poly; b = np.roll(poly, -1, axis=0)
     ab = b - a
-    best = np.full(px.shape, 1e12)
-    for k in range(len(a)):
-        wx = px - a[k, 0]; wy = py - a[k, 1]
-        l2 = ab[k, 0] ** 2 + ab[k, 1] ** 2
-        t = np.clip((wx * ab[k, 0] + wy * ab[k, 1]) / max(l2, 1e-9), 0, 1)
-        dx = wx - t * ab[k, 0]; dy = wy - t * ab[k, 1]
-        best = np.minimum(best, dx * dx + dy * dy)
+    l2 = np.maximum(ab[:, 0] ** 2 + ab[:, 1] ** 2, 1e-9)
+    best = np.empty(px.shape)
+    for c0 in range(0, len(px), 256):   # points x segments, in chunks
+        wx = px[c0:c0 + 256, None] - a[None, :, 0]; wy = py[c0:c0 + 256, None] - a[None, :, 1]
+        t = np.clip((wx * ab[None, :, 0] + wy * ab[None, :, 1]) / l2[None, :], 0, 1)
+        dx = wx - t * ab[None, :, 0]; dy = wy - t * ab[None, :, 1]
+        best[c0:c0 + 256] = (dx * dx + dy * dy).min(axis=1)
     return np.sqrt(best)
 
 # ---------------------------------------------------------------- the bots' line
@@ -324,8 +357,62 @@ def bot_path():
 
 PATH, PATH_LEN = bot_path()
 
-GATES = [(START_X, SOUTH, 1, 0), (0.0, SOUTH, 1, 0), (300.0, SOUTH, 1, 0), (EAST, -60.0, 0, 1), (EAST, 90.0, 0, 1), (350.0, NORTH, -1, 0),
-         (-50.0, NORTH, -1, 0), (-325.0, NORTH, -1, 0), (WEST, 60.0, 0, -1), (WEST, -100.0, 0, -1)]
+GATE_MAX = 280.0   # the longest gap between gates, but the one across the split (no gate may stand on either branch)
+
+def make_gates():
+    """gate 0 on the start line; a gate just before the split, one between the split's end and the chicane, one after the
+    chicane; the rest spread evenly so no gap passes GATE_MAX. None on the fork (a car through the hangar must pass them
+    all), the hangar's mouths or the chicane's widened stretch. (x, y, tx, ty, route index)"""
+    seg = np.linalg.norm(np.roll(R, -1, axis=0) - R, axis=1)
+    total = float(seg.sum())
+    g0 = int(np.argmin(np.linalg.norm(R - np.array((START_X, SOUTH)), axis=1)))
+    order = [(g0 + k) % N for k in range(N)]
+    S = np.concatenate([[0.0], np.cumsum([seg[i] for i in order])])[:-1]
+    pos = {i: q for q, i in enumerate(order)}
+    bad = np.zeros(N, bool)
+    for k in range((i_m + 1 + 2 - (i_d - 1 - 2)) % N + 1):   # the fork, two points either side
+        bad[(i_d - 1 - 2 + k) % N] = True
+    chic = [i for i in range(N) if HW[i] > ROAD_HW + 0.01]
+    for i in chic:
+        for d in range(-2, 3):
+            bad[(i + d) % N] = True
+    qa = max(q for q in range(pos[(i_d - 1) % N]) if not bad[order[q]])           # before the split
+    qb = next(q for q in range(pos[(i_m + 1) % N], N) if not bad[order[q]])      # after it
+    qc = next(q for q in range(max(pos[i] for i in chic), N) if not bad[order[q]])   # after the chicane
+    qs = [0, qa, qb, qc]
+    if qc - qb > 1:   # between the split and the chicane: in the middle of the free stretch there
+        free = [q for q in range(qb, qc) if not bad[order[q]]]
+        qs[2] = free[len(free) // 2] if S[qc] - S[free[len(free) // 2]] <= GATE_MAX else qb
+    picks = []
+    for k in range(len(qs)):
+        q0 = qs[k]; q1 = qs[(k + 1) % len(qs)]
+        s0 = S[q0]; s1 = S[q1] if q1 > q0 else total
+        picks.append(q0)
+        if k == 1:
+            continue   # across the split
+        m = int(math.ceil((s1 - s0) / GATE_MAX)) - 1
+        for j in range(1, m + 1):
+            want = s0 + (s1 - s0) * j / (m + 1)
+            q = min((q for q in range(N) if not bad[order[q]]), key=lambda q: abs(S[q] - want))
+            picks.append(q)
+    out = []
+    for q in sorted(set(picks)):
+        i = order[q]
+        if q == 0:
+            out.append((START_X, SOUTH, 1.0, 0.0, g0))
+        else:
+            out.append((round(float(R[i, 0]), 2), round(float(R[i, 1]), 2), float(T[i, 0]), float(T[i, 1]), i))
+    return out, S, order
+
+GATES_FULL, _GATE_S, _GATE_ORDER = make_gates()
+GATES = [g[:4] for g in GATES_FULL]
+
+def gate_gaps():
+    """the gaps between consecutive gates along the route (the last back to the start)"""
+    pos = {i: q for q, i in enumerate(_GATE_ORDER)}
+    s = [float(_GATE_S[pos[g[4]]]) for g in GATES_FULL]
+    total = float(np.linalg.norm(np.roll(R, -1, axis=0) - R, axis=1).sum())
+    return [round((s[(k + 1) % len(s)] - s[k]) % total, 1) for k in range(len(s))]
 
 def rows_check():
     """where CombatRaceMode.PlacePickups puts its rows (start + 90, then every 170, not within 90 of the finish)"""
@@ -527,10 +614,13 @@ def _hint(prof, s, P, i, j, grow):
     return (away[0] * ny, away[1] * ny, nz)
 
 # ---------------------------------------------------------------- terrain
-GX = np.array(sorted(set(list(np.arange(-1800, -1000, 160.0)) + list(np.arange(-1000, -600, 60.0)) + list(np.arange(-600, 601, 30.0)) +
-                         list(np.arange(630, 1000, 60.0)) + list(np.arange(1000, 1801, 160.0)))))
-GY = np.array(sorted(set(list(np.arange(-1400, -800, 160.0)) + list(np.arange(-800, -420, 60.0)) + list(np.arange(-420, 421, 30.0)) +
-                         list(np.arange(450, 800, 60.0)) + list(np.arange(800, 1401, 160.0)))))
+# fine (30 m) over the whole circuit and its dressing, so no coarse cell can lift the ground through the road; coarse out to the hills
+GX = np.array(sorted(set(list(np.arange(-2600, -1500, 200.0)) + list(np.arange(-1500, -930, 60.0)) + list(np.arange(-930, 961, 30.0)) +
+                         list(np.arange(1020, 1560, 60.0)) + list(np.arange(1560, 2601, 200.0)))))
+GY = np.array(sorted(set(list(np.arange(-1900, -1240, 200.0)) + list(np.arange(-1240, -630, 60.0)) + list(np.arange(-630, 541, 30.0)) +
+                         list(np.arange(600, 1140, 60.0)) + list(np.arange(1140, 1801, 200.0)))))
+MID = (15.0, -50.0)          # the circuit's middle
+HILLS = (1250.0, 800.0)      # the ring of hills starts 1.05 x this ellipse out from MID
 TERR_Z0 = -0.35
 _grid = None
 
@@ -544,7 +634,7 @@ def terrain_grid():
     d = np.minimum(seg_dist(px, py, RINGS[0][0]), seg_dist(px, py, RINGS[1][0]))
     d = np.minimum(d, seg_dist(px, py, RINGS[2][0]))
     t = np.clip((d - 60.0) / 180.0, 0, 1); t = t * t * (3 - 2 * t)
-    rr = np.sqrt((px / 880.0) ** 2 + (py / 640.0) ** 2)
+    rr = np.sqrt(((px - MID[0]) / HILLS[0]) ** 2 + ((py - MID[1]) / HILLS[1]) ** 2)
     far = np.clip((rr - 1.05) / 0.75, 0, 1); far = far * far * (3 - 2 * far)
     z = TERR_Z0 + t * (1.0 + 1.2 * fbm(px, py)) * 1.0
     z = np.maximum(z, TERR_Z0)
@@ -1023,7 +1113,10 @@ def heli_rotor(x):
 
 # ---------------------------------------------------------------- grid
 GRID = [(14.0 + 9.0 * r_, lat) for r_ in range(4) for lat in (-4.5, 4.5)]
-RAIL_X = (50.0, 80.0, 110.0)
+WEEDS_X, WEEDS_Y = 790.0, 280.0
+RAIL_X = (START_X + 120.0, START_X + 150.0, START_X + 180.0)   # the target dummies' rails, between the first two box rows
+BERM_X = (-470.0, -110.0)    # the firing range's bank along the start straight's outside
+PLACED = []                  # hand-placed props (name, x, y, clearance): checks() makes sure each stands clear of the rails
 
 # ---------------------------------------------------------------- assembling
 def build_hangar_set(rep):
@@ -1143,7 +1236,9 @@ def place_props(rep):
     p = MB()
     # ---- bunkers
     bun = []
-    for k, (x, y, a) in enumerate(((-300.0, -92.0, 0.3), (-120.0, 70.0, 2.9), (205.0, 62.0, 3.3), (332.0, -64.0, -0.5), (-40.0, -70.0, 1.5))):
+    for k, (x, y, a) in enumerate(((-250.0, -60.0, 0.3), (-120.0, 70.0, 2.9), (205.0, 62.0, 3.3), (420.0, -170.0, -0.5), (-40.0, -70.0, 1.5),
+                                   (560.0, 60.0, 1.9), (-620.0, 40.0, 0.8))):
+        PLACED.append(("bunker %d" % (k + 1), x, y, 12.0))
         mb = MB()
         bunker(XF(mb, 0, 0, 0, a))
         name = "DECO_CombatPoligonBunker_%d" % (k + 1)
@@ -1151,12 +1246,15 @@ def place_props(rep):
         bun.append(name)
     rep["bunkers"] = bun
     # ---- wrecks out on the range
-    for k, (x, y, a, ty) in enumerate(((-205.0, 28.0, 0.8, 0.7), (58.0, -28.0, 2.2, -1.1), (312.0, 96.0, -0.9, 0.3), (-360.0, -20.0, 1.3, 1.8), (150.0, 120.0, 0.2, -0.8))):
+    for k, (x, y, a, ty) in enumerate(((-205.0, 28.0, 0.8, 0.7), (58.0, -28.0, 2.2, -1.1), (312.0, 96.0, -0.9, 0.3), (-360.0, -20.0, 1.3, 1.8), (150.0, 120.0, 0.2, -0.8),
+                                       (480.0, -60.0, 1.1, 0.4), (600.0, -230.0, -0.4, 1.2), (-640.0, 180.0, 2.6, -0.6), (-620.0, -300.0, 0.5, 0.9))):
+        PLACED.append(("wreck %d" % (k + 1), x, y, 10.0))
+        PLACED.append(("wreck %d crater" % (k + 1), x + 11.0, y - 8.0, 11.0))
         tank(XF(p, x, y, gz(x, y) - 0.06, a), wrecked=True, turret_yaw=ty)
         crater(XF(p, x + 11.0, y - 8.0, gz(x + 11.0, y - 8.0) - 0.02), rnd)
     # ---- shell craters
-    for k in range(16):
-        x, y = rnd.uniform(-420, 420), rnd.uniform(-150, 150)
+    for k in range(34):
+        x, y = rnd.uniform(-720, 720), rnd.uniform(-400, 300)
         if not road_clear(x, y, 14.0):
             continue
         crater(XF(p, x, y, gz(x, y) - 0.03), rnd)
@@ -1167,27 +1265,28 @@ def place_props(rep):
             x = -8.0 + c_ * 3.4 + (0.0 if k % 2 else 1.7)
             tooth(XF(p, x, y, gz(x, y) - 0.1, 0.785), CONC[(k + c_) % 3])
     # ---- hedgehogs along the rails, on the infield and outside
-    for k in range(34):
+    for k in range(64):
         i = rnd.randrange(N)
         s = rnd.choice((-1, 1))
         d = rnd.uniform(8.0, 26.0)
         q = R[i] + LN[i] * s * (HW[i] + d)
-        if road_clear(q[0], q[1], 4.0) and not (HANGAR_X - 70 < q[0] < HANGAR_X + 70 and q[1] > NORTH - 30) and not (-130 < q[0] < 370 and q[1] < SOUTH - 5):
+        if road_clear(q[0], q[1], 4.0) and not (HANGAR_X - 70 < q[0] < HANGAR_X + 70 and q[1] > NORTH - 30) and not (BERM_X[0] - 20 < q[0] < BERM_X[1] + 20 and SOUTH - 60 < q[1] < SOUTH - 5):
             hedgehog(XF(p, q[0], q[1], gz(q[0], q[1]) - 0.1, rnd.uniform(0, 3)), rnd)
     # ---- watch towers
-    for (x, y) in ((405.0, -125.0), (415.0, 120.0), (-405.0, 120.0), (-400.0, -115.0), (-110.0, -150.0)):
+    for (x, y) in ((712.0, -380.0), (735.0, 175.0), (-575.0, 338.0), (-785.0, -475.0), (-110.0, -150.0), (-545.0, -150.0), (845.0, -60.0)):
+        PLACED.append(("tower", x, y, 10.0))
         tower(XF(p, x, y, gz(x, y) - 0.15, rnd.uniform(0, 1.5)), rnd)
     # ---- the firing line on the infield, facing the berm over the road
     for k in range(9):
-        x = -60.0 + k * 42.0
+        x = BERM_X[0] + 50.0 + k * 34.0
         y = SOUTH + 42.0
         sandbag_wall(XF(p, x, y, gz(x, y) - 0.04), rnd, 10.0, 3)
         crate_stack(XF(p, x + 3.0, y + 5.0, gz(x + 3.0, y + 5.0) - 0.04), rnd, 3)
     for k in range(3):
-        x = 10.0 + k * 90.0; y = SOUTH + 62.0
+        x = BERM_X[0] + 80.0 + k * 90.0; y = SOUTH + 62.0
         truck(XF(p, x, y, gz(x, y) - 0.05, 0.7 - k * 0.2), rnd)
     # the range control tower, on legs, with a red-white roof
-    x, y = 150.0, SOUTH + 74.0
+    x, y = (BERM_X[0] + BERM_X[1]) / 2, SOUTH + 74.0
     zz = gz(x, y) - 0.1
     ct = XF(p, x, y, zz)
     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -1199,29 +1298,34 @@ def place_props(rep):
     ct.face([(-3.31, 2.41, 7.5), (3.31, 2.41, 7.5), (3.31, 2.41, 8.7), (-3.31, 2.41, 8.7)], GLASS, hint=(0, 1, 0))
     ct.face([(-3.31, -2.41, 7.5), (-3.31, 2.41, 7.5), (-3.31, 2.41, 8.7), (-3.31, -2.41, 8.7)], GLASS, hint=(-1, 0, 0))
     ct.box(-3.8, 3.8, -2.9, 2.9, 8.7, 9.1, RED, top="e6e6e6", skip=())
-    # ---- the ammunition stores in a row, east of the east straight
+    # ---- the ammunition stores in a row, outside the north-going east straight
     for k in range(5):
-        x, y = EAST + 58.0, -120.0 + k * 58.0
+        x, y = 858.0, -20.0 + k * 58.0
+        PLACED.append(("igloo %d" % (k + 1), x, y, 14.0))
         igloo(XF(p, x, y, gz(x, y) - 0.12, -math.pi / 2), rnd)
-    # ---- and a tank park west of the west straight
+    # ---- and a tank park outside the west side's last straight
     for k in range(5):
-        x, y = WEST - 45.0, -100.0 + k * 42.0
+        x, y = -810.0, -390.0 + k * 42.0
+        PLACED.append(("park tank %d" % (k + 1), x, y, 6.0))
+        PLACED.append(("park truck %d" % (k + 1), x - 16.0, y + 10.0, 6.0))
         tank(XF(p, x, y, gz(x, y) - 0.03, 1.57 + 0.04 * k), wrecked=False, turret_yaw=0.0)
         truck(XF(p, x - 16.0, y + 10.0, gz(x - 16.0, y + 10.0) - 0.05, 1.5), rnd)
     # ---- water tower, comms mast
     x, y = -345.0, 112.0
+    PLACED.append(("water tower", x, y, 10.0))
     water_tower(XF(p, x, y, gz(x, y) - 0.1))
     x, y = 40.0, 110.0
+    PLACED.append(("mast", x, y, 10.0))
     lattice(XF(p, x, y, gz(x, y) - 0.2), 45.0)
     mk("MK_MAST_LIGHT", (x, y, gz(x, y) + 45.0))
     # ---- steppe: dry tufts and rocks everywhere off the road
-    for k in range(520):
-        x = rnd.uniform(-760, 760); y = rnd.uniform(-520, 520)
+    for k in range(1150):
+        x = rnd.uniform(-1050, 1050); y = rnd.uniform(-720, 620)
         if not road_clear(x, y, 2.5) or (HANGAR_X - 62 < x < HANGAR_X + 62 and NORTH - 25 < y < NORTH + 50):
             continue
         tuft(XF(p, x, y, gz(x, y) - 0.05), rnd)
-    for k in range(120):
-        x = rnd.uniform(-1000, 1000); y = rnd.uniform(-700, 700)
+    for k in range(240):
+        x = rnd.uniform(-1400, 1400); y = rnd.uniform(-1000, 900)
         if not road_clear(x, y, 5.0) or (HANGAR_X - 62 < x < HANGAR_X + 62 and NORTH - 25 < y < NORTH + 50):
             continue
         rock(XF(p, x, y, gz(x, y) - 0.2, rnd.uniform(0, 3)), rnd)
@@ -1232,13 +1336,13 @@ def place_props(rep):
     f.build("DECO_CombatPoligon_fence")
     # ---- the berm and what is on it
     bm = MB()
-    bx0, bx1 = -140.0, 400.0
+    bx0, bx1 = BERM_X
     hb = berm(bm, rnd, bx0, bx1, SOUTH - ROAD_HW - 3.0, SOUTH - 26.0, SOUTH - 32.0, SOUTH - 52.0)
     bm.build("DECO_CombatPoligon_berm")
     # paper targets standing on the bank's road-side slope, sandbags along its crest
     bo = MB()
-    for k in range(16):
-        x = bx0 + 90.0 + k * 24.0
+    for k in range(9):
+        x = bx0 + 80.0 + k * 24.0
         h = hb(x)
         yy = SOUTH - 22.0
         zb = TERR_Z0 + h * 0.62
@@ -1247,14 +1351,14 @@ def place_props(rep):
         bx.box(-0.95, 0.95, 0.09, 0.13, 0.4, 2.6, "e6e6e6" if k % 2 else "b8a56a", skip=("-z", "+z"))
         for r_i, (rad, c_) in enumerate(((0.8, RED), (0.52, "e6e6e6"), (0.25, RED))):
             bx.face([(rad * math.cos(2 * math.pi * q / 8), 0.14 + r_i * 0.012, 1.5 + rad * math.sin(2 * math.pi * q / 8)) for q in range(8)], c_, hint=(0, 1, 0))
-    for k in range(9):
-        x = bx0 + 80.0 + k * 45.0
+    for k in range(6):
+        x = bx0 + 70.0 + k * 45.0
         h = hb(x)
         sandbag_wall(XF(bo, x, SOUTH - 28.5, TERR_Z0 + h + 0.02), rnd, 8.0, 2)
     bo.build("DECO_CombatPoligon_berm_props")
     # ---- things that move
     flags = []
-    for k, x in enumerate((bx0 + 110.0, bx0 + 270.0, bx0 + 430.0)):
+    for k, x in enumerate((bx0 + 80.0, bx0 + 180.0, bx0 + 280.0)):
         h = hb(x)
         base = (x, SOUTH - 29.0, TERR_Z0 + h)
         pole = MB()
@@ -1302,11 +1406,11 @@ def place_props(rep):
     # the helicopter, parked high over the middle (the show flies it)
     hb_ = MB()
     heli_body(XF(hb_))
-    hb_.build("DECO_CombatPoligonHeli", loc=(40.0, 0.0, 46.0))
+    hb_.build("DECO_CombatPoligonHeli", loc=(MID[0], MID[1], 46.0))
     hr = MB()
     heli_rotor(XF(hr))
-    hr.build("DECO_CombatPoligonHeliRotor", loc=(40.0, 0.0, 46.55))
-    mk("MK_HELI_CENTER", (40.0, 0.0, 46.0))
+    hr.build("DECO_CombatPoligonHeliRotor", loc=(MID[0], MID[1], 46.55))
+    mk("MK_HELI_CENTER", (MID[0], MID[1], 46.0))
     # tumbleweeds (DriftTumbleweeds takes them as a group's children)
     for k in range(8):
         w = MB()
@@ -1324,7 +1428,7 @@ def build_markers():
         mk("MK_SPAWN_%d" % (k + 1), (START_X - back, SOUTH + lat, 0.3), face_dir_deg(1, 0))
     mk("MK_FALL_Y", (0, 0, -10.0))
     mk("MK_TRACK_CENTER", (0, 0, 0))
-    mk("MK_WEEDS", (EAST, 0.0, 0.05))
+    mk("MK_WEEDS", (WEEDS_X, WEEDS_Y, 0.05))   # on the north-going east straight: the weeds blow along x, across it
 
 def export():
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
@@ -1346,6 +1450,22 @@ def write_path():
     path = [round(float(v), 3) for q in PATH for v in (q[0], q[1], 0.0)]
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump({"gates": gates, "path": path}, f)
+
+def corner_table():
+    """the straights' lengths (after each corner) and each corner's turn (+ left) and radius"""
+    n = len(CORNERS)
+    ends, out = [], []
+    for i in range(n):
+        p0 = np.array(CORNERS[i - 1][:2]); p1 = np.array(CORNERS[i][:2]); p2 = np.array(CORNERS[(i + 1) % n][:2])
+        r = CORNERS[i][2]
+        d0 = (p1 - p0) / np.linalg.norm(p1 - p0); d1 = (p2 - p1) / np.linalg.norm(p2 - p1)
+        turn = math.acos(max(-1, min(1, float(d0 @ d1))))
+        sign = 1.0 if d0[0] * d1[1] - d0[1] * d1[0] > 0 else -1.0
+        t = r * math.tan(turn / 2)
+        ends.append((p1 - d0 * t, p1 + d1 * t))
+        out.append({"at": [CORNERS[i][0], CORNERS[i][1]], "turn_deg": round(math.degrees(turn) * sign), "radius_m": r})
+    st = [round(float(np.linalg.norm(ends[(i + 1) % n][0] - ends[i][1])), 1) for i in range(n)]
+    return st, out
 
 def checks(rep):
     """the numbers: path length, road width, rows against barricades, grid on the road, gates off the fork and the chicane"""
@@ -1381,7 +1501,46 @@ def checks(rep):
     # free width at each barricade
     rep["barricade_free_m"] = [round(float((NORTH + CHIC_HW) - (NORTH + 1.3)), 2)] * 3
     # straights
-    rep["straights_m"] = {"south": EAST - 70 - (WEST + 45), "east": 2 * NORTH - 70 - 50, "west": 2 * NORTH - 60 - 45, "north_clear": -82.0 - (-27.0)}
+    st, corners = corner_table()
+    rep["straights_m"] = st
+    rep["corners"] = corners
+    if max(st) > 455.0:
+        bad.append("a straight of %.0f m" % max(st))
+    # the circuit: closed, its length, its tightest radius (the bots' line), far parts of the road kept apart
+    seg_r = np.linalg.norm(np.roll(R, -1, axis=0) - R, axis=1)
+    rep["route_length"] = round(float(seg_r.sum()), 1)
+    rep["route_closing_gap_m"] = round(float(seg_r[-1]), 2)
+    if seg_r.max() > 9.0 or seg_r.min() < 0.5:
+        bad.append("route spacing %.2f..%.2f m" % (seg_r.min(), seg_r.max()))
+    a_, b_, c_ = np.roll(PATH, 1, axis=0), PATH, np.roll(PATH, -1, axis=0)
+    ab_ = np.linalg.norm(b_ - a_, axis=1); bc_ = np.linalg.norm(c_ - b_, axis=1); ca_ = np.linalg.norm(a_ - c_, axis=1)
+    cr = np.abs((b_ - a_)[:, 0] * (c_ - a_)[:, 1] - (b_ - a_)[:, 1] * (c_ - a_)[:, 0])
+    rad = ab_ * bc_ * ca_ / np.maximum(2 * cr, 1e-9)
+    rep["path_min_radius_m"] = round(float(rad.min()), 1)
+    if rad.min() < 25.0:
+        bad.append("path radius %.1f m at %s" % (rad.min(), PATH[int(np.argmin(rad))].round(1)))
+    Sr = np.concatenate([[0.0], np.cumsum(seg_r)])[:-1]
+    far_min = 1e9
+    for i in range(0, N, 2):
+        dd = np.linalg.norm(R - R[i], axis=1)
+        along = np.abs(Sr - Sr[i]); along = np.minimum(along, Sr[-1] + seg_r[-1] - along)
+        dd = np.where(along > 150.0, dd, 1e9)
+        far_min = min(far_min, float(dd.min()))
+    rep["route_far_parts_min_m"] = round(far_min, 1)
+    if far_min < 2 * ROAD_HW + 30.0:
+        bad.append("two far parts of the road only %.1f m apart" % far_min)
+    # gates: count and spacing
+    gaps = gate_gaps()
+    rep["gates"] = len(GATES)
+    rep["gate_gaps_m"] = gaps
+    split_gap = max(gaps)   # the one across the split
+    if min(gaps) < 150.0 or sorted(gaps)[-2] > 300.0 or split_gap > 480.0:
+        bad.append("gate gaps %.0f..%.0f m" % (min(gaps), max(gaps)))
+    # hand-placed props clear of the rails
+    for name, x, y, clear in PLACED:
+        d_ = min(seg_dist(np.array([x]), np.array([y]), RINGS[k][0])[0] for k in range(3))
+        if d_ < clear:
+            bad.append("%s at %.0f,%.0f only %.1f m from a rail" % (name, x, y, d_))
     rep["road_width_m"] = {"route": 2 * ROAD_HW, "lane": 2 * LANE_HW, "chicane": 2 * CHIC_HW}
     # the split's lengths
     seg = np.linalg.norm(np.diff(R[i_d - 1:i_m + 2], axis=0), axis=1).sum()
@@ -1389,7 +1548,7 @@ def checks(rep):
     # grid spots on the road
     for back, lat in GRID:
         x = START_X - back
-        if x - 3 < WEST + 45 or abs(lat) > ROAD_HW - 2:
+        if x - 3.2 < S1_X0 or abs(lat) > ROAD_HW - 2:
             bad.append("grid spot off the straight")
     # every gate on the road, off the wide stretches
     for (x, y, _, _) in GATES:

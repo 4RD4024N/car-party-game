@@ -15,9 +15,11 @@ namespace CarParty.EditorTools
     /// noon, from ArtSource/Maps/_build/CombatPoligon.py's whole-scene model (Art/Arenas/CombatPoligon.fbx) and centre
     /// line (ArtSource/Tracks/CombatPoligon.path.json):
     /// <list type="bullet">
-    /// <item>A wide rectangle, 2.64 km, driven counter-clockwise (in Blender's top view): an 845 m south straight past the
-    /// firing range's berm with target dummies sliding across the road, a 260 m east straight, the north side with the
-    /// hangar split and the tank-hull chicane, a 275 m west straight.</item>
+    /// <item>A winding circuit, 4.7 km, 21 corners, no straight over ~410 m (v2; v1 was a 2.64 km rectangle): the 408 m start
+    /// straight past the firing range's berm with target dummies sliding across the road, two fast kinks, the long SE
+    /// sweeper, an S-bend onto the ammunition-store straight (tumbleweeds blow across it), the NE hairpin (radius 35), the
+    /// hangar straight with the hangar split and the tank-hull chicane, the NW sweeper, the esses down the west side, the
+    /// tank-park straight and two lefts back to the start. 17 gates about 265 m apart (455 m across the split).</item>
     /// <item>The split: straight on through the hangar (15 m lane with an S-bend, dark, no boxes, 51 m shorter) or round
     /// it on the 18 m bypass (the bots' line, with the boxes). Gates stand before and after the split, so either way
     /// counts.</item>
@@ -31,7 +33,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CombatPoligonVersion = 1;
+        const int CombatPoligonVersion = 2;
         public const string CombatPoligonSceneName = "Map_Combat_Poligon";
         const string CombatPoligonStampPrefix = "CombatPoligon #";
         const string CombatPoligonModel = "CombatPoligon"; // the model's and the centre line's file name
@@ -256,10 +258,10 @@ namespace CarParty.EditorTools
             show.Setup(dummies.ToArray(), CombatPoligonMoving(model, "DECO_CombatPoligonRadar"),
                 CombatPoligonMovingAll(model, "DECO_CombatPoligonBeacon_"), CombatPoligonMovingAll(model, "DECO_CombatPoligonFlag_"),
                 heli, CombatPoligonMoving(model, "DECO_CombatPoligonHeliRotor"),
-                heliCentre ? heliCentre.position : model.position + Vector3.up * 46f, 240f, lamps, mastBall);
+                heliCentre ? heliCentre.position : model.position + Vector3.up * 46f, 420f, lamps, mastBall);
             EditorUtility.SetDirty(show);
 
-            // Tumbleweeds blown across the east straight: their root's Z (the span they travel) square across the road.
+            // Tumbleweeds blown across the ammunition-store straight (it runs north): their root's Z (the span they travel) square across the road.
             var weeds = CombatPoligonMovingAll(model, "DECO_CombatPoligonWeed_");
             var weedsMarker = FindPrefixed(model, "MK_WEEDS");
             if (weeds.Length > 0 && weedsMarker)

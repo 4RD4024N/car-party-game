@@ -50,6 +50,7 @@ namespace CarParty.Modes
         public bool LogShots { get; set; }
 
         public override string DisplayName => "SAVAŞ YARIŞI";
+        protected override int RulesLaps(Core.MatchRules rules) => rules.CombatLaps;
         public override string Instructions =>
             $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Yoldaki kutulardan güçlendirici topla: F ileri, G geri ateşle! Kapılardan geçip {Laps} turu ilk bitiren kazanır.";
 
@@ -158,6 +159,17 @@ namespace CarParty.Modes
             var ring = HudSlot.Make(Weapons.Icon(guard), null, Weapons.NameKey(guard));
             ring.Cooldown = left;
             into.Add(ring);
+        }
+
+        // Under the slots, while a power-up is in hand: what it does and which key does it ("item.rocket.hint", the keys
+        // drawn as the device in use has them). The race's own hint (back on track) comes first.
+        public override void FillHudPersonal(NetworkPlayer local, HudPersonal into)
+        {
+            base.FillHudPersonal(local, into);
+            if (!local || !local.IsInWorld || !into.Hint.IsEmpty || into.Done) return;
+            var type = Weapons.FromName(local.Badge);
+            if (type == WeaponType.None || type != hudHeld || Time.time - hudHeldAt < RevealSeconds) return;
+            into.Hint = new HudText(Weapons.HintKey(type));
         }
 
         // Something to hit that way: the car the host would aim it at (a rocket flies anyway).

@@ -424,12 +424,13 @@ namespace CarParty.UI
             bool cops = Enabled<Modes.CopsAndRobbersMode>(gm), football = Enabled<Modes.FootballMode>(gm),
                 flags = Enabled<Modes.CaptureTheFlagMode>(gm), sumo = Enabled<Modes.SumoMode>(gm),
                 hunt = Enabled<Modes.NightHuntMode>(gm), traffic = Enabled<Modes.TrafficHuntMode>(gm), kings = Enabled<Modes.KingCarMode>(gm),
-                paint = Enabled<Modes.PaintMode>(gm), derby = Enabled<Modes.DerbyMode>(gm), hill = Enabled<Modes.KingOfTheHillMode>(gm);
+                paint = Enabled<Modes.PaintMode>(gm), derby = Enabled<Modes.DerbyMode>(gm), hill = Enabled<Modes.KingOfTheHillMode>(gm),
+                race = EnabledExactly<Modes.RaceMode>(gm), combat = Enabled<Modes.CombatRaceMode>(gm);
             bool bots = session.BotCount > 0 || session.Mode == SessionMode.Solo;
             string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:" +
                                $"{rules.BoostPower}:{rules.BoostDelay}:{rules.BoostRefill}:{rules.Creatures}:{rules.MuffleSeconds}:" +
                                $"{rules.MuffleRefill}:{rules.Chasers}:{rules.Traffic}:{rules.KingRed}:{cops}{football}{flags}{sumo}{hunt}{traffic}{kings}" +
-                               $"{paint}{derby}{hill}{bots}:{rules.GetHashCode()}";
+                               $"{paint}{derby}{hill}{race}{combat}{bots}:{rules.GetHashCode()}";
             if (signature == rulesSignature) return;
             rulesSignature = signature;
             roomRules.Clear();
@@ -537,6 +538,12 @@ namespace CarParty.UI
                     step => EditRules((ref MatchRules r) => r.Goals = (byte)Mathf.Clamp(goals + step, MatchRules.MinGoals, MatchRules.MaxGoals)),
                     rules.Goals == 0, () => EditRules((ref MatchRules r) => r.Goals = 0)));
             }
+            if (race)
+                roomRules.Add(LapsRow("YARIŞ: TUR SAYISI", gm.Modes.OfType<Modes.RaceMode>().FirstOrDefault(m => m.GetType() == typeof(Modes.RaceMode)),
+                    rules.RaceLaps, host, v => EditRules((ref MatchRules r) => r.RaceLaps = v)));
+            if (combat)
+                roomRules.Add(LapsRow("SAVAŞ YARIŞI: TUR SAYISI", gm.Modes.OfType<Modes.CombatRaceMode>().FirstOrDefault(),
+                    rules.CombatLaps, host, v => EditRules((ref MatchRules r) => r.CombatLaps = v)));
             if (kings)
                 roomRules.Add(TeamRow("KRAL ARABASI", "Kırmızı", "Mavi", rules.KingRed, rules.KingRedCount(players), players, host,
                     v => EditRules((ref MatchRules r) => r.KingRed = v)));
@@ -658,6 +665,28 @@ namespace CarParty.UI
             for (int i = 0; i < gm.Modes.Count; i++)
                 if (gm.Modes[i] is T) return gm.IsModeEnabled(i);
             return false;
+        }
+
+        /// <summary>As <see cref="Enabled{T}"/>, but not a mode built on it (the race, not the combat race).</summary>
+        static bool EnabledExactly<T>(GameManager gm) where T : Modes.GameMode
+        {
+            for (int i = 0; i < gm.Modes.Count; i++)
+                if (gm.Modes[i] && gm.Modes[i].GetType() == typeof(T)) return gm.IsModeEnabled(i);
+            return false;
+        }
+
+        /// <summary>
+        /// A race's laps: the host steps them (1..5) or leaves them to the mode; the round's clock grows with them
+        /// (<see cref="Modes.RaceMode.BeginRound"/>).
+        /// </summary>
+        static VisualElement LapsRow(string title, Modes.RaceMode mode, byte setting, bool host, Action<byte> set)
+        {
+            int own = mode ? mode.OwnLaps : 1;
+            int laps = setting == 0 ? own : Mathf.Clamp(setting, MatchRules.MinLaps, MatchRules.MaxLaps);
+            return StepRow(title, laps == 1 ? "1 tur" : $"{laps} tur", host,
+                laps > MatchRules.MinLaps, laps < MatchRules.MaxLaps,
+                step => set((byte)Mathf.Clamp(laps + step, MatchRules.MinLaps, MatchRules.MaxLaps)),
+                setting == 0, () => set(0));
         }
 
         /// <summary>

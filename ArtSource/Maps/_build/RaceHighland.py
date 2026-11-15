@@ -2,14 +2,21 @@
 # and assembled into Map_Race_Highland by PrototypeBuilder.RaceHighland.cs. Its centre line goes to RaceHighland.path.json.
 #
 # Misty Scottish highlands in the early morning: purple heather, a loch, a ruined castle, stone bridges, sheep.
-# A figure-8 with one crossing, at the model's origin, and one lap of it passes that spot twice:
-#   lochside straight east -> north UNDER the viaduct's main arch (x = 0, road z 5) -> climbs to the castle, a narrow chicane
-#   through the gatehouse and the courtyard, out by the east breach -> round the east side and down -> west OVER the viaduct
-#   (y = 0, deck z 16, 11 m over the lower road) -> down the moor's long left-hander back to the loch.
+# The layout is Suzuka's (the real figure-8), ~4.5 km, dressed as the highlands. One crossing, at the model's origin, and one
+# lap passes that spot twice. In driving order:
+#   start/finish on the lochside straight (heading WNW, the loch on the left) -> Turn 1-2, the fast right round the head of
+#   the loch -> the esses climbing NE-E: the first S through the ruined castle (in by the gatehouse, a left-right across the
+#   courtyard, out by the east breach), then S3 (left, over the burn) and S4 (right) -> Dunlop, the long uphill left ->
+#   Degner 1 (right) and Degner 2 (right, 30 m) -> south UNDER the stone viaduct's main arch (x = 0, road z 5) -> the hairpin
+#   (left, 28 m, by the loch) -> the 200R, a long right sweep up east -> the Spoon, a double-apex left (the standing stones
+#   inside it) -> the back straight west, ~360 m dead straight -> OVER the viaduct (y = 0, deck z 16, 11 m over the lower
+#   road) -> 130R, the fast left -> the Casio triangle (right-left, 26 m) -> the long final right onto the start straight.
+# Lochside start straight ~560 m dead straight, back straight ~360 m; least radius 22 m (the castle's courtyard).
 #
 # The crossing and RaceMode: the mode looks the car up on the path by flat distance, but only on the leg between its last
-# gate and its next one (RaceMode.ClosestOnLeg), and a reset goes back to the last gate. So no gate stands within 90 m of the
-# crossing, and the legs are cut so each holds one pass of it (lowS -> lowN, g_far -> g_west): the other road is never a candidate.
+# gate and its next one (RaceMode.ClosestOnLeg), and a reset goes back to the last gate. So no gate stands within 100 m of the
+# crossing, and the legs are cut so each holds one pass of it (deg1+130 -> cl1+95 under, vE-73 -> r130+15 over): the other
+# road is never a candidate. 21 gates, 150-300 m apart.
 #
 # Edges: stone walls 1.2 m (SOLID_) with invisible rails to 3 m (COL_) along every metre of road, parapets 1.4 m with rails to
 # 4 m on the viaduct. The ground is a look (DECO_, as on the other tracks): whoever still gets out falls through it to MK_FALL_Y,
@@ -21,6 +28,7 @@
 # Run: blender -b --factory-startup --python ArtSource/Maps/_build/RaceHighland.py
 import sys, os, math, random, json
 import bpy
+from mathutils import Matrix
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
@@ -85,68 +93,161 @@ MARGIN = 1.1        # the ground under the road (past what its banking takes off
 VIADUCT_X = 30.0    # abutments at x = +-30
 FALL_DEPTH = 10.0
 
-# name, x, y, height, width (None: no control here)
+# The layout is Suzuka's, the one real figure-8 (bacinger/f1-circuits' centre line, x0.80, the second loop x0.67 so the back
+# straight stays short, turned 200.6 deg so the back straight runs west over the crossing), with the corners a bot can take:
+# the hairpin opened to 28 m, Degner 2 to 30 m, the Casio triangle to 26 m, both roads made straight and square through
+# the crossing. name, x, y, height, width (None: no control here).
 CTRL = [
-    ("start", -360, -330, 1.0, 16),
-    ("", -260, -330, 1.0, None),
-    ("", -160, -330, 1.0, None),
-    ("", -60, -330, 1.0, 16),
-    ("", 20, -328, 1.0, None),
-    ("bend1", 72, -300, 1.4, 14),
-    ("", 88, -248, 2.4, None),
-    ("", 62, -192, 3.6, None),
-    ("", 18, -150, 4.4, 14),
-    ("lowS", 0, -105, 5.0, 12),
-    ("", 0, -60, 5.0, 12),
-    ("cl0", 0, -20, 5.0, 12),
-    ("cl1", 0, 20, 5.0, 12),
-    ("", 0, 60, 5.0, 12),
-    ("lowN", 0, 105, 7.5, 13),
-    ("", 8, 160, 12.0, 14),
-    ("", 30, 225, 18.0, None),
-    ("g_climb", 70, 275, 23.0, 14),
-    ("", 115, 303, 27.5, 12),
-    ("chi1", 150, 300, 30.5, 9),
-    ("chi2", 178, 318, 32.5, 8),
-    ("", 200, 340, 33.5, 8),
-    ("gate0", 215, 342, 34.0, 8),
-    ("gate1", 245, 342, 34.5, 8),
-    ("", 260, 342, 34.8, 8),
-    ("court", 288, 356, 35.2, 8),
-    ("", 318, 344, 35.6, 9),
-    ("breach", 345, 330, 36.0, 10),
-    ("g_post", 390, 303, 36.0, 13),
-    ("", 435, 250, 35.0, 14),
-    ("east", 455, 190, 33.0, None),
-    ("", 440, 120, 30.0, None),
-    ("", 385, 70, 27.5, None),
-    ("", 320, 35, 25.0, 14),
-    ("g_far", 250, 10, 22.5, 12),
-    ("", 190, 2, 20.5, 9),
-    ("", 120, 0, 18.4, 9),
-    ("vE", 75, 0, 17.4, 9),
+    ("start", -682.3, -195.9, 1, 16),
+    ("", -813.8, -121.5, 1, None),
+    ("t1a", -968.4, -32.3, 1.1, 15),
+    ("", -994, -10.1, None, None),
+    ("T1", -1006.2, 14.4, 1.3, None),
+    ("", -1010.2, 67.3, None, None),
+    ("", -1002.3, 90.2, None, None),
+    ("T2", -984.9, 104.9, 2, 14),
+    ("", -958.4, 109.5, None, None),
+    ("", -911, 81, 4.5, 10),
+    ("gate0", -858.6, 42.5, 6.5, 8),
+    ("gate1", -834.4, 24.7, 7, 8),
+    ("", -822.3, 15.8, 7.2, 8),
+    ("court", -791.5, 10.5, 7.6, 8),
+    ("", -774.4, -16.9, 8, 9),
+    ("breach", -760.9, -44.2, 8.4, 10),
+    ("g_post", -740.6, -92.6, 9, 13),
+    ("", -714, -122, None, None),
+    ("S3", -670, -133, 11, 14),
+    ("", -622, -110, None, None),
+    ("", -588, -74, None, None),
+    ("", -550.8, -47.8, 13.5, None),
+    ("S4", -502.3, -50.6, None, None),
+    ("", -470.4, -83.4, 16, None),
+    ("", -464.5, -106.6, None, None),
+    ("", -464.1, -163.7, 18, None),
+    ("", -458.5, -188.6, None, None),
+    ("dunlop", -432.2, -215.9, 20, None),
+    ("", -370.5, -225.7, None, None),
+    ("", -328.1, -220.9, 21, None),
+    ("", -290.4, -197.7, None, None),
+    ("", -260, -157.8, None, None),
+    ("", -237.5, -109.4, 20.5, None),
+    ("deg1", -193.9, 5.8, 20, 13),
+    ("", -179.9, 14.5, None, None),
+    ("", -112, 52.7, 15, None),
+    ("deg2a", -45, 91, 11, 12),
+    ("", -29.2, 94.8, None, None),
+    ("deg2", -12.4, 90, 9, None),
+    ("", -1.9, 76.8, None, None),
+    ("lowN", 0, 62, 7.2, 12),
+    ("", 0, 45, None, None),
+    ("cl0", 0, 20, 5, 12),
+    ("cl1", 0, -20, 5, 12),
+    ("lowS", 0, -55, 5, 12),
+    ("", 10, -100, 4.8, 13),
+    ("", 36, -145, 4.6, None),
+    ("hpa", 50, -180, 4.3, 14),
+    ("", 50, -210, None, None),
+    ("", 58.2, -229.8, None, None),
+    ("hairpin", 78, -238, 4, None),
+    ("", 97.8, -229.8, None, None),
+    ("", 106, -210, 4.2, None),
+    ("", 111, -168, 5, None),
+    ("", 119.8, -140.4, None, None),
+    ("", 129.6, -111.8, None, None),
+    ("r200", 143.8, -91.5, 7, None),
+    ("", 167.4, -73.6, None, None),
+    ("", 214, -50.8, 9.5, None),
+    ("", 255, -42.1, None, None),
+    ("", 310, -39.8, 12, None),
+    ("", 346.7, -44.3, None, None),
+    ("", 382.2, -52.4, 15, None),
+    ("", 417.3, -67.1, None, None),
+    ("", 473.8, -119, 19, None),
+    ("spoon1", 503.7, -142.8, 21, None),
+    ("", 526.2, -147.9, None, None),
+    ("", 553.8, -139.7, None, None),
+    ("", 578.8, -124.7, 22.5, None),
+    ("", 597.4, -102.6, None, None),
+    ("spoon2", 598.7, -79.2, 23, None),
+    ("", 586.8, -58.7, None, None),
+    ("", 569, -45.8, 23, None),
+    ("", 526.5, -29.9, None, None),
+    ("", 475.3, -13, 22, None),
+    ("", 411.9, 0.8, 21, 12),
+    ("", 347.4, 7, 20, None),
+    ("", 268.7, 5.7, None, None),
+    ("", 214, 3, 18.8, None),
+    ("", 150, 1, 17.8, 10),
+    ("vE", 90, 0, 17.2, 9),
     ("ch0", 30, 0, 16.6, 9),
     ("ch1", -30, 0, 15.5, 9),
-    ("vW", -75, 0, 14.6, 9),
-    ("", -120, 0, 13.6, 9),
-    ("g_west", -190, -5, 11.8, 12),
-    ("", -265, -25, 9.6, 14),
-    ("", -340, -60, 7.2, None),
-    ("", -415, -110, 5.0, None),
-    ("g_turn", -475, -180, 3.2, None),
-    ("", -510, -255, 1.9, None),
-    ("", -495, -310, 1.2, 15),
-    ("", -440, -330, 1.0, 16),
+    ("vW", -55, 0, 15, 9),
+    ("", -74.6, -3.2, None, None),
+    ("r130", -97.5, -12.7, 14, 12),
+    ("", -117.2, -27.8, None, None),
+    ("", -132.3, -47.5, None, None),
+    ("", -160.5, -103.6, None, None),
+    ("", -179.7, -141.9, None, None),
+    ("", -198.9, -180.2, None, None),
+    ("", -218.1, -218.5, None, None),
+    ("casio0", -224.5, -231.3, 11, None),
+    ("", -233.1, -241.1, None, None),
+    ("", -245.3, -245.5, None, None),
+    ("casio", -255.3, -246.5, None, None),
+    ("", -267.5, -250.9, None, None),
+    ("", -276.1, -260.7, None, None),
+    ("", -281.2, -270.9, None, None),
+    ("casio2", -286.3, -281.2, 10, None),
+    ("", -293.5, -293.6, None, None),
+    ("", -302.2, -305, None, None),
+    ("", -312.2, -315.2, None, None),
+    ("", -323.5, -324.1, None, None),
+    ("", -335.7, -331.5, None, None),
+    ("", -348.8, -337.4, None, None),
+    ("", -362.5, -341.5, None, None),
+    ("", -376.6, -344, None, None),
+    ("", -391, -344.7, None, None),
+    ("final", -405.2, -343.5, 5.5, None),
+    ("", -419.3, -340.6, None, None),
+    ("", -432.9, -336, None, None),
+    ("", -445.7, -329.8, 3, 15),
 ]
-GATES = ["start", "bend1", "lowS", "lowN", "g_climb", "g_post", "east", "g_far", "g_west", "g_turn"]
+# The gates: (control point, metres on from it). 150-300 m apart, none within 100 m of the crossing, and the two legs that
+# hold a pass of it (deg1+130 -> cl1+95 under, vE-73 -> r130+15 over) hold only that one.
+GATES = [("start", 0), ("start", 220), ("T2", -60), ("gate0", -40), ("g_post", 25), ("S3", 130), ("S4", 120), ("dunlop", 132),
+         ("deg1", -46), ("deg1", 130), ("cl1", 95), ("hairpin", 49), ("r200", 109), ("spoon1", -76), ("spoon2", 0), ("spoon2", 219),
+         ("vE", -73), ("r130", 15), ("casio0", -38), ("final", -20), ("final", 153)]
+# The castle is built in its own frame (the road along +x through the gatehouse at GATE_X, GATE_Y) and set down where the
+# esses begin: its local (GATE_X, GATE_Y) at CASTLE_AT, its +x along CASTLE_HEADING. The castle's control points above
+# are its local road (150,342) (215,342) (245,342) (260,342) (288,356) (318,344) (345,330) (390,303) put through castle_xy.
+GATE_X, GATE_Y = 230.0, 342.0
+CASTLE_AT, CASTLE_HEADING = (-846.5, 33.6), math.radians(-36.3)
 
-# The burn: from the moor down under the high road, across the lobe and under the lochside straight into the loch.
-BURN = [(-305, 160, 16.0), (-285, 70, 9.5), (-268, -26, 5.4), (-262, -110, 3.6), (-235, -190, 1.8), (-222, -270, 0.2),
-        (-215, -330, -2.0), (-212, -385, -2.4)]
+
+def castle_xy(lx, ly):
+    dx, dy = lx - GATE_X, ly - GATE_Y
+    c, s_ = math.cos(CASTLE_HEADING), math.sin(CASTLE_HEADING)
+    return CASTLE_AT[0] + dx * c - dy * s_, CASTLE_AT[1] + dx * s_ + dy * c
+
+
+def castle_local(x, y):
+    dx, dy = x - CASTLE_AT[0], y - CASTLE_AT[1]
+    c, s_ = math.cos(CASTLE_HEADING), math.sin(CASTLE_HEADING)
+    return GATE_X + dx * c + dy * s_, GATE_Y - dx * s_ + dy * c
+
+
+# The burn: from the moor in the north, under the esses (S3 -> S4), across the first loop and under the lochside straight
+# into the loch.
+BURN = [(-560, 330, 20.0), (-575, 220, 15.0), (-590, 110, 11.0), (-598, 20, 8.5), (-600, -90, 6.5), (-602, -170, 2.0),
+        (-604, -239, -1.8), (-606, -300, -2.4)]
+# The loch's shore, west to east (the water lies south of it): round the outside of Turn 1, along the start straight and the
+# final corner, under the hairpin.
+SHORE = [(-1500, 260), (-1200, 120), (-1060, 40), (-1000, -80), (-800, -175), (-682, -245), (-500, -345), (-400, -395),
+         (-250, -360), (-100, -330), (50, -305), (200, -262), (400, -250), (700, -280), (1100, -300), (1500, -320)]
 # Fenced paddocks (centre, fence radius) with their sheep, and the crofts beside them.
-PADDOCKS = [("A", -120.0, -285.0, 14.0, 5), ("B", 52.0, 135.0, 14.0, 4), ("C", -205.0, -52.0, 14.0, 5), ("D", 392.0, 128.0, 14.0, 4)]
-CROFTS = [(-160.0, -262.0, 0.5), (70.0, 165.0, 2.3), (-168.0, -60.0, -1.1), (402.0, 165.0, 1.6)]
-STONES = (-425.0, -235.0, 15.0)   # the ring of standing stones in the west turn
+PADDOCKS = [("A", -380.0, -150.0, 14.0, 5), ("B", 300.0, 90.0, 14.0, 4), ("C", -200.0, 95.0, 14.0, 5), ("D", 330.0, -150.0, 14.0, 4)]
+CROFTS = [(-340.0, -112.0, 0.5), (338.0, 118.0, 2.3), (-165.0, 125.0, -1.1), (372.0, -172.0, 1.6)]
+STONES = (530.0, -95.0, 15.0)   # the ring of standing stones inside the Spoon
 INFO = {}
 
 
@@ -173,7 +274,7 @@ def make_track():
     n["cross_high"] = 0.5 * (n["ch0"] + n["ch1"])
     # No banking at the crossing and through the castle: the stonework is level across.
     keep = np.ones(tr.N)
-    for a, b in ((n["lowS"], n["lowN"]), (n["vE"] + 20, n["vW"] - 20), (n["chi1"] - 15, n["breach"] + 15)):
+    for a, b in ((n["lowN"], n["lowS"]), (n["vE"] + 20, n["vW"] - 20), (n["gate0"] - 30, n["breach"] + 15)):
         d = np.maximum(a - tr.s, tr.s - b)
         keep = np.minimum(keep, smooth(0.0, 25.0, d))
     tr.bank = tr.bank * keep
@@ -187,7 +288,7 @@ hw = lambda i: tr.w[i % tr.N] / 2
 c0 = lambda i: hw(i) + SH - 0.05   # the walls' inner face: the road runs just under it
 S_HIGH, S_LOW = NM["cross_high"], NM["cross_low"]
 S_GATE = 0.5 * (NM["gate0"] + NM["gate1"])
-GATE_X, GATE_Y = 230.0, 342.0
+GATE_S = [(NM[a] + o) % L_ for a, o in GATES]
 ZGATE = float(tr.z[tr.idx(S_GATE)])
 ZLOW = float(tr.z[tr.idx(S_LOW)])
 
@@ -210,16 +311,25 @@ def wave(x, y):
             + np.cos(x / 41.0 - y / 19.0) * 0.8)
 
 
+ISLAND = (-560.0, -540.0)
+KEEP_XY = castle_xy(287.0, 389.0)
+
+
+def shore_y(x):
+    return np.interp(x, [p[0] for p in SHORE], [p[1] for p in SHORE])
+
+
 def base_height(x, y):
     h = 7.0 + wave(x, y)
-    h = h + 12.0 * np.exp(-((x - 200.0) ** 2 + (y - 150.0) ** 2) / 150.0 ** 2)     # the rise inside the east lobe
-    h = h + 30.0 * np.exp(-((x - 285.0) ** 2 + (y - 375.0) ** 2) / 110.0 ** 2)     # the castle's knoll
-    h = h + 80.0 * smooth(400.0, 840.0, y) + 70.0 * smooth(500.0, 920.0, x) + 80.0 * smooth(-560.0, -960.0, x)
-    shore = -345.0 + 12.0 * np.sin(x / 83.0) + 5.0 * np.sin(x / 29.0)
+    h = h + 12.0 * np.exp(-((x + 420.0) ** 2 + (y + 110.0) ** 2) / 130.0 ** 2)     # the rise inside the first loop (Dunlop's hill)
+    h = h + 10.0 * np.exp(-((x - 330.0) ** 2 + (y - 170.0) ** 2) / 150.0 ** 2)     # the rise north of the back straight
+    h = h + 10.0 * np.exp(-((x - KEEP_XY[0]) ** 2 + (y - KEEP_XY[1]) ** 2) / 70.0 ** 2)   # the castle's knoll
+    h = h + 80.0 * smooth(250.0, 700.0, y) + 70.0 * smooth(760.0, 1150.0, x) + 80.0 * smooth(-1100.0, -1450.0, x)
+    shore = shore_y(x) + 6.0 * np.sin(x / 83.0) + 3.0 * np.sin(x / 29.0)
     h = h + (-7.0 - h) * smooth(shore, shore - 50.0, y)                            # the loch's bed
-    far = -690.0 + 30.0 * np.sin(x / 140.0)
+    far = -720.0 + 30.0 * np.sin(x / 140.0)
     h = h + (42.0 + 12.0 * np.sin(x / 97.0) - h) * smooth(far, far - 110.0, y)     # the far shore's hills
-    isl = np.exp(-((x + 100.0) ** 2 + (y + 530.0) ** 2) / 34.0 ** 2)
+    isl = np.exp(-((x - ISLAND[0]) ** 2 + (y - ISLAND[1]) ** 2) / 34.0 ** 2)
     h = h + (5.0 - h) * smooth(0.28, 0.5, isl)                                     # the island
     return h
 
@@ -245,7 +355,7 @@ def clamp_to_roads(X, Y, H):
         if not near_.any():
             continue
         d = np.hypot(dx[near_], dy[near_])
-        e = np.maximum(0.0, d - re[k])
+        e = np.maximum(0.0, d - re[k] - 3.0)     # level for 3 m past the shoulder: a 10 m cell over the edge stays under it
         zr = rz[k] - MARGIN
         up[near_] = np.minimum(up[near_], zr + K_UP * e)
         if not on_span[k]:
@@ -254,8 +364,8 @@ def clamp_to_roads(X, Y, H):
 
 
 def build_ground():
-    xs = np.concatenate([np.arange(-1060.0, -660.0, 40.0), np.arange(-660.0, 600.0, 10.0), np.arange(600.0, 1041.0, 40.0)])
-    ys = np.concatenate([np.arange(-1000.0, -640.0, 40.0), np.arange(-640.0, -480.0, 20.0), np.arange(-480.0, 500.0, 10.0), np.arange(500.0, 901.0, 40.0)])
+    xs = np.concatenate([np.arange(-1500.0, -1120.0, 40.0), np.arange(-1120.0, 760.0, 10.0), np.arange(760.0, 1301.0, 40.0)])
+    ys = np.concatenate([np.arange(-1100.0, -700.0, 40.0), np.arange(-700.0, -460.0, 20.0), np.arange(-460.0, 360.0, 10.0), np.arange(360.0, 901.0, 40.0)])
     X, Y = np.meshgrid(xs, ys)
     H0 = base_height(X, Y)
     up, lo = clamp_to_roads(X, Y, H0)
@@ -323,13 +433,22 @@ def build_ground():
 
 
 def build_water():
-    # the loch: one sheet, its shores under it; a slow two-tone chop of big cells, all in one plane without overlap
+    # the loch: one sheet, its shores under it; a slow two-tone chop of big cells, all in one plane without overlap. Each
+    # 100 m column runs from the far edge to 12 m past the (slanting) shore, its last cell cut along the shore.
     mb = MB()
-    xs = list(range(-1100, 1101, 200))
-    ys = list(range(-1000, -299, 100))
-    for j in range(len(ys) - 1):
-        for i in range(len(xs) - 1):
-            mb.face([(xs[i], ys[j], WATER_Z), (xs[i + 1], ys[j], WATER_Z), (xs[i + 1], ys[j + 1], WATER_Z), (xs[i], ys[j + 1], WATER_Z)], LOCH_A if (i + j) % 2 else LOCH_B, hint=UP)
+    for i, x0 in enumerate(range(-1500, 1300, 100)):
+        x1 = x0 + 100
+        t0, t1 = float(shore_y(x0)) + 12.0, float(shore_y(x1)) + 12.0
+        y = -1100.0
+        j = 0
+        while True:
+            y_next = y + 100.0
+            last = y_next >= min(t0, t1) - 1.0
+            q = [(x0, y, WATER_Z), (x1, y, WATER_Z), (x1, t1 if last else y_next, WATER_Z), (x0, t0 if last else y_next, WATER_Z)]
+            mb.face(q, LOCH_A if (i + j) % 2 else LOCH_B, hint=UP)
+            if last:
+                break
+            y, j = y_next, j + 1
     mb.build("WATER_RaceHighlandLoch")
     # the burn: a ribbon falling with its channel
     mb = MB()
@@ -673,6 +792,13 @@ def build_castle():
         rock(mb, x, y, zc - 1.0 + rnd.uniform(0, 2.0), rnd.uniform(0.9, 2.2), rnd.uniform(0.9, 2.2), rnd.uniform(0.8, 1.8), [STONE[0], STONE[1], STONE_DARK, STONE[3]])
     b.add(mb, "DECO_RaceHighlandRubble")
 
+    # all of it built in the castle's own frame: set it down where the esses begin (the road's control points went the same way)
+    M = Matrix.Translation((CASTLE_AT[0], CASTLE_AT[1], 0.0)) @ Matrix.Rotation(CASTLE_HEADING, 4, 'Z') @ Matrix.Translation((-GATE_X, -GATE_Y, 0.0))
+    for nm in ("SOLID_RaceHighlandCastleGate", "DECO_RaceHighlandCastleGateTrim", "DECO_RaceHighlandCurtain", "DECO_RaceHighlandKeep", "DECO_RaceHighlandRubble"):
+        o = bpy.data.objects[nm]
+        o.data.transform(M)
+        o.data.update()
+
 
 def rock(mb, x, y, z, rx, ry, h, cols, n=6):
     a0 = rnd.uniform(0, 3)
@@ -805,7 +931,8 @@ def clear_of_road(x, y, m):
 
 
 def in_castle(x, y):
-    return 215.0 < x < 360.0 and 288.0 < y < 415.0
+    lx, ly = castle_local(x, y)
+    return 215.0 < lx < 360.0 and 288.0 < ly < 415.0
 
 
 def in_flat(x, y):
@@ -824,9 +951,9 @@ def build_scatter(ground):
     mb = MB()
     tufts, part = 0, 0
     tries = 0
-    while tufts < 1500 and tries < 60000:
+    while tufts < 1800 and tries < 80000:
         tries += 1
-        x, y = r.uniform(-640, 590), r.uniform(-340, 470)
+        x, y = r.uniform(-1080, 700), r.uniform(-420, 360)
         if not clear_of_road(x, y, 1.6) or in_castle(x, y) or in_flat(x, y):
             continue
         n = math.sin(x / 37.0 + 1.3) * math.cos(y / 29.0 - 0.4) + 0.6 * math.sin(x / 13.0 + y / 17.0) + 0.3 * math.sin(x * 0.31 + y * 0.23)
@@ -852,8 +979,8 @@ def build_scatter(ground):
     mb.build("DECO_RaceHighlandHeather_%02d" % part)
     mb = MB()
     boulders = 0
-    while boulders < 130:
-        x, y = r.uniform(-640, 590), r.uniform(-340, 470)
+    while boulders < 150:
+        x, y = r.uniform(-1080, 700), r.uniform(-420, 360)
         if not clear_of_road(x, y, 3.0) or in_castle(x, y) or in_flat(x, y):
             continue
         z = ground(x, y)
@@ -863,7 +990,7 @@ def build_scatter(ground):
         boulders += 1
     mb.build("DECO_RaceHighlandBoulders")
     mb = MB()
-    clumps = [(-340, -180), (-300, 70), (-120, -150), (150, -240), (120, 120), (300, 220), (520, 260), (-560, -60), (130, 390), (420, 390), (-30, 260)]
+    clumps = [(-880, -40), (-640, 190), (-420, 40), (-260, 220), (-150, -200), (-520, -230), (60, 160), (220, -150), (460, 140), (640, -40), (-900, 230), (250, 300)]
     pines = 0
     for cx, cy in clumps:
         for k in range(9):
@@ -892,8 +1019,8 @@ def build_backdrop(ground):
     r = random.Random(12)
     for k in range(22):
         a = 2 * math.pi * k / 22 + r.uniform(-0.09, 0.09)
-        rr = r.uniform(1050, 1300)
-        px, py = rr * math.cos(a), rr * math.sin(a)
+        rr = r.uniform(1150, 1400)
+        px, py = -200.0 + rr * math.cos(a), -80.0 + rr * math.sin(a)
         Hh, Rr = r.uniform(170, 300), r.uniform(190, 300)
         rings = [S.ringz(S.circle(9, Rr, px, py, a), -20.0), S.ringz(S.circle(9, Rr * 0.5, px + 18, py, a + 0.2), Hh * 0.6),
                  S.ringz(S.circle(9, Rr * 0.18, px + 30, py + 12, a + 0.5), Hh * 0.9), S.ringz(S.circle(9, 2.0, px + 36, py + 14, a), Hh)]
@@ -902,13 +1029,14 @@ def build_backdrop(ground):
     # the island's old tower across the water
     mb = MB()
     z = 4.0
-    round_tower(mb, -100.0, -530.0, 4.2, z - 3.0, z + 13.0, 71)
-    ruin_wall(mb, (-92.0, -536.0), (-78.0, -526.0), 1.4, z - 2.0, z + 3.5, seed=72)
+    ix, iy = ISLAND
+    round_tower(mb, ix, iy, 4.2, z - 3.0, z + 13.0, 71)
+    ruin_wall(mb, (ix + 8.0, iy - 6.0), (ix + 22.0, iy + 4.0), 1.4, z - 2.0, z + 3.5, seed=72)
     b.add(mb, "DECO_RaceHighlandIslandTower")
-    # a jetty and a moored boat at the head of the straight
+    # a jetty and a moored boat below the final corner
     mb = MB()
-    jx = -60.0
-    yb, ye = -342.0, -392.0
+    jx = -330.0
+    yb, ye = -368.0, -418.0
     for k in range(10):
         y0, y1 = yb + (ye - yb) * k / 10.0 + 0.0, yb + (ye - yb) * (k + 1) / 10.0 + 0.1
         mb.box(jx - 1.5, jx + 1.5, min(y0, y1), max(y0, y1), -1.05 - 0.002 * k, -0.9 - 0.002 * k, WOOD_PALE if k % 2 else WOOD, bottom=False)
@@ -928,7 +1056,7 @@ def build_backdrop(ground):
     mb.face([(-2.9, 0.34, 0.68), (3.0, 0.34, 0.68), (3.0, -0.34, 0.68), (-2.9, -0.34, 0.68)], WOOD_PALE, hint=UP) if False else None
     mb.box(-1.2, -0.75, -0.95, 0.95, 0.7, 0.8, WOOD_PALE, bottom=False)
     mb.box(0.8, 1.25, -1.05, 1.05, 0.65, 0.75, WOOD_PALE, bottom=False)
-    mb.build("MOV_RaceHighlandBoat", loc=(jx + 7.0, -384.0, WATER_Z + 0.25))
+    mb.build("MOV_RaceHighlandBoat", loc=(jx + 7.0, ye + 8.0, WATER_Z + 0.25))
     # crows wheeling round the keep's top
     mb = MB()
     r2 = random.Random(55)
@@ -940,7 +1068,7 @@ def build_backdrop(ground):
         cx, sx = math.cos(ta), math.sin(ta)
         mb.face([(x + cx * 0.9, y + sx * 0.9, z_), (x - sx * 1.1 - cx * 0.2, y + cx * 1.1 - sx * 0.2, z_ + 0.22), (x - cx * 0.7, y - sx * 0.7, z_ + 0.03), (x + sx * 1.1 - cx * 0.2, y - cx * 1.1 - sx * 0.2, z_ + 0.22)], SOOT, hint=UP)
         mb.face([(x + cx * 0.9, y + sx * 0.9, z_ - 0.03), (x - sx * 1.1 - cx * 0.2, y + cx * 1.1 - sx * 0.2, z_ + 0.19), (x - cx * 0.7, y - sx * 0.7, z_), (x + sx * 1.1 - cx * 0.2, y - cx * 1.1 - sx * 0.2, z_ + 0.19)], SOOT, hint=DOWN)
-    mb.build("MOV_RaceHighlandCrows", loc=(287.0, 389.0, ZGATE + 36.0))
+    mb.build("MOV_RaceHighlandCrows", loc=(KEEP_XY[0], KEEP_XY[1], ZGATE + 36.0))
 
 
 def build_start():
@@ -956,32 +1084,37 @@ def build_start():
             la, lc = -hw0 + 2 * hw0 * lane / n, -hw0 + 2 * hw0 * (lane + 1) / n
             mb.face([b.P(i, la, 0.015), b.P(i, lc, 0.015), b.P(j, lc, 0.015), b.P(j, la, 0.015)], col, hint=UP)
     b.add(mb, "DECO_RaceHighlandStartLine")
-    # a small timber stand north of the grid, and clan banners
+    # a small timber stand on the inside of the grid (the loch is on the outside), and clan banners
+    def along(sa, lat):
+        i = tr.idx(sa)
+        return float(tr.x[i] + tr.nx[i] * lat), float(tr.y[i] + tr.ny[i] * lat), float(tr.z[i]), math.atan2(tr.ty[i], tr.tx[i]), (float(tr.tx[i]), float(tr.ty[i]))
     mb = MB()
     r = random.Random(31)
     for k in range(3):
-        y = -330.0 + 13.5 + k * 2.2
-        S.obox(mb, -345.0, y, 0.0, 26.0, 1.1, 0.5, 1.6 + 0.9 * k, WOOD, top=WOOD_PALE, skip=("bottom",))
+        cx, cy, zr, ang, (tx, ty) = along(L_ - 25.0, -(13.5 + k * 2.2))
+        S.obox(mb, cx, cy, ang, 26.0, 1.1, zr - 0.5, zr + 0.6 + 0.9 * k, WOOD, top=WOOD_PALE, skip=("bottom",))
         for q in range(-12, 13):
-            x = -345.0 + q * 2.0
-            S.person(mb, r, x, y + 0.1, 1.6 + 0.9 * k + 0.002 * q, [TARTAN_R, TARTAN_G, TARTAN_B, "f0ece0", "c8403a"], [SKIN, "c66a3d"], dh=0.004 * ((q + 13) % 7))
+            S.person(mb, r, cx + tx * q * 2.0, cy + ty * q * 2.0, zr + 0.6 + 0.9 * k + 0.002 * q, [TARTAN_R, TARTAN_G, TARTAN_B, "f0ece0", "c8403a"], [SKIN, "c66a3d"], dh=0.004 * ((q + 13) % 7))
     b.add(mb, "DECO_RaceHighlandStand")
     flags = 0
-    for fx, fy, cols in ((-395.0, -330.0 + 12.0, (TARTAN_R, TARTAN_B)), (-322.0, -330.0 + 12.0, (TARTAN_G, TARTAN_Y)), (-300.0, -330.0 - 12.0, (TARTAN_B, "f0ece0")), (-395.0, -330.0 - 12.0, (TARTAN_G, TARTAN_R)), (-260.0, -330.0 + 12.0, (TARTAN_R, TARTAN_Y)), (-260.0, -330.0 - 12.0, (TARTAN_B, TARTAN_G))):
+    for sa, lat, cols in ((-60.0, -12.0, (TARTAN_R, TARTAN_B)), (15.0, -12.0, (TARTAN_G, TARTAN_Y)), (60.0, 12.0, (TARTAN_B, "f0ece0")), (-50.0, 12.0, (TARTAN_G, TARTAN_R)), (100.0, -12.0, (TARTAN_R, TARTAN_Y)), (100.0, 12.0, (TARTAN_B, TARTAN_G))):
+        fx, fy, zr, _, _ = along(sa % L_, lat)
         mb = MB()
-        S.obox(mb, fx, fy, 0.0, 0.08, 0.08, -1.0, 9.0, "2b2d33", skip=("bottom",))
+        S.obox(mb, fx, fy, 0.0, 0.08, 0.08, zr - 3.0, zr + 8.0, "2b2d33", skip=("bottom",))
         b.add(mb, "DECO_RaceHighlandFlagPole_%d" % flags)
         mb = MB()
         for k, c in enumerate(cols * 2):
             mb.face([(0.0 + k * 0.72, 0.0, 6.3), (0.72 + k * 0.72, 0.0, 6.3), (0.72 + k * 0.72, 0.0, 8.5), (0.0 + k * 0.72, 0.0, 8.5)], c, hint=(0, 1, 0))
             mb.face([(0.0 + k * 0.72, -0.004, 6.3), (0.72 + k * 0.72, -0.004, 6.3), (0.72 + k * 0.72, -0.004, 8.5), (0.0 + k * 0.72, -0.004, 8.5)], c, hint=(0, -1, 0))  # the back, 4 mm behind
-        mb.build("MOV_RaceHighlandFlag_%02d" % flags, loc=(fx + 0.08, fy, 0.0))
+        mb.build("MOV_RaceHighlandFlag_%02d" % flags, loc=(fx + 0.08, fy, zr - 1.0))
         flags += 1
 
 
 def build_piper():
-    # on the gatehouse's north tower, looking down the climb. Origin at his feet; he sways in code.
-    px, py, pz = GATE_X - 0.9, GATE_Y + 7.6, ZGATE + 12.0
+    # on the gatehouse's north tower, looking back down the approach from Turn 2. Origin at his feet; he sways in code.
+    # Built in the castle's frame like the gatehouse, then turned with it.
+    px, py = castle_xy(GATE_X - 0.9, GATE_Y + 7.6)
+    pz = ZGATE + 12.0
     mb = MB()
     # legs, hose, kilt, jacket, head, bonnet: 1.4 x true size so he reads against the sky
     k = 1.4
@@ -996,13 +1129,13 @@ def build_piper():
     for j, l in enumerate((0.75, 0.6, 0.6)):
         S.obox(mb, -0.3 * k - 0.11 * j * k, 0.24 * k, 0.4, 0.022 * k, 0.022 * k, 1.28 * k, (1.3 + l) * k, "2a2a2a", top="c9cdd2", skip=("bottom",))
     S.obox(mb, -0.28 * k, -0.01 * k, 0.0, 0.17 * k, 0.03 * k, 1.17 * k, 1.22 * k, "2a2a2a")
-    mb.build("MOV_RaceHighlandPiper", loc=(px, py, pz + 0.01))
+    o = mb.build("MOV_RaceHighlandPiper", loc=(px, py, pz + 0.01))
+    o.rotation_euler = (0.0, 0.0, CASTLE_HEADING)
     mk("MK_RaceHighlandPipes", (px, py, pz + 2.0))
 
 
 def markers():
-    for k, name in enumerate(GATES):
-        s = NM[name]
+    for k, s in enumerate(GATE_S):
         i = tr.idx(s)
         x, y, z = b.P(i, 0.0)
         mk("MK_GATE_%02d" % k, (x, y, z), face_dir_deg(tr.tx[i], tr.ty[i]))
@@ -1017,8 +1150,9 @@ def markers():
     mk("MK_FALL_Y", (0, 0, float(tr.z.min()) - FALL_DEPTH))
     mk("MK_TRACK_CENTER", (0, 0, 0))
     r = random.Random(101)
-    spots = [(-400, -375, 4), (-250, -380, 3), (-100, -372, 5), (60, -372, 4), (220, -360, 3), (-40, -6, 9), (10, 60, 6), (55, -70, 6), (-60, 40, 9),
-             (160, 90, 7), (-330, -160, 5), (-180, -200, 5), (-470, -260, 4), (140, 260, 10), (300, 300, 8), (420, 90, 9), (260, 80, 9), (-120, -60, 7)]
+    spots = [(-1060, -110, 4), (-860, -230, 3), (-640, -320, 4), (-420, -420, 3), (-160, -380, 4), (90, -320, 4), (330, -300, 3), (-40, -6, 9),
+             (40, 60, 6), (60, -90, 6), (-70, 40, 9), (-900, 80, 7), (-700, 40, 8), (-560, -150, 6), (-330, -60, 7), (200, -120, 7), (450, -60, 8),
+             (300, 150, 10), (-420, 200, 10), (120, -260, 5)]
     for k, (x, y, h) in enumerate(spots):
         mk("MK_MIST_%02d" % k, (float(x), float(y), max(float(tr.z[int(np.argmin((tr.x - x) ** 2 + (tr.y - y) ** 2))]), WATER_Z) + h))
 
@@ -1078,9 +1212,9 @@ def verify():
     R["deck_over_low_road_ray"] = round(h[0] + 1.0, 2) if h else None
     # gates: on the road, clear, and how far from the other road at the crossing
     gates = []
-    for k, name in enumerate(GATES):
-        i = tr.idx(NM[name])
-        gates.append(dict(n=name, s=round(i * tr.ds), to_cross=round(float(math.hypot(tr.x[i], tr.y[i])), 1), w=round(float(tr.w[i]), 1), z=round(float(tr.z[i]), 1)))
+    for k, (name, off) in enumerate(GATES):
+        i = tr.idx(GATE_S[k])
+        gates.append(dict(n="%s%+d" % (name, off), s=round(i * tr.ds), to_cross=round(float(math.hypot(tr.x[i], tr.y[i])), 1), w=round(float(tr.w[i]), 1), z=round(float(tr.z[i]), 1)))
     R["gates"] = gates
     ss = [g["s"] for g in gates]
     R["gate_order_ok"] = all(ss[k] < ss[k + 1] for k in range(len(ss) - 1))
@@ -1143,19 +1277,23 @@ def verify():
 
 
 def main():
-    KZ = [(NM["chi1"] - 25, NM["chi1"] + 18, 1), (NM["chi1"] - 25, NM["chi1"] + 18, -1), (NM["court"] - 24, NM["court"] + 24, 1), (NM["court"] - 24, NM["court"] + 24, -1)]
+    # kerbs on the inside of the named corners (and both sides through the courtyard)
+    KZ = [(NM["court"] - 24, NM["court"] + 24, 1), (NM["court"] - 24, NM["court"] + 24, -1)]
+    for nm in ("T1", "T2", "S3", "S4", "dunlop", "deg1", "deg2", "hairpin", "spoon1", "spoon2", "casio", "casio2", "final"):
+        sc = NM[nm]
+        KZ.append((sc - 22, sc + 22, 1 if tr.kappa[tr.idx(sc)] > 0 else -1))
     def road_colour(s, c, a):
         if abs(s - S_HIGH) < VIADUCT_X + 4.0:      # setts on the viaduct
             return STONE_DARK if c in (0, 6) else (STONE_TOP if c in (1, 5) else (STONE[0] if (a % 4 < 2) else STONE[1]))
-        if NM["chi2"] - 8 < s < NM["breach"] + 6:  # cobbles through the castle
+        if NM["gate0"] - 20 < s < NM["breach"] + 6:  # cobbles through the castle
             return STONE_DARK if c in (0, 6) else (COBBLE if (a % 3) else COBBLE2)
         return None
     b.color_override = road_colour
     b.road(kerb_zones=KZ)
     build_edges()
     build_viaduct()
-    s_b1 = s_near(-268, -26, NM["g_west"], NM["g_west"] + 300)
-    s_b2 = s_near(-215, -330, 0, 260)
+    s_b1 = s_near(BURN[4][0], BURN[4][1], NM["S3"], NM["S4"])
+    s_b2 = s_near(BURN[6][0], BURN[6][1], NM["final"], L_)
     ground, levels = build_ground()
     build_water()
     stone_bridge("Moor", s_b1)

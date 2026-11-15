@@ -5,7 +5,7 @@ namespace CarParty.Fx
 {
     /// <summary>
     /// SAVAŞ YARIŞI's "Askeri Poligon": what moves on the proving ground, none of it touching a car (nothing here has a
-    /// collider): the target dummies sliding across the south straight on their rails and dropping flat at each end of a
+    /// collider): the target dummies sliding across the start straight on their rails and dropping flat at each end of a
     /// run, the radar, the amber beacons on the hangar, the range's flags, the patrol helicopter, the hangar's one bad lamp and
     /// the mast's red light. All on the shared clock (<see cref="PortClock"/>), so every machine sees the same.
     /// </summary>
@@ -127,7 +127,8 @@ namespace CarParty.Fx
         void MoveHeli(float t)
         {
             if (!heli) return;
-            const float degreesPerSecond = 7.5f;
+            // About 31 m/s whatever the radius (7.5 degrees a second on the old 240 m round).
+            float degreesPerSecond = 1800f / Mathf.Max(60f, heliRadius);
             float angle = t * degreesPerSecond * Mathf.Deg2Rad;
             var offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * heliRadius;
             var tangent = new Vector3(-Mathf.Sin(angle), 0f, Mathf.Cos(angle));

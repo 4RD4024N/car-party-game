@@ -21,14 +21,20 @@ namespace CarParty.EditorTools
     /// Playground's combat race when the scene loads (every machine), so CombatRaceMode's "tracks" is this track for the round.
     /// </para>
     /// <para>
-    /// Heights in the model: road 0 at the start, tunnel 3, Brachio straight 5, crest 16, split 4; water -5. Paint on the road
+    /// The lap (v2) is about 4.8 km with 20 gates about 240 m apart: the start straight, the south jungle's sweepers, esses and
+    /// hairpin, the tunnel behind the fall, fast kinks along the escarpment, the NE hairpin, the Brachio straight, the north
+    /// jungle up to the crest, the far-west loop and the log-bridge split; no straight much over 250 m, corners r 35 and up.
+    /// </para>
+    /// <para>
+    /// Heights in the model: road 0 at the start, south crest 7, south hairpin 1.5, tunnel 3, NE hairpin 12, Brachio straight 5,
+    /// north crest 18, split 4; water -5. Paint on the road
     /// 3 cm up; the Brachio's shadow 6 cm. Rails 1.4 m, invisible walls 8 m (Ignore Raycast, the camera looks through them);
     /// the fall check 10 m under the lowest road, a KillVolume under that.
     /// </para>
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CombatDinoVersion = 1;
+        const int CombatDinoVersion = 2;
         const string CombatDinoSceneName = "Map_Combat_Dino";
         const string CombatDinoStampPrefix = "Dinozor Vadisi #";
         const string CombatDinoShown = "Dinozor Vadisi";

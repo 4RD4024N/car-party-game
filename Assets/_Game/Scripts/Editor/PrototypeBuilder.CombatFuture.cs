@@ -18,6 +18,11 @@ namespace CarParty.EditorTools
     /// from the whole-scene model of ArtSource/Maps/_build/CombatFuture.py (Art/Arenas/CombatFuture.fbx) and its centre line
     /// (ArtSource/Tracks/CombatFuture.path.json).
     /// <list type="bullet">
+    /// <item>The track: a figure-8 of about 5.4 km (v2, longer and curvier): start straight, S-bends between the south
+    /// towers, the climb over the crossing, the elevated ring round the park, the descent under the crossing, downtown with
+    /// its chicane and hairpin, sweepers back west, the split (glass tube or garden road), the far west sweeper. Gates
+    /// stand 100 m either side of each pass of the crossing, so each leg holds one pass, and about 240 m apart elsewhere
+    /// (none between the fork and the rejoin).</item>
     /// <item>The scene carries its own <see cref="RaceTrackSet"/> of one track, handed to the Playground's
     /// <see cref="CombatRaceMode"/> by <see cref="MapLinks"/> (its "tracks" field), as the race's own track scenes do; no change
     /// in the mode. Gates, grid and fall height come from the model's MK_ markers.</item>
@@ -33,7 +38,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CombatFutureVersion = 1;
+        const int CombatFutureVersion = 2;
         public const string CombatFutureSceneName = "Map_Combat_Future";
         const string CombatFutureModel = "CombatFuture";
         const string CombatFutureStampPrefix = "Combat Future #";

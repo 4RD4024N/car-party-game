@@ -16,9 +16,14 @@ namespace CarParty.EditorTools
     /// YARIŞ "İskoç Yaylaları" (docs/MapPlan.md 3.4 #4): Map_Race_Highland, a whole-scene model (ArtSource/Maps/_build/RaceHighland.py,
     /// Art/Arenas/RaceHighland.fbx) set up as a race track of its own, for the race alone (not the combat race).
     /// <para>
+    /// The layout is Suzuka's, scaled to ~4.5 km and dressed as the highlands: the lochside start straight, Turn 1-2, the esses
+    /// (the first S through the ruined castle's gatehouse and courtyard), Dunlop, Degner 1 and 2, under the crossing, the
+    /// hairpin, the 200R, the Spoon, the back straight over the crossing, 130R, the Casio triangle and the final corner.
+    /// </para>
+    /// <para>
     /// The road is a figure-8: it passes the model's origin twice, under the viaduct's main arch and over its deck 11 m higher.
     /// RaceMode looks a car up on the centre line only on the leg between its last gate and its next, and puts it back at the
-    /// last gate; the gates stand at least 100 m from the crossing and each pass of it lies inside one leg, so neither the
+    /// last gate; the 21 gates stand at least 100 m from the crossing and each pass of it lies inside one leg, so neither the
     /// lookup nor a reset can change level there.
     /// </para>
     /// <para>
@@ -31,7 +36,7 @@ namespace CarParty.EditorTools
     {
         const string RaceHighlandScene = "Map_Race_Highland";
         const string RaceHighlandName = "İskoç Yaylaları";
-        const int RaceHighlandVersion = 1;
+        const int RaceHighlandVersion = 2;
         const string RaceHighlandStampPrefix = "Race Highland #";
         const string RaceHighlandModel = Root + "/Art/Arenas/RaceHighland.fbx";
         // LoadTrackPath looks in ArtSource/Tracks/<model>.path.json; this one's centre line is written next to its script.
