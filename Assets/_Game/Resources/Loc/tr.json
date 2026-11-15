@@ -36,6 +36,8 @@
   "hud.progress.finish": "BİTİŞ",
   "hud.demo.rocket": "ROKET",
   "hud.demo.mine": "MAYIN",
+  "hud.aim.forward": "İLERİ",
+  "hud.aim.back": "GERİ",
   "hud.demo.score": "{a}",
   "hud.demo.warning": "ANİ ÖLÜM",
 

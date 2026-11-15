@@ -18,7 +18,7 @@ namespace CarParty.UI.Hud
         sealed class Slot
         {
             public VisualElement Root, Box, Icon, Label;
-            public Label Name, Count;
+            public Label Name, Count, Arrow, Aim;
             public GlyphText Key;
             public HudRing Ring;
             public HudIcon ShownIcon = (HudIcon)(-1);
@@ -58,6 +58,11 @@ namespace CarParty.UI.Hud
                 bool keyed = !string.IsNullOrEmpty(d.Action);
                 slot.Key.Template = keyed ? "{" + d.Action + "}" : null;
                 Show(slot.Key, keyed);
+                bool aimed = d.Aim != 0;
+                Show(slot.Arrow, aimed);
+                Show(slot.Aim, aimed);
+                slot.Root.EnableInClassList("hud-slot--back", d.Aim < 0);
+                if (aimed) Set(slot.Aim, Loc.T(d.Aim > 0 ? "hud.aim.forward" : "hud.aim.back"));
                 Show(slot.Label, named || keyed);
                 Set(slot.Count, d.Count >= 0 ? "×" + d.Count : string.Empty);
                 Show(slot.Count, d.Count >= 0);
@@ -80,14 +85,22 @@ namespace CarParty.UI.Hud
                 Label = Make(new VisualElement(), "hud-slot-label"),
                 Name = NewLabel("hud-text", "hud-slot-name"),
                 Count = NewLabel("hud-text", "hud-slot-count"),
+                Arrow = NewLabel("hud-text", "hud-slot-arrow"),
+                Aim = NewLabel("hud-text", "hud-slot-aim"),
                 Key = Make(new GlyphText(), "hud-text", "hud-slot-key"),
                 Ring = new HudRing(),
             };
+            // One up-pointing triangle; the back slot turns it round (USS), so no second glyph is needed from the font.
+            Set(slot.Arrow, "▲");
+            Show(slot.Arrow, false);
+            Show(slot.Aim, false);
             slot.Box.Add(slot.Icon);
             slot.Box.Add(slot.Ring);
             slot.Box.Add(slot.Count);
+            slot.Box.Add(slot.Arrow);
             slot.Label.Add(slot.Key);
             slot.Label.Add(slot.Name);
+            slot.Label.Add(slot.Aim);
             slot.Root.Add(slot.Box);
             slot.Root.Add(slot.Label);
             Add(slot.Root);

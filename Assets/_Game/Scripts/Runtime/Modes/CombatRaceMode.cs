@@ -141,11 +141,14 @@ namespace CarParty.Modes
                 string name = revealing ? "item.mystery" : Weapons.NameKey(type);
                 var forward = HudSlot.Make(icon, "Fire", name);
                 forward.Lit = !revealing && HasTarget(local, type, false);
+                bool bothWays = !revealing && Weapons.AimsBothWays(type);
+                if (bothWays) forward.Aim = 1;
                 into.Add(forward);
                 if (Weapons.AimsBothWays(type))
                 {
                     var back = HudSlot.Make(icon, "FireBack", name);
                     back.Lit = !revealing && HasTarget(local, type, true);
+                    if (bothWays) back.Aim = -1;
                     into.Add(back);
                 }
             }

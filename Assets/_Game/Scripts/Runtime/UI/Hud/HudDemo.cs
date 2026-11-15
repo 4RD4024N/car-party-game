@@ -42,8 +42,8 @@ namespace CarParty.UI.Hud
         public static void FillSlots(List<HudSlot> into)
         {
             float t = Time.unscaledTime;
-            into.Add(new HudSlot { Icon = HudIcon.Rocket, NameKey = "hud.demo.rocket", Action = "Fire", Count = 2, Cooldown = 0f, Lit = true });
-            into.Add(new HudSlot { Icon = HudIcon.Mine, NameKey = "hud.demo.mine", Action = "FireBack", Count = 1, Cooldown = Mathf.Repeat(t / 4f, 1f) });
+            into.Add(new HudSlot { Icon = HudIcon.Rocket, NameKey = "hud.demo.rocket", Action = "Fire", Count = 2, Cooldown = 0f, Lit = true, Aim = 1 });
+            into.Add(new HudSlot { Icon = HudIcon.Mine, NameKey = "hud.demo.mine", Action = "FireBack", Aim = -1, Count = 1, Cooldown = Mathf.Repeat(t / 4f, 1f) });
         }
 
         public static void FillArrows(Vector3 around, List<HudArrow> into)

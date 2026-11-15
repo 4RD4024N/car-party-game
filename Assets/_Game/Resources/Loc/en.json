@@ -36,6 +36,8 @@
   "hud.progress.finish": "FINISH",
   "hud.demo.rocket": "ROCKET",
   "hud.demo.mine": "MINE",
+  "hud.aim.forward": "FORWARD",
+  "hud.aim.back": "BACK",
   "hud.demo.score": "{a}",
   "hud.demo.warning": "SUDDEN DEATH",
 

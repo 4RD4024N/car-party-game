@@ -4121,6 +4121,39 @@
     color: var(--accent);
 }
 
+/* An item that fires both ways: an arrow on the square (up forward, turned round for back) and the word by the name. */
+.hud-slot-arrow {
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    font-size: 24px;
+    margin: 0;
+    padding: 0;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+}
+
+.hud-slot--back .hud-slot-arrow {
+    rotate: 180deg;
+}
+
+.hud-slot-aim {
+    font-size: 18px;
+    letter-spacing: 1px;
+    margin: 0 0 0 8px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+    -unity-font-style: bold;
+    color: rgb(20, 20, 20);
+    background-color: rgb(255, 255, 255);
+}
+
+.hud-slot--back .hud-slot-aim {
+    color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
 /* ---------- Popups over the slots (HudPopups): a number punches in, floats up, fades ---------- */
 
 .hud-popups {

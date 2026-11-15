@@ -16,6 +16,9 @@ namespace CarParty.Modes.Hud
         public float Cooldown;
         /// <summary>Usable right now (a target in range, say): lit.</summary>
         public bool Lit;
+        /// <summary>Which way it goes, for an item with a forward and a back slot: 1 forward, -1 back, 0 not said.
+        /// Drawn as an arrow on the square and "FORWARD" / "BACK" beside the name, so the two keys never look alike.</summary>
+        public int Aim;
 
         public static HudSlot Make(HudIcon icon, string action, string nameKey = null) =>
             new() { Icon = icon, Action = action, NameKey = nameKey, Count = -1 };
