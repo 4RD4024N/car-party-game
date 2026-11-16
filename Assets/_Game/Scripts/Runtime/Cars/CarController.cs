@@ -1996,13 +1996,13 @@ namespace CarParty.Cars
         }
 
         /// <summary>
-        /// How much of their closing speed two cars bounce apart with (the coefficient of restitution), by that speed:
-        /// crash tests put it near 0.5 for a parking-speed bump, about 0.1 by 40 km/h and lower above; the rest of the
-        /// energy goes into crumpled metal, heat and noise. So, two cars of the same weight: one rammed at speed takes
-        /// about a quarter to a third of the rammer's energy, the rammer keeps about a fifth, and half is gone.
+        /// How much of their closing speed two cars bounce apart with (the coefficient of restitution), by that speed.
+        /// Crash tests put it near 0.5 for a parking-speed bump and about 0.1 by 40 km/h; the game keeps a little more
+        /// bounce than that so a hit still reads as a hit: about 0.4 at 5 m/s, 0.26 at 10, 0.17 at 15 and never under
+        /// 0.12. The rest of the energy goes into crumpled metal, heat and noise.
         /// </summary>
         public static float CrashRestitution(float closingSpeed) =>
-            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.5f * Mathf.Exp(-closingSpeed / 7f), 0.05f, 0.5f);
+            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.6f * Mathf.Exp(-closingSpeed / 12f), 0.12f, 0.6f);
 
         /// <summary>
         /// This car's speed along <paramref name="normal"/> (flat, pointing into this car) after a collision between
