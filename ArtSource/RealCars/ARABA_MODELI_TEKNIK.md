@@ -17,7 +17,9 @@ uygulandığını belirtir.
 | `Assets/_Game/Scripts/Runtime/Cars/CarLights.cs` | Lambaları yakar/söndürür |
 | `Assets/_Game/Scripts/Runtime/Cars/CarDamage.cs` | Gövdeyi göçertir |
 | `Assets/_Game/Scripts/Runtime/Cars/CarController.cs` | Tekerleri döndürür, fiziği kurar |
+| `Assets/_Game/Scripts/Runtime/Cars/WheelFixedPart.cs` | Teker altındaki kaliperi dönmekten alıkoyar |
 | `ArtSource/RealCars/export_realcar.py` | Blender'dan FBX dışa aktarır |
+| `ArtSource/RealCars/gen_<araba>.py`, `carparts.py`, `carwheels.py`, `build_all.sh` | Arabaları üretir (bkz. §13) |
 
 ---
 
@@ -73,7 +75,8 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
 <ad>                    boş (empty) — kök, dosya adıyla aynı
 ├── body                gövde (mesh). Altında istediğiniz kadar parça olabilir:
 │   ├── body_hood ...   kaput, iç mekân, detaylar, camlar...
-├── wheel-front-left    sol ön teker
+├── wheel-front-left    sol ön teker (mesh node'un kendisinde)
+│   └── caliper-...     fren kaliperi (isteğe bağlı; tekerle dönmez, bkz. §4)
 ├── wheel-front-right   sağ ön teker
 ├── wheel-back-left     sol arka teker
 ├── wheel-back-right    sağ arka teker
@@ -81,7 +84,8 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
     ├── Headlight_L     Headlight_R
     ├── Brake_L         Brake_R
     ├── TurnFront_L     TurnFront_R
-    └── TurnRear_L      TurnRear_R     (isteğe bağlı)
+    ├── TurnRear_L      TurnRear_R     (isteğe bağlı)
+    └── Reverse_L       Reverse_R      (isteğe bağlı)
 ```
 
 - **Tekerler ve LampRig dışındaki her şey gövdedir.** Oyun gövdeyi "tekerlerin altında olmayan bütün mesh'ler"
@@ -98,7 +102,13 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   döndürür. Pivot başka bir yerdeyse teker döndükçe bir çember çizer.
 - **Aks X ekseni boyuncadır.** Teker kendi X'i etrafında döner (yuvarlanma), Y'si etrafında döner (direksiyon,
   yalnız ön tekerler). Teker node'u dönüşsüz (0, 0, 0) olsun ki ekseni arabanınkiyle aynı olsun.
-- Jant, lastik, kaliper vb. tekerle dönmesi gereken parçalar teker node'unun **altında** olsun.
+- Jant, lastik, fren diski vb. tekerle dönmesi gereken parçalar tekerin **kendi mesh'inde** olsun (tek mesh, birden
+  çok malzeme). Oyun tekerin yerini ve yarıçapını teker node'unun **ilk** renderer'ından ölçer; lastik ayrı bir alt
+  node'da durursa ölçü yanlış parçadan alınabilir.
+- **Kaliper** tekerle süspansiyonda oynar ve direksiyonla döner ama tekerle birlikte **dönmez**. Bunun için kaliper,
+  teker node'unun altında, adı `caliper` ile başlayan ayrı bir mesh node'u olur (`caliper-front-left` gibi; konumu
+  0, 0, 0). İçe aktarıcı bu node'a `WheelFixedPart` ekler; o da kaliperi her karede tekerin aksına ve gövdenin
+  yukarısına göre dik tutar. Fren diski simetrik olduğu için tekerin mesh'inde kalır.
 - Tekerin yarıçapı teker mesh'inin sınır kutusundan ölçülür (dikey yarı yüksekliği). Lastik dışına taşan bir parça
   (çamurluk, gövde) teker node'unun altında olmasın; yarıçap yanlış ölçülür.
 - Dört teker aynı yarıçapta olmalıdır; oyun dördünün ortalamasını kullanır.
@@ -117,6 +127,13 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
   plastik, cam, lastik, lens) kendi malzemesi olmalıdır.
 - Malzeme ve doku adlarında Türkçe karakter ve boşluk kullanmayın. Doku dosyalarının adı FBX'teki adlarıyla aynı
   kalmalıdır.
+- **Cam:** adında `Glass`, `Window`, `Windshield` ya da `Windscreen` geçen her malzeme camdır; yakınındaki göçük
+  büyüyünce çatlar (`CarDamage`). Her cam ayrı bir mesh nesnesi olursa (ön cam, arka cam, yan camlar) her biri kendi
+  başına çatlar. Cam malzemesinin alfası 1'den küçükse (Blender'da Principled BSDF → Alpha) içe aktarıcı onu saydam
+  yapar; saydam camda çatlak deseni UV ile çizildiği için cam mesh'lerinin **UV'si olmalıdır** (opak camda gerekmez).
+  Saydam camın arkası görünür: gövdenin iç yüzü (tavan, direkler) ve bir iç mekân modellenmiş olmalıdır.
+- Boya dışındaki malzemelerde oyun parlamayı ve yansımayı kapatır (`RealCarPostprocessor`): krom, jant, lens ve cam
+  mat görünür. Bu yüzden ayrıntı malzeme parlaklığıyla değil, **geometri ve renk tonu farkıyla** verilir.
 
 ## 6. Lambalar (LampRig)
 
@@ -130,6 +147,7 @@ lens parçası olarak kullanmayın, yoksa lamba sönünce lens de kaybolur.
 | `Brake_L`, `Brake_R` | Stop/arka lambalar; fren yapınca parlak, farlar açıkken sönük | kırmızı |
 | `TurnFront_L`, `TurnFront_R` | Ön sinyaller | amber |
 | `TurnRear_L`, `TurnRear_R` | Arka sinyaller. **İsteğe bağlı:** yoksa arka sinyal stop lambasında amber yanıp söner | amber |
+| `Reverse_L`, `Reverse_R` | Geri vites lambaları. **İsteğe bağlı:** yoksa geri vites lambası yanmaz | beyaz |
 
 - Her lamba node'u kendi mesh'ine sahip olmalıdır (MeshFilter ve MeshRenderer). Oyun lambanın yerini mesh'in sınır
   kutusunun ortasından bulur.
@@ -198,15 +216,30 @@ Betik:
 
 `RealCarPostprocessor` içe aktarırken bir düzeltme yapar: kökün çocuklarının altındaki node'larda, konumu (0, 0, 0)
 ve dönüşü tam X 270° olanlardan bu dönüşü siler. Bu dönüş, betiğin dışa aktarırken bıraktığı fazladan çeyrek
-dönüştür. Bu yüzden iç içe bir node'a kasıtlı olarak tam bu dönüşü vermeyin.
+dönüştür. Bu yüzden iç içe bir node'a kasıtlı olarak tam bu dönüşü vermeyin. Teker node'unun altındaki node'larda
+(kaliper) dışa aktarma bu dönüşle birlikte tekerin konumundan türeyen bir kayma da bırakır; içe aktarıcı orada
+konumu da sıfırlar. Yani teker altındaki bir parça tekerin ortasına göre modellenir ve node'u tekerin ortasında durur.
 
 Betik kullanılmadan, başka bir araçla hazırlanan bir modelin de bu belgedeki kurallara uyması yeterlidir.
 
 ## 10. Modeli oyuna eklemek
 
-Her durumda son adım aynıdır: Unity'de **`Car Party → Cars → Rebuild Cars`**. Bu komut kütüphaneyi yeniden kurar, sürüş
-ayarlarını uygular, lambaları bağlar ve prefab/sahnedeki gövdeleri yeniler. Sonra **`Car Party → Cars → Check Models`**
-modelleri ve lambaları denetler; hatalar Console'da `[CarParty]` ile başlar.
+Son adımı editör kendisi yapar: `Art/RealCars` altında bir FBX eklenince ya da değişince, editör boştayken (oyun
+çalışmıyor, kaydedilmemiş sahne yok) kütüphaneyi yeniden kurar, sürüş ayarlarını uygular, lambaları bağlar ve araba
+prefabındaki gövdeyi yeniler (`PrototypeBuilder.Auto.cs`). Elle yapmak için **`Car Party → Cars → Rebuild Cars`**;
+**`Car Party → Cars → Check Models`** modelleri ve lambaları denetler, hatalar Console'da `[CarParty]` ile başlar.
+Editör kapalıyken komut satırından aynısı (kütüphane + lamba denetimi):
+
+```
+Unity -batchmode -nographics -quit -projectPath . -executeMethod CarParty.EditorTools.PrototypeBuilder.RunCarUpkeepOnce -logFile <log>
+```
+
+Arabaların oyundaki malzemeleriyle tek bir resmi (her araba bir satır, ön ve arka üç çeyrek görünüş)
+`Library/CarPreviews/library.png` içine şu komutla çıkar (`-nographics` olmadan):
+
+```
+Unity -batchmode -quit -projectPath . -executeMethod CarParty.EditorTools.PrototypeBuilder.RenderCarLibrarySheet -logFile <log>
+```
 
 **a) Kenney modelinin yerine:** FBX'i §1'deki adla koyun, `Rebuild Cars` çalıştırın. Sıra ve sürüş ayarı değişmez.
 
@@ -237,8 +270,10 @@ ayrı node veya ayrı malzeme olarak ayırt edilebilen lensleri bulabilir.
 - [ ] Unity'de: +Y yukarı, +Z ön, birim metre, tekerlerin altı Y = 0'da
 - [ ] Kök ve node'larda dönüş 0, ölçek 1 (uygulanmış)
 - [ ] `wheel-front-left`, `wheel-front-right`, `wheel-back-left`, `wheel-back-right` var, adlar birebir
-- [ ] Her teker pivotu tekerin ortasında, aks X boyunca, dönen parçalar teker altında
+- [ ] Her teker pivotu tekerin ortasında, aks X boyunca; lastik, jant ve disk tekerin kendi mesh'inde, kaliper (varsa)
+      `caliper...` adlı alt node'da
 - [ ] Dört teker aynı yarıçapta
+- [ ] Cam malzemesinin adında `Glass` geçiyor; saydamsa cam mesh'lerinde UV var ve gövdenin içi modellenmiş
 - [ ] Boyanacak malzemenin adı `CarPaint` ile başlıyor; boyanmayacak parçaların kendi malzemesi var
 - [ ] `LampRig` altında `Headlight_L/R`, `Brake_L/R`, `TurnFront_L/R` (ve varsa `TurnRear_L/R`); her biri ayrı bir
       kabuk mesh'i, lensin birkaç mm dışında
@@ -261,3 +296,55 @@ ayrı node veya ayrı malzeme olarak ayırt edilebilen lensleri bulabilir.
 | Lambalar dik duruyor | Model betik kullanılmadan, iç içe boş node'larla dışa aktarılmış |
 | Gövdenin alt parçaları ve lambalar yukarı doğru dikilmiş, arabanın üstünde havada duruyor | İçe aktarma ayarında *Bake Axis Conversion* kapalı; `RealCarPostprocessor`'ın düzeltmesi onu açık bekler. Artık her RealCars modelinde içe aktarmadan önce kendiliğinden açılıyor; eski bir model hâlâ bozuksa Unity'de modele sağ tıklayıp **Reimport** |
 | Araba duvara girip çıkıyor ya da havada çarpıyor | Gövdenin sınır kutusu taşan bir parça yüzünden büyümüş ya da küçülmüş (§8) |
+
+## 13. Üretici betikler (bu klasördeki arabalar)
+
+Buradaki sekiz araba ve Gece Avı'nın Yaratığı (`creature`) elle değil, Blender içinde çalışan Python betikleriyle üretilir. Bir arabayı değiştirmek için
+betiğindeki sayıları değiştirip yeniden üretin; `.blend` ve `.fbx` çıktıdır, kaynak betiktir.
+
+```
+ArtSource/RealCars/build_all.sh [ad ...]      # ad verilmezse hepsi
+```
+
+Her araba için `gen_<araba>.py` → `ArtSource/RealCars/<ad>.blend` → `export_realcar.py` →
+`Assets/_Game/Art/RealCars/<ad>/<ad>.fbx`. Günlükler `reports/<ad>.log` içinde kalır; üretici §11'deki listenin
+makinece denetlenebilen maddelerini kendisi denetler (`CHECK OK` / `CHECK ERROR ...`) ve denetimden geçmeyen araba
+dışa aktarılmaz.
+
+| Dosya | İçinde ne var |
+|---|---|
+| `carparts.py` | Ortak parçalar: kabuk (kesitlerden loft + yumuşatma), teker yuvası ve dudakları, panel aralıkları (gerçek oluk), cam çerçeveleri ve ayrı cam nesneleri, kabinin iç yüzü, far/stop üniteleri ve LampRig kabukları, tampon, ızgara, ayna, kapı kolu, silecek, yazı, koltuk, direksiyon, gösterge paneli; rapor ve şartname denetimi |
+| `carwheels.py` | Teker: kesitli ve oluklu lastik, jant (flanş, fıçı, arka plaka), delikli disk / kollu jant yüzü, bijon, kapak, fren diski, kaliper |
+| `gen_<araba>.py` | O arabanın ölçü tabloları ve kendine özgü parçaları |
+| `gen_creature.py` | Yaratık: aynı kabuk ve teker adımları; üstüne kendi parçaları (ağız ve dişler, gözler, omurga ve kaburgalar, dikenler, et yamaları, damarlar, zımbalı yaralar, zincirler) |
+| `realcar_zfix.py` | Aynı düzlemde üst üste binen yüzeyleri ayırır (z-fighting) |
+| `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |
+| `preview_sheet.py` | FBX / .blend dosyalarından tek sayfalık önizleme çıkarır; oyundaki gibi arka yüzleri çizmez, ters dönmüş bir yüz delik olarak görünür |
+
+Bir arabanın kuruluş sırası her betikte aynıdır:
+
+1. **Alt gövde (`body`)**: yarım kesitler arabanın boyunca loft edilir, aynalanır, iki kez yumuşatılır (kıvrım
+   değerleri omuz ve kaput kenarı gibi çizgileri keskin tutar). Sonra kesilir: teker yuvaları, kabin boşluğu
+   (ayak boşlukları, arka koltuk, bagaj rafı), ızgara / hava girişi oyukları, kapı–kaput–bagaj **aralıkları**
+   (yüzeyi izleyen 8 mm'lik gerçek oluklar).
+2. **Üst gövde (`body_cabin`)**: tavan ve direkler loft edilir; `Glass` malzemeli yüzler çerçevelenip
+   (krom / lastik fitil) ayrı cam nesnelerine (`body_glass_*`) ayrılır, kabuğa bir iç yüz verilir.
+3. **Ayrıntılar (`body_details`)**: tamponlar, ızgara, lamba üniteleri, çıtalar, kollar, aynalar, silecekler,
+   yazılar, egzoz uçları. Lamba kabukları (LampRig) lens yüzlerinden, 5 mm dışarıda üretilir.
+4. **İç mekân (`body_interior`)** ve **alt takım (`body_under`)**: koltuklar, gösterge paneli, direksiyon; egzoz,
+   şaft, diferansiyel, depo.
+5. **Tekerler**, z-fighting düzeltmesi, rapor ve denetim.
+
+Bir arabayı yeniden üretirken **oyunun ölçtüğü değerler değişmesin** (§8): aks yerleri, iz genişliği, teker
+yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon uçları dahil). Bunlar değişirse arabanın
+çarpışma kutusu ve sürüşü de değişir. Üreticinin raporundaki `BODY BBOX` ve `WHEEL` satırları bu değerleri verir.
+
+**Plaka yok:** arabalara plaka konmaz (ne ön ne arka).
+
+Yaratık'ın farkları: camları kördür (opak `Glass`, iç mekân yok); göz, stop ve sinyal mercekleri kendiliğinden ışır
+(`EyeLens`, `TailLens`, `TurnLens`: `cp.materials` içinde beşinci değer `(r, g, b, güç)` ışımadır); gövdesinin
+sınır kutusunu en dıştaki dikenler, azı dişleri ve kuyruk kemikleri belirler (`X_MAX`, `Y_MIN`, `Y_MAX`).
+
+Ayrıntı düzeyi: araba başına yaklaşık 45–60 bin üçgen (gövde 25–40 bin, teker başına ~5 bin); Yaratık ~80 bin
+(bir maçta bir iki tane bulunur). Hasar, gövdenin her
+köşe noktasını gezdiği için gövdeyi gereğinden yoğun yapmayın; tekerler hasar almaz.

@@ -479,6 +479,112 @@ namespace CarParty.EditorTools
             Debug.Log($"[CarParty] Car previews in {folder}");
         }
 
+        /// <summary>
+        /// One picture of every car in the library that comes from Art/RealCars, as its model imports: placed and
+        /// scaled as on a car, its own materials, the paint in a body colour, the lamp shells hidden. A row per car,
+        /// front and rear three-quarter views, in Library/CarPreviews/library.png. Also from the command line (not with
+        /// -nographics): <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RenderCarLibrarySheet</c>.
+        /// </summary>
+        public static void RenderCarLibrarySheet()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<CarModelLibrary>(CarLibraryPath);
+            if (!library) { Debug.LogError("[CarParty] Car model library missing"); return; }
+            var entries = Enumerable.Range(0, library.Count).Select(i => library[i])
+                .Where(e => e.model && e.ownMaterials && AssetDatabase.GetAssetPath(e.model).StartsWith(RealCarsPath + "/")).ToList();
+            if (entries.Count == 0) { Debug.LogWarning("[CarParty] No car from Art/RealCars in the library"); return; }
+            const int W = 800, H = 450;
+            string folder = System.IO.Path.GetFullPath("Library/CarPreviews");
+            System.IO.Directory.CreateDirectory(folder);
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,
+                UnityEditor.SceneManagement.NewSceneMode.Single);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.50f, 0.52f, 0.56f);
+            DynamicGI.UpdateEnvironment();
+            var lightGo = new GameObject("PreviewLight");
+            var light = lightGo.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.2f;
+            lightGo.transform.rotation = Quaternion.Euler(48f, 150f, 0f);     // over the front left shoulder
+            var fill = new GameObject("PreviewFill").AddComponent<Light>();   // a weaker one over the rear right
+            fill.type = LightType.Directional;
+            fill.intensity = 0.7f;
+            fill.transform.SetParent(lightGo.transform, false);
+            fill.transform.rotation = Quaternion.Euler(40f, -40f, 0f);
+            var camGo = new GameObject("PreviewCamera");
+            var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.62f, 0.66f, 0.70f);
+            cam.fieldOfView = 24f;
+            var target = new RenderTexture(W, H, 24) { antiAliasing = 4 };
+            cam.targetTexture = target;
+            var views = new[] { new Vector3(-0.9f, 0.55f, 1.25f), new Vector3(0.9f, 0.55f, -1.25f) };
+            var sheet = new Texture2D(W * views.Length, H * entries.Count, TextureFormat.RGB24, false);
+            var cell = new Texture2D(W, H, TextureFormat.RGB24, false);
+            var paint = new Color(0.16f, 0.36f, 0.72f);
+            var made = new List<Object>();
+            // Every shader ready before its first picture (compiled in the background, the first car comes out with
+            // stand-in materials).
+            bool wasAsync = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            try
+            {
+                cam.Render(); // one frame for nothing: the first has no ambient light yet
+                for (int row = 0; row < entries.Count; row++)
+                {
+                    var entry = entries[row];
+                    var car = (GameObject)Object.Instantiate(entry.model);
+                    car.transform.SetPositionAndRotation(entry.localPosition, entry.localRotation);
+                    car.transform.localScale = Vector3.one * entry.scale;
+                    var rig = car.transform.Find("LampRig");
+                    if (rig) rig.gameObject.SetActive(false);
+                    string paintName = string.IsNullOrEmpty(entry.paintMaterial) ? CarVisuals.DefaultPaintMaterial : entry.paintMaterial;
+                    var bounds = new Bounds(Vector3.zero, Vector3.zero);
+                    foreach (var r in car.GetComponentsInChildren<Renderer>())
+                    {
+                        if (bounds.size == Vector3.zero) bounds = r.bounds;
+                        else bounds.Encapsulate(r.bounds);
+                        var materials = r.sharedMaterials;
+                        for (int i = 0; i < materials.Length; i++)
+                        {
+                            if (!materials[i] || !materials[i].name.StartsWith(paintName)) continue;
+                            var painted = new Material(materials[i]);
+                            painted.SetColor("_BaseColor", paint);
+                            made.Add(painted);
+                            materials[i] = painted;
+                        }
+                        r.sharedMaterials = materials;
+                    }
+                    for (int v = 0; v < views.Length; v++)
+                    {
+                        camGo.transform.position = bounds.center + views[v].normalized * bounds.size.magnitude * 1.55f;
+                        camGo.transform.LookAt(bounds.center);
+                        cam.Render(); // twice: a material's first frame can come out black (its shader variant is
+                        cam.Render(); // prepared by drawing it once)
+                        RenderTexture.active = target;
+                        cell.ReadPixels(new Rect(0, 0, W, H), 0, 0);
+                        cell.Apply();
+                        sheet.SetPixels(v * W, (entries.Count - 1 - row) * H, W, H, cell.GetPixels());
+                    }
+                    Object.DestroyImmediate(car);
+                }
+                sheet.Apply();
+                System.IO.File.WriteAllBytes($"{folder}/library.png", sheet.EncodeToPNG());
+                Debug.Log($"[CarParty] {entries.Count} cars pictured in {folder}/library.png");
+            }
+            finally
+            {
+                ShaderUtil.allowAsyncCompilation = wasAsync;
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                foreach (var o in made) Object.DestroyImmediate(o);
+                Object.DestroyImmediate(target);
+                Object.DestroyImmediate(sheet);
+                Object.DestroyImmediate(cell);
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(lightGo);
+            }
+        }
+
         static Texture2D ImportColormap()
         {
             string path = CarKitPath + "/colormap.png";

@@ -1,209 +1,42 @@
-
 """
-Dodge Charger 1969, built procedurally for Unity from measurements of the reference renders (ARABA_MODELI_TEKNIK.md):
+Dodge Charger 1969, built procedurally for Unity (ARABA_MODELI_TEKNIK.md) from the measurements of the reference
+renders, with the shared parts of carparts.py / carwheels.py:
 
   blender -b --python gen_dodge_charger_1969.py -- <out .blend>
 
-Blender: Z up, front -Y, car's left +X, metres, ground Z=0. Root empty "dodge-charger-1969" -> body (+ body_cabin,
-body_details), 4 wheel-*, LampRig. Export with export_realcar.py.
+Blender: Z up, front -Y, car's left +X, metres, ground Z=0. Root empty "dodge-charger-1969" -> body (the painted
+shell, with the cabin hollowed out, wheel wells, recessed grille and tail panel, shut lines cut in), body_cabin
+(roof and pillars, with an inside), body_glass_* (one object per pane), body_details, body_interior, body_under,
+4 wheel-*, LampRig. Export with export_realcar.py.
 """
-import bpy, bmesh, math, sys
+import bpy, bmesh, math, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import carparts as cp
+import carwheels as cw
+from carparts import Geo, lerp, lin, tab, clamp
 from mathutils import Vector
 
 NAME = "dodge-charger-1969"
 OUT = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 
-if bpy.app.background:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-else:
-    for _ob in list(bpy.data.objects):
-        bpy.data.objects.remove(_ob, do_unlink=True)
-    for _coll in (bpy.data.meshes, bpy.data.materials, bpy.data.cameras, bpy.data.lights):
-        for _b in list(_coll):
-            _coll.remove(_b)
-scene = bpy.context.scene
-scene.unit_settings.system = 'METRIC'
-scene.unit_settings.scale_length = 1.0
-
-# ------------------------------------------------------------------ materials
-M = {}
-def mat(name, rgb, metal=0.0, rough=0.5):
-    m = bpy.data.materials.new(name)
-    try:
-        m.use_nodes = True
-    except Exception:
-        pass
-    b = m.node_tree.nodes.get("Principled BSDF") if m.node_tree else None
-    if b:
-        b.inputs["Base Color"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)
-        b.inputs["Metallic"].default_value = metal
-        b.inputs["Roughness"].default_value = rough
-    m.diffuse_color = (rgb[0], rgb[1], rgb[2], 1.0)
-    m.metallic = metal
-    m.roughness = rough
-    M[name] = m
-
-mat("CarPaint", (0.20, 0.30, 0.43), 0.35, 0.30)
-mat("Glass", (0.010, 0.018, 0.028), 0.0, 0.05)
-mat("Chrome", (0.70, 0.71, 0.73), 1.0, 0.18)
-mat("Tire", (0.015, 0.015, 0.015), 0.0, 0.9)
-mat("Rim", (0.62, 0.64, 0.66), 0.8, 0.25)
-mat("RimDark", (0.02, 0.02, 0.022), 0.0, 0.5)
-mat("Trim", (0.012, 0.012, 0.014), 0.0, 0.6)
-mat("LensClear", (0.45, 0.50, 0.54), 0.0, 0.1)
-mat("LensAmber", (0.90, 0.32, 0.02), 0.0, 0.2)
-mat("LensRed", (0.45, 0.015, 0.015), 0.0, 0.2)
-mat("Underbody", (0.010, 0.010, 0.010), 0.0, 0.9)
-mat("GrilleDark", (0.010, 0.010, 0.012), 0.0, 0.6)
-mat("LampShell", (0.5, 0.5, 0.5), 0.0, 0.5)
-
-# ------------------------------------------------------------------ helpers
-def new_obj(name, bm, mats, parent=None):
-    me = bpy.data.meshes.new(name + "_mesh")
-    bm.to_mesh(me)
-    bm.free()
-    for m in mats:
-        me.materials.append(M[m])
-    ob = bpy.data.objects.new(name, me)
-    scene.collection.objects.link(ob)
-    if parent:
-        ob.parent = parent
-    return ob
-
-FACES = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
-
-def hexa(bm, x0, x1, y0, y1, zb0, zb1, zt0, zt1, mi=0):
-    x0, x1 = min(x0, x1), max(x0, x1)
-    vs = [bm.verts.new(p) for p in [(x0, y0, zb0), (x1, y0, zb0), (x1, y1, zb1), (x0, y1, zb1),
-                                     (x0, y0, zt0), (x1, y0, zt0), (x1, y1, zt1), (x0, y1, zt1)]]
-    for idx in FACES:
-        f = bm.faces.new([vs[i] for i in idx])
-        f.material_index = mi
-
-def box(bm, x0, x1, y0, y1, z0, z1, mi=0):
-    hexa(bm, x0, x1, y0, y1, z0, z0, z1, z1, mi)
-
-def cyl_y(bm, xc, zc, r, y0, y1, N=12, mi=0):
-    a = [bm.verts.new((xc + r * math.cos(2 * math.pi * i / N), y0, zc + r * math.sin(2 * math.pi * i / N))) for i in range(N)]
-    b = [bm.verts.new((xc + r * math.cos(2 * math.pi * i / N), y1, zc + r * math.sin(2 * math.pi * i / N))) for i in range(N)]
-    for i in range(N):
-        f = bm.faces.new((a[i], a[(i + 1) % N], b[(i + 1) % N], b[i]))
-        f.material_index = mi
-    for ring in (a, b):
-        f = bm.faces.new(ring)
-        f.material_index = mi
-
-def finish(bm, angle=38):
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    for f in bm.faces:
-        f.smooth = True
-    lim = math.radians(angle)
-    for e in bm.edges:
-        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > lim:
-            e.smooth = False
-
-def loft(stations, seg_mat, cap_mat, creases=(), crease_val=0.8):
-    bm = bmesh.new()
-    rings = []
-    for half in stations:
-        n = len(half) - 1
-        R = [bm.verts.new(p) for p in half]
-        L = [None] * (n + 1)
-        L[0], L[n] = R[0], R[n]
-        for i in range(1, n):
-            L[i] = bm.verts.new((-half[i][0], half[i][1], half[i][2]))
-        rings.append((R, L))
-    for k in range(len(rings) - 1):
-        (R0, L0), (R1, L1) = rings[k], rings[k + 1]
-        for j in range(len(R0) - 1):
-            f = bm.faces.new((R0[j], R0[j + 1], R1[j + 1], R1[j]))
-            f.material_index = seg_mat(j, k)
-            f = bm.faces.new((L0[j + 1], L0[j], L1[j], L1[j + 1]))
-            f.material_index = seg_mat(j, k)
-    for k in (0, len(rings) - 1):
-        R, L = rings[k]
-        for j in range(len(R) - 1):
-            vs = list(dict.fromkeys((R[j], R[j + 1], L[j + 1], L[j])))
-            if len(vs) >= 3:
-                f = bm.faces.new(vs)
-                f.material_index = cap_mat(j, k)
-    if creases:
-        lay = bm.edges.layers.float.get("crease_edge") or bm.edges.layers.float.new("crease_edge")
-        for k in range(len(rings) - 1):
-            (R0, L0), (R1, L1) = rings[k], rings[k + 1]
-            for j in creases:
-                for A, B in ((R0[j], R1[j]), (L0[j], L1[j])):
-                    e = bm.edges.get((A, B))
-                    if e:
-                        e[lay] = crease_val
-    finish(bm)
-    # recalc_face_normals can pick the wrong side on a lofted shell; a closed shell must have positive volume
-    vol = 0.0
-    for f in bm.faces:
-        vs = [v.co for v in f.verts]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
-    if vol < 0:
-        bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    return bm
-
-def densify(tab):
-    """Insert a cubic-Hermite midpoint between consecutive rows (column 0 = station s)."""
-    n, nc = len(tab), len(tab[0])
-    def tang(i, c):
-        if i == 0:
-            return (tab[1][c] - tab[0][c]) / (tab[1][0] - tab[0][0])
-        if i == n - 1:
-            return (tab[-1][c] - tab[-2][c]) / (tab[-1][0] - tab[-2][0])
-        return (tab[i + 1][c] - tab[i - 1][c]) / (tab[i + 1][0] - tab[i - 1][0])
-    out = []
-    for i in range(n - 1):
-        out.append(tuple(tab[i]))
-        h = tab[i + 1][0] - tab[i][0]
-        row = [0.5 * (tab[i][0] + tab[i + 1][0])]
-        for c in range(1, nc):
-            row.append(0.5 * tab[i][c] + 0.125 * tang(i, c) * h + 0.5 * tab[i + 1][c] - 0.125 * tang(i + 1, c) * h)
-        out.append(tuple(row))
-    out.append(tuple(tab[-1]))
-    return out
-
-def bake(ob):
-    bpy.context.view_layer.update()
-    dg = bpy.context.evaluated_depsgraph_get()
-    new_me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    old = ob.data
-    for m in list(ob.modifiers):
-        ob.modifiers.remove(m)
-    ob.data = new_me
-    bpy.data.meshes.remove(old)
-    new_me.name = ob.name + "_mesh"
-
-def post(ob, angle=40):
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    finish(bm, angle)
-    vol = 0.0
-    for f in bm.faces:
-        vs = [v.co for v in f.verts]
-        for k in range(1, len(vs) - 1):
-            vol += vs[0].dot(vs[k].cross(vs[k + 1])) / 6.0
-    if vol < 0:                      # closed shell must have positive volume (normals outward)
-        bmesh.ops.reverse_faces(bm, faces=bm.faces)
-    bm.to_mesh(ob.data)
-    bm.free()
-
+cp.reset()
+cp.materials(CarPaint=((0.20, 0.30, 0.43), 0.35, 0.30),
+             Seat=((0.30, 0.19, 0.10), 0.0, 0.65),               # saddle vinyl
+             BadgeRed=((0.55, 0.02, 0.02), 0.3, 0.4))
 
 # ------------------------------------------------------------------ dimensions measured from the reference renders
 # side view: 5.28 m = 1487 px -> 281.6 px/m. Front/back views: width/height = 1.51 -> body half width 1.147 m (roof 1.52 m).
 YF0 = -2.640
 HW = 1.147
 WB_F, WB_R = YF0 + 0.994, YF0 + 3.995      # axle y from the wheel centres in the side view
-TRACK_HALF = 0.925
+TRACK = 0.925
 WR = 0.343
+ARCH = 0.40
 TOP = [0.628, 0.916, 0.941, 0.966, 0.984, 1.001, 1.016, 1.026, 1.037, 1.044, 1.051, 1.058, 1.062, 1.065, 1.069, 1.069,
        1.069, 1.126, 1.172, 1.253, 1.332, 1.406, 1.477, 1.491, 1.502, 1.509, 1.516, 1.52, 1.52, 1.52, 1.516, 1.513,
        1.506, 1.498, 1.484, 1.466, 1.442, 1.406, 1.363, 1.321, 1.275, 1.232, 1.19, 1.143, 1.101, 1.094, 1.069, 1.058,
        1.044, 1.033, 1.019, 1.008, 0.991]       # side silhouette height every 0.1 m from the nose
+
 
 def top_z(s):
     i = min(max(s / 0.1, 0.0), 51.999)
@@ -211,8 +44,14 @@ def top_z(s):
     t = i - i0
     return TOP[i0] * (1 - t) + TOP[i0 + 1] * t
 
+
+def Y(s):
+    """Blender y of a station s metres behind the nose."""
+    return YF0 + s
+
+
 # ------------------------------------------------------------------ lower body: s, bottom z, top z (centre line), width factor, crown
-TUB = densify([
+TUB = [
     (0.00, 0.50, 0.880, 0.880, 0.040),
     (0.10, 0.46, 0.916, 0.950, 0.060),
     (0.25, 0.38, 0.955, 0.980, 0.075),
@@ -231,419 +70,253 @@ TUB = densify([
     (5.15, 0.44, 1.000, 0.915, 0.035),
     (5.255, 0.55, 0.985, 0.885, 0.030),
     (5.28, 0.58, 0.985, 0.880, 0.030),
-])
+]
+
 
 def tub_half(s, z0, z1, pf, c):
-    y = YF0 + s
+    """Half ring: floor, tucked-under sill, the flank bowed a little, the shoulder crease, the wing's top edge."""
+    y = Y(s)
     xs = HW * pf
     h = z1 - z0
     zc = z1 - c
-    return [(0.0, y, z0), (xs - 0.15, y, z0), (xs - 0.03, y, z0 + 0.06 * h), (xs, y, z0 + 0.22 * h),
-            (xs, y, zc - 0.20 * h), (xs - 0.015, y, zc - 0.08 * h), (xs - 0.07, y, zc),
-            (0.82 * xs, y, zc + 0.35 * c), (0.45 * xs, y, z1 - 0.15 * c), (0.0, y, z1)]
+    return [(0.0, y, z0), (xs - 0.24, y, z0), (xs - 0.07, y, z0 + 0.010), (xs - 0.012, y, z0 + 0.09 * h),
+            (xs - 0.002, y, z0 + 0.27 * h), (xs, y, z0 + 0.52 * h), (xs - 0.002, y, zc - 0.19 * h), (xs - 0.020, y, zc - 0.07 * h),
+            (xs - 0.075, y, zc), (0.80 * xs, y, zc + 0.40 * c), (0.45 * xs, y, z1 - 0.15 * c), (0.0, y, z1)]
 
-tub_bm = loft([tub_half(*t) for t in TUB],
-              lambda j, k: 1 if j == 0 else 0,
-              lambda j, k: 0, creases=(1, 3, 5, 6))
 
-def cylinder_x(bm, x0, x1, yc, zc, R, N=40):
-    a = [bm.verts.new((x0, yc + R * math.cos(2 * math.pi * i / N), zc + R * math.sin(2 * math.pi * i / N))) for i in range(N)]
-    b = [bm.verts.new((x1, yc + R * math.cos(2 * math.pi * i / N), zc + R * math.sin(2 * math.pi * i / N))) for i in range(N)]
-    for i in range(N):
-        bm.faces.new((a[i], a[(i + 1) % N], b[(i + 1) % N], b[i]))
-    bm.faces.new(a)
-    bm.faces.new(b)
-
-cut_bm = bmesh.new()
-for sx in (1, -1):
-    for yc in (WB_F, WB_R):
-        cylinder_x(cut_bm, sx * 0.60, sx * 1.35, yc, WR, 0.40)
-bmesh.ops.recalc_face_normals(cut_bm, faces=cut_bm.faces)
-
-root = bpy.data.objects.new(NAME, None)
-root.empty_display_type = 'PLAIN_AXES'
-scene.collection.objects.link(root)
-
-body = new_obj("body", tub_bm, ["CarPaint", "Underbody"], root)
-sub = body.modifiers.new("smooth", 'SUBSURF')
-sub.levels = 1
-sub.render_levels = 1
-bake(body)
-cutter = new_obj("cutter", cut_bm, ["Underbody"])
-mod = body.modifiers.new("arches", 'BOOLEAN')
-mod.operation = 'DIFFERENCE'
-mod.object = cutter
-mod.solver = 'EXACT'
-try:
-    mod.material_mode = 'TRANSFER'
-except Exception as e:
-    print("material_mode not set:", e)
-bake(body)
-bpy.data.objects.remove(cutter)
-post(body, 40)
-print("body materials:", [m.name for m in body.data.materials], "polys:", len(body.data.polygons))
-
+root = cp.empty(NAME)
+tub = cp.loft([tub_half(*t) for t in TUB],
+              lambda j, k: "Underbody" if j <= 1 else "CarPaint",
+              lambda j, e: "CarPaint",
+              crease=lambda j, k: {2: 0.5, 6: 0.7, 8: 0.5}.get(j, 0.0),
+              ring_crease=lambda j, k: 0.85 if k in (0, len(TUB) - 1) and j >= 2 else 0.0)
+body = tub.to_object("body", root)
+cp.subsurf(body, 2)
 ys = [v.co.y for v in body.data.vertices]
-YF, YB = min(ys), max(ys)
-print("nose y", round(YF, 4), "tail y", round(YB, 4))
+YFn, YBn = min(ys), max(ys)
+print("nose y", round(YFn, 4), "tail y", round(YBn, 4))
+cp.boolean(body, cp.arch_cutter([(WB_F, WR, ARCH), (WB_R, WR, ARCH)], 0.60, 1.40))
+S0 = cp.Surf(body)                 # the outer skin (with the wheel openings), before anything else is cut into it
 
-def surface_x(y, z):
-    best = 0.0
-    for v in body.data.vertices:
-        if abs(v.co.y - y) < 0.14 and abs(v.co.z - z) < 0.10:
-            best = max(best, abs(v.co.x))
-    return best
+# the cabin hollowed out: footwells, the rear seat between the wheel wells, the parcel shelf
+COCK = [(1.80, 0.895, 0.40), (3.52, 0.895, 0.40), (3.54, 0.57, 0.40), (3.86, 0.57, 0.40), (3.88, 0.84, 0.93), (4.27, 0.82, 0.93)]
+cp.cockpit(body, [(Y(s), w, zf) for s, w, zf in COCK])
+# the grille's and the tail panel's recesses
+YGB, YTB = YFn + 0.075, YBn - 0.05
+rc = Geo()
+rc.box((-0.95, YFn - 0.3, 0.585), (0.95, YGB, 0.80), "GrilleDark")
+rc.box((-0.93, YTB, 0.69), (0.93, YBn + 0.3, 0.87), "GrilleDark")
+cp.boolean(body, rc.to_object("cutter"))
+# shut lines: doors, bonnet, boot lid; the two scallops pressed into each door
+door = cp.fillet([(Y(1.74), 1.00), (Y(1.74), 0.345), (Y(3.06), 0.345), (Y(3.06), 1.00)], 0.05, 3)
+hood = cp.fillet([(0.73, Y(0.10)), (0.73, Y(1.545)), (-0.73, Y(1.545)), (-0.73, Y(0.10))], 0.06, 3, closed=True)
+boot = cp.fillet([(0.78, Y(4.56)), (0.78, Y(5.17)), (-0.78, Y(5.17)), (-0.78, Y(4.56))], 0.05, 3, closed=True)
+cp.cut_grooves(body, S0, [('side', door, (1, -1)), ('top', hood, (1,), True), ('top', boot, (1,), True)])
+cp.cut_grooves(body, S0, [('side', [(Y(1.90), 0.800), (Y(2.30), 0.858)], (1, -1)),
+                          ('side', [(Y(1.90), 0.700), (Y(2.30), 0.758)], (1, -1))], width=0.015, depth=0.008, batch=2)
+cp.tidy(body, 38)
+print("body polys", len(body.data.polygons), [m.name for m in body.data.materials])
 
 # ------------------------------------------------------------------ greenhouse: roof line = measured silhouette
-def clip(v, a, b):
-    return max(a, min(b, v))
+CS = [1.62, 1.70, 1.80, 1.95, 2.10, 2.20, 2.32, 2.50, 2.80, 3.05, 3.30, 3.50, 3.68, 3.85, 4.08, 4.31, 4.45]
 
-CS_ = [1.70, 1.80, 1.90, 2.00, 2.10, 2.20, 2.30, 2.45, 2.80, 3.20, 3.50, 3.68, 3.85, 4.08, 4.31, 4.45]
-CAB_T = []
-for s in CS_:
-    zt = top_z(s) + 0.015
+
+def cab_row(s):
+    zt = top_z(s) + (0.015 if s >= 1.70 else 0.006)
     zb = 1.050 if s < 3.4 else 1.050 + (s - 3.4) * 0.043
     xbf = 0.82 if s <= 3.0 else 0.82 - (s - 3.0) * 0.04
-    xtf = clip(0.58 + 0.75 * (1.52 - zt), 0.58, 0.82)
+    xtf = clamp(0.58 + 0.75 * (1.52 - zt), 0.58, 0.82)
     if s >= 4.4:
         zt = zb + 0.006
-    CAB_T.append((s, zb, zt, HW * xbf, HW * xtf))
-CAB = densify(CAB_T)
-CS = [r[0] for r in CAB]
+    return s, zb, zt, HW * xbf, HW * xtf
+
 
 def cab_half(s, zb, zt, xb, xt):
-    y = YF0 + s
-    return [(0.0, y, 0.92), (xb - 0.02, y, 0.92), (xb, y, zb), ((xb + xt) / 2 + 0.01, y, (zb + zt) / 2),
-            (xt + 0.015, y, zt - 0.05), (xt * 0.55, y, zt - 0.004), (0.0, y, zt)]
+    """Half ring: base inside the body, belt, side glass, roof rail (two strips round the corner), roof."""
+    y = Y(s)
+    k = clamp((zt - zb) / 0.30, 0.04, 1.0)
+    return [(0.0, y, 0.92), (xb - 0.02, y, 0.92), (xb, y, zb), ((xb + xt) / 2 + 0.012, y, (zb + zt) / 2 - 0.02 * k),
+            (xt + 0.024, y, zt - 0.085 * k), (xt + 0.004, y, zt - 0.032 * k), (xt - 0.05, y, zt - 0.012 * k),
+            (xt * 0.62, y, zt - 0.005 * k), (xt * 0.30, y, zt - 0.001 * k), (0.0, y, zt)]
+
 
 def cab_mat(j, k):
     sm = 0.5 * (CS[k] + CS[k + 1])
-    if j >= 4:                       # top faces: windshield and rear window only (top-down photo), roof + deck painted
-        return 1 if (1.70 <= sm < 2.20 or 3.85 <= sm < 4.31) else 0
-    if j in (2, 3):                  # door glass from the A-pillar vent window, B-pillar strip painted, quarter glass ends at s 3.68
-        return 1 if (1.95 <= sm < 3.00 or 3.10 <= sm < 3.68) else 0
-    return 0
-
-cab_bm = loft([cab_half(*r) for r in CAB], cab_mat, lambda j, k: 0, creases=(2, 4))
-cab = new_obj("body_cabin", cab_bm, ["CarPaint", "Glass"], body)
-sub = cab.modifiers.new("smooth", 'SUBSURF')
-sub.levels = 1
-sub.render_levels = 1
-bake(cab)
-post(cab, 40)
+    if j in (6, 7, 8) and (1.62 <= sm < 2.20 or 3.85 <= sm < 4.31):   # windscreen, rear window
+        return "Glass"
+    if j in (2, 3) and 1.95 <= sm < 3.68:                             # door and quarter glass (a pillarless hardtop)
+        return "Glass"
+    return "CarPaint"
 
 
-# ------------------------------------------------------------------ top details (measured from the top-down photo charger.jpeg)
-# hood: centre crease, two forward-facing blisters with dark mouths, panel seams; cowl vents; fuel cap; boot-lid seams
-from mathutils.bvhtree import BVHTree
-bpy.context.view_layer.update()
-_bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
-def surf(x, y, fallback=1.0):
-    hit = _bvh.ray_cast(Vector((x, y, 2.5)), Vector((0.0, 0.0, -1.0)))
-    return hit[0].z if hit[0] is not None else fallback
+cabin, panes = cp.greenhouse(body, [cab_half(*cab_row(s)) for s in CS], cab_mat, S0)
+print("panes", [p.name for p in panes])
+SC = cp.Surf(cabin)
+SG = cp.Surf(body, cabin, *panes)
 
-TM = ["CarPaint", "GrilleDark", "Trim", "Chrome"]
-tb = bmesh.new()
-def orient_f(f, out):
-    f.normal_update()
-    if f.normal.dot(Vector(out)) < 0:
-        f.normal_flip()
-def tface(vs, m, out, smooth=False):
-    vs = list(dict.fromkeys(vs))
-    if len(vs) < 3:
-        return
-    f = tb.faces.new(vs)
-    f.material_index = TM.index(m)
-    orient_f(f, out)
-    f.smooth = smooth
+# ------------------------------------------------------------------ details
+d = Geo()
+lamps = {}
 
-def bump(x_of, hw_of, s_of, h_of, na, nb, m="CarPaint", mouth=False, lift=0.0015):
+
+def lamp_faces(name, faces):
+    lamps.setdefault(name, []).extend(faces)
+
+
+# --- front: recessed grille, four round lamps, split by the painted centre bar
+YBAR = YGB - 0.036
+for x0, x1 in ((0.045, 0.600), (-0.600, -0.045)):
+    cp.grille_bars(d, (x0, 0.598), (x1, 0.787), (YBAR, -1), n_h=7, n_v=13, bar=0.005, mat_name="ChromeDark", depth=0.030)
+d.rbox((-0.033, YFn - 0.004, 0.586), (0.033, YGB + 0.01, 0.799), "CarPaint", 0.012)
+for x in (0.685, 0.855):
+    lamp_faces("Headlight_L", cp.round_lamp(d, (x, YBAR - 0.004, 0.692), 0.066, (0, -1, 0), bezel_w=0.011, back=0.04))
+    lamp_faces("Headlight_R", cp.round_lamp(d, (x, YBAR - 0.004, 0.692), 0.066, (0, -1, 0), bezel_w=0.011, back=0.04, mirror=True))
+cp.badge(d, "R/T", (0.33, YBAR - 0.002, 0.69), (0, -1, 0), height=0.055, mat_name="BadgeRed", depth=0.006)
+for z in (0.813,):                  # the bright lip above the grille
+    d.sweep([(x, S0.yf(x, z) - 0.003, z) for x in lin(-0.95, 0.95, 25)], cp.rounded_rect(0.012, 0.014, 0.004), "Chrome", up=(0, 0, 1))
+# bumper: a slim blade round the corners, two guards
+d.sweep(cp.bumper_path(1.085, YFn + 0.012, 0.34, 0.10, -1, 0.525), cp.rounded_rect(0.075, 0.110, 0.028, 3), "Chrome", up=(0, 0, 1))
+for m in (False, True):
+    d.rbox((0.262, YFn - 0.050, 0.43), (0.318, YFn + 0.01, 0.605), "Chrome", 0.016, mirror=m)
+# valance under the bumper with the parking / turn lamps
+YV = YFn + 0.030
+d.rbox((-0.97, YV, 0.335), (0.97, YV + 0.09, 0.49), "CarPaint", 0.03)
+lamp_faces("TurnFront_L", cp.round_lamp(d, (0.79, YV - 0.002, 0.412), 0.047, (0, -1, 0), lens="LensAmber", inner="LensAmber", bezel_w=0.009, back=0.03))
+lamp_faces("TurnFront_R", cp.round_lamp(d, (0.79, YV - 0.002, 0.412), 0.047, (0, -1, 0), lens="LensAmber", inner="LensAmber", bezel_w=0.009, back=0.03, mirror=True))
+
+# --- rear: the recessed tail panel with two long lamps a side, the name between them
+for m in (False, True):
+    res = cp.rect_lamp(d, (0.565, YTB, 0.78), 0.70, 0.115, (0, 1, 0), parts=(("LensRed", 1), ("LensRed", 1)), frame="Chrome",
+                       frame_w=0.008, proud=0.014, depth=0.012, bulge=0.004, mirror=m)
+    lamp_faces("Brake_R" if m else "Brake_L", res["LensRed"])
+cp.badge(d, "CHARGER", (0.0, YTB, 0.78), (0, 1, 0), height=0.040, mat_name="Chrome")
+d.sweep(cp.bumper_path(1.045, YBn - 0.012, 0.34, 0.10, 1, 0.64), cp.rounded_rect(0.075, 0.115, 0.028, 3), "Chrome", up=(0, 0, 1))
+YRV = YBn - 0.02
+d.rbox((-0.95, YRV - 0.09, 0.44), (0.95, YRV, 0.60), "CarPaint", 0.03)
+for m in (False, True):
+    res = cp.rect_lamp(d, (0.40, YRV, 0.515), 0.10, 0.045, (0, 1, 0), parts=(("LensWhite", 1),), frame="Chrome", frame_w=0.006,
+                       proud=0.006, depth=0.02, bulge=0.003, mirror=m)
+    lamp_faces("Reverse_R" if m else "Reverse_L", res["LensWhite"])
+for sx in (1, -1):
+    cp.exhaust_tip(d, (sx * 0.62, YBn - 0.005, 0.385), r=0.036, length=0.22)
+
+# --- flanks (built for the car's left, mirrored)
+L = Geo()
+cp.door_handle(L, S0, Y(2.93), 0.905, 1, 0.17, "bar")
+L.sweep([(S0.x(y, 0.335) + 0.006, y, 0.335) for y in lin(Y(1.46), Y(3.54), 16)], cp.rounded_rect(0.012, 0.034, 0.004), "Chrome", up=(0, 0, 1))
+LIP = [(-0.005, -0.040), (-0.005, 0.005), (0.003, 0.0075), (0.016, 0.006), (0.021, 0.0), (0.021, -0.008)]
+cp.arch_lip(L, S0, WB_F, WR, ARCH, LIP, "Chrome", sides=(1,))
+cp.arch_lip(L, S0, WB_R, WR, ARCH, LIP, "Chrome", sides=(1,))
+cp.rect_lamp(L, (S0.x(Y(0.40), 0.59) + 0.001, Y(0.40), 0.59), 0.10, 0.034, (1, 0, 0), parts=(("LensAmber", 1),), frame="Chrome",
+             frame_w=0.005, proud=0.004, depth=0.02, bulge=0.003)
+cp.rect_lamp(L, (S0.x(Y(5.10), 0.66) + 0.001, Y(5.10), 0.66), 0.10, 0.034, (1, 0, 0), parts=(("LensRed", 1),), frame="Chrome",
+             frame_w=0.005, proud=0.004, depth=0.02, bulge=0.003)
+# drip rail along the roof's edge, the bright strip where door glass meets quarter glass
+rail = []
+for s in lin(1.86, 3.95, 15):
+    zt = cab_row(s)[2]
+    z = zt - 0.060
+    rail.append((SC.x(Y(s), z) + 0.004, Y(s), z))
+L.sweep(rail, cp.rounded_rect(0.012, 0.012, 0.004), "Chrome", up=(0, 0, 1))
+zt = cab_row(3.05)[2]
+L.sweep([(SG.x(Y(3.05), z) + 0.002, Y(3.05), z) for z in lin(1.078, zt - 0.125, 5)], cp.rounded_rect(0.006, 0.020, 0.002), "Chrome", up=(0, 1, 0))
+# racing mirror: a bullet on a pedestal on the door's shoulder
+mx_, my_ = 0.985, Y(2.02)
+mz_ = S0.z(mx_, my_)
+L.cyl((mx_, my_, mz_ - 0.01), (mx_, my_ + 0.012, mz_ + 0.062), 0.014, "Chrome", 8)
+hc = Vector((mx_, my_ + 0.045, mz_ + 0.092))
+L.lathe([(-0.125, 0.0), (-0.105, 0.026), (-0.060, 0.047), (0.0, 0.054), (0.006, 0.050), (0.004, 0.046)], "Chrome", hc, (0, 1, 0), 14)
+L.disc(hc + Vector((0, 0.0045, 0)), (0, 1, 0), 0.046, "Mirror", 14)
+d.both(L)
+L.bm.free()
+
+# --- bonnet: two forward-facing blisters with dark mouths and the centre crease (seen in the top-down photo)
+def bump(x_of, hw_of, s_of, h_of, na, nb, mouth=False, lift=0.0032):
     rows = []
     for i in range(na + 1):
         a = i / na
-        y = YF0 + s_of(a)
-        hw = hw_of(a)
-        h = h_of(a)
-        row = []
+        y, hw, h = Y(s_of(a)), hw_of(a), h_of(a)
+        r = []
         for j in range(nb + 1):
             u = -1.0 + 2.0 * j / nb
             x = x_of(a) + u * hw
             prof = math.cos(u * math.pi / 2) ** 0.6 if abs(u) < 0.999 else 0.0
-            row.append(tb.verts.new((x, y, surf(x, y) + lift + h * prof)))
-        rows.append(row)
-    for i in range(na):
-        for j in range(nb):
-            tface((rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]), m, (0, 0, 1), True)
+            r.append((x, y, S0.z(x, y) + lift + h * prof))
+        rows.append(r)
+    d.grid(rows, "CarPaint", (0, 0, 1))
     if mouth:
-        r0 = rows[0]
-        g = [r0[0]] + [tb.verts.new((v.co.x, v.co.y, surf(v.co.x, v.co.y) + lift)) for v in r0[1:-1]] + [r0[-1]]
-        for j in range(nb):
-            tface((g[j], g[j + 1], r0[j + 1], r0[j]), "GrilleDark" if 1 <= j <= nb - 2 else "CarPaint", (0, -1, 0))
+        base = [(p[0], p[1] + 0.0005, S0.z(p[0], p[1]) + lift) for p in rows[0]]
+        d.grid([base, rows[0]], "GrilleDark", (0, -1, 0), smooth=False)
+
 
 for sx in (1, -1):
-    bump(lambda a, sx=sx: sx * 0.46, lambda a: 0.17 + 0.05 * a, lambda a: 0.62 + 0.72 * a,
-         lambda a: 0.042 * (1 - a) ** 0.9, 16, 10, mouth=True)
-bump(lambda a: 0.0, lambda a: 0.03, lambda a: 0.07 + 1.12 * a, lambda a: 0.011 * math.sin(math.pi * a) ** 0.6, 28, 6)
-
-def strip(pts, w, m, lift=0.0025):
-    L, R = [], []
-    for k, (x, y) in enumerate(pts):
-        if k == 0:
-            dx, dy = pts[1][0] - x, pts[1][1] - y
-        elif k == len(pts) - 1:
-            dx, dy = x - pts[k - 1][0], y - pts[k - 1][1]
-        else:
-            dx, dy = pts[k + 1][0] - pts[k - 1][0], pts[k + 1][1] - pts[k - 1][1]
-        n = math.hypot(dx, dy)
-        px, py = -dy / n * w / 2, dx / n * w / 2
-        a, b = (x + px, y + py), (x - px, y - py)
-        L.append(tb.verts.new((a[0], a[1], surf(*a) + lift)))
-        R.append(tb.verts.new((b[0], b[1], surf(*b) + lift)))
-    for k in range(len(pts) - 1):
-        tface((L[k], L[k + 1], R[k + 1], R[k]), m, (0, 0, 1))
-
-def lin(a, b, n):
-    return [a + (b - a) * i / (n - 1) for i in range(n)]
-HS = 0.73                                    # hood seam half width
+    bump(lambda a, sx=sx: sx * 0.46, lambda a: 0.17 + 0.05 * a, lambda a: 0.62 + 0.72 * a, lambda a: 0.042 * (1 - a) ** 0.9, 16, 10, mouth=True)
+bump(lambda a: 0.0, lambda a: 0.03, lambda a: 0.17 + 1.02 * a, lambda a: 0.011 * math.sin(math.pi * a) ** 0.6, 24, 6)
+# cowl: two louvred panels before the windscreen
 for sx in (1, -1):
-    strip([(sx * HS, YF0 + s) for s in lin(0.09, 1.545, 19)], 0.006, "Trim")
-strip([(x, YF0 + 0.09) for x in lin(-HS, HS, 19)], 0.006, "Trim")
-strip([(x, YF0 + 1.545) for x in lin(-HS, HS, 19)], 0.006, "Trim")
-# boot lid
-BS = 0.78
-strip([(x, YF0 + 4.57) for x in lin(-BS, BS, 17)], 0.006, "Trim")
+    rows = [[(sx * x, Y(s), S0.z(sx * x, Y(s)) + 0.003) for x in lin(0.09, 0.57, 9)] for s in lin(1.515, 1.60, 4)]
+    d.grid(rows, "GrilleDark", (0, 0, 1), smooth=False)
+    for xl in lin(0.15, 0.51, 7):
+        d.bar((sx * xl, Y(1.517), S0.z(sx * xl, Y(1.517)) + 0.0062), (sx * xl, Y(1.598), S0.z(sx * xl, Y(1.598)) + 0.0062), 0.012, 0.004, "Trim")
+# fuel filler: the bright quick-fill cap on the left rear wing
+gx, gy = 0.86, Y(4.54)
+gz = max(S0.z(gx + dx, gy + dy) for dx, dy in ((0.05, 0), (-0.05, 0), (0, 0.05), (0, -0.05), (0, 0)))
+d.lathe([(-0.02, 0.058), (0.004, 0.058), (0.008, 0.050), (0.012, 0.048), (0.019, 0.034), (0.021, 0.0)],
+        ["Trim", "Trim", "Chrome", "Chrome", "Chrome"], (gx, gy, gz), (0, 0, 1), 18)
+d.bar((gx - 0.03, gy, gz + 0.024), (gx + 0.03, gy, gz + 0.024), 0.012, 0.006, "Chrome")
+# wipers, aerial
+cp.wiper(d, SG, (0.64, Y(1.668)), (0.28, Y(1.715)), blade=0.44)
+cp.wiper(d, SG, (0.05, Y(1.668)), (-0.31, Y(1.715)), blade=0.44)
+cp.antenna(d, (-0.99, Y(1.50), S0.z(-0.99, Y(1.50))), h=0.60)
+
+rig = cp.lamp_rig(root, lamps)        # before the mesh of the details is frozen
+d.to_object("body_details", body)
+
+# ------------------------------------------------------------------ cabin: dash, wheel, two buckets, a bench, console
+it = Geo()
+cp.dashboard(it, Y(1.81), Y(2.14), 1.005, 0.885, 0.62, cluster_x=0.42)
+cp.steering_wheel(it, (0.42, Y(2.37), 0.985), tilt=22.0, r=0.19, spokes=3, column=0.26)
 for sx in (1, -1):
-    strip([(sx * BS, YF0 + s) for s in lin(4.57, 5.15, 9)], 0.006, "Trim")
-# cowl vents (two dark louvre panels each side of the centre line, in front of the windshield)
+    cp.seat(it, sx * 0.42, Y(2.52), 0.64, w=0.56, cushion=0.50, back_h=0.60, recline=18.0)
+cp.seat(it, 0.0, Y(3.24), 0.62, w=1.10, cushion=0.48, back_h=0.50, recline=22.0, headrest=False, bench=True)
+it.rbox((-0.10, Y(2.20), 0.39), (0.10, Y(3.12), 0.60), "Dash", 0.03)
+cp.gear_lever(it, 0.0, Y(2.50), 0.60, h=0.16)
+it.rbox((-0.80, Y(3.90), 0.925), (0.80, Y(4.25), 0.955), "Interior", 0.01)      # parcel shelf trim
+cp.rearview_mirror(it, (0.0, Y(2.22), 1.445))
+it.to_object("body_interior", body)
+
+# ------------------------------------------------------------------ underside: twin exhausts, driveline, axle, tank
+u = Geo()
 for sx in (1, -1):
-    na, nb = 3, 8
-    g = [[tb.verts.new((sx * x, YF0 + s, surf(sx * x, YF0 + s) + 0.003)) for x in lin(0.09, 0.57, nb + 1)] for s in lin(1.56, 1.67, na + 1)]
-    for i in range(na):
-        for j in range(nb):
-            tface((g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j]), "GrilleDark", (0, 0, 1))
-    for xl in lin(0.17, 0.49, 5):
-        strip([(sx * xl, YF0 + s) for s in lin(1.562, 1.668, 4)], 0.004, "Trim", 0.0035)
-# fuel cap on the left rear deck
-gx, gy = 0.86, YF0 + 4.54
-zc = max(surf(gx + dx, gy + dy) for dx, dy in ((0.06, 0), (-0.06, 0), (0, 0.06), (0, -0.06), (0, 0))) + 0.002
-for r_, dz, m in ((0.058, 0.0, "Trim"), (0.048, 0.004, "Chrome"), (0.030, 0.0075, "Trim")):
-    tface([tb.verts.new((gx + r_ * math.cos(2 * math.pi * k / 18), gy + r_ * math.sin(2 * math.pi * k / 18), zc + dz)) for k in range(18)], m, (0, 0, 1))
-new_obj("body_top", tb, TM, body)
-print("top details done")
+    u.tube([(sx * 0.22, Y(1.15), 0.215), (sx * 0.28, Y(1.9), 0.205), (sx * 0.30, Y(3.0), 0.205)], 0.030, "Exhaust", 8)
+    u.rbox((sx * 0.20, Y(3.0), 0.150), (sx * 0.42, Y(3.62), 0.245), "Exhaust", 0.04)                 # silencer
+    u.tube([(sx * 0.32, Y(3.62), 0.20), (sx * 0.50, Y(4.25), 0.30), (sx * 0.62, Y(4.75), 0.385), (sx * 0.62, YBn - 0.20, 0.385)], 0.028, "Exhaust", 8)
+    u.rbox((sx * 0.52, Y(3.35), 0.225), (sx * 0.58, Y(4.62), 0.255), "Chassis", 0.008)               # leaf spring
+    u.cyl((sx * 0.57, WB_R, 0.30), (sx * 0.86, WB_R, WR), 0.035, "Chassis", 8)                       # axle end in the well
+    u.cyl((sx * 0.57, WB_F, 0.33), (sx * 0.84, WB_F, WR), 0.022, "Chassis", 8)                       # steering arm
+    u.cyl((sx * 0.57, WB_F + 0.10, 0.25), (sx * 0.82, WB_F, WR - 0.09), 0.020, "Chassis", 8)         # lower arm
+u.cyl((0.0, Y(2.05), 0.215), (0.0, WB_R - 0.10, 0.225), 0.034, "Chassis", 10)                        # prop shaft
+u.ball((0.0, WB_R, 0.235), 0.115, "Chassis", 12, 6)                                                  # differential
+u.cyl((-0.57, WB_R, 0.235), (0.57, WB_R, 0.235), 0.045, "Chassis", 10)                               # axle tube
+u.rbox((-0.62, Y(0.94), 0.185), (0.62, Y(1.06), 0.255), "Chassis", 0.02)                             # K-member
+u.rbox((-0.16, Y(1.08), 0.165), (0.16, Y(1.52), 0.255), "Chassis", 0.03)                             # sump
+u.rbox((-0.13, Y(1.52), 0.180), (0.13, Y(2.08), 0.255), "Chassis", 0.04)                             # gearbox
+u.rbox((-0.46, Y(4.32), 0.255), (0.46, Y(4.90), 0.345), "Chassis", 0.03)                             # tank
+u.to_object("body_under", body)
 
+# ------------------------------------------------------------------ wheels: Magnum 500 (five bright spokes on a dark dish)
+W = 0.27
+RIM = 0.225
+af = cw.flange_a(W)
+wheel = dict(R=WR, W=W, rim_R=RIM, rim_mat="Chrome", N=40, tyre=dict(grooves=3, bulge=0.012),
+             face=[dict(kind="disc", prof=[(af - 0.050, 0.0), (af - 0.050, 0.075), (af - 0.062, 0.11), (af - 0.050, RIM - 0.016)],
+                        th=0.012, mat="RimDark", wall="RimDark", holes=dict(n=5, shape="round", r=0.158, d=0.036, phase=54.0)),
+                   dict(kind="spokes", n=5, r0=0.045, r1=RIM - 0.008, a0=af - 0.020, a1=af - 0.030, w0=0.074, w1=0.058, th=0.034, mat="Chrome",
+                        side_mat="ChromeDark", curve=1.6),
+                   dict(kind="cap", r=0.046, a=af - 0.016, h=0.016, mat="Chrome", shape="flat", badge=("BadgeRed", 0.022)),
+                   dict(kind="lugs", n=5, r=0.066, a=af - 0.022, mat="Chrome", phase=54.0)])
+cw.add_wheels(root, wheel, wheel, TRACK, TRACK, WB_F, WB_R)
 
-# ------------------------------------------------------------------ chrome windshield moulding
-_bvh_cab = BVHTree.FromObject(cab, bpy.context.evaluated_depsgraph_get())
-def surf_c(x, y):
-    z = surf(x, y, -9.0)
-    hit = _bvh_cab.ray_cast(Vector((x, y, 2.5)), Vector((0.0, 0.0, -1.0)))
-    if hit[0] is not None:
-        z = max(z, hit[0].z)
-    return z
-mb = bmesh.new()
-def ribbon(pts, w, lift=0.014):
-    L, R = [], []
-    for k, (x, y) in enumerate(pts):
-        if k == 0:
-            dx, dy = pts[1][0] - x, pts[1][1] - y
-        elif k == len(pts) - 1:
-            dx, dy = x - pts[k - 1][0], y - pts[k - 1][1]
-        else:
-            dx, dy = pts[k + 1][0] - pts[k - 1][0], pts[k + 1][1] - pts[k - 1][1]
-        n = math.hypot(dx, dy)
-        px, py = -dy / n * w / 2, dx / n * w / 2
-        a, b = (x + px, y + py), (x - px, y - py)
-        L.append(mb.verts.new((a[0], a[1], surf_c(*a) + lift)))
-        R.append(mb.verts.new((b[0], b[1], surf_c(*b) + lift)))
-    for k in range(len(pts) - 1):
-        f = mb.faces.new((L[k], L[k + 1], R[k + 1], R[k]))
-        f.material_index = 0
-        f.normal_update()
-        if f.normal.z < 0:
-            f.normal_flip()
-        f.smooth = False
-WS0, WS1 = 1.70, 2.20
-wrows = [r for r in CAB if WS0 - 1e-6 <= r[0] <= WS1 + 1e-6]
-for sx in (1, -1):
-    _side = [(sx * (r[4] + 0.015), YF0 + r[0]) for r in wrows]
-    _dense = []
-    for _a, _b in zip(_side[:-1], _side[1:]):
-        _dense += [(_a[0] + (_b[0] - _a[0]) * t_ / 3, _a[1] + (_b[1] - _a[1]) * t_ / 3) for t_ in range(3)]
-    _dense.append(_side[-1])
-    ribbon(_dense, 0.038)
-for r, d_ in ((wrows[0], 0.018), (wrows[-1], -0.018)):
-    xe = r[4] + 0.015
-    ribbon([(x, YF0 + r[0] + d_) for x in lin(-xe, xe, 40)], 0.038)
-new_obj("body_trim", mb, ["CarPaint"], body)
-print("windshield trim done")
-
-# ------------------------------------------------------------------ details (positions measured from the front/back/side renders)
-DM = ["Chrome", "Trim", "GrilleDark", "LensClear", "LensAmber", "LensRed", "Underbody"]
-def mi(n):
-    return DM.index(n)
-d = bmesh.new()
-GY, RY = YF, YB
-DEEP = 0.08
-
-# front: chrome bumper with wrap-around ends and two guards
-box(d, -1.06, 1.06, GY - 0.03, GY + 0.13, 0.47, 0.58, mi("Chrome"))
-for sx in (1, -1):
-    box(d, sx * 1.03, sx * 1.12, GY + 0.05, GY + 0.36, 0.47, 0.58, mi("Chrome"))
-    box(d, sx * 0.274, sx * 0.306, GY - 0.05, GY - 0.010, 0.30, 0.60, mi("Chrome"))
-# grille: two wide black panels, chrome frame and divider
-for sx in (1, -1):
-    box(d, sx * 0.03, sx * 1.015, GY - 0.008, GY + DEEP, 0.58, 0.80, mi("GrilleDark"))
-    box(d, sx * 1.015, sx * 1.04, GY - 0.012, GY + DEEP, 0.56, 0.82, mi("Chrome"))
-box(d, -1.04, 1.04, GY - 0.012, GY + DEEP, 0.80, 0.82, mi("Chrome"))
-box(d, -1.04, 1.04, GY - 0.012, GY + DEEP, 0.56, 0.58, mi("Chrome"))
-box(d, -0.03, 0.03, GY - 0.016, GY + DEEP, 0.56, 0.82, mi("Chrome"))
-for sx in (1, -1):
-    cyl_y(d, sx * 0.85, 0.69, 0.085, GY - 0.0105, GY + DEEP, 16, mi("LensClear"))
-    cyl_y(d, sx * 0.79, 0.376, 0.068, GY - 0.004, GY + DEEP, 16, mi("Chrome"))
-    cyl_y(d, sx * 0.79, 0.376, 0.054, GY - 0.0085, GY + DEEP, 16, mi("LensAmber"))
-    xm = surface_x(YF0 + 0.40, 0.59)
-    box(d, sx * (xm - 0.03), sx * (xm + 0.012), YF0 + 0.35, YF0 + 0.45, 0.56, 0.62, mi("LensAmber"))
-# rear: black recess, wide red lenses, chrome bumper, exhaust tips
-box(d, -1.07, 1.07, RY - DEEP, RY + 0.008, 0.66, 0.89, mi("GrilleDark"))
-box(d, -1.05, 1.05, RY - 0.09, RY + 0.03, 0.58, 0.70, mi("Chrome"))
-for sx in (1, -1):
-    box(d, sx * 0.21, sx * 0.98, RY - DEEP, RY + 0.0115, 0.705, 0.825, mi("LensRed"))
-    box(d, sx * 1.00, sx * 1.08, RY - 0.38, RY - 0.03, 0.58, 0.70, mi("Chrome"))
-    box(d, sx * 0.57, sx * 0.70, RY - 0.25, RY - 0.02, 0.34, 0.41, mi("Chrome"))
-    xm = surface_x(YF0 + 5.12, 0.65)
-    box(d, sx * (xm - 0.03), sx * (xm + 0.012), YF0 + 5.07, YF0 + 5.18, 0.62, 0.68, mi("LensRed"))
-    # mirrors, door handles, door shut lines
-    box(d, sx * 0.84, sx * 0.95, -0.665, -0.635, 1.03, 1.09, mi("Chrome"))
-    box(d, sx * 0.94, sx * 1.00, -0.72, -0.58, 1.08, 1.17, mi("Chrome"))
-    xh = surface_x(0.30, 0.90)
-    box(d, sx * (xh - 0.02), sx * (xh + 0.022), 0.20, 0.38, 0.88, 0.915, mi("Chrome"))
-    for yl in (YF0 + 1.72, YF0 + 3.05):
-        xl = surface_x(yl, 0.65)
-        box(d, sx * (xl - 0.02), sx * (xl + 0.003), yl - 0.0035, yl + 0.0035, 0.34, 0.96, mi("Trim"))
-    xl = surface_x(-0.25, 0.40)
-    box(d, sx * (xl - 0.02), sx * (xl + 0.003), YF0 + 1.72, YF0 + 3.05, 0.337, 0.3435, mi("Trim"))
-finish(d, 80)
-for f in d.faces:
-    f.smooth = False
-new_obj("body_details", d, DM, body)
-
-# ------------------------------------------------------------------ wheels (tyre 0.27 m wide, 0.343 m radius, 0.235 m rim)
-PROF = [(-0.105, 0.0), (-0.105, 0.240), (-0.125, 0.262), (-0.135, 0.300), (-0.120, 0.330), (-0.090, 0.343),
-        (0.090, 0.343), (0.120, 0.330), (0.135, 0.300), (0.125, 0.262), (0.112, 0.240), (0.118, 0.232),
-        (0.118, 0.205), (0.118, 0.0)]
-def make_wheel(name, sx, yc):
-    N = 28
-    w = bmesh.new()
-    rings = []
-    for x, r in PROF:
-        if r < 1e-6:
-            rings.append([w.verts.new((sx * x, 0.0, 0.0))])
-        else:
-            rings.append([w.verts.new((sx * x, r * math.cos(2 * math.pi * k / N), r * math.sin(2 * math.pi * k / N))) for k in range(N)])
-    for i in range(len(PROF) - 1):
-        a, b = rings[i], rings[i + 1]
-        m = 0 if i < 10 else 1
-        for k in range(N):
-            k2 = (k + 1) % N
-            if len(a) == 1:
-                vs = (a[0], b[k], b[k2])
-            elif len(b) == 1:
-                vs = (a[k], a[k2], b[0])
-            else:
-                vs = (a[k], a[k2], b[k2], b[k])
-            f = w.faces.new(vs)
-            f.material_index = m
-    bmesh.ops.recalc_face_normals(w, faces=w.faces)
-    for f in w.faces:
-        f.smooth = True
-    for e in w.edges:
-        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(35):
-            e.smooth = False
-    def add_poly(pts, mi_):
-        f = w.faces.new([w.verts.new(p) for p in pts])
-        f.material_index = mi_
-        f.normal_update()
-        if f.normal.x * sx < 0:
-            f.normal_flip()
-        f.smooth = False
-    x1 = 0.118 + 0.0012
-    x2 = x1 + 0.0012
-    x3 = x2 + 0.0012
-    add_poly([(sx * x1, 0.205 * math.cos(2 * math.pi * t / 24), 0.205 * math.sin(2 * math.pi * t / 24)) for t in range(24)], 2)
-    for q in range(5):
-        a0 = 2 * math.pi * q / 5 + 0.31
-        ca, sa = math.cos(a0), math.sin(a0)
-        pa, pb = -sa, ca
-        pts = []
-        for r_, hw in ((0.055, 0.020), (0.212, 0.032)):
-            pts.append((sx * x2, r_ * ca + hw * pa, r_ * sa + hw * pb))
-        for r_, hw in ((0.212, 0.032), (0.055, 0.020)):
-            pts.append((sx * x2, r_ * ca - hw * pa, r_ * sa - hw * pb))
-        add_poly(pts, 1)
-    add_poly([(sx * x3, 0.058 * math.cos(2 * math.pi * t / 12), 0.058 * math.sin(2 * math.pi * t / 12)) for t in range(12)], 1)
-    ob = new_obj(name, w, ["Tire", "Rim", "RimDark"], root)
-    ob.location = (sx * TRACK_HALF, yc, WR)
-    return ob
-
-make_wheel("wheel-front-left", +1, WB_F)
-make_wheel("wheel-front-right", -1, WB_F)
-make_wheel("wheel-back-left", +1, WB_R)
-make_wheel("wheel-back-right", -1, WB_R)
-
-# ------------------------------------------------------------------ LampRig (every shell sits 5-7 mm outside its lens)
-rig = bpy.data.objects.new("LampRig", None)
-rig.empty_display_type = 'PLAIN_AXES'
-scene.collection.objects.link(rig)
-rig.parent = root
-
-def lamp(name, shapes):
-    lb = bmesh.new()
-    for s in shapes:
-        if s[0] == "box":
-            box(lb, *s[1:], 0)
-        else:
-            cyl_y(lb, *s[1:], 0)
-    bmesh.ops.recalc_face_normals(lb, faces=lb.faces)
-    new_obj(name, lb, ["LampShell"], rig)
-
-HY = (GY - 0.0185, GY - 0.0165)
-TY = (GY - 0.0155, GY - 0.0135)
-BY = (RY + 0.0165, RY + 0.0185)
-for sx, side in ((1, "L"), (-1, "R")):
-    lamp("Headlight_" + side, [("cyl", sx * 0.85, 0.69, 0.088, HY[0], HY[1], 16)])
-    lamp("TurnFront_" + side, [("cyl", sx * 0.79, 0.376, 0.056, TY[0], TY[1], 16)])
-    lamp("Brake_" + side, [("box", sx * 0.21, sx * 0.98, BY[0], BY[1], 0.705, 0.825)])
-
-# ------------------------------------------------------------------ z-fighting: pull overlapping coplanar faces 3 mm apart
-import os
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import realcar_zfix
-realcar_zfix.resolve(root)
-
-# ------------------------------------------------------------------ report + save
-mn = Vector((1e9, 1e9, 1e9))
-mx = Vector((-1e9, -1e9, -1e9))
-tris = 0
-for ob in root.children_recursive:
-    if ob.type != 'MESH' or ob.parent == rig:
-        continue
-    tris += sum(len(p.vertices) - 2 for p in ob.data.polygons)
-    if ob.name.startswith("wheel"):
-        continue
-    for v in ob.data.vertices:
-        w = ob.matrix_world @ v.co
-        for i in range(3):
-            mn[i] = min(mn[i], w[i])
-            mx[i] = max(mx[i], w[i])
-print("BODY BBOX", tuple(round(c, 3) for c in mn), tuple(round(c, 3) for c in mx), "TRIS", tris)
-# side silhouette check against the reference (max z per 0.1 m)
-err = []
-for i in range(2, 52):
-    s = i * 0.1
-    zs = [v.co.z for o in (body, cab) for v in o.data.vertices if abs(v.co.y - (YF0 + s)) < 0.05]
-    if zs:
-        err.append(round(max(zs) - TOP[i], 3))
-print("SILHOUETTE ERR", min(err), max(err))
-if OUT:
-    bpy.ops.wm.save_as_mainfile(filepath=OUT)
-    print("SAVED", OUT)
+# ------------------------------------------------------------------ z-fighting, checks, report, save
+print("SILHOUETTE ERR", cp.silhouette(cp.Surf(body, cabin, *panes), Y, TOP))
+cp.finish(root, rig, NAME, OUT)

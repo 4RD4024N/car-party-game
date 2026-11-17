@@ -47,6 +47,7 @@ namespace CarParty.Cars
             public Vector3[] stock, moved, offsets;
             public List<Vector2> mask; // per vertex: x scratches, y soot (UV3)
             public float scale; // world metres per local unit
+            public Bounds reach; // the box of the stock vertices (the part's own space): a hit clear of it skips the part
         }
 
         /// <summary>The size of a hit on the body (see <see cref="ShapeOf"/>).</summary>
@@ -426,10 +427,12 @@ namespace CarParty.Cars
             var mask = new List<Vector2>(stock.Length);
             for (int i = 0; i < stock.Length; i++) mask.Add(Vector2.zero);
             mesh.SetUVs(3, mask); // a clean mask: whatever the model had in UV3 is not damage
+            var reach = new Bounds(stock.Length > 0 ? stock[0] : Vector3.zero, Vector3.zero);
+            foreach (var v in stock) reach.Encapsulate(v);
             return new Part
             {
                 space = space, mesh = mesh, stock = stock, moved = (Vector3[])stock.Clone(), offsets = new Vector3[stock.Length],
-                mask = mask, bodyWeight = bodyWeight, scale = Mathf.Max(1e-5f, space.lossyScale.x),
+                mask = mask, bodyWeight = bodyWeight, scale = Mathf.Max(1e-5f, space.lossyScale.x), reach = reach,
             };
         }
 
@@ -493,6 +496,12 @@ namespace CarParty.Cars
                 if (!part.space) continue;
                 var space = part.space;
                 Vector3 local = space.InverseTransformPoint(point);
+                // A part the hit cannot reach stays as it is, without a walk over its vertices (a detailed body is a
+                // dozen meshes): no vertex lies nearer than the part's box, and the stretch only draws a dent out
+                // along the car by that factor.
+                float far = Mathf.Max(dentIt ? shape.radius * Mathf.Max(1f, shape.stretch) : 0f,
+                    shape.scratch > 0f ? shape.scratchRadius * Mathf.Max(1f, shape.scratchStretch) : 0f) / part.scale;
+                if (part.reach.SqrDistance(local) >= far * far) continue;
                 Vector3 push = space.InverseTransformDirection(inward) * ((dentIt ? shape.depth : 0f) / part.scale);
                 Vector3 localAlong = space.InverseTransformDirection(along).normalized;
                 bool changed = Deform(part.stock, part.offsets, part.moved, part.bodyWeight, local, push, localAlong,
@@ -652,6 +661,8 @@ namespace CarParty.Cars
             {
                 if (!part.space) continue;
                 Vector3 local = part.space.InverseTransformPoint(worldPoint);
+                float far = radius / part.scale;
+                if (part.reach.SqrDistance(local) >= far * far) continue;
                 if (Scratch(part.stock, part.mask, part.bodyWeight, local, Vector3.forward, radius / part.scale, 1f, 0f, amount))
                     part.mesh.SetUVs(3, part.mask);
             }

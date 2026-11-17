@@ -11,6 +11,8 @@ namespace CarParty.EditorTools
     /// triangle (an empty there keeps its lamps' meshes from being turned at all); its placeholder mesh goes too.
     /// The models' Chrome materials (bumpers, grille frames, mouldings) are toned down from mirror to brushed metal
     /// as they import, so they stop flaring white under the party sun; only the paint keeps a moderate sheen.
+    /// A brake caliper modelled under a wheel node ("caliper...") gets a WheelFixedPart, which keeps it from spinning
+    /// with the wheel.
     /// <para>
     /// The turn takes that form only when Unity bakes the axis conversion into the meshes (Bake Axis Conversion, set
     /// here before every import). Left off, the conversion lands in the nodes' rotations instead, the stray turn is not
@@ -24,7 +26,7 @@ namespace CarParty.EditorTools
         static bool IsRealCar(string path) => path.Replace('\\', '/').Contains("/Art/RealCars/");
 
         // Bumped so every real car imports again when this postprocessor changes what it does to them.
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 8;
 
         /// <summary>
         /// The chrome the models are exported with (metallic 1, roughness 0.18-0.25) is a mirror: under the party sun,
@@ -101,7 +103,12 @@ namespace CarParty.EditorTools
             foreach (var node in root.GetComponentsInChildren<Transform>(true))
             {
                 if (node == root.transform || node.parent == root.transform) continue;
-                if (node.localPosition.sqrMagnitude > 1e-6f || Quaternion.Angle(node.localRotation, StrayTurn) > 0.5f) continue;
+                if (Quaternion.Angle(node.localRotation, StrayTurn) > 0.5f) continue;
+                // Under a wheel node (a caliper) the export also leaves a stray offset, made of the wheel's own place:
+                // such a part is modelled about the wheel's centre and belongs at it.
+                bool onWheel = node.parent.name.StartsWith("wheel-");
+                if (!onWheel && node.localPosition.sqrMagnitude > 1e-6f) continue;
+                node.localPosition = Vector3.zero;
                 node.localRotation = Quaternion.identity;
                 fixedNodes++;
             }
@@ -111,6 +118,11 @@ namespace CarParty.EditorTools
                 if (rig.TryGetComponent(out MeshRenderer placeholder)) Object.DestroyImmediate(placeholder);
                 if (rig.TryGetComponent(out MeshFilter filter)) Object.DestroyImmediate(filter);
             }
+            // A brake caliper under a wheel node rides with the wheel but does not spin with it.
+            foreach (var node in root.GetComponentsInChildren<Transform>(true))
+                if (node.name.StartsWith("caliper") && node.parent && node.parent.name.StartsWith("wheel-")
+                    && !node.TryGetComponent(out CarParty.Cars.WheelFixedPart _))
+                    node.gameObject.AddComponent<CarParty.Cars.WheelFixedPart>();
             if (fixedNodes > 0) Debug.Log($"[CarParty] {assetPath}: {fixedNodes} nested nodes straightened");
             // The car library holds this model's fit - which way it faces, its wheel anchors, its hull - measured on
             // the import before. A model imported anew (a new file, other settings) can face the other way now: until

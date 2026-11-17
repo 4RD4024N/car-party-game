@@ -9,7 +9,9 @@ empty named like the file, under it body (CarPaint for the paint), the four whee
 Headlight_L/R, Brake_L/R, TurnFront_L/R, TurnRear_L/R; Z up, front toward -Y, ground at Z 0.
 Blender's FBX export does not turn meshes under an empty that is itself under an empty (root > LampRig > lamps) when
 baking the axes, so the LampRig empty becomes a mesh object with one zero-area triangle first; its lamps keep their
-place. The nodes below the root's children come with a stray quarter turn, which RealCarPostprocessor (Unity) removes.
+place. The nodes below the root's children come with a stray quarter turn, which RealCarPostprocessor (Unity) removes;
+a node under a wheel (a brake caliper, modelled about the wheel's centre) also comes with a stray offset made of the
+wheel's own place, which it removes too.
 
 Before exporting, zfix() removes z-fighting (docs/audit/model_zfight.json, same method as
 ArtSource/ZFix3/_build/zscan_fbx.py): faces that lie in the same plane, face the same way and overlap (a grille or a

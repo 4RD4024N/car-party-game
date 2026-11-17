@@ -1,3 +1,5 @@
+# SUPERSEDED: the creature in the game is built by ArtSource/RealCars/gen_creature.py (build_all.sh creature). This is the
+# first, low-detail model, kept for reference; running it would write the old model over the new one.
 # GECE AVI creature car (half van / half hearse, fused with flesh) -> Assets/_Game/Art/RealCars/creature/creature.fbx
 # Follows ArtSource/RealCars/ARABA_MODELI_TEKNIK.md: Blender Z up, front -Y, ground Z=0, metres.
 # Run inside Blender:  exec(open(r"...\build_creature.py", encoding="utf-8").read())

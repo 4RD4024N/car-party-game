@@ -25,7 +25,7 @@ def script_for(fbx):
         "Tracks/MountainPass.fbx": "ArtSource/Tracks/_build/build_mountain.py",
         "Lobby/Lobby.fbx": "ArtSource/Lobby/_build/build_lobby.py",
         "City/City.fbx": "ArtSource/City/City.blend (hand/gen scene; exported by ArtSource/ZFix/_build/export_city.py)",
-        "RealCars/creature/creature.fbx": "ArtSource/Party/_build/build_creature.py",
+        "RealCars/creature/creature.fbx": "ArtSource/RealCars/gen_creature.py",
     }
     if fbx in fixed:
         return fixed[fbx]

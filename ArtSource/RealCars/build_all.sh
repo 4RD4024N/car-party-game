@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Builds the realistic cars (and the night hunt's creature) from their generators and exports them into the game:
+#   gen_<car>.py  ->  ArtSource/RealCars/<name>.blend  ->  Assets/_Game/Art/RealCars/<name>/<name>.fbx
+# Usage (from anywhere):  ArtSource/RealCars/build_all.sh [name ...]      (no names: every car)
+# BLENDER=<path to blender> overrides the Blender to run. Each car's log goes to reports/<name>.log (not in git);
+# a car whose generator or checks fail is not exported.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+BLENDER="${BLENDER:-/d/Steam/steamapps/common/Blender/blender.exe}"
+declare -A GEN=(
+  [dodge-charger-1969]=gen_dodge_charger_1969.py
+  [mercedes-w124]=gen_mercedes_w124.py
+  [lada-niva]=gen_lada_niva.py
+  [lamborghini-countach]=gen_lamborghini_countach.py
+  [lancia-delta-integrale]=gen_lancia_delta_integrale.py
+  [mitsubishi-l300]=gen_mitsubishi_l300.py
+  [fiat-126p-mavi]=gen_fiat_126p.py
+  [sedan-sports]=gen_sedan_sports.py
+  [creature]=gen_creature.py
+)
+NAMES=("$@")
+[ ${#NAMES[@]} -eq 0 ] && NAMES=(dodge-charger-1969 mercedes-w124 lada-niva lamborghini-countach lancia-delta-integrale mitsubishi-l300 fiat-126p-mavi sedan-sports creature)
+status=0
+cd "$HERE"
+for name in "${NAMES[@]}"; do
+  gen="${GEN[$name]:-}"
+  if [ -z "$gen" ]; then echo "$name: no generator"; status=1; continue; fi
+  mkdir -p "$HERE/reports"; log="$HERE/reports/$name.log"
+  "$BLENDER" -b --python "$gen" -- "$HERE/$name.blend" > "$log" 2>&1
+  if ! grep -q "^CHECK OK" "$log" || grep -q "Traceback" "$log"; then
+    echo "$name: BUILD FAILED (see $log)"; grep -E "CHECK ERROR|Error" "$log" | head -5; status=1; continue
+  fi
+  mkdir -p "$ROOT/Assets/_Game/Art/RealCars/$name"
+  "$BLENDER" -b "$HERE/$name.blend" --python export_realcar.py -- "$name" "$ROOT/Assets/_Game/Art/RealCars/$name/$name.fbx" >> "$log" 2>&1
+  if ! grep -q "^EXPORTED" "$log"; then echo "$name: EXPORT FAILED (see $log)"; status=1; continue; fi
+  echo "$name: $(grep -E '^BODY BBOX' "$log" | sed 's/BODY BBOX //')"
+done
+exit $status

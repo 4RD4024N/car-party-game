@@ -157,6 +157,22 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>
+        /// The cars' upkeep once, from the command line (batch mode, where the automatic upkeep is off):
+        /// <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RunCarUpkeepOnce</c>. As the editor does by itself
+        /// when a model in Art/RealCars changes - the library fitted again, tunings, lamp rigs, the car prefab - and
+        /// then the lamp check, whose errors start with [CarParty] in the log.
+        /// </summary>
+        public static void RunCarUpkeepOnce()
+        {
+            BuildCarModelLibrary();
+            ApplyCarTunings();
+            ApplyCarLampRigs();
+            RebakeCarPrefab();
+            ValidateCarLampRigs();
+            Debug.Log("[CarParty] Car upkeep run from the command line.");
+        }
+
+        /// <summary>
         /// The Playground's upkeep once, from the command line (batch mode, where the automatic upkeep is off):
         /// <c>-executeMethod CarParty.EditorTools.PrototypeBuilder.RunUpkeepOnce</c>.
         /// </summary>
