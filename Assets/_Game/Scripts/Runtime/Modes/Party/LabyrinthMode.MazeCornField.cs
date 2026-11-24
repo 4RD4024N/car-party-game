@@ -241,10 +241,12 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
-            var fog = ThemeFog.colour;
-            air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
-                .Configure(new Vector3(24f, -60f, 0f), new Color(1f, 0.82f, 0.58f), 1.55f, fog, 0.002f, fog,
-                    new Color(0.62f, 0.66f, 0.82f), new Color(1f, 0.82f, 0.62f), new Color(0.6f, 0.5f, 0.36f), 1.05f);
+            // The shared golden hour (docs/MapRevision/ART_BIBLE.md §1), the sun kept low in the west over the corn. The
+            // maze's own close fog (ThemeFog, linear) is the labyrinth's game and stays as the mode sets it.
+            air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky().UsePreset(MapLookPreset.GoldenHour, new MapLookTweak
+            {
+                OverrideSunYaw = true, SunYaw = -60f, Tint = ThemeFog.colour, TintAmount = 0.15f,
+            });
         }
 
         // The crop circle's size, its height over the floor; the scarecrow's; the post a car can hit (the model has no

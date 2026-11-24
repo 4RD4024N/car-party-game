@@ -23,8 +23,10 @@ shade = F.shade
 # Colours picked from palette cells whose surface suits them.
 K = {
     # corn field
-    "dirt": "#8C7F6B", "dirt_d": "#5C452E", "dirt_m": "#66543D", "dirt_dd": "#403326",
-    "hay": "#E6C35A", "hay2": "#DBB85C", "hay_m": "#B89966", "hay_d": "#8E7F4C", "hay_r": "#B8A56A",
+    # Map revision (ART_BIBLE §3, colour = surface): the soil's patches on RockCliff (they snapped to WoodPlanks: wood
+    # grain in the dirt), the straw on Hay (#E6C35A / #DBB85C snapped to PaintedMetal: a metallic sheen).
+    "dirt": "#8C7F6B", "dirt_d": "#5B5146", "dirt_m": "#7D746A", "dirt_dd": "#3D3A37",
+    "hay": "#B8A56A", "hay2": "#8E7F4C", "hay_m": "#B89966", "hay_d": "#8E7F4C", "hay_r": "#B8A56A",
     "core": ["#2F4A2B", "#335C29", "#2E5C29", "#3B5A35", "#2F6A32"],
     "stalk": ["#6FA84A", "#579940", "#8FC35A", "#5B9040", "#6EAD4D", "#4A8442", "#5C9E4D", "#78B35E"],
     "leaf": ["#3F7A3A", "#4C7A38", "#6EAD4D", "#4A8A42", "#579940", "#3A7A3A", "#5E9B4F", "#4F8F45", "#8FC35A"],

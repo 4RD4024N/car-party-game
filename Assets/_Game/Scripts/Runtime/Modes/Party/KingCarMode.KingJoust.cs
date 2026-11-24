@@ -79,13 +79,14 @@ namespace CarParty.Modes
             JoustShell();
             JoustOutside(rig);
 
-            // A bright banner-day: a high warm sun, a clean blue sky, a little haze on the hills.
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1) for the banner-day, instead of a 1.7 sun.
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            air.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky()
-                .Configure(new Vector3(54f, -38f, 0f), new Color(1f, 0.95f, 0.84f), 1.7f, new Color(0.74f, 0.86f, 0.98f), 0.0011f,
-                    new Color(0.5f, 0.73f, 0.97f), new Color(0.58f, 0.76f, 1f), new Color(0.95f, 0.92f, 0.82f), new Color(0.44f, 0.56f, 0.32f), 1.1f);
+            air.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                OverrideSunYaw = true, SunYaw = -38f, Tint = new Color(0.7f, 0.82f, 0.6f), TintAmount = 0.05f,
+            });
         }
 
         // Laid at exactly its length: the models have no end faces, so no joint can flicker.

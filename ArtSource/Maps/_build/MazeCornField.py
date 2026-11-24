@@ -18,7 +18,9 @@ OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "MazeCornField.blend")
 OUT_REPORT = os.path.join(HERE, "MazeCornField_report.json")
 
 UP = (0, 0, 1)
-STRAW = ["#E6C35A", "#DBB85C", "#B8A56A"]
+# Map revision (ART_BIBLE §3, colour = surface): straw on the Hay cells; #E6C35A / #DBB85C snapped to PaintedMetal
+# (a metallic sheen on the crop circles).
+STRAW = ["#B8A56A", "#8E7F4C", "#B8A56A"]
 STRAW_D = ["#C99A12", "#B89966", "#8E7F4C"]
 STUBBLE = ["#4A7838", "#579940", "#6FA84A"]
 WOOD, WOOD_D, WOOD_L = "#6B4A2E", "#4B3524", "#9E7A4C"

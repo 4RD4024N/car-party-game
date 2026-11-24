@@ -40,8 +40,8 @@ Preset kullanılmayan harita bugünkü gibi görünür. Postprocess (`PartyAtmos
 
 | Preset | Haritalar |
 |---|---|
-| Day | Plaj Kupası, Yüzen Pazar, Grand Prix, Askeri Poligon, Liman, Bomba Fabrikası, Cam Sera, Lale Bahçeleri, Korsan Koyu, Kolezyum, Turnuva Meydanı, Mısır Tarlası, Holi Festivali, Saat Kulesi |
-| GoldenHour (4) | Kapadokya, Savana, İstanbul Mahallesi, *(1 boş)* |
+| Day | Plaj Kupası, Yüzen Pazar, Grand Prix, Askeri Poligon, Liman, Bomba Fabrikası, Cam Sera, Lale Bahçeleri, Korsan Koyu, Kolezyum, Turnuva Meydanı, Holi Festivali, Saat Kulesi |
+| GoldenHour (4) | Kapadokya, Savana, İstanbul Mahallesi, Mısır Tarlası |
 | Night | Lanetli Köy, Retrowave (neon tweak) |
 | Interior | Sirk Çadırı, Yarışma Stüdyosu, AVM Otoparkı, Motorsport Atölyesi |
 

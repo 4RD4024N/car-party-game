@@ -9,7 +9,7 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
 | 3 | Taç Kapma | Sirk Çadırı | polish | Interior (kanvas %8) | | Faz 2 |
 | 4 | Yarış | Anadolu Grand Prix | polish | Day (sıcak %6) | | Faz 3 |
 | 5 | Savaş Yarışı | Askeri Poligon | polish | Day (bozkır tonu %12) | | Faz 3 |
-| 6 | Drift Kralı | Liman | brief | Day | | |
+| 6 | Drift Kralı | Liman | done (değişiklik gerekmedi) | Day (gündüz zaten taban = Day) | | Faz 5 |
 | 7 | Hırsız Polis | Kapadokya | brief | GoldenHour | | |
 | 8 | Park Ustası | AVM Otoparkı | brief | Interior | | |
 | 9 | Dyno | Motorsport Atölyesi | brief | Interior | | |
@@ -19,8 +19,8 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
 | 13 | Kırmızı Işık | Lale Bahçeleri | polish | Day (güneş −52°, yeşil %6) | | Faz 4 |
 | 14 | Bayrak Kapma | Korsan Koyu | polish | Day (güneş −65°, lagün %8) | | Faz 4 |
 | 15 | Demolition Derby | Gladyatör Kolezyumu | polish | Day (traverten %8) | | Faz 4 |
-| 16 | Kral Arabası | Turnuva Meydanı | brief | Day | | |
-| 17 | Labirent | Mısır Tarlası | brief | Day | | |
+| 16 | Kral Arabası | Turnuva Meydanı | polish | Day (güneş −38°) | | Faz 5 |
+| 17 | Labirent | Mısır Tarlası | polish | GoldenHour (güneş −60°, mısır sisi %15) | | Faz 5 |
 | 18 | Mayın Tarlası | Savana | brief | GoldenHour | | |
 | 19 | Boya Savaşı | Holi Festivali | brief | Day | | |
 | 20 | Tron | Retrowave Gün Batımı | brief | Night (neon) | | |
@@ -126,6 +126,22 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
 - **Preset:** Day. Önceki 1.85 öğle güneşi kumu beyaza yakıyordu.
 - **Zemin:** arena kumu orta tona çekildi (Sand, L* 69); yıpranmış halka Dirt. Önceki rastgele sarı lekeler saman dokusundan geliyordu, kaldırıldı.
 - **Seyirci:** 12 renk toga yerine 3 ton (krem, bordo, mor).
+
+### Liman (Faz 5)
+- **Işık:** değişiklik gerekmedi. Gündüz ışığı denetimde ölçülen haliyle `Day` preseti ile birebir aynı (1.35, 42°/325°, aynı ortam ışığı ve sis); gece varyantı `PortDaylight` ile yönetiliyor.
+- **Materyaller:** kendi dokulu materyallerini kullanıyor ve parlaklık değerleri bible sınırları içinde (asfalt 0.28, beton 0.14–0.18, konteyner 0.35).
+- **Açık kalan:** geniş gri avlu alanları ve bazı açılarda kameranın önüne giren aydınlatma direği. Builder büyük (1900 satır); ayrı bir turda ele alınabilir.
+
+### Turnuva Meydanı (Faz 5)
+- **Zemin:** turnuva alanı (`#B08A5A`) ve kapı yolları (`#A8845A`) WoodPlanks'e denk geliyordu, tırmıklı toprak tahta zemin gibi okunuyordu. Alan kum (Sand, L* 69), yollar toprak (Dirt) oldu; avlular toprak kaldı.
+- **Preset:** Day; önceki güneş 1.7'ydi.
+- **Açık kalan:** alanın ortası hâlâ boş ("ölü alan"); çit, bayrak ve saman balyası kümeleri eklenmedi.
+
+### Mısır Tarlası (Faz 5)
+- **Preset:** GoldenHour (4 GoldenHour hakkının sonuncusu); güneş batıda korundu. Labirentin kendi yakın sisi (ThemeFog, lineer) mod oyunu olduğu için olduğu gibi kaldı.
+- **Ekin çemberleri:** saman renkleri PaintedMetal'e denk geliyordu (metalik parlama); Hay dokusuna çekildi.
+- **Tarla zemini:** lekeler WoodPlanks'e denk geliyordu (toprakta tahta damarı); RockCliff'e çekildi. Saman tutamları Hay oldu.
+- **Ortak script:** zemin `build_maze_number_themes.py` içinde ve bu script başka arenalarla ortak; sadece `MazeCornFloor` yeniden üretildi. Aynı renk anahtarlarını kullanan diğer arenalar bir sonraki üretimde aynı iyileştirmeyi alacak.
 
 ## Faz 0 (2026-11-24)
 - Denetim: `SLOP_AUDIT.md` (görüntüler `Recordings/MapRevision/_audit`, kontak sayfaları `_sheets`; Recordings git'e girmez).

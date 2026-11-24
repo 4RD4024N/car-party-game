@@ -400,13 +400,15 @@ def floor(mb):
     for i in range(n):
         y0, y1 = -FY + i * (2 * FY / n), -FY + (i + 1) * (2 * FY / n)
         mb.face([(-FX, y0, GRASS_Z), (FX, y0, GRASS_Z), (FX, y1, GRASS_Z), (-FX, y1, GRASS_Z)], cols[i % 2], hint=(0, 0, 1))
-    D = "#B08A5A"
+    # Map revision (ART_BIBLE §3, colour = surface): the lists raked sand on the Sand cell, the gate roads Dirt, the
+    # yards stay Dirt. #B08A5A / #A8845A snapped to WoodPlanks: the lists read as a plank floor.
+    D = "#B5A784"
     # The lists: one box, the two gate roads and the two yards joined to it with no inner faces at the joins.
     F.b2(mb, -18, 18, -46, 46, GRASS_Z, DIRT_Z, D, skip=("-z", "+y", "-y"))
     for s in (-1, 1):
         a, b = (46, 62) if s > 0 else (-62, -46)
         # The road: its sides show, its ends meet the lists and the yard. Where it meets the lists the lists' end shows.
-        F.b2(mb, -7, 7, a, b, GRASS_Z, DIRT_Z, "#A8845A", skip=("-z", "+y", "-y"))
+        F.b2(mb, -7, 7, a, b, GRASS_Z, DIRT_Z, "#8C7F6B", skip=("-z", "+y", "-y"))
         for xa, xb in ((-18, -7), (7, 18)):
             yy = s * 46.0
             mb.face([(xa, yy, GRASS_Z), (xb, yy, GRASS_Z), (xb, yy, DIRT_Z), (xa, yy, DIRT_Z)], D, hint=(0, s, 0))
