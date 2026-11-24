@@ -4,7 +4,9 @@
 # Usage: Tools/playtest.sh [ModeClass,ModeClass,...]   (default: every mode)
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UNITY="${UNITY:-/d/UnityEditors/6000.6.7f1/Editor/Unity.exe}"
+if [ "$(uname)" = "Darwin" ]; then DEFAULT_UNITY=/Applications/Unity/Hub/Editor/6000.6.7f1/Unity.app/Contents/MacOS/Unity
+else DEFAULT_UNITY=/d/UnityEditors/6000.6.7f1/Editor/Unity.exe; fi
+UNITY="${UNITY:-$DEFAULT_UNITY}"
 export PLAYTEST_MODES="${1:-}"
 OUT="${PLAYTEST_OUT:-$ROOT/Recordings/Playtest}"
 mkdir -p "$OUT"

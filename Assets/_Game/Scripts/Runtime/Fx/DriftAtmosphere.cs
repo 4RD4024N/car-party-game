@@ -25,6 +25,12 @@ namespace CarParty.Fx
         [Tooltip("The camera clears to the sky colour while here (an arena out in the Playground's sky, whose own skybox is dark).")]
         [SerializeField] bool clearToSky;
 
+        [Tooltip("The map revision's shared look (MapLook, docs/MapRevision/ART_BIBLE.md): a preset in place of the numbers above.")]
+        [SerializeField] bool usePreset;
+        [SerializeField] MapLookPreset preset;
+        [SerializeField] MapLookTweak tweak;
+        float shadowStrength = 0.82f;
+
         /// <summary>The camera clears to this map's sky colour while it is here, not to the skybox.</summary>
         public DriftAtmosphere ClearToSky()
         {
@@ -37,6 +43,32 @@ namespace CarParty.Fx
         {
             reach = metres;
             return this;
+        }
+
+        /// <summary>
+        /// The map's light from a shared preset (ART_BIBLE §1) rather than numbers of its own: sun, ambient, fog, the sky's
+        /// colours and the preset's grade, nudged only as far as <paramref name="mapTweak"/> allows.
+        /// </summary>
+        public DriftAtmosphere UsePreset(MapLookPreset look, MapLookTweak mapTweak = default)
+        {
+            usePreset = true;
+            preset = look;
+            tweak = mapTweak;
+            FromPreset();
+            return this;
+        }
+
+        void FromPreset()
+        {
+            var s = MapLook.Resolve(preset, tweak);
+            Configure(new Vector3(s.SunPitch, s.SunYaw, 0f), s.SunColor, s.SunIntensity, s.FogColor, s.FogDensity, s.MidSky,
+                s.AmbientSky, s.AmbientEquator, s.AmbientGround, 1f);
+            shadowStrength = s.ShadowStrength;
+        }
+
+        void Awake()
+        {
+            if (usePreset) FromPreset(); // a scene map's saved choice
         }
 
         public void Configure(Vector3 sunAngles, Color sunColour, float sunIntensity, Color fogColour, float fogDensity, Color skyColour,
@@ -58,6 +90,8 @@ namespace CarParty.Fx
         bool applied;
         readonly List<(Light light, float intensity, Color color, Quaternion rotation)> suns = new();
         Color savedFog, savedSky, savedEquator, savedGround, savedBackground;
+        Material savedSkybox;
+        float savedShadow = 0.82f;
         CameraClearFlags savedClear;
         float savedDensity, savedAmbient;
         Camera camera;
@@ -95,6 +129,8 @@ namespace CarParty.Fx
             savedEquator = RenderSettings.ambientEquatorColor;
             savedGround = RenderSettings.ambientGroundColor;
             savedAmbient = RenderSettings.ambientIntensity;
+            savedSkybox = RenderSettings.skybox;
+            if (suns.Count > 0 && suns[0].light) savedShadow = suns[0].light.shadowStrength;
             if (camera)
             {
                 savedBackground = camera.backgroundColor;
@@ -114,6 +150,7 @@ namespace CarParty.Fx
                 light.color = sunColour;
                 // One sun's worth of light, however many directional lights the scenes bring.
                 light.intensity = lit ? 0f : sunIntensity;
+                if (usePreset && !lit) light.shadowStrength = shadowStrength;
                 lit = true;
             }
             RenderSettings.fogColor = fogColour;
@@ -122,6 +159,22 @@ namespace CarParty.Fx
             RenderSettings.ambientEquatorColor = ambientEquator;
             RenderSettings.ambientGroundColor = ambientGround;
             RenderSettings.ambientIntensity = ambientIntensity;
+            if (usePreset)
+            {
+                // The preset's sky in place of a flat colour: the camera draws the skybox again.
+                var skybox = MapLook.Show(this, MapLook.Resolve(preset, tweak));
+                if (skybox && RenderSettings.skybox != skybox)
+                {
+                    RenderSettings.skybox = skybox;
+                    DynamicGI.UpdateEnvironment();
+                }
+                if (camera)
+                {
+                    camera.backgroundColor = skyColour;
+                    camera.clearFlags = skybox ? CameraClearFlags.Skybox : clearToSky ? CameraClearFlags.SolidColor : camera.clearFlags;
+                }
+                return;
+            }
             if (camera)
             {
                 camera.backgroundColor = skyColour;
@@ -132,9 +185,12 @@ namespace CarParty.Fx
         void Restore()
         {
             applied = false;
+            bool first = true;
             foreach (var (light, intensity, color, rotation) in suns)
             {
                 if (!light) continue;
+                if (usePreset && first) light.shadowStrength = savedShadow;
+                first = false;
                 light.intensity = intensity;
                 light.color = color;
                 light.transform.rotation = rotation;
@@ -146,6 +202,15 @@ namespace CarParty.Fx
             RenderSettings.ambientEquatorColor = savedEquator;
             RenderSettings.ambientGroundColor = savedGround;
             RenderSettings.ambientIntensity = savedAmbient;
+            if (usePreset)
+            {
+                MapLook.Hide(this);
+                if (savedSkybox && RenderSettings.skybox != savedSkybox)
+                {
+                    RenderSettings.skybox = savedSkybox;
+                    DynamicGI.UpdateEnvironment();
+                }
+            }
             if (camera)
             {
                 camera.backgroundColor = savedBackground;

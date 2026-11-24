@@ -5,10 +5,18 @@
 # Usage: Tools/compile_check.sh            (from the project root)
 set -u
 cd "$(dirname "$0")/.."
-CSC=/d/UnityEditors/6000.6.7f1/Editor/Data/DotNetSdk/sdk/8.0.318/Roslyn/bincore/csc.dll
-DOTNET=/d/UnityEditors/6000.6.7f1/Editor/Data/DotNetSdk/dotnet.exe
+if [ "$(uname)" = "Darwin" ]; then
+  SDK=/Applications/Unity/Hub/Editor/6000.6.7f1/Unity.app/Contents/Resources/Scripting/DotNetSdk
+  CSC=$SDK/sdk/8.0.318/Roslyn/bincore/csc.dll
+  DOTNET=$SDK/dotnet
+  winpath() { echo "$1"; }
+else
+  CSC=/d/UnityEditors/6000.6.7f1/Editor/Data/DotNetSdk/sdk/8.0.318/Roslyn/bincore/csc.dll
+  DOTNET=/d/UnityEditors/6000.6.7f1/Editor/Data/DotNetSdk/dotnet.exe
+  winpath() { cygpath -m "$1"; }
+fi
 DAG=$(ls -d Library/Bee/artifacts/*.dag | head -1)
-OUT=$(cygpath -m "$(mktemp -d)")
+OUT=$(winpath "$(mktemp -d)")
 mkdir -p "$OUT"
 status=0
 

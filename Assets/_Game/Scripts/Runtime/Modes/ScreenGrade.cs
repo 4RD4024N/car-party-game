@@ -14,6 +14,18 @@ namespace CarParty.Modes
 
         public static ScreenGrade Neutral => new() { Filter = Color.white };
 
+        /// <summary>Both grades at once (the map's shared look under a mode's own): summed, filters multiplied.</summary>
+        public static ScreenGrade Add(ScreenGrade a, ScreenGrade b) => new()
+        {
+            Temperature = a.Temperature + b.Temperature,
+            Tint = a.Tint + b.Tint,
+            Saturation = a.Saturation + b.Saturation,
+            Contrast = a.Contrast + b.Contrast,
+            Exposure = a.Exposure + b.Exposure,
+            Vignette = a.Vignette + b.Vignette,
+            Filter = a.Filter * b.Filter,
+        };
+
         /// <summary>Part of the way from <paramref name="a"/> to <paramref name="b"/> (eases one mode's look into the next).</summary>
         public static ScreenGrade Lerp(ScreenGrade a, ScreenGrade b, float t) => new()
         {

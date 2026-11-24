@@ -63,7 +63,8 @@ namespace CarParty.Fx
         {
             var gm = GameManager.Instance;
             bool round = gm && gm.IsSpawned && gm.Mode && gm.State is GameState.Countdown or GameState.Playing or GameState.RoundEnd;
-            var target = round ? gm.Mode.Grade : ScreenGrade.Neutral;
+            // The map's shared look (MapLook preset) under the mode's own grade.
+            var target = round ? ScreenGrade.Add(MapLook.ActiveGrade, gm.Mode.Grade) : ScreenGrade.Neutral;
             float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime / (EaseSeconds * 0.35f));
             shown = ScreenGrade.Lerp(shown, target, k);
 

@@ -84,7 +84,7 @@ namespace CarParty.Fx
             }
 
             // If NightHuntMode restored AmbientMode.Trilight after a night round, keep equator/ground colors rich.
-            if (RenderSettings.ambientMode == AmbientMode.Trilight)
+            if (RenderSettings.ambientMode == AmbientMode.Trilight && !MapLook.Active)
             {
                 RenderSettings.ambientEquatorColor = AmbientEquator;
                 RenderSettings.ambientGroundColor = AmbientGround;
