@@ -5,6 +5,7 @@ using CarParty.Core;
 using CarParty.Modes;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using CarParty.Fx;
 using UnityEngine;
 
 namespace CarParty.EditorTools
@@ -81,6 +82,16 @@ namespace CarParty.EditorTools
             new GameObject(RaceTrackStampPrefix + RaceTrackStamp(model)).transform.SetParent(root.transform, false);
 
             var track = BuildRaceTrack(name, model, position, root.transform);
+            // The map revision's flagship track takes the shared daylight (docs/MapRevision/ART_BIBLE.md §1); the other
+            // tracks keep the game's base look until their turn.
+            if (model == "GrandPrix")
+            {
+                var air = new GameObject("Atmosphere");
+                air.transform.SetParent(root.transform, false);
+                air.transform.position = position;
+                air.AddComponent<DriftAtmosphere>().Within(3000f).UsePreset(MapLookPreset.Day,
+                    new MapLookTweak { Tint = new Color(0.95f, 0.82f, 0.62f), TintAmount = 0.06f });
+            }
             var so = new SerializedObject(set);
             var list = so.FindProperty("tracks");
             list.arraySize = 1;

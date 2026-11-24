@@ -2,9 +2,10 @@
 import bpy, bmesh, math, os, random, struct, zlib, shutil
 from mathutils import Vector
 
-BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
-PAL_PATH = BASE + r"\Assets\_Game\Art\City\city_palette.png"
-BUILD_DIR = BASE + r"\ArtSource\Arenas\_build"
+# The project root from this file (ArtSource/Tracks/_build), so the build runs on any machine.
+BASE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+PAL_PATH = os.path.join(BASE, "Assets", "_Game", "Art", "City", "city_palette.png")
+BUILD_DIR = os.path.join(BASE, "ArtSource", "Arenas", "_build")
 SZ = 256
 CP = 16
 _P = {"img": None, "px": None, "new": {}, "cache": {}}
@@ -64,7 +65,7 @@ def cell_of(hexstr):
 def save_palette():
     if not _P["new"]:
         return {}
-    bak = BUILD_DIR + r"\city_palette_original.png"
+    bak = os.path.join(BUILD_DIR, "city_palette_original.png")
     if not os.path.exists(bak):
         shutil.copyfile(PAL_PATH, bak)
     px = _P["px"]

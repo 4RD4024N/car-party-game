@@ -7,15 +7,15 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
 | 1 | Futbol | Plaj Kupası | brief | Day | | pilot |
 | 2 | Sumo | Yüzen Pazar | polish | Day (güneş −58°, yeşim %10) | | Faz 2 |
 | 3 | Taç Kapma | Sirk Çadırı | polish | Interior (kanvas %8) | | Faz 2 |
-| 4 | Yarış | Anadolu Grand Prix | brief | Day | | |
-| 5 | Savaş Yarışı | Askeri Poligon | brief | Day | | |
+| 4 | Yarış | Anadolu Grand Prix | polish | Day (sıcak %6) | | Faz 3 |
+| 5 | Savaş Yarışı | Askeri Poligon | polish | Day (bozkır tonu %12) | | Faz 3 |
 | 6 | Drift Kralı | Liman | brief | Day | | |
 | 7 | Hırsız Polis | Kapadokya | brief | GoldenHour | | |
 | 8 | Park Ustası | AVM Otoparkı | brief | Interior | | |
 | 9 | Dyno | Motorsport Atölyesi | brief | Interior | | |
 | 10 | Bomba | Bomba Fabrikası | brief | Day | | pilot |
 | 11 | Çöken Zemin | Cam Sera | polish | Day (güneş 62°/−40°: güneş ışını mekaniği; yeşil %8) | | Faz 2 |
-| 12 | Sayı Kapmaca | Yarışma Stüdyosu | brief | Interior | | |
+| 12 | Sayı Kapmaca | Yarışma Stüdyosu | polish | Interior (lacivert %30) | | Faz 3 |
 | 13 | Kırmızı Işık | Lale Bahçeleri | brief | Day | | |
 | 14 | Bayrak Kapma | Korsan Koyu | brief | Day | | |
 | 15 | Demolition Derby | Gladyatör Kolezyumu | brief | Day | | |
@@ -88,6 +88,28 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
   - neredeyse beyaz neon nane camlar (L* 93);
   - camlara boyanmış sahte parlama ve yaprak gölgesi şeritleri.
 - **Açık kalan:** saksının çevresindeki renkli çakıllar hâlâ serpinti gibi duruyor (bahçe modelinde; hücre zemininde değil).
+
+### Anadolu Grand Prix (Faz 3)
+- **Preset:** Day, sıcak tona %6.
+- **Yol:** AsphaltWorn dokusu (önce beton dokusundaydı); omuzlar açık beton; çizgiler krem (önce plastik beyazdı).
+- **Kum tuzakları:** taş dokusu (önce plastikti, parlıyordu).
+- **Tribün:** seyirci 3 ton; reklam panoları tek sıra teal, arada bir krem (önce 7 rastgele renk).
+- **Çim:** 16 m'lik dama deseni yerine iki yakın yeşil, yavaş geçişlerle.
+- **Ağaçlar:** 700 çam düzgün serpinti yerine 42 koru halinde, aralarda açıklık.
+- **Pipeline:** `ArtSource/Tracks/_build` script'leri sabit Windows yolu yerine kendi konumlarından çalışıyor (build_grandprix.py, arena_lib.py).
+
+### Askeri Poligon (Faz 3)
+- **Preset:** Day, bozkır tonuna %12. Önceki 74° / 1.6 öğle güneşi gölgesizdi, yolu tozda kaybettiriyordu.
+- **Yol:** AsphaltWorn, tozdan bir ton koyu, artık okunuyor.
+- **Toz:** iki ton saman dokusu yerine kum dokusu.
+- **Pipeline:** `CombatPoligon.py` sabit Windows yolu yerine kendi konumundan çalışıyor.
+
+### Yarışma Stüdyosu (Faz 3)
+- **Preset:** Interior, stüdyonun lacivertine %30 (salon karanlık bir çerçeve olarak kalıyor).
+- **Hücreler:** neredeyse siyah plastik paneller yerine mat lacivert (Plaster).
+- **Rampa hücreleri:** sarı-lacivert şeritler yerine krem ok işaretleri (eğim yine okunur).
+- **Seyirci:** 12 rastgele tişört rengi yerine 3 ton; LED bandı tek renk.
+- **Açık kalan:** hücre kenarlarındaki sarı/cyan/magenta yükseklik ışıkları oyun bilgisi olduğu için kaldı; zemin hâlâ yoğun.
 
 ## Faz 0 (2026-11-24)
 - Denetim: `SLOP_AUDIT.md` (görüntüler `Recordings/MapRevision/_audit`, kontak sayfaları `_sheets`; Recordings git'e girmez).

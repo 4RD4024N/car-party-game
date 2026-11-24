@@ -33,7 +33,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int CombatPoligonVersion = 2;
+        const int CombatPoligonVersion = 3;
         public const string CombatPoligonSceneName = "Map_Combat_Poligon";
         const string CombatPoligonStampPrefix = "CombatPoligon #";
         const string CombatPoligonModel = "CombatPoligon"; // the model's and the centre line's file name
@@ -137,11 +137,12 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(5000f, 10f, 4000f);
 
-            // Hard noon on the steppe: the sun nearly overhead and pale, short shadows, a tan dust haze closing the far
-            // hills, a washed-out sky, warm light thrown up from the dust.
-            model.gameObject.AddComponent<DriftAtmosphere>().Within(1700f).ClearToSky().Configure(new Vector3(74f, -35f, 0f), new Color(1f, 0.96f, 0.86f), 1.6f,
-                new Color(0.82f, 0.76f, 0.62f), 0.0011f, new Color(0.74f, 0.78f, 0.78f),
-                new Color(0.62f, 0.7f, 0.82f), new Color(0.86f, 0.78f, 0.64f), new Color(0.56f, 0.47f, 0.34f), 0.95f);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1) instead of a flat noon (74°, 1.6: no shadows, the road
+            // lost in the dust); the horizon leaning a little to the steppe's tan.
+            model.gameObject.AddComponent<DriftAtmosphere>().Within(1700f).ClearToSky().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                Tint = new Color(0.86f, 0.78f, 0.62f), TintAmount = 0.12f,
+            });
 
             // The map's link into the Playground's combat race: its track set (the race's own list stays on its tracks).
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();

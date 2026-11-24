@@ -24,7 +24,7 @@
 #
 # usage: blender -b --factory-startup --python CombatPoligon.py
 import sys, os, math, json, random
-BASE = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game"
+BASE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))  # any machine
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import bpy
 import numpy as np
@@ -44,7 +44,7 @@ REMAP = {
     "30475c": "2f4468", "337342": "56603a", "9e2e24": "a82a22",   # drums
     "4a4e54": "4a4f57", "8e949b": "8f979f", "e6e6e6": "e6e6ea", "cc1f1a": "d62828", "e63326": "e63c32",   # steel, signs
     "59401f": "5f3e22", "734c2e": "734d29", "7a5a3a": "9c4f32",   # wood, rust
-    "8a6a44": "8c7f6b", "8a6e48": "8c7f6b", "b08a5a": "8c7f6b", "a8845a": "8d8770", "b89868": "b5a784", "be9c70": "b8a56a", "b89966": "b8a56a",   # the dust
+    "8a6a44": "8c7f6b", "8a6e48": "8c7f6b", "b08a5a": "8c7f6b", "a8845a": "8d8770", "b89868": "b5a784", "be9c70": "b5a784", "b89966": "b5a784",   # the dust: Sand, never the Hay cell (map revision)
     "6b5c33": "6a6640", "8a8458": "8d8770", "4c4729": "4d5c2b",   # dry tufts
     "b0afa8": "b9b8b0", "b8b5ad": "b8b8b2",   # pale concrete
 }
@@ -64,8 +64,10 @@ def _strict_cell_of(h):
     raise RuntimeError("colour not in the palette: " + h2)
 L.cell_of = _strict_cell_of
 
-ROADC = ["8c8c8c", "808080", "7a7c74", "8e8d86"]
-ROADPATCH = "6e7074"
+# Map revision (ART_BIBLE §3): the circuit on the AsphaltWorn cell, a step darker than the dust round it, so the road
+# reads from the ground (it was the same pale concrete grey as the steppe).
+ROADC = ["55555e", "55555e", "5a5a60", "55555e"]
+ROADPATCH = "4a4d55"
 LANEC = ["2b2b30", "2d2b29", "29292e"]
 PAINT = "eae6dc"
 YEL = "e8c547"

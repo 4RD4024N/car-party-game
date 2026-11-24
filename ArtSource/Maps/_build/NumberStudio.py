@@ -23,7 +23,10 @@ WHITE, SILVER, STEEL, STEEL_D = "#F2F2F7", "#C9CDD2", "#8F979F", "#3A3C41"
 GOLD, GOLD_D, RED, ROYAL, ROYAL2 = "#FFCC33", "#B58A20", "#D62828", "#1F47B8", "#2A5FA8"
 CYAN, MAGENTA, LAMP, LAMP2 = "#22E6FF", "#F2268C", "#FFF2BF", "#FFE27A"
 SKIN = ["#FADBBD", "#C48D55", "#E2CFA3", "#8A6A44"]
-SHIRTS = ["#D62828", "#2A5FA8", "#FAD940", "#3E8A48", "#F28C26", "#F0B8C0", "#F2F2ED", "#3A66C8", "#963028", "#7A4FC9", "#8FB4D9", "#2A2A2A"]
+SHIRTS = ["#2F4468", "#4AA58E", "#F4ECD8"]   # crowd cards in three tones (ART_BIBLE §7.5)
+# Map revision (ART_BIBLE §3, colour = surface): the cells' panels matte navy (Plaster) instead of near-black Plastic,
+# the ramps' slope marks chalk chevrons instead of gold stripes (yellow is kept for the game's own lights).
+PANEL, PANEL2, CHALK = "#2F4468", "#1A2E4D", "#F4ECD8"
 
 
 def q(mb, pts, col, normal):
@@ -101,9 +104,9 @@ def cell(rim):
         cell_shell(mb, NAVY, STEEL_D, rim, LAMP)
         r = R_GROOVE
         # the panel: a darker diamond where the digit sits, and four corners (one plane, no overlap)
-        flat2(mb, [(r, 0), (0, r), (-r, 0), (0, -r)], Z_PANEL, NAVY)
+        flat2(mb, [(r, 0), (0, r), (-r, 0), (0, -r)], Z_PANEL, PANEL)
         for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
-            flat2(mb, [(sx * r, sy * r), (0, sy * r), (sx * r, 0)], Z_PANEL, NAVY2)
+            flat2(mb, [(sx * r, sy * r), (0, sy * r), (sx * r, 0)], Z_PANEL, PANEL2)
     return build
 
 
@@ -111,7 +114,7 @@ def ramp_cell(mb):
     """White frame, gold light, chevrons pointing up the slope (+Y) at both ends; the middle stays dark for the digit."""
     cell_shell(mb, NAVY, SILVER, GOLD, LAMP2)
     r, m = R_GROOVE, 1.25
-    flat2(mb, [(-r, -m), (r, -m), (r, m), (-r, m)], Z_PANEL, NAVY)
+    flat2(mb, [(-r, -m), (r, -m), (r, m), (-r, m)], Z_PANEL, PANEL)
     for y0, y1 in ((-r, -m), (m, r)):
         for sx in (-1, 1):
             half = [(0, y0), (sx * r, y0), (sx * r, y1), (0, y1)]
@@ -121,7 +124,7 @@ def ramp_cell(mb):
             while b < y1 + 0.6 * r:
                 piece = clip_half(half, 0.6 * sx, 1.0, b + 0.28)
                 piece = clip_half(piece, -0.6 * sx, -1.0, -b)
-                flat2(mb, piece, Z_PANEL, GOLD if i % 2 == 0 else NAVY2)
+                flat2(mb, piece, Z_PANEL, CHALK if i % 3 == 0 else PANEL2)
                 b += 0.28
                 i += 1
 
@@ -130,7 +133,7 @@ def ramp_corner(mb):
     """The four cells at the very middle slope both ways: the same frame, the stripes on the corners, the hot seat."""
     cell_shell(mb, NAVY, SILVER, GOLD, LAMP2)
     r = R_GROOVE
-    flat2(mb, [(r, 0), (0, r), (-r, 0), (0, -r)], Z_PANEL, NAVY)
+    flat2(mb, [(r, 0), (0, r), (-r, 0), (0, -r)], Z_PANEL, PANEL)
     for sx, sy in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
         tri = [(sx * r, sy * r), (0, sy * r), (sx * r, 0)]
         s0 = r
@@ -139,7 +142,7 @@ def ramp_corner(mb):
             s1 = min(2 * r, s0 + 0.34)
             piece = clip_half(tri, sx, sy, s1)
             piece = clip_half(piece, -sx, -sy, -s0)
-            flat2(mb, piece, Z_PANEL, GOLD if i % 2 == 0 else NAVY2)
+            flat2(mb, piece, Z_PANEL, CHALK if i % 3 == 0 else PANEL2)
             s0 = s1
             i += 1
 
@@ -386,7 +389,7 @@ def audience(mb):
     for k in range(n):
         y0, y1 = -Y + 2 * Y * k / n, -Y + 2 * Y * (k + 1) / n
         q(mb, [(X0, y0, 0), (X0, y1, 0), (X0, y1, ZF - 1.0), (X0, y0, ZF - 1.0)], ROYAL if k % 2 == 0 else ROYAL2, (-1, 0, 0))
-        q(mb, [(X0, y0, ZF - 1.0), (X0, y1, ZF - 1.0), (X0, y1, ZF - 0.6), (X0, y0, ZF - 0.6)], CYAN if k % 2 == 0 else MAGENTA, (-1, 0, 0))
+        q(mb, [(X0, y0, ZF - 1.0), (X0, y1, ZF - 1.0), (X0, y1, ZF - 0.6), (X0, y0, ZF - 0.6)], CYAN, (-1, 0, 0))
         q(mb, [(X0, y0, ZF - 0.6), (X0, y1, ZF - 0.6), (X0, y1, ZF), (X0, y0, ZF)], WHITE, (-1, 0, 0))
     # steps with people on them
     x = X0

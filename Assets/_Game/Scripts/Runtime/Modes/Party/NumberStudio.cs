@@ -127,13 +127,15 @@ namespace CarParty.Modes
             foreach (var (x, z) in new[] { (-48f, -24f), (48f, -24f), (-48f, 24f), (48f, 24f), (-24f, -48f), (24f, -48f), (-24f, 48f), (24f, 48f) })
                 show.Lamp(Lamp(set, center + new Vector3(x, 25.3f, z)), k++);
 
-            // The light rig: a bright set under white light, the air a little blue.
+            // The shared interior light (docs/MapRevision/ART_BIBLE.md §1), the studio's air leaning to its navy so the hall
+            // stays a dark frame round the bright set; the show's own lamps play on top.
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(set, false);
             air.transform.position = center;
-            air.AddComponent<DriftAtmosphere>().Within(400f).ClearToSky().Configure(new Vector3(62f, 25f, 0f), new Color(1f, 0.97f, 0.92f), 1.25f,
-                new Color(0.07f, 0.09f, 0.2f), 0.0016f, new Color(0.04f, 0.05f, 0.12f),
-                new Color(0.75f, 0.78f, 0.95f), new Color(0.65f, 0.6f, 0.75f), new Color(0.3f, 0.28f, 0.45f), 1.1f);
+            air.AddComponent<DriftAtmosphere>().Within(400f).ClearToSky().UsePreset(MapLookPreset.Interior, new MapLookTweak
+            {
+                Tint = new Color(0.14f, 0.18f, 0.34f), TintAmount = 0.3f,
+            });
             return show;
         }
 

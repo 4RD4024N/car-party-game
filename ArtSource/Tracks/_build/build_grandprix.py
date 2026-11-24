@@ -1,13 +1,14 @@
 
-import sys, json, os
-sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\_build")
+import sys, json, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from track_lib2 import *
 from sumo_lib import obox, person, cloud, circle, ringz, loft_out
 import gp_pts as G
 from gp_pts import gp_pts, arcpts
 
-OUT_BLEND = os.environ.get("GP_OUT_BLEND") or r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Tracks\GrandPrix.blend"  # GP_OUT_BLEND: build to a scratch path
+OUT_BLEND = os.environ.get("GP_OUT_BLEND") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "GrandPrix.blend")  # GP_OUT_BLEND: build to a scratch path
 SH = 1.5
+CROWD = ["4aa58e", "c46a45", "f4ecd8"]  # grandstand crowd cards in three tones (ART_BIBLE §7.5)
 
 ZE = 0.031   # plane separation used for z-fighting fixes (>= the 3 cm the ZFix pass targeted)
 DZ = 0.0306  # start-line decal height above the asphalt
@@ -124,7 +125,9 @@ def runoff_arrays(tr, F):
 def build():
     tr, F = make_track(); sp = F["sp"]; L_ = tr.L
     L.new_scene()
-    b = Builder(tr, "GrandPrix", sh=SH, colors=dict(asphalt="4d4d52", asphalt2="55555b", shoulder="6f7f95", line="f2f2ed", center="4d4d52"))
+    b = Builder(tr, "GrandPrix", sh=SH, colors=dict(asphalt="55555e", asphalt2="55555e", shoulder="7a7f86", line="f4ecd8", center="55555e"))
+    # Map revision (ART_BIBLE §3, colour = surface): the road on the AsphaltWorn cell (was Concrete), a lighter concrete
+    # shoulder, chalk lines (Plaster) instead of white Plastic.
     ro, kind = runoff_arrays(tr, F)
     hw = lambda i: tr.w[i % tr.N] / 2
     kz = []
@@ -161,7 +164,7 @@ def build():
                 for q in range(min(len(pi), len(pj)) - 1):
                     def P3(ii, lt, z): 
                         return (tr.x[ii % tr.N] + tr.nx[ii % tr.N] * side * lt, tr.y[ii % tr.N] + tr.ny[ii % tr.N] * side * lt, z)
-                    col = ("6f7f95" if (kind[side][i] == "asphalt" or q == 0) else "d8c68a")
+                    col = ("7a7f86" if (kind[side][i] == "asphalt" or q == 0) else "b5ad98")  # gravel on Stone, not Plastic
                     if kind[side][i] == "asphalt" and q == 0 and (a // 4) % 2: col = "a6402f"
                     mb.face([P3(i, pi[q][0], pi[q][1]), P3(i, pi[q + 1][0], pi[q + 1][1]), P3(j, pj[q + 1][0], pj[q + 1][1]), P3(j, pj[q][0], pj[q][1])], col, hint=(0, 0, 1))
             nro += 1
@@ -243,11 +246,11 @@ def build():
             for q in range(-6, 7):
                 u = q * 1.25
                 px_, py_ = x + math.cos(ang_at(i)) * u, y + math.sin(ang_at(i)) * u
-                person(mbc, rnd, px_, py_, z + 1.5 + 1.3 * k, ["d91f1f", "f2f2ed", "f5cc1a", "1f47b8", "1a8c40"], ["f6c9a8", "c66a3d", "9a5a3c"])
+                person(mbc, rnd, px_, py_, z + 1.5 + 1.3 * k, CROWD, ["f6c9a8", "c66a3d", "9a5a3c"])
     b.add(mb, "DECO_grandstand"); b.add(mbc, "DECO_crowd")
     mb = MB()
     stg_ads = Stagger(cell=12.0)
-    ADS = ["f5cc1a", "1f66d9", "f2801a", "f2f2ed", "1a8c40", "d91f1f", "5a4a7a"]
+    ADS = ["4aa58e", "4aa58e", "4aa58e", "f4ecd8", "4aa58e", "4aa58e", "4aa58e"]  # one run of teal boards, a chalk one now and then (calm, ART_BIBLE §7.4)
     for side in (1, -1):
         for sc_ in np.arange(0.0, L_ - 20, 12.0):
             i = tr.idx(sc_ + 6.0)
@@ -297,12 +300,19 @@ def build():
     for iy in range(len(ys) - 1):
         for ix in range(len(xs) - 1):
             q = [(xs[ix], ys[iy], G_[iy, ix]), (xs[ix + 1], ys[iy], G_[iy, ix + 1]), (xs[ix + 1], ys[iy + 1], G_[iy + 1, ix + 1]), (xs[ix], ys[iy + 1], G_[iy + 1, ix])]
-            mb.face(q, "6ead4d" if (ix + iy) % 2 == 0 else "5f7a6b" if False else "579940", hint=(0, 0, 1))
+            # Two close greens in slow drifts, not a 16 m checkerboard (ART_BIBLE §4/§7.4).
+            cx_, cy_ = (xs[ix] + xs[ix + 1]) / 2, (ys[iy] + ys[iy + 1]) / 2
+            drift = math.sin(cx_ * 0.011 + 1.3) + math.cos(cy_ * 0.009 - 0.7) + 0.5 * math.sin((cx_ + cy_) * 0.021)
+            mb.face(q, "6ead4d" if drift > 0.35 else "579940", hint=(0, 0, 1))
     b.add(mb, "DECO_ground")
     mbt = MB(); nt = 0; tries = 0; part = 0; stg_trees = Stagger(cell=8.0)
+    # Pines in woods and copses with open ground between, not sprinkled evenly (ART_BIBLE §7.4).
+    groves = [(rnd.uniform(xs[0] + 60, xs[-1] - 60), rnd.uniform(ys[0] + 60, ys[-1] - 60), rnd.uniform(14, 34)) for _ in range(42)]
     while nt < 700 and tries < 20000:
         tries += 1
-        x = rnd.uniform(xs[0] + 40, xs[-1] - 40); y = rnd.uniform(ys[0] + 40, ys[-1] - 40)
+        gx, gy, gr = groves[tries % len(groves)]
+        x = rnd.gauss(gx, gr); y = rnd.gauss(gy, gr)
+        if not (xs[0] + 40 < x < xs[-1] - 40 and ys[0] + 40 < y < ys[-1] - 40): continue
         d = b.kd.find((x, y, 0))[2]
         if d < 62.0 or d > 160: continue
         hh = rnd.uniform(6, 11); rec = _Rec(); pine(rec, x, y, g(x, y) - 5 * ZE, hh, rnd)  # trunk is sunk 0.4 m, so the <=15 cm stagger is invisible
