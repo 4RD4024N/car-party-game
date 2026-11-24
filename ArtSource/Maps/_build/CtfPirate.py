@@ -19,11 +19,13 @@ A = F.A
 b2, cyl, beam, revolve = F.b2, F.cyl, F.beam, F.revolve
 
 # ---- palette cells
-SAND, SAND_WET, SAND_BED = "e6d3a8", "d9c79e", "b89868"
+# Map revision (ART_BIBLE §3, colour = surface): the beach a mid sand (Sand cell; was near-white #E6D3A8), the wet
+# sand a step darker, the stream bed on Dirt (#B89868 snapped to Hay).
+SAND, SAND_WET, SAND_BED = "b5a784", "8d8770", "8c7f6b"
 LAG, LAG_L, LAG_LL, LAG_D, LAG_DD = "5cc7f2", "8cbfe6", "bfeafa", "58a6b8", "4aa58e"
 HULL_D, HULL, HULL_L = "38261a", "5e3419", "6a3a1c"
 WOOD_D, WOOD, WOOD_L = "4b3524", "734c2e", "8a4a22"
-DECK_A, DECK_B, DECK_C = "b07a45", "9e7a4c", "a06a3a"
+DECK_A, DECK_B, DECK_C = "b07a45", "8a6a2e", "a06a3a"   # every plank on WoodPlanks (#9E7A4C snapped to Hay)
 GOLD, GOLD_L, GOLD_D = "e0b030", "f5cc1a", "b58a20"
 IRON, IRON_D = "3a3c41", "1f1f24"
 LAMP = "ffe27a"

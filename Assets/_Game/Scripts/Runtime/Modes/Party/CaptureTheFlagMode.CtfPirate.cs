@@ -256,10 +256,12 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            // Golden hour: a low warm sun over the sea, a thin peach haze, warm shadows.
-            air.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky()
-                .Configure(new Vector3(17f, -65f, 0f), new Color(1f, 0.71f, 0.43f), 1.7f, new Color(0.97f, 0.68f, 0.48f), 0.0022f,
-                    new Color(1f, 0.72f, 0.5f), new Color(0.85f, 0.67f, 0.58f), new Color(0.98f, 0.75f, 0.56f), new Color(0.56f, 0.43f, 0.31f), 1f);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1): a bright tropical cove, so the two teams' colours read
+            // (the old 17 deg, 1.7 golden hour turned the whole cove one orange); the sun kept over the sea, a touch of lagoon.
+            air.AddComponent<DriftAtmosphere>().Within(500f).ClearToSky().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                OverrideSunYaw = true, SunYaw = -65f, Tint = new Color(0.45f, 0.8f, 0.86f), TintAmount = 0.08f,
+            });
         }
 
         Vector3 PirateAt(float x, float y, float z) => center + new Vector3(x, y, z);

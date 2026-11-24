@@ -27,7 +27,8 @@ namespace CarParty.Modes
 
         static Color TulipHex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
 
-        static readonly Color TulipGrass = TulipHex(0x579940), TulipFarGrass = TulipHex(0x4C7A38), TulipRoadColor = TulipHex(0x7A3E30),
+        static readonly Color TulipGrass = TulipHex(0x579940), TulipFarGrass = TulipHex(0x4C7A38), TulipRoadColor = TulipHex(0x8A8A85), // grey cobbles on the Stone cell: a red brick road fought the red light (map revision)
+           
             TulipWater = TulipHex(0x79C3E8), TulipFenceWhite = TulipHex(0xF2F2F7), TulipDark = TulipHex(0x26262E);
 
         // Rock on the road: where (along, to the right), and which. None within reach of a checkpoint or a bridge funnel.
@@ -177,10 +178,11 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
-            // A low spring sun from the south-east, a pale clean sky, the faintest haze over the far fields.
-            at.AddComponent<DriftAtmosphere>().Within(Mathf.Max(450f, length)).ClearToSky()
-                .Configure(new Vector3(34f, -52f, 0f), new Color(1f, 0.93f, 0.78f), 1.4f, new Color(0.83f, 0.89f, 0.94f), 0.0014f,
-                    new Color(0.55f, 0.77f, 0.98f), new Color(0.58f, 0.75f, 0.98f), new Color(0.93f, 0.9f, 0.8f), new Color(0.42f, 0.5f, 0.32f), 1.05f);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1), the sun kept low in the south-east over the fields.
+            at.AddComponent<DriftAtmosphere>().Within(Mathf.Max(450f, length)).ClearToSky().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                OverrideSunYaw = true, SunYaw = -52f, Tint = new Color(0.75f, 0.86f, 0.62f), TintAmount = 0.06f,
+            });
         }
 
         GameObject TulipSolid(string name, Vector3 middle, Vector3 size, float yaw, bool cameraSees = false)

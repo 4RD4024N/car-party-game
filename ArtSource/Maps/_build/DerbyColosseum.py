@@ -19,8 +19,10 @@ A = F.A
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DerbyColosseum.blend")
 OUT_REPORT = os.path.join(HERE, "derbycolosseum_report.json")
 
-SAND = "#E6D3A8"
-SAND_W = ["#BE9C70", "#B89868"]
+# Map revision (ART_BIBLE §3, colour = surface): the arena a mid sand on the Sand cell (was the near-white #E6D3A8),
+# its worn ring on Dirt; #BE9C70 / #B89868 snapped to Hay (the yellow straw patches on the floor).
+SAND = "#B5A784"
+SAND_W = ["#8C7F6B", "#8C7F6B"]
 TRAV = "#D8D1BE"
 TRAV_M = "#BDB5A2"
 TRAV_D = "#A89F8C"
@@ -48,7 +50,7 @@ LAMP = "#FFE27A"
 FLAME = "#FF591A"
 GRANITE = "#C46A45"
 GRANITE_D = "#9C4F32"
-TOGAS = ["#F0ECE0", "#EFEFEA", "#E8E4D4", "#C8403A", "#3A66C8", "#FAD940", "#3E8A48", "#7A4FC9", "#D8C68A", "#F28C26", "#F2F2ED", "#8FB4D9"]
+TOGAS = ["#F4ECD8", "#7A2024", "#5A4A7A"]   # crowd cards in three tones of the stands (ART_BIBLE §7.5)
 SKIN = ["#FADBBD", "#C66A3D", "#9C4F32", "#D9C79E"]
 LEAF = ["#2F4A2B", "#335C29", "#2E5C29"]
 BARK = "#6A4A28"

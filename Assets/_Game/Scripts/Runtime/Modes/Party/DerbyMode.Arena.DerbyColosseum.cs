@@ -108,9 +108,13 @@ namespace CarParty.Modes
             ColosseumLiftsBuild(rig);
             ColosseumStands(rig, wallA, wallB);
 
-            // Bright midday: a high warm sun, a pale haze, the sand throwing light back up.
-            Air(new Vector3(66f, -32f, 0f), new Color(1f, 0.95f, 0.84f), 1.85f, new Color(0.88f, 0.85f, 0.74f), 0.0011f,
-                new Color(0.44f, 0.68f, 0.96f), new Color(0.62f, 0.76f, 0.98f), new Color(1f, 0.9f, 0.72f), new Color(0.74f, 0.62f, 0.44f), 1.15f);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1) instead of a 1.85 midday that burnt the sand white;
+            // the horizon leaning a little to the travertine.
+            var air = new GameObject("Atmosphere");
+            air.transform.SetParent(root, false);
+            air.transform.position = center;
+            air.AddComponent<CarParty.Fx.DriftAtmosphere>().Within(500f).ClearToSky().UsePreset(CarParty.Fx.MapLookPreset.Day,
+                new CarParty.Fx.MapLookTweak { Tint = new Color(0.9f, 0.82f, 0.66f), TintAmount = 0.08f });
         }
 
         // The podium wall, 3.5 m all the way round since the lifts throw cars; a pier on each joint; the unseen cage above it

@@ -16,9 +16,9 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
 | 10 | Bomba | Bomba Fabrikası | brief | Day | | pilot |
 | 11 | Çöken Zemin | Cam Sera | polish | Day (güneş 62°/−40°: güneş ışını mekaniği; yeşil %8) | | Faz 2 |
 | 12 | Sayı Kapmaca | Yarışma Stüdyosu | polish | Interior (lacivert %30) | | Faz 3 |
-| 13 | Kırmızı Işık | Lale Bahçeleri | brief | Day | | |
-| 14 | Bayrak Kapma | Korsan Koyu | brief | Day | | |
-| 15 | Demolition Derby | Gladyatör Kolezyumu | brief | Day | | |
+| 13 | Kırmızı Işık | Lale Bahçeleri | polish | Day (güneş −52°, yeşil %6) | | Faz 4 |
+| 14 | Bayrak Kapma | Korsan Koyu | polish | Day (güneş −65°, lagün %8) | | Faz 4 |
+| 15 | Demolition Derby | Gladyatör Kolezyumu | polish | Day (traverten %8) | | Faz 4 |
 | 16 | Kral Arabası | Turnuva Meydanı | brief | Day | | |
 | 17 | Labirent | Mısır Tarlası | brief | Day | | |
 | 18 | Mayın Tarlası | Savana | brief | GoldenHour | | |
@@ -110,6 +110,22 @@ Durumlar: `audit / brief / blockout / art / polish / done`. Her faz sonunda gün
 - **Rampa hücreleri:** sarı-lacivert şeritler yerine krem ok işaretleri (eğim yine okunur).
 - **Seyirci:** 12 rastgele tişört rengi yerine 3 ton; LED bandı tek renk.
 - **Açık kalan:** hücre kenarlarındaki sarı/cyan/magenta yükseklik ışıkları oyun bilgisi olduğu için kaldı; zemin hâlâ yoğun.
+
+### Lale Bahçeleri (Faz 4)
+- **Yol:** doygun kırmızı tuğla (`#7A3E30`) yerine gri taş parke (`#8A8A85`, Stone). Yol artık kırmızı ışık sinyaliyle karışmıyor.
+- **Preset:** Day; alçak güneydoğu güneşi korundu.
+- **Açık kalan:** parke dokusunun ölçeği biraz iri.
+
+### Korsan Koyu (Faz 4)
+- **Preset:** Day; güneş deniz üstünde korundu, lagün tonuna %8. Önceki 17° ve 1.7 golden hour her şeyi turuncuya boyuyordu, takım renkleri kayboluyordu.
+- **Zemin:** kum orta tona çekildi (L* 85 → 69, Sand); ıslak kum bir ton koyu; dere yatağı Dirt (önce saman dokusuydu).
+- **Gemi güvertesi:** saman dokusuna denk gelen tahta tonu WoodPlanks oldu.
+- **Açık kalan:** lagün suyu Ice dokusunda ve çok parlak cyan.
+
+### Gladyatör Kolezyumu (Faz 4)
+- **Preset:** Day. Önceki 1.85 öğle güneşi kumu beyaza yakıyordu.
+- **Zemin:** arena kumu orta tona çekildi (Sand, L* 69); yıpranmış halka Dirt. Önceki rastgele sarı lekeler saman dokusundan geliyordu, kaldırıldı.
+- **Seyirci:** 12 renk toga yerine 3 ton (krem, bordo, mor).
 
 ## Faz 0 (2026-11-24)
 - Denetim: `SLOP_AUDIT.md` (görüntüler `Recordings/MapRevision/_audit`, kontak sayfaları `_sheets`; Recordings git'e girmez).
