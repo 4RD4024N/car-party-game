@@ -24,6 +24,7 @@ Preset kullanılmayan harita bugünkü gibi görünür. Postprocess (`PartyAtmos
 | Grade eki | yok | sıcaklık +8, doygunluk +2 | sıcaklık −6, doygunluk −4, pozlama +0.1 | yok |
 
 **Bir haritanın yapabileceği ayar** (`MapLookTweak`; bunun dışına çıkılmaz):
+- Güneş eğimi: sadece oynanış güneşin yönüne bağlıysa değiştirilebilir (Cam Sera'nın güneş ışını). Görünüş için değiştirilmez.
 - Güneş yönü: kompozisyon için herhangi bir açı. Kural: oyun kamerasının ana bakış yönüne göre güneş yandan ya da çapraz arkadan gelsin; tam karşıdan gelmesin.
 - Sis yoğunluğu ×0.5–2.
 - Ufuk, sis ve ortam ışığının haritanın kimlik rengine en fazla %30 kayması.

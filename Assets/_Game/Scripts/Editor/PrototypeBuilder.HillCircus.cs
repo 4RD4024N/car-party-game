@@ -31,7 +31,7 @@ namespace CarParty.EditorTools
         /// <summary>The scene's name (one of KingOfTheHillMode's mapScenes).</summary>
         public const string HillCircusScene = "Map_Hill_01";
         const string HillCircusModelPath = Root + "/Art/Arenas/HillCircus.fbx";
-        const int HillCircusVersion = 2;
+        const int HillCircusVersion = 3;
         const string HillCircusStampPrefix = "HillCircus #";
         // Where the big top stands: the sumo islands' spot (never loaded at the same time), its floor top 8 m up.
         static readonly Vector3 HillCircusOrigin = new(0f, 8f, 115f);
@@ -117,11 +117,12 @@ namespace CarParty.EditorTools
             rig.Collect();
             EditorUtility.SetDirty(rig);
 
-            // Night in the big top: the moon all but gone, the air hazy and warm-dark, the camera clearing to it.
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().Configure(
-                new Vector3(70f, 30f, 0f), new Color(0.45f, 0.5f, 0.8f), 0.06f,
-                new Color(0.07f, 0.035f, 0.06f), 0.0055f, new Color(0.03f, 0.015f, 0.04f),
-                new Color(0.3f, 0.22f, 0.36f), new Color(0.4f, 0.25f, 0.2f), new Color(0.12f, 0.08f, 0.07f), 0.85f);
+            // The shared interior light (docs/MapRevision/ART_BIBLE.md §1): the ring and the cars read; the show lights stay
+            // on top as colour, the warm canvas tints the air a little.
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(260f).ClearToSky().UsePreset(MapLookPreset.Interior, new MapLookTweak
+            {
+                Tint = new Color(0.86f, 0.55f, 0.5f), TintAmount = 0.08f,
+            });
 
             // The map's link into the Playground's King of the Hill mode: this arena set.
             var links = new GameObject("MapLinks").AddComponent<MapLinks>();

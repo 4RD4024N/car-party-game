@@ -53,7 +53,8 @@ RIM_W, RIM_H = 0.6, 0.08
 BOAT_R = 13.0          # the boat's lap radius round the lagoon (hull side 0.19 m off the barge rims)
 
 # ------------------------------------------------------------------ palette (real cells)
-WOOD = ["#B07A45", "#C48D55", "#B07A45", "#997040"]
+# Map revision (ART_BIBLE §3, colour = surface): every plank tone on a WoodPlanks cell (#997040 snapped to Hay).
+WOOD = ["#B07A45", "#C48D55", "#B07A45", "#8A6A2E"]
 WOOD_D = "#6E4330"
 WOOD_DD = "#4B3524"
 WOOD_K = "#38261A"
@@ -246,7 +247,7 @@ def barge_rim(mb, al, dirs):
         for s in range(m):
             t0 = a0 + dd(a1, a0) * s / m
             t1 = a0 + dd(a1, a0) * (s + 1) / m
-            col = RED_L if cnt % 2 == 0 else YEL
+            col = WOOD_K if cnt % 2 == 0 else YEL   # the fall edge: yellow and dark (ART_BIBLE §6)
             cnt += 1
             p0, p1 = circ(RIS, t0), circ(RIS, t1)
             q0, q1 = circ(RIS + RIM_W, t0), circ(RIS + RIM_W, t1)
@@ -288,33 +289,12 @@ def barge_hull(mb, al, k):
 
 
 def barge_paint(mb, al, dirs, k):
-    """Deck paint (+0.015): a dashed teal and white ring round the mat, a lotus at four points between."""
-    for i in range(48):
-        if i % 2:
-            continue
-        a0, a1 = 2 * math.pi * i / 48, 2 * math.pi * (i + 1) / 48
-        q = [circ(5.0, a0), circ(5.0, a1), circ(5.35, a1), circ(5.35, a0)]
-        mb.face([P3(p, 0.015) for p in q], TEAL if (i // 2) % 2 == 0 else WHITE, hint=UP)
-    for i in range(64):
-        if i % 2:
-            continue
-        a0, a1 = 2 * math.pi * i / 64, 2 * math.pi * (i + 1) / 64
-        if in_arc(a0, dirs) or in_arc(a1, dirs):
-            continue
-        q = [circ(RIS - 0.75, a0), circ(RIS - 0.75, a1), circ(RIS - 0.45, a1), circ(RIS - 0.45, a0)]
+    """Deck paint (+0.015): one quiet chalk ring round the mat (the play floor stays calm, ART_BIBLE §7.6)."""
+    n = 64
+    for i in range(n):
+        a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        q = [circ(5.0, a0), circ(5.0, a1), circ(5.25, a1), circ(5.25, a0)]
         mb.face([P3(p, 0.015) for p in q], WHITE, hint=UP)
-    out = math.atan2(C[k][1], C[k][0])
-    for f in range(4):
-        a = out + math.pi / 4 + f * math.pi / 2
-        cx, cy = circ(6.6, a)
-        for pet in range(8):
-            t0 = 2 * math.pi * pet / 8 + a
-            tip = (cx + 0.75 * math.cos(t0), cy + 0.75 * math.sin(t0), 0.03)
-            l = (cx + 0.32 * math.cos(t0 - 0.38), cy + 0.32 * math.sin(t0 - 0.38), 0.03)
-            r = (cx + 0.32 * math.cos(t0 + 0.38), cy + 0.32 * math.sin(t0 + 0.38), 0.03)
-            mb.face([(cx, cy, 0.03), l, tip, r], "#F0B8C0" if pet % 2 else "#F2268C", hint=UP)
-        ring = [(cx + 0.2 * math.cos(2 * math.pi * i / 6), cy + 0.2 * math.sin(2 * math.pi * i / 6), 0.045) for i in range(6)]
-        mb.face(ring, YEL, hint=UP)
 
 
 def parasol_spots(k):
@@ -978,17 +958,24 @@ def build():
 
     # stilt houses round the lagoon (SumoMarketStilts), piers between some
     mb = A.MB()
-    nh = 22
-    for i in range(nh):
-        a = 2 * math.pi * (i + 0.3) / nh + rnd.uniform(-0.04, 0.04)
-        r = rnd.uniform(56, 66) if i % 2 else rnd.uniform(64, 74)
-        x, y = r * math.cos(a), r * math.sin(a)
-        face = math.atan2(-y, -x)
-        # the house's front (local -y) toward the lagoon
-        stilt_house(mb, rnd, x, y, face + math.pi / 2, big=(i % 4 == 0))
-        if i % 2 == 0:
-            bx, by = (r - 7.0) * math.cos(a + 0.05), (r - 7.0) * math.sin(a + 0.05)
-            small_boat(mb, rnd, bx, by, face + math.pi / 2 + rnd.uniform(-0.2, 0.2))
+    # Hamlets of two to four round the lagoon with open water between (ART_BIBLE §7.4: no stamped ring): each
+    # house turned a little off the lagoon, set back or forward, one big house a hamlet.
+    i = 0
+    a0 = 0.3
+    for hamlet, size in enumerate((3, 2, 4, 3, 2, 4, 3)):
+        span = 2 * math.pi / 7
+        base = a0 + hamlet * span + rnd.uniform(-0.12, 0.12)
+        for h in range(size):
+            a = base + (h - (size - 1) / 2) * rnd.uniform(0.13, 0.17)
+            r = rnd.uniform(58, 72)
+            x, y = r * math.cos(a), r * math.sin(a)
+            face = math.atan2(-y, -x) + rnd.uniform(-0.3, 0.3)
+            # the house's front (local -y) toward the lagoon
+            stilt_house(mb, rnd, x, y, face + math.pi / 2, big=(h == size // 2))
+            if h == 0:
+                bx, by = (r - 7.0) * math.cos(a + 0.05), (r - 7.0) * math.sin(a + 0.05)
+                small_boat(mb, rnd, bx, by, face + math.pi / 2 + rnd.uniform(-0.2, 0.2))
+            i += 1
     mb.build("DECO_SumoMarketStilts_houses", parent=root)
 
     # vendor boats moored off the barges' outer sides and out in the canal: each its own object (they bob in Unity)

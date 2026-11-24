@@ -163,6 +163,13 @@ namespace CarParty.Fx
         public float SunYaw;
         public bool OverrideSunYaw;
 
+        /// <summary>
+        /// The sun's height in degrees, used when <see cref="OverrideSunPitch"/> is set: only where the game itself works
+        /// from the sun's direction (the greenhouse's sunbeam), never for looks (ART_BIBLE §1).
+        /// </summary>
+        public float SunPitch;
+        public bool OverrideSunPitch;
+
         /// <summary>The fog's density times this (0: unchanged). Clamped to 0.5..2.</summary>
         public float FogScale;
 
@@ -173,6 +180,7 @@ namespace CarParty.Fx
         internal void ApplyTo(ref MapLookSettings s)
         {
             if (OverrideSunYaw) s.SunYaw = SunYaw;
+            if (OverrideSunPitch) s.SunPitch = SunPitch;
             if (FogScale > 0f) s.FogDensity *= Mathf.Clamp(FogScale, 0.5f, 2f);
             float t = Mathf.Clamp(TintAmount, 0f, 0.3f);
             if (t > 0f)

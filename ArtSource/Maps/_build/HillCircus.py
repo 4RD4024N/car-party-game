@@ -52,7 +52,11 @@ L.cell_of = lambda h: _orig(near(h))
 L.new_scene()
 
 # ---------------------------------------------------------------- colours (cells of the palette)
-SAW_A, SAW_B = "e6d3a8", "d8c68a"           # sawdust
+SAW_A, SAW_B = "e6d3a8", "b5a784"           # sawdust (both on the Sand surface; d8c68a was Plastic: a sheen)
+# Map revision (ART_BIBLE §3, colour = surface): the ring's painted floor bands matte (Plaster), not Plastic.
+RING_RED, RING_CREAM, RING_NAVY = "c46a45", "ebddbe", "2f4468"
+# Crowd cards in three muted tones of the tent (ART_BIBLE §7.5), not five near-black boxes.
+CROWD = ["7a2024", "2f4468", "8d8770"]
 RED, RED_D, RED_DD = "d62828", "a82a22", "7a2024"
 CREAM, WHITE = "efefea", "f2f2ed"
 GOLD, GOLD_M = "fad940", "e0b030"
@@ -278,10 +282,10 @@ def floor():
     mb = MB()
     band(mb, 0.0, DRUM_R, 0.0, A, lambda i: SAW_A)
     band(mb, DRUM_R, 15.0, 0.0, A, lambda i: SAW_A if (i // 2) % 2 == 0 else SAW_B)
-    band(mb, 15.0, 15.4, 0.0, A, lambda i: CREAM)
-    band(mb, 15.4, 21.4, 0.0, A, lambda i: RED if (i // 2) % 2 == 0 else CREAM)
+    band(mb, 15.0, 15.4, 0.0, A, lambda i: RING_CREAM)
+    band(mb, 15.4, 21.4, 0.0, A, lambda i: RING_RED if (i // 2) % 2 == 0 else RING_CREAM)
     band(mb, 21.4, 21.6, 0.0, A, lambda i: GOLD)
-    band(mb, 21.6, R_FLOOR, 0.0, A, lambda i: NAVY)
+    band(mb, 21.6, R_FLOOR, 0.0, A, lambda i: RING_NAVY)
     build(mb, "ROAD_HillCircusFloor")
 
     # Gold stars on the navy band (decals, +3 cm).
@@ -740,7 +744,7 @@ def stands(rnd):
     groups = [MB(), MB(), MB()]
     heads = []
     count = 0
-    shades = [DARK, DARK2, DARK3, DARK4, "2a2a2e"]
+    shades = CROWD
     for i in range(TIERS):
         r = TIER_R0 + TIER_D * i + 1.25
         z = PIT_TOP + TIER_H * i

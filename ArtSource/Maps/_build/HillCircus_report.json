@@ -2,7 +2,7 @@
  "objects": {
   "pedestal_1": [
    10.606601717798213,
-   10.606601717798213
+   10.606601717798211
   ],
   "pedestal_2": [
    -10.606601717798211,
@@ -35,7 +35,7 @@
   ],
   "ball_r": 1.12
  },
- "audience": 1182,
+ "audience": 1181,
  "spawns": [
   [
    17.09,
@@ -71,7 +71,7 @@
   ]
  ],
  "new_palette_cells": {},
- "tris_total": 49038,
+ "tris_total": 49022,
  "tris": {
   "ANIM_HillCircusBall": 168,
   "ANIM_HillCircusBunting_1": 216,
@@ -91,9 +91,9 @@
   "ANIM_HillCircusBunting_8": 216,
   "ANIM_HillCircusBunting_9": 216,
   "ANIM_HillCircusCannon": 1106,
-  "ANIM_HillCircusCrowd_1": 6706,
-  "ANIM_HillCircusCrowd_2": 6792,
-  "ANIM_HillCircusCrowd_3": 6964,
+  "ANIM_HillCircusCrowd_1": 7006,
+  "ANIM_HillCircusCrowd_2": 6724,
+  "ANIM_HillCircusCrowd_3": 6716,
   "ANIM_HillCircusFollowSpot_1": 200,
   "ANIM_HillCircusFollowSpot_2": 200,
   "ANIM_HillCircusFollowSpot_3": 200,

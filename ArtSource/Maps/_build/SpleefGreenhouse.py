@@ -21,7 +21,8 @@ IRON_G = "337342"    # green-painted iron: the floor's frames
 IRON_D = "2a3a47"    # dark iron: undersides, hoops, chains
 WHITE = "f2f2f7"     # the white-painted dome
 GOLD = "e0b030"      # finials
-GLASS = "b5dfb5"     # green-tinted pane
+# Map revision (ART_BIBLE §3/§4): a pale-blue matte pane (L* 75, Plaster) - b5dfb5 snapped to a near-white neon mint.
+GLASS = "8cbfe6"     # the pane
 GLASS_D = "9db08a"   # a leaf's shade on the pane
 GLINT = "d2fcff"     # a glint on the pane
 STONE = "b5ad98"     # curb
@@ -103,19 +104,7 @@ def cell(mb):
         b2(mb, x0, x1, o, 4, z_g, z_t, IRON_G, skip=("-z",))
         b2(mb, x0, x1, -4, -o, z_g, z_t, IRON_G, skip=("-z",))
         b2(mb, x0, x1, -m, m, z_g, z_t, IRON_G, skip=("-z",))
-    # A glint across two panes, a palm leaf's shade on another: 4 and 8 mm over the glass, never overlapping.
-    gz = z_g + 0.004
-    for cx, cy in ((-1.9, 1.9), (1.9, -1.9)):
-        pts = [(cx - 1.2, cy - 1.45), (cx - 0.5, cy - 1.45), (cx + 1.2, cy + 1.45), (cx + 0.5, cy + 1.45)]
-        mb.face([(p[0], p[1], gz) for p in pts], GLINT, hint=(0, 0, 1))
-    lz = z_g + 0.004
-    cx, cy = 1.9, 1.9
-    for k in range(5):
-        a = 0.5 + k * 0.42
-        c, s = math.cos(a), math.sin(a)
-        pts = [(cx - 1.0 + 0.1 * -s, cy - 1.0 + 0.1 * c), (cx - 1.0 + 2.2 * c, cy - 1.0 + 2.2 * s), (cx - 1.0 - 0.1 * -s, cy - 1.0 - 0.1 * c)]
-        pts = [(min(max(p[0], m + 0.05), o - 0.05), min(max(p[1], m + 0.05), o - 0.05)) for p in pts]
-        mb.face([(p[0], p[1], lz + k * 0.004) for p in pts], GLASS_D, hint=(0, 0, 1))
+    # No painted glints or leaf shades on the panes (ART_BIBLE §7.6: the play floor stays calm; light comes from the light).
 
 
 # ================= The planter: 14 across, 1.5 high: a stone curb, a tiled bump, a mound of earth =================

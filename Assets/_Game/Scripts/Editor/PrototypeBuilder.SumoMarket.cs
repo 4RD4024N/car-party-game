@@ -30,7 +30,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int SumoMarketVersion = 1;
+        const int SumoMarketVersion = 2;
         const string SumoMarketScene = "Map_Sumo_06_market";
         /// <summary>The scene it takes the place of in the sumo's list of maps.</summary>
         const string SumoMarketReplaces = "Map_Sumo_06_islands";
@@ -185,10 +185,12 @@ namespace CarParty.EditorTools
             element.FindPropertyRelative("hillRadius").floatValue = 4.5f;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // A bright, humid morning: the sun low in the east and warm, a pale jade-blue haze over the canal.
-            root.AddComponent<DriftAtmosphere>().Within(450f).ClearToSky().Configure(new Vector3(30f, -58f, 0f), new Color(1f, 0.92f, 0.78f), 1.6f,
-                new Color(0.83f, 0.9f, 0.88f), 0.0026f, new Color(0.62f, 0.8f, 0.95f),
-                new Color(0.56f, 0.74f, 0.98f), new Color(1f, 0.9f, 0.76f), new Color(0.3f, 0.5f, 0.45f), 1.05f);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1): the sun kept in the east for the market's composition,
+            // the horizon leaning a little to the canal's jade.
+            root.AddComponent<DriftAtmosphere>().Within(450f).ClearToSky().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                OverrideSunYaw = true, SunYaw = -58f, Tint = new Color(0.55f, 0.8f, 0.72f), TintAmount = 0.1f,
+            });
             Vector3 middle = center ? center.position : arena.position;
             root.AddComponent<SumoMarketSplash>().Configure(middle.y - SumoMarketWaterDepth, middle, 140f);
 

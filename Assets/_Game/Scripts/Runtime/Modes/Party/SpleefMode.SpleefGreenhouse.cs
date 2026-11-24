@@ -232,13 +232,17 @@ namespace CarParty.Modes
                 main.startColor = new Color(1f, 0.95f, 0.72f, 0.75f);
             }
 
-            // A bright high sun, a pale blue sky, a light hazy green at the horizon, soft green-gold bounce.
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1). The sun stands where the sunbeam's game expects it
+            // (SpleefGreenhouseSun.SunAngles), the horizon leaning a little to the garden's green.
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
-            at.AddComponent<DriftAtmosphere>().Within(450f).ClearToSky()
-                .Configure(SpleefGreenhouseSun.SunAngles, new Color(1f, 0.96f, 0.84f), 1.55f, new Color(0.8f, 0.9f, 0.86f), 0.0014f,
-                    new Color(0.62f, 0.82f, 0.96f), new Color(0.72f, 0.85f, 0.98f), new Color(0.82f, 0.9f, 0.78f), new Color(0.45f, 0.58f, 0.34f), 1.15f);
+            at.AddComponent<DriftAtmosphere>().Within(450f).ClearToSky().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                OverrideSunPitch = true, SunPitch = SpleefGreenhouseSun.SunAngles.x,
+                OverrideSunYaw = true, SunYaw = SpleefGreenhouseSun.SunAngles.y,
+                Tint = new Color(0.62f, 0.8f, 0.55f), TintAmount = 0.08f,
+            });
         }
 
         void BuildPlanter(Transform s, SpleefGreenhouseSun sun, Color leaf)
