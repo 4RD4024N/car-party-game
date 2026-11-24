@@ -394,8 +394,8 @@ namespace CarParty.Fx
             ["sedan"] = new[] { new Vector3(.28f,.17f,0f) },
             ["sedan-sports"] = new[] { new Vector3(.72f,.17f,0f) },
             ["hatchback-sports"] = new[] { new Vector3(.30f,.16f,0f) },
-            ["race"] = new[] { new Vector3(.50f,.34f,0f) },
-            ["race-future"] = new[] { new Vector3(.32f,.25f,0f), new Vector3(.68f,.25f,0f) },
+            ["race"] = new[] { new Vector3(.50f,.47f,0f) }, // the tail pipe over the gearbox, under the rear wing
+            ["race-future"] = new[] { new Vector3(.32f,.35f,0f), new Vector3(.68f,.35f,0f) }, // the two thruster nozzles in the diffuser
             ["suv"] = new[] { new Vector3(.28f,.15f,0f) },
             ["truck"] = new[] { new Vector3(.25f,.16f,0f) },
             ["van"] = new[] { new Vector3(.28f,.14f,0f) },

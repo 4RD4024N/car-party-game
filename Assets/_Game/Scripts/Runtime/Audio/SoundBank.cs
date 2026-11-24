@@ -219,6 +219,9 @@ namespace CarParty.Audio
 
         static AudioClip Build(string name, float seconds, Func<float, float> sample)
         {
+            // A recorded clip at Resources/Sfx/<name> (wav/ogg) wins over the synth; the synth is the fallback.
+            var recorded = Recorded(name);
+            if (recorded) return recorded;
             int count = Mathf.RoundToInt(seconds * Rate);
             var data = new float[count];
             for (int i = 0; i < count; i++) data[i] = Mathf.Clamp(sample(i / (float)Rate), -1f, 1f);
@@ -227,6 +230,12 @@ namespace CarParty.Audio
             clip.hideFlags = HideFlags.DontUnloadUnusedAsset; // kept across scene loads (only the statics hold it)
             return clip;
         }
+
+        /// <summary>
+        /// A recorded sample for a sound by name, from Resources/Sfx; null when there is none. Variants named
+        /// <c>name_1</c>, <c>name_2</c>... are not picked here, only the plain name.
+        /// </summary>
+        public static AudioClip Recorded(string name) => Resources.Load<AudioClip>("Sfx/" + name);
 
         static readonly System.Random Random = new(1234);
         static float Noise() => (float)(Random.NextDouble() * 2.0 - 1.0);

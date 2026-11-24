@@ -98,7 +98,7 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.012500048}
+    hullCenter: {x: 0, y: 0.65, z: -0.012499809}
     hullSize: {x: 1.8800004, y: 0.7, z: 4.295}
     wheelAnchors:
     - {x: -0.7599999, y: 0.45, z: 1.3500001}
@@ -106,7 +106,7 @@ MonoBehaviour:
     - {x: -0.7600001, y: 0.45, z: -1.3499999}
     - {x: 0.7599999, y: 0.45, z: -1.3500001}
     wheelRadius: 0.33
-    hoodCamera: {x: 0, y: 0.95, z: 1.34}
+    hoodCamera: {x: 0, y: 0.99, z: 1.19}
   - displayName: Hatchback
     model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
     selectable: 1
@@ -153,18 +153,18 @@ MonoBehaviour:
     wheelRadius: 0
     hoodCamera: {x: 0, y: 0.87, z: 0.9}
   - displayName: Formula
-    model: {fileID: 919132149155446097, guid: c9cdc91e3af849c4fadc918a43a5b7b5, type: 3}
+    model: {fileID: 919132149155446097, guid: 20850c044f39fb24daab009555d7a823, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: fe287fbfffbd349f48b20004f5053fe8, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 0.98328424
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.0000000034969077, y: -0.16, z: -0.03999996}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "Yere yap\u0131\u015F\u0131k ve en h\u0131zl\u0131s\u0131; ama hafif, \xE7arp\u0131nca u\xE7ar."
       massScale: 0.75
@@ -189,27 +189,31 @@ MonoBehaviour:
       maxPitch: 3
       engineVolume: 1.05
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 0.69, z: 1.77}
+    ownChassis: 1
+    hullCenter: {x: 0.00000017881393, y: 0.65, z: 0.13750005}
+    hullSize: {x: 1.7087387, y: 0.7, z: 4.013548}
+    wheelAnchors:
+    - {x: -0.7998799, y: 0.45, z: 1.3800001}
+    - {x: 0.79988015, y: 0.45, z: 1.3799999}
+    - {x: -0.7598801, y: 0.45, z: -1.3799999}
+    - {x: 0.7598799, y: 0.45, z: -1.3800001}
+    wheelRadius: 0.32
+    hoodCamera: {x: -0.00000003846602, y: 0.88, z: -0.43999997}
   - displayName: "F\xFCt\xFCristik"
-    model: {fileID: 919132149155446097, guid: ee67bd72c8d1c7343b6c92ea00c433a3, type: 3}
+    model: {fileID: 919132149155446097, guid: 723aa5dbd2f233b43b869d45a5106bc5, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: 83d6c9a87549f4e29895cfa12eb990b8, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.185, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "Elektrikli: an\u0131nda tork ve en g\xFC\xE7l\xFC boost."
       massScale: 0.9
@@ -234,14 +238,18 @@ MonoBehaviour:
       maxPitch: 2.4
       engineVolume: 0.9
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 0.9, z: 1.12}
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.003783226}
+    hullSize: {x: 1.7680447, y: 0.7, z: 4.05969}
+    wheelAnchors:
+    - {x: -0.8049999, y: 0.45, z: 1.3200002}
+    - {x: 0.8050001, y: 0.45, z: 1.3199999}
+    - {x: -0.8150001, y: 0.45, z: -1.3199999}
+    - {x: 0.8149999, y: 0.45, z: -1.3200002}
+    wheelRadius: 0.345
+    hoodCamera: {x: 0, y: 0.82, z: 1.1}
   - displayName: SUV
     model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
     selectable: 1
@@ -417,20 +425,20 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.04399979}
-    hullSize: {x: 1.3400002, y: 0.7, z: 2.6320004}
+    hullCenter: {x: 0, y: 0.65, z: -0.04400003}
+    hullSize: {x: 1.3400002, y: 0.7, z: 2.632}
     wheelAnchors:
     - {x: -0.60999995, y: 0.45, z: 0.9200001}
     - {x: 0.6100001, y: 0.45, z: 0.91999996}
     - {x: -0.6100001, y: 0.45, z: -0.91999996}
     - {x: 0.60999995, y: 0.45, z: -0.9200001}
     wheelRadius: 0.25498223
-    hoodCamera: {x: 0, y: 0.99, z: 0.85}
+    hoodCamera: {x: 0, y: 1.01, z: 0.82}
   - displayName: "Yarat\u0131k"
     model: {fileID: 919132149155446097, guid: f065d6e92f9796e45b6b514f63598e3d, type: 3}
     selectable: 0
     lampRig: {fileID: 0}
-    localPosition: {x: -0.000021462043, y: -0.22, z: -0.049999952}
+    localPosition: {x: -0.000009302696, y: -0.22, z: -0.049999952}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -466,15 +474,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.07246685}
-    hullSize: {x: 1.8839123, y: 0.7, z: 4.807296}
+    hullCenter: {x: 0, y: 0.65, z: -0.072463036}
+    hullSize: {x: 1.8839357, y: 0.7, z: 4.8073034}
     wheelAnchors:
-    - {x: -0.9000213, y: 0.45, z: 1.5000001}
-    - {x: 0.89997864, y: 0.45, z: 1.4999999}
-    - {x: -0.90002155, y: 0.45, z: -1.4999999}
-    - {x: 0.8999784, y: 0.45, z: -1.5000001}
+    - {x: -0.90000916, y: 0.45, z: 1.5000001}
+    - {x: 0.8999908, y: 0.45, z: 1.4999999}
+    - {x: -0.9000094, y: 0.45, z: -1.4999999}
+    - {x: 0.89999056, y: 0.45, z: -1.5000001}
     wheelRadius: 0.37995365
-    hoodCamera: {x: 0, y: 1.19, z: 1.08}
+    hoodCamera: {x: -0.000009203908, y: 1.1899999, z: 1.08}
   - displayName: Charger
     model: {fileID: 919132149155446097, guid: 3ea481cd1a641b74da2a3d5708ee0415, type: 3}
     selectable: 1
@@ -515,15 +523,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: -0.13325}
-    hullSize: {x: 2.1064181, y: 0.7, z: 5.155501}
+    hullCenter: {x: 0, y: 0.65, z: -0.13362956}
+    hullSize: {x: 2.1052928, y: 0.7, z: 5.1558704}
     wheelAnchors:
-    - {x: -0.9249999, y: 0.45, z: 1.5005002}
-    - {x: 0.92500013, y: 0.45, z: 1.5005}
-    - {x: -0.92500013, y: 0.45, z: -1.5005}
-    - {x: 0.9249999, y: 0.45, z: -1.5005002}
-    wheelRadius: 0.34298962
-    hoodCamera: {x: 0, y: 1.11, z: 1.33}
+    - {x: -0.9252499, y: 0.45, z: 1.5005002}
+    - {x: 0.9252501, y: 0.45, z: 1.5005}
+    - {x: -0.9252501, y: 0.45, z: -1.5005}
+    - {x: 0.9252499, y: 0.45, z: -1.5005002}
+    wheelRadius: 0.34298882
+    hoodCamera: {x: 0, y: 1.01, z: 1.36}
   - displayName: Mercedes W124
     model: {fileID: 919132149155446097, guid: 2bba217e2a9a05b419e7236284b26af7, type: 3}
     selectable: 1
@@ -565,14 +573,14 @@ MonoBehaviour:
     paintMaterial: CarPaint
     ownChassis: 1
     hullCenter: {x: 0, y: 0.65, z: -0.116000175}
-    hullSize: {x: 1.6960003, y: 0.7, z: 4.5690002}
+    hullSize: {x: 1.6960003, y: 0.7, z: 4.5679483}
     wheelAnchors:
     - {x: -0.7539999, y: 0.45, z: 1.4000001}
     - {x: 0.7540001, y: 0.45, z: 1.3999999}
     - {x: -0.7540001, y: 0.45, z: -1.3999999}
     - {x: 0.7539999, y: 0.45, z: -1.4000001}
     wheelRadius: 0.31598032
-    hoodCamera: {x: 0, y: 1.04, z: 1.22}
+    hoodCamera: {x: 0, y: 1.05, z: 1.22}
   - displayName: Niva
     model: {fileID: 919132149155446097, guid: de38c2a110407ea4eb26fa909faa1fd5, type: 3}
     selectable: 1
@@ -621,7 +629,7 @@ MonoBehaviour:
     - {x: -0.7150001, y: 0.45, z: -1.0999999}
     - {x: 0.71499985, y: 0.45, z: -1.1000001}
     wheelRadius: 0.345
-    hoodCamera: {x: 0, y: 1.14, z: 1.01}
+    hoodCamera: {x: 0, y: 1.15, z: 1.01}
   - displayName: Countach
     model: {fileID: 919132149155446097, guid: e512bef5fc92ca84a8f37cecf8361ce4, type: 3}
     selectable: 1
@@ -662,15 +670,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.13040924}
-    hullSize: {x: 1.7945642, y: 0.7, z: 3.9891818}
+    hullCenter: {x: 0, y: 0.65, z: 0.1315}
+    hullSize: {x: 1.7933774, y: 0.7, z: 3.9869998}
     wheelAnchors:
     - {x: -0.7449999, y: 0.45, z: 1.2250001}
     - {x: 0.7450001, y: 0.45, z: 1.2249999}
     - {x: -0.80000013, y: 0.45, z: -1.2249999}
     - {x: 0.7999999, y: 0.45, z: -1.2250001}
     wheelRadius: 0.30999103
-    hoodCamera: {x: 0, y: 0.83, z: 1.09}
+    hoodCamera: {x: 0, y: 0.83, z: 0.96}
   - displayName: Delta Integrale
     model: {fileID: 919132149155446097, guid: 8e107e6f1c2aa7f4baf8eaa7c16354a6, type: 3}
     selectable: 1
@@ -711,15 +719,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.0014264584}
-    hullSize: {x: 1.6100003, y: 0.7, z: 3.7268531}
+    hullCenter: {x: 0, y: 0.65, z: 0.00051760674}
+    hullSize: {x: 1.6100003, y: 0.7, z: 3.7250354}
     wheelAnchors:
     - {x: -0.7499999, y: 0.45, z: 1.2450001}
     - {x: 0.7500001, y: 0.45, z: 1.2449999}
     - {x: -0.7500001, y: 0.45, z: -1.2449999}
     - {x: 0.7499999, y: 0.45, z: -1.2450001}
     wheelRadius: 0.30498108
-    hoodCamera: {x: 0, y: 0.99, z: 0.95}
+    hoodCamera: {x: 0, y: 1.01, z: 0.95}
   - displayName: L300
     model: {fileID: 919132149155446097, guid: a48bc8e1550bcbf46834c72292d4c4d3, type: 3}
     selectable: 1
@@ -760,8 +768,8 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.100250006}
-    hullSize: {x: 1.7600003, y: 0.7, z: 4.2095003}
+    hullCenter: {x: 0, y: 0.65, z: 0.099999905}
+    hullSize: {x: 1.7600003, y: 0.7, z: 4.2090006}
     wheelAnchors:
     - {x: -0.69999987, y: 0.45, z: 1.2100002}
     - {x: 0.7000001, y: 0.45, z: 1.2099999}

@@ -80,12 +80,13 @@ Assets/_Game/Art/RealCars/<ad>/<doku>.png   (varsa, FBX'in yanında)
 ├── wheel-front-right   sağ ön teker
 ├── wheel-back-left     sol arka teker
 ├── wheel-back-right    sağ arka teker
-└── LampRig             lambalar (bkz. §6)
-    ├── Headlight_L     Headlight_R
-    ├── Brake_L         Brake_R
-    ├── TurnFront_L     TurnFront_R
-    ├── TurnRear_L      TurnRear_R     (isteğe bağlı)
-    └── Reverse_L       Reverse_R      (isteğe bağlı)
+├── LampRig             lambalar (bkz. §6)
+│   ├── Headlight_L     Headlight_R
+│   ├── Brake_L         Brake_R
+│   ├── TurnFront_L     TurnFront_R
+│   ├── TurnRear_L      TurnRear_R     (isteğe bağlı)
+│   └── Reverse_L       Reverse_R      (isteğe bağlı)
+└── HoodCamera          boş — kaput kamerasının yeri (isteğe bağlı, bkz. §8)
 ```
 
 - **Tekerler ve LampRig dışındaki her şey gövdedir.** Oyun gövdeyi "tekerlerin altında olmayan bütün mesh'ler"
@@ -191,6 +192,7 @@ Gerçekçi bir model kendi şasisini getirir. Oyun, model yerine yerleştirildik
 | Teker bağlantı noktaları | Her tekerin ortasının tam üstünde, yerden 0,45 m yükseklikte |
 | Teker yarıçapı | Dört tekerin ortalaması |
 | Duruş yüksekliği | Model, tekerlerinin altı yere değecek şekilde yerleştirilir |
+| Kaput kamerasının yeri | Modelde `HoodCamera` adlı bir node varsa onun yeri; yoksa orta eksende ön cam / kaput profilinden ölçülür (kaputu olmayan arabada burnun ucuna, yükseğe düşer) |
 
 Bundan çıkan teknik sonuçlar:
 
@@ -299,7 +301,7 @@ ayrı node veya ayrı malzeme olarak ayırt edilebilen lensleri bulabilir.
 
 ## 13. Üretici betikler (bu klasördeki arabalar)
 
-Buradaki sekiz araba ve Gece Avı'nın Yaratığı (`creature`) elle değil, Blender içinde çalışan Python betikleriyle üretilir. Bir arabayı değiştirmek için
+Buradaki on araba ve Gece Avı'nın Yaratığı (`creature`) elle değil, Blender içinde çalışan Python betikleriyle üretilir. Bir arabayı değiştirmek için
 betiğindeki sayıları değiştirip yeniden üretin; `.blend` ve `.fbx` çıktıdır, kaynak betiktir.
 
 ```
@@ -314,26 +316,91 @@ dışa aktarılmaz.
 | Dosya | İçinde ne var |
 |---|---|
 | `carparts.py` | Ortak parçalar: kabuk (kesitlerden loft + yumuşatma), teker yuvası ve dudakları, panel aralıkları (gerçek oluk), cam çerçeveleri ve ayrı cam nesneleri, kabinin iç yüzü, far/stop üniteleri ve LampRig kabukları, tampon, ızgara, ayna, kapı kolu, silecek, yazı, koltuk, direksiyon, gösterge paneli; rapor ve şartname denetimi |
+| `carskin.py` | Gövde kurucu (on araba ve Yaratık kullanır): gövde, tasarım eğrilerinden **hesaplanan** yüzeylerdir (üstten görünüş hattı boyunca süpürülen kesit = yanlar, burun ve kuyruk; yükseklik alanı = kaput, camlar, tavan, bagaj; ikisinin arasında yuvarlatılmış kenar). Çamurluk kabartması, far camı, cam, ızgara ağzı, panel aralığı gibi her parça yüzeyin **içine çizilen bir bölgedir** (kendi malzemesi, seviyesi ve pahı); boolean kesim ve üste yapıştırılmış kutu yoktur. `Shell` bu adımları tek yerde toplar (yan ve üst yama, kenar, aynalama, camların ayrılması, iç yüz, teker yuvaları ve taban) |
 | `carwheels.py` | Teker: kesitli ve oluklu lastik, jant (flanş, fıçı, arka plaka), delikli disk / kollu jant yüzü, bijon, kapak, fren diski, kaliper |
 | `gen_<araba>.py` | O arabanın ölçü tabloları ve kendine özgü parçaları |
-| `gen_creature.py` | Yaratık: aynı kabuk ve teker adımları; üstüne kendi parçaları (ağız ve dişler, gözler, omurga ve kaburgalar, dikenler, et yamaları, damarlar, zımbalı yaralar, zincirler) |
+| `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Ağız, gözler, lambalar, et şişlikleri, yarıklar, et dolmuş panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, dikenler, kuyruk yelpazesi), damarlar, zımbalar ve zincirler üstüne gelir |
 | `realcar_zfix.py` | Aynı düzlemde üst üste binen yüzeyleri ayırır (z-fighting) |
 | `compare_fbx.py` | Bir arabanın eski ve yeni FBX'inde oyunun ölçtüklerini yan yana yazar (sınır kutusu, çarpışma dış hattı, teker yerleri, lambalar) |
 | `preview_sheet.py` | FBX / .blend dosyalarından tek sayfalık önizleme çıkarır; oyundaki gibi arka yüzleri çizmez, ters dönmüş bir yüz delik olarak görünür |
 
-Bir arabanın kuruluş sırası her betikte aynıdır:
+On arabanın gövdesi `carskin.py` ile kurulur; kuruluş sırası her betikte aynıdır:
 
-1. **Alt gövde (`body`)**: yarım kesitler arabanın boyunca loft edilir, aynalanır, iki kez yumuşatılır (kıvrım
-   değerleri omuz ve kaput kenarı gibi çizgileri keskin tutar). Sonra kesilir: teker yuvaları, kabin boşluğu
-   (ayak boşlukları, arka koltuk, bagaj rafı), ızgara / hava girişi oyukları, kapı–kaput–bagaj **aralıkları**
-   (yüzeyi izleyen 8 mm'lik gerçek oluklar).
-2. **Üst gövde (`body_cabin`)**: tavan ve direkler loft edilir; `Glass` malzemeli yüzler çerçevelenip
-   (krom / lastik fitil) ayrı cam nesnelerine (`body_glass_*`) ayrılır, kabuğa bir iç yüz verilir.
-3. **Ayrıntılar (`body_details`)**: tamponlar, ızgara, lamba üniteleri, çıtalar, kollar, aynalar, silecekler,
-   yazılar, egzoz uçları. Lamba kabukları (LampRig) lens yüzlerinden, 5 mm dışarıda üretilir.
-4. **İç mekân (`body_interior`)** ve **alt takım (`body_under`)**: koltuklar, gösterge paneli, direksiyon; egzoz,
-   şaft, diferansiyel, depo.
-5. **Tekerler**, z-fighting düzeltmesi, rapor ve denetim.
+1. **Tasarım eğrileri**: üstten görünüş hattı (`Guide`), bu hat boyunca süpürülen kesit tabloları (`Side`: marşpiyel,
+   yan yüz, omuz, cam; burun ve kuyruk aynı satırlarla), alt güverte (kaput, bagaj / motor kapağı) ve kabin (ön cam,
+   tavan, arka cam) yükseklik yüzeyleri.
+2. **Kabuk (`body`)**: `Shell` yan ve üst yamayı, aralarındaki yuvarlatılmış kenarla birlikte kurar. İçlerine çizilen
+   bölgeler (teker ağzı, çamurluk kabartması, far ve stop camları, ızgara ağzı, camlar, panel aralıkları) yamalarla
+   birlikte üçgenlenir ve yüzeye kaldırılır; iki yarı aynalanıp kaynatılır.
+3. **Camlar** ayrı nesnelere (`body_glass_*`) ayrılır, kabinin iç yüzü kabuğun kopyasından çıkar. Lamba kabukları
+   (LampRig) adı verilmiş lens bölgelerinden, 5 mm dışarıda üretilir.
+4. **Ayrıntılar (`body_details`)**, **iç mekân (`body_interior`)** ve **alt takım (`body_under`)**: tamponlar, ızgara
+   çubukları, aynalar, kollar, silecekler, egzoz uçları; koltuklar, gösterge paneli, direksiyon; şaft, diferansiyel,
+   depo (`carparts.py`).
+5. **Tekerler** (`carwheels.py`), z-fighting düzeltmesi, rapor ve denetim.
+
+Panel aralıkları (`groove`) geçtikleri kabartmanın ya da lamba bandının üstüne serilir; yan yamadan üst yamaya geçen
+bir aralık (bagaj kapağı, kaput, motor kapağı) yuvarlatılmış kenarı `cuts=...` ile verilen iki istasyonun arasından
+aşar. Kesit tablolarında iki kural tutulur: (a) burun, yan ve kuyruk **aynı özelliği aynı satırda** taşır (tampon
+rafı, çamurluk basamağı, kemer çizgisi); yoksa köşede özellikler çapraz birleşir ve lambaların içinden eğik bir
+basamak geçer; (b) içe doğru kesit ötelemesi, üstten görünüş hattının köşe yarıçapından küçük kalır; yoksa yüzey
+köşede kendi üstüne katlanır. Üst yüzeyler için de bir kural vardır: teker yuvaları gövdenin içine doğru `x_in`'e
+kadar, teker ağzının tepesi yüksekliğinde uzanır; üst yüzey (kaput, omuz) bu bölgenin üstünde en az 2 cm kalmalıdır,
+yoksa yuvanın tavanı kaputtan dışarı çıkar (çukur bir kaputun çukuru tekerlerin arasında kalmalıdır).
+
+Yaratık (`gen_creature.py`) da aynı yolla kurulur (eski loft / boolean yolu artık hiçbir üreticide kullanılmaz).
+Ona özgü olanlar:
+
+- **Ezik sac:** yan yüzeyin kesitine içe doğru bir göçük (`dent`), kaput ve tavana bir kabarma (`heave`) eklenir;
+  göçük yalnız içe doğrudur, böylece gövde çizilenden geniş olmaz.
+- **İki yanı ayrı:** kabuğun kendisi simetriktir ama bölgeler her yarı için ayrı verilir (`side_regions(left)`; üst
+  yama o sırada hangi yarının kurulduğunu `CUR` üzerinden öğrenir). Et şişlikleri, yarıklar, pas lekeleri ve sol
+  yandaki küçük gözler bu yüzden iki yanda farklıdır. Orta ekseni kesen bölgeler (ağız, ön cam, kaput dikişi) iki
+  yarıda aynı olmak zorundadır.
+- **Ağız** burunda bir deliktir (`hole=True`, dudağı et); arkasındaki diş etleri ve boğaz `body_details`
+  içindedir. Teker ağızları da yırtık kenarlı deliklerdir, dudakları ettir.
+- **Et dolmuş aralıklar:** kapı, kaput ve bagaj kapağı çizgileri oluk değil, kabarık bir et dikişidir (`groove`,
+  eksi derinlikle).
+
+Charger'ın farları ızgaranın arkasında gizlidir: gövdede far camı yoktur, LampRig'deki `Headlight_L/R` kabukları
+ızgaranın önünde duran ikişer yuvarlak disktir ve yalnız farlar yanınca görünür.
+
+Fütüristik (`race-future`, `gen_race_future.py`) Kenney modelinin yerini alan özgün bir tasarımdır; gerçek bir
+arabanın kopyası değildir. Ona özgü olanlar:
+
+- **Koyu kanopi:** ön camdan kuyruğa uzanan cam, direkleri ve tavan kenarıyla tek parça koyu görünür. Bunun için yan
+  camın çerçevesi ve tavandaki koyu bant, yamanın sınırına **istasyon istasyon** oturan bölgelerdir: yalnız malzeme
+  değiştirirler (`level=None`) ve `step` büyük verilir ki sınır kenarına yeni nokta eklenmesin (eklenirse kenar
+  şeridiyle arada çatlak açılır). Aradaki yuvarlatılmış kenar şeridi aynı malzemeyi `sh.seam.mat` ile alır.
+- **Kabinin arkası:** kanopi kapıların arkasında iki düz omuz arasında bir sırta daralır. Sırtın yanağı yan camdan
+  daha yatık tutulur; böylece yan yama ile üst yama arasındaki kenar tavan hizasından omuza sıçramadan, yavaşça iner.
+- **Kendiliğinden ışıyan malzemeler:** `Accent` (marşpiyel çizgisi, jant halkası, nozulların içi) ve `Screen`
+  (gösterge ekranı). Camı diğer arabalardan koyudur (alfa 0,80).
+- **Boost alevleri** difüzördeki iki nozuldan çıkar; yerleri `CarFx.ExhaustLocations` içindeki `race-future`
+  satırıyla eşleşir (nozullar taşınırsa o satır da değişir).
+
+Formula (`race`, `gen_race.py`) da Kenney modelinin yerini alan özgün bir tasarımdır: günümüz tipi, açık tekerli,
+tek kişilik bir yarış arabası. Ona özgü olanlar:
+
+- **Açık tekerler:** teker yuvası yoktur. `Shell` yalnız üst gövdeyi kurar (burun, kokpit teknesi, yan podlar, hava
+  kutusu ve motor kapağı, kuyruk). Kanatlar, halo, salıncaklar, aynalar `body_details` içindedir; taban, difüzör ve
+  podların altındaki omurga `body_under` içindedir.
+- **Tek üst yüzey:** üst yüzeyler tek bir yükseklik fonksiyonudur (`t_top`); alt güverte / kabin ayrımı ve kıvrım
+  çizgisi yoktur (`Shell`'e alt güverte olarak sabit −1 verilir). Yan kesit, üstten görünüş hattının her noktasında
+  bu yüzeyden hesaplanır (`section(u)`), bu yüzden burun, pod ve kuyruk aynı satırları kendiliğinden taşır.
+- **Kokpit** üst yamada bir deliktir (`hole=True`); içi `body_interior`'dadır (tekne, omuzlar, kask, direksiyon).
+  Camı yoktur.
+- **Çarpışma kutusu** kanatlardan ölçülür: ön kanat arabanın tam genişliğindedir, böylece kutu tekerleri de örter
+  (§8). Kanat daraltılırsa tekerler kutunun dışında kalır.
+- **Lambalar:** gerçek bir formula arabasında far olmaz; oyun istediği için ön kanat uç plakalarının ön kenarında
+  ince beyaz ve amber üniteler, kuyrukta yağmur lambası ve arka kanat uç plakalarında üst ucu amber (arka sinyal)
+  kırmızı şeritler vardır. Ön
+  lambalar arabanın ortasından 1,2 m'den ileride durmalıdır (§6); bu yüzden pod ağızlarına değil kanada konmuştur.
+- **Kamera:** kaputu olmadığı için modelde `HoodCamera` adlı boş bir node vardır (hava kutusunun üstü, bu arabaların
+  kamerasını taşıdığı yer).
+- **Boost alevi** kuyruktaki egzoz borusundan çıkar (`CarFx.ExhaustLocations` içindeki `race` satırı).
+- **Tekerler:** dördü aynı yarıçaptadır, arkalar yalnız daha geniştir (§4). Lastikler oluksuzdur; yanaklarındaki
+  sarı çizgi yazı değil, düz bir halkadır.
 
 Bir arabayı yeniden üretirken **oyunun ölçtüğü değerler değişmesin** (§8): aks yerleri, iz genişliği, teker
 yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon uçları dahil). Bunlar değişirse arabanın
@@ -341,10 +408,13 @@ yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon
 
 **Plaka yok:** arabalara plaka konmaz (ne ön ne arka).
 
+**Yazı ve amblem yok:** gövdeye model adı, donanım rozeti ya da marka amblemi konmaz (ne kabartma yazı ne çıkartma).
+
 Yaratık'ın farkları: camları kördür (opak `Glass`, iç mekân yok); göz, stop ve sinyal mercekleri kendiliğinden ışır
 (`EyeLens`, `TailLens`, `TurnLens`: `cp.materials` içinde beşinci değer `(r, g, b, güç)` ışımadır); gövdesinin
-sınır kutusunu en dıştaki dikenler, azı dişleri ve kuyruk kemikleri belirler (`X_MAX`, `Y_MIN`, `Y_MAX`).
+sınır kutusunu en dıştaki dikenler, azı dişleri ve kuyruk kemikleri belirler (`X_MAX`, `Y_MIN`, `Y_MAX`); kaput
+kamerasının yeri modeldeki `HoodCamera` node'undan gelir (oyunun eski modelde ölçtüğü yer).
 
-Ayrıntı düzeyi: araba başına yaklaşık 45–60 bin üçgen (gövde 25–40 bin, teker başına ~5 bin); Yaratık ~80 bin
-(bir maçta bir iki tane bulunur). Hasar, gövdenin her
+Ayrıntı düzeyi: araba başına yaklaşık 45–60 bin üçgen (gövde 25–40 bin, teker başına ~5 bin); Formula ~26 bin,
+Yaratık ~66 bin (bir maçta bir iki tane bulunur). Hasar, gövdenin her
 köşe noktasını gezdiği için gövdeyi gereğinden yoğun yapmayın; tekerler hasar almaz.

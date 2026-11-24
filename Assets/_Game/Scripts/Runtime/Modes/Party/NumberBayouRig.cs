@@ -417,6 +417,8 @@ namespace CarParty.Modes
 
             static AudioClip Build(string name, float seconds, Func<float, float> sample)
             {
+                var recorded = CarParty.Audio.SoundBank.Recorded(name);
+                if (recorded) return recorded;
                 int count = Mathf.RoundToInt(seconds * Rate);
                 var data = new float[count];
                 for (int i = 0; i < count; i++) data[i] = Mathf.Clamp(sample(i / (float)Rate), -1f, 1f);
@@ -425,6 +427,8 @@ namespace CarParty.Modes
 
             static AudioClip Loop(string name, float seconds, Func<float, float> sample)
             {
+                var recorded = CarParty.Audio.SoundBank.Recorded(name);
+                if (recorded) return recorded;
                 int count = Mathf.RoundToInt(seconds * Rate), fade = Rate / 2;
                 var raw = new float[count + fade];
                 for (int i = 0; i < raw.Length; i++) raw[i] = sample(i / (float)Rate);
