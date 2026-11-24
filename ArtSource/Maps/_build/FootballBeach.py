@@ -76,9 +76,9 @@ YW0 = SHORE_Y + (G - SEA0) / GRADE      # the waterline at low tide (46)
 
 RED, BLUE = "cc1f1a", "264cb2"
 SAND = "e6d3a8"
-# ART_BIBLE §3 (map revision): the pitch a mid sand (L* ~68, not the near-white beach) so the cars and the ball read on
+# ART_BIBLE §3 (map revision): the pitch a mid sand (L* ~69, not the near-white beach) so the cars and the ball read on
 # it, its lines warm chalk; the loose beach round it keeps the pale sand as the frame.
-PITCH = "b8a56a"
+PITCH = "b5a784"   # the Sand surface (surfaces.json), not b8a56a = Hay: no straw streaks on the pitch
 ROPE = "f4ecd8"
 WOOD_A, WOOD_B, WOOD_DK, WOOD_TOP = "b07a45", "9e7a4c", "6b4a2e", "7a5a3c"
 BARK_A, BARK_B, CUT = "8a6a38", "7a5a30", "c48d55"

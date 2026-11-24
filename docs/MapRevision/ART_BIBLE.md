@@ -66,6 +66,20 @@ Tek kaynak `PartyAtmosphere` (taban) ve `ModeGrading` (mod grade'i + preset grad
 
 **Doygunluk:** zemin ve büyük yüzeyler düşük-orta doygunlukta kalır; doygun renk küçük alanlara, vurgulara ve oyun öğelerine ayrılır. Boya ve Sayı Kapmaca gibi modlarda oyunun kendi renkleri tek doygun öğe olur.
 
+**Renk = doku (önemli):** Palette her hücrenin bir yüzey dokusu vardır (`Assets/_Game/Art/Surfaces/surfaces.json` → `CarParty/Surface Triplanar`). Bir renk seçmek, o rengin dokusunu da seçmek demektir. Örneğin `#B8A56A` saman (Hay), `#5A5F66` boyalı metaldir (parlak, metalik).
+- Oyun zemininde sadece zemin dokusu olan renkler kullanılır: Asphalt / AsphaltWorn, Concrete, Sand, Dirt, Grass / GrassPitch, Stone, Gravel.
+- PaintedMetal, Plastic, Hay ve Ice zemine konmaz. Ice istisnası buz haritalarıdır.
+- Zemin parlaklığı (smoothness) 0.3'ü geçmez.
+- Yeni bir renk eklerken `surfaces.json`'daki karşılığına bakılır. Eşleşme gerekirse orada değiştirilir ve diğer kullanıcıları kontrol edilir.
+
+| Zemin rolü | Renk | Doku | L* |
+|---|---|---|---|
+| Asfalt | `#55555E` | AsphaltWorn (kendi rengi) | 36 |
+| Orta ton kum | `#B5A784` | Sand (detay) | 69 |
+| Açık kum | `#E6D3A8` | Sand (detay) | 85 |
+| Toprak | `#8C7F6B` | Dirt (detay) | 54 |
+| Beton | `#B9B8B0` | Concrete (kendi rengi) | 75 |
+
 **Materyaller:** kod arenaları `PartyArt` palet materyalinin hücrelerini kullanır, yeni rastgele materyal açılmaz. Gereken yeni ton bu tabloya eklenir, sonra palete hücre olarak girer (mevcut UV'ler kaydırılmaz).
 
 ## 4. Malzeme kuralları

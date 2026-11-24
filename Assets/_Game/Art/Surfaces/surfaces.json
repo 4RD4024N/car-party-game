@@ -2750,10 +2750,10 @@
       "hex": "#B5A784",
       "source": "Assets/_Game/Art/City/city_palette.png:cell(9,5)",
       "uses": 1,
-      "surface": "Plaster",
+      "surface": "Sand",
       "use": "detail",
-      "why": "kod kaynagi yok; sehir bina rengi varsayimi, renkten tahmin",
-      "confidence": "low"
+      "why": "map revision: the Beach Cup pitch sand (mid tone, ART_BIBLE §3); was a low-confidence plaster guess",
+      "confidence": "high"
     },
     {
       "hex": "#B5AD98",

@@ -43,8 +43,9 @@ def near(h):
 
 A.cell_of = lambda h: _ORIG_CELL(near(h))
 
+# asph/asph_p/oil: the AsphaltWorn / Concrete surfaces (Art/Surfaces/surfaces.json), not PaintedMetal.
 K = {
-    "asph": "#5A5F66", "asph_p": "#646A72", "oil": "#4A4F57", "mh": "#4A4F57",
+    "asph": "#55555E", "asph_p": "#5E605A", "oil": "#33373D", "mh": "#4A4F57",
     "conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66",
     "wall": "#7A7C74", "wall_j": "#5E605A",
     "hz_y": "#F2C230", "hz_k": "#2B2B2B", "cap": "#4AA58E", "trim": "#5A5F66",

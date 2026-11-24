@@ -24,7 +24,7 @@ namespace CarParty.Modes
         const float PlazaHalf = 12f, PlazaHeight = 1.2f;
 
         // ART_BIBLE §3: graphite asphalt (never near-black), yellow only where the game asks to be read.
-        static readonly Color Asphalt = new(0.35f, 0.37f, 0.4f);
+        static readonly Color Asphalt = new Color32(0x55, 0x55, 0x5E, 0xFF); // the worn-asphalt surface (Art/Surfaces/surfaces.json)
         static readonly Color Concrete = new(0.56f, 0.55f, 0.52f);
         static readonly Color DarkConcrete = new(0.36f, 0.36f, 0.35f);
         static readonly Color Hazard = new(1f, 0.78f, 0.08f);
