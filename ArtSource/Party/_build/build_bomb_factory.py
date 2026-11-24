@@ -44,10 +44,10 @@ def near(h):
 A.cell_of = lambda h: _ORIG_CELL(near(h))
 
 K = {
-    "asph": "#2B2B30", "asph_p": "#33373D", "oil": "#1F1F24", "mh": "#4A4F57",
+    "asph": "#5A5F66", "asph_p": "#646A72", "oil": "#4A4F57", "mh": "#4A4F57",
     "conc": "#B9B8B0", "conc_l": "#D0CFC8", "conc_d": "#8E8D86", "conc_dd": "#7A7C74", "conc_dk": "#6B6E66",
     "wall": "#7A7C74", "wall_j": "#5E605A",
-    "hz_y": "#F2C230", "hz_k": "#2B2B2B",
+    "hz_y": "#F2C230", "hz_k": "#2B2B2B", "cap": "#4AA58E", "trim": "#5A5F66",
     "steel": "#8F979F", "steel_l": "#B6BDC4", "steel_d": "#5A5F66", "steel_dd": "#3A3C41",
     "rust": "#C9661A", "rust_d": "#A65C2A",
     "silver": "#C9CDD2", "silver_l": "#E6E6EA",
@@ -58,7 +58,7 @@ K = {
     "bomb": "#1F1F24", "bomb2": "#2A2A2E", "bomb_m": "#5A5F66", "bomb_l": "#9AA1A9",
     "rock1": "#8D8478", "rock2": "#7D746A", "rock3": "#9E9C94", "rock_d": "#5B5146", "moss": "#4F7A44", "moss2": "#6B9E5C",
     "tyre": "#2B2B2B", "tyre_t": "#33373D", "rim": "#18181A",
-    "crane": "#F5CC1A", "upright": "#E8502A", "belt": "#2E2C2A", "cont_dk": "#33373D",
+    "crane": "#E8502A", "upright": "#E8502A", "belt": "#2E2C2A", "cont_dk": "#33373D",
 }
 CONT = {"Red": "#9E2E24", "Blue": "#24579A", "Green": "#337342", "Orange": "#D9731A", "Grey": "#80858C", "Yellow": "#BFB333"}
 
@@ -312,7 +312,7 @@ def wall(mb):
     b2(mb, -0.55, 0.55, -L, L, 0.42, 1.66, K["wall"])
     b2(mb, -0.52, 0.52, -L, L, 1.66, 1.74, K["wall_j"])
     b2(mb, -0.55, 0.55, -L, L, 1.74, 3.0, K["wall"])
-    b2(mb, -0.6, 0.6, -L, L, 3.0, 3.2, K["hz_y"])
+    b2(mb, -0.6, 0.6, -L, L, 3.0, 3.2, K["conc"])
 
 
 def plaza(mb):
@@ -359,7 +359,7 @@ def kicker(mb):
 def pedestal(mb):
     # 6 x 6 x 1.5: dev bombanin kaidesi; ust kenara yakin ikaz bandi, dort yuzde bos levha
     b2(mb, -3, 3, -3, 3, 0, 0.1, K["conc_dd"])
-    banded_sides(mb, 2.95, [(0.1, 1.1, K["conc_dk"]), (1.1, 1.3, "stripe"), (1.3, 1.4, K["conc_dk"])], 0.3)
+    banded_sides(mb, 2.95, [(0.1, 1.1, K["conc_dk"]), (1.1, 1.3, K["rust"]), (1.3, 1.4, K["conc_dk"])], 0.3)
     b2(mb, -3, 3, -3, 3, 1.4, 1.5, K["conc_dd"], top=K["conc_d"])
     for n, t in SIDES:
         a = (n[0] * 2.95, n[1] * 2.95)
@@ -568,9 +568,9 @@ def conveyor(mb):
             bs(mb, sx * 0.74, sx * 0.9, y - 0.12, y + 0.12, 0.0, 0.02, K["steel_dd"])
         beam(mb, (-0.83, y, 0.22), (0.83, y, 0.22), 0.06, K["steel"])
     for sx in (-1, 1):
-        bs(mb, sx * 0.84, sx * 0.9, -4, 4, 0.93, 1.0, K["hz_y"])
+        bs(mb, sx * 0.84, sx * 0.9, -4, 4, 0.93, 1.0, K["rust"])
         for y in (-3.92, 3.92):
-            bs(mb, sx * 0.84, sx * 0.9, y - 0.04, y + 0.04, 0.78, 0.93, K["hz_y"])
+            bs(mb, sx * 0.84, sx * 0.9, y - 0.04, y + 0.04, 0.78, 0.93, K["rust"])
     b2(mb, -0.5, 0.5, 3.0, 3.5, 0.2, 0.5, K["blue"], top=K["steel_l"])
 
 
@@ -588,12 +588,12 @@ def boiler(mb):
         b2(mb, 1.55, 1.85, -0.1, 0.1, z, z + 0.18, K["steel"])  # ust kelepce boru agzindan 2 cm asagida
     # merdiven
     for y0, y1 in ((-0.26, -0.21), (0.21, 0.26)):
-        b2(mb, -2.0, -1.94, y0, y1, 0.3, 5.6, K["hz_y"])
+        b2(mb, -2.0, -1.94, y0, y1, 0.3, 5.6, K["steel_d"])
         for z in (1.0, 3.0, 5.0):
             b2(mb, -1.94, -1.58, y0, y1, z, z + 0.06, K["steel_d"])
     z = 0.6
     while z < 5.5:
-        b2(mb, -1.99, -1.95, -0.21, 0.21, z, z + 0.04, K["hz_y"])
+        b2(mb, -1.99, -1.95, -0.21, 0.21, z, z + 0.04, K["steel_d"])
         z += 0.35
     # manometre
     b2(mb, -0.54, -0.46, -1.8, -1.58, 2.36, 2.44, K["steel"])
@@ -697,7 +697,7 @@ def barrel_red(mb):
 
 
 def barrel_yellow(mb):
-    barrel(mb, K["hz_y"], True)
+    barrel(mb, K["blue"], True)
 
 
 def tanker(mb):
@@ -719,9 +719,9 @@ def tanker(mb):
     # ust yurume yolu ve yatik korkuluk
     b2(mb, -6.2, 3.4, -0.29, 0.29, 4.355, 4.4, K["steel_d"], top=K["steel"])
     for s in (-1, 1):
-        bs(mb, -6.0, 3.2, s * 0.31, s * 0.37, 4.3, 4.37, K["hz_y"], skip=("-z",))  # alt yuzler tankin icinde
+        bs(mb, -6.0, 3.2, s * 0.31, s * 0.37, 4.3, 4.37, K["steel_l"], skip=("-z",))  # alt yuzler tankin icinde
         for x in (-5.8, -3.0, -0.2, 2.6):
-            bs(mb, x - 0.03, x + 0.03, s * 0.29, s * 0.34, 4.3, 4.39, K["hz_y"], skip=("-z",))
+            bs(mb, x - 0.03, x + 0.03, s * 0.29, s * 0.34, 4.3, 4.39, K["steel_l"], skip=("-z",))
     # yanda merdiven (+Y, arka uca yakin)
     for x0 in (-6.05, -5.5):
         b2(mb, x0, x0 + 0.06, 1.48, 1.55, 1.2, 4.3, K["steel_l"])
@@ -858,11 +858,11 @@ def bridge_rail(mb):
     # 0.25 x 20 x 0.9: sari celik bariyer; dikmeler ve iki yatay boru
     y = -9.85
     while y <= 9.86:
-        b2(mb, -0.06, 0.06, y - 0.06, y + 0.06, 0.02, 0.9, K["hz_y"])
+        b2(mb, -0.06, 0.06, y - 0.06, y + 0.06, 0.02, 0.9, K["cap"])
         b2(mb, -0.125, 0.125, y - 0.125, y + 0.125, 0, 0.02, K["steel_d"])
         y += 2.19
     for z in (0.45, 0.8):
-        cylY(mb, 0, z, -10, 10, 0.05, 8, K["hz_y"])
+        cylY(mb, 0, z, -10, 10, 0.05, 8, K["cap"])
 
 
 def tyre(mb):
@@ -879,10 +879,10 @@ def light_mast(mb):
     lattice(mb, 0, 0, 0.2, 0.08, 15.9, 8, 0.08, 0.035, K["steel"], zsafe=True)
     b2(mb, -0.35, 0.35, -0.35, 0.35, 15.9, 16.0, K["steel_dd"], top=K["steel_d"])
     for y0, y1 in ((-0.2, -0.16), (0.16, 0.2)):
-        b2(mb, 0.29, 0.33, y0, y1, 0.1, 15.9, K["hz_y"])
+        b2(mb, 0.29, 0.33, y0, y1, 0.1, 15.9, K["steel_d"])
     z = 0.4
     while z < 15.7:
-        b2(mb, 0.29, 0.33, -0.16, 0.16, z, z + 0.035, K["hz_y"])
+        b2(mb, 0.29, 0.33, -0.16, 0.16, z, z + 0.035, K["steel_d"])
         z += 0.45
     for z in (2.0, 6.0, 10.0, 14.0):
         for y in (-0.18, 0.18):

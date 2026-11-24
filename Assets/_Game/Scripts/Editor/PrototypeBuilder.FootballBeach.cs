@@ -31,7 +31,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int FootballBeachVersion = 1;
+        const int FootballBeachVersion = 2;
         const string FootballBeachSceneName = "Map_Football_Beach";
         const string FootballBeachStampPrefix = "FootballBeach #";
         static readonly string[] FootballBeachModels = { "FootballBeach", "FootballBeachDune", "FootballBeachLifeguard", "FootballBeachGull" };
@@ -99,10 +99,12 @@ namespace CarParty.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(600f, 10f, 600f);
 
-            // A tropical noon: a high warm sun (not so strong the pale sand turns white), a pale turquoise haze, sand-bounced warm ambient.
-            root.gameObject.AddComponent<DriftAtmosphere>().Configure(new Vector3(62f, -150f, 0f), new Color(1f, 0.94f, 0.82f), 1.35f,
-                new Color(0.74f, 0.9f, 0.97f), 0.0011f, new Color(0.45f, 0.76f, 1f),
-                new Color(0.5f, 0.7f, 0.95f), new Color(0.9f, 0.84f, 0.72f), new Color(0.7f, 0.6f, 0.42f), 0.9f);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1): the sun kept where it was for the beach's composition
+            // (across the pitch from the bar side), the horizon and haze leaning a little to the bay's turquoise.
+            root.gameObject.AddComponent<DriftAtmosphere>().UsePreset(MapLookPreset.Day, new MapLookTweak
+            {
+                OverrideSunYaw = true, SunYaw = -150f, Tint = new Color(0.45f, 0.82f, 0.86f), TintAmount = 0.1f,
+            });
 
             // The map's links into the Playground's football mode: the pitch frame, the balls, the starts.
             string component = $"{typeof(FootballMode).FullName}, {typeof(FootballMode).Assembly.GetName().Name}";

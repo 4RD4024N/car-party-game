@@ -76,13 +76,17 @@ YW0 = SHORE_Y + (G - SEA0) / GRADE      # the waterline at low tide (46)
 
 RED, BLUE = "cc1f1a", "264cb2"
 SAND = "e6d3a8"
-ROPE = "2a5fa8"
+# ART_BIBLE §3 (map revision): the pitch a mid sand (L* ~68, not the near-white beach) so the cars and the ball read on
+# it, its lines warm chalk; the loose beach round it keeps the pale sand as the frame.
+PITCH = "b8a56a"
+ROPE = "f4ecd8"
 WOOD_A, WOOD_B, WOOD_DK, WOOD_TOP = "b07a45", "9e7a4c", "6b4a2e", "7a5a3c"
 BARK_A, BARK_B, CUT = "8a6a38", "7a5a30", "c48d55"
 WHITE = "f2f2ed"
 LEAF_A, LEAF_B, LEAF_U = "4f8f45", "5c9e4d", "3a7a3a"
 THATCH_A, THATCH_B = "b8a56a", "8e7f4c"
-SHIRTS = ["d62828", "2a5fa8", "fad940", "3e8a48", "f28c26", "f2f2ed", "3a66c8", "e0b030", "5a4a7a", "f0b8c0", "58a6b8", "ff731a"]
+# Crowd cards in three tones (ART_BIBLE §7.5), not twelve random shirts.
+SHIRTS = ["4aa58e", "c46a45", "f4ecd8"]
 SKIN = ["fadbbd", "c66a3d", "9a5a3c", "734c2e"]
 
 INFO = {"parts": {}}
@@ -557,7 +561,7 @@ def ground_h(x, y):
 
 def build_scene():
     objs = {}
-    # ---------------------------------------------------------- the pitch: sand with blue rope lines cut into it
+    # ---------------------------------------------------------- the pitch: rolled sand with chalk rope lines cut into it
     outline = []
     rr = dune_rings()
     C = (HX - RC, HY - RC)
@@ -637,7 +641,7 @@ def build_scene():
         rx = sum(pts_[k].x for k in t0) / 3.0
         ry = sum(pts_[k].y for k in t0) / 3.0
         line = any(pip(rx, ry, sh) for sh in shapes)
-        mb.face([(p.x, p.y, 0.0) for p in pts_], ROPE if line else SAND, hint=(0, 0, 1))
+        mb.face([(p.x, p.y, 0.0) for p in pts_], ROPE if line else PITCH, hint=(0, 0, 1))
     objs["pitch"] = mb.build("ROAD_pitch")
 
     for nm, s, col in (("ROAD_goal_red", -1, "f0b8c0"), ("ROAD_goal_blue", 1, "8fb4d9")):

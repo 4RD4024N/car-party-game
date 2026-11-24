@@ -23,7 +23,8 @@ namespace CarParty.Modes
         const float Half = 70f;            // the walls' inside, from the middle
         const float PlazaHalf = 12f, PlazaHeight = 1.2f;
 
-        static readonly Color Asphalt = new(0.17f, 0.17f, 0.19f);
+        // ART_BIBLE §3: graphite asphalt (never near-black), yellow only where the game asks to be read.
+        static readonly Color Asphalt = new(0.35f, 0.37f, 0.4f);
         static readonly Color Concrete = new(0.56f, 0.55f, 0.52f);
         static readonly Color DarkConcrete = new(0.36f, 0.36f, 0.35f);
         static readonly Color Hazard = new(1f, 0.78f, 0.08f);
@@ -125,7 +126,14 @@ namespace CarParty.Modes
             Bridge();
             Kickers();
             Floodlights();
+            FactoryBackdrop();
             marks.Build(arenaRoot);
+            // The shared daylight (docs/MapRevision/ART_BIBLE.md §1), leaning a hair to the brick and rust round it.
+            var air = new GameObject("Atmosphere").transform;
+            air.SetParent(arenaRoot, false);
+            air.position = center;
+            air.gameObject.AddComponent<CarParty.Fx.DriftAtmosphere>().Within(600f)
+                .UsePreset(CarParty.Fx.MapLookPreset.Day, new CarParty.Fx.MapLookTweak { Tint = new Color(0.86f, 0.62f, 0.45f), TintAmount = 0.05f });
 
             foreach (var r in arenaRoot.GetComponentsInChildren<Renderer>())
                 if (r.bounds.size.y < 0.2f) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -151,15 +159,11 @@ namespace CarParty.Modes
                     var guard = ArenaKit.Box(arenaRoot, "WallGuard", middle + Vector3.up * 3.85f, new Vector3(1.5f, 1.3f, length), DarkConcrete, along);
                     guard.GetComponent<Renderer>().enabled = false;
                 }
-                // A band of hazard stripes along the foot of the wall.
+                // An edge line along the foot of the wall (the wall is no hazard: no yellow here). Two sides stop short
+                // of the corners, so no two lines lie in one another.
                 float yaw = side * 90f + 90f;
-                for (float s = -Half + 1f; s < Half; s += 2f)
-                {
-                    Vector3 sideways = turn * Vector3.right * s;
-                    marks.Add(((int)((s + Half) / 2f)) % 2 == 0 ? Hazard : HazardDark,
-                        // Two sides' bands half a centimetre over the others': where they cross at a corner one shows.
-                        center + outward * (Half - 1f) + sideways + Vector3.up * (side % 2 == 0 ? 0.02f : 0.025f), 1.6f, 2f, yaw);
-                }
+                float run = side % 2 == 0 ? Half * 2f - 2f : Half * 2f - 3.2f;
+                marks.Add(Line, center + outward * (Half - 1.2f) + Vector3.up * 0.02f, 0.3f, run, yaw);
             }
         }
 
@@ -213,7 +217,7 @@ namespace CarParty.Modes
             foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
             {
                 var facing = Quaternion.Euler(0f, yaw, 0f);
-                ArenaKit.Label(arenaRoot, "BombaSign", At(0f, 0f, top + 0.8f) - facing * Vector3.forward * 3.05f, facing, "BOMBA", 0.45f, Hazard);
+                ArenaKit.Label(arenaRoot, "BombaSign", At(0f, 0f, top + 0.8f) - facing * Vector3.forward * 3.05f, facing, "BOMBA", 0.45f, Line);
             }
         }
 
@@ -360,7 +364,7 @@ namespace CarParty.Modes
             }
             // Its name on the roof's edge, read from the plaza.
             Vector3 sign = At(x - sx * halfX * 0.6f, z - sz * (halfZ + 0.6f), height - 1f);
-            ArenaKit.Label(arenaRoot, "ShedSign", sign, ArenaKit.Flat(new Vector3(0f, 0f, sz)), name, 0.6f, Hazard);
+            ArenaKit.Label(arenaRoot, "ShedSign", sign, ArenaKit.Flat(new Vector3(0f, 0f, sz)), name, 0.6f, Line);
         }
 
         void Barrels(float x, float z, int count)
@@ -370,7 +374,7 @@ namespace CarParty.Modes
                 float a = k * 2.4f;
                 bool red = k % 2 == 0;
                 ArenaKit.Cylinder(arenaRoot, "Barrel", At(x + Mathf.Cos(a) * 1.4f, z + Mathf.Sin(a) * 1.4f, 0.8f), 1.1f, 1.6f,
-                    red ? new Color(0.75f, 0.15f, 0.1f) : Hazard, collider: true, art: red ? "BombBarrelRed" : "BombBarrelYellow");
+                    red ? new Color(0.75f, 0.15f, 0.1f) : new Color(0.16f, 0.37f, 0.66f), collider: true, art: red ? "BombBarrelRed" : "BombBarrelYellow");
             }
         }
 
@@ -464,6 +468,68 @@ namespace CarParty.Modes
             Ramp(At(-40f, 24f), At(-40f, 15f, 1.6f), 6f, Hazard, "BombKicker");
             for (int k = 0; k < 4; k++)
                 ArenaKit.Cylinder(arenaRoot, "Tyres", At(-44f, 0f, 0.3f + k * 0.6f), 2.2f, 0.6f, HazardDark, collider: true, art: "BombTyre");
+        }
+
+        // The world round the yard (ART_BIBLE §7.8, no void): an industrial estate 40 m below - ground, sheds, tanks,
+        // two striped chimneys as the far landmark - looks only, no colliders, no shadows, softened by the fog.
+        void FactoryBackdrop()
+        {
+            const float drop = 40f;
+            var backdrop = new GameObject("Backdrop").transform;
+            backdrop.SetParent(arenaRoot, false);
+            Vector3 Low(float x, float z, float y) => center + new Vector3(x, y - drop, z);
+            var ground = new Color(0.52f, 0.53f, 0.48f);
+            var concrete = new Color(0.66f, 0.64f, 0.6f);
+            var brick = new Color(0.56f, 0.34f, 0.26f);
+            var steelBlue = new Color(0.43f, 0.5f, 0.57f);
+            var roof = new Color(0.33f, 0.37f, 0.42f);
+            ArenaKit.Box(backdrop, "Ground", Low(0f, 0f, -0.5f), new Vector3(1800f, 1f, 1800f), ground, collider: false);
+            // Roads out from under the yard.
+            foreach (float yaw in new[] { 0f, 90f })
+                ArenaKit.Box(backdrop, "Road", Low(0f, 0f, 0.02f), new Vector3(16f, 0.04f, 1800f), Asphalt, Quaternion.Euler(0f, yaw, 0f), collider: false);
+
+            // Halls in clusters round the yard, a few of them tall enough to show over its walls.
+            var random = new System.Random(1907);
+            float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+            for (int cluster = 0; cluster < 9; cluster++)
+            {
+                float angle = cluster * 40f + R(-12f, 12f);
+                float radius = R(115f, 230f);
+                Vector3 hub = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius;
+                int halls = random.Next(2, 5);
+                for (int h = 0; h < halls; h++)
+                {
+                    float x = hub.x + R(-35f, 35f), z = hub.z + R(-35f, 35f);
+                    float w = R(24f, 48f), d = R(18f, 36f), height = R(52f, 88f);
+                    var face = Quaternion.Euler(0f, angle + (h % 2 == 0 ? 0f : 90f) + R(-6f, 6f), 0f);
+                    var color = (cluster + h) % 3 == 0 ? brick : (cluster + h) % 3 == 1 ? concrete : steelBlue;
+                    ArenaKit.Box(backdrop, "Hall", Low(x, z, height * 0.5f), new Vector3(w, height, d), color, face, collider: false);
+                    // A saw-tooth roof read as two darker ridges.
+                    for (int k = -1; k <= 1; k += 2)
+                        ArenaKit.Box(backdrop, "Ridge", Low(x, z, height + 1.6f) + face * Vector3.right * (k * w * 0.22f),
+                            new Vector3(w * 0.4f, 3.2f, d * 0.98f), roof, face * Quaternion.Euler(0f, 0f, k * 8f), collider: false);
+                }
+                // Now and then a pair of round tanks by the halls.
+                if (cluster % 3 == 1)
+                    for (int t = 0; t < 2; t++)
+                        ArenaKit.Cylinder(backdrop, "Tank", Low(hub.x + 40f + t * 18f, hub.z - 20f, 30f), 15f, 60f, concrete);
+            }
+            // The landmark: two tall chimneys, red and chalk bands, standing off one corner.
+            foreach (var (x, z, h) in new[] { (-170f, 150f, 125f), (-148f, 178f, 110f) })
+            {
+                const int bands = 6;
+                for (int b = 0; b < bands; b++)
+                {
+                    float y0 = h * b / bands, y1 = h * (b + 1) / bands;
+                    ArenaKit.Cylinder(backdrop, "Chimney", Low(x, z, (y0 + y1) * 0.5f), 7f - b * 0.5f, y1 - y0,
+                        b % 2 == 0 ? brick : new Color(0.94f, 0.91f, 0.85f));
+                }
+            }
+            foreach (var r in backdrop.GetComponentsInChildren<Renderer>())
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
         }
 
         // A light tower in each corner of the outside lane (looks only: the sky lights the arena).

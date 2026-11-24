@@ -3,6 +3,7 @@
  "palette_cells_added": {},
  "palette_note": "Palet dolu (bos hucre yok); renkler en yakin mevcut hucreye oturtuldu, palet degismedi.",
  "snapped_colors": {
+  "#646A72": "#62666C",
   "#9E2E24": "#A82A22",
   "#83201A": "#7A2024",
   "#24579A": "#2F5E9E",
@@ -192,7 +193,7 @@
     0.0
    ],
    "within_1pct": true,
-   "tris": 266,
+   "tris": 106,
    "tris_ok": true,
    "uv_in_cells": true,
    "materials": [
