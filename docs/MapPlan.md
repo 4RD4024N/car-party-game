@@ -18,7 +18,7 @@ The status column uses these labels:
 | # | Mode (Turkish UI) | Maps (status) | How built |
 |---|---|---|---|
 | 1 | FUTBOL | Stadyum (K), Plaj Kupası (R), Sokak Kafesi (K), Volkan Kalderası (N), Buz Fiyordu (N) | scenes |
-| 2 | SUMO | Dev Pikap (T of 01 dohyo), Dev Langırt (T of 02 hexagon), Gökdelen Tepesi (T of 03 cross), Yörünge İstasyonu (T of 04 donut), Kıyamet Stadyumu (T of 05 tiers), Yüzen Pazar (T of 06 islands) | scenes + SumoArenas.fbx |
+| 2 | SUMO | Dev Pikap (T of 01 dohyo), Dev Langırt (T of 02 hexagon), Gökdelen Tepesi (T of 03 cross), Yörünge İstasyonu (its own wheel, was 04 donut), Kıyamet Stadyumu (T of 05 tiers), Yüzen Pazar (T of 06 islands) | scenes + SumoArenas.fbx |
 | 3 | TAÇ KAPMA (King of the Hill) | Sirk Çadırı (N), Dev Doğum Günü Pastası (N), Dev Satranç Parkı (N), Deniz Feneri Kayası (N) | new scenes + HillArenas.fbx |
 | 4 | YARIŞ | Anadolu Grand Prix (K), Ege Sahil Yolu (K), Kartal Geçidi (K), İskoç Yaylaları (N) | scenes |
 | 5 | SAVAŞ YARIŞI | Askeri Poligon (N), Pamukkale Travertenleri (N), Dinozor Vadisi (N), Gelecek Şehri (N) | scenes. Shipped: it no longer shares the race tracks. |
@@ -372,18 +372,39 @@ The edge on all six is **Drop**:
   - `SumoRoofAntenna` (2 x 2 x 18, at the centre, no collider above 3 m)
   - `SumoRoofCityBackdrop` (ring 600 m, skyline cards)
 
-**4. Yörünge İstasyonu (T of 04 donut)**
-- **Theme / mood:** a ring-shaped orbital station, the Earth below, the Sun hard and white, stars.
-- **Layout:** the donut ring is the station's habitat ring. The central hole shows the Earth, far below. The two walls
-  are airlock bulkheads. Two **solar panel arms** sweep across the ring in opposite directions (the sweep hazard).
-  The breakables are oxygen canisters.
-- **Set pieces & animation:** the Earth rotates (a big sphere 400 m below), a docked shuttle, warning beacons spinning.
-- **New parts:**
-  - `SumoStationRing` (floor)
-  - `SumoStationBulkhead` (6 x 2 x 4)
-  - `SumoStationPanelArm` (30 x 4 x 0.6)
-  - `SumoStationShuttle` (backdrop 20 x 40 x 10)
-  - `SumoStationEarth` (sphere 300 dia, no collider)
+**4. Yörünge İstasyonu (made again from scratch; was the retheme of 04 donut)**
+- **Theme / mood:** the top deck of a wheel-shaped orbital station. The Earth stands over the horizon on one side and
+  turns; the Sun is hard and white in a black sky; stars and the Milky Way.
+- **Layout (as built):** a wheel, not a plain ring.
+  - The **ring** (r 16.5 to 30 m, 13.5 m wide) is the main deck: a loop to joust round, open to space outside and to
+    four pits inside.
+  - The **hub** (r 10.5 m) sits in the middle under the antenna tower's four legs.
+  - Four **gangways** (8 m wide) cross the pits from the ring to the hub.
+  - Four **airlock gates** stand across the ring on the diagonals (10 m between the pillars): cover, and the roots of
+    the four solar wings.
+  - Four **docking ports** on the outer rim, one at the end of each gangway's line, each with a parapet either side
+    (40 % of the rim): a car cannot be shoved off there, only along the wall to where it ends.
+  - Starts 1 to 4 are on the ring in line with the gangways, facing the hub, a port's wall behind them. Starts 5 to 8
+    are just before the gates, facing along the ring.
+- **Twist:** each gangway is two door leaves that **swing down like bay doors**, an opposite pair at a time
+  (`SumoStationRig`). The pair's threshold lights turn red and blink and an alarm sounds for 2 s, the leaves drop,
+  hang open for 5 s and come up again; the other pair follows 15 s later. The first warning comes 6 s into the round.
+  The timetable runs off `GameManager.RoundElapsed` (the server's clock), so nothing is synced. The pits are 6 m
+  across: a car at full boost can jump one.
+- **Set pieces & animation:** the Earth and its clouds turning, its air a thin glow past the limb; the radar dish
+  turning on the mast; the gates' amber beacons; the solar wings tracking a few degrees; a shuttle keeping station; a
+  satellite; someone out on a wing's boom. Oxygen canisters and cargo pods are the breakables.
+- **Parts (in `SumoStation.fbx`, all `SumoStation*`):** `Hub`, `Ring_1..4` (floors), `Rim` (the hazard lip),
+  `Gate_1..4`, `Port_1..4`, `TowerLeg_1..4` (solid); `GATE_SumoStationGangway_<E|N|W|S>_<hub|ring>` (the leaves) and
+  `LAMP_...` (their threshold lights); `Tower`, `Dish`, `Wing_1..4`, `Hull_*`, `Earth`, `EarthClouds`, `EarthAir`,
+  `Moon`, `Shuttle`, `Sat`, `Astronaut` (looked at only); `Glow_*` (lit by itself).
+- **Edge:** Drop, with the lip. Nothing below the deck has a collider and nothing a falling car could meet lies
+  above -3.2 m.
+- **Bots:** on this map they keep to 17 m/s without boost, leave a gangway whose lights turn red, and take a red-lit
+  gangway for no floor (`SumoMode`). In sumo the bot driver looks at the ground all the way ahead
+  (`GameMode.BotsMindGaps`): a pit with floor past it is a drop too.
+- **Axes it differs on:** outline (wheel), route (loop plus cross shortcuts), chokepoints (gates, gangways), moving
+  hazard (the floor itself opens), cover (ports and gates).
 - **Distinct from Mars Üssü (CTF):** this one is black space, white panels and orbit. Mars is red dust and a planet
   surface.
 
@@ -418,9 +439,12 @@ The edge on all six is **Drop**:
 
 **Wiring (as built, wave 1):** SumoMode plays six scenes in this order (`onlyMap` takes a scene name):
 `Map_Sumo_01_dohyo` (Dev Pikap), `Map_Sumo_Pinball` (Dev Langırt), `Map_Sumo_Roof` (Gökdelen Tepesi),
-`Map_Sumo_04_donut` (Yörünge İstasyonu), `Map_Sumo_05_tiers` (Kıyamet Stadyumu), `Map_Sumo_06_market` (Yüzen Pazar).
-SumoArenas.fbx now holds only 01, 04 and 05 (`build_sumo.py`). The other three are their own scenes, and
-`PrototypeBuilder.SumoMaps` lists all six. The old `Map_Sumo_02_hexagon`, `_03_cross` and `_06_islands` scenes are retired.
+`Map_Sumo_Station` (Yörünge İstasyonu), `Map_Sumo_05_tiers` (Kıyamet Stadyumu), `Map_Sumo_06_market` (Yüzen Pazar).
+The set (SumoArenas.fbx) gives only 01 and 05 now: the station is a model and a scene of its own
+(`SumoStation.fbx`, `PrototypeBuilder.SumoStation`), as the pinball table, the roof and the market are. The exported
+SumoArenas.fbx still holds the old `ARENA_04_donut` until `build_sumo.py` is run again; the editor leaves that node
+out (`SumoRetiredArenas`). `PrototypeBuilder.SumoMaps` lists all six. The old `Map_Sumo_02_hexagon`, `_03_cross` and
+`_06_islands` scenes are retired and kept out of the build (`SumoRetiredScenes`); `Map_Sumo_04_donut` is deleted.
 
 ### 3.3 TAÇ KAPMA (scenes; wave 1)
 KotH gets its **own** arena set: a new `HillArenas.fbx`, built by `build_hill.py` on `sumo_lib`, with scenes

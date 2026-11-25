@@ -11,13 +11,14 @@ namespace CarParty.EditorTools
     /// <summary>
     /// The sumo's six maps (MapPlan 3.2), wired into the mode:
     /// <list type="bullet">
-    /// <item>Three are parts of the sumo set (Art/Arenas/SumoArenas.fbx, split into a scene each): Dev Pikap
-    /// (Map_Sumo_01_dohyo, dressed by <see cref="SumoPikapIntoSet"/>), Yörünge İstasyonu (Map_Sumo_04_donut,
-    /// <see cref="DressSumoStation"/>) and Kıyamet Stadyumu (Map_Sumo_05_tiers, swapped in from SumoRuin.fbx by
-    /// <see cref="DressSumoRuin"/>).</item>
-    /// <item>Three are scenes of their own, each from its model: Dev Langırt (Map_Sumo_Pinball), Gökdelen Tepesi
-    /// (Map_Sumo_Roof) and Yüzen Pazar (Map_Sumo_06_market).</item>
+    /// <item>Two are parts of the sumo set (Art/Arenas/SumoArenas.fbx, split into a scene each): Dev Pikap
+    /// (Map_Sumo_01_dohyo, dressed by <see cref="SumoPikapIntoSet"/>) and Kıyamet Stadyumu (Map_Sumo_05_tiers,
+    /// swapped in from SumoRuin.fbx by <see cref="DressSumoRuin"/>).</item>
+    /// <item>Four are scenes of their own, each from its model: Dev Langırt (Map_Sumo_Pinball), Gökdelen Tepesi
+    /// (Map_Sumo_Roof), Yörünge İstasyonu (Map_Sumo_Station) and Yüzen Pazar (Map_Sumo_06_market).</item>
     /// </list>
+    /// The station used to be the set's fourth island (ARENA_04_donut, Map_Sumo_04_donut): made again from scratch as
+    /// its own model, its old node and scene are retired (<see cref="SumoRetiredArenas"/>, <see cref="SumoRetiredScenes"/>).
     /// The upkeep (PrototypeBuilder.Auto) builds the scenes that are out of date, then gives SumoMode every one of them
     /// in <see cref="SumoMapOrder"/> and puts them into the build (<see cref="RegisterSumoMaps"/>). The set's split
     /// (SplitIntoParts) lists only its own parts, so the list is set again after it.
@@ -37,15 +38,28 @@ namespace CarParty.EditorTools
             "Map_Sumo_01_dohyo",   // Dev Pikap
             SumoPinballScene,      // Dev Langırt
             SumoRoofScene,         // Gökdelen Tepesi
-            "Map_Sumo_04_donut",   // Yörünge İstasyonu
+            SumoStationScene,      // Yörünge İstasyonu
             "Map_Sumo_05_tiers",   // Kıyamet Stadyumu
             SumoMarketScene,       // Yüzen Pazar
         };
 
+        /// <summary>
+        /// Islands of the set's model that are no map any more (the model may still hold them until it is exported
+        /// again): left out when the set is built and when its scenes are checked. ARENA_04_donut was the old station.
+        /// </summary>
+        static readonly string[] SumoRetiredArenas = { "ARENA_04_donut" };
+
+        /// <summary>
+        /// Sumo scenes no mode plays any more, each replaced by a map of its own: kept out of the build (the map
+        /// splitter puts every scene of the maps' folder in). The old station's scene is gone from the project too.
+        /// </summary>
+        static readonly string[] SumoRetiredScenes = { "Map_Sumo_02_hexagon", "Map_Sumo_03_cross", "Map_Sumo_04_donut", "Map_Sumo_06_islands" };
+
         /// <summary>The models the sumo's maps are made from (a change to any of them is upkeep news).</summary>
         static bool IsSumoMapModel(string path) =>
             path.EndsWith(SumoModelPath) || path.EndsWith(SumoPikapModelPath) || path.EndsWith(SumoRuinModelPath)
-            || path.EndsWith(SumoPinballModel) || path.EndsWith(SumoRoofModelPath) || path.EndsWith(SumoMarketModelPath);
+            || path.EndsWith(SumoPinballModel) || path.EndsWith(SumoRoofModelPath) || path.EndsWith(SumoMarketModelPath)
+            || path.EndsWith(SumoStationModelPath);
 
         // What the set's scenes were made from: its model, the models swapped / dressed into it, and the dressing's version.
         static string SumoSetStamp()
@@ -71,6 +85,7 @@ namespace CarParty.EditorTools
         {
             BuildSumoPinballIfOutOfDate();
             BuildSumoRoofIfOutOfDate();
+            BuildSumoStationIfOutOfDate();
             BuildSumoMarketIfOutOfDate();
             RegisterSumoMaps();
         }
@@ -85,6 +100,7 @@ namespace CarParty.EditorTools
                 RebuildSumoMaps();
                 BuildSumoPinball();
                 BuildSumoRoofScene();
+                BuildSumoStationScene();
                 BuildSumoMarketScene();
                 RegisterSumoMaps();
             }
@@ -108,8 +124,9 @@ namespace CarParty.EditorTools
         }
 
         /// <summary>
-        /// SumoMode plays every sumo map built (in <see cref="SumoMapOrder"/>, the retired islands not), and each is in the
-        /// build. Does nothing when both hold already, so the upkeep calls it every time.
+        /// SumoMode plays every sumo map built (in <see cref="SumoMapOrder"/>, the retired islands not), each is in the
+        /// build and the retired scenes are not. Does nothing when all of it holds already, so the upkeep calls it
+        /// every time.
         /// </summary>
         public static void RegisterSumoMaps()
         {
@@ -117,9 +134,11 @@ namespace CarParty.EditorTools
             if (scenes.Length == 0 || !File.Exists(PlaygroundScenePath)) return;
 
             var paths = scenes.Select(s => $"{MapsFolder}/{s}.unity").ToArray();
-            if (!paths.All(p => EditorBuildSettings.scenes.Any(b => b.path == p && b.enabled)))
+            var retired = SumoRetiredScenes.Select(s => $"{MapsFolder}/{s}.unity").ToArray();
+            if (!paths.All(p => EditorBuildSettings.scenes.Any(b => b.path == p && b.enabled))
+                || EditorBuildSettings.scenes.Any(b => retired.Contains(b.path)))
             {
-                var builds = EditorBuildSettings.scenes.ToList();
+                var builds = EditorBuildSettings.scenes.Where(b => !retired.Contains(b.path)).ToList();
                 foreach (string path in paths)
                 {
                     var entry = builds.FirstOrDefault(b => b.path == path);

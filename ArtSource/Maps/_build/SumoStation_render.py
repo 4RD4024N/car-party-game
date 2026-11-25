@@ -1,70 +1,83 @@
-# Preview renders of SumoStation.blend (small, CPU Cycles, few samples):
-#   blender -b ArtSource/Maps/SumoStation.blend --python ArtSource/Maps/_build/SumoStation_render.py -- <outdir>
+# Preview stills of SumoStation.blend (small, CPU Cycles, few samples - no GPU), for one look at the model:
+#   blender -b ArtSource/Maps/SumoStation.blend --python ArtSource/Maps/_build/SumoStation_render.py -- <outdir> [view ...]
+# Writes <outdir>/station_<view>.png for each view (all four without names). The stills are a check of the drawing, not
+# of the game's light: the sun comes from the model's own bearing, everything named Glow / LAMP / Beacon is lit by
+# itself, the Earth's air shell (added to the picture in Unity) is left out.
 import bpy, sys, os, math
 from mathutils import Vector
 
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-OUT = argv[0] if argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "out", "renders")
-os.makedirs(OUT, exist_ok=True)
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+OUT = ARGS[0] if ARGS else os.path.join(os.path.dirname(bpy.data.filepath), "_build", "out")
+ONLY = ARGS[1:]
+SUN_DIR = Vector((-0.713, 0.535, 0.454))
 
-sc = bpy.context.scene
-sc.render.engine = "CYCLES"
-sc.cycles.device = "CPU"
-sc.cycles.samples = 12
-sc.cycles.use_denoising = True
-sc.render.resolution_x, sc.render.resolution_y = 512, 288
-sc.render.image_settings.file_format = "PNG"
-sc.view_settings.view_transform = "Standard"
-w = bpy.data.worlds.new("Space")
-w.use_nodes = True
-w.node_tree.nodes["Background"].inputs[0].default_value = (0.0, 0.0, 0.0, 1)
-w.node_tree.nodes["Background"].inputs[1].default_value = 0.0
-sc.world = w
-
-sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-sun.data.energy = 4.5
-sun.data.angle = math.radians(0.6)
-sun.rotation_euler = (math.radians(50), 0, math.radians(-30))
-sc.collection.objects.link(sun)
-fill = bpy.data.objects.new("Fill", bpy.data.lights.new("Fill", "SUN"))
-fill.data.energy = 0.5
-fill.data.color = (0.5, 0.65, 1.0)
-fill.rotation_euler = (math.radians(170), 0, 0)   # earthshine from below
-sc.collection.objects.link(fill)
-
-base = bpy.data.materials.get("M_CityPalette")
-glow = base.copy()
-glow.name = "M_Glow"
-nt = glow.node_tree
-bsdf = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]
-tex = [n for n in nt.nodes if n.type == "TEX_IMAGE"][0]
-nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
-bsdf.inputs["Emission Strength"].default_value = 3.0
-for o in bpy.data.objects:
-    if o.type == "MESH" and any(k in o.name for k in ("Stars", "HullLights", "Beacon")):
-        o.data.materials[0] = glow
-
-views = {
-    "overview": ((38, -44, 34), (0, 0, -2), 24),
-    "chase": ((0, -19, 3.2), (16, 4, 0.5), 20),
-    "bulkhead": ((10.5, -6.5, 2.6), (16.5, 0, 1.8), 24),
-    "rotors": ((-2, 26, 9), (-12, 6, 1), 20),
-    "shuttle": ((-14, 2, 8), (-40, 40, -4), 22),
-    "below": ((30, -30, -24), (0, 0, -60), 18),
-    "hole": ((0, -8, 22), (0, 0, -300), 18),
-    "space": ((70, 50, 30), (0, 0, -60), 24),
+VIEWS = {
+    # name: (camera, target, lens mm)
+    "top": ((0.0, -30.0, 100.0), (0.0, 2.0, 0.0), 24),
+    "ring": ((20.6, 5.2, 3.3), (10.5, 22.0, 1.4), 20),
+    "hub": ((25.0, -1.6, 3.4), (0.0, 0.5, 3.6), 20),
+    "earth": ((5.0, 25.0, 3.6), (0.0, -40.0, 1.0), 20),
 }
-only = os.environ.get("VIEWS")
-for name, (loc, tgt, lens) in views.items():
-    if only and name not in only.split(","):
-        continue
-    cam = bpy.data.objects.new("cam_" + name, bpy.data.cameras.new("c"))
-    cam.data.lens = lens
-    cam.data.clip_end = 2000
-    sc.collection.objects.link(cam)
-    cam.location = loc
-    cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-    sc.camera = cam
-    sc.render.filepath = os.path.join(OUT, "station_%s.png" % name)
-    bpy.ops.render.render(write_still=True)
-    print("RENDERED", sc.render.filepath)
+
+def glow_material(base):
+    m = base.copy()
+    m.name = "M_Glow"
+    nt = m.node_tree
+    tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE")
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = 4.0
+    return m
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 40
+    sc.cycles.use_denoising = False
+    sc.cycles.max_bounces = 3
+    sc.render.resolution_x, sc.render.resolution_y = 640, 360
+    sc.render.image_settings.file_format = "PNG"
+    sc.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("Space")
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (0.02, 0.025, 0.05, 1.0)
+    bg.inputs["Strength"].default_value = 0.6
+    sc.world = world
+
+    base = bpy.data.materials.get("M_CityPalette")
+    glow = glow_material(base)
+    for o in bpy.data.objects:
+        if o.type != "MESH":
+            continue
+        if "Glow_" in o.name or o.name.startswith("LAMP_") or "Beacon" in o.name:
+            o.data.materials.clear()
+            o.data.materials.append(glow)
+        if o.name == "DECO_SumoStationEarthAir":
+            o.hide_render = True
+
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = 4.5
+    sun.angle = math.radians(1.0)
+    ob = bpy.data.objects.new("Sun", sun)
+    ob.rotation_euler = (-SUN_DIR).to_track_quat("-Z", "Y").to_euler()
+    sc.collection.objects.link(ob)
+
+    cam = bpy.data.cameras.new("Cam")
+    cam.clip_start, cam.clip_end = 0.3, 4000.0
+    camera = bpy.data.objects.new("Cam", cam)
+    sc.collection.objects.link(camera)
+    sc.camera = camera
+    for name, (pos, target, lens) in VIEWS.items():
+        if ONLY and name not in ONLY:
+            continue
+        cam.lens = lens
+        camera.location = pos
+        camera.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+        sc.render.filepath = os.path.join(OUT, "station_%s.png" % name)
+        bpy.ops.render.render(write_still=True)
+        print("RENDERED", sc.render.filepath)
+
+main()

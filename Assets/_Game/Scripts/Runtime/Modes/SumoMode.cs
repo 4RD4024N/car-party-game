@@ -42,7 +42,7 @@ namespace CarParty.Modes
             { "Map_Sumo_01_dohyo", "Dev Pikap" },
             { "Map_Sumo_Pinball", "Dev Langırt" },
             { "Map_Sumo_Roof", "Gökdelen Tepesi" },
-            { "Map_Sumo_04_donut", "Yörünge İstasyonu" },
+            { "Map_Sumo_Station", "Yörünge İstasyonu" },
             { "Map_Sumo_05_tiers", "Kıyamet Stadyumu" },
             { "Map_Sumo_06_market", "Yüzen Pazar" },
         };
@@ -51,6 +51,14 @@ namespace CarParty.Modes
         public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
 
         string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+
+        // A word, after the mode's own rule, on a map's twist a player would not guess before it takes the floor away.
+        static readonly Dictionary<string, string> MapTips = new()
+        {
+            { "Map_Sumo_Station", " Köprülerin ışığı kırmızıya dönünce kapaklar açılır: üstünde kalma!" },
+        };
+
+        string MapTip => MapTips.TryGetValue(MapScene ?? string.Empty, out var tip) ? tip : string.Empty;
         string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
@@ -108,7 +116,7 @@ namespace CarParty.Modes
         }
         public override string Instructions => MapPrefix + (GameManager.Instance && GameManager.Instance.Rules.SumoTeams && !GameManager.Instance.IsFinalRound
             ? "Takım sumo: rakip takımı platformdan it! Arabası ayakta kalan son takım kazanır."
-            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.");
+            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.") + MapTip;
         public IReadOnlyList<NetworkPlayer> Alive => alive;
 
         /// <summary>This round's arena (null without an arena set).</summary>
@@ -429,20 +437,34 @@ namespace CarParty.Modes
         // no floor ahead (an edge, the donut's hole, a gap between islands) they head back to the nearest start spot,
         // which is always on solid ground. Out by the edge themselves with a car charging at them, they step aside
         // inward rather than wait to be shoved off. The floor's own hazards (the riser, the bar) they keep off too; the
-        // driver dodges the rest (BotDriver).
-        const string NarrowMap = "Map_Sumo_Roof";
-        const float NarrowMapRam = 15f;   // m/s
+        // driver dodges the rest (BotDriver). On the station they also leave a gangway whose lights turn red, and take a
+        // red-lit one for no floor (SumoStationRig).
+
+        // Sumo's floors have holes with floor past them (the station's pits, the market's canals, a ring's middle): a bot
+        // looks at the ground all the way ahead.
+        public override bool BotsMindGaps => true;
+
+        // The maps too narrow for a ram at full boost, and the bots' top speed there (m/s; no boost): the roof's arms
+        // with next to no rim, the station's decks between a pit and the drop with its square turns onto the gangways.
+        static readonly Dictionary<string, float> NarrowMapRam = new()
+        {
+            { "Map_Sumo_Roof", 15f },
+            { "Map_Sumo_Station", 17f },
+        };
 
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var goal = Plan(bot);
-            // The roof's arms are narrow, its rim next to nothing: rams at full boost took both cars off inside seconds.
-            if (MapScene == NarrowMap)
+            // Rams at full boost took both cars off inside seconds there.
+            if (NarrowMapRam.TryGetValue(MapScene ?? string.Empty, out float ram))
             {
-                goal.Speed = Mathf.Min(goal.Speed, NarrowMapRam);
+                goal.Speed = Mathf.Min(goal.Speed, ram);
                 goal.Boost = false;
             }
             KeepOffFloorHazard(bot, ref goal);
+            // The station's gangways: off one whose lights have turned red, before its leaves drop.
+            var station = SumoStationRig.Instance;
+            if (station && station.LeavingSoon(bot.transform.position, out Vector3 deck)) goal = BotGoal.DriveTo(deck, 22f, boost: true);
             return goal;
         }
 
@@ -573,6 +595,9 @@ namespace CarParty.Modes
         // Solid, fixed ground under a point (props and cars don't count).
         bool FloorAt(Vector3 point)
         {
+            // A gangway of the station with its lights red is no floor to count on, level as it may still be.
+            var station = SumoStationRig.Instance;
+            if (station && station.Unsafe(point)) return false;
             float floor = arena != null ? arena.FloorY : EliminationHeight + 3f;
             var origin = new Vector3(point.x, Mathf.Max(point.y, floor) + 4f, point.z);
             return Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 7f + Mathf.Max(0f, point.y - floor), ~0,

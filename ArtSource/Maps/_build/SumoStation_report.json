@@ -1,0 +1,716 @@
+{
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoStation.fbx",
+ "tris_total": 43314,
+ "per_object": {
+  "BRK_cargo_1": 70,
+  "BRK_cargo_2": 70,
+  "BRK_cargo_3": 70,
+  "BRK_cargo_4": 70,
+  "BRK_oxygen_1": 148,
+  "BRK_oxygen_2": 148,
+  "BRK_oxygen_3": 148,
+  "BRK_oxygen_4": 148,
+  "BRK_oxygen_5": 148,
+  "BRK_oxygen_6": 148,
+  "BRK_oxygen_7": 148,
+  "BRK_oxygen_8": 148,
+  "DECO_SumoStationAstronaut": 90,
+  "DECO_SumoStationBeacon_1": 38,
+  "DECO_SumoStationBeacon_2": 38,
+  "DECO_SumoStationBeacon_3": 38,
+  "DECO_SumoStationBeacon_4": 38,
+  "DECO_SumoStationDish": 246,
+  "DECO_SumoStationEarth": 20480,
+  "DECO_SumoStationEarthAir": 1280,
+  "DECO_SumoStationEarthClouds": 4922,
+  "DECO_SumoStationGateTop_1": 222,
+  "DECO_SumoStationGateTop_2": 222,
+  "DECO_SumoStationGateTop_3": 222,
+  "DECO_SumoStationGateTop_4": 222,
+  "DECO_SumoStationGlow_edge": 208,
+  "DECO_SumoStationGlow_gate_1": 10,
+  "DECO_SumoStationGlow_gate_2": 10,
+  "DECO_SumoStationGlow_gate_3": 10,
+  "DECO_SumoStationGlow_gate_4": 10,
+  "DECO_SumoStationGlow_hubhull": 96,
+  "DECO_SumoStationGlow_port_1": 34,
+  "DECO_SumoStationGlow_port_2": 34,
+  "DECO_SumoStationGlow_port_3": 34,
+  "DECO_SumoStationGlow_port_4": 34,
+  "DECO_SumoStationGlow_ringhull": 624,
+  "DECO_SumoStationGlow_shuttle": 28,
+  "DECO_SumoStationGlow_stars": 1720,
+  "DECO_SumoStationGlow_topbeacon": 22,
+  "DECO_SumoStationGlow_tower": 148,
+  "DECO_SumoStationHull_hub": 1176,
+  "DECO_SumoStationHull_ring": 1600,
+  "DECO_SumoStationMarks_decals": 336,
+  "DECO_SumoStationMarks_paint": 864,
+  "DECO_SumoStationMoon": 80,
+  "DECO_SumoStationPortTrim_1": 80,
+  "DECO_SumoStationPortTrim_2": 80,
+  "DECO_SumoStationPortTrim_3": 80,
+  "DECO_SumoStationPortTrim_4": 80,
+  "DECO_SumoStationSat": 140,
+  "DECO_SumoStationShuttle": 404,
+  "DECO_SumoStationTether": 12,
+  "DECO_SumoStationTower": 630,
+  "DECO_SumoStationWing_1": 436,
+  "DECO_SumoStationWing_2": 436,
+  "DECO_SumoStationWing_3": 436,
+  "DECO_SumoStationWing_4": 436,
+  "GATE_SumoStationGangway_E_hub": 98,
+  "GATE_SumoStationGangway_E_ring": 98,
+  "GATE_SumoStationGangway_N_hub": 98,
+  "GATE_SumoStationGangway_N_ring": 98,
+  "GATE_SumoStationGangway_S_hub": 98,
+  "GATE_SumoStationGangway_S_ring": 98,
+  "GATE_SumoStationGangway_W_hub": 98,
+  "GATE_SumoStationGangway_W_ring": 98,
+  "LAMP_SumoStationGangway_E_hub": 2,
+  "LAMP_SumoStationGangway_E_ring": 2,
+  "LAMP_SumoStationGangway_N_hub": 2,
+  "LAMP_SumoStationGangway_N_ring": 2,
+  "LAMP_SumoStationGangway_S_hub": 2,
+  "LAMP_SumoStationGangway_S_ring": 2,
+  "LAMP_SumoStationGangway_W_hub": 2,
+  "LAMP_SumoStationGangway_W_ring": 2,
+  "ROAD_SumoStationHub": 336,
+  "ROAD_SumoStationRing_1": 200,
+  "ROAD_SumoStationRing_2": 200,
+  "ROAD_SumoStationRing_3": 200,
+  "ROAD_SumoStationRing_4": 200,
+  "SOLID_SumoStationGate_1": 48,
+  "SOLID_SumoStationGate_2": 48,
+  "SOLID_SumoStationGate_3": 48,
+  "SOLID_SumoStationGate_4": 48,
+  "SOLID_SumoStationPort_1": 88,
+  "SOLID_SumoStationPort_2": 88,
+  "SOLID_SumoStationPort_3": 88,
+  "SOLID_SumoStationPort_4": 88,
+  "SOLID_SumoStationRim": 840,
+  "SOLID_SumoStationTowerLeg_1": 36,
+  "SOLID_SumoStationTowerLeg_2": 36,
+  "SOLID_SumoStationTowerLeg_3": 36,
+  "SOLID_SumoStationTowerLeg_4": 36
+ },
+ "spawns": [
+  [
+   25.5,
+   0.0,
+   0.3,
+   -25.5,
+   -0.0
+  ],
+  [
+   -25.5,
+   3.1228493378257506e-15,
+   0.3,
+   25.5,
+   -3.1228493378257506e-15
+  ],
+  [
+   1.5614246689128753e-15,
+   25.5,
+   0.3,
+   -1.5614246689128753e-15,
+   -25.5
+  ],
+  [
+   -4.684274006738626e-15,
+   -25.5,
+   0.3,
+   4.684274006738626e-15,
+   25.5
+  ],
+  [
+   18.809645119217528,
+   13.666007115800001,
+   0.3,
+   -13.666007115800001,
+   18.809645119217528
+  ],
+  [
+   -18.809645119217528,
+   -13.666007115799998,
+   0.3,
+   13.666007115799998,
+   -18.809645119217528
+  ],
+  [
+   -13.666007115799998,
+   18.809645119217528,
+   0.3,
+   -18.809645119217528,
+   -13.666007115799998
+  ],
+  [
+   13.666007115799996,
+   -18.80964511921753,
+   0.3,
+   18.80964511921753,
+   13.666007115799996
+  ]
+ ],
+ "rmax": 30.0,
+ "plan": {
+  "hub_r": 10.5,
+  "ring": [
+   16.5,
+   30.0
+  ],
+  "gangway_half_width": 4.0,
+  "hub_flat": 9.7082439194738,
+  "ring_flat": 16.00781059358212,
+  "leaf_length": 3.1267833370541616,
+  "gates": [
+   45.0,
+   135.0,
+   225.0,
+   315.0
+  ],
+  "gate_opening": 10.200000000000001,
+  "parapet_half_angle": 18.0,
+  "open_rim_share": 0.6,
+  "earth": [
+   [
+    0.0,
+    -890.0,
+    -647.0
+   ],
+   840.0
+  ],
+  "earth_look": {
+   "land_seed": [
+    3.1,
+    0.0,
+    0.0
+   ],
+   "land_share_in_sight": 0.394,
+   "cloud_share_in_sight": 0.164
+  },
+  "sun_dir": [
+   -0.713,
+   0.535,
+   0.454
+  ]
+ },
+ "bounds": {
+  "GATE_SumoStationGangway_E_hub": [
+   [
+    9.728,
+    -4.0,
+    -0.32
+   ],
+   [
+    12.855,
+    4.0,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_E_ring": [
+   [
+    12.861,
+    -4.0,
+    -0.32
+   ],
+   [
+    15.988,
+    4.0,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_N_hub": [
+   [
+    -4.0,
+    9.728,
+    -0.32
+   ],
+   [
+    4.0,
+    12.855,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_N_ring": [
+   [
+    -4.0,
+    12.861,
+    -0.32
+   ],
+   [
+    4.0,
+    15.988,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_S_hub": [
+   [
+    -4.0,
+    -12.855,
+    -0.32
+   ],
+   [
+    4.0,
+    -9.728,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_S_ring": [
+   [
+    -4.0,
+    -15.988,
+    -0.32
+   ],
+   [
+    4.0,
+    -12.861,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_W_hub": [
+   [
+    -12.855,
+    -4.0,
+    -0.32
+   ],
+   [
+    -9.728,
+    4.0,
+    0.0
+   ]
+  ],
+  "GATE_SumoStationGangway_W_ring": [
+   [
+    -15.988,
+    -4.0,
+    -0.32
+   ],
+   [
+    -12.861,
+    4.0,
+    0.0
+   ]
+  ],
+  "LAMP_SumoStationGangway_E_hub": [
+   [
+    9.208,
+    -3.7,
+    0.05
+   ],
+   [
+    9.588,
+    3.7,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_E_ring": [
+   [
+    16.128,
+    -3.7,
+    0.05
+   ],
+   [
+    16.508,
+    3.7,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_N_hub": [
+   [
+    -3.7,
+    9.208,
+    0.05
+   ],
+   [
+    3.7,
+    9.588,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_N_ring": [
+   [
+    -3.7,
+    16.128,
+    0.05
+   ],
+   [
+    3.7,
+    16.508,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_S_hub": [
+   [
+    -3.7,
+    -9.588,
+    0.05
+   ],
+   [
+    3.7,
+    -9.208,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_S_ring": [
+   [
+    -3.7,
+    -16.508,
+    0.05
+   ],
+   [
+    3.7,
+    -16.128,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_W_hub": [
+   [
+    -9.588,
+    -3.7,
+    0.05
+   ],
+   [
+    -9.208,
+    3.7,
+    0.05
+   ]
+  ],
+  "LAMP_SumoStationGangway_W_ring": [
+   [
+    -16.508,
+    -3.7,
+    0.05
+   ],
+   [
+    -16.128,
+    3.7,
+    0.05
+   ]
+  ],
+  "ROAD_SumoStationHub": [
+   [
+    -9.708,
+    -9.708,
+    0.0
+   ],
+   [
+    9.708,
+    9.708,
+    0.0
+   ]
+  ],
+  "ROAD_SumoStationRing_1": [
+   [
+    11.667,
+    -21.213,
+    0.0
+   ],
+   [
+    30.0,
+    21.213,
+    0.0
+   ]
+  ],
+  "ROAD_SumoStationRing_2": [
+   [
+    -21.213,
+    11.667,
+    0.0
+   ],
+   [
+    21.213,
+    30.0,
+    0.0
+   ]
+  ],
+  "ROAD_SumoStationRing_3": [
+   [
+    -30.0,
+    -21.213,
+    0.0
+   ],
+   [
+    -11.667,
+    21.213,
+    0.0
+   ]
+  ],
+  "ROAD_SumoStationRing_4": [
+   [
+    -21.213,
+    -30.0,
+    0.0
+   ],
+   [
+    21.213,
+    -11.667,
+    0.0
+   ]
+  ],
+  "SOLID_SumoStationGate_1": [
+   [
+    11.137,
+    11.137,
+    0.0
+   ],
+   [
+    21.744,
+    21.744,
+    5.1
+   ]
+  ],
+  "SOLID_SumoStationGate_2": [
+   [
+    -21.744,
+    11.137,
+    0.0
+   ],
+   [
+    -11.137,
+    21.744,
+    5.1
+   ]
+  ],
+  "SOLID_SumoStationGate_3": [
+   [
+    -21.744,
+    -21.744,
+    0.0
+   ],
+   [
+    -11.137,
+    -11.137,
+    5.1
+   ]
+  ],
+  "SOLID_SumoStationGate_4": [
+   [
+    11.137,
+    -21.744,
+    0.0
+   ],
+   [
+    21.744,
+    -11.137,
+    5.1
+   ]
+  ],
+  "SOLID_SumoStationPort_1": [
+   [
+    28.009,
+    -9.255,
+    0.0
+   ],
+   [
+    29.97,
+    9.255,
+    3.4
+   ]
+  ],
+  "SOLID_SumoStationPort_2": [
+   [
+    -9.255,
+    28.009,
+    0.0
+   ],
+   [
+    9.255,
+    29.97,
+    3.4
+   ]
+  ],
+  "SOLID_SumoStationPort_3": [
+   [
+    -29.97,
+    -9.255,
+    0.0
+   ],
+   [
+    -28.009,
+    9.255,
+    3.4
+   ]
+  ],
+  "SOLID_SumoStationPort_4": [
+   [
+    -9.255,
+    -29.97,
+    0.0
+   ],
+   [
+    9.255,
+    -28.009,
+    3.4
+   ]
+  ],
+  "SOLID_SumoStationRim": [
+   [
+    -28.58,
+    -28.58,
+    0.0
+   ],
+   [
+    28.58,
+    28.58,
+    0.08
+   ]
+  ],
+  "SOLID_SumoStationTowerLeg_1": [
+   [
+    5.374,
+    5.374,
+    0.0
+   ],
+   [
+    6.93,
+    6.93,
+    3.0
+   ]
+  ],
+  "SOLID_SumoStationTowerLeg_2": [
+   [
+    -6.93,
+    5.374,
+    0.0
+   ],
+   [
+    -5.374,
+    6.93,
+    3.0
+   ]
+  ],
+  "SOLID_SumoStationTowerLeg_3": [
+   [
+    -6.93,
+    -6.93,
+    0.0
+   ],
+   [
+    -5.374,
+    -5.374,
+    3.0
+   ]
+  ],
+  "SOLID_SumoStationTowerLeg_4": [
+   [
+    5.374,
+    -6.93,
+    0.0
+   ],
+   [
+    6.93,
+    -5.374,
+    3.0
+   ]
+  ]
+ },
+ "meta": {
+  "road": [
+   "ROAD_SumoStationHub",
+   "ROAD_SumoStationRing_1",
+   "ROAD_SumoStationRing_2",
+   "ROAD_SumoStationRing_3",
+   "ROAD_SumoStationRing_4"
+  ],
+  "solid": [
+   "SOLID_SumoStationRim",
+   "SOLID_SumoStationGate_1",
+   "SOLID_SumoStationGate_2",
+   "SOLID_SumoStationGate_3",
+   "SOLID_SumoStationGate_4",
+   "SOLID_SumoStationPort_1",
+   "SOLID_SumoStationPort_2",
+   "SOLID_SumoStationPort_3",
+   "SOLID_SumoStationPort_4",
+   "SOLID_SumoStationTowerLeg_1",
+   "SOLID_SumoStationTowerLeg_2",
+   "SOLID_SumoStationTowerLeg_3",
+   "SOLID_SumoStationTowerLeg_4"
+  ],
+  "gate": [
+   "GATE_SumoStationGangway_E_hub",
+   "GATE_SumoStationGangway_E_ring",
+   "GATE_SumoStationGangway_N_hub",
+   "GATE_SumoStationGangway_N_ring",
+   "GATE_SumoStationGangway_W_hub",
+   "GATE_SumoStationGangway_W_ring",
+   "GATE_SumoStationGangway_S_hub",
+   "GATE_SumoStationGangway_S_ring"
+  ],
+  "lamp": [
+   "LAMP_SumoStationGangway_E_hub",
+   "LAMP_SumoStationGangway_E_ring",
+   "LAMP_SumoStationGangway_N_hub",
+   "LAMP_SumoStationGangway_N_ring",
+   "LAMP_SumoStationGangway_W_hub",
+   "LAMP_SumoStationGangway_W_ring",
+   "LAMP_SumoStationGangway_S_hub",
+   "LAMP_SumoStationGangway_S_ring"
+  ],
+  "brk": [
+   "BRK_oxygen_1",
+   "BRK_oxygen_2",
+   "BRK_oxygen_3",
+   "BRK_cargo_1",
+   "BRK_cargo_2",
+   "BRK_oxygen_4",
+   "BRK_oxygen_5",
+   "BRK_oxygen_6",
+   "BRK_oxygen_7",
+   "BRK_cargo_3",
+   "BRK_cargo_4",
+   "BRK_oxygen_8"
+  ],
+  "deco": [
+   "DECO_SumoStationMarks_paint",
+   "DECO_SumoStationMarks_decals",
+   "DECO_SumoStationGateTop_1",
+   "DECO_SumoStationBeacon_1",
+   "DECO_SumoStationWing_1",
+   "DECO_SumoStationGateTop_2",
+   "DECO_SumoStationBeacon_2",
+   "DECO_SumoStationWing_2",
+   "DECO_SumoStationGateTop_3",
+   "DECO_SumoStationBeacon_3",
+   "DECO_SumoStationWing_3",
+   "DECO_SumoStationGateTop_4",
+   "DECO_SumoStationBeacon_4",
+   "DECO_SumoStationWing_4",
+   "DECO_SumoStationPortTrim_1",
+   "DECO_SumoStationPortTrim_2",
+   "DECO_SumoStationPortTrim_3",
+   "DECO_SumoStationPortTrim_4",
+   "DECO_SumoStationTower",
+   "DECO_SumoStationDish",
+   "DECO_SumoStationHull_ring",
+   "DECO_SumoStationHull_hub",
+   "DECO_SumoStationEarth",
+   "DECO_SumoStationEarthClouds",
+   "DECO_SumoStationEarthAir",
+   "DECO_SumoStationGlow_stars",
+   "DECO_SumoStationMoon",
+   "DECO_SumoStationShuttle",
+   "DECO_SumoStationGlow_shuttle",
+   "DECO_SumoStationSat",
+   "DECO_SumoStationAstronaut",
+   "DECO_SumoStationTether"
+  ],
+  "glow": [
+   "DECO_SumoStationGlow_edge",
+   "DECO_SumoStationGlow_gate_1",
+   "DECO_SumoStationGlow_gate_2",
+   "DECO_SumoStationGlow_gate_3",
+   "DECO_SumoStationGlow_gate_4",
+   "DECO_SumoStationGlow_port_1",
+   "DECO_SumoStationGlow_port_2",
+   "DECO_SumoStationGlow_port_3",
+   "DECO_SumoStationGlow_port_4",
+   "DECO_SumoStationGlow_tower",
+   "DECO_SumoStationGlow_topbeacon",
+   "DECO_SumoStationGlow_ringhull",
+   "DECO_SumoStationGlow_hubhull"
+  ]
+ },
+ "problems": []
+}

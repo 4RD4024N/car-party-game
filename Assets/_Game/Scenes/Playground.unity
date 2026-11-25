@@ -541,6 +541,7 @@ MonoBehaviour:
   onlyTrack: 
   checkpointRadius: 9
   laps: 1
+  clockLapLength: 3200
   fallHeight: -5
   spawnLift: 0.3
   gateHighlights: []
@@ -625,7 +626,7 @@ MonoBehaviour:
   - Map_Sumo_01_dohyo
   - Map_Sumo_Pinball
   - Map_Sumo_Roof
-  - Map_Sumo_04_donut
+  - Map_Sumo_Station
   - Map_Sumo_05_tiers
   - Map_Sumo_06_market
   eliminationHeight: 5
@@ -700,6 +701,7 @@ MonoBehaviour:
   onlyTrack: 
   checkpointRadius: 9
   laps: 1
+  clockLapLength: 3200
   fallHeight: -5
   spawnLift: 0.3
   gateHighlights: []

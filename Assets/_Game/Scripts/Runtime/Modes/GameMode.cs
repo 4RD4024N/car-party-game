@@ -334,6 +334,13 @@ namespace CarParty.Modes
         public virtual bool BotsMindTheEdge => true;
 
         /// <summary>
+        /// Host, for bots: the arena has holes narrower than a bot looks ahead at speed, with more floor past them (the
+        /// station's pits between its ring and its hub), so <see cref="BotDriver"/> looks at the ground all the way to
+        /// where it looks, not only there. False by default: a floor's far end is what counts.
+        /// </summary>
+        public virtual bool BotsMindGaps => false;
+
+        /// <summary>
         /// Host, for bots: where to drive to meet <paramref name="target"/> - ahead of it by its speed and the time to
         /// get there (at most <paramref name="maxLead"/> seconds) - not where it is now, which it will have left.
         /// </summary>

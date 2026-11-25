@@ -243,6 +243,14 @@ namespace CarParty.Core
         public float StateTimeRemaining => RemainingUntil(stateEndsAt.Value);
         public float RoundTimeRemaining => RemainingUntil(roundEndsAt.Value);
 
+        /// <summary>
+        /// Seconds since this round's play began (0 outside it), on the server's clock: the same on every machine, so
+        /// a map can run a timetable off it with nothing synced (the playing state begins as it is set: its "ends at"
+        /// is its start).
+        /// </summary>
+        public float RoundElapsed => IsSpawned && State == GameState.Playing
+            ? Mathf.Max(0f, (float)(NetworkManager.ServerTime.Time - stateEndsAt.Value)) : 0f;
+
         /// <summary>Everyone but the bots has readied up (in single player nobody needs to).</summary>
         public bool AllPlayersReady => Players.Count > 0 &&
             (SessionManager.Instance && SessionManager.Instance.Mode == SessionMode.Solo || Players.All(p => p.IsReady || p.IsBot));

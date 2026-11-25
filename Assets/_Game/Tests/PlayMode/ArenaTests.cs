@@ -35,8 +35,9 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EverySumoStart_StandsOnTheFloor()
         {
-            // One set per island scene.
-            var arenas = Object.FindObjectsByType<SumoArenaSet>().SelectMany(s => s.Arenas).ToList();
+            // One set per island scene (the sumo's own: the crown's maps are sets too, in scenes of their own).
+            var arenas = Object.FindObjectsByType<SumoArenaSet>().Where(s => s.gameObject.scene.name.StartsWith("Map_Sumo"))
+                .SelectMany(s => s.Arenas).ToList();
             Assert.AreEqual(6, arenas.Count, "six sumo islands");
             var car = OfflineCar();
             foreach (var arena in arenas)

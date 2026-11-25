@@ -216,6 +216,9 @@ namespace CarParty.EditorTools
         static SumoArenaSet BuildSumoArenas(Vector3 origin)
         {
             var root = InstantiatePrefixedModel(SumoModelPath, "SumoArenas", origin);
+            // Islands that are a map of their own now (the old station) are no part of the set, whatever the model holds.
+            foreach (var retired in root.transform.Cast<Transform>().Where(t => SumoRetiredArenas.Contains(t.name)).ToList())
+                Object.DestroyImmediate(retired.gameObject);
             // The themed arenas' own models and dressing (MapPlan 3.2, PrototypeBuilder.SumoMaps): Kıyamet Stadyumu swapped
             // in for the tiers, Dev Pikap's turntable dressed, before the list is read; the set stamped for the upkeep.
             DressSumoRuin(root.transform);
@@ -230,7 +233,6 @@ namespace CarParty.EditorTools
             for (int i = 0; i < arenaRoots.Count; i++)
             {
                 var arena = arenaRoots[i];
-                DressSumoStation(arena); // Yörünge İstasyonu (only the arena holding the station)
                 var element = list.GetArrayElementAtIndex(i);
                 var hill = FindPrefixed(arena, "MK_HILL");
                 var markers = FindAllPrefixed(arena, "MK_SPAWN_");
@@ -278,7 +280,7 @@ namespace CarParty.EditorTools
             if (SumoRuinOutOfDate() || SumoPikapOutOfDate()) return true;
             foreach (Transform arena in model.transform)
             {
-                if (!arena.name.StartsWith("ARENA_")) continue;
+                if (!arena.name.StartsWith("ARENA_") || SumoRetiredArenas.Contains(arena.name)) continue;
                 string path = $"{MapsFolder}/Map_Sumo_{PartName(arena.name)}.unity";
                 if (!System.IO.File.Exists(path)) return true;
                 // The stamp holds the models' hashes. Starts and ring are not compared with this model: Dev Pikap and the

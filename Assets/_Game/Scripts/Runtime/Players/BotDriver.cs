@@ -145,7 +145,7 @@ namespace CarParty.Players
 
             // A drop ahead (the floor's edge, a hole in it): turn for the ground and brake, whatever the goal says.
             float edgeCap = float.MaxValue;
-            bool edge = mindEdge && EdgeAhead(speed, out edgeCap);
+            bool edge = mindEdge && EdgeAhead(speed, gm.Mode.BotsMindGaps, out edgeCap);
             if (edge) steer = edgeSteer;
 
             // Asked to stop precisely and just past the point: back onto it slowly and straight (not round on full lock),
@@ -397,8 +397,10 @@ namespace CarParty.Players
         /// that has ground. A car just ahead does not count - a bot ramming it into the void stops once it is gone.
         /// Off the ground (a jump) it does not look. Further out, a drop within its braking distance sets
         /// <paramref name="speedCap"/>: the speed it can still stop from before it (a pusher keeps a shoving speed).
+        /// With <paramref name="gaps"/> (<see cref="GameMode.BotsMindGaps"/>) a hole narrower than the look ahead is a
+        /// drop too: the ground is looked at all the way there, not only at the far end.
         /// </summary>
-        bool EdgeAhead(float speed, out float speedCap)
+        bool EdgeAhead(float speed, bool gaps, out float speedCap)
         {
             speedCap = float.MaxValue;
             if (car.GroundedWheelCount == 0) return false;
@@ -419,11 +421,25 @@ namespace CarParty.Players
                     break;
                 }
             }
-            if (Ground(position + forward * look) || CarJustAhead(look)) return false;
-            bool left = Ground(position + Quaternion.Euler(0f, -50f, 0f) * forward * (look * 0.8f));
-            bool right = Ground(position + Quaternion.Euler(0f, 50f, 0f) * forward * (look * 0.8f));
+            if (GroundTo(position, forward, look, gaps) || CarJustAhead(look)) return false;
+            bool left = GroundTo(position, Quaternion.Euler(0f, -50f, 0f) * forward, look * 0.8f, gaps);
+            bool right = GroundTo(position, Quaternion.Euler(0f, 50f, 0f) * forward, look * 0.8f, gaps);
             if (left != right) edgeSteer = left ? -1f : 1f; // else: keep turning the way it last turned
             return true;
+        }
+
+        // Ground at a point that far off - and, minding gaps, under every stretch of the way there: a hole narrower
+        // than the look ahead (a pit with more floor past it) is a drop all the same, and a side is only open if the
+        // way to it is.
+        bool GroundTo(Vector3 from, Vector3 direction, float distance, bool allTheWay)
+        {
+            if (allTheWay)
+            {
+                const float Nose = 2.5f, Step = 2f; // from just past the bumper on
+                for (float d = Nose; d < distance; d += Step)
+                    if (!Ground(from + direction * d)) return false;
+            }
+            return Ground(from + direction * distance);
         }
 
         // No ground just behind the tail: backing up would take it off.
