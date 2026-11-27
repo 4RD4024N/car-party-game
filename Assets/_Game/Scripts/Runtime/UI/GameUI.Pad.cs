@@ -41,10 +41,9 @@ namespace CarParty.UI
             {
                 var slot = With(new VisualElement(), "emote-slot", "emote-slot--" + EmoteDirs[i]);
                 var icon = With(new VisualElement(), "emote-icon");
-                var texture = Resources.Load<Texture2D>($"Emotes/{NetworkPlayer.Emotes[i].icon}");
+                var texture = Resources.Load<Texture2D>($"Emotes/{NetworkPlayer.Emotes[i]}");
                 if (texture) icon.style.backgroundImage = texture;
                 slot.Add(icon);
-                slot.Add(Text(NetworkPlayer.Emotes[i].word, "emote-word"));
                 emoteWheel.Add(slot);
                 emoteSlots[i] = slot;
             }

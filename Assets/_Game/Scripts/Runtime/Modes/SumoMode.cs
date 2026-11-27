@@ -3,6 +3,7 @@ using System.Linq;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -35,31 +36,21 @@ namespace CarParty.Modes
 
         // ================= The maps =================
 
-        // Each map scene's name on screen (an unknown scene - an old island: no name). The editor's upkeep lists them
-        // (PrototypeBuilder.SumoMaps).
-        static readonly Dictionary<string, string> MapNames = new()
+        // The map scenes whose names the tables have ("map." + scene; an unknown scene - an old island: no name). The
+        // editor's upkeep lists them (PrototypeBuilder.SumoMaps).
+        static readonly HashSet<string> MapScenes = new()
         {
-            { "Map_Sumo_01_dohyo", "Dev Pikap" },
-            { "Map_Sumo_Pinball", "Dev Langırt" },
-            { "Map_Sumo_Roof", "Gökdelen Tepesi" },
-            { "Map_Sumo_Station", "Yörünge İstasyonu" },
-            { "Map_Sumo_05_tiers", "Kıyamet Stadyumu" },
-            { "Map_Sumo_06_market", "Yüzen Pazar" },
+            "Map_Sumo_01_dohyo", "Map_Sumo_Pinball", "Map_Sumo_Roof", "Map_Sumo_Station", "Map_Sumo_05_tiers", "Map_Sumo_06_market",
         };
 
-        /// <summary>This round's map's name (empty for an unknown one).</summary>
-        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
+        /// <summary>This round's map's name in this machine's language (empty for an unknown one).</summary>
+        public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
-        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
+        // A word, after the mode's own rule, on a map's twist a player would not guess before it takes the floor away
+        // (a key: "mode.sumo.tip." + scene).
+        static readonly HashSet<string> MapTips = new() { "Map_Sumo_01_dohyo", "Map_Sumo_Pinball", "Map_Sumo_Station" };
 
-        // A word, after the mode's own rule, on a map's twist a player would not guess before it takes the floor away.
-        static readonly Dictionary<string, string> MapTips = new()
-        {
-            { "Map_Sumo_Station", " Köprülerin ışığı kırmızıya dönünce kapaklar açılır: üstünde kalma!" },
-        };
-
-        string MapTip => MapTips.TryGetValue(MapScene ?? string.Empty, out var tip) ? tip : string.Empty;
-        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+        string MapTip => MapTips.Contains(MapScene ?? string.Empty) ? " " + Loc.T("mode.sumo.tip." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -92,31 +83,26 @@ namespace CarParty.Modes
         // A fall counts for the last car that shoved it this recently; leaning on it this close counts as a shove.
         const float CreditWindow = 5f;
         const float LeanReach = 4.5f;
-        const float FeedSeconds = 3f;
 
-        // Host: knock-offs this round, who last shoved each car (and when), the last knock-off for the HUD, and why the
-        // round ended (shown under the winners).
+        // Host: knock-offs this round, and who last shoved each car (and when).
         readonly Dictionary<NetworkPlayer, int> knockOffs = new();
         readonly Dictionary<NetworkPlayer, (NetworkPlayer by, float at)> lastShove = new();
-        string feed, verdict;
-        float feedUntil;
         bool playing;
 
         int KnockOffs(NetworkPlayer p) => p ? knockOffs.GetValueOrDefault(p) : 0;
         int TeamKnockOffs(bool redTeam) => everyone.Where(p => p && IsRed(p) == redTeam).Sum(KnockOffs);
 
-        public override string DisplayName => "SUMO";
+        public override string DisplayName => Loc.T("mode.sumo.name");
         public override ChaosKind Chaos => ChaosKind.Tyre;
         public override bool PlaysInTeams => TeamPlay;
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in knockOffs)
-                if (p) yield return ("En Çok Düşüren", "düşürme", p, count);
+                if (p) yield return ("feat.sumo.knocks", "featunit.sumo.knocks", p, count);
         }
-        public override string Instructions => MapPrefix + (GameManager.Instance && GameManager.Instance.Rules.SumoTeams && !GameManager.Instance.IsFinalRound
-            ? "Takım sumo: rakip takımı platformdan it! Arabası ayakta kalan son takım kazanır."
-            : "Rakiplerini platformdan it! Ayakta kalan son araba kazanır; süre biterse en çok düşüren.") + MapTip;
+        public override string Instructions => Loc.T(GameManager.Instance && GameManager.Instance.Rules.SumoTeams && !GameManager.Instance.IsFinalRound
+            ? "mode.sumo.rules.teams" : "mode.sumo.rules") + MapTip;
         public IReadOnlyList<NetworkPlayer> Alive => alive;
 
         /// <summary>This round's arena (null without an arena set).</summary>
@@ -148,7 +134,6 @@ namespace CarParty.Modes
             everyone = new List<NetworkPlayer>(players);
             knockOffs.Clear();
             lastShove.Clear();
-            feed = verdict = null;
             playing = sudden = false;
             if (!TeamPlay) return;
             foreach (var p in players)
@@ -223,8 +208,6 @@ namespace CarParty.Modes
             int count = KnockOffs(shove.by) + 1;
             knockOffs[shove.by] = count;
             shove.by.SetModeValue(count);
-            feed = $"{shove.by.DisplayName} düşürdü: {fallen.DisplayName}";
-            feedUntil = Time.time + FeedSeconds;
         }
 
         // ================= The arena's hazards (host) =================
@@ -409,7 +392,6 @@ namespace CarParty.Modes
                 // (none for anyone: all of them, as before).
                 if (alive.Count <= 1) return new List<NetworkPlayer>(alive);
                 int most = alive.Max(KnockOffs);
-                verdict = most > 0 ? $"Süre doldu: en çok düşüren kazandı ({most})" : "Süre doldu: ayakta kalanlar kazandı";
                 return alive.Where(p => KnockOffs(p) == most).ToList();
             }
             // The team with more cars standing - the only one left, or the stronger at the whistle - wins, every
@@ -420,7 +402,6 @@ namespace CarParty.Modes
             {
                 int redKnocks = TeamKnockOffs(true), blueKnocks = TeamKnockOffs(false);
                 redWins = redKnocks > blueKnocks ? true : blueKnocks > redKnocks ? false : null;
-                verdict = redWins == null ? "Süre doldu: eşit ayakta, eşit düşürme" : "Süre doldu: eşit ayakta, çok düşüren takım kazandı";
             }
             var winners = redWins == null ? new List<NetworkPlayer>()
                 : everyone.Where(p => p && IsRed(p) == redWins.Value).ToList();
@@ -438,10 +419,15 @@ namespace CarParty.Modes
         // which is always on solid ground. Out by the edge themselves with a car charging at them, they step aside
         // inward rather than wait to be shoved off. The floor's own hazards (the riser, the bar) they keep off too; the
         // driver dodges the rest (BotDriver). On the station they also leave a gangway whose lights turn red, and take a
-        // red-lit one for no floor (SumoStationRig).
+        // red-lit one for no floor (SumoStationRig). On the turntable they get out from between the tonearm and the
+        // edge while the needle is down, take that stretch and the ledges round the platter for no floor, and drive
+        // round the arm's head when it lies across their way (SumoPikapRig). On the pinball table they leave a
+        // flipper's sweep when its lights turn red, and take that sweep, where a flipper lies and the outlane for no
+        // floor (SumoPinballRig).
 
-        // Sumo's floors have holes with floor past them (the station's pits, the market's canals, a ring's middle): a bot
-        // looks at the ground all the way ahead.
+        // Sumo's floors have holes with floor past them (the station's pits, the market's canals, a ring's middle) and
+        // ledges with a drop on three sides (the turntable's deck round its platter): a bot looks at the ground all the
+        // way ahead, and backs out of a dead end.
         public override bool BotsMindGaps => true;
 
         // The maps too narrow for a ram at full boost, and the bots' top speed there (m/s; no boost): the roof's arms
@@ -465,6 +451,20 @@ namespace CarParty.Modes
             // The station's gangways: off one whose lights have turned red, before its leaves drop.
             var station = SumoStationRig.Instance;
             if (station && station.LeavingSoon(bot.transform.position, out Vector3 deck)) goal = BotGoal.DriveTo(deck, 22f, boost: true);
+            // The turntable's tonearm: out from between it and the edge while the needle is down, before it sweeps
+            // back; round its head while it lies across the way to wherever the bot is going.
+            var pikap = SumoPikapRig.Instance;
+            if (pikap)
+            {
+                Vector3 at = bot.transform.position;
+                // (No ram's speed and no boost: where it gets clear of the arm the deck's edge is not far.)
+                if (pikap.SweptSoon(at, out Vector3 clear)) goal = BotGoal.DriveTo(clear, 11f);
+                else if (goal.Active && pikap.Detour(at, goal.Target, out Vector3 round)) goal.Target = round;
+            }
+            // The pinball table's flippers: out of the sweep of one whose lights have turned red, up the table, before
+            // it bats what is on it or - coming down - sweeps what is under it into the drain.
+            var pinball = SumoPinballRig.Instance;
+            if (pinball && pinball.LeaveSoon(bot.transform.position, out Vector3 upTable)) goal = BotGoal.DriveTo(upTable, 18f, boost: true);
             return goal;
         }
 
@@ -598,6 +598,13 @@ namespace CarParty.Modes
             // A gangway of the station with its lights red is no floor to count on, level as it may still be.
             var station = SumoStationRig.Instance;
             if (station && station.Unsafe(point)) return false;
+            // Nor are the turntable's ledges round its platter, or its deck between the tonearm and the edge the arm
+            // is about to sweep back to.
+            var pikap = SumoPikapRig.Instance;
+            if (pikap && pikap.Unsafe(point)) return false;
+            // Nor the pinball table's outlane, where its flippers lie, or a flipper's sweep while its lights are red.
+            var pinball = SumoPinballRig.Instance;
+            if (pinball && pinball.Unsafe(point)) return false;
             float floor = arena != null ? arena.FloorY : EliminationHeight + 3f;
             var origin = new Vector3(point.x, Mathf.Max(point.y, floor) + 4f, point.z);
             return Physics.Raycast(origin, Vector3.down, out RaycastHit hit, 7f + Mathf.Max(0f, point.y - floor), ~0,
@@ -670,13 +677,22 @@ namespace CarParty.Modes
                 {
                     if (fallen == local) HudEvents.Raise(HudEvent.Center(new HudText("hud.elim.you")));
                     else HudEvents.Raise(by ? HudEvent.Feed(HudIcon.Explosion, by, fallen) : HudEvent.Feed(HudIcon.Skull, fallen));
+                    // The sound of it: air rushing past the one going over (all around you when it is you), and a hit
+                    // with a little sting for whoever shoved them off.
+                    if (fallen == local) Audio.SoundBank.Play2D(Audio.SoundBank.FallWhoosh, 0.8f);
+                    else if (fallen) Audio.SoundBank.PlayAt(Audio.SoundBank.FallWhoosh, fallen.transform.position, 1f);
+                    if (by && by == local && fallen != local) Audio.SoundBank.Play2D(Audio.SoundBank.KnockOff, 0.8f);
                 }
             }
             else
                 foreach (var p in NetworkPlayer.All)
                     if (p) hud.Changed(p, p.ModeValue, out _);
             bool sudden = InSuddenDeath;
-            if (sudden && !hudSudden && !quiet) HudEvents.Raise(HudEvent.Center(new HudText("hud.elim.sudden"), new HudText("hud.sumo.sudden.sub")));
+            if (sudden && !hudSudden && !quiet)
+            {
+                HudEvents.Raise(HudEvent.Center(new HudText("hud.elim.sudden"), new HudText("hud.sumo.sudden.sub")));
+                Audio.SoundBank.Play2D(Audio.SoundBank.SuddenDeath, 0.8f);
+            }
             hudSudden = sudden;
         }
 
@@ -699,7 +715,7 @@ namespace CarParty.Modes
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
-            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            if (MapScenes.Contains(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
             int red = 0, blue = 0;
             bool teams = false;
             foreach (var p in NetworkPlayer.All)

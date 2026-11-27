@@ -3,6 +3,7 @@ using System.Linq;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -176,20 +177,11 @@ namespace CarParty.Modes
 
         // ================= The maps =================
 
-        // Each map scene's name on screen (an unknown scene: none).
-        static readonly Dictionary<string, string> MapNames = new()
-        {
-            { "Map_City", "Kıyı Şehri" },
-            { "Map_Cops_Capp", "Kapadokya" },
-            { "Map_Cops_West", "Altına Hücum Kasabası" },
-            { "Map_Cops_Prison", "Hapishane Adası" },
-        };
+        // The map scenes whose names the tables have ("map." + scene; an unknown scene: none).
+        static readonly HashSet<string> MapScenes = new() { "Map_City", "Map_Cops_Capp", "Map_Cops_West", "Map_Cops_Prison" };
 
-        /// <summary>This round's map's name (empty for an unknown one).</summary>
-        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
-
-        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
-        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+        /// <summary>This round's map's name in this machine's language (empty for an unknown one).</summary>
+        public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -200,16 +192,16 @@ namespace CarParty.Modes
             return base.PickMapChoice();
         }
 
-        public override string DisplayName => "HIRSIZ POLİS";
+        public override string DisplayName => Loc.T("mode.cops.name");
         public override bool PlaysInTeams => true;
 
         // A cop's arrests (its replicated ModeValue, zeroed at the round's start) and a robber's bags banked.
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var cop in cops)
-                if (cop && cop.ModeValue > 0) yield return ("Kelepçe", "tutuklama", cop, cop.ModeValue);
+                if (cop && cop.ModeValue > 0) yield return ("feat.cops.arrests", "featunit.cops.arrests", cop, cop.ModeValue);
             foreach (var robber in robbers)
-                if (robber.player && robber.banked > 0) yield return ("Soyguncu", "çanta", robber.player, robber.banked);
+                if (robber.player && robber.banked > 0) yield return ("feat.cops.loot", "featunit.cops.loot", robber.player, robber.banked);
         }
 
         /// <summary>The streets for bots: this map's respawn, loot, drop-off and spawn markers, linked where clear.</summary>
@@ -338,9 +330,7 @@ namespace CarParty.Modes
             }
             return false;
         }
-        public override string Instructions => MapPrefix +
-            "Hırsızlar: altın çantaları topla, sığınağa ya da yeşil kaçış noktalarına götür; sığınakta tutuklanmazsın. " +
-            "Polisler: hırsızlara hızla vurup tutukla!";
+        public override string Instructions => Loc.T("mode.cops.rules");
 
         public override bool ShowNameTags => false;
 
@@ -944,7 +934,7 @@ namespace CarParty.Modes
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
-            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            if (MapScenes.Contains(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
             int robbers = Mathf.Max(1, RobberCount);
             into.Counters.Add(new HudCounter { Icon = HudIcon.Money, Key = "hud.cops.vault", Value = Vault, Max = robbers * lootPerRobber, Team = -1 });
             if (CopCount > 0)

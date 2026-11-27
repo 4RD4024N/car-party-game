@@ -31,7 +31,6 @@ namespace CarParty.Modes
         const float IdleGlow = 1.3f, PuffGlow = 7f;
         const float LightPerGlow = 14f;
         const float InwardPush = 3f;       // m/s toward the pitch's middle, so it does not land back on the vent
-        static readonly Color Orange = new(1f, 0.45f, 0.12f);
         static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         [Tooltip("Seconds added to the server clock: two vents half a period apart take turns.")]
@@ -176,7 +175,7 @@ namespace CarParty.Modes
             {
                 puffShown = cycle;
                 SoundBank.PlayAt(SoundBank.Launch, at, 1f);
-                FxBursts.Burst(at + Vector3.up * 0.8f, 3.2f, Orange, 46);
+                FxBursts.Lava(at + Vector3.up * 0.8f, 3.2f);
                 FxBursts.Dust(at + Vector3.up * 0.4f, 5f, new Color(0.22f, 0.2f, 0.19f, 0.8f));
             }
         }

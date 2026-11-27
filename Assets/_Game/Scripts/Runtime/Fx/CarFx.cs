@@ -120,7 +120,8 @@ namespace CarParty.Fx
         public void PlayExplosion()
         {
             var position = transform.position + Vector3.up;
-            if (FxBursts.Explosion(position, 5.5f))
+            if (!visuals) visuals = GetComponent<CarVisuals>();
+            if (FxBursts.Explosion(position, 5.5f, visuals ? visuals.Color : (Color?)null))
             {
                 SoundBank.PlayBig(SoundBank.BombBlast, position, 1f, 15f, 220f);
                 return;

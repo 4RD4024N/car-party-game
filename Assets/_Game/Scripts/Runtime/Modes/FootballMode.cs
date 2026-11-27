@@ -5,6 +5,7 @@ using CarParty.Networking;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using Unity.Netcode.Components;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -51,21 +52,14 @@ namespace CarParty.Modes
 
         // ================= The pitches =================
 
-        // Each map scene's name on screen (an unknown scene: plain football).
-        static readonly Dictionary<string, string> MapNames = new()
+        // The map scenes whose names the tables have ("map." + scene; an unknown scene: plain football).
+        static readonly HashSet<string> MapScenes = new()
         {
-            { "Map_Football", "Stadyum" },
-            { "Map_Football_Beach", "Plaj Kupası" },
-            { "Map_Football_Street", "Sokak Kafesi" },
-            { "Map_Football_Volcano", "Volkan Kalderası" },
-            { "Map_Football_Fjord", "Buz Fiyordu" },
+            "Map_Football", "Map_Football_Beach", "Map_Football_Street", "Map_Football_Volcano", "Map_Football_Fjord",
         };
 
-        /// <summary>This round's pitch's name (empty for an unknown one).</summary>
-        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
-
-        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
-        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+        /// <summary>This round's pitch's name in this machine's language (empty for an unknown one).</summary>
+        public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the pitch set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -178,12 +172,9 @@ namespace CarParty.Modes
         public Transform Field => field;
         public float GoalLine => goalLine;
 
-        public override string DisplayName => "FUTBOL";
+        public override string DisplayName => Loc.T("mode.football.name");
         public override bool PlaysInTeams => true;
-        public override string Instructions => MapPrefix + (GoalsToWin <= 1
-            ? "Topu rakip takımın rengindeki kaleye sok! İlk gol turu kazandırır."
-            : $"Topu rakip takımın rengindeki kaleye sok! {GoalsToWin} gol atan takım turu kazanır.")
-            + " Son dakikada kaleler daralır ve ikinci top gelir; turboyla sert vuruş topu ateşler!";
+        public override string Instructions => Loc.Plural("mode.football.rules", GoalsToWin);
         public override bool IsRoundOver => redGoals >= GoalsToWin || blueGoals >= GoalsToWin || TimeRemaining <= 0f;
 
         /// <summary>This mode's own goals to win a round (the room's settings may ask for another number).</summary>
@@ -195,7 +186,7 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in goals)
-                if (p && count > 0) yield return ("Golcü", "gol", p, count);
+                if (p && count > 0) yield return ("feat.football.goals", "featunit.football.goals", p, count);
         }
 
         /// <summary>
@@ -762,7 +753,7 @@ namespace CarParty.Modes
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
-            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            if (MapScenes.Contains(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
             into.Counters.Add(new HudCounter { Icon = HudIcon.Ball, Key = "hud.team.score.red", Value = TeamGoals(0), Team = 0 });
             into.Counters.Add(new HudCounter { Icon = HudIcon.Ball, Key = "hud.team.score.blue", Value = TeamGoals(1), Team = 1 });
             if (GoalsToWin <= 1) into.Chips.Add(new HudChip(HudChipKind.Mutator, "hud.football.golden"));

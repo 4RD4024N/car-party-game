@@ -4,6 +4,7 @@ using System.Linq;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -64,27 +65,20 @@ namespace CarParty.Modes
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
-        public override string DisplayName => "YARIŞ";
-        public override string Instructions =>
-            $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Kapılardan sırayla geç, {Laps} tur at! Takılırsan Backspace.";
+        public override string DisplayName => Loc.T("mode.race.name");
+        public override string Instructions => Loc.Plural("mode.race.rules", Laps);
         public override bool IsRoundOver => winner || TimeRemaining <= 0f;
 
-        // Each track scene's name on screen, as its RaceTrackSet has it: every machine knows this round's scene before
+        // The track scenes whose names the tables have ("map." + scene): every machine knows this round's scene before
         // the host has picked the track in it (clients never do).
-        static readonly Dictionary<string, string> TrackNames = new()
+        static readonly HashSet<string> TrackScenes = new()
         {
-            { "Map_Race_GrandPrix", "Anadolu Grand Prix" },
-            { "Map_Race_CoastalRoad", "Ege Sahil Yolu" },
-            { "Map_Race_MountainPass", "Kartal Geçidi" },
-            { "Map_Race_Highland", "İskoç Yaylaları" },
-            { "Map_Combat_Poligon", "Askeri Poligon" },
-            { "Map_Combat_Travertine", "Pamukkale Travertenleri" },
-            { "Map_Combat_Dino", "Dinozor Vadisi" },
-            { "Map_Combat_Future", "Gelecek Şehri" },
+            "Map_Race_GrandPrix", "Map_Race_CoastalRoad", "Map_Race_MountainPass", "Map_Race_Highland",
+            "Map_Combat_Poligon", "Map_Combat_Travertine", "Map_Combat_Dino", "Map_Combat_Future",
         };
 
-        protected string TrackName => TrackNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name
-            : track != null ? track.name : string.Empty;
+        /// <summary>This round's track's name in this machine's language (empty for a scene without one).</summary>
+        protected string TrackName => TrackScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the track set in <see cref="onlyTrack"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -131,7 +125,7 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, passed) in progress)
-                if (p && passed > 0) yield return ("Pist Canavarı", "kapı", p, passed);
+                if (p && passed > 0) yield return ("feat.race.gates", "featunit.race.gates", p, passed);
         }
 
         public override void PrepareRound()

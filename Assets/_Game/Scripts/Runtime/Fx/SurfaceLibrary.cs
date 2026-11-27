@@ -25,11 +25,13 @@ namespace CarParty.Fx
             public int index;
             /// <summary>Drawn as a detail over the colour (else as its own colour).</summary>
             public bool detail;
+            /// <summary>Its finish (the shader's _Finish): 0 matte, 1 gloss, 2 metal, 3 chrome, 4 glass, 5 rubber, 6 satin.</summary>
+            public byte finish;
         }
 
         [SerializeField] Shader shader;
         [SerializeField] Texture2DArray albedo, detail, normal, mask;
-        [Tooltip("16×16, one pixel a palette cell: R the surface + 1 (0 none), G 1 for a detail.")]
+        [Tooltip("16×16, one pixel a palette cell: R the surface + 1 (0 none), G 1 for a detail, B the finish.")]
         [SerializeField] Texture2D cellSurfaces;
         [Tooltip("One pixel a surface: R its scale (1 / the metres one tile of it covers).")]
         [SerializeField] Texture2D surfaceScales;
@@ -68,7 +70,7 @@ namespace CarParty.Fx
             NormalId = Shader.PropertyToID("_SurfaceNormal"), MaskId = Shader.PropertyToID("_SurfaceMask"),
             IdsId = Shader.PropertyToID("_SurfaceIds"), ScalesId = Shader.PropertyToID("_SurfaceParams"),
             IndexId = Shader.PropertyToID("_SurfaceIndex"), UseId = Shader.PropertyToID("_SurfaceUse"),
-            ObjectSpaceId = Shader.PropertyToID("_SurfaceObjectSpace");
+            ObjectSpaceId = Shader.PropertyToID("_SurfaceObjectSpace"), FinishId = Shader.PropertyToID("_Finish");
 
         /// <summary>The textures on <paramref name="material"/> (one of this shader's).</summary>
         public void Bind(Material material)
@@ -82,7 +84,10 @@ namespace CarParty.Fx
         }
 
         /// <summary>The surface a colour the code paints with stands for (within a step of rounding), if any.</summary>
-        public bool TryFind(Color color, out int index, out bool asDetail)
+        public bool TryFind(Color color, out int index, out bool asDetail) => TryFind(color, out index, out asDetail, out _);
+
+        /// <summary>As <see cref="TryFind(Color, out int, out bool)"/>, with the colour's finish (0 matte).</summary>
+        public bool TryFind(Color color, out int index, out bool asDetail, out int finish)
         {
             Color32 c = color;
             foreach (var entry in colors)
@@ -91,10 +96,12 @@ namespace CarParty.Fx
                 if (Mathf.Abs(e.r - c.r) > 2 || Mathf.Abs(e.g - c.g) > 2 || Mathf.Abs(e.b - c.b) > 2) continue;
                 index = entry.index;
                 asDetail = entry.detail;
+                finish = entry.finish;
                 return index >= 0;
             }
             index = -1;
             asDetail = false;
+            finish = 0;
             return false;
         }
 
@@ -104,7 +111,7 @@ namespace CarParty.Fx
         /// </summary>
         public Material TryCreate(Color color, float smoothness)
         {
-            if (!shader || !TryFind(color, out int index, out bool asDetail)) return null;
+            if (!shader || !TryFind(color, out int index, out bool asDetail, out int finish)) return null;
             var material = new Material(shader) { name = $"Surface_{surfaceNames[Mathf.Clamp(index, 0, surfaceNames.Length - 1)]}" };
             Bind(material);
             material.SetColor("_BaseColor", color);
@@ -112,6 +119,7 @@ namespace CarParty.Fx
             material.SetFloat("_Smoothness", smoothness);
             material.SetFloat(IndexId, index);
             material.SetFloat(UseId, asDetail ? 1f : 0f);
+            material.SetFloat(FinishId, finish);
             return material;
         }
 

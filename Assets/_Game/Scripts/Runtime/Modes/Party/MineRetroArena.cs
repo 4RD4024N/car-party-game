@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using CarParty.Core;
 using CarParty.Fx;
@@ -426,7 +427,7 @@ namespace CarParty.Modes
             Vector3 bar = centre + new Vector3(-2f, 7.05f, half + 3.4f);
             ArenaKit.Box(root, "RetroTitle", bar, new Vector3(80f, 8f, 1.2f), Blue, collider: false, art: "MineRetroTitleBar");
             // 5 cm before the bar's blue plane, 0.4 off the box's middle.
-            ArenaKit.Label(root, "RetroTitleText", bar + new Vector3(-22f, 0f, -0.45f), Quaternion.identity, "Dev Mayın Avcısı", 0.55f, Color.white);
+            ArenaKit.Label(root, "RetroTitleText", bar + new Vector3(-22f, 0f, -0.45f), Quaternion.identity, Loc.T("map.mine.1"), 0.55f, Color.white);
 
             // The two red counters on the east wall, facing the field.
             Quaternion toWest = Quaternion.Euler(0f, 90f, 0f);

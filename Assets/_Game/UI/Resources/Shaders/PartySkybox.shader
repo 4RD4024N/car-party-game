@@ -1,21 +1,25 @@
-// Stylized procedural skybox for Car Party: vibrant zenith-to-horizon gradient, glowing sun disc + warm corona
-// tracking the main directional light, and gently drifting fluffy stylized clouds.
-// Loaded from Resources (Shaders/PartySkybox) by PartyAtmosphere.
+// Procedural sky for Car Party: a zenith-to-horizon gradient, a sun disc + corona tracking the main directional light,
+// drifting clouds, and stars at night. One shader for every map: PartyAtmosphere drives its colours and amounts from
+// the map's look (day, golden hour, dusk, night, overcast, indoor, space - see MapSky), so the horizon meets the map's
+// fog. Loaded from Resources (Shaders/PartySkybox) by PartyAtmosphere.
 Shader "CarParty/PartySkybox"
 {
     Properties
     {
-        _ZenithColor ("Zenith Color", Color) = (0.14, 0.48, 0.96, 1)
-        _MidSkyColor ("Mid Sky Color", Color) = (0.36, 0.74, 1.0, 1)
-        _HorizonColor ("Horizon Color", Color) = (0.98, 0.88, 0.74, 1)
-        _GroundColor ("Ground Color", Color) = (0.34, 0.42, 0.56, 1)
-        _SunColor ("Sun Color", Color) = (1.0, 0.95, 0.78, 1)
+        _ZenithColor ("Zenith Color", Color) = (0.24, 0.46, 0.80, 1)
+        _MidSkyColor ("Mid Sky Color", Color) = (0.46, 0.66, 0.90, 1)
+        _HorizonColor ("Horizon Color", Color) = (0.82, 0.86, 0.90, 1)
+        _GroundColor ("Ground Color", Color) = (0.34, 0.38, 0.44, 1)
+        _SunColor ("Sun Color", Color) = (1.0, 0.95, 0.82, 1)
         _SunSize ("Sun Disc Size", Range(0.01, 0.15)) = 0.045
-        _SunGlow ("Sun Corona Intensity", Range(0.0, 2.0)) = 0.65
+        _SunGlow ("Sun Corona Intensity", Range(0.0, 2.0)) = 0.5
+        _SunDisc ("Sun Disc Brightness", Range(0.0, 4.0)) = 2.2
+        _HorizonGlow ("Horizon Haze", Range(0.0, 1.0)) = 0.45
         _CloudColor ("Cloud Lit Color", Color) = (1.0, 0.99, 0.96, 1)
-        _CloudShadowColor ("Cloud Shadow Color", Color) = (0.68, 0.78, 0.95, 1)
-        _CloudCoverage ("Cloud Coverage", Range(0.0, 1.0)) = 0.46
-        _CloudSpeed ("Cloud Speed", Float) = 0.018
+        _CloudShadowColor ("Cloud Shadow Color", Color) = (0.66, 0.72, 0.82, 1)
+        _CloudCoverage ("Cloud Coverage", Range(0.0, 1.0)) = 0.42
+        _CloudSpeed ("Cloud Speed", Float) = 0.012
+        _Stars ("Stars", Range(0.0, 1.0)) = 0
     }
     SubShader
     {
@@ -38,10 +42,13 @@ Shader "CarParty/PartySkybox"
                 half4 _SunColor;
                 float _SunSize;
                 float _SunGlow;
+                float _SunDisc;
+                float _HorizonGlow;
                 half4 _CloudColor;
                 half4 _CloudShadowColor;
                 float _CloudCoverage;
                 float _CloudSpeed;
+                float _Stars;
             CBUFFER_END
 
             struct Attributes
@@ -70,6 +77,13 @@ Shader "CarParty/PartySkybox"
                 return frac(p.x * p.y);
             }
 
+            float Hash31(float3 p)
+            {
+                p = frac(p * float3(0.1031, 0.1030, 0.0973));
+                p += dot(p, p.yxz + 33.33);
+                return frac((p.x + p.y) * p.z);
+            }
+
             float ValueNoise(float2 p)
             {
                 float2 i = floor(p);
@@ -87,13 +101,28 @@ Shader "CarParty/PartySkybox"
                 float v = 0.0;
                 float amp = 0.55;
                 float2 shift = float2(37.2, 19.8);
-                for (int i = 0; i < 4; i++)
+                for (int i = 0; i < 5; i++)
                 {
                     v += amp * ValueNoise(uv);
-                    uv = uv * 2.03 + shift;
-                    amp *= 0.48;
+                    uv = uv * 2.07 + shift;
+                    amp *= 0.47;
                 }
                 return v;
+            }
+
+            // Sparse stars of uneven size and brightness on a 3D cell grid (no seams), some warm, some cold.
+            half3 StarField(float3 dir)
+            {
+                float3 p = dir * 210.0;
+                float3 cell = floor(p);
+                float h = Hash31(cell);
+                if (h < 0.972) return 0;
+                float3 centre = float3(Hash31(cell + 11.7), Hash31(cell + 23.1), Hash31(cell + 37.9)) * 0.6 + 0.2;
+                float d = length(frac(p) - centre);
+                float size = lerp(0.05, 0.14, frac(h * 97.0));
+                float star = smoothstep(size, 0.0, d) * lerp(0.25, 1.0, pow(frac(h * 53.0), 3.0));
+                half3 tint = lerp(half3(0.75, 0.85, 1.0), half3(1.0, 0.88, 0.72), frac(h * 211.0));
+                return tint * star * 1.6;
             }
 
             half4 frag(Varyings input) : SV_Target
@@ -101,59 +130,71 @@ Shader "CarParty/PartySkybox"
                 float3 dir = normalize(input.viewDirWS);
                 float y = dir.y;
 
-                // 1. Multi-band stylized sky gradient
+                // 1. Gradient: horizon -> mid -> zenith
                 float upT = saturate(y);
-                float midBand = smoothstep(0.0, 0.38, upT);
-                float highBand = smoothstep(0.25, 0.92, upT);
+                float midBand = smoothstep(0.0, 0.32, upT);
+                float highBand = smoothstep(0.2, 0.9, upT);
                 half3 sky = lerp(_HorizonColor.rgb, _MidSkyColor.rgb, midBand);
                 sky = lerp(sky, _ZenithColor.rgb, highBand);
 
-                // Warm horizon rim glow
-                float horizonGlow = pow(1.0 - abs(y), 5.0);
-                sky = lerp(sky, _HorizonColor.rgb * 1.08, horizonGlow * 0.55);
+                // Haze band at the horizon, where the fog meets the sky
+                float horizonGlow = pow(1.0 - abs(y), 6.0);
+                sky = lerp(sky, _HorizonColor.rgb, horizonGlow * _HorizonGlow);
 
-                // Ground hemisphere bounce
+                // Below the horizon: fades to the ground colour
                 if (y < 0.0)
                 {
-                    float groundT = smoothstep(0.0, -0.35, y);
-                    sky = lerp(_HorizonColor.rgb * 0.92, _GroundColor.rgb, groundT);
+                    float groundT = smoothstep(0.0, -0.3, y);
+                    sky = lerp(_HorizonColor.rgb, _GroundColor.rgb, groundT);
                 }
 
-                // 2. Sun disc + warm atmospheric corona
-                float3 sunDir = normalize(_MainLightPosition.xyz);
-                if (dot(sunDir, sunDir) < 0.001)
-                    sunDir = normalize(float3(0.45, 0.65, 0.60));
-
+                // 2. Sun corona; a low sun also warms a wide arc of the horizon around it
+                float3 sunDir = _MainLightPosition.xyz;
+                if (dot(sunDir, sunDir) < 0.001) sunDir = float3(0.45, 0.65, 0.60);
+                sunDir = normalize(sunDir);
                 float sunDot = saturate(dot(dir, sunDir));
                 float sunInner = smoothstep(1.0 - _SunSize * 0.14, 1.0 - _SunSize * 0.06, sunDot);
-                float sunHalo = pow(sunDot, 10.0) * 0.45 + pow(sunDot, 64.0) * 0.65;
-                sky += _SunColor.rgb * (sunHalo * _SunGlow);
+                float sunHalo = pow(sunDot, 8.0) * 0.35 + pow(sunDot, 48.0) * 0.55;
+                float lowSun = 1.0 - saturate(sunDir.y * 3.0);
+                float2 flatDir = normalize(dir.xz + 1e-4);
+                float2 flatSun = normalize(sunDir.xz + 1e-4);
+                float arc = pow(saturate(dot(flatDir, flatSun)), 3.0);
+                sky += _SunColor.rgb * (sunHalo * _SunGlow + arc * horizonGlow * lowSun * _SunGlow * 0.35) * step(0.0, y + 0.02);
 
-                // 3. Stylized fluffy clouds in the upper hemisphere
-                if (y > 0.03)
+                // 3. Stars (behind the clouds)
+                float starMask = smoothstep(0.02, 0.3, y) * _Stars;
+                half3 stars = 0;
+                if (starMask > 0.001) stars = StarField(dir) * starMask;
+
+                // 4. Clouds
+                float cloudDensity = 0.0;
+                if (y > 0.02 && _CloudCoverage > 0.001)
                 {
-                    float heightMask = smoothstep(0.03, 0.18, y) * (1.0 - smoothstep(0.62, 0.92, y));
-                    float2 cloudUv = dir.xz / (y + 0.28) * 1.45;
+                    float heightMask = smoothstep(0.02, 0.16, y) * (1.0 - smoothstep(0.7, 0.98, y) * 0.6);
+                    float2 cloudUv = dir.xz / (y + 0.24) * 1.3;
                     float t = _Time.y * _CloudSpeed;
 
-                    float nBase = CloudFbm(cloudUv + float2(t, t * 0.45));
-                    float nTop = CloudFbm(cloudUv + float2(t + 0.09, t * 0.45 + 0.14));
+                    float nBase = CloudFbm(cloudUv + float2(t, t * 0.41));
+                    float nTop = CloudFbm(cloudUv * 1.03 + float2(t + 0.07, t * 0.41 + 0.11));
 
                     float threshold = 1.0 - _CloudCoverage;
-                    float cloudDensity = smoothstep(threshold, threshold + 0.22, nBase) * heightMask;
+                    cloudDensity = smoothstep(threshold - 0.04, threshold + 0.3, nBase) * heightMask;
 
                     if (cloudDensity > 0.001)
                     {
-                        float cloudHighlight = saturate((nTop - nBase) * 3.2 + 0.55);
-                        float sunFacing = pow(sunDot, 4.0) * 0.45;
-                        half3 cloudCol = lerp(_CloudShadowColor.rgb, _CloudColor.rgb * 1.12, cloudHighlight);
-                        cloudCol += _SunColor.rgb * (sunFacing * 0.45);
-                        sky = lerp(sky, cloudCol, cloudDensity * 0.88);
+                        float cloudHighlight = saturate((nTop - nBase) * 2.8 + 0.5);
+                        float sunFacing = pow(sunDot, 5.0) * 0.4;
+                        half3 cloudCol = lerp(_CloudShadowColor.rgb, _CloudColor.rgb, cloudHighlight);
+                        cloudCol += _SunColor.rgb * (sunFacing * _SunGlow * 0.5);
+                        // Thin edges let the sky through
+                        cloudCol = lerp(sky, cloudCol, saturate(cloudDensity * 1.4));
+                        sky = lerp(sky, cloudCol, cloudDensity * 0.9);
                     }
                 }
+                sky += stars * (1.0 - saturate(cloudDensity * 1.6));
 
-                // Draw crisp HDR sun disc on top (softly occluded by thick clouds)
-                sky += _SunColor.rgb * (sunInner * 2.4);
+                // 5. Sun disc on top, dimmed by thick cloud
+                sky += _SunColor.rgb * (sunInner * _SunDisc * (1.0 - cloudDensity * 0.85));
 
                 return half4(sky, 1.0);
             }

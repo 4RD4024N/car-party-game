@@ -30,7 +30,7 @@ namespace CarParty.Networking
             if (IsReady) return;
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nosteam") >= 0)
             {
-                InitError = "-nosteam ile kapatıldı";
+                InitError = "disabled by -nosteam"; // diagnostics only: players read "steam.error.unavailable"
                 return;
             }
 

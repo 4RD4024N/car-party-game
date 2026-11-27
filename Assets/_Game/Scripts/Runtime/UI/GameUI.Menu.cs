@@ -25,27 +25,29 @@ namespace CarParty.UI
         void BuildTitle()
         {
             titleScreen = With(new VisualElement(), "title-screen", "anim-in", "anim-swoosh", "slide-left");
-            titleScreen.Add(Text(Logo, "logo"));
-            titleScreen.Add(With(new VisualElement(), "checker-band"));
-            titleScreen.Add(Text(Tagline, "tagline"));
+            // The wordmark (Textures/logo.png, ArtSource/UI/logo.py): its chequered strip is the band under it.
+            var mark = With(new VisualElement(), "logo-mark");
+            mark.pickingMode = PickingMode.Ignore;
+            titleScreen.Add(mark);
+            titleScreen.Add(Loc.Bind(Text("", "tagline"), () => Tagline));
 
             titleError = Text("", "error");
             titleError.style.marginBottom = 12;
             titleScreen.Add(titleError);
 
-            titleScreen.Add(Btn("TEK OYUNCU", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary", "anim-stagger"));
+            titleScreen.Add(Loc.Bind(Btn("", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary", "anim-stagger"), "ui.title.solo"));
             // ONLINE: a small tag on it when Steam is off (online rooms need it; Local still works).
-            var online = Btn("ONLINE OYNA", () => ShowPage(Page.Online), "menu-btn", "anim-stagger");
+            var online = Loc.Bind(Btn("", () => ShowPage(Page.Online), "menu-btn", "anim-stagger"), "ui.title.online");
             titleOnlineTag = Loc.Bind(Text("", "menu-btn-tag"), "menu.online.off");
             titleOnlineTag.pickingMode = PickingMode.Ignore;
             online.Add(titleOnlineTag);
             titleScreen.Add(online);
-            freeDriveButton = Btn("SERBEST SÜRÜŞ", () => menuOpen = false, "menu-btn", "anim-stagger");
+            freeDriveButton = Loc.Bind(Btn("", () => menuOpen = false, "menu-btn", "anim-stagger"), "ui.title.freedrive");
             titleScreen.Add(freeDriveButton);
-            titleScreen.Add(Btn("GARAJ", () => ShowPage(Page.Garage), "menu-btn", "anim-stagger"));
-            titleScreen.Add(Btn("İSTATİSTİKLER", () => ShowPage(Page.Stats), "menu-btn", "anim-stagger"));
-            titleScreen.Add(Btn("AYARLAR", () => ShowPage(Page.Settings), "menu-btn", "anim-stagger"));
-            titleScreen.Add(Btn("ÇIKIŞ", Quit, "menu-btn", "anim-stagger"));
+            titleScreen.Add(Loc.Bind(Btn("", () => ShowPage(Page.Garage), "menu-btn", "anim-stagger"), "ui.title.garage"));
+            titleScreen.Add(Loc.Bind(Btn("", () => ShowPage(Page.Stats), "menu-btn", "anim-stagger"), "ui.title.stats"));
+            titleScreen.Add(Loc.Bind(Btn("", () => ShowPage(Page.Settings), "menu-btn", "anim-stagger"), "ui.title.settings"));
+            titleScreen.Add(Loc.Bind(Btn("", Quit, "menu-btn", "anim-stagger"), "ui.title.quit"));
 
             titleSteam = Text("", "muted", "title-footer");
             titleSteam.style.marginTop = 22;
@@ -78,13 +80,13 @@ namespace CarParty.UI
         {
             var list = With(new VisualElement(), "settings");
             list.Add(LevelBlock());
-            list.Add(Text("MAÇLAR", "section"));
+            list.Add(Text(Loc.T("ui.stats.matches"), "section"));
             int matches = PlayerStats.MatchesPlayed, won = PlayerStats.MatchesWon;
-            list.Add(StatRow("Oynanan maç", matches.ToString()));
-            list.Add(StatRow("Kazanılan maç (şampiyonluk)", matches > 0 ? $"{won}   (%{Mathf.RoundToInt(won * 100f / matches)})" : won.ToString()));
+            list.Add(StatRow(Loc.T("ui.stats.played"), matches.ToString()));
+            list.Add(StatRow(Loc.T("ui.stats.won"), matches > 0 ? Loc.T("ui.stats.share", ("a", won), ("b", Mathf.RoundToInt(won * 100f / matches))) : won.ToString()));
             int rounds = PlayerStats.RoundsPlayed, roundWins = PlayerStats.RoundsWon;
-            list.Add(StatRow("Oynanan tur", rounds.ToString()));
-            list.Add(StatRow("Kazanılan tur", rounds > 0 ? $"{roundWins}   (%{Mathf.RoundToInt(roundWins * 100f / rounds)})" : roundWins.ToString()));
+            list.Add(StatRow(Loc.T("ui.stats.rounds"), rounds.ToString()));
+            list.Add(StatRow(Loc.T("ui.stats.roundwins"), rounds > 0 ? Loc.T("ui.stats.share", ("a", roundWins), ("b", Mathf.RoundToInt(roundWins * 100f / rounds))) : roundWins.ToString()));
 
             // A card a mode: its logo and name, rounds played and won in it, its best where it keeps one.
             list.Add(Loc.Bind(Text("", "section"), "stats.modes"));
@@ -118,7 +120,7 @@ namespace CarParty.UI
                     cards.Add(card);
                 }
             list.Add(cards);
-            list.Add(Text("Sadece bu bilgisayarda, senin oyunların. Botlara karşı oynadıkların da sayılır.", "muted"));
+            list.Add(Text(Loc.T("ui.stats.note"), "muted"));
             return list;
         }
 
@@ -131,8 +133,8 @@ namespace CarParty.UI
             int xp = Progression.Xp, level = Progression.LevelAt(xp);
             var block = With(new VisualElement(), "level-block");
             var head = With(new VisualElement(), "level-head");
-            head.Add(Text($"SEVİYE {level}", "level-number"));
-            string into = level >= Progression.MaxLevel ? "en üst seviye"
+            head.Add(Text(Loc.T("results.level", ("a", level)), "level-number"));
+            string into = level >= Progression.MaxLevel ? Loc.T("ui.level.max")
                 : $"{xp - Progression.XpAtLevel(level)} / {Progression.XpToNext(level)} XP";
             head.Add(Text(into, "level-xp"));
             block.Add(head);
@@ -143,7 +145,7 @@ namespace CarParty.UI
             block.Add(bar);
             var (next, opens) = Progression.NextUnlock();
             if (next > 0)
-                block.Add(Text($"Seviye {next}: {string.Join(", ", opens.Select(u => u.Name))}", "level-next"));
+                block.Add(Text(Loc.T("ui.level.next", ("a", next), ("b", string.Join(", ", opens.Select(u => u.Name)))), "level-next"));
             return block;
         }
 
@@ -167,7 +169,7 @@ namespace CarParty.UI
                 var gm = GameManager.Instance ? GameManager.Instance : FindAnyObjectByType<GameManager>();
                 int players = session ? session.MaxPlayers : 8;
                 int games = gm ? gm.Modes.Count : 0;
-                return games > 0 ? $"{players} kişilik araba partisi · {games} mini oyun" : $"{players} kişilik araba partisi";
+                return games > 0 ? Loc.T("ui.title.tagline.modes", ("a", players), ("b", games)) : Loc.T("ui.title.tagline", ("a", players));
             }
         }
 
@@ -220,7 +222,7 @@ namespace CarParty.UI
         {
             mainMenu = With(new VisualElement(), "panel", "main-panel", "anim-in", "anim-swoosh", "slide-left");
             var header = With(new VisualElement(), "page-header");
-            header.Add(Btn("◀  Geri", () => ShowPage(Page.Title), "btn-small"));
+            header.Add(Loc.Bind(Btn("", () => ShowPage(Page.Title), "btn-small"), "ui.back"));
             pageTitle = Text("", "page-title");
             header.Add(pageTitle);
             mainMenu.Add(header);
@@ -228,7 +230,7 @@ namespace CarParty.UI
             mainMenu.Add(steamText);
 
             errorText = Text("", "error", "grow");
-            errorBox = Row(errorText, Btn("Tamam", () => SessionManager.LastError = null, "btn-small"));
+            errorBox = Row(errorText, Loc.Bind(Btn("", () => SessionManager.LastError = null, "btn-small"), "ui.ok"));
             mainMenu.Add(errorBox);
 
             tabBar = With(new VisualElement(), "row");
@@ -236,7 +238,7 @@ namespace CarParty.UI
             for (int i = 0; i < TabNames.Length; i++)
             {
                 var index = (Tab)i;
-                tabBar.Add(Btn(TabNames[i], () => SelectTab(index), "tab"));
+                tabBar.Add(Loc.Bind(Btn("", () => SelectTab(index), "tab"), TabNames[i]));
             }
             mainMenu.Add(tabBar);
 
@@ -246,7 +248,7 @@ namespace CarParty.UI
             mainMenu.Add(tabPage);
             pageContent = tabPage;
 
-            closeMenuButton = Btn("Kapat ve Sür", () => menuOpen = false);
+            closeMenuButton = Loc.Bind(Btn("", () => menuOpen = false), "ui.closedrive");
             mainMenu.Add(closeMenuButton);
             root.Add(mainMenu);
             SelectTab(Tab.Create);
@@ -276,17 +278,17 @@ namespace CarParty.UI
 
         void BuildCreateTab()
         {
-            roomName ??= $"{SessionManager.LocalPlayerName}'in odası";
-            tabPage.Add(Text("Oda adı", "muted"));
+            roomName ??= Loc.T("ui.create.defaultname", ("player", SessionManager.LocalPlayerName));
+            tabPage.Add(Text(Loc.T("ui.create.name"), "muted"));
             var nameField = With(new TextField { value = roomName, maxLength = 32 }, "field");
             nameField.RegisterValueChangedCallback(e => roomName = e.newValue);
             tabPage.Add(nameField);
 
-            var publicToggle = With(new Toggle("Herkese açık (oda listesinde görünsün)") { value = roomIsPublic }, "toggle");
+            var publicToggle = With(new Toggle(Loc.T("ui.create.public")) { value = roomIsPublic }, "toggle");
             var visibility = Text("", "muted");
             void UpdateVisibility() => visibility.text = roomIsPublic
-                ? "Herkes listeden, arkadaşların davetle veya kodla katılabilir."
-                : "Gizli oda: sadece kodla veya Steam daveti ile katılınır.";
+                ? Loc.T("ui.create.public.on")
+                : Loc.T("ui.create.public.off");
             publicToggle.RegisterValueChangedCallback(e =>
             {
                 roomIsPublic = e.newValue;
@@ -296,9 +298,9 @@ namespace CarParty.UI
             tabPage.Add(publicToggle);
             tabPage.Add(visibility);
             var session = SessionManager.Instance;
-            tabPage.Add(Text($"En fazla {(session ? session.MaxPlayers : 8)} oyuncu. Oynanacak mini oyunları ve takımları odada seçersin.", "muted"));
+            tabPage.Add(Text(Loc.T("ui.create.note", ("a", session ? session.MaxPlayers : 8)), "muted"));
             tabPage.Add(Spacer());
-            var create = Btn("Oda Kur", () => SessionManager.Instance.CreateRoom(roomName, roomIsPublic), "btn-primary");
+            var create = Btn(Loc.T("ui.create.button"), () => SessionManager.Instance.CreateRoom(roomName, roomIsPublic), "btn-primary");
             create.name = "create-room";
             tabPage.Add(create);
         }
@@ -306,7 +308,7 @@ namespace CarParty.UI
         void BuildBrowseTab()
         {
             roomListHeader = Text("", "muted", "grow");
-            tabPage.Add(Row(roomListHeader, Btn("Yenile", () => SessionManager.Instance.RefreshRoomList(), "btn-small")));
+            tabPage.Add(Row(roomListHeader, Btn(Loc.T("ui.browse.refresh"), () => SessionManager.Instance.RefreshRoomList(), "btn-small")));
             roomList = new ScrollView();
             roomList.style.flexGrow = 1;
             tabPage.Add(roomList);
@@ -314,7 +316,7 @@ namespace CarParty.UI
 
         void RefreshRoomList(SessionManager session)
         {
-            SetText(roomListHeader, session.IsRefreshingRooms ? "Odalar aranıyor..." : $"{session.RoomList.Count} açık oda bulundu");
+            SetText(roomListHeader, session.IsRefreshingRooms ? Loc.T("ui.browse.searching") : Loc.Plural("ui.browse.found", session.RoomList.Count));
             if (ReferenceEquals(shownRooms, session.RoomList)) return;
             shownRooms = session.RoomList;
             roomList.Clear();
@@ -322,20 +324,20 @@ namespace CarParty.UI
             {
                 var info = new VisualElement { style = { flexGrow = 1 } };
                 info.Add(Text(room.Name));
-                info.Add(Text($"Host: {room.HostName}   ·   {room.Players}/{room.MaxPlayers}{(room.InGame ? "   ·   maçta (sonraki turda girersin)" : "")}", "muted"));
+                info.Add(Text(Loc.T(room.InGame ? "ui.browse.row.ingame" : "ui.browse.row", ("player", room.HostName), ("a", room.Players), ("b", room.MaxPlayers)), "muted"));
                 var lobbyId = room.LobbyId;
-                var join = Btn(room.IsFull ? "Dolu" : "Katıl", () => SessionManager.Instance.JoinRoom(lobbyId), "btn-primary");
+                var join = Btn(Loc.T(room.IsFull ? "ui.browse.full" : "ui.join"), () => SessionManager.Instance.JoinRoom(lobbyId), "btn-primary");
                 join.SetEnabled(!room.IsFull);
                 roomList.Add(With(Row(info, join), "list-row"));
             }
-            if (session.RoomList.Count == 0) roomList.Add(Text("Henüz açık oda yok. İlk odayı sen kur!", "muted"));
+            if (session.RoomList.Count == 0) roomList.Add(Text(Loc.T("ui.browse.empty"), "muted"));
         }
 
         void BuildCodeTab()
         {
-            tabPage.Add(Text("Arkadaşının paylaştığı 6 haneli oda kodu", "muted"));
+            tabPage.Add(Text(Loc.T("ui.code.label", ("a", SteamLobbyService.CodeLength)), "muted"));
             var codeField = With(new TextField { value = joinCode, maxLength = SteamLobbyService.CodeLength }, "field");
-            var join = Btn("Katıl", () => SessionManager.Instance.JoinByCode(joinCode), "btn-primary");
+            var join = Btn(Loc.T("ui.join"), () => SessionManager.Instance.JoinByCode(joinCode), "btn-primary");
             codeField.RegisterValueChangedCallback(e =>
             {
                 joinCode = e.newValue.ToUpperInvariant();
@@ -350,14 +352,14 @@ namespace CarParty.UI
 
         void BuildLocalTab()
         {
-            tabPage.Add(Text("Steam olmadan doğrudan IP ile bağlanır. Aynı ağdaki arkadaşınla veya geliştirme testleri için.", "muted"));
-            tabPage.Add(Btn("Yerel Oda Aç (Host)", () => SessionManager.Instance.HostLocal(), "btn-primary"));
+            tabPage.Add(Text(Loc.T("ui.local.note"), "muted"));
+            tabPage.Add(Btn(Loc.T("ui.local.host"), () => SessionManager.Instance.HostLocal(), "btn-primary"));
             tabPage.Add(With(new VisualElement(), "gap"));
-            tabPage.Add(Text("Host IP adresi", "muted"));
+            tabPage.Add(Text(Loc.T("ui.local.address"), "muted"));
             var addressField = With(new TextField { value = localAddress, maxLength = 64 }, "field");
             addressField.RegisterValueChangedCallback(e => localAddress = e.newValue);
             tabPage.Add(addressField);
-            tabPage.Add(Btn("Yerel Odaya Katıl", () => SessionManager.Instance.JoinLocal(localAddress)));
+            tabPage.Add(Btn(Loc.T("ui.local.join"), () => SessionManager.Instance.JoinLocal(localAddress)));
         }
 
         // ================= Pause =================
@@ -377,7 +379,7 @@ namespace CarParty.UI
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true)), "pause.settings"));
             pauseButtons.Add(Loc.Bind(Btn(string.Empty, () => ShowPauseSettings(true, controls: true)), "pause.controls"));
             // The host ends the match for everyone (back to the room); a guest can only leave.
-            pauseLeaveButton = Btn("Odadan Ayrıl", () =>
+            pauseLeaveButton = Btn(Loc.T("pause.leave"), () =>
             {
                 var session = SessionManager.Instance;
                 var gm = GameManager.Instance;
@@ -392,7 +394,7 @@ namespace CarParty.UI
             var scroll = With(new ScrollView(ScrollViewMode.Vertical), "pause-settings");
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             settings.Add(scroll);
-            settings.Add(Btn("◀  Geri", () => ShowPauseSettings(false), "btn-small"));
+            settings.Add(Loc.Bind(Btn("", () => ShowPauseSettings(false), "btn-small"), "ui.back"));
             pausePanel.Add(settings);
             pauseSettings = settings;
             pauseSettingsScroll = scroll;
@@ -454,8 +456,8 @@ namespace CarParty.UI
             if (view == View.Main && menuOpen && page == Page.Online)
             {
                 SetText(steamText, session.SteamAvailable
-                    ? $"Steam: {SteamBootstrap.LocalName}  (App {SteamBootstrap.AppId})"
-                    : $"Steam kapalı: {SteamBootstrap.InitError}");
+                    ? Loc.T("menu.steam", ("a", SteamBootstrap.LocalName))
+                    : Loc.T("ui.steam.failed"));
                 steamText.EnableInClassList("error", !session.SteamAvailable);
                 string error = SessionManager.LastError;
                 Show(errorBox, !string.IsNullOrEmpty(error));

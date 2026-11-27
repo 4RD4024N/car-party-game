@@ -1,0 +1,55 @@
+Recorded sounds and music - sources and licences
+================================================
+
+Every file in Resources/Sfx and Resources/Music is CC0 1.0 (public domain dedication,
+https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; it is given here anyway.
+Files were trimmed, mixed, pitched, faded and peak-normalised for the game (ffmpeg); horn loops were cut
+from the steady part of the horn recording and level-flattened into seamless loops.
+
+Sfx
+---
+Tap_1-4, Bump_1-4, Clank_1-4, Crunch_2-4
+    "27 Metal Audio Samples (SFX)" - Black Lodge Games, CC0
+    https://opengameart.org/content/27-metal-audio-samples-sfx
+    (dull_metal_collision_01..13, wobble_08/10, metal_grit_01)
+Crunch_1
+    "Crash Collision" - qubodup, CC0  https://opengameart.org/content/crash-collision
+Horn_Small, Horn_Medium, Horn_Large (and the short honks made from them)
+    "Car Sound Effects Pack (Low Quality)" - ggbotnet, Car_Horn.ogg, CC0
+    https://opengameart.org/content/car-sound-effects-pack-low-quality
+Explosion_1-4, BombBlast_1-2
+    "Sci-Fi Sounds" - Kenney (www.kenney.nl), CC0  https://opengameart.org/content/sci-fi-sounds
+    (explosionCrunch_000/001/003/004, lowFrequency_explosion_000/001)
+Firework_1-3, GoBoom, and the confetti pops in Celebrate_1-3
+    "25 CC0 bang / firework SFX" - rubberduck, CC0  https://opengameart.org/content/25-cc0-bang-firework-sfx
+Celebrate_1-3, Stadium
+    "Applause in a large hall or church" - expl0it3r, CC0
+    https://opengameart.org/content/applause-in-a-large-hall-or-church
+    "Crowd Shouting/Speaking Ambience" - StarNinjas, CC0  https://opengameart.org/content/crowd-shoutingspeaking-ambience
+FallWhoosh
+    "Air Woosh Move" - almitory, CC0  https://opengameart.org/content/air-woosh-move
+Fanfare, LevelUp, RoundWin, KnockOff (jingle part)
+    "85 Short music jingles" - Kenney, CC0  https://opengameart.org/content/85-short-music-jingles
+    (jingles_STEEL02, jingles_SAX02, jingles_STEEL10, jingles_SAX16)
+UiHover_1-2, UiClick_1-3, UiTick_1-3, UiReady, UiConfirm, Ratchet_1-3
+    "Interface Sounds" - Kenney, CC0  https://opengameart.org/content/interface-sounds
+UiHover_3
+    "51 UI sound effects (buttons, switches and clicks)" - Kenney, CC0
+    https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks
+PointsTick_1-3
+    "54 Casino sound effects (cards, dice, chips)" - Kenney, CC0
+    https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+PowerUp_1-4
+    "63 Digital sound effects" - Kenney, CC0
+    https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
+Stamp
+    "100 CC0 metal and wood SFX" - rubberduck, CC0  https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+
+Music
+-----
+Music_Menu     "Racing Game Menu" - mintodog, CC0 https://opengameart.org/content/racing-game-menu
+Music_Match    "Fever Stadium" - mintodog, CC0    https://opengameart.org/content/fever-stadium
+Music_Results  "Racing Game Result" (best) - mintodog, CC0  https://opengameart.org/content/racing-game-result
+
+Everything else (engine, tyres, scrapes, the countdown, "go", whistle, sirens, alarms, weapons...) is
+synthesised in code (Scripts/Runtime/Audio/SoundBank*.cs).

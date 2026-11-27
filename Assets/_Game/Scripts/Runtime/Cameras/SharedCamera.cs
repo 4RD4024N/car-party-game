@@ -99,7 +99,7 @@ namespace CarParty.Cameras
             Vector3 back = rotation * Vector3.back;
             // Cast from just above the cars so the road under them never counts as a wall.
             float clear = CameraOcclusion.ClearDistance(focus + Vector3.up * 1.5f, back, distance, 2f);
-            transform.SetPositionAndRotation(focus + back * clear + CameraShake.Offset, rotation);
+            transform.SetPositionAndRotation(focus + back * clear + CameraShake.Offset, rotation * Quaternion.Euler(CameraShake.Tilt));
             if (chase) chase.ApplyModeTransition(Time.deltaTime);
         }
 

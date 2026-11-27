@@ -138,6 +138,83 @@ namespace CarParty.Core
         public void SetBoostDelay(int seconds) => BoostDelay = (byte)(Mathf.Clamp(seconds, 0, MaxBoostDelay) + 1);
         public void SetBoostPower(int percent) => BoostPower = (byte)Mathf.Clamp(percent, MinBoostPower, MaxBoostPower);
 
+        // ---- Presets: the match's feel in one click (the team sizes are left as they are) ----
+
+        /// <summary>A ready set of the match-wide settings the host picks from before touching any one of them.</summary>
+        public enum Preset : byte { Quick, Classic, Chaos, Marathon }
+
+        public static readonly Preset[] Presets = { Preset.Quick, Preset.Classic, Preset.Chaos, Preset.Marathon };
+
+        /// <summary>The preset's key in the language tables ("rules.preset.quick"; its description adds ".desc").</summary>
+        public static string PresetKey(Preset preset) => preset switch
+        {
+            Preset.Quick => "rules.preset.quick",
+            Preset.Chaos => "rules.preset.chaos",
+            Preset.Marathon => "rules.preset.marathon",
+            _ => "rules.preset.classic",
+        };
+
+        /// <summary>
+        /// Sets the match-wide settings to <paramref name="preset"/>'s: the points, the round's clock, the laps and goals,
+        /// the twists, the boost, the vote and the tie-break. Teams, the night hunt's and the traffic hunt's own are kept.
+        /// </summary>
+        public void ApplyPreset(Preset preset)
+        {
+            // Classic: the game's own everywhere (a room nobody touched).
+            Points = 0;
+            RoundTime = 0;
+            Goals = 0;
+            RaceLaps = 0;
+            CombatLaps = 0;
+            Mutators = (byte)MutatorChance.Off;
+            CatchUp = false;
+            NoFinal = false;
+            NoChaos = false;
+            VoteRule = (byte)RoundVoteRule.ModesAndRevenge;
+            BoostPower = 0;
+            BoostDelay = 0;
+            BoostRefill = (byte)BoostRefillSpeed.Medium;
+            switch (preset)
+            {
+                case Preset.Quick:
+                    // A short match: few points, brisk rounds, single laps, no extras, the first to the target wins.
+                    Points = 6;
+                    RoundTime = 75;
+                    RaceLaps = 1;
+                    CombatLaps = 1;
+                    Goals = 1;
+                    NoFinal = true;
+                    VoteRule = (byte)RoundVoteRule.ModesOnly;
+                    break;
+                case Preset.Chaos:
+                    // Every round twisted, a strong boost that is back at once, the ones behind helped.
+                    Mutators = (byte)MutatorChance.Always;
+                    CatchUp = true;
+                    SetBoostPower(150);
+                    SetBoostDelay(3);
+                    BoostRefill = (byte)BoostRefillSpeed.Fast;
+                    break;
+                case Preset.Marathon:
+                    // A long evening: more points, longer rounds and races, a twist now and then.
+                    Points = 21;
+                    RoundTime = 125;
+                    RaceLaps = 3;
+                    CombatLaps = 3;
+                    Goals = 3;
+                    Mutators = (byte)MutatorChance.Sometimes;
+                    CatchUp = true;
+                    break;
+            }
+        }
+
+        /// <summary>The match-wide settings are exactly <paramref name="preset"/>'s.</summary>
+        public bool Matches(Preset preset)
+        {
+            var copy = this;
+            copy.ApplyPreset(preset);
+            return copy.Equals(this);
+        }
+
         /// <summary>
         /// The first team's size for <paramref name="players"/> players from a <paramref name="setting"/> (0 =
         /// <paramref name="automatic"/>): never empty on either side once there are two players.

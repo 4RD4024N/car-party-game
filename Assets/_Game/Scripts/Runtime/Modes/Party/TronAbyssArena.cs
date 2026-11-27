@@ -165,7 +165,7 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            air.AddComponent<DriftAtmosphere>().Within(700f).ClearToSky()
+            air.AddComponent<DriftAtmosphere>().Within(700f).ClearToSky().Sky(Fx.SkyStyle.Underwater)
                 .Configure(new Vector3(78f, 30f, 0f), new Color(0.42f, 0.66f, 0.95f), 0.5f, water, 0.0058f, water,
                     new Color(0.28f, 0.48f, 0.68f), new Color(0.17f, 0.3f, 0.42f), new Color(0.09f, 0.15f, 0.22f), 1.1f);
         }

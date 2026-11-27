@@ -29,11 +29,11 @@ namespace CarParty.UI
             into.Add(list);
             into = list;
             BuildLanguagePicker(into);
-            into.Add(Text("DRİFT MODU SÜRÜŞÜ", "section"));
-            into.Add(Text("Yalnızca Drift modunda uygulanır; diğer modlar ve serbest sürüş orijinal sürüşü kullanır. Seçim bu oturum boyunca geçerli. " +
-                          "Online oyunda yalnızca bu cihazın simüle ettiği araçları etkiler.", "muted"));
-            var drivingV1 = Btn("V1 · Orijinal", () => { }, "chip");
-            var drivingV2 = Btn("V2 · chillDrift", () => { }, "chip");
+            into.Add(Loc.Bind(Text("", "muted"), "ui.settings.local"));
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.drift"));
+            into.Add(Loc.Bind(Text("", "muted"), "ui.settings.drift.hint"));
+            var drivingV1 = Loc.Bind(Btn("", () => { }, "chip"), "ui.settings.drift.classic");
+            var drivingV2 = Loc.Bind(Btn("", () => { }, "chip"), "ui.settings.drift.relaxed");
             void MarkDriving()
             {
                 var versions = CarController.All.Where(c => c && c.Simulate).Select(c => c.SelectedDriftVersion).Distinct().ToArray();
@@ -46,29 +46,31 @@ namespace CarParty.UI
             drivingV2.clicked += () => { CarController.SetSessionDrivingVersion(DrivingVersion.V2); MarkDriving(); };
             MarkDriving();
             into.Add(With(Row(drivingV1, drivingV2), "chips"));
-            into.Add(Text("SES", "section"));
-            into.Add(VolumeSlider("Ana ses", GameSettings.MasterVolume, v => GameSettings.MasterVolume = v));
-            into.Add(VolumeSlider("Araba sesleri", GameSettings.CarVolume, v => GameSettings.CarVolume = v));
-            into.Add(VolumeSlider("Ses efektleri", GameSettings.EffectsVolume, v => GameSettings.EffectsVolume = v));
-            into.Add(VolumeSlider("Müzik", GameSettings.MusicVolume, v => GameSettings.MusicVolume = v));
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.sound"));
+            into.Add(VolumeSlider(() => Loc.T("ui.settings.master"), GameSettings.MasterVolume, v => GameSettings.MasterVolume = v));
+            into.Add(VolumeSlider(() => Loc.T("ui.settings.cars"), GameSettings.CarVolume, v => GameSettings.CarVolume = v));
+            into.Add(VolumeSlider(() => Loc.T("ui.settings.effects"), GameSettings.EffectsVolume, v => GameSettings.EffectsVolume = v));
+            into.Add(VolumeSlider(() => Loc.T("ui.settings.music"), GameSettings.MusicVolume, v => GameSettings.MusicVolume = v));
 
-            into.Add(Text("OYUNCULARIN ARABA SESİ", "section"));
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.playercars"));
             var players = NetworkPlayer.All.Where(p => p).ToList();
             if (players.Count == 0)
-                into.Add(Text("Bir odadayken buradan her oyuncunun araba sesini ayrı ayarlayabilirsin. Ayar sadece senin oyununda geçerli.", "muted"));
+                into.Add(Loc.Bind(Text("", "muted"), "ui.settings.playercars.hint"));
             foreach (var p in players)
             {
                 string key = p.SettingsKey;
-                string name = p == NetworkPlayer.Local ? $"{p.DisplayName} (sen)" : p.DisplayName;
-                var row = VolumeSlider(name, GameSettings.PlayerCarVolume(key), v => GameSettings.SetPlayerCarVolume(key, v));
+                string shownName = p.DisplayName;
+                bool self = p == NetworkPlayer.Local;
+                var row = VolumeSlider(() => self ? Loc.T("ui.settings.playercars.you", ("player", shownName)) : shownName,
+                    GameSettings.PlayerCarVolume(key), v => GameSettings.SetPlayerCarVolume(key, v));
                 row.Q<Label>().style.color = p.TextColor;
                 into.Add(row);
             }
 
-            into.Add(Text("DEVİR SINIRI SESİ", "section"));
-            into.Add(Text("Araçlar son viteste devir sınırına gelince ne duyulsun? Senin ve çevrendeki bütün araçlar için, sadece senin oyununda.", "muted"));
-            var endless = Btn("Sonsuz vites", () => { }, "chip");
-            var limiter = Btn("Kesici", () => { }, "chip");
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.limiter"));
+            into.Add(Loc.Bind(Text("", "muted"), "ui.settings.limiter.hint"));
+            var endless = Loc.Bind(Btn("", () => { }, "chip"), "ui.settings.limiter.endless");
+            var limiter = Loc.Bind(Btn("", () => { }, "chip"), "ui.settings.limiter.cut");
             void Mark()
             {
                 endless.EnableInClassList("chip--active", GameSettings.Limiter == LimiterSound.EndlessShift);
@@ -79,33 +81,203 @@ namespace CarParty.UI
             Mark();
             into.Add(With(Row(endless, limiter), "chips"));
 
-            into.Add(Text("GÖRÜNTÜ", "section"));
-            var fullscreen = With(new Toggle("Tam ekran") { value = Screen.fullScreen, focusable = false }, "toggle");
-            fullscreen.RegisterValueChangedCallback(e => Screen.fullScreen = e.newValue);
-            into.Add(fullscreen);
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.display"));
+            BuildDisplay(into);
 
-            into.Add(Text("GRAFİK", "section"));
-            into.Add(Text("Sadece senin oyununda. FPS düşükse önce çözünürlük ölçeğini, gölgeleri ve kenar yumuşatmayı azalt. " +
-                          "Dikey senkron açıkken kare hızı ekranın yenileme hızına kilitlenir, sınır kullanılmaz.", "muted"));
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.graphics"));
+            into.Add(Loc.Bind(Text("", "muted"), "ui.settings.graphics.hint"));
             foreach (var setting in GraphicsOptions.All) into.Add(GraphicsRow(setting));
 
-            into.Add(Text("KAMERA", "section"));
-            into.Add(Text("Sadece senin oyununda. Ekran sarsıntısı başını döndürüyorsa azalt ya da kapat.", "muted"));
+            into.Add(Loc.Bind(Text("", "section"), "ui.settings.camera"));
+            into.Add(Loc.Bind(Text("", "muted"), "ui.settings.camera.hint"));
             foreach (var setting in GraphicsOptions.Camera) into.Add(GraphicsRow(setting));
             into.Add(GraphicsRow(GraphicsOptions.Rumble));
 
             if (withControls) BuildControls(into);
         }
 
-        /// <summary>The controls, drawn for the device in use (the settings page, and the pause menu's own button).</summary>
+        /// <summary>
+        /// The window: its mode (exclusive fullscreen, borderless, a window), the resolution and, with several
+        /// monitors, which one (<see cref="DisplayOptions"/>). Vertical sync and the frame cap are in the graphics.
+        /// </summary>
+        static void BuildDisplay(VisualElement into)
+        {
+            // The window mode: chips, the one in use lit (read back from the screen: Alt+Enter changes it too).
+            var modeRow = With(new VisualElement(), "graphics-row");
+            modeRow.Add(Loc.Bind(Text("", "graphics-name"), "ui.display.mode"));
+            var modeChips = With(new VisualElement(), "chips");
+            var modeKeys = new[] { "ui.display.mode.fullscreen", "ui.display.mode.borderless", "ui.display.mode.windowed" };
+            var modeButtons = new List<Button>();
+            DisplayOptions.WindowMode? picked = null;
+            void MarkMode()
+            {
+                var mode = picked ?? DisplayOptions.Window;
+                for (int i = 0; i < modeButtons.Count; i++) modeButtons[i].EnableInClassList("chip--active", i == (int)mode);
+            }
+            for (int i = 0; i < modeKeys.Length; i++)
+            {
+                var mode = (DisplayOptions.WindowMode)i;
+                var chip = Loc.Bind(Btn("", () =>
+                {
+                    picked = mode;
+                    DisplayOptions.Window = mode;
+                    MarkMode();
+                }, "chip"), modeKeys[i]);
+                modeButtons.Add(chip);
+                modeChips.Add(chip);
+            }
+            modeRow.Add(modeChips);
+            into.Add(modeRow);
+
+            // The resolution: stepped through the monitor's own list (largest first).
+            int shown = -1;
+            var resolution = PickerRow("ui.display.resolution", out var resolutionValue, out var resolutionLess, out var resolutionMore);
+            void ShowResolution()
+            {
+                var list = DisplayOptions.Resolutions();
+                if (shown < 0 || shown >= list.Count) shown = DisplayOptions.CurrentIndex(list);
+                resolutionValue.text = list[shown].Label;
+                resolutionLess.SetEnabled(shown < list.Count - 1); // smaller
+                resolutionMore.SetEnabled(shown > 0);
+            }
+            void StepResolution(int bigger)
+            {
+                var list = DisplayOptions.Resolutions();
+                shown = Mathf.Clamp((shown < 0 ? DisplayOptions.CurrentIndex(list) : shown) - bigger, 0, list.Count - 1);
+                DisplayOptions.SetResolution(list[shown]);
+                ShowResolution();
+            }
+            resolutionLess.clicked += () => StepResolution(-1);
+            resolutionMore.clicked += () => StepResolution(1);
+            ShowResolution();
+            into.Add(resolution);
+
+            // The monitor, when there is more than one.
+            if (DisplayOptions.Monitors().Count > 1)
+            {
+                var monitorRow = PickerRow("ui.display.monitor", out var monitorValue, out var monitorLess, out var monitorMore);
+                void ShowMonitor()
+                {
+                    var list = DisplayOptions.Monitors();
+                    int at = DisplayOptions.MonitorIndex(list);
+                    monitorValue.text = list.Count > 0 ? DisplayOptions.MonitorLabel(list, at) : "—";
+                    monitorLess.SetEnabled(at > 0);
+                    monitorMore.SetEnabled(at < list.Count - 1);
+                }
+                void StepMonitor(int step)
+                {
+                    var list = DisplayOptions.Monitors();
+                    int at = Mathf.Clamp(DisplayOptions.MonitorIndex(list) + step, 0, list.Count - 1);
+                    shown = -1; // the new monitor's own resolutions
+                    DisplayOptions.MoveTo(list[at]);
+                }
+                monitorLess.clicked += () => StepMonitor(-1);
+                monitorMore.clicked += () => StepMonitor(1);
+                ShowMonitor();
+                monitorRow.schedule.Execute(ShowMonitor).Every(500);
+                into.Add(monitorRow);
+            }
+
+            // The screen may change under the page (Alt+Enter, another monitor): the values follow it.
+            modeRow.schedule.Execute(() =>
+            {
+                if (picked == DisplayOptions.Window) picked = null;
+                MarkMode();
+                ShowResolution();
+            }).Every(500);
+            MarkMode();
+        }
+
+        /// <summary>A setting stepped with ‹ and ›: its name, the value between the two.</summary>
+        static VisualElement PickerRow(string nameKey, out Label value, out Button less, out Button more)
+        {
+            var row = With(new VisualElement(), "graphics-row");
+            row.Add(Loc.Bind(Text("", "graphics-name"), nameKey));
+            less = Btn("‹", null, "chip");
+            more = Btn("›", null, "chip");
+            value = Text("", "slider-value");
+            value.style.minWidth = 190;
+            value.style.unityTextAlign = TextAnchor.MiddleCenter;
+            row.Add(With(Row(less, value, more), "chips"));
+            return row;
+        }
+
+        /// <summary>
+        /// The controls (the settings page, and the pause menu's own button): every rebindable action with its key and
+        /// its pad button. A click waits for the new key (Esc cancels); a key another action had is swapped with it.
+        /// Saved at once (<see cref="Controls.KeyBindings"/>); every key hint in the game shows the new key.
+        /// </summary>
         static void BuildControls(VisualElement into)
         {
-            into.Add(Text("KONTROLLER", "section"));
-            // Actions, drawn as the device in use has them (a pad touched: its buttons; rebound keys as rebound).
-            into.Add(With(new GlyphText("{Throttle}: Gaz / Fren-Geri   ·   {Steer}: Direksiyon   ·   {Handbrake}: El freni   ·   {Boost}: Boost"), "muted", "key-hints"));
-            into.Add(With(new GlyphText("{Camera}: Kamera değiştir (Takip / Uzak takip / Kaput / Arena)   ·   {Look}: Etrafa bak (1,5 sn sonra öne döner)   ·   {LookBack} basılı: Arkaya bak   ·   {Spectate}: İzlenen oyuncu"), "muted", "key-hints"));
-            into.Add(With(new GlyphText("{Reset}: Başa dön   ·   {Ready}: Hazır   ·   {Start}: Maçı başlat (host)   ·   {Chat}: Oda sohbeti   ·   {Menu}: Menü"), "muted", "key-hints"));
-            into.Add(With(new GlyphText("Gece Avı   ·   {Muffle} basılı: Egzozu kapat (sessiz, en fazla 40 km/h, sınırlı süre)   ·   {Headlights}: Far   ·   {Horn}: Korna"), "muted", "key-hints"));
+            into.Add(Loc.Bind(Text("", "section"), "ui.controls"));
+            into.Add(With(GlyphText.FromKey("ui.controls.hint"), "muted", "key-hints"));
+
+            var list = new VisualElement();
+            into.Add(list);
+            var head = With(new VisualElement(), "graphics-row");
+            head.Add(Text("", "graphics-name"));
+            var heads = With(new VisualElement(), "chips");
+            heads.Add(KeyColumn(Loc.Bind(Text("", "muted"), "ui.controls.keyboard")));
+            heads.Add(KeyColumn(Loc.Bind(Text("", "muted"), "ui.controls.gamepad")));
+            head.Add(heads);
+            list.Add(head);
+
+            var refreshers = new List<Action>();
+            void RefreshAll()
+            {
+                foreach (var refresh in refreshers) refresh();
+            }
+            foreach (var entry in Controls.KeyBindings.Entries)
+            {
+                var row = With(new VisualElement(), "graphics-row");
+                row.Add(Loc.Bind(Text("", "graphics-name"), entry.NameKey));
+                var chips = With(new VisualElement(), "chips");
+                foreach (bool pad in new[] { false, true })
+                {
+                    bool onPad = pad;
+                    var bindingEntry = entry;
+                    Button chip = null;
+                    chip = KeyColumn(Btn("", () =>
+                    {
+                        if (Controls.KeyBindings.IsRebinding) return;
+                        chip.text = Loc.T("ui.controls.press");
+                        chip.AddToClassList("chip--active");
+                        Controls.KeyBindings.Rebind(bindingEntry, onPad, RefreshAll);
+                    }, "chip"));
+                    void Refresh()
+                    {
+                        string shownKey = Controls.KeyBindings.Display(bindingEntry, onPad);
+                        chip.text = shownKey ?? "—";
+                        chip.SetEnabled(shownKey != null);
+                        chip.RemoveFromClassList("chip--active");
+                    }
+                    Refresh();
+                    refreshers.Add(Refresh);
+                    chips.Add(chip);
+                }
+                row.Add(chips);
+                list.Add(row);
+            }
+
+            var reset = Loc.Bind(Btn("", () =>
+            {
+                Controls.KeyBindings.ResetAll();
+                RefreshAll();
+            }, "btn-small"), "ui.controls.reset");
+            into.Add(Row(reset));
+
+            // What cannot be rebound: the mouse look, the emotes, the chat and the menu.
+            into.Add(With(GlyphText.FromKey("ui.controls.fixed"), "muted", "key-hints"));
+
+            // The page closed while waiting for a key: no rebinding left behind.
+            list.RegisterCallback<DetachFromPanelEvent>(_ => Controls.KeyBindings.Cancel());
+        }
+
+        static T KeyColumn<T>(T element) where T : VisualElement
+        {
+            element.style.width = 120;
+            element.style.unityTextAlign = TextAnchor.MiddleCenter;
+            return element;
         }
 
         /// <summary>
@@ -140,7 +312,7 @@ namespace CarParty.UI
         static VisualElement GraphicsRow(GraphicsOptions.Setting setting)
         {
             var row = With(new VisualElement(), "graphics-row");
-            row.Add(Text(setting.Name, "graphics-name"));
+            row.Add(Loc.Bind(Text("", "graphics-name"), () => setting.Name));
             var chips = With(new VisualElement(), "chips");
             var buttons = new List<Button>();
             void Mark()
@@ -150,11 +322,11 @@ namespace CarParty.UI
             for (int i = 0; i < setting.Options.Length; i++)
             {
                 int index = i;
-                var chip = Btn(setting.Options[i].Label, () =>
+                var chip = Loc.Bind(Btn("", () =>
                 {
                     setting.Index = index;
                     Mark();
-                }, "chip");
+                }, "chip"), () => setting.Options[index].Label);
                 buttons.Add(chip);
                 chips.Add(chip);
             }
@@ -164,14 +336,15 @@ namespace CarParty.UI
         }
 
         /// <summary>A 0-100% slider with its value beside it.</summary>
-        static VisualElement VolumeSlider(string label, float value, Action<float> set)
+        static VisualElement VolumeSlider(Func<string> label, float value, Action<float> set)
         {
-            var slider = With(new Slider(label, 0f, 1f) { value = value, focusable = false }, "slider");
-            var shown = Text($"%{value * 100f:0}", "muted", "slider-value");
+            var slider = With(new Slider(label(), 0f, 1f) { value = value, focusable = false }, "slider");
+            Loc.Bind(slider.labelElement, label);
+            var shown = Loc.Bind(Text("", "muted", "slider-value"), () => Loc.T("unit.percent", ("v", Mathf.RoundToInt(slider.value * 100f))));
             slider.RegisterValueChangedCallback(e =>
             {
                 set(e.newValue);
-                shown.text = $"%{e.newValue * 100f:0}";
+                shown.text = Loc.T("unit.percent", ("v", Mathf.RoundToInt(e.newValue * 100f)));
             });
             slider.style.flexGrow = 1;
             return Row(slider, shown);

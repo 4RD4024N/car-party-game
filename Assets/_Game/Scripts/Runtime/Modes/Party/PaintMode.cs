@@ -4,6 +4,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -72,7 +73,7 @@ namespace CarParty.Modes
         {
             if (paintOf.Values.Distinct().Count() <= 2 && paintOf.Count > 2) yield break;
             foreach (var (p, paint) in paintOf)
-                if (p) yield return ("Ressam", "% alan", p, Percent(counts[paint]));
+                if (p) yield return ("feat.paint.area", "featunit.paint.area", p, Percent(counts[paint]));
         }
 
         // Every machine: the floor as drawn.
@@ -101,10 +102,10 @@ namespace CarParty.Modes
 
         public Vector3 Center => center;
 
-        public override string DisplayName => "BOYA SAVAŞI";
+        public override string DisplayName => Loc.T("mode.paint.name");
         public override string Instructions => GameManager.Instance && GameManager.Instance.Rules.PaintTeams && !GameManager.Instance.IsFinalRound
-            ? $"{ArenaName}: Takım boya: geçtiğin yer takımının rengine boyanır! Boya bombası büyük alan boyar. Daha çok alanı boyayan takım kazanır."
-            : $"{ArenaName}: Geçtiğin yer senin rengine boyanır, başkasının boyasının üstünden de geçebilirsin! Boya bombası büyük alan boyar ve çoğu zaman liderin alanına düşer. En çok alanı boyayan kazanır.";
+            ? Loc.T("mode.paint.rules.teams")
+            : Loc.T("mode.paint.rules");
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         int Percent(int cells) => PaintableCells > 0 ? Mathf.RoundToInt(cells * 100f / PaintableCells) : 0;

@@ -8,17 +8,17 @@ import arena_lib as L
 from arena_lib import mk
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Maps", "_build"))
 import sumo_arenas_b as B
-import SumoPikap
 
 L.new_scene()
 ctx = {"brk": {}, "rnd": random.Random(11)}
-# The sumo maps of this set (MapPlan 3.2): 01 Dev Pikap (the turntable) and 05 the tiers, which Unity swaps for Kıyamet
-# Stadyumu (SumoRuin.fbx, PrototypeBuilder.SumoRuin). The old names stay so their scenes keep theirs (Map_Sumo_01_dohyo,
-# _05_tiers). Dev Langırt (was 02 hexagon), Gökdelen Tepesi (03 cross), Yörünge İstasyonu (04 donut) and Yüzen Pazar
-# (06 islands) are scenes of their own (SumoPinball / SumoRoof / SumoStation / SumoMarket.fbx), so they are out of this
-# set; the numbers, and so the spots 150 m apart, stay. (The SumoArenas.fbx in Assets was exported while the station was
-# still its part 04: the editor leaves that node out, PrototypeBuilder.SumoMaps.SumoRetiredArenas.)
-spec = [(1, "dohyo", SumoPikap.a01), (5, "tiers", B.a05)]
+# The sumo map of this set (MapPlan 3.2): 05 the tiers, which Unity swaps for Kıyamet Stadyumu (SumoRuin.fbx,
+# PrototypeBuilder.SumoRuin). The old name stays so its scene keeps its own (Map_Sumo_05_tiers). Dev Pikap (was 01
+# dohyo), Dev Langırt (02 hexagon), Gökdelen Tepesi (03 cross), Yörünge İstasyonu (04 donut) and Yüzen Pazar (06
+# islands) are scenes of their own (SumoPikap / SumoPinball / SumoRoof / SumoStation / SumoMarket.fbx), so they are out
+# of this set; the number, and so the spot 150 m apart, stays. (The SumoArenas.fbx in Assets was exported while the
+# turntable and the station were still its parts 01 and 04: the editor leaves those nodes out,
+# PrototypeBuilder.SumoMaps.SumoRetiredArenas.)
+spec = [(5, "tiers", B.a05)]
 meta = []
 for nn, name, fn in spec:
     root = mk("ARENA_%02d_%s" % (nn, name), (150.0 * (nn - 1), 0, 0), display="PLAIN_AXES", size=3.0)

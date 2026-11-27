@@ -162,9 +162,11 @@ namespace CarParty.Modes
         }
 
         /// <summary>
-        /// Puts the model for <paramref name="key"/> inside <paramref name="shape"/>, stretched to fill the shape's own
-        /// mesh box (a 1 m cube, a 1×2×1 cylinder), and hides the plain shape; its collider stays. Nothing happens when
-        /// there is no model for the key.
+        /// Puts the model for <paramref name="key"/> inside <paramref name="shape"/>, fitted to the shape's own mesh box
+        /// (a 1 m cube, a 1×2×1 cylinder), and hides the plain shape; its collider stays. Nothing happens when there is
+        /// no model for the key. A long modular piece (a wall, a fence, a rail: <see cref="IsModular"/>) much longer than
+        /// its model is laid as a row of whole models, each keeping its own proportions - its bricks, posts and panels
+        /// their real size - instead of one model stretched along the whole run.
         /// </summary>
         public static bool Dress(GameObject shape, string key)
         {
@@ -175,18 +177,57 @@ namespace CarParty.Modes
             if (!art || !own || !own.sharedMesh || !renderer) return false;
             if (!ModelBounds(art, out Bounds bounds)) return false;
 
-            var model = Object.Instantiate(art, shape.transform, false);
-            model.name = key;
-            Prepare(model);
             Bounds box = own.sharedMesh.bounds;
             Vector3 scale = new(Ratio(box.size.x, bounds.size.x), Ratio(box.size.y, bounds.size.y), Ratio(box.size.z, bounds.size.z));
-            // Turned half round: the models come out of Blender facing -Z here (their front, Blender's +Y, to +Z).
-            // Fitting the box is the same either way round.
-            model.transform.localRotation = ModelTurn;
-            model.transform.localScale = scale;
-            model.transform.localPosition = box.center - ModelTurn * Vector3.Scale(bounds.center, scale);
+            int axis = -1, copies = 1;
+            if (IsModular(key))
+            {
+                // How much the model is stretched in the world along each axis (the shape's own scale times the fit).
+                Vector3 world = Vector3.Scale(shape.transform.lossyScale, scale);
+                world = new Vector3(Mathf.Abs(world.x), Mathf.Abs(world.y), Mathf.Abs(world.z));
+                axis = world.x >= world.z ? 0 : 2;
+                float across = Mathf.Sqrt(world.y * world[2 - axis]);
+                float pieces = across > 1e-4f ? world[axis] / across : 1f;
+                if (pieces >= 1.6f) copies = Mathf.Clamp(Mathf.RoundToInt(pieces), 2, MaxPieces);
+            }
+            for (int i = 0; i < copies; i++)
+            {
+                var model = Object.Instantiate(art, shape.transform, false);
+                model.name = copies == 1 ? key : $"{key}_{i + 1}";
+                Prepare(model);
+                Vector3 s = scale, center = box.center;
+                if (copies > 1)
+                {
+                    s[axis] = scale[axis] / copies;
+                    center[axis] = box.min[axis] + box.size[axis] * (i + 0.5f) / copies;
+                }
+                // Turned half round: the models come out of Blender facing -Z here (their front, Blender's +Y, to +Z).
+                // Fitting the box is the same either way round.
+                model.transform.localRotation = ModelTurn;
+                model.transform.localScale = s;
+                model.transform.localPosition = center - ModelTurn * Vector3.Scale(bounds.center, s);
+            }
             renderer.enabled = false;
             return true;
+        }
+
+        // A long wall laid as at most this many models (a 150 m run of 6 m pieces).
+        const int MaxPieces = 32;
+
+        static readonly string[] ModularWords = { "Wall", "Fence", "Rail", "Barrier", "Jersey", "Hedge", "Kerb", "Curb", "Girder", "Barricade" };
+        // Pieces whose model is one whole thing along its length (a ramp's slope, an end wall with its door, a bank of a
+        // river), however long: fitted, never repeated.
+        static readonly string[] WholeWords = { "Ramp", "Floor", "Gate", "Door", "EndWall", "BackWall", "Bank", "Portal", "Arch", "Sign" };
+
+        /// <summary>A piece made to repeat along its length (a wall, a fence, a rail, a barrier).</summary>
+        public static bool IsModular(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return false;
+            foreach (string w in WholeWords)
+                if (key.IndexOf(w, System.StringComparison.Ordinal) >= 0) return false;
+            foreach (string w in ModularWords)
+                if (key.IndexOf(w, System.StringComparison.Ordinal) >= 0) return true;
+            return false;
         }
 
         /// <summary>

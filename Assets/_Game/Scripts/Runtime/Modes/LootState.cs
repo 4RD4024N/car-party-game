@@ -50,14 +50,15 @@ namespace CarParty.Modes
                     if (zone) zone.SetActive(zones == 1);
             }
 
-            float angle = Time.time * spinSpeed;
-            float bob = Mathf.Sin(Time.time * 2.5f) * 0.25f;
+            // Each bag floats and turns at its own pace (from where it lies), never all in step.
+            float time = Time.time;
             foreach (var bag in loot)
             {
                 if (!bag || !bag.activeSelf || bag.transform.childCount == 0) continue;
                 var sack = bag.transform.GetChild(0);
-                sack.localRotation = Quaternion.Euler(0f, angle, 0f);
-                sack.localPosition = new Vector3(0f, 1.2f + bob, 0f);
+                float seed = CarParty.Fx.IdleMotion.Seed(bag.transform.position);
+                sack.localRotation = Quaternion.Euler(0f, time * spinSpeed * (0.8f + 0.004f * seed) + seed * 37f, 0f);
+                sack.localPosition = new Vector3(0f, 1.2f + 0.2f * CarParty.Fx.IdleMotion.Drift(time, seed, 0.6f), 0f);
             }
         }
     }

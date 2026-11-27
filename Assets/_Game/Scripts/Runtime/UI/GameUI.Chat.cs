@@ -4,6 +4,7 @@ using System.Linq;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Networking;
 using CarParty.Players;
 using UnityEngine;
@@ -26,7 +27,8 @@ namespace CarParty.UI
             chatList.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             chatPanel.Add(chatList);
             chatInput = With(new TextField { maxLength = RoomChat.MaxLength }, "chat-input");
-            chatInput.textEdition.placeholder = "Sohbet... (Enter)";
+            chatInput.textEdition.placeholder = Loc.T("ui.chat.placeholder");
+            Loc.Changed += () => chatInput.textEdition.placeholder = Loc.T("ui.chat.placeholder");
             chatInput.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode is not (KeyCode.Return or KeyCode.KeypadEnter)) return;

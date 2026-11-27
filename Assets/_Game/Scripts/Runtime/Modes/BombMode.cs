@@ -3,6 +3,7 @@ using System.Linq;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -76,7 +77,7 @@ namespace CarParty.Modes
         int startingPlayers;
         bool playing, bombsDone;
 
-        public override string DisplayName => "BOMBA";
+        public override string DisplayName => Loc.T("mode.bomb.name");
         public override ChaosKind Chaos => ChaosKind.Oil;
 
         // Warm and dusty: a hot industrial afternoon.
@@ -85,7 +86,7 @@ namespace CarParty.Modes
             Temperature = 24f, Tint = 4f, Saturation = 8f, Contrast = 12f, Exposure = 0.05f, Vignette = 0.06f,
             Filter = new Color(1.05f, 0.97f, 0.9f),
         };
-        public override string Instructions => $"{ArenaName}: bombayı başkasına hızla çarparak geçir! Süre bitince bomba kimdeyse patlar.";
+        public override string Instructions => Loc.T("mode.bomb.rules");
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || bombsDone || (startingPlayers > 1 ? alive.Count <= 1 : alive.Count == 0);
@@ -93,7 +94,7 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in passes)
-                if (p && count > 0) yield return ("Bombacı", "pas", p, count);
+                if (p && count > 0) yield return ("feat.bomb.passes", "featunit.bomb.passes", p, count);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)
@@ -561,7 +562,9 @@ namespace CarParty.Modes
             return new List<NetworkPlayer>(alive); // the last survivor (or everyone left when time runs out)
         }
 
-        const string Badge = "BOMBA";
+        /// <summary>The bomb carrier's badge: an id on the wire (<see cref="GameMode.BadgeLabel"/> shows it).</summary>
+        public const string BadgeId = "BOMBA";
+        const string Badge = BadgeId;
         // The fuse left (tenths of a second) under which the carrier gets the big warning.
         const int LastCallTenths = 50;
 

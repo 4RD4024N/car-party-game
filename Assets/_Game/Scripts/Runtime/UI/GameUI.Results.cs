@@ -71,7 +71,7 @@ namespace CarParty.UI
             if (!gm || gm.State != GameState.MatchEnd || resultsAskedBack) return;
             resultsAskedBack = true;
             gm.RequestBackToRoom();
-            SoundBank.Play2D(SoundBank.UiReady, 0.6f);
+            SoundBank.Play2D(SoundBank.UiConfirm, 0.6f);
         }
 
         // The match's XP (Progression): the bar fills from where the match began to now, a level at a time, and every
@@ -120,7 +120,7 @@ namespace CarParty.UI
                 Show(resultsUnlocked, true);
                 resultsXp.AddToClassList("results-xp--up");
                 resultsXp.schedule.Execute(() => resultsXp.RemoveFromClassList("results-xp--up")).ExecuteLater(400);
-                SoundBank.Play2D(SoundBank.Fanfare, 0.55f);
+                SoundBank.Play2D(SoundBank.LevelUp, 0.6f);
             }
             SetText(resultsLevel, Loc.T("results.level", ("a", level)));
             SetText(resultsXpNote, $"+{shown - start} XP");

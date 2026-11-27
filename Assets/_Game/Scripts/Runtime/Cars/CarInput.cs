@@ -24,7 +24,7 @@ namespace CarParty.Cars
         public bool Headlights => (flags & 8) != 0;
         public CarTurnSignal Signal => (CarTurnSignal)((flags >> 4) & 3);
         /// <summary>
-        /// The exhaust shut (Alt held, see <see cref="CarController.IsMuffled"/>). Read from the keys, the driver's
+        /// The exhaust shut (the Muffle key held, see <see cref="CarController.IsMuffled"/>). Read from the keys, the driver's
         /// wish; the owner sends whether the car really is muffled now (<see cref="WithMuffle"/>), which every machine hears.
         /// </summary>
         public bool Muffle => (flags & 64) != 0;
@@ -64,7 +64,8 @@ namespace CarParty.Cars
     }
 
     /// <summary>
-    /// Reads the local machine's controls (keyboard WASD/arrows and any gamepad all work at once).
+    /// Reads the local machine's controls (keyboard WASD/arrows and any gamepad all work at once), as the player bound
+    /// them (<see cref="Controls.KeyBindings"/>: one shared copy of the actions, overrides applied, always enabled).
     /// Only enabled on the car owned by this client.
     /// </summary>
     public class CarInput : MonoBehaviour
@@ -72,6 +73,7 @@ namespace CarParty.Cars
         [SerializeField] InputActionAsset actions;
 
         InputActionAsset instance;
+        bool ownInstance; // the shared bindings missing: this car's own copy of its asset, as authored
         InputAction throttle;
         InputAction steer;
         InputAction handbrake;
@@ -91,15 +93,20 @@ namespace CarParty.Cars
         public bool ReadyPressedThisFrame => !Blocked && ready != null && ready.WasPressedThisFrame();
 
         /// <summary>
-        /// Back to start / last checkpoint: Backspace, or a tap of the gamepad's select button (held, select shows the
+        /// Back to start / last checkpoint: the Reset key (Backspace by default), or a tap of the gamepad's select button (held, select shows the
         /// match table instead: <see cref="Controls.PadInput"/>).
         /// </summary>
         public static bool ResetPressedThisFrame =>
-            !Blocked && ((Keyboard.current != null && Keyboard.current.backspaceKey.wasPressedThisFrame) || Controls.PadInput.SelectTapped);
+            !Blocked && (Controls.KeyBindings.WasPressed("Reset") || Controls.PadInput.SelectTapped);
 
         void Awake()
         {
-            instance = Instantiate(actions);
+            instance = Controls.KeyBindings.Asset;
+            if (!instance)
+            {
+                instance = Instantiate(actions);
+                ownInstance = true;
+            }
             throttle = instance.FindAction("Throttle", true);
             steer = instance.FindAction("Steer", true);
             handbrake = instance.FindAction("Handbrake", true);
@@ -114,12 +121,20 @@ namespace CarParty.Cars
 
         void OnEnable()
         {
+            if (!ownInstance) return; // the shared bindings stay enabled; the hints read them already
             instance.Enable();
-            // The key hints show this car's bindings as they are now (a rebound key as rebound).
             UI.InputGlyphs.Register(instance);
         }
-        void OnDisable() => instance.Disable();
-        void OnDestroy() => Destroy(instance);
+
+        void OnDisable()
+        {
+            if (ownInstance && instance) instance.Disable();
+        }
+
+        void OnDestroy()
+        {
+            if (ownInstance && instance) Destroy(instance);
+        }
 
         public CarInputState ReadState()
         {
@@ -135,7 +150,8 @@ namespace CarParty.Cars
                 if (hazards.WasPressedThisFrame())
                     signal = signal == CarTurnSignal.Hazards ? CarTurnSignal.Off : CarTurnSignal.Hazards;
             }
-            ReadPedals(out float gas, out float brake);
+            float gas = Controls.KeyBindings.PartValue(throttle, "positive");
+            float brake = Controls.KeyBindings.PartValue(throttle, "negative");
             bool both = !Blocked && gas > .05f && brake > .05f;
             return new CarInputState(
                 Blocked ? 0f : both ? gas : throttle.ReadValue<float>(),
@@ -145,21 +161,10 @@ namespace CarParty.Cars
                 !Blocked && horn.IsPressed(), headlightsOn, signal).WithMuffle(MuffleHeld).WithBurnout(both);
         }
 
-        // Preserve analog gas while braking; an axis alone cancels W+S / opposing triggers.
-        static void ReadPedals(out float gas, out float brake)
-        {
-            var keyboard = Keyboard.current;
-            var gamepad = Gamepad.current;
-            gas = keyboard != null && (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) ? 1f : 0f;
-            brake = keyboard != null && (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) ? 1f : 0f;
-            if (gamepad == null) return;
-            gas = Mathf.Max(gas, gamepad.rightTrigger.ReadValue());
-            brake = Mathf.Max(brake, gamepad.leftTrigger.ReadValue());
-        }
-
-        /// <summary>Alt (either) or the gamepad's left stick pressed in: shut the exhaust while held (where a mode allows).</summary>
-        static bool MuffleHeld =>
-            !Blocked && ((Keyboard.current != null && (Keyboard.current.leftAltKey.isPressed || Keyboard.current.rightAltKey.isPressed))
-                         || (Gamepad.current != null && Gamepad.current.leftStickButton.isPressed));
+        /// <summary>
+        /// The Muffle key (left Ctrl by default; not Alt, which Windows keeps for Alt+Tab) or the gamepad's left stick
+        /// pressed in: shut the exhaust while held (where a mode allows).
+        /// </summary>
+        static bool MuffleHeld => !Blocked && Controls.KeyBindings.IsPressed("Muffle");
     }
 }

@@ -1,0 +1,541 @@
+{
+ "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoPikap.fbx",
+ "tris_total": 75802,
+ "tris_turntable": 20976,
+ "tris_club": 54826,
+ "objects": 103,
+ "by_prefix": {
+  "ARM": {
+   "objects": 1,
+   "tris": 1076
+  },
+  "BEAM": {
+   "objects": 7,
+   "tris": 112
+  },
+  "BRK": {
+   "objects": 6,
+   "tris": 864
+  },
+  "COL": {
+   "objects": 2,
+   "tris": 1252
+  },
+  "CROWD": {
+   "objects": 3,
+   "tris": 33052
+  },
+  "CROWDGLOW": {
+   "objects": 3,
+   "tris": 730
+  },
+  "DECO": {
+   "objects": 21,
+   "tris": 19133
+  },
+  "DJ": {
+   "objects": 1,
+   "tris": 668
+  },
+  "DJGLOW": {
+   "objects": 1,
+   "tris": 56
+  },
+  "EQ": {
+   "objects": 16,
+   "tris": 128
+  },
+  "LAMP": {
+   "objects": 11,
+   "tris": 308
+  },
+  "LASER": {
+   "objects": 6,
+   "tris": 108
+  },
+  "ROAD": {
+   "objects": 1,
+   "tris": 696
+  },
+  "SOLID": {
+   "objects": 9,
+   "tris": 2839
+  },
+  "SPIN": {
+   "objects": 2,
+   "tris": 9472
+  },
+  "SPK": {
+   "objects": 5,
+   "tris": 5088
+  },
+  "SPKGLOW": {
+   "objects": 5,
+   "tris": 82
+  },
+  "TILE": {
+   "objects": 3,
+   "tris": 138
+  }
+ },
+ "per_object": {
+  "ARM_SumoPikapTonearm": 1076,
+  "BEAM_SumoPikap_1": 16,
+  "BEAM_SumoPikap_2": 16,
+  "BEAM_SumoPikap_3": 16,
+  "BEAM_SumoPikap_4": 16,
+  "BEAM_SumoPikap_5": 16,
+  "BEAM_SumoPikap_6": 16,
+  "BEAM_SumoPikap_7": 16,
+  "BRK_adapter45_1": 144,
+  "BRK_adapter45_2": 144,
+  "BRK_adapter45_3": 144,
+  "BRK_adapter45_4": 144,
+  "BRK_adapter45_5": 144,
+  "BRK_adapter45_6": 144,
+  "COL_SumoPikapArmTower": 34,
+  "COL_SumoPikapPlatter": 1218,
+  "CROWD_SumoPikap_a": 11088,
+  "CROWD_SumoPikap_b": 10982,
+  "CROWD_SumoPikap_c": 10982,
+  "CROWDGLOW_SumoPikap_a": 280,
+  "CROWDGLOW_SumoPikap_b": 260,
+  "CROWDGLOW_SumoPikap_c": 190,
+  "DECO_SumoPikapBody": 3204,
+  "DECO_SumoPikapBooth": 672,
+  "DECO_SumoPikapFloorCases": 610,
+  "DECO_SumoPikapGlow_body": 174,
+  "DECO_SumoPikapGlow_booth": 216,
+  "DECO_SumoPikapGlow_edge": 152,
+  "DECO_SumoPikapGlow_hall": 1498,
+  "DECO_SumoPikapGlow_podium": 192,
+  "DECO_SumoPikapGlow_rig": 220,
+  "DECO_SumoPikapGlow_strobe": 12,
+  "DECO_SumoPikapHall_floor": 8,
+  "DECO_SumoPikapHall_gallery": 1562,
+  "DECO_SumoPikapHall_walls": 1218,
+  "DECO_SumoPikapMarks_decals": 60,
+  "DECO_SumoPikapMarks_paint": 161,
+  "DECO_SumoPikapPodium": 1128,
+  "DECO_SumoPikapRig": 1828,
+  "DECO_SumoPikapScreen": 12,
+  "DECO_SumoPikapStage": 1748,
+  "DECO_SumoPikapTruss": 3752,
+  "DECO_SumoPikapWell": 706,
+  "DJ_SumoPikap": 668,
+  "DJGLOW_SumoPikap": 56,
+  "EQ_SumoPikap_01": 8,
+  "EQ_SumoPikap_02": 8,
+  "EQ_SumoPikap_03": 8,
+  "EQ_SumoPikap_04": 8,
+  "EQ_SumoPikap_05": 8,
+  "EQ_SumoPikap_06": 8,
+  "EQ_SumoPikap_07": 8,
+  "EQ_SumoPikap_08": 8,
+  "EQ_SumoPikap_09": 8,
+  "EQ_SumoPikap_10": 8,
+  "EQ_SumoPikap_11": 8,
+  "EQ_SumoPikap_12": 8,
+  "EQ_SumoPikap_13": 8,
+  "EQ_SumoPikap_14": 8,
+  "EQ_SumoPikap_15": 8,
+  "EQ_SumoPikap_16": 8,
+  "LAMP_SumoPikapChase_a": 80,
+  "LAMP_SumoPikapChase_b": 80,
+  "LAMP_SumoPikapChase_c": 80,
+  "LAMP_SumoPikapLed33": 2,
+  "LAMP_SumoPikapLed45": 2,
+  "LAMP_SumoPikapPitchLed": 2,
+  "LAMP_SumoPikapRail": 22,
+  "LAMP_SumoPikapStartLed": 2,
+  "LAMP_SumoPikapStylus": 8,
+  "LAMP_SumoPikapTargetLens": 6,
+  "LAMP_SumoPikapWedge": 24,
+  "LASER_SumoPikap_1": 18,
+  "LASER_SumoPikap_2": 18,
+  "LASER_SumoPikap_3": 18,
+  "LASER_SumoPikap_4": 18,
+  "LASER_SumoPikap_5": 18,
+  "LASER_SumoPikap_6": 18,
+  "ROAD_SumoPikapPlinth": 696,
+  "SOLID_SumoPikapAdapter": 504,
+  "SOLID_SumoPikapArmBase": 210,
+  "SOLID_SumoPikapCue": 180,
+  "SOLID_SumoPikapLip": 1044,
+  "SOLID_SumoPikapPads": 251,
+  "SOLID_SumoPikapPitchKnob": 108,
+  "SOLID_SumoPikapSpindle": 84,
+  "SOLID_SumoPikapStrobe": 302,
+  "SOLID_SumoPikapTarget": 156,
+  "SPIN_SumoPikapPlatter": 1824,
+  "SPIN_SumoPikapRecord": 7648,
+  "SPK_SumoPikap_1": 1152,
+  "SPK_SumoPikap_2": 848,
+  "SPK_SumoPikap_3": 1152,
+  "SPK_SumoPikap_4": 584,
+  "SPK_SumoPikap_5": 1352,
+  "SPKGLOW_SumoPikap_1": 14,
+  "SPKGLOW_SumoPikap_2": 10,
+  "SPKGLOW_SumoPikap_3": 14,
+  "SPKGLOW_SumoPikap_4": 8,
+  "SPKGLOW_SumoPikap_5": 36,
+  "TILE_SumoPikap_a": 52,
+  "TILE_SumoPikap_b": 42,
+  "TILE_SumoPikap_c": 44
+ },
+ "spawns": [
+  [
+   12.010433922646728,
+   4.974884620746167,
+   0.3,
+   -0.688354575693754,
+   -0.7253743710122875
+  ],
+  [
+   -12.01043392264673,
+   -4.974884620746166,
+   0.3,
+   0.688354575693754,
+   0.7253743710122875
+  ],
+  [
+   -4.974884620746167,
+   12.010433922646728,
+   0.3,
+   0.7253743710122875,
+   -0.688354575693754
+  ],
+  [
+   4.97488462074617,
+   -12.010433922646726,
+   0.3,
+   -0.7253743710122877,
+   0.6883545756937538
+  ],
+  [
+   4.974884620746168,
+   12.010433922646728,
+   0.3,
+   0.026176948307873094,
+   -0.9996573249755574
+  ],
+  [
+   -4.974884620746163,
+   -12.01043392264673,
+   0.3,
+   -0.026176948307873427,
+   0.9996573249755571
+  ],
+  [
+   -12.010433922646728,
+   4.9748846207461686,
+   0.3,
+   0.9996573249755574,
+   0.026176948307873038
+  ],
+  [
+   12.01043392264673,
+   -4.974884620746164,
+   0.3,
+   -0.9996573249755571,
+   -0.02617694830787337
+  ]
+ ],
+ "rmax": 13.0,
+ "crowd": {
+  "dance_floor": 235,
+  "gallery": 177
+ },
+ "plan": {
+  "deck": [
+   -21.0,
+   30.0,
+   -21.0,
+   21.0
+  ],
+  "deck_corner": 2.4,
+  "record_r": 17.0,
+  "platter_r": 18.7,
+  "well_r": 18.86,
+  "label_r": 5.65,
+  "ledge_front_back": 2.1400000000000006,
+  "ledge_left": 2.1400000000000006,
+  "arm_board": 11.14,
+  "lip": [
+   0.55,
+   0.08
+  ],
+  "pivot": [
+   28.7,
+   18.0
+  ],
+  "arm_pivot_to_stylus": 27.842100247163167,
+  "arm_reach": 29.38491020322454,
+  "arm_underside": 0.5800000000000001,
+  "swing_to_drop_deg": 25.174304234488517,
+  "swing_to_end_deg": 47.09739492186176,
+  "drop_at": [
+   15.047826144040966,
+   -6.265215745584297,
+   0.0
+  ],
+  "end_at": [
+   6.975369665328548,
+   0.5867009732516115,
+   0.0
+  ],
+  "rail_y": [
+   -12.5,
+   16.2
+  ],
+  "hall_centre": [
+   4.5,
+   0.0
+  ],
+  "hall_r": 74.0,
+  "floor_z": -40.0,
+  "gallery_z": -6.0,
+  "stage_z": -3.6,
+  "truss": [
+   38.0,
+   21.0
+  ],
+  "cluster_z": 17.2,
+  "fall_band": [
+   -3.4,
+   7.0
+  ],
+  "fall_reach": 22.0
+ },
+ "bounds": {
+  "ARM_SumoPikapTonearm": [
+   [
+    25.605,
+    -10.948,
+    0.059
+   ],
+   [
+    29.86,
+    22.6,
+    1.86
+   ]
+  ],
+  "BRK_adapter45_1": [
+   [
+    20.6,
+    11.0,
+    0.02
+   ],
+   [
+    22.6,
+    13.0,
+    0.38
+   ]
+  ],
+  "BRK_adapter45_2": [
+   [
+    20.4,
+    -15.6,
+    0.02
+   ],
+   [
+    22.4,
+    -13.6,
+    0.38
+   ]
+  ],
+  "BRK_adapter45_3": [
+   [
+    26.2,
+    -18.0,
+    0.02
+   ],
+   [
+    28.2,
+    -16.0,
+    0.38
+   ]
+  ],
+  "BRK_adapter45_4": [
+   [
+    -15.2,
+    -15.3,
+    0.02
+   ],
+   [
+    -13.2,
+    -13.3,
+    0.38
+   ]
+  ],
+  "BRK_adapter45_5": [
+   [
+    -13.6,
+    14.6,
+    0.02
+   ],
+   [
+    -11.6,
+    16.6,
+    0.38
+   ]
+  ],
+  "BRK_adapter45_6": [
+   [
+    19.8,
+    16.2,
+    0.02
+   ],
+   [
+    21.8,
+    18.2,
+    0.38
+   ]
+  ],
+  "COL_SumoPikapArmTower": [
+   [
+    27.541,
+    16.841,
+    0.0
+   ],
+   [
+    29.859,
+    19.159,
+    1.9
+   ]
+  ],
+  "COL_SumoPikapPlatter": [
+   [
+    -18.906,
+    -18.908,
+    -0.004
+   ],
+   [
+    18.906,
+    18.908,
+    -0.004
+   ]
+  ],
+  "ROAD_SumoPikapPlinth": [
+   [
+    -21.0,
+    -21.0,
+    0.0
+   ],
+   [
+    30.0,
+    21.0,
+    0.0
+   ]
+  ],
+  "SOLID_SumoPikapAdapter": [
+   [
+    -19.3,
+    14.7,
+    0.0
+   ],
+   [
+    -14.7,
+    19.3,
+    1.275
+   ]
+  ],
+  "SOLID_SumoPikapArmBase": [
+   [
+    27.4,
+    8.524,
+    0.0
+   ],
+   [
+    30.0,
+    19.3,
+    0.5
+   ]
+  ],
+  "SOLID_SumoPikapCue": [
+   [
+    23.101,
+    15.905,
+    0.0
+   ],
+   [
+    25.501,
+    17.405,
+    1.494
+   ]
+  ],
+  "SOLID_SumoPikapLip": [
+   [
+    -21.0,
+    -21.0,
+    0.0
+   ],
+   [
+    30.0,
+    21.0,
+    0.08
+   ]
+  ],
+  "SOLID_SumoPikapPads": [
+   [
+    -16.6,
+    -20.1,
+    0.0
+   ],
+   [
+    -6.8,
+    -16.9,
+    0.155
+   ]
+  ],
+  "SOLID_SumoPikapPitchKnob": [
+   [
+    22.0,
+    -2.65,
+    0.0
+   ],
+   [
+    24.4,
+    -1.35,
+    0.5
+   ]
+  ],
+  "SOLID_SumoPikapSpindle": [
+   [
+    -0.42,
+    -0.42,
+    0.0
+   ],
+   [
+    0.42,
+    0.42,
+    0.96
+   ]
+  ],
+  "SOLID_SumoPikapStrobe": [
+   [
+    -19.64,
+    -19.64,
+    0.0
+   ],
+   [
+    -16.96,
+    -16.96,
+    2.095
+   ]
+  ],
+  "SOLID_SumoPikapTarget": [
+   [
+    12.601,
+    -18.799,
+    0.0
+   ],
+   [
+    13.799,
+    -17.601,
+    1.72
+   ]
+  ]
+ },
+ "problems": []
+}

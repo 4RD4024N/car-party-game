@@ -74,9 +74,10 @@ namespace CarParty.Modes
         /// <summary>
         /// The kinds of <see cref="Splash"/>: a zap of light (caught at the red light), a burst of paint, a spike strip
         /// lying on the road (cops and robbers: the size is its length, and the colour parameter is reused as its yaw
-        /// in degrees, 0-359, not a colour).
+        /// in degrees, 0-359, not a colour), and a ping: nothing drawn or heard by itself - word to a map's own rig
+        /// that something of its own went off there (the pinball table's kickers: the colour parameter is which one).
         /// </summary>
-        public const byte SplashZap = 0, SplashPaint = 1, SplashSpikes = 2;
+        public const byte SplashZap = 0, SplashPaint = 1, SplashSpikes = 2, SplashPing = 3;
 
         /// <summary>Any machine: a <see cref="Splash"/> came in (its kind, where, how big, a colour index).</summary>
         public static event Action<byte, Vector3, float, int> Splashed;

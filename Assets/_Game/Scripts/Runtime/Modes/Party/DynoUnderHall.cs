@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using CarParty.Players;
 using UnityEngine;
@@ -128,7 +129,7 @@ namespace CarParty.Modes
             air.transform.SetParent(transform, false);
             // A basement at night: almost no sun, a violet dark for the fog and the clear colour, the ambient kept up so
             // the cars read between the neon.
-            air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.5f, 0.9f), 0.12f,
+            air.AddComponent<Fx.DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, -30f, 0f), new Color(0.55f, 0.5f, 0.9f), 0.12f,
                 new Color(0.05f, 0.035f, 0.08f), 0.012f, new Color(0.02f, 0.015f, 0.03f),
                 new Color(0.34f, 0.3f, 0.46f), new Color(0.28f, 0.24f, 0.32f), new Color(0.12f, 0.1f, 0.14f), 1f);
 
@@ -241,9 +242,9 @@ namespace CarParty.Modes
             ArenaKit.Box(screenRoot, "Panel", o + new Vector3(0f, 5.25f, -0.185f), new Vector3(20.6f, 6.4f, 0.35f), new Color(0.05f, 0.08f, 0.14f),
                 Quaternion.Euler(0f, 180f, 0f), collider: false, art: "DynoUnderScreen");
 
-            QteLeft = ArenaKit.Label(screenRoot, "QteLeft", o + new Vector3(0f, 7.85f, front - 0.14f), Quaternion.identity, "♥ ♥ ♥   ·   VİTES 1   ·   SERİ x0", 0.09f, new Color(0.62f, 0.95f, 1f));
-            QteRight = ArenaKit.Label(screenRoot, "QteRight", o + new Vector3(0f, 7.35f, front - 0.14f), Quaternion.identity, "ANLIK 0   ·   REKOR 0 HP", 0.08f, new Color(1f, 0.89f, 0.48f));
-            QteKeys = ArenaKit.Label(screenRoot, "QteKeys", o + new Vector3(0f, QteY, front - 0.14f), Quaternion.identity, "HAZIR OL!", 0.17f, Color.white);
+            QteLeft = ArenaKit.Label(screenRoot, "QteLeft", o + new Vector3(0f, 7.85f, front - 0.14f), Quaternion.identity, "♥ ♥ ♥   ·   " + Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + Loc.T("hud.dyno.streak", ("a", 0)), 0.09f, new Color(0.62f, 0.95f, 1f));
+            QteRight = ArenaKit.Label(screenRoot, "QteRight", o + new Vector3(0f, 7.35f, front - 0.14f), Quaternion.identity, Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + Loc.T("hud.dyno.peak", ("a", 0)), 0.08f, new Color(1f, 0.89f, 0.48f));
+            QteKeys = ArenaKit.Label(screenRoot, "QteKeys", o + new Vector3(0f, QteY, front - 0.14f), Quaternion.identity, Loc.T("hud.dyno.ready"), 0.17f, Color.white);
             ArenaKit.Box(screenRoot, "TimerBg", o + new Vector3(0f, TimerY, front - 0.05f), new Vector3(7.96f, 0.24f, 0.04f), new Color(0.04f, 0.05f, 0.08f), collider: false);
             var timer = ArenaKit.Box(screenRoot, "TimerFill", o + new Vector3(0f, TimerY, front - 0.08f), new Vector3(7.8f, 0.18f, 0.025f), new Color(0.3f, 0.95f, 0.48f), collider: false);
             TimerFill = timer.transform;

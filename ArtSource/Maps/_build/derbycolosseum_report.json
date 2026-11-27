@@ -235,20 +235,20 @@
    "key": "DerbyColosseumCrowd",
    "dims": [
     16,
-    0.3,
+    0.6,
     2.0
    ],
    "raw": [
-    16.0,
-    0.3,
+    16.113,
+    0.6,
     2.0
    ],
    "dev_pct": [
-    0.0,
+    0.71,
     0.0,
     0.0
    ],
-   "tris": 296,
+   "tris": 832,
    "tris_ok": true,
    "uv_in_cells": true
   },
@@ -311,7 +311,7 @@
     0.0,
     0.0
    ],
-   "tris": 1725,
+   "tris": 3781,
    "tris_ok": true,
    "uv_in_cells": true
   },

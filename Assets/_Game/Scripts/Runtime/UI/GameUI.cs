@@ -4,6 +4,7 @@ using System.Linq;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Networking;
 using CarParty.Players;
 using CarParty.UI.Hud;
@@ -18,7 +19,7 @@ namespace CarParty.UI
     /// <summary>
     /// The whole game UI in UI Toolkit, built in code and styled by CarParty.uss:
     /// title screen (online, free drive, garage, settings, quit) with the camera circling your car, the online page
-    /// (create / browse / code / local test), loading screen (joining a room, loading a map), room panel (players, mode, garage, ready, start,
+    /// (create / browse / code / local), loading screen (joining a room, loading a map), room panel (players, mode, garage, ready, start,
     /// invite, leave), pause menu, and the HUD (timer, the round's standings, the match points, countdown, round and match results,
     /// speedometer). Esc goes back a page on the title's pages and toggles the menu of the current screen.
     /// All game logic lives in <see cref="SessionManager"/> and <see cref="GameManager"/>.
@@ -36,7 +37,8 @@ namespace CarParty.UI
         /// <summary>The title screen and the pages it opens (all in the Main view).</summary>
         enum Page { Title, Online, Garage, Settings, Stats }
 
-        static readonly string[] TabNames = { "Oda Kur", "Odalar", "Kodla", "Yerel" };
+        // The online page's tabs (language keys), in Tab's order.
+        static readonly string[] TabNames = { "ui.online.tab.create", "ui.online.tab.browse", "ui.online.tab.code", "ui.online.tab.local" };
 
         [Tooltip("Free-roam scenes: the title screen can be closed to drive offline (Serbest Sürüş); Esc brings it back.")]
         [SerializeField] bool openMenuWithEscape;
@@ -126,6 +128,7 @@ namespace CarParty.UI
         const float TwistBannerAfterStart = 2.5f;
         VisualElement muffleRow, muffleFill;
         string playersSignature, modesSignature, rulesSignature, resultsSignature;
+        bool rulesAdvanced; // the room's match settings: the rest shown under the basics (GameUI.Room)
         readonly HashSet<ulong> readyShown = new();
 
         // A mini game's card under the pointer in the room: its name and rules in a box beside it.
@@ -163,8 +166,6 @@ namespace CarParty.UI
         (View view, bool menu, bool match, string camera, bool spectating, bool flying) helpInputs;
         float nextModeLines;
         static readonly string[] Dots = { ".", "..", "..." };
-        static readonly string[] LoadingMapTitles = { "HARİTA YÜKLENİYOR.", "HARİTA YÜKLENİYOR..", "HARİTA YÜKLENİYOR..." };
-        static readonly string[] LoadingLobbyTitles = { "LOBİ YÜKLENİYOR.", "LOBİ YÜKLENİYOR..", "LOBİ YÜKLENİYOR..." };
         Cameras.ChaseCamera chaseCamera;
         float orbitAngle;
         IntroSequence intro;
@@ -192,6 +193,7 @@ namespace CarParty.UI
             root = document.rootVisualElement;
             if (styleSheet) root.styleSheets.Add(styleSheet);
             SharedStyle = styleSheet;
+            UiIconFont.Attach(document.panelSettings); // the signs Barlow lacks, before any text is made
             SharedPanel = document.panelSettings;
             root.AddToClassList("cp-root");
             root.pickingMode = PickingMode.Ignore;
@@ -227,15 +229,16 @@ namespace CarParty.UI
         {
             var gm = GameManager.Instance;
             if (feed == null || (gm && gm.State == GameState.MatchEnd)) return;
-            string what = opened.Count > 0 ? "Açıldı: " + string.Join(", ", opened.Select(u => u.Name)) : "seviye atladın";
-            feed.Push($"SEVİYE {level}!", what, new Color(1f, 0.78f, 0.17f));
-            SoundBank.Play2D(SoundBank.UiReady, 0.7f);
+            string what = opened.Count > 0 ? Loc.T("ui.feed.unlocked", ("a", string.Join(", ", opened.Select(u => u.Name))))
+                : Loc.T("ui.feed.levelup");
+            feed.Push(Loc.T("ui.feed.level", ("a", level)), what, new Color(1f, 0.78f, 0.17f));
+            SoundBank.Play2D(SoundBank.LevelUp, 0.7f);
         }
 
         // A drone knocked someone out of the round: a line in the feed.
         void OnChaosScored(NetworkPlayer by)
         {
-            if (feed != null && by) feed.Push(by.DisplayName, "drone ile birini düşürdü  +1", by.Color);
+            if (feed != null && by) feed.Push(by.DisplayName, Loc.T("ui.feed.drone"), by.Color);
         }
 
         void MarkChatDirty() => chatDirty = true;
@@ -262,15 +265,17 @@ namespace CarParty.UI
                 for (int i = 0; i < 4 && !voting; i++)
                     if (keys[Key.Digit1 + i].wasPressedThisFrame) NetworkPlayer.Local.SendEmote(i);
             }
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying)
+            // Esc while a key is being rebound cancels the rebinding, not the menu (Controls.KeyBindings.Busy).
+            bool rebinding = Controls.KeyBindings.Busy;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !IntroPlaying && !rebinding)
             {
                 if (typing) CloseChat();
                 else OnEscape();
             }
             // The pad's Start is Esc: the room's panel, the pause menu, back to the title (G-02).
-            if (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame && !IntroPlaying && !typing) OnEscape();
+            if (Gamepad.current != null && Gamepad.current.startButton.wasPressedThisFrame && !IntroPlaying && !typing && !rebinding) OnEscape();
             // Enter opens the chat in the room (not the frame a line was just sent with it).
-            if (!typing && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
+            if (!typing && !rebinding && view == View.Room && Keyboard.current != null && Keyboard.current.enterKey.wasPressedThisFrame
                 && Time.frameCount - chatClosedFrame > 1 && chatInput != null)
                 chatInput.Focus();
 
@@ -331,12 +336,12 @@ namespace CarParty.UI
             switch (page)
             {
                 case Page.Online:
-                    SetText(pageTitle, "ONLINE");
+                    Loc.Bind(pageTitle, "ui.page.online");
                     Show(tabBar, true);
                     SelectTab(tab);
                     break;
                 case Page.Garage:
-                    SetText(pageTitle, "GARAJ");
+                    Loc.Bind(pageTitle, "ui.page.garage");
                     Show(tabBar, false);
                     tabPage.Clear();
                     // Scrolls like the settings page: on a small screen the garage is taller than the panel.
@@ -346,7 +351,7 @@ namespace CarParty.UI
                     tabPage.Add(garageScroll);
                     break;
                 case Page.Settings:
-                    SetText(pageTitle, "AYARLAR");
+                    Loc.Bind(pageTitle, "ui.page.settings");
                     Show(tabBar, false);
                     tabPage.Clear();
                     // Scrolls: all of it (the controls too) is taller than the panel on a small screen.
@@ -356,7 +361,7 @@ namespace CarParty.UI
                     BuildSettings(settingsScroll, withControls: true);
                     break;
                 case Page.Stats:
-                    SetText(pageTitle, "İSTATİSTİKLER");
+                    Loc.Bind(pageTitle, "ui.page.stats");
                     Show(tabBar, false);
                     tabPage.Clear();
                     tabPage.Add(BuildStats());
@@ -458,30 +463,6 @@ namespace CarParty.UI
                 if (e is Button button)
                     return button.enabledInHierarchy && !button.ClassListContains("mode-card--readonly") ? button : null;
             return null;
-        }
-
-        /// <summary>
-        /// "Esc: Menü   ·   R: Hazır" with each key (the part before a colon) lit up like a key cap, the colon gone.
-        /// Lines and the "·" between hints are kept.
-        /// </summary>
-        static string KeyHints(string text)
-        {
-            var lines = text.Split('\n');
-            for (int l = 0; l < lines.Length; l++)
-            {
-                var parts = lines[l].Split('·');
-                for (int i = 0; i < parts.Length; i++)
-                {
-                    string part = parts[i];
-                    int colon = part.IndexOf(':');
-                    if (colon <= 0) continue;
-                    string keys = part.Substring(0, colon);
-                    string lead = keys.Substring(0, keys.Length - keys.TrimStart().Length);
-                    parts[i] = $"{lead}<mark=#FFFFFF33><color=#FFFFFF> {keys.Trim()} </color></mark>{part.Substring(colon + 1)}";
-                }
-                lines[l] = string.Join("·", parts);
-            }
-            return string.Join("\n", lines);
         }
 
         static void SetText(Label label, string text)

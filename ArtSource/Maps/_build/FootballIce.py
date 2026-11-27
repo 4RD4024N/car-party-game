@@ -22,6 +22,8 @@ BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
 import build_bomb_factory as F  # noqa: E402  (palette snapping to existing cells, helpers)
 A = F.A
+sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
+import crowd_lib as CL  # noqa: E402  (the shared spectator)
 
 OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "FootballIce.fbx")
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "FootballIce.blend")
@@ -888,13 +890,13 @@ def ice_hut(mb, o, rot, wall):
     cyl(T, 1.2, -1.9, -0.01, 0.4, 0.2, 0.24, 8, "264cb2", bottom=False)
 
 
-def person(mb, x, y, z, facing):
-    jc, hc = rnd.choice(JACKETS), rnd.choice(HATS)
-    b2(mb, x - 0.3, x + 0.3, y - 0.24, y + 0.24, z, z + 0.72, jc, skip=("-z",))
-    b2(mb, x - 0.17, x + 0.17, y - 0.17, y + 0.17, z + 0.72, z + 1.04, C["skin"], skip=("-z",))
-    cyl(mb, x, y, z + 1.04, z + 1.36, 0.21, 0.0, 5, hc, bottom=False)
-    # a scarf (the team's colour) round the neck
-    b2(mb, x - 0.2, x + 0.2, y - 0.2, y + 0.2, z + 0.66, z + 0.78, RED if x < 0 else BLUE, skip=("-z", "+z"))
+def person(mb, x, y, z, facing, lod=1):
+    """A fan on the stand (the shared spectator, crowd_lib): a winter jacket, a bobble hat for most, the scarf in the
+    colour of the end they back, turned to the rink."""
+    look = CL.look(rnd, shirts=JACKETS, skins=(C["skin"], "c66a3d", "9c4f32"), pants=("16223a", "2a2a2e", "4a4d55"),
+                   shoes=("2a2a2e", "38261a"), hat=(HATS if rnd.random() < 0.7 else None), scarf=(RED if x < 0 else BLUE))
+    CL.spectator(mb, x, y, z, rnd=rnd, look_at=(x * 0.6, 0.0), lod=lod, look=look,
+                 pose=rnd.choice(("stand", "stand", "clap", "cheer", "wave")))
 
 
 def stands():
@@ -908,7 +910,7 @@ def stands():
             x = -35.4
             while x <= 35.4:
                 if abs(x) > 1.2 and rnd.random() < 0.62:
-                    person(mbc, x + rnd.uniform(-0.1, 0.1), sy * (HY + BT + 2.6 + 1.5 * k), top, -sy)
+                    person(mbc, x + rnd.uniform(-0.1, 0.1), sy * (HY + BT + 2.6 + 1.5 * k), top, -sy, lod=1 if k == 0 else 2)
                 x += 1.1
         # a roof of corrugated sheet over them on posts, snow along its top
         yb = sy * (HY + BT + 6.7)

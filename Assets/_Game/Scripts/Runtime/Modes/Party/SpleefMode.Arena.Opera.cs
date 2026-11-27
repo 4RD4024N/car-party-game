@@ -27,7 +27,6 @@ namespace CarParty.Modes
         /// <summary>The screen name, for the mode's name list.</summary>
         const string OperaArenaName = "Opera Sahnesi";
         /// <summary>A line for the mode's instructions on this arena.</summary>
-        const string OperaTip = " Spot ışığının vurduğu kareler 2 saniyede düşer; avizenin gölgesinden kaç!";
 
         // The labels the host puts on a warning cell (plain crumbling carries 0, a launcher 1 and only while solid).
         public const int OperaTrapLabel = 2, OperaFallLabel = 3, OperaFallCentreLabel = 4;
@@ -279,7 +278,7 @@ namespace CarParty.Modes
             var air = at.AddComponent<DriftAtmosphere>();
             air.Configure(new Vector3(52f, 0f, 0f), new Color(1f, 0.86f, 0.72f), 0.6f, new Color(0.07f, 0.03f, 0.035f), 0.002f,
                 new Color(0.03f, 0.015f, 0.02f), new Color(0.3f, 0.2f, 0.24f), new Color(0.42f, 0.26f, 0.2f), new Color(0.22f, 0.08f, 0.08f), 0.95f);
-            air.ClearToSky().Within(700f);
+            air.ClearToSky().Within(700f).Sky(Fx.SkyStyle.Indoor);
         }
 
         static void OperaGlow(Transform parent, Vector3 at, Color color, float range, float brightness, float distance)

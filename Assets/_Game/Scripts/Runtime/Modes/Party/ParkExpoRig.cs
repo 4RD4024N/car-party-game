@@ -12,7 +12,7 @@ namespace CarParty.Modes
     /// <list type="bullet">
     /// <item>The turntable bays: each disc turns at its own constant rate. The discs have no collider (they stand 3 cm
     /// proud of the hall's floor collider, which is flat, so nothing bumps), and as on the sumo's giant record
-    /// (<see cref="SumoPikapMotion"/>) every car on one is carried round with it, moved and turned by the same angle each
+    /// (<see cref="SumoPikapRig"/>) every car on one is carried round with it, moved and turned by the same angle each
     /// physics step. Only bodies simulated here (not kinematic) are carried: each machine carries its own car.</item>
     /// <item>The bay on a disc turns with it: <see cref="ParkingMode"/> asks <see cref="TryPose"/> for its middle and
     /// direction now, <see cref="CarrySpeed"/> for what the disc itself adds to a parked car's speed, and hands its lit

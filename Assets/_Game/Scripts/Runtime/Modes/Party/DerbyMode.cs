@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
@@ -67,7 +68,7 @@ namespace CarParty.Modes
         const float IdleHit = 5f;         // the least damage dealt that counts as having hit someone
         const float WreckBonus = 25f;     // points for wrecking a car
         const float WreckRepair = 15f;    // engine damage mended for wrecking a car
-        const string HotTag = " · ISINIYOR";
+        internal const string HotTag = " · ISINIYOR", HealthBadge = "SAĞLAM", WreckBadge = "HURDA";
         // ModeValue carries both: what of the car holds (0 .. 100) plus points times this.
         const int PointsUnit = 1000;
         // Added to the held part of ModeValue while the car's last hit was a nose hit (the flash on its own screen).
@@ -149,7 +150,7 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, dealt) in points)
-                if (p) yield return ("Hurdacı", "hasar puanı", p, dealt);
+                if (p) yield return ("feat.derby.damage", "featunit.derby.damage", p, dealt);
         }
 
         bool Overheated(NetworkPlayer p) => playing && Time.time - lastDealt.GetValueOrDefault(p, Time.time) > IdleGrace;
@@ -188,11 +189,10 @@ namespace CarParty.Modes
         }
         int Points(NetworkPlayer p) => Mathf.FloorToInt(points.GetValueOrDefault(p));
 
-        public override string DisplayName => "DEMOLITION DERBY";
+        public override string DisplayName => Loc.T("mode.derby.name");
         public override ChaosKind Chaos => ChaosKind.Tyre;
-        public override string Instructions => ArenaName + ": " + (GameManager.Instance && GameManager.Instance.Rules.DerbyTeams && !GameManager.Instance.IsFinalRound
-            ? "Takım derby: rakip takımı hurdaya çevir, takım arkadaşına çarpmak hasar vermez! Motorunu koru, yandan ve arkadan vur. Arabası çalışan son takım kazanır."
-            : "Çarp, ez, hurdaya çevir! Hasar vurulan yere gelir: önden yiyen motor gücünü kaybeder, yandan yiyen o tarafa çeker. Motoru giden elenir. Son ayakta kalan kazanır.");
+        public override string Instructions => Loc.T(GameManager.Instance && GameManager.Instance.Rules.DerbyTeams && !GameManager.Instance.IsFinalRound
+            ? "mode.derby.rules.teams" : "mode.derby.rules");
         public override bool IsRoundOver => TimeRemaining <= 0f
             || (TeamPlay ? RedAlive == 0 || BlueAlive == 0 : starting > 1 ? alive.Count <= 1 : alive.Count == 0);
 
@@ -316,7 +316,8 @@ namespace CarParty.Modes
             if (!kit) return;
             // Bobbing and spinning, so it is seen from across the bowl.
             float t = Time.time;
-            kit.SetPositionAndRotation(KitPosition(spot) + Vector3.up * (KitHover + Mathf.Sin(t * 3f) * 0.25f), Quaternion.Euler(0f, t * 90f, 0f));
+            float hover = 0.22f * CarParty.Fx.IdleMotion.Drift(t, spot * 7.3f, 0.7f);
+            kit.SetPositionAndRotation(KitPosition(spot) + Vector3.up * (KitHover + hover), Quaternion.Euler(0f, t * 80f, 0f));
         }
 
         // A bright box with a red cross on its top and sides, a beam of light over it; nothing of it collides.
@@ -465,14 +466,14 @@ namespace CarParty.Modes
             p.SetModeValue(held + Points(p) * PointsUnit);
             if (shown.TryGetValue(p, out var last) && last.value == value && last.hot == hot) return;
             shown[p] = (value, hot);
-            p.SetBadge(hot ? $"SAĞLAM %{value}{HotTag}" : $"SAĞLAM %{value}");
+            p.SetBadge(hot ? $"{HealthBadge} %{value}{HotTag}" : $"{HealthBadge} %{value}");
         }
 
         void Wreck(NetworkPlayer p)
         {
             alive.Remove(p);
             p.SetModeValue(Points(p) * PointsUnit);
-            p.SetBadge("HURDA");
+            p.SetBadge(WreckBadge);
             if (PartyModeNet.Instance) PartyModeNet.Instance.Boom(p.transform.position + Vector3.up, 6f);
             p.SetInWorld(false);
         }
@@ -597,7 +598,7 @@ namespace CarParty.Modes
                 {
                     int redPoints = TeamPoints(true), bluePoints = TeamPoints(false);
                     redWins = redPoints > bluePoints ? true : bluePoints > redPoints ? false : null;
-                    verdict = redWins == null ? "Süre doldu: eşit ayakta, eşit hasar" : "Süre doldu: eşit ayakta, çok hasar veren takım kazandı";
+                    verdict = Loc.T(redWins == null ? "mode.derby.verdict.draw" : "mode.derby.verdict.teamdamage");
                 }
                 var teamWinners = redWins == null ? new List<NetworkPlayer>()
                     : everyone.Where(p => p && IsRed(p) == redWins.Value).ToList();
@@ -617,7 +618,7 @@ namespace CarParty.Modes
                 winners = standing.Where(p => Points(p) == most).ToList();
                 float best = winners.Max(Integrity);
                 winners = winners.Where(p => Integrity(p) >= best - 0.5f).ToList();
-                verdict = most > 0 ? $"Süre doldu: en çok hasar veren kazandı ({most} P)" : "Süre doldu: en sağlam araba kazandı";
+                verdict = most > 0 ? Loc.T("mode.derby.verdict.damage", ("a", most)) : Loc.T("mode.derby.verdict.soundest");
             }
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p)) p.SetBadge(string.Empty);
             return winners;
@@ -718,7 +719,7 @@ namespace CarParty.Modes
 
         public override HudArchetype HudLayout => HudArchetype.Elimination;
 
-        static bool Wrecked(NetworkPlayer p) => p && !p.IsInWorld && p.Badge == "HURDA";
+        static bool Wrecked(NetworkPlayer p) => p && !p.IsInWorld && p.Badge == WreckBadge;
         static bool Hot(NetworkPlayer p) => p && p.IsInWorld && p.Badge.EndsWith(HotTag);
         static int TeamOf(NetworkPlayer p) => !p ? -1 : p.TeamColorIs(RedPaint) ? 0 : p.TeamColorIs(BluePaint) ? 1 : -1;
 

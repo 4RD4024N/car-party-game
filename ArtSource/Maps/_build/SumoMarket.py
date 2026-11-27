@@ -28,6 +28,7 @@ BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import build_bomb_factory as F  # noqa: E402  (snaps every colour to an existing palette cell; the palette never changes)
+import crowd_lib as CL  # noqa: E402  (the shared spectator)
 A = F.A
 
 OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "SumoMarket.fbx")
@@ -160,18 +161,15 @@ def lantern_mesh(mb, h=0.55, r=0.17, body="#E63326"):
 
 
 def person(mb, x, y, z, shirt, skin, hat=True, sitting=True, face_ang=0.0):
-    h = 0.45 if sitting else 0.75
-    ca, sa = math.cos(face_ang), math.sin(face_ang)
-    S_ = [(x + ca * dx - sa * dy, y + sa * dx + ca * dy) for dx, dy in ((-0.18, -0.2), (0.18, -0.2), (0.18, 0.2), (-0.18, 0.2))]
-    F.pprism(mb, S_, z, z + h, shirt, bottom=False)
-    if sitting:   # lap and legs forward
-        L_ = [(x + ca * dx - sa * dy, y + sa * dx + ca * dy) for dx, dy in ((0.183, -0.18), (0.48, -0.18), (0.48, 0.18), (0.183, 0.18))]
-        F.pprism(mb, L_, z, z + 0.16, "#1E2E52", bottom=False)
-    F.cyl(mb, x, y, z + h, z + h + 0.07, 0.07, 0.07, 6, skin, bottom=False)
-    F.cyl(mb, x, y, z + h + 0.07, z + h + 0.3, 0.12, 0.11, 6, skin, bottom=False)
-    if hat:   # ngob: the wide conical straw hat, its underside a hair below its rim
-        F.cyl(mb, x, y, z + h + 0.24, z + h + 0.46, 0.4, 0.0, 10, STRAW, bottom=False)
-        ring = [(x + 0.4 * math.cos(2 * math.pi * i / 10), y + 0.4 * math.sin(2 * math.pi * i / 10), z + h + 0.239) for i in range(10)]
+    """A boat vendor (the shared spectator, crowd_lib): sitting on the boat's floor facing face_ang (radians), in
+    an ngob - the wide conical straw hat - with its underside a hair below its rim."""
+    look = dict(shirt=shirt, skin=skin, pants="#1E2E52", hair="1c1c1e", shoes="2a2a2e", hat=None, scarf=None)
+    _, top = CL.spectator(mb, x, y, z, rnd=random.Random(int(abs(x) * 97 + abs(y) * 13)), look_at=(x + math.cos(face_ang), y + math.sin(face_ang)),
+                          pose=("stand" if sitting else "wave"), lod=1, look=look, sit=sitting, height=1.62)
+    if hat:
+        hx, hy, hz = top[0], top[1], top[2] - 0.07
+        F.cyl(mb, hx, hy, hz, hz + 0.22, 0.4, 0.0, 10, STRAW, bottom=False)
+        ring = [(hx + 0.4 * math.cos(2 * math.pi * i / 10), hy + 0.4 * math.sin(2 * math.pi * i / 10), hz - 0.001) for i in range(10)]
         mb.face(ring, "#B89966", hint=DN)
 
 
@@ -852,6 +850,12 @@ def chedi(mb, cx, cy, z0, s=1.0):
 
 
 def cloud(mb, rnd, cx, cy, cz, s):
+    """A soft cumulus (decor_lib), about 2.4 s long."""
+    import decor_lib
+    decor_lib.soft_cloud(mb, rnd, cx, cy, cz, s * 2.4, ("#F2F2ED", "#EDEDEB"), detail=7)
+
+
+def cloud_boxes_old(mb, rnd, cx, cy, cz, s):
     for k in range(rnd.randint(3, 5)):
         dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
         w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)

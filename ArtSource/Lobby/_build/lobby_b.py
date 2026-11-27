@@ -3,6 +3,8 @@ import sys, json
 sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Lobby\_build")
 import lobby_a as A
 from lobby_a import *
+sys.path.insert(0, r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Arenas\_build")
+import decor_lib as D
 
 KART_JSON = r"C:\Users\arda0\OneDrive\Masaüstü\car-party-game\ArtSource\Lobby\Lobby.kart.path.json"
 SPAWNS = [(x, y) for y in (6.0, -1.0) for x in (-10.5, -3.5, 3.5, 10.5)]
@@ -174,9 +176,10 @@ def build_rest(rnd):
         rings = [ringz(circle(6, 0.2, x, y), z - 2.2), ringz(circle(6, 1.6, x, y), z), ringz(circle(6, 0.2, x, y), z + 2.4)]
         loft_out(mb, rings, [col, col]); obox(mb, x, y, 0, 0.02, 0.02, z - 8.0, z - 2.2, "f2f2ed")
     A.add(mb, "DECO_balloons")
+    # A few soft cumulus over the park, drifting high (the sky itself draws the far clouds): rounded puffs, no boxes.
     mb = MB(); r4 = random.Random(3)
-    for k in range(14):
-        cloud_stacked(mb, r4, r4.uniform(-220, 220), r4.uniform(-220, 220), r4.uniform(100, 140), r4.uniform(18, 30), ["f2f2ed", "ededeb"])
+    for k in range(9):
+        D.soft_cloud(mb, r4, r4.uniform(-220, 220), r4.uniform(-220, 220), r4.uniform(100, 140) + 0.4 * k, r4.uniform(40, 70), ("f2f2ed", "ededeb"))
     A.add(mb, "DECO_clouds")
     # ---------------------------------------------------------------- breakables
     for x in range(-24, 25, 6): brk("cone", x, -29.0)

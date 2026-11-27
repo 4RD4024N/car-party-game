@@ -49,2143 +49,2572 @@ MonoBehaviour:
       rgba: 4278715653
     index: 21
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279175432
     index: 21
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279505426
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279373844
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281995796
     index: 21
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279702548
     index: 18
     detail: 1
+    finish: 5
   - color:
       serializedVersion: 2
       rgba: 4281211412
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281999894
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281869335
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279900184
     index: 14
     detail: 1
+    finish: 1
   - color:
       serializedVersion: 2
       rgba: 4280880922
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279374874
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279900698
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280031770
     index: 18
     detail: 1
+    finish: 5
   - color:
       serializedVersion: 2
       rgba: 4283248154
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287385370
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280835098
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288246554
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282420250
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280163356
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289353244
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283575838
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279704095
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280032543
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280229663
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280557343
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290266911
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292437535
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294954015
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279508769
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279836194
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294960674
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280820771
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283375652
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288304932
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287586340
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281214502
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289874982
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281559846
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293949480
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280886825
     index: 12
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281215273
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280230698
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280690730
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280953386
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281215530
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282858026
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289224490
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280231467
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280297003
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281019179
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281346859
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281543979
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4281544236
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280888109
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280822318
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280953902
     index: 18
     detail: 0
+    finish: 5
   - color:
       serializedVersion: 2
       rgba: 4282528558
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282399278
     index: -1
     detail: 0
+    finish: 4
   - color:
       serializedVersion: 2
       rgba: 4280900654
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294933806
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282752558
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280953903
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280760879
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285023279
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281027119
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288568879
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281494063
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284237616
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281873203
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4281938739
     index: 0
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282069811
     index: 0
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282201907
     index: 1
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280891443
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280900659
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282544947
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290740275
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294963763
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282136116
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281286709
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279903800
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280298296
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282221880
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280430138
     index: 1
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281743418
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282399290
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282465338
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4282662202
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283384890
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291323450
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282022458
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281086523
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282399547
     index: 1
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284501819
     index: -1
     detail: 0
+    finish: 4
   - color:
       serializedVersion: 2
       rgba: 4281686587
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282661948
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285464380
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281809469
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282727741
     index: 0
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282007613
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286927933
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282944062
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281552191
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284896575
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282022463
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284198719
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280693568
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284101440
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284940096
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284238914
     index: 12
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280234821
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282204741
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283057477
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286408006
     index: -1
     detail: 0
+    finish: 4
   - color:
       serializedVersion: 2
       rgba: 4283386183
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281088586
     index: 1
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281614410
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282402122
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282796106
     index: 18
     detail: 1
+    finish: 5
   - color:
       serializedVersion: 2
       rgba: 4283058762
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283780426
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283715146
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4283912010
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284503370
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4284897354
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4281890890
     index: 6
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282549322
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282550858
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287538506
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280563019
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279905100
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280694860
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280895308
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282014284
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289885004
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281891404
     index: 6
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293306444
     index: 11
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294960716
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284936780
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285198924
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285792076
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281088845
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283583821
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281031757
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294941005
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282932814
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282610510
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282677839
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289757007
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282748751
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284044370
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4283194450
     index: 10
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284175701
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284372309
     index: 1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283390037
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282939989
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282015830
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282798679
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282423639
     index: 6
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283718744
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290291288
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280238169
     index: 9
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284569945
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285792089
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279768666
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280426074
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281484122
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286204506
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284504666
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284899162
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4282798427
     index: 17
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282421339
     index: 6
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281222492
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284046428
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285030492
     index: 14
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4283276892
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294100828
     index: 11
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294101084
     index: 11
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279841886
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281748062
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281879134
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284112990
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282149726
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283407198
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280434271
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285233759
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289630047
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285162082
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285294178
     index: 12
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282209382
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283587686
     index: 17
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280039785
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280040042
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280830570
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282410602
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285164138
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281223787
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281556075
     index: 9
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282933099
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285557611
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284903019
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286608235
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4284259947
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284706412
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281344878
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281353070
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279257710
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280961646
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282406510
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282673774
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285821038
     index: 1
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283280750
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284246639
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287987567
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288054383
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283082863
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284067439
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281224307
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280896883
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281553523
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285231992
     index: 4
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284396408
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293444473
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280557690
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294917242
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281351802
     index: 2
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291383162
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281358970
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282014330
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282145402
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285824122
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287004538
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288712570
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286742140
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285955964
     index: 20
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287267452
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4287333244
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4281100925
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285166717
     index: 17
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287201662
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283198336
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286611584
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287399296
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286940549
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280437386
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280568458
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281232010
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281887370
     index: 10
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282673802
     index: 5
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282936970
     index: 5
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285563530
     index: 20
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283991178
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283075210
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286941834
     index: 20
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287794570
     index: 12
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287860619
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280565132
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285235084
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285235340
     index: 8
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286088588
     index: 20
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287401100
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293312396
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286088333
     index: 17
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285564813
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283203470
     index: 9
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287008142
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287139470
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287532686
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287926414
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288386190
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4281352847
     index: 2
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286942351
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288649103
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4292457615
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284138383
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280823958
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282413209
     index: 22
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288584089
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282145434
     index: 22
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292247450
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287928986
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288847514
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289241242
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4289307034
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281487260
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287279261
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280561310
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281221278
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283202206
     index: 22
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287601054
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287929502
     index: 17
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288192158
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289241502
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294964127
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282018464
     index: 22
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289242274
     index: 0
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282289571
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281286822
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280966310
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290293158
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280429224
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284122280
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287405992
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294955176
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290314152
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293446057
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281553581
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289638062
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282743472
     index: 22
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284123824
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289245104
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282144181
     index: 2
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280322741
     index: 14
     detail: 1
+    finish: 1
   - color:
       serializedVersion: 2
       rgba: 4286883765
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288196021
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290109365
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291083702
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4291805879
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282006200
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294924728
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285044920
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284914104
     index: 9
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285179320
     index: 9
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289574328
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289902776
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289771705
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288853437
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285570238
     index: 5
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281578431
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285782463
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294634175
     index: 11
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294964159
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290822336
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286624450
     index: 19
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282739396
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4283796932
     index: 22
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282215110
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292267207
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282007752
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287412424
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290824136
     index: 3
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287289544
     index: 6
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279920329
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279409353
     index: 9
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291808457
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292005321
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4279902156
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279903948
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291939532
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4293310413
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290169039
     index: 15
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291350480
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294966482
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280821974
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4285222102
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287284952
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290695640
     index: 20
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280229849
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280231641
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282009049
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279923673
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282492121
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281576921
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280726233
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288595929
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292073945
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284266715
     index: 9
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281381088
     index: 14
     detail: 1
+    finish: 1
   - color:
       serializedVersion: 2
       rgba: 4294951648
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288925666
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279900902
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280693734
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281482470
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279943142
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4284138470
     index: 9
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289254374
     index: 19
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292601574
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292929254
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293322470
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293584614
     index: 14
     detail: 1
+    finish: 2
   - color:
       serializedVersion: 2
       rgba: 4293650150
     index: 4
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280963304
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282893800
     index: 14
     detail: 1
+    finish: 1
   - color:
       serializedVersion: 2
       rgba: 4292142312
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292667114
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290698731
     index: 15
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293323755
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280925677
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293324269
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293651949
     index: 3
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293586927
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280847088
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290820336
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4291880688
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292930800
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4287375090
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281545714
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279927026
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280716530
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281385714
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280731634
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4293784306
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294439666
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4288734195
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292406516
     index: 15
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279946485
     index: 14
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289251830
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282437880
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4282440186
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290632698
     index: 16
     detail: 1
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294114042
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279510783
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4292226047
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280233727
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279917055
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279923711
     index: 16
     detail: 1
+    finish: 6
   - color:
       serializedVersion: 2
       rgba: 4280257279
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280716543
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280264959
     index: 14
     detail: 1
+    finish: 1
   - color:
       serializedVersion: 2
       rgba: 4280726271
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279941375
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4279551999
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4280731647
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4281584895
     index: 14
     detail: 1
+    finish: 1
   - color:
       serializedVersion: 2
       rgba: 4281588223
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4286243583
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4289260031
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4290769663
     index: -1
     detail: 0
+    finish: 0
   - color:
       serializedVersion: 2
       rgba: 4294967295
     index: -1
     detail: 0
+    finish: 0

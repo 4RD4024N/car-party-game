@@ -1,6 +1,6 @@
 {
  "fbx": "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\Assets\\_Game\\Art\\Arenas\\SumoRoof.fbx",
- "tris_total": 49586,
+ "tris_total": 60132,
  "per_object": {
   "BRK_ac_1": 486,
   "BRK_ac_2": 486,
@@ -15,7 +15,7 @@
   "BRK_tank_3": 678,
   "BRK_tank_4": 678,
   "DECO_SumoRoof_decals": 432,
-  "DECO_SumoRoof_env_clouds": 1404,
+  "DECO_SumoRoof_env_clouds": 11950,
   "DECO_SumoRoof_env_sky": 1248,
   "DECO_SumoRoof_env_towers": 370,
   "DECO_SumoRoof_glow_aviation": 158,
@@ -90,7 +90,20 @@
  ],
  "rmax": 29.261749776799064,
  "city_buildings": 856,
- "renders": [],
+ "renders": [
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_overview.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_arm_low.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_crane.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_props.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_down.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_horizon.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_tower.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_antenna.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_heli.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_tank.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_ac.png",
+  "C:\\Users\\arda0\\OneDrive\\Masa\u00fcst\u00fc\\car-party-game\\ArtSource\\Renders\\sumoroof_bal.png"
+ ],
  "meta": {
   "road": [
    "ROAD_SumoRoof_floor"

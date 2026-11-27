@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CarParty.Localization;
 using Steamworks;
 using UnityEngine;
 
@@ -128,7 +129,8 @@ namespace CarParty.Networking
             pendingCreate = null;
             if (ioFailure || result.m_eResult != EResult.k_EResultOK)
             {
-                callback?.Invoke(CSteamID.Nil, $"Oda oluşturulamadı ({result.m_eResult}).");
+                Debug.LogWarning($"[Steam] Lobby not created: {result.m_eResult} (io failure: {ioFailure})");
+                callback?.Invoke(CSteamID.Nil, Loc.T("steam.error.create"));
                 return;
             }
 
@@ -243,13 +245,13 @@ namespace CarParty.Networking
 
             if (ioFailure || response != EChatRoomEnterResponse.k_EChatRoomEnterResponseSuccess)
             {
-                callback?.Invoke(CSteamID.Nil, ioFailure ? "Steam'e ulaşılamadı." : DescribeEnterFailure(response));
+                callback?.Invoke(CSteamID.Nil, ioFailure ? Loc.T("steam.error.unavailable") : DescribeEnterFailure(response));
                 return;
             }
             if (SteamMatchmaking.GetLobbyData(lobby, KeyGame) != GameTag)
             {
                 SteamMatchmaking.LeaveLobby(lobby);
-                callback?.Invoke(CSteamID.Nil, "Bu oda Car Party'ye ait değil.");
+                callback?.Invoke(CSteamID.Nil, Loc.T("steam.error.foreign"));
                 return;
             }
 
@@ -260,12 +262,12 @@ namespace CarParty.Networking
 
         static string DescribeEnterFailure(EChatRoomEnterResponse response) => response switch
         {
-            EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist => "Oda artık mevcut değil.",
-            EChatRoomEnterResponse.k_EChatRoomEnterResponseFull => "Oda dolu.",
-            EChatRoomEnterResponse.k_EChatRoomEnterResponseNotAllowed => "Odaya katılmaya izin verilmedi.",
-            EChatRoomEnterResponse.k_EChatRoomEnterResponseBanned => "Bu odadan yasaklandın.",
-            EChatRoomEnterResponse.k_EChatRoomEnterResponseLimited => "Sınırlı Steam hesapları odaya katılamaz.",
-            _ => $"Odaya katılınamadı ({response}).",
+            EChatRoomEnterResponse.k_EChatRoomEnterResponseDoesntExist => Loc.T("steam.error.gone"),
+            EChatRoomEnterResponse.k_EChatRoomEnterResponseFull => Loc.T("net.reject.full"),
+            EChatRoomEnterResponse.k_EChatRoomEnterResponseNotAllowed => Loc.T("steam.error.notallowed"),
+            EChatRoomEnterResponse.k_EChatRoomEnterResponseBanned => Loc.T("steam.error.banned"),
+            EChatRoomEnterResponse.k_EChatRoomEnterResponseLimited => Loc.T("steam.error.limited"),
+            _ => Loc.T("steam.error.join"),
         };
 
         public void LeaveLobby()
@@ -298,7 +300,8 @@ namespace CarParty.Networking
         {
             if (!InLobby) return;
             SteamFriends.SetRichPresence("connect", $"{ConnectLobbyArg} {CurrentLobby.m_SteamID}");
-            SteamFriends.SetRichPresence("status", inGame ? "Car Party: maçta" : "Car Party: odada");
+            // Friends read it in this player's language (Steam's localized rich presence tokens are not set up).
+            SteamFriends.SetRichPresence("status", Loc.T(inGame ? "steam.presence.match" : "steam.presence.room"));
         }
 
         public RoomInfo CurrentRoom => InLobby ? ReadRoom(CurrentLobby) : null;
@@ -312,12 +315,12 @@ namespace CarParty.Networking
         {
             if (!SteamBootstrap.IsReady)
             {
-                onDone?.Invoke(CSteamID.Nil, "Steam çalışmıyor: " + SteamBootstrap.InitError);
+                onDone?.Invoke(CSteamID.Nil, Loc.T("steam.error.unavailable"));
                 return false;
             }
             if (IsBusy)
             {
-                onDone?.Invoke(CSteamID.Nil, "Başka bir işlem sürüyor.");
+                onDone?.Invoke(CSteamID.Nil, Loc.T("steam.error.busy"));
                 return false;
             }
             return true;

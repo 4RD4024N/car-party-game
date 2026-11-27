@@ -4,6 +4,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -79,7 +80,7 @@ namespace CarParty.Modes
         GameObject[] cellObjects;
         SpleefFloorView floorView;
 
-        public override string DisplayName => "ÇÖKEN ZEMİN";
+        public override string DisplayName => Loc.T("mode.spleef.name");
         public override ChaosKind Chaos => ChaosKind.Crack;
 
         // The floor's top: through a hole a drone would aim at the cells that fell (or the crystal cave's lower floor).
@@ -88,14 +89,15 @@ namespace CarParty.Modes
             y = center.y;
             return true;
         }
-        public override string Instructions => TwoFloors ? CrystalInstructions : ArenaName + ": Geçtiğin kareler 2 saniyede çöker, zemin daraldıkça daha da hızlı! Parlayan halkalı kareler seni zeminin başka bir yerine fırlatır. Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik." + GreenhouseHint + (Arena == OperaArena ? OperaTip : string.Empty);
+        public override string Instructions => TwoFloors ? Loc.T("mode.spleef.rules.crystal")
+            : Loc.T("mode.spleef.rules") + GreenhouseHint + (Arena == OperaArena ? " " + Loc.T("mode.spleef.tip.opera") : string.Empty);
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || alive.Count == 0 || (startingPlayers > 1 && alive.Count == 1 && Supported(alive[0]));
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, seconds) in aliveFor)
-                if (p && seconds > 0f) yield return ("Hayatta Kalan", "saniye", p, seconds);
+                if (p && seconds > 0f) yield return ("feat.spleef.alive", "featunit.spleef.alive", p, seconds);
         }
 
         float Half => ArenaSide * cellSize * 0.5f;
@@ -678,6 +680,7 @@ namespace CarParty.Modes
         }
 
         public override string DescribeForPlayer(NetworkPlayer player) =>
-            CrystalAtLowerFloor(player.transform.position) && player.IsInWorld ? CrystalLowerHint : player.IsInWorld ? "Hep hareket et: geçtiğin ve üstünde beklediğin kareler çöker!" : "Düştün! Diğerlerini izle.";
+            CrystalAtLowerFloor(player.transform.position) && player.IsInWorld ? Loc.T("mode.spleef.lower")
+            : player.IsInWorld ? Loc.T("mode.spleef.keepmoving") : Loc.T("mode.spleef.fell");
     }
 }

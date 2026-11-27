@@ -13,8 +13,6 @@ namespace CarParty.Modes
         const int Arenas = 4;
         const int GridArena = 0, AbyssArena = 1, RetroArena = 2, AuroraArena = 3;
         static readonly string[] ArenaNames = { "Sanal Izgara", "Derin Okyanus Çukuru", TronRetroArena.DisplayName, TronAuroraArena.ArenaName };
-        // One short line for the instructions: an arena's obstacles are walls like any other.
-        static readonly string[] ArenaWarnings = { string.Empty, " Mercanlara da değme.", " Neon sütunlara da değme.", " Dikili taşlara da değme." };
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
         string ArenaName => ArenaNames[Arena];

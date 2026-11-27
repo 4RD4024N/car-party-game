@@ -7,11 +7,21 @@ namespace CarParty.Players
     {
         public const int AutoColor = -1;
 
-        public static readonly string[] ColorNames =
+        /// <summary>How many paints there are (named color.0 ... color.15 in the tables).</summary>
+        public const int ColorCount = 16;
+
+        /// <summary>The paints' names in this machine's language, by index.</summary>
+        public static string[] ColorNames
+        {
+            get
             {
-                "Kırmızı", "Mavi", "Sarı", "Yeşil", "Mor", "Turuncu", "Turkuaz", "Pembe",
-                "Siyah", "Beyaz", "Gümüş", "Bordo", "Gece Mavisi", "Yarış Yeşili", "Limon", "Altın",
-            };
+                var names = new string[ColorCount];
+                for (int i = 0; i < ColorCount; i++) names[i] = ColorName(i);
+                return names;
+            }
+        }
+
+        public static string ColorName(int index) => Localization.Loc.T("color." + index);
 
         const string ModelKey = "carparty.carModel";
         const string ColorKey = "carparty.carColor";

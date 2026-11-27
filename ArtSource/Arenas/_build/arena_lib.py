@@ -8,6 +8,7 @@ BUILD_DIR = os.path.join(BASE, "ArtSource", "Arenas", "_build")
 SZ = 256
 CP = 16
 _P = {"img": None, "px": None, "new": {}, "cache": {}}
+BOX_BEVEL = 0.02   # MB.box's "auto" chamfer (metres); 0 turns it off for a whole build
 
 def new_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -221,7 +222,19 @@ class MB:
         f[self.cl] = cy * 16 + cx
         return f
 
-    def box(self, x0, x1, y0, y1, z0, z1, color, top=None, bottom=True):
+    def box(self, x0, x1, y0, y1, z0, z1, color, top=None, bottom=True, bevel="auto"):
+        """An axis-aligned box. Its edges are chamfered by bevel metres (a real edge catches the light; a primitive's
+        knife edge reads as code-made): "auto" gives 2 cm to a box big enough to be seen as an object (every side at
+        least 0.3 m, one at least 1.5 m), 0 none. Without a bottom (it stands on something) the foot is left square."""
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
+        z0, z1 = min(z0, z1), max(z0, z1)
+        d = (x1 - x0, y1 - y0, z1 - z0)
+        if bevel == "auto":
+            bevel = BOX_BEVEL if min(d) >= 0.3 and max(d) >= 1.5 else 0.0
+        bevel = min(bevel or 0.0, min(d) * 0.25)
+        if bevel > 1e-4:
+            return self._chamfered_box(x0, x1, y0, y1, z0, z1, color, top, bottom, bevel)
         c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
         self.face([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], top or color, away=c)
         if bottom:
@@ -230,6 +243,41 @@ class MB:
         self.face([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], color, away=c)
         self.face([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], color, away=c)
         self.face([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], color, away=c)
+
+    def _chamfered_box(self, x0, x1, y0, y1, z0, z1, color, top, bottom, e):
+        c = ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)
+        f = lambda pts, col: self.face(pts, col, away=c)
+        zb = z0 + e if bottom else z0                       # where the upright faces start
+        X0, X1, Y0, Y1 = x0 + e, x1 - e, y0 + e, y1 - e      # the faces' inner rectangle
+        f([(X0, Y0, z1), (X1, Y0, z1), (X1, Y1, z1), (X0, Y1, z1)], top or color)
+        if bottom:
+            f([(X0, Y0, z0), (X1, Y0, z0), (X1, Y1, z0), (X0, Y1, z0)], color)
+        zt = z1 - e
+        # the four sides, the upright edges between them, the top edges and corners (and the bottom ones)
+        f([(x1, Y0, zb), (x1, Y1, zb), (x1, Y1, zt), (x1, Y0, zt)], color)
+        f([(x0, Y0, zb), (x0, Y1, zb), (x0, Y1, zt), (x0, Y0, zt)], color)
+        f([(X0, y1, zb), (X1, y1, zb), (X1, y1, zt), (X0, y1, zt)], color)
+        f([(X0, y0, zb), (X1, y0, zb), (X1, y0, zt), (X0, y0, zt)], color)
+        for (ax, ay, bx, by) in ((x1, Y1, X1, y1), (X0, y1, x0, Y1), (x0, Y0, X0, y0), (X1, y0, x1, Y0)):
+            f([(ax, ay, zb), (bx, by, zb), (bx, by, zt), (ax, ay, zt)], color)
+        tc = top or color
+        f([(x1, Y0, zt), (x1, Y1, zt), (X1, Y1, z1), (X1, Y0, z1)], tc)
+        f([(x0, Y0, zt), (x0, Y1, zt), (X0, Y1, z1), (X0, Y0, z1)], tc)
+        f([(X0, y1, zt), (X1, y1, zt), (X1, Y1, z1), (X0, Y1, z1)], tc)
+        f([(X0, y0, zt), (X1, y0, zt), (X1, Y0, z1), (X0, Y0, z1)], tc)
+        for (sx, sy) in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+            xo, xi = (x1, X1) if sx > 0 else (x0, X0)
+            yo, yi = (y1, Y1) if sy > 0 else (y0, Y0)
+            f([(xo, yi, zt), (xi, yo, zt), (xi, yi, z1)], tc)
+        if bottom:
+            f([(x1, Y0, zb), (x1, Y1, zb), (X1, Y1, z0), (X1, Y0, z0)], color)
+            f([(x0, Y0, zb), (x0, Y1, zb), (X0, Y1, z0), (X0, Y0, z0)], color)
+            f([(X0, y1, zb), (X1, y1, zb), (X1, Y1, z0), (X0, Y1, z0)], color)
+            f([(X0, y0, zb), (X1, y0, zb), (X1, Y0, z0), (X0, Y0, z0)], color)
+            for (sx, sy) in ((1, 1), (-1, 1), (-1, -1), (1, -1)):
+                xo, xi = (x1, X1) if sx > 0 else (x0, X0)
+                yo, yi = (y1, Y1) if sy > 0 else (y0, Y0)
+                f([(xo, yi, zb), (xi, yo, zb), (xi, yi, z0)], color)
 
     def loft(self, rings, colors, cap_top=None, cap_bottom=None):
         for k in range(len(rings) - 1):

@@ -18,7 +18,8 @@ namespace CarParty.Fx
         Flare,
         /// <summary>A shockwave ring laid flat on the ground (additive).</summary>
         Ring,
-        /// <summary>Bits of wreck flung out (lit, opaque, drawn as small cubes).</summary>
+        /// <summary>Bits of wreck flung out (lit, opaque, white: the particle's colour paints it; drawn as a few
+        /// irregular chunks, shards and bent scraps).</summary>
         Debris,
         /// <summary>Drops of paint (lit, opaque, white: the particle's colour paints it; drawn as small spheres).</summary>
         Blob,
@@ -35,7 +36,7 @@ namespace CarParty.Fx
     public class FxLibrary : ScriptableObject
     {
         /// <summary>Raised when the builder's output changes, so an older library is built again.</summary>
-        public const int CurrentVersion = 4;
+        public const int CurrentVersion = 5;
 
         [SerializeField] int version;
         [SerializeField] Material smoke, explosion, fire, spark, flare, ring, debris, blob, beam;
@@ -46,6 +47,8 @@ namespace CarParty.Fx
         [SerializeField] Material shield;
         [Tooltip("A confetti scrap: a thin double-sided card.")]
         [SerializeField] Mesh confettiMesh;
+        [Tooltip("The wreck's bits, picked at random per piece (up to 4: a particle renderer's limit).")]
+        [SerializeField] Mesh[] debrisMeshes;
 
         public int Version => version;
         public Material Tread => tread;
@@ -101,6 +104,8 @@ namespace CarParty.Fx
             this.shield = shield;
             this.confettiMesh = confettiMesh;
         }
+
+        public void SetDebrisMeshes(Mesh[] meshes) => debrisMeshes = meshes;
 #endif
 
         public Material Get(FxKind kind) => kind switch
@@ -177,6 +182,13 @@ namespace CarParty.Fx
             else if (kind == FxKind.Ring)
             {
                 renderer.renderMode = ParticleSystemRenderMode.HorizontalBillboard;
+            }
+            else if (kind == FxKind.Debris && library.debrisMeshes != null && library.debrisMeshes.Length > 0)
+            {
+                renderer.renderMode = ParticleSystemRenderMode.Mesh;
+                renderer.SetMeshes(library.debrisMeshes, Mathf.Min(4, library.debrisMeshes.Length));
+                renderer.meshDistribution = ParticleSystemMeshDistribution.UniformRandom;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             }
             else if ((kind == FxKind.Debris && library.debrisMesh) || (kind == FxKind.Blob && library.blobMesh))
             {

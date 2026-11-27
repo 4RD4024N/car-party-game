@@ -11,7 +11,8 @@ namespace CarParty.Fx
     /// </summary>
     public static class FxBursts
     {
-        static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch;
+        static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch,
+            motes, pluses;
         static FxFlashLights lights;
         static FxClock clock;
         static GameObject root;
@@ -39,6 +40,8 @@ namespace CarParty.Fx
             fireworks = Fireworks();
             confetti = Confetti();
             scorch = Scorch();
+            motes = Motes();
+            pluses = Pluses();
             clock = root.AddComponent<FxClock>();
             lights = root.AddComponent<FxFlashLights>();
             return true;
@@ -49,7 +52,13 @@ namespace CarParty.Fx
         /// <summary>
         /// An explosion at <paramref name="point"/> about <paramref name="size"/> metres across (a car's: ~5).
         /// </summary>
-        public static bool Explosion(Vector3 point, float size)
+        public static bool Explosion(Vector3 point, float size) => Explosion(point, size, null);
+
+        /// <summary>
+        /// An explosion as <see cref="Explosion(Vector3, float)"/>; a car's (<paramref name="paint"/>: its colour) throws
+        /// bits of its own paintwork among the dark metal.
+        /// </summary>
+        public static bool Explosion(Vector3 point, float size, Color? paint)
         {
             if (!Ready()) return false;
             float s = Mathf.Clamp(size, 0.5f, 20f) / 5f;
@@ -120,8 +129,13 @@ namespace CarParty.Fx
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) + 0.4f;
+                // Mostly dark, scorched metal; a car's blast throws some of its paintwork too (dulled by the fire).
+                var bit = paint.HasValue && Random.value < 0.45f
+                    ? Color.Lerp(paint.Value, new Color(0.1f, 0.09f, 0.08f), Random.Range(0.15f, 0.45f))
+                    : new Color(0.12f, 0.11f, 0.1f) * Random.Range(0.8f, 1.3f);
+                bit.a = 1f;
                 Emit(debris, point + dir * 0.3f, dir.normalized * Random.Range(5f, 13f) * Mathf.Sqrt(s),
-                    Random.Range(0.06f, 0.18f) * Mathf.Sqrt(s), Random.Range(1.8f, 2.8f), Color.white, true);
+                    Random.Range(0.06f, 0.18f) * Mathf.Sqrt(s), Random.Range(1.8f, 2.8f), bit, true);
             }
             return true;
         }
@@ -468,6 +482,201 @@ namespace CarParty.Fx
             for (int i = 0; i < sparkCount; i++)
                 Emit(tintSparks, point, Random.onUnitSphere * Random.Range(3f, 9f) * Mathf.Sqrt(size * 0.5f), Random.Range(0.05f, 0.12f),
                     Random.Range(0.35f, 0.9f), Color.Lerp(color, Color.white, Random.Range(0f, 0.6f)));
+            return true;
+        }
+
+        /// <summary>
+        /// A short, plain pop of light (<paramref name="size"/> metres): a flash and a ring, no sparks - a pinball
+        /// bumper's lamp, a kicker.
+        /// </summary>
+        public static bool Pop(Vector3 point, float size, Color color)
+        {
+            if (!Ready()) return false;
+            color.a = 1f;
+            Emit(flash, point, Vector3.zero, size * 1.2f, 0.16f, Color.Lerp(color, Color.white, 0.25f));
+            Emit(ring, point, Vector3.zero, size * 1.7f, 0.3f, color * 0.8f);
+            return true;
+        }
+
+        /// <summary>
+        /// Something hitting water at <paramref name="point"/> (<paramref name="size"/> metres): a crown of drops thrown
+        /// up and falling back, a white spray hanging a moment, and a ring of foam spreading on the surface. No flash.
+        /// </summary>
+        public static bool Water(Vector3 point, float size)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 0.5f, 10f);
+            var drop = new Color(0.78f, 0.88f, 0.95f, 1f);
+            int drops = Mathf.Clamp(Mathf.RoundToInt(18f * s), 20, 120);
+            for (int i = 0; i < drops; i++)
+            {
+                // A crown: most go up and out at a steep angle, a few straight up in the middle.
+                float a = Random.value * Mathf.PI * 2f;
+                bool centre = Random.value < 0.2f;
+                var dir = centre ? new Vector3(Random.Range(-0.15f, 0.15f), 1f, Random.Range(-0.15f, 0.15f))
+                    : new Vector3(Mathf.Cos(a) * Random.Range(0.35f, 0.7f), 1f, Mathf.Sin(a) * Random.Range(0.35f, 0.7f));
+                float speed = Random.Range(3.5f, 7.5f) * Mathf.Sqrt(s) * (centre ? 1.3f : 1f);
+                Emit(blobs, point + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * Random.Range(0.1f, 0.4f) * s,
+                    dir.normalized * speed, Random.Range(0.05f, 0.13f) * Mathf.Sqrt(s), Random.Range(0.8f, 1.4f),
+                    Color.Lerp(drop, Color.white, Random.Range(0f, 0.35f)), true);
+            }
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(5f * s), 4, 14); i++)
+            {
+                var dir = Random.insideUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.6f + 0.6f;
+                Emit(smoke, point + Random.insideUnitSphere * 0.3f * s, dir * Random.Range(1.5f, 3.5f) * Mathf.Sqrt(s),
+                    s * Random.Range(0.35f, 0.6f), Random.Range(0.6f, 1.1f), new Color(0.95f, 0.98f, 1f, 0.55f));
+            }
+            // The foam: two soft rings spreading at different speeds, dim (the ring material adds light).
+            Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 2.4f, 0.9f, new Color(0.55f, 0.62f, 0.66f, 0.6f));
+            Emit(ring, point + Vector3.up * 0.05f, Vector3.zero, s * 1.4f, 0.6f, new Color(0.45f, 0.5f, 0.55f, 0.5f));
+            return true;
+        }
+
+        /// <summary>
+        /// A repair kit's mend at <paramref name="point"/> round a car about <paramref name="size"/> metres long: small
+        /// green crosses drifting up off the body and a soft ring at its wheels. No sparks, no flash.
+        /// </summary>
+        public static bool Repair(Vector3 point, float size)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 1f, 8f);
+            var green = new Color(0.35f, 0.95f, 0.5f, 1f);
+            int count = Mathf.Clamp(Mathf.RoundToInt(5f * s), 10, 26);
+            for (int i = 0; i < count; i++)
+            {
+                var around = Random.insideUnitSphere;
+                around.y *= 0.4f;
+                // Staggered over half a second, so they rise as a stream and not all at once.
+                float delay = Random.Range(0f, 0.5f);
+                var at = point + around * s * 0.45f;
+                var colour = Color.Lerp(green, Color.white, Random.Range(0f, 0.3f));
+                float plusSize = Random.Range(0.28f, 0.5f);
+                float life = Random.Range(0.9f, 1.4f);
+                var rise = Vector3.up * Random.Range(1.2f, 2.2f) + new Vector3(around.x, 0f, around.z) * 0.3f;
+                if (delay < 0.05f) Emit(pluses, at, rise, plusSize, life, colour);
+                else clock.After(delay, () => Emit(pluses, at, rise, plusSize, life, colour));
+            }
+            if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + s, ~0, QueryTriggerInteraction.Ignore))
+                Emit(ring, hit.point + Vector3.up * 0.06f, Vector3.zero, s * 1.6f, 0.7f, green * 0.55f);
+            return true;
+        }
+
+        /// <summary>
+        /// A teleport at <paramref name="point"/> (<paramref name="size"/> metres): motes of its light rushing in from
+        /// round it to the middle, collapsing into a short flash there.
+        /// </summary>
+        public static bool Teleport(Vector3 point, float size, Color color)
+        {
+            if (!Ready()) return false;
+            color.a = 1f;
+            float s = Mathf.Clamp(size, 0.5f, 10f);
+            const float Collapse = 0.32f;
+            int count = Mathf.Clamp(Mathf.RoundToInt(9f * s), 12, 60);
+            for (int i = 0; i < count; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y *= 0.6f;
+                float r = s * Random.Range(0.5f, 0.75f);
+                float life = Collapse * Random.Range(0.8f, 1f);
+                // Started out on the shell, flying in so they reach the middle as they die.
+                Emit(motes, point + dir * r, -dir * (r / life), Random.Range(0.06f, 0.11f), life,
+                    Color.Lerp(color, Color.white, Random.Range(0f, 0.5f)));
+            }
+            Emit(flash, point, Vector3.zero, s * 0.6f, Collapse, color * 0.35f); // a faint glow while it gathers
+            clock.After(Collapse, () =>
+            {
+                Emit(flash, point, Vector3.zero, s * 1.1f, 0.14f, Color.Lerp(color, Color.white, 0.5f));
+                lights.Flash(point, color, 5f, s * 2.5f, 0.25f);
+            });
+            return true;
+        }
+
+        /// <summary>
+        /// An electric jolt at <paramref name="point"/> (<paramref name="size"/> metres): a few short arcs crackling out
+        /// to the air round it, a cold flash and quick tiny sparks.
+        /// </summary>
+        public static bool Electric(Vector3 point, float size, Color color)
+        {
+            if (!Ready()) return false;
+            color.a = 1f;
+            float s = Mathf.Clamp(size, 0.5f, 8f);
+            var library = FxLibrary.Instance;
+            var beam = library ? library.Get(FxKind.Beam) : null;
+            if (beam)
+            {
+                int arcs = Random.Range(3, 6);
+                var c = Color.Lerp(color, Color.white, 0.3f);
+                for (int i = 0; i < arcs; i++)
+                {
+                    var end = point + Vector3.Scale(Random.onUnitSphere, new Vector3(1f, 0.6f, 1f)) * s * Random.Range(0.4f, 0.8f);
+                    float delay = i * Random.Range(0.03f, 0.07f);
+                    float life = Random.Range(0.12f, 0.22f);
+                    if (delay <= 0f) FxBolt.Strike(end, point, 0.12f * s, c, beam, life);
+                    else clock.After(delay, () => FxBolt.Strike(end, point, 0.12f * s, c, beam, life));
+                }
+            }
+            Emit(flash, point, Vector3.zero, s * 0.9f, 0.1f, Color.Lerp(color, Color.white, 0.5f));
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(8f * s), 8, 30); i++)
+                Emit(motes, point, Random.onUnitSphere * Random.Range(5f, 11f), Random.Range(0.03f, 0.06f), Random.Range(0.06f, 0.16f),
+                    Color.Lerp(color, Color.white, Random.Range(0.2f, 0.8f)));
+            lights.Flash(point, color, 4f, s * 2.2f, 0.15f);
+            return true;
+        }
+
+        /// <summary>
+        /// A gout of lava or a volcanic vent at <paramref name="point"/> (<paramref name="size"/> metres): flame licking
+        /// up, glowing embers thrown out and falling, and dark smoke rolling up after.
+        /// </summary>
+        public static bool Lava(Vector3 point, float size)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 0.5f, 10f);
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(6f * s), 6, 24); i++)
+            {
+                var dir = new Vector3(Random.Range(-0.35f, 0.35f), 1f, Random.Range(-0.35f, 0.35f));
+                Emit(fire, point + Random.insideUnitSphere * 0.3f * s, dir * Random.Range(2f, 5f) * Mathf.Sqrt(s),
+                    s * Random.Range(0.35f, 0.6f), Random.Range(0.4f, 0.8f), new Color(1f, Random.Range(0.4f, 0.65f), 0.2f, 1f));
+            }
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(10f * s), 10, 50); i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) + 0.8f;
+                Emit(sparks, point, dir.normalized * Random.Range(4f, 9f) * Mathf.Sqrt(s), Random.Range(0.08f, 0.16f),
+                    Random.Range(0.7f, 1.4f), new Color(1f, Random.Range(0.35f, 0.6f), 0.12f, 1f));
+            }
+            for (int i = 0; i < Mathf.Clamp(Mathf.RoundToInt(4f * s), 4, 14); i++)
+            {
+                var dir = Random.insideUnitSphere;
+                Emit(smoke, point + Vector3.up * (0.4f + Random.value) * s * 0.4f,
+                    new Vector3(dir.x, 0f, dir.z) * 0.8f + Vector3.up * Random.Range(1.5f, 3f) * Mathf.Sqrt(s),
+                    s * Random.Range(0.5f, 0.8f), Random.Range(2.2f, 3.4f), new Color(0.16f, 0.14f, 0.13f, 0.7f));
+            }
+            lights.Flash(point, new Color(1f, 0.45f, 0.15f), 6f, s * 3f, 0.6f);
+            return true;
+        }
+
+        /// <summary>
+        /// A cannon firing from <paramref name="point"/> along <paramref name="direction"/>: a short muzzle flash, a cone
+        /// of grey powder smoke blown out ahead and a few hot sparks.
+        /// </summary>
+        public static bool Muzzle(Vector3 point, Vector3 direction, float size)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 0.5f, 8f);
+            var dir = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.up;
+            Emit(flash, point + dir * 0.3f * s, Vector3.zero, s * 1.1f, 0.1f, new Color(1f, 0.85f, 0.6f, 1f));
+            for (int i = 0; i < 4; i++)
+                Emit(fire, point + dir * 0.2f * s, (dir + Random.insideUnitSphere * 0.25f) * Random.Range(4f, 8f),
+                    s * Random.Range(0.3f, 0.5f), Random.Range(0.12f, 0.2f), new Color(1f, 0.7f, 0.35f, 1f));
+            for (int i = 0; i < 9; i++)
+                Emit(smoke, point + dir * Random.Range(0.2f, 0.8f) * s,
+                    (dir + Random.insideUnitSphere * 0.35f) * Random.Range(2f, 6f) + Vector3.up * 0.5f,
+                    s * Random.Range(0.4f, 0.7f), Random.Range(1.4f, 2.2f), new Color(0.78f, 0.77f, 0.75f, 0.55f));
+            for (int i = 0; i < 10; i++)
+                Emit(sparks, point, (dir + Random.insideUnitSphere * 0.3f) * Random.Range(6f, 12f), Random.Range(0.04f, 0.08f),
+                    Random.Range(0.3f, 0.6f), new Color(1f, 0.75f, 0.4f, 1f));
+            lights.Flash(point, new Color(1f, 0.7f, 0.4f), 5f, s * 3f, 0.12f);
             return true;
         }
 
@@ -906,6 +1115,62 @@ namespace CarParty.Fx
             var collision = system.collision;
             collision.lifetimeLoss = 0f;
             return system;
+        }
+
+        // Weightless motes of light that go where they are sent, stretched along their flight: a teleport's, a jolt's.
+        static ParticleSystem Motes()
+        {
+            var system = Create("Motes", FxKind.Spark, 400);
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.velocityScale = 0.02f;
+            renderer.lengthScale = 1.2f;
+            SizeCurve(system, new Keyframe(0f, 0.6f), new Keyframe(0.7f, 1f), new Keyframe(1f, 0.3f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 0.3f), (0.3f, 1f), (1f, 0.9f));
+            return system;
+        }
+
+        // A repair's small crosses: the flare's additive material with a plus drawn in, rising and fading.
+        static ParticleSystem Pluses()
+        {
+            var system = Create("Pluses", FxKind.Flare, 80);
+            var renderer = system.GetComponent<ParticleSystemRenderer>();
+            renderer.renderMode = ParticleSystemRenderMode.Billboard;
+            if (renderer.sharedMaterial)
+            {
+                var material = new Material(renderer.sharedMaterial) { name = "FxPlus" };
+                material.SetTexture("_BaseMap", PlusTexture());
+                material.SetColor("_BaseColor", new Color(1.5f, 1.5f, 1.5f, 1f));
+                renderer.sharedMaterial = material;
+            }
+            Drag(system, 1.5f);
+            SizeCurve(system, new Keyframe(0f, 0.3f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0.85f));
+            var colour = system.colorOverLifetime;
+            colour.enabled = true;
+            colour.color = Fade((0f, 0f), (0.12f, 1f), (0.6f, 0.8f), (1f, 0f));
+            return system;
+        }
+
+        // A soft-edged plus sign, white on black (the additive material adds it).
+        static Texture2D PlusTexture()
+        {
+            const int Side = 64;
+            var texture = new Texture2D(Side, Side, TextureFormat.RGBA32, true) { name = "Plus", wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[Side * Side];
+            for (int y = 0; y < Side; y++)
+            for (int x = 0; x < Side; x++)
+            {
+                float u = Mathf.Abs((x + 0.5f) / Side * 2f - 1f), v = Mathf.Abs((y + 0.5f) / Side * 2f - 1f);
+                // How far outside the cross (arms 0.48 wide, reaching 0.8 out), softened into a faint glow.
+                float d = Mathf.Min(Mathf.Max(u - 0.8f, v - 0.24f), Mathf.Max(u - 0.24f, v - 0.8f));
+                float a = d <= 0f ? 1f : Mathf.Clamp01(1f - d / 0.12f) * 0.5f;
+                byte b = (byte)(a * 255f);
+                pixels[y * Side + x] = new Color32(b, b, b, 255);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(true, true);
+            return texture;
         }
 
         static ParticleSystem Debris()

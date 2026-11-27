@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
@@ -47,14 +48,14 @@ namespace CarParty.Modes
         // Every machine: the crowns.
         readonly Dictionary<NetworkPlayer, GameObject> crowns = new();
 
-        public override string DisplayName => "KRAL ARABASI";
+        public override string DisplayName => Loc.T("mode.king.name");
         public override bool PlaysInTeams => true;
-        public override string Instructions => ArenaName + ": Kralını koru, karşı takımın kralına dokun! Taçlı araba kraldır; kralı yakalanan takım kaybeder.";
+        public override string Instructions => Loc.T("mode.king.rules");
         public override bool IsRoundOver => TimeRemaining <= 0f || winner != 0 || (playing && bothKings && (!redKing || !blueKing));
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
-            if (catcher) yield return ("Kral Avcısı", "yakalama", catcher, 1f);
+            if (catcher) yield return ("feat.king.catch", "featunit.king.catch", catcher, 1f);
         }
 
         protected override bool BuildsMap => true;

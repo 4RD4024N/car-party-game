@@ -4,6 +4,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -63,7 +64,7 @@ namespace CarParty.Modes
         const float CutSeconds = 3f;
         const float CutCooldown = 12f;
         const float CutBoost = 0.35f;
-        const string CutBadge = "KESİK";
+        internal const string CutBadge = "KESİK";
         const float BotCutRoom = 12f;      // m: a bot cuts when every heading of its fan is walled in closer than this
 
         static readonly Color Floor = new(0.03f, 0.035f, 0.06f);
@@ -127,7 +128,7 @@ namespace CarParty.Modes
 
         public Vector3 Center => center;
 
-        public override string DisplayName => "TRON";
+        public override string DisplayName => Loc.T("mode.tron.name");
         public override ChaosKind Chaos => ChaosKind.Tyre;
 
         // The trail each car laid (its ModeValue, metres), kept by those who crashed until the next round zeroes it.
@@ -135,7 +136,7 @@ namespace CarParty.Modes
         {
             if (Players == null) yield break;
             foreach (var p in Players)
-                if (p && p.ModeValue > 0) yield return ("Işık Duvarı", "metre", p, p.ModeValue);
+                if (p && p.ModeValue > 0) yield return ("feat.tron.trail", "featunit.tron.trail", p, p.ModeValue);
         }
 
         // Cool and calm: long rounds of neon on black tire the eyes when it is pushed harder than this.
@@ -145,7 +146,7 @@ namespace CarParty.Modes
             Filter = new Color(0.94f, 0.98f, 1.04f),
         };
         public override string Instructions =>
-            ArenaName + ": Arkanda ışık duvarı bırakırsın! Hiçbir duvara (kendininkine de) değme, rakiplerin önünü kes." + ArenaWarnings[Arena] + " İzler bir süre sonra söner, alan zamanla daralır. Korna (H) ile 3 sn iz bırakmazsın. Yavaşlarsan ışığın söner. Son kalan kazanır.";
+            Loc.T("mode.tron.rules") + (Arena > 0 ? " " + Loc.T("mode.tron.tip." + Arena) : string.Empty);
 
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (playing && (alive.Count == 0 || (startingPlayers > 1 && alive.Count <= 1)));

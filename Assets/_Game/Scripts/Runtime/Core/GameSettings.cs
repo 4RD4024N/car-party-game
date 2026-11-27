@@ -56,7 +56,7 @@ namespace CarParty.Core
             set => Set(EffectsKey, value);
         }
 
-        /// <summary>Music (none plays yet; anything that does reads this).</summary>
+        /// <summary>Music: the menus', the match's and the results' tracks (Audio.MusicPlayer).</summary>
         public static float MusicVolume
         {
             get => PlayerPrefs.GetFloat(MusicKey, 0.7f);

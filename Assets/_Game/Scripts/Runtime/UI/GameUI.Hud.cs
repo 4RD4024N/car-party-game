@@ -4,6 +4,8 @@ using System.Linq;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Localization;
+using CarParty.Localization;
 using CarParty.Networking;
 using CarParty.Modes.Hud;
 using CarParty.Players;
@@ -33,6 +35,14 @@ namespace CarParty.UI
         // The dyno's (M-09): a rev counter and the gear where the speed is (the keys are on the hall's screen).
         DynoHud dynoHud;
 
+        // The go word after 3-2-1: when it came up (-1: not up), and whether it is up now.
+        float goSince = -1f;
+        bool goShowing;
+        const float GoSeconds = 0.75f;
+        // The countdown's climb: 2 in the game's yellow, 1 (and nothing hotter) in red-orange.
+        static readonly Color CountWarm = new(1f, 0.78f, 0.17f);
+        static readonly Color CountHot = new(1f, 0.36f, 0.2f);
+
         // The round's twist where nobody misses it: a banner under 3-2-1 that throbs with every number and stays a
         // moment into the round, then a chip under the clock for the rest of it.
         void RefreshTwist(GameManager gm, bool inMatch, GameState state, bool card)
@@ -47,7 +57,7 @@ namespace CarParty.UI
             Show(twistBanner, banner);
             Show(twistChip, twisted && playing && !banner);
             // Once 3-2-1 is over the banner stays where it was: the countdown keeps its room, just unseen.
-            bool holdRoom = banner && state == GameState.Playing;
+            bool holdRoom = banner && state == GameState.Playing && !goShowing;
             if (holdRoom) countdown.style.display = DisplayStyle.Flex;
             countdown.style.visibility = holdRoom ? Visibility.Hidden : Visibility.Visible;
             if (!twisted) return;
@@ -55,7 +65,7 @@ namespace CarParty.UI
             string name = GameManager.MutatorTitle(twist);
             SetText(twistName, name);
             SetText(twistHint, GameManager.MutatorHint(twist));
-            SetText(twistChip, $"MUTATÖR: {name}");
+            SetText(twistChip, Loc.T("ui.twist.chip", ("a", name)));
             if (!banner) return;
             float pulse;
             if (state == GameState.Countdown)
@@ -68,7 +78,8 @@ namespace CarParty.UI
             }
             else
             {
-                pulse = 1f + 0.03f * Mathf.Sin(intoRound * 10f);
+                // Still once the round runs: it only fades (a constant breathing reads as filler).
+                pulse = 1f;
                 twistBanner.style.opacity = Mathf.Clamp01((TwistBannerAfterStart - intoRound) / 0.5f);
             }
             twistBanner.style.scale = new Scale(new Vector3(pulse, pulse, 1f));
@@ -140,7 +151,7 @@ namespace CarParty.UI
             hudCenter.Add(countdown);
             twistBanner = With(new VisualElement(), "twist-banner");
             twistBanner.pickingMode = PickingMode.Ignore;
-            twistBanner.Add(Text("MUTATÖR", "twist-banner-tag"));
+            twistBanner.Add(Loc.Bind(Text("", "twist-banner-tag"), "ui.twist.tag"));
             twistName = Text("", "twist-banner-name");
             twistHint = Text("", "twist-banner-hint");
             twistBanner.Add(twistName);
@@ -168,7 +179,7 @@ namespace CarParty.UI
             howTo = With(new VisualElement(), "how-to", "anim-in", "pop");
             howToTitle = Text("", "how-to-title");
             howToText = Text("", "how-to-text");
-            var howToHead = With(Row(Text("NASIL OYNANIR", "how-to-caption"), howToTitle), "how-to-head");
+            var howToHead = With(Row(Loc.Bind(Text("", "how-to-caption"), "ui.howto.caption"), howToTitle), "how-to-head");
             howTo.Add(howToHead);
             howTo.Add(howToText);
             Show(howTo, false);
@@ -194,7 +205,7 @@ namespace CarParty.UI
 
             speedo = With(new VisualElement(), "speedo");
             speed = Text("0", "hud-text", "speed");
-            speedo.Add(Row(speed, Text(" KM/H", "hud-text", "speed-unit")));
+            speedo.Add(Row(speed, Loc.Bind(Text("", "hud-text", "speed-unit"), () => " " + Loc.T("unit.kmh.short"))));
             var bar = boostBar = With(new VisualElement(), "bar");
             boostFill = With(new VisualElement(), "bar-fill");
             bar.Add(boostFill);
@@ -204,7 +215,7 @@ namespace CarParty.UI
 
             // The shut exhaust's tank (the night hunt's hiders, Alt): like the boost's, under it.
             muffleRow = With(new VisualElement(), "muffle-row");
-            muffleText = Text("EGZOZ (Alt)", "hud-text", "muffle-text");
+            muffleText = Text("", "hud-text", "muffle-text");
             var muffleBar = With(new VisualElement(), "bar", "muffle-bar");
             muffleFill = With(new VisualElement(), "bar-fill", "bar-fill--muffle");
             muffleBar.Add(muffleFill);
@@ -237,8 +248,8 @@ namespace CarParty.UI
                 loadingLogo.style.top = box.center.y - side * 0.5f;
             });
             loadingMode = Text("", "loading-mode");
-            loadingTitle = Text("HARİTA YÜKLENİYOR", "loading-title");
-            loadingCancel = Btn("İptal", () => SessionManager.Instance.LeaveRoom(), "loading-cancel");
+            loadingTitle = Text("", "loading-title");
+            loadingCancel = Loc.Bind(Btn("", () => SessionManager.Instance.LeaveRoom(), "loading-cancel"), "ui.loading.cancel");
             loadingPanel.Add(loadingTrack);
             // A map change instead: every player's car on a road, as far along as their machine has loaded.
             loadingRace = With(new LoadingRace(), "loading-race");
@@ -320,7 +331,7 @@ namespace CarParty.UI
                     muffleFill.style.width = Length.Percent(tank * 100f);
                     muffleFill.EnableInClassList("bar-fill--muffle-on", myCar.IsMuffled);
                     muffleText.EnableInClassList("muffle-text--empty", tank <= 0.01f);
-                    SetText(muffleText, myCar.IsMuffled ? "EGZOZ KAPALI · max 40 KM/H" : tank <= 0.01f ? "EGZOZ BOŞ" : "EGZOZ (Alt)");
+                    SetText(muffleText, Loc.T(myCar.IsMuffled ? "ui.muffle.on" : tank <= 0.01f ? "ui.muffle.empty" : "ui.muffle.ready", ("a", 40)));
                 }
                 // Waiting since the last boost: grey once run dry, the seconds to the refill under the bar either way.
                 float wait = myCar.BoostEmptyFor;
@@ -329,7 +340,7 @@ namespace CarParty.UI
                 if (refill != shownRefill)
                 {
                     shownRefill = refill;
-                    SetText(boostText, refill > 0 ? $"DOLUM {refill} sn" : string.Empty);
+                    SetText(boostText, refill > 0 ? Loc.T("ui.boost.refill", ("a", refill)) : string.Empty);
                 }
                 Show(boostText, wait > 0f);
             }
@@ -347,13 +358,13 @@ namespace CarParty.UI
                 loadingLogo.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, mode ? mode.DisplayName : string.Empty);
                 SetText(loadingRule, mode ? FirstRule(mode.Instructions) : string.Empty);
-                SetText(loadingTitle, LoadingMapTitles[dot]);
+                SetText(loadingTitle, Loc.T("ui.loading.map") + Dots[dot]);
             }
             else if (joining)
             {
                 var session = SessionManager.Instance;
-                string status = view == View.Syncing ? "Oda senkronize ediliyor" : session && !string.IsNullOrEmpty(session.StatusMessage)
-                    ? session.StatusMessage.TrimEnd('.') : "Bağlanılıyor";
+                string status = view == View.Syncing ? Loc.T("ui.loading.syncing") : session && !string.IsNullOrEmpty(session.StatusMessage)
+                    ? session.StatusMessage.TrimEnd('.', '…') : Loc.T("ui.loading.connecting");
                 loadingLogo.style.backgroundImage = new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, string.Empty);
                 SetText(loadingTitle, status + Dots[dot]);
@@ -362,7 +373,7 @@ namespace CarParty.UI
             {
                 loadingLogo.style.backgroundImage = new StyleBackground(StyleKeyword.None);
                 SetText(loadingMode, string.Empty);
-                SetText(loadingTitle, LoadingLobbyTitles[dot]);
+                SetText(loadingTitle, Loc.T("ui.loading.room") + Dots[dot]);
             }
             Show(loadingMode, loading);
             Show(loadingRule, loading && !string.IsNullOrEmpty(loadingRule.text));
@@ -379,7 +390,7 @@ namespace CarParty.UI
             if (zones) matchStrip.Refresh(gm);
             // The full match table while Tab is held (not while typing, nor over a menu).
             bool table = zones && !menuOpen && !CarInput.Blocked
-                && ((Keyboard.current != null && Keyboard.current.tabKey.isPressed) || Controls.PadInput.SelectHeld);
+                && (Controls.KeyBindings.IsPressed("Table") || Controls.PadInput.SelectHeld);
             Show(scoreTable, table);
             if (table) scoreTable.Refresh(gm, tower.Entries);
 
@@ -422,7 +433,13 @@ namespace CarParty.UI
                 Show(header, state == GameState.Playing);
             }
 
-            Show(countdown, inMatch && state == GameState.Countdown && !card);
+            // The go: a short word the moment the round starts, then gone.
+            if (inMatch && state == GameState.Countdown) goSince = -1f;
+            else if (inMatch && state == GameState.Playing && goSince < 0f && shownCountdown > 0) goSince = Time.unscaledTime;
+            else if (!inMatch || state != GameState.Playing) goSince = -1f;
+            float goAge = goSince >= 0f ? Time.unscaledTime - goSince : float.MaxValue;
+            goShowing = goAge < GoSeconds;
+            Show(countdown, inMatch && ((state == GameState.Countdown && !card) || goShowing));
             if (inMatch && state == GameState.Countdown)
             {
                 float left = gm.StateTimeRemaining;
@@ -431,13 +448,33 @@ namespace CarParty.UI
                 {
                     shownCountdown = number;
                     SetText(countdown, number.ToString());
+                    countdown.style.fontSize = StyleKeyword.Null;
+                    // 3, 2, 1 climb: each one bigger and hotter than the last (white, the game's yellow, red-orange).
+                    countdown.style.color = number <= 1 ? CountHot : number == 2 ? CountWarm : Color.white;
                 }
-                // Each number punches in big and settles in its first quarter second.
+                // Each number punches in and settles in its first quarter second; the later ones punch harder.
                 float punch = Mathf.Clamp01((left - Mathf.Floor(left) - 0.75f) / 0.25f);
-                float scale = 1f + 0.45f * punch * punch;
+                float size = number <= 1 ? 1.22f : number == 2 ? 1.1f : 1f;
+                float scale = size * (1f + (0.3f + 0.12f * (3 - Mathf.Clamp(number, 1, 3))) * punch * punch);
                 countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
                 countdown.style.opacity = 1f - punch * 0.6f;
             }
+            else if (goShowing)
+            {
+                if (shownCountdown != 0)
+                {
+                    shownCountdown = 0;
+                    SetText(countdown, Loc.T("hud.go"));
+                    countdown.style.color = CountWarm;
+                    countdown.style.fontSize = 150f; // a word, not a digit: smaller type in the same box
+                }
+                // Lands big, settles, and fades in its last third.
+                float t = goAge / GoSeconds;
+                float scale = Mathf.Lerp(1.35f, 1f, Mathf.Clamp01(t / 0.18f));
+                countdown.style.scale = new Scale(new Vector3(scale, scale, 1f));
+                countdown.style.opacity = Mathf.Clamp01((1f - t) / 0.35f);
+            }
+            else if (shownCountdown == 0) shownCountdown = -1;
             RefreshTwist(gm, inMatch, state, card);
 
             // The round's end is the RoundShow's (the banner, the standings).
@@ -504,12 +541,12 @@ namespace CarParty.UI
                 bool plate = playingNow && !legacyMode && !watching && personalPlate.Refresh(gm.Mode, local);
                 if (!plate) personalPlate.Hide();
                 if (chaseCamera && chaseCamera.IsSpectating)
-                    mine = chaseCamera.SpectatedPlayer ? $"İZLEYİCİ · {chaseCamera.SpectatedPlayer.DisplayName}" : "İZLEYİCİ · Turun bitmesi bekleniyor";
+                    mine = chaseCamera.SpectatedPlayer ? Loc.T("ui.spectate.player", ("player", chaseCamera.SpectatedPlayer.DisplayName)) : Loc.T("ui.spectate.waiting");
                 var drone = Modes.ChaosDrone.Instance;
                 if (drone && drone.Flying && inMatch)
                 {
                     string what = Modes.ChaosDrone.KindName(gm.Mode.Chaos);
-                    mine = drone.ReadyIn > 0f ? $"DRONE · {what} {Mathf.CeilToInt(drone.ReadyIn)} sn" : $"DRONE · {what} HAZIR";
+                    mine = drone.ReadyIn > 0f ? Loc.T("ui.drone.wait", ("a", what), ("b", Mathf.CeilToInt(drone.ReadyIn))) : Loc.T("ui.drone.ready", ("a", what));
                 }
                 SetText(personal, mine);
                 Show(personal, !string.IsNullOrEmpty(mine));
@@ -519,20 +556,38 @@ namespace CarParty.UI
             // on their own, see GlyphText). Actions, never keys: {Boost} is Shift or the pad's button (UI_HUD_PLAN 12).
             bool flying = Modes.ChaosDrone.Instance && Modes.ChaosDrone.Instance.Flying;
             var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating, flying);
-            if (inputs == helpInputs) return;
+            if (inputs == helpInputs && helpLanguage == Loc.Language) return;
             helpInputs = inputs;
+            helpLanguage = Loc.Language;
             string help = view switch
             {
-                View.Main when !menuOpen => "{Drive}: Sür   ·   {Handbrake}: El freni   ·   {Boost}: Boost   ·   {Reset}: Başa dön   ·   {Menu}: Menü\n{Horn}: Korna   ·   {Headlights}: Far   ·   {Signals}: Sinyal   ·   {Hazards}: Dörtlü   ·   {Emote}: Emote",
-                View.Room when !menuOpen => "Odada serbest sür   ·   {Ready}: Hazır   ·   {Chat}: Sohbet   ·   {Reset}: Başa dön\n{Horn}: Korna   ·   {Headlights}: Far   ·   {Signals}: Sinyal   ·   {Hazards}: Dörtlü   ·   {Emote}: Emote",
+                View.Main when !menuOpen => HintText("ui.help.free"),
+                View.Room when !menuOpen => HintText("ui.help.room"),
                 _ => string.Empty,
             };
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
-                help += (help.Length > 0 ? "\n" : "") + "{Camera}: Kamera (" + chaseCamera.ModeName + ")   ·   {Look}: Etrafa bak" + (inMatch ? "   ·   {Emote}: Emote   ·   {Table} basılı: Maç tablosu" : "")
-                    + (chaseCamera.IsSpectating ? "   ·   {Spectate}: Oyuncu değiştir" : "");
-            if (!menuOpen && flying) help = "{DroneMove}: Uç   ·   {Look}: Dön   ·   {DroneZoom}: Yakınlaş / uzaklaş   ·   {Drop}: Bırak   ·   {Spectate}: Oyuncuya atla   ·   {Emote}: Emote";
+                help += (help.Length > 0 ? "\n" : "") + HintText(inMatch ? "ui.help.camera.match" : "ui.help.camera").Replace("{camera}", chaseCamera.ModeName)
+                    + (chaseCamera.IsSpectating ? "   ·   " + HintText("ui.help.spectate") : "");
+            if (!menuOpen && flying) help = HintText("ui.help.drone");
             hint.Template = help;
             Show(hint, help.Length > 0);
+        }
+
+        string helpLanguage;
+
+        // A hint row's text with its {Action}s left in place for the glyphs (Loc would write them as plain labels).
+        static string HintText(string key)
+        {
+            var hook = Loc.ActionText;
+            Loc.ActionText = null;
+            try
+            {
+                return Loc.T(key);
+            }
+            finally
+            {
+                Loc.ActionText = hook;
+            }
         }
 
         // The modes' lines end on the time left ("· 262 sn"), which the title already shows: that part is dropped
@@ -647,7 +702,7 @@ namespace CarParty.UI
                     }
                     if (!outSince.TryGetValue(id, out float since)) outSince[id] = since = Time.unscaledTime;
                     if (Time.unscaledTime - since > 0.8f && outReported.Add(id))
-                        feed.Push(p.DisplayName, p == NetworkPlayer.Local ? "oyun dışı! (sen)" : "oyun dışı!", p.Color);
+                        feed.Push(p.DisplayName, Loc.T(p == NetworkPlayer.Local ? "ui.feed.out.you" : "ui.feed.out"), p.Color);
                 }
             }
             else
@@ -682,19 +737,24 @@ namespace CarParty.UI
                 bumpedCar = car;
                 if (bumpedCar) bumpedCar.Bumped += OnLocalBumped;
             }
-            impact = Mathf.MoveTowards(impact, 0f, Time.unscaledDeltaTime * 2.5f);
+            impact = Mathf.MoveTowards(impact, 0f, Time.unscaledDeltaTime * 2f);
             impactFlash.style.opacity = impact;
             float boosting = car && car.IsBoosting && car.IsInWorld && !(menuOpen && view is View.Main or View.Match)
                 ? Mathf.InverseLerp(8f, 40f, Mathf.Abs(car.ForwardSpeed)) : 0f;
             speedLines.Tick(boosting);
         }
 
-        // A hit on this machine's car: the harder, the brighter the edges (a nudge shows nothing).
+        // A real hit on this machine's car: the harder, the brighter the edges. Shoves and nudges (sumo, derby
+        // trading paint) show nothing, and one flash at a time, so it keeps meaning "that one hurt".
         void OnLocalBumped(CarController other, float strength)
         {
-            if (strength < 7f) return;
-            impact = Mathf.Max(impact, Mathf.Clamp(strength / 28f, 0.25f, 0.85f));
+            if (strength < ImpactMinSpeed || Time.unscaledTime < nextImpactFlash) return;
+            nextImpactFlash = Time.unscaledTime + ImpactCooldown;
+            impact = Mathf.Max(impact, Mathf.Clamp((strength - ImpactMinSpeed) / 30f, 0.18f, 0.5f));
         }
+
+        float nextImpactFlash;
+        const float ImpactMinSpeed = 13f, ImpactCooldown = 0.9f;
 
     }
 }

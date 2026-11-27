@@ -11,9 +11,9 @@ namespace CarParty.UI
     /// <summary>
     /// Key hints by input action, never by key (UI_HUD_PLAN 12): a text says <c>{Boost}</c>, and this draws it as the
     /// device in use has it - a key cap ("SHIFT") on the keyboard, the button's glyph on a pad (Xbox, PlayStation,
-    /// Steam Deck; <c>Resources/Glyphs/&lt;set&gt;/&lt;control&gt;.png</c>, Kenney's CC0 Input Prompts). The car's own
-    /// actions are read from its input actions as bound now (a rebound key shows as rebound); the rest are the keys
-    /// the game reads directly, listed in <see cref="Actions"/>. <see cref="Changed"/> fires when the device or a
+    /// Steam Deck; <c>Resources/Glyphs/&lt;set&gt;/&lt;control&gt;.png</c>, Kenney's CC0 Input Prompts). Actions are read
+    /// as bound now from <see cref="KeyBindings"/> (the car's and the game's maps; a rebound key shows as rebound); the
+    /// few the game still reads directly (Esc, Enter, the emotes) are only listed in <see cref="Actions"/>. <see cref="Changed"/> fires when the device or a
     /// binding changes; <see cref="GlyphText"/> redraws on it, and plain text gets <see cref="Label"/> through
     /// <see cref="Loc.ActionText"/>.
     /// </summary>
@@ -41,15 +41,18 @@ namespace CarParty.UI
             public readonly string[] Pad;
             /// <summary>Several actions shown as one ("Signals": left / right).</summary>
             public readonly string[] Alias;
-            /// <summary>How the keys read together instead of one by one (WASD).</summary>
+            /// <summary>How the keys read together instead of one by one (WASD), while they are the defaults.</summary>
             public readonly string KeysAs;
+            /// <summary>The keys are these actions' keys, as bound now (Drive: the gas, brake and steering keys).</summary>
+            public readonly string[] KeysFrom;
 
-            public Binding(string[] keys, string[] pad, string keysAs = null, string[] alias = null)
+            public Binding(string[] keys, string[] pad, string keysAs = null, string[] alias = null, string[] keysFrom = null)
             {
                 Keys = keys;
                 Pad = pad;
                 KeysAs = keysAs;
                 Alias = alias;
+                KeysFrom = keysFrom;
             }
         }
 
@@ -74,26 +77,31 @@ namespace CarParty.UI
             ["RightSignal"] = new(K("<Keyboard>/l"), K("<Gamepad>/dpad/right")),
             ["Hazards"] = new(K("<Keyboard>/k"), K("<Gamepad>/dpad/down")),
             // Shown together
-            ["Drive"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick", "<Gamepad>/rightTrigger"), keysAs: "WASD"),
+            ["Drive"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick", "<Gamepad>/rightTrigger"), keysAs: "WASD",
+                keysFrom: new[] { "Throttle", "Steer" }),
             ["Signals"] = new(null, null, alias: new[] { "LeftSignal", "RightSignal" }),
-            // Read by the game directly
+            // The game's own map (Controls.KeyBindings, rebindable like the car's)
             ["Reset"] = new(K("<Keyboard>/backspace"), K("<Gamepad>/select")),
-            ["Muffle"] = new(K("<Keyboard>/leftAlt"), K("<Gamepad>/leftStickPress")),
+            ["Muffle"] = new(K("<Keyboard>/leftCtrl"), K("<Gamepad>/leftStickPress")),
             ["Camera"] = new(K("<Keyboard>/c"), K("<Gamepad>/rightStickPress")),
             ["Look"] = new(K("<Mouse>/delta"), K("<Gamepad>/rightStick")),
             ["LookBack"] = new(K("<Keyboard>/b"), K("<Gamepad>/rightShoulder")),
-            ["Spectate"] = new(K("<Keyboard>/q", "<Keyboard>/e"), K("<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder")),
+            ["Spectate"] = new(K("<Keyboard>/q", "<Keyboard>/e"), K("<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder"),
+                keysFrom: new[] { "SpectatePrev", "SpectateNext" }),
+            ["SpectatePrev"] = new(K("<Keyboard>/q"), K("<Gamepad>/leftShoulder")),
+            ["SpectateNext"] = new(K("<Keyboard>/e"), K("<Gamepad>/rightShoulder")),
             ["Fire"] = new(K("<Keyboard>/f", "<Mouse>/leftButton"), K("<Gamepad>/buttonWest")),
             ["FireBack"] = new(K("<Keyboard>/g", "<Mouse>/rightButton"), K("<Gamepad>/leftShoulder")),
             ["Drop"] = new(K("<Keyboard>/f", "<Mouse>/leftButton"), K("<Gamepad>/buttonWest")),
             ["DroneMove"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick"), keysAs: "WASD"),
             ["DroneZoom"] = new(K("<Mouse>/scroll"), K("<Gamepad>/rightTrigger", "<Gamepad>/leftTrigger")),
             ["Menu"] = new(K("<Keyboard>/escape"), K("<Gamepad>/start")),
-            ["Start"] = new(K("<Keyboard>/f1"), K("<Gamepad>/buttonSouth")), // on the pad: A on the room panel's START
+            ["Start"] = new(K("<Keyboard>/t"), K("<Gamepad>/buttonSouth")), // on the pad: A on the room panel's START
             ["Chat"] = new(K("<Keyboard>/enter"), null),
             ["Table"] = new(K("<Keyboard>/tab"), K("<Gamepad>/select")), // held (a tap of select is the reset)
             ["Emote"] = new(null, K("<Gamepad>/dpad/up"), keysAs: "1-4"), // the pad's: d-pad up held, the right stick picks
             ["Back"] = new(K("<Keyboard>/escape"), K("<Gamepad>/buttonEast")),
+            ["Cancel"] = new(K("<Keyboard>/escape"), null), // a rebinding waiting for its key: Esc alone
             ["Confirm"] = new(K("<Keyboard>/enter"), K("<Gamepad>/buttonSouth")),
             ["Tabs"] = new(null, K("<Gamepad>/leftShoulder", "<Gamepad>/rightShoulder")),
         };
@@ -178,7 +186,7 @@ namespace CarParty.UI
                 pad = false;
                 paths = PathsFor(action, binding, false);
             }
-            if (!pad && binding.KeysAs != null && !HasMouse(paths))
+            if (!pad && binding.KeysAs != null && !HasMouse(paths) && (binding.Keys == null || SameKeys(paths, binding.Keys)))
             {
                 into.Add(new Part(binding.KeysAs, null));
                 return into;
@@ -204,12 +212,40 @@ namespace CarParty.UI
             return sb.ToString();
         }
 
+        /// <summary>One binding path as plain text ("SPACE", "LB"; a pad's in the pad in use's names): the controls page.</summary>
+        public static string PathLabel(string path, bool pad)
+        {
+            if (string.IsNullOrEmpty(path)) return "—";
+            return PartFor(path).Text;
+        }
+
         // ================= Bindings =================
+
+        static bool SameKeys(List<string> paths, string[] defaults)
+        {
+            if (defaults == null || paths.Count != defaults.Length) return false;
+            foreach (var d in defaults)
+                if (!paths.Contains(d)) return false;
+            return true;
+        }
 
         static List<string> PathsFor(string action, Binding fallback, bool pad)
         {
             var list = new List<string>();
-            var inAsset = asset != null ? asset.FindAction(action, false) : null;
+            if (!pad && fallback.KeysFrom != null)
+            {
+                foreach (var from in fallback.KeysFrom)
+                    if (Actions.TryGetValue(from, out var part))
+                        foreach (var path in PathsFor(from, part, false))
+                            if (!list.Contains(path)) list.Add(path);
+                if (list.Count > 0)
+                {
+                    list.Sort((a, b) => Rank(fallback.Keys, a).CompareTo(Rank(fallback.Keys, b)));
+                    return list;
+                }
+            }
+            var source = asset != null ? asset : KeyBindings.Asset;
+            var inAsset = source != null ? source.FindAction(action, false) : null;
             if (inAsset != null)
             {
                 foreach (var b in inAsset.bindings)
@@ -343,6 +379,7 @@ namespace CarParty.UI
             InputDeviceWatcher.Changed += MarkDirty;
             InputSystem.onActionChange += OnActionChange;
             InputSystem.onAfterUpdate += Flush;
+            KeyBindings.Changed += MarkDirty;
             Loc.ActionText = Label;
         }
 

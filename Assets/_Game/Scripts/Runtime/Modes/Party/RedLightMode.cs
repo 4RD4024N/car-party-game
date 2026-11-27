@@ -5,6 +5,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -90,7 +91,7 @@ namespace CarParty.Modes
             _ => center + new Vector3(0f, 0f, HalfLength + 8f),
         };
 
-        public override string DisplayName => "KIRMIZI IŞIK";
+        public override string DisplayName => Loc.T("mode.redlight.name");
 
         // A sunny playground: warm, a touch more colour.
         public override ScreenGrade Grade => Arena switch
@@ -100,15 +101,15 @@ namespace CarParty.Modes
             _ => new ScreenGrade { Temperature = 10f, Saturation = 10f, Contrast = 4f, Filter = Color.white },
         };
         public override string Instructions =>
-            ArenaName + ": Yeşilde bas gaza, sarıda yavaşla, kırmızıda KIPIRDAMA! Kırmızıda hareket eden (yavaşça sürünen de) geçtiği son sarı çizgiye döner. Sarı bazen yeşile döner. Bitişe ilk varan kazanır.";
+            Loc.T("mode.redlight.rules");
 
         // Who got over the line, and how far up the strip everyone stood at the end (ModeValue: 0..100 %, see Tick).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in finished)
-                if (p) yield return ("Bitirici", "bitiş", p, 1f);
+                if (p) yield return ("feat.redlight.finish", "featunit.redlight.finish", p, 1f);
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))
-                yield return ("Yol Alan", "% yol", p, p.ModeValue);
+                yield return ("feat.redlight.progress", "featunit.redlight.progress", p, p.ModeValue);
         }
 
         public override bool IsRoundOver
@@ -256,7 +257,7 @@ namespace CarParty.Modes
                 if (shownPhase >= 0 && mine)
                 {
                     if (now == Green) SoundBank.Play2D(SoundBank.Go, 0.7f);
-                    else if (now == Amber) SoundBank.Play2D(SoundBank.Beep, 0.8f);
+                    else if (now == Amber) SoundBank.Play2D(SoundBank.WarningChime, 0.75f);
                     else if (now == Red) SoundBank.Play2D(SoundBank.Siren, 0.45f);
                 }
                 shownPhase = now;

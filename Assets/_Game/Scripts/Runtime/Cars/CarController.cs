@@ -1148,7 +1148,7 @@ namespace CarParty.Cars
             else muffleAmount = Mathf.Min(muffleAmount, muffleSeconds);
         }
 
-        /// <summary>Where simulated: the driver holds the exhaust shut (Alt).</summary>
+        /// <summary>Where simulated: the driver holds the exhaust shut (the Muffle key, left Ctrl by default).</summary>
         public void SetMuffleInput(bool held) => muffleInput = held;
 
         /// <summary>Proxies cannot see the tank; the network player tells them when the exhaust is shut.</summary>

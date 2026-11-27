@@ -48,10 +48,8 @@ namespace CarParty.Modes
         // The arenas: the factory, the scrapyard, the quarry, the metro - this round's from the map choice (every machine alike).
         const int Arenas = 4;
         const int FactoryArena = 0, ScrapyardArena = 1, QuarryArena = 2, MetroArena = 3;
-        static readonly string[] ArenaNames = { "Bomba Fabrikası", "Hurdalık", "Taş Ocağı", "Metro İstasyonu" };
         protected override int CodeMapCount => Arenas;
         int Arena => Mathf.Abs(MapChoice) % Arenas;
-        string ArenaName => ArenaNames[Arena];
         int lastArena = -1;
         [Tooltip("Always this arena (0 factory, 1 scrapyard, 2 quarry, 3 metro), to try one out; -1: another each time.")]
         [SerializeField] int onlyArena = -1;

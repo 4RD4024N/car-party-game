@@ -1,5 +1,7 @@
 
 import math, random
+import sys as _sys, os as _os
+_sys.path.insert(1, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "..", "Arenas", "_build"))
 import arena_lib as L
 from arena_lib import MB, mk, offset_path, face_dir_deg
 
@@ -230,6 +232,12 @@ def islet(mb, rnd, cx, cy, ztop, r, th, people=14, palms=0):
             person(mb, rnd, cx + math.cos(a) * rr, cy + math.sin(a) * rr, ztop, th["shirts"], th["skins"])
 
 def cloud(mb, rnd, cx, cy, cz, s, cols):
+    """A soft cumulus (decor_lib.soft_cloud), about 2.4 s long."""
+    import decor_lib
+    decor_lib.soft_cloud(mb, rnd, cx, cy, cz, s * 2.4, tuple(cols[:2]) if len(cols) > 1 else (cols[0], cols[0]))
+
+
+def cloud_boxes_old(mb, rnd, cx, cy, cz, s, cols):
     for k in range(rnd.randint(3, 5)):
         dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
         w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)

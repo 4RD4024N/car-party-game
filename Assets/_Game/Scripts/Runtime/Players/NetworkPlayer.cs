@@ -24,16 +24,21 @@ namespace CarParty.Players
     [RequireComponent(typeof(CarController), typeof(NetworkTransform))]
     public class NetworkPlayer : NetworkBehaviour
     {
+        /// <summary>
+        /// The room's eight car paints, one per slot: racing red, Gulf blue, signal yellow, green, plum, orange, petrol
+        /// teal, pearl white. Picked to stay apart for colour-blind players too (CIELAB distance of every pair at least
+        /// 15 under simulated protanopia, 19 under deuteranopia), with red and blue first for the two-team modes.
+        /// </summary>
         public static readonly Color[] SlotColors =
         {
-            new(0.95f, 0.26f, 0.21f),
-            new(0.13f, 0.59f, 0.95f),
-            new(1.00f, 0.80f, 0.10f),
-            new(0.30f, 0.80f, 0.31f),
-            new(0.61f, 0.15f, 0.69f),
-            new(1.00f, 0.60f, 0.00f),
-            new(0.00f, 0.74f, 0.83f),
-            new(0.91f, 0.12f, 0.39f),
+            new(0.84f, 0.12f, 0.10f),
+            new(0.42f, 0.68f, 0.88f),
+            new(0.98f, 0.80f, 0.12f),
+            new(0.12f, 0.52f, 0.24f),
+            new(0.44f, 0.06f, 0.30f),
+            new(0.96f, 0.46f, 0.06f),
+            new(0.00f, 0.50f, 0.62f),
+            new(0.93f, 0.92f, 0.88f),
         };
 
         /// <summary>
@@ -44,7 +49,7 @@ namespace CarParty.Players
         {
             SlotColors[0], SlotColors[1], SlotColors[2], SlotColors[3], SlotColors[4], SlotColors[5], SlotColors[6], SlotColors[7],
             new(0.06f, 0.06f, 0.07f),
-            new(0.92f, 0.92f, 0.90f),
+            new(0.22f, 0.23f, 0.25f),
             new(0.62f, 0.64f, 0.68f),
             new(0.42f, 0.03f, 0.10f),
             new(0.05f, 0.11f, 0.33f),
@@ -205,7 +210,11 @@ namespace CarParty.Players
 
         /// <summary>The ways a car is driven, in the order of their keys: W ahead, A left, S back, D right.</summary>
         public static readonly string[] KeyNames = { "W", "A", "S", "D" };
-        public static readonly string[] KeyWays = { "İLERİ", "SOL", "GERİ", "SAĞ" };
+        public static string[] KeyWays => new[]
+        {
+            Localization.Loc.T("player.way.ahead"), Localization.Loc.T("player.way.left"),
+            Localization.Loc.T("player.way.back"), Localization.Loc.T("player.way.right"),
+        };
 
         /// <summary>
         /// Every way to shuffle the four keys where none keeps its own way - but the plain reverse (W and S, A and D
@@ -960,11 +969,8 @@ namespace CarParty.Players
 
         // ================= Emotes =================
 
-        /// <summary>The emotes, in key order (1-4): their icon's name in Resources/Emotes and their word.</summary>
-        public static readonly (string icon, string word)[] Emotes =
-        {
-            ("Laugh", "HAHA"), ("ThumbsUp", "GG"), ("Angry", "ÖFF!"), ("Cool", "HAVA"),
-        };
+        /// <summary>The emotes, in key order (1-4): their icon's name in Resources/Emotes. Icons only, no words.</summary>
+        public static readonly string[] Emotes = { "Laugh", "ThumbsUp", "Angry", "Cool" };
 
         const float EmoteInterval = 1f;
         float nextEmote;

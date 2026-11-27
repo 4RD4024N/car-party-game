@@ -17,7 +17,8 @@ namespace CarParty.Localization
     /// Turkish in a release build.
     ///
     /// <para><b>Placeholders.</b> <c>{player}</c>: named, filled by <c>Loc.T(key, ("player", name))</c>; every language
-    /// may order them as it likes. <c>{0}</c>, <c>{1}</c>: positional, <c>Loc.T(key, a, b)</c>. <c>{Boost}</c> (a capital
+    /// may order them as it likes. <c>{player|gen}</c>: the same with a Turkish case ending (<see cref="LocSuffix"/>:
+    /// gen, loc, abl, dat, acc; other languages ignore it). <c>{0}</c>, <c>{1}</c>: positional, <c>Loc.T(key, a, b)</c>. <c>{Boost}</c> (a capital
     /// first letter, not passed in): an input action, drawn by the glyph system (G-01) through <see cref="ActionText"/>;
     /// left as it is when nothing is hooked up. <c>{{</c> and <c>}}</c> write a brace. Numbers passed in are written in
     /// the language's culture (4.250 / 4,250).</para>
@@ -271,6 +272,13 @@ namespace CarParty.Localization
 
         static string Resolve(string name, object[] positional, (string name, object value)[] named)
         {
+            // {player|gen}: the value with a case ending (LocSuffix), as the language writes it.
+            int bar = name.IndexOf('|');
+            if (bar > 0)
+            {
+                string value = Resolve(name.Substring(0, bar), positional, named);
+                return value == null ? null : LocSuffix.Apply(value, name.Substring(bar + 1), Language == Pseudo ? "en" : Language);
+            }
             if (named != null)
                 foreach (var (n, value) in named)
                     if (n == name) return Format(value);

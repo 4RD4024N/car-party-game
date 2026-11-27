@@ -241,7 +241,7 @@ namespace CarParty.EditorTools
             }
             foreach (var r in stadium.GetComponentsInChildren<Renderer>(true))
             {
-                if (r.name.StartsWith("DECO_neon")) r.sharedMaterial = Glowing("Neon", 3.5f);
+                if (r.name.StartsWith("DECO_neon")) r.sharedMaterial = Glowing("Neon", 2f);
                 else if (r.name.StartsWith("BLD_city")) r.sharedMaterial = Glowing("City", 1.4f);
             }
         }

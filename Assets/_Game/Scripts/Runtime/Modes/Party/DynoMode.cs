@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -65,7 +66,7 @@ namespace CarParty.Modes
         protected override bool BuildsOverSceneFor(int choice) => ThemeOf(choice) == ThemeWorkshop;
 
         DynoHallView BuiltHall => sanayi ? sanayi : lab ? lab.View : under;
-        string MapName => ThemeNames[ThemeOf(MapChoice)];
+        string MapName => Loc.T("map.dyno." + ThemeOf(MapChoice));
 
         public override int PickMapChoice()
         {
@@ -184,19 +185,19 @@ namespace CarParty.Modes
         /// <summary>How far the strip moves for one key (em): from one key's place to the next.</summary>
         const float KeySlotEm = 2.4f;
 
-        public override string DisplayName => "DYNO";
+        public override string DisplayName => Loc.T("mode.dyno.name");
         public override bool AllowsMutators => false; // on the rollers: the car does not drive
         public override string RecordKey => "dyno";
-        public override string RecordName => "En yüksek dyno gücü";
-        public override string RecordUnit => "HP";
+        public override string RecordName => Loc.T("mode.dyno.record");
+        public override string RecordUnit => Loc.T("mode.dyno.record.unit");
 
         // Each one's best pull of the round (its ModeValue at the end).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var pair in runs)
-                if (pair.Key) yield return ("Dinamometre Canavarı", "HP", pair.Key, pair.Value.peak);
+                if (pair.Key) yield return ("feat.dyno.power", "featunit.dyno.power", pair.Key, pair.Value.peak);
         }
-        public override string Instructions => $"{MapName}: W A S D ile devir yükselt, SPACE ile vites büyüt! Hararette anlık güç 0'a düşer ama Rekor HP korunur.";
+        public override string Instructions => Loc.T("mode.dyno.rules");
         public override bool ShowNameTags => false;
 
         // No map of the arena for bots: the cars stay on the rollers, nowhere to drive to.
@@ -506,21 +507,21 @@ namespace CarParty.Modes
                 if (player)
                 {
                     string shortName = ClipName(player.DisplayName, 9);
-                    b.nameLabel.text = isLocal ? $"▸ {shortName}" : shortName;
+                    b.nameLabel.text = isLocal ? Loc.T("mode.dyno.bay.you", ("player", shortName)) : shortName;
                     b.nameLabel.color = isLeader ? new Color(1f, 0.88f, 0.35f)
                         : isLocal ? new Color(0.45f, 0.95f, 1f)
                         : new Color(0.85f, 0.89f, 0.95f);
                 }
                 else
                 {
-                    b.nameLabel.text = $"BÖLME {bay + 1}";
+                    b.nameLabel.text = Loc.T("mode.dyno.bay", ("a", bay + 1));
                     b.nameLabel.color = new Color(0.42f, 0.46f, 0.54f);
                 }
             }
             int shownPeak = Mathf.Max(b.peakPower, power);
             if (b.hpLabel)
             {
-                b.hpLabel.text = player ? (isLeader ? $"★ {shownPeak} HP" : $"{shownPeak} HP") : "—";
+                b.hpLabel.text = player ? Loc.T("mode.dyno.bay.hp", ("a", shownPeak)) : "—";
                 b.hpLabel.color = isLeader ? new Color(1f, 0.92f, 0.45f)
                     : revs > 0.72f ? new Color(1f, 0.42f, 0.28f)
                     : player ? Color.white : new Color(0.42f, 0.46f, 0.54f);
@@ -964,7 +965,7 @@ namespace CarParty.Modes
                 localPower += powerPerKey + localGear * 18 + Mathf.Min(localStreak, 20) * 2;
                 flashShift = Time.time;
                 flashGood = Time.time;
-                CameraShake.Add(0.16f);
+                CameraShake.Rumble(0.3f, 0.4f); // the gear going in: a short shudder, not a knock
                 SoundBank.Play2D(SoundBank.PowerUp, 0.45f);
                 TriggerLocalUpshift();
                 Next();
@@ -976,7 +977,7 @@ namespace CarParty.Modes
                 localPower += powerPerKey + (localGear - 1) * 4 + Mathf.Min(localStreak, 20) * 2;
                 flashGood = Time.time;
                 CameraShake.Add(0.08f);
-                SoundBank.Play2D(SoundBank.Beep, 0.35f);
+                SoundBank.Play2D(SoundBank.Ratchet, 0.45f);
                 Next();
                 localWindow = Mathf.Max(fastestWindow, localWindow * speedUp);
             }
@@ -992,7 +993,7 @@ namespace CarParty.Modes
             localMisses++;
             flashBad = Time.time;
             bool overheated = localMisses >= lives;
-            CameraShake.Add(overheated ? 0.38f : 0.25f);
+            CameraShake.Hit(overheated ? 0.38f : 0.25f);
             TriggerLocalMisfire(overheated);
             Next();
             if (overheated)
@@ -1119,10 +1120,10 @@ namespace CarParty.Modes
         }
 
         public const int ShiftKeyIndex = ShiftKey;
-        static readonly string[] KeyLetters = { "W", "A", "S", "D", "SPACE" };
+        static readonly string[] KeyLetters = { "W", "A", "S", "D" }; // the shift (4): the language's name of the space bar
 
         /// <summary>The key's name on the keyboard ("W", "SPACE").</summary>
-        public static string KeyLabel(int key) => key >= 0 && key < KeyLetters.Length ? KeyLetters[key] : "?";
+        public static string KeyLabel(int key) => key == ShiftKey ? Loc.T("mode.dyno.key.space") : key >= 0 && key < KeyLetters.Length ? KeyLetters[key] : "?";
 
         /// <summary>This machine's run as its console shows it; false outside a round of the dyno.</summary>
         public bool HudConsole(out DynoConsole view) =>

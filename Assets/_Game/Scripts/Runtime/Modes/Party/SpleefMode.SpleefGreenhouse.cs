@@ -4,6 +4,7 @@ using CarParty.Core;
 using CarParty.Fx;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -22,7 +23,7 @@ namespace CarParty.Modes
         const string GreenhouseName = "Cam Sera";
         const string GreenhouseCellArt = "SpleefGreenhouseCell";
         /// <summary>Add to the round's instructions on this map (empty on the others).</summary>
-        string GreenhouseHint => IsGreenhouse ? " Güneş lekesindeki kareler iki kat hızlı çöker!" : string.Empty;
+        string GreenhouseHint => IsGreenhouse ? " " + Loc.T("mode.spleef.tip.greenhouse") : string.Empty;
 
         const float PlanterRadius = 7f;
         const float SunbeamCells = 5f;      // the patch's side

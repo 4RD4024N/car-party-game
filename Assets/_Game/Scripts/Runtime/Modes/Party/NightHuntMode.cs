@@ -5,6 +5,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -16,7 +17,7 @@ namespace CarParty.Modes
     /// <para>
     /// The dark is the game: nobody sees far without their headlights, and headlights give a car away. So does noise:
     /// the throttle, speed, boost and horn make a hider heard - the engine itself, and on the hunters' screens a ring
-    /// somewhere near a loud car. Holding Alt shuts a hider's exhaust: nearly silent, but held to 40 km/h and only
+    /// somewhere near a loud car. Holding the Muffle key (left Ctrl) shuts a hider's exhaust: nearly silent, but held to 40 km/h and only
     /// for so long (<see cref="MatchRules.MuffleSeconds"/>, filling again in <see cref="MatchRules.MuffleRefill"/>).
     /// Held past empty, the exhaust bangs - PATTT - and the hunters see that car through every wall for a few seconds.
     /// </para>
@@ -99,7 +100,7 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, (Vector3 where, float at)> lastClue = new(); // a hunting bot's last trace of a hider
         readonly List<(Light light, float seed, float level)> lamps = new();
 
-        public override string DisplayName => "GECE AVI";
+        public override string DisplayName => Loc.T("mode.night.name");
         public override bool PlaysInTeams => true;
 
         // Dark and drained: moonlit blues, heavy corners, the headlights doing the work.
@@ -109,8 +110,7 @@ namespace CarParty.Modes
             Filter = new Color(0.86f, 0.9f, 1.05f),
         };
         public override string Instructions =>
-            ArenaName + ": Karanlıkta saklan, süre bitene kadar yakalanma! Gaz ve korna ses yapar; Alt ile egzozu kapat (40 km/s'yi geçemezsin). " +
-            "Yaratıklar: saklananları bul, dokun ve yakala. Son 45 ve 20 sn'de çan çalar: saklananlar kısa süre görünür." + ArenaHint;
+            Loc.T("mode.night.rules");
         public override bool ShowNameTags => false;
 
         public override bool IsRoundOver =>
@@ -120,9 +120,9 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var h in hunters)
-                if (h && h.ModeValue > 0) yield return ("Avcı", "yakalama", h, h.ModeValue);
+                if (h && h.ModeValue > 0) yield return ("feat.night.catches", "featunit.night.catches", h, h.ModeValue);
             foreach (var p in escaped)
-                if (p) yield return ("Kaçak", "kurtuluş", p, 1f);
+                if (p) yield return ("feat.night.escaped", "featunit.night.escaped", p, 1f);
         }
 
         protected override bool BuildsMap => true;

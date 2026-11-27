@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Fx;
@@ -26,7 +27,7 @@ namespace CarParty.Modes
         readonly List<Vector2Int> cornFieldClearings = new();
 
         /// <summary>A line for the mode's instructions on this map.</summary>
-        string CornFieldTip => Arena == CornArena ? " Meydandaki korkuluk doğru çıkışa bakar." : string.Empty;
+        string CornFieldTip => Arena == CornArena ? " " + Loc.T("mode.maze.tip.corn") : string.Empty;
 
         /// <summary>
         /// In <see cref="GenerateTemplate"/>: on this map grows the field's maze (true: nothing more to do). A maze grown for

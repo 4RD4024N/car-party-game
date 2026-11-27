@@ -203,10 +203,10 @@ def make_brk(root, ctx, kind, loc, color="d91f1f"):
 
 # ---------- environment decor ----------
 def person(mb, rnd, x, y, z, shirts, skins, dh=0.0):
-    # dh: per-person height step so neighbouring spectators never share a coplanar shoulder/head top (z-fight)
-    sc, sk = rnd.choice(shirts), rnd.choice(skins)
-    mb.box(x - 0.28, x + 0.28, y - 0.22, y + 0.22, z, z + 0.7 + dh, sc, bottom=False)
-    mb.box(x - 0.17, x + 0.17, y - 0.17, y + 0.17, z + 0.7 + dh, z + 1.05 + dh, sk, bottom=False)
+    """A spectator (the shared one, crowd_lib); dh is kept for the callers (the shared figure's own jitter does it)."""
+    import crowd_lib
+    look = crowd_lib.look(rnd, shirts=shirts, skins=skins)
+    crowd_lib.spectator(mb, x, y, z, rnd.uniform(0, 360), rnd, lod=1, look=look, height=rnd.uniform(1.6, 1.85) + dh)
 
 def palm(mb, rnd, x, y, z, h=6.0):
     rings = [ringz(circle(6, 0.38, x, y), z), ringz(circle(6, 0.28, x, y, 0.2), z + h * 0.5), ringz(circle(6, 0.2, x, y, 0.4), z + h)]
@@ -256,6 +256,12 @@ def _clear_axis(v, others, halves, tol=0.004, step=0.01):
     return v
 
 def cloud(mb, rnd, cx, cy, cz, s, cols):
+    """A soft cumulus (decor_lib.soft_cloud), about 2.4 s long."""
+    import decor_lib
+    decor_lib.soft_cloud(mb, rnd, cx, cy, cz, s * 2.4, tuple(cols[:2]) if len(cols) > 1 else (cols[0], cols[0]))
+
+
+def cloud_boxes_old(mb, rnd, cx, cy, cz, s, cols):
     for k in range(rnd.randint(3, 5)):
         dx, dy = rnd.uniform(-s, s), rnd.uniform(-s, s)
         w, h, d = s * rnd.uniform(0.7, 1.3), s * rnd.uniform(0.25, 0.4), s * rnd.uniform(0.5, 0.9)

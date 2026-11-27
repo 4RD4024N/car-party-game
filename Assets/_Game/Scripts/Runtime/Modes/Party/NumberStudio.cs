@@ -131,7 +131,7 @@ namespace CarParty.Modes
             var air = new GameObject("Atmosphere");
             air.transform.SetParent(set, false);
             air.transform.position = center;
-            air.AddComponent<DriftAtmosphere>().Within(400f).ClearToSky().Configure(new Vector3(62f, 25f, 0f), new Color(1f, 0.97f, 0.92f), 1.25f,
+            air.AddComponent<DriftAtmosphere>().Within(400f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(new Vector3(62f, 25f, 0f), new Color(1f, 0.97f, 0.92f), 1.25f,
                 new Color(0.07f, 0.09f, 0.2f), 0.0016f, new Color(0.04f, 0.05f, 0.12f),
                 new Color(0.75f, 0.78f, 0.95f), new Color(0.65f, 0.6f, 0.75f), new Color(0.3f, 0.28f, 0.45f), 1.1f);
             return show;

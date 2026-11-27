@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Cars;
@@ -117,7 +118,7 @@ namespace CarParty.Modes
 
         public Vector3 Center => center;
 
-        public override string DisplayName => "DRİFT KRALI";
+        public override string DisplayName => Loc.T("mode.drift.name");
         public override bool AllowsMutators => false; // its own drift setup is the game
         // Each map scene's name on screen (an unknown scene: none).
         static readonly Dictionary<string, string> MapNames = new()
@@ -133,29 +134,27 @@ namespace CarParty.Modes
         {
             get
             {
-                if (!MapNames.TryGetValue(MapScene ?? string.Empty, out var name)) return string.Empty;
-                return Course is { HasNight: true } ? name + (Night ? " (gece)" : " (gündüz)") : name;
+                if (!MapNames.ContainsKey(MapScene ?? string.Empty)) return string.Empty;
+                string name = Loc.T("map." + MapScene);
+                return Course is { HasNight: true } ? Loc.T(Night ? "mode.drift.map.night" : "mode.drift.map.day", ("a", name)) : name;
             }
         }
 
-        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
-        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
 
         public override string RecordKey => "drift";
-        public override string RecordName => "En iyi drift puanı";
-        public override string RecordUnit => "puan";
+        public override string RecordName => Loc.T("mode.drift.record");
+        public override string RecordUnit => Loc.T("mode.drift.record.unit");
 
         // Each one's points (its ModeValue at the bell).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p))
             {
-                yield return ("Drift Kralı", "drift puanı", p, p.ModeValue);
-                if (tandemSeconds.TryGetValue(p, out float seconds) && seconds > 0f) yield return ("Tandem", "saniye", p, seconds);
+                yield return ("feat.drift.points", "featunit.drift.points", p, p.ModeValue);
+                if (tandemSeconds.TryGetValue(p, out float seconds) && seconds > 0f) yield return ("feat.drift.tandem", "featunit.drift.tandem", p, seconds);
             }
         }
-        public override string Instructions => MapPrefix +
-            "Space ile arkayı kaydır, gazla driftte kal, kontra ile tut! Kayarken puan toplanır; sağdan sola (ya da soldan sağa) geçtikçe çarpan artar, viraj dışındaki sarı dikdörtgenlerde 2 kat, kayan bir rakibin dibinde (tandem) 1,5 kat. Duvara çarpar ya da dönersen kombo gider.";
+        public override string Instructions => Loc.T("mode.drift.rules");
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         protected override bool BuildsMap => true;

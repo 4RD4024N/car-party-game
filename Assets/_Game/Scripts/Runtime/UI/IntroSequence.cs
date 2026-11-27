@@ -4,6 +4,7 @@ using CarParty.Cameras;
 using CarParty.Cars;
 using CarParty.Modes;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -12,8 +13,8 @@ using UnityEngine.UIElements;
 namespace CarParty.UI
 {
     /// <summary>
-    /// The few seconds before the title screen when the game starts: a pack of show cars (every model, in the slot
-    /// colours) blasts down the Grand Prix's start straight past a low roadside camera, the logo slams in, then a fade
+    /// The few seconds before the title screen when the game starts: a pack of show cars (every model, in everyday
+    /// paints) blasts down the Grand Prix's start straight past a low roadside camera, the logo slams in, then a fade
     /// to the title. Any key skips it. Plays once per launch, in the scene the game started in (not in tests, not
     /// headless). Show cars are bare painted bodies with spinning wheels, no physics.
     /// </summary>
@@ -39,6 +40,20 @@ namespace CarParty.UI
 
         // Lane (m right of the centre line) and gap behind the leader of each show car.
         static readonly (float lane, float behind)[] Pack = { (1f, 0f), (-3.5f, 6f), (4.5f, 10f), (-0.5f, 15f), (2.5f, 21f) };
+
+        // Paints off a real car park, not a palette: a few classic colours and a few greys, shuffled each launch.
+        static readonly Color[] ShowPaints =
+        {
+            new(0.62f, 0.05f, 0.06f),  // deep red
+            new(0.07f, 0.12f, 0.26f),  // midnight blue
+            new(0.72f, 0.73f, 0.74f),  // silver
+            new(0.06f, 0.06f, 0.07f),  // gloss black
+            new(0.9f, 0.9f, 0.87f),    // off-white
+            new(0.08f, 0.22f, 0.14f),  // racing green
+            new(0.33f, 0.35f, 0.37f),  // gunmetal
+            new(0.85f, 0.42f, 0.06f),  // burnt orange
+            new(0.55f, 0.6f, 0.68f),   // pale blue-grey
+        };
 
         static bool played;
         static string launchScene;
@@ -126,10 +141,11 @@ namespace CarParty.UI
             chase = cam.GetComponent<ChaseCamera>();
             if (chase) chase.enabled = false;
 
+            int paintStart = Random.Range(0, ShowPaints.Length);
             for (int i = 0; i < Pack.Length; i++)
             {
                 int model = library.Selectable((i * 3 + 1) % library.Count); // spread across the line-up
-                cars.Add(SpawnCar(library, model, NetworkPlayer.SlotColors[i % NetworkPlayer.SlotColors.Length], Pack[i].lane, Pack[i].behind));
+                cars.Add(SpawnCar(library, model, ShowPaints[(paintStart + i * 2) % ShowPaints.Length], Pack[i].lane, Pack[i].behind));
             }
             BuildOverlay(uiRoot);
             look = CarPosition(cars[0], 0f);
@@ -174,11 +190,11 @@ namespace CarParty.UI
             layer.Add(Layer("intro-bar", "intro-bar-top"));
             layer.Add(Layer("intro-bar", "intro-bar-bottom"));
             logoBox = Layer("intro-logo-box");
-            logoBox.Add(Label(GameUI.Logo, "logo", "intro-logo"));
+            logoBox.Add(Layer("logo-mark", "intro-logo-mark"));
             logoBox.Add(Label(GameUI.Tagline, "tagline", "intro-tagline"));
             logoBox.style.opacity = 0f;
             layer.Add(logoBox);
-            layer.Add(Label("Geçmek için bir tuşa bas", "intro-skip"));
+            layer.Add(Label(Loc.T("ui.intro.skip"), "intro-skip"));
             fade = Layer("intro-fade");
             layer.Add(fade);
             uiRoot.Add(layer);

@@ -4,6 +4,7 @@ using System.Linq;
 using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Networking;
 using CarParty.Players;
 using UnityEngine;
@@ -40,17 +41,17 @@ namespace CarParty.UI
             int browsed = -1;
 
             garage.Add(LevelBlock());
-            garage.Add(Text("ARABA", "section"));
+            garage.Add(Loc.Bind(Text("", "section"), "ui.garage.car"));
             var modelName = Text("", "picker-name");
             var modelSummary = Text("", "muted");
             var modelLock = Text("", "garage-lock");
             // Speed, acceleration, grip and weight as bars of five, each in its own colour.
             var modelStats = With(new VisualElement(), "stat-grid");
             var statPips = new List<VisualElement[]>();
-            foreach (var (statName, kind) in new[] { ("HIZ", "stat--speed"), ("HIZLANMA", "stat--accel"), ("YOL TUTUŞ", "stat--grip"), ("AĞIRLIK", "stat--weight") })
+            foreach (var (statName, kind) in new[] { ("ui.garage.speed", "stat--speed"), ("ui.garage.accel", "stat--accel"), ("ui.garage.grip", "stat--grip"), ("ui.garage.weight", "stat--weight") })
             {
                 var cell = With(new VisualElement(), "stat", kind);
-                cell.Add(Text(statName, "stat-name"));
+                cell.Add(Loc.Bind(Text("", "stat-name"), statName));
                 var pips = With(new VisualElement(), "stat-pips");
                 var five = new VisualElement[5];
                 for (int i = 0; i < five.Length; i++) pips.Add(five[i] = With(new VisualElement(), "stat-pip"));
@@ -63,9 +64,9 @@ namespace CarParty.UI
             garage.Add(modelSummary);
             garage.Add(modelStats);
 
-            garage.Add(Text("RENK", "section"));
+            garage.Add(Loc.Bind(Text("", "section"), "ui.garage.paint"));
             var swatches = With(new VisualElement(), "chips");
-            auto = Btn("Otomatik", () => ApplyLook(CurrentModel(), PlayerProfile.AutoColor), "swatch", "swatch-auto");
+            auto = Loc.Bind(Btn("", () => ApplyLook(CurrentModel(), PlayerProfile.AutoColor), "swatch", "swatch-auto"), "ui.rules.auto");
             swatches.Add(auto);
             for (int i = 0; i < NetworkPlayer.PaintColors.Length; i++)
             {
@@ -84,12 +85,12 @@ namespace CarParty.UI
             {
                 int model = browsed >= 0 ? browsed : CurrentModel();
                 bool locked = browsed >= 0;
-                modelName.text = library ? library[model].displayName : "—";
+                modelName.text = library ? CarModelLibrary.ShownName(library[model].displayName) : "—";
                 modelName.EnableInClassList("picker-name--locked", locked);
-                modelLock.text = locked && library ? $"KİLİTLİ  ·  Seviye {Progression.CarLevel(library[model].displayName)}'te açılır" : "";
+                modelLock.text = locked && library ? Loc.T("ui.garage.locked", ("a", Progression.CarLevel(library[model].displayName))) : "";
                 Show(modelLock, locked);
                 var tuning = library ? library[model].tuning : null;
-                modelSummary.text = tuning != null ? tuning.summary : "";
+                modelSummary.text = tuning != null ? CarModelLibrary.ShownSummary(library[model].displayName, tuning.summary) : "";
                 Show(modelStats, tuning != null);
                 if (tuning != null)
                 {
@@ -105,7 +106,7 @@ namespace CarParty.UI
                     buttons[i].EnableInClassList("swatch--active", i == color);
                     buttons[i].EnableInClassList("swatch--locked", !open);
                     buttons[i].text = open ? "" : Progression.PaintLevel(i).ToString();
-                    buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : $"{PlayerProfile.ColorNames[i]}: Seviye {Progression.PaintLevel(i)}'te açılır";
+                    buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : Loc.T("ui.garage.paint.locked", ("b", PlayerProfile.ColorNames[i]), ("a", Progression.PaintLevel(i)));
                 }
             }
 

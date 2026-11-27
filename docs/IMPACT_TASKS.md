@@ -61,7 +61,7 @@ Aynı anda çalışabilecek dalgalar:
   - Gamepad titreşimi: yok (`SetMotorSpeeds`, haptik çağrısı yok; "rumble" eşleşmeleri ses adları).
   - Sürtünme sesi/efekti: yok (`OnCollisionStay` yalnızca tavan sürtünmesi/sıçrama; `TireAudioSynth`'teki "scrape" lastik kayması).
   - `OnCollisionEnter/Stay` kullanan diğer bileşen: yalnızca `Networking/NetworkProp.cs` (host temas zamanı kaydı; ses/efekt yok).
-  - `SoundBank.Bump/Crunch/Clank/Tap` ödünç alanlar: `ArenaHazards` (5), `CombatRaceNet` (5), `HillCakeShow` (2), `SpleefFloorView` (2), `SpleefOperaRig` (2), `BombMetroRig`, `HillChessMover`, `HillCircusRig`, `MazeTempleDoorRig`, `SumoPinballTable`, `ModeCard` (birer). Ayrıca `PlayHitEverywhere` çağıranlar: 14 dosya, 2–20 m/s (Plan 1.3 satır 12).
+  - `SoundBank.Bump/Crunch/Clank/Tap` ödünç alanlar: `ArenaHazards` (5), `CombatRaceNet` (5), `HillCakeShow` (2), `SpleefFloorView` (2), `SpleefOperaRig` (2), `BombMetroRig`, `HillChessMover`, `HillCircusRig`, `MazeTempleDoorRig`, `SumoPinballRig`, `ModeCard` (birer). Ayrıca `PlayHitEverywhere` çağıranlar: 14 dosya, 2–20 m/s (Plan 1.3 satır 12).
   - Rigidbody'li prop kütleleri ve boya shader'ı: Plan Bölüm 9 ve 12-5'e yazıldı.
 
 ### CS-01 · Ses havuzu ve sınırlayıcı

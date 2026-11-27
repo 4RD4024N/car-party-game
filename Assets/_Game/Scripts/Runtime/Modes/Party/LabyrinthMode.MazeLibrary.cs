@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Fx;
@@ -40,8 +41,7 @@ namespace CarParty.Modes
         bool IsLibrary => Arena == LibraryArena;
 
         /// <summary>The lines the mode's text can carry on this map (empty on the others).</summary>
-        string MazeLibraryInstructions => IsLibrary ? " Pirinç çerçeveli raflar itince döner, ama tek yönlü: kimi kısa yol, kimi tuzak!" : string.Empty;
-        string MazeLibraryStyleSuffix => IsLibrary ? ", döner raflı" : string.Empty;
+        string MazeLibraryInstructions => IsLibrary ? " " + Loc.T("mode.maze.tip.library") : string.Empty;
 
         static Color MazeLibraryWallColor => new(0.3f, 0.2f, 0.13f);
         static Color MazeLibraryFloorColor => new(0.55f, 0.38f, 0.22f);
@@ -213,7 +213,7 @@ namespace CarParty.Modes
             air.transform.SetParent(wallRoot, false);
             air.transform.position = center;
             var fog = MazeLibraryFog.colour;
-            air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky()
+            air.AddComponent<DriftAtmosphere>().Within(HalfSpan * 2.5f).ClearToSky().Sky(Fx.SkyStyle.Indoor)
                 .Configure(new Vector3(58f, -30f, 0f), new Color(0.6f, 0.68f, 1f), 0.38f, fog, 0.002f, fog,
                     new Color(0.26f, 0.28f, 0.42f), new Color(0.38f, 0.3f, 0.22f), new Color(0.18f, 0.13f, 0.1f), 1f);
         }

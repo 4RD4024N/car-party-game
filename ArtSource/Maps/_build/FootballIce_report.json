@@ -6,7 +6,7 @@
   "SOLID_FootballIceGlass": 504,
   "DECO_FootballIceGlassPosts": 840,
   "COL_FootballIceWall": 504,
-  "COL_FootballIceCeiling": 12,
+  "COL_FootballIceCeiling": 44,
   "COL_FootballIceGoalShell_red": 92,
   "DECO_FootballIceGoalNet_red": 4192,
   "DECO_FootballIceGoalFrame_red": 336,
@@ -23,7 +23,7 @@
   "DECO_FootballIceSearchlight": 86,
   "DECO_FootballIceSearchlightLens": 10,
   "DECO_FootballIceStands": 296,
-  "DECO_FootballIceCrowd": 7656,
+  "DECO_FootballIceCrowd": 18054,
   "DECO_FootballIceMasts": 708,
   "DECO_FootballIceHuts": 8954,
   "DECO_FootballIceWindows": 332,
@@ -64,7 +64,7 @@
   "r": 19.05,
   "z": -0.6
  },
- "tris_total": 50662,
+ "tris_total": 61092,
  "snapped": {
   "172438": "16223a",
   "30475c": "2f4468",

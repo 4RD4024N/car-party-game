@@ -90,7 +90,7 @@ namespace CarParty.Impact
                 {
                     clip = BodyScratch[i].Item1,
                     volume = BodyScratch[i].Item2 * scale,
-                    pitch = Random.Range(0.9f, 1.1f),
+                    pitch = SoundBank.PitchOf(BodyScratch[i].Item1),
                     far = 90f,
                 };
             return n;

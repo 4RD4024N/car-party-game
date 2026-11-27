@@ -367,7 +367,8 @@
       "source": "Modes/Party/DriftMode.cs:TyreWall",
       "uses": 1,
       "surface": "Rubber",
-      "use": "detail"
+      "use": "detail",
+      "finish": "rubber"
     },
     {
       "hex": "#141A2E",
@@ -398,7 +399,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:60:rim",
       "uses": 2,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "gloss"
     },
     {
       "hex": "#1A0F29",
@@ -429,7 +431,8 @@
       "source": "Modes/Party/DerbyMode.cs:Tyre",
       "uses": 1,
       "surface": "Rubber",
-      "use": "detail"
+      "use": "detail",
+      "finish": "rubber"
     },
     {
       "hex": "#1A2E4D",
@@ -739,7 +742,8 @@
       "source": "ArtSource/Party/_build/build_party.py:40:HUB",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#2C2E33",
@@ -769,7 +773,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:61:belt",
       "uses": 3,
       "surface": "Rubber",
-      "use": "base"
+      "use": "base",
+      "finish": "rubber"
     },
     {
       "hex": "#2E3342",
@@ -785,7 +790,8 @@
       "uses": 1,
       "surface": null,
       "use": null,
-      "why": "cam/su/gokyuzu/bosluk"
+      "why": "cam/su/gokyuzu/bosluk",
+      "finish": "glass"
     },
     {
       "hex": "#2E5C29",
@@ -872,7 +878,8 @@
       "source": "Modes/Party/StuntTrack.cs:445:Hub",
       "uses": 2,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#333339",
@@ -1004,7 +1011,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_dd",
       "uses": 4,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#3A3D44",
@@ -1060,7 +1068,8 @@
       "uses": 3,
       "surface": null,
       "use": null,
-      "why": "cam/su/gokyuzu/bosluk"
+      "why": "cam/su/gokyuzu/bosluk",
+      "finish": "glass"
     },
     {
       "hex": "#3B5A35",
@@ -1220,7 +1229,8 @@
       "uses": 1,
       "surface": null,
       "use": null,
-      "why": "cam/su/gokyuzu/bosluk"
+      "why": "cam/su/gokyuzu/bosluk",
+      "finish": "glass"
     },
     {
       "hex": "#47494F",
@@ -1257,7 +1267,8 @@
       "source": "ArtSource/Party/_build/build_four_modes.py:25:tire_l",
       "uses": 1,
       "surface": "Rubber",
-      "use": "detail"
+      "use": "detail",
+      "finish": "rubber"
     },
     {
       "hex": "#4A4A4A",
@@ -1279,7 +1290,8 @@
       "source": "ArtSource/Party/_build/build_four_modes.py:29:iron",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#4A4F57",
@@ -1293,14 +1305,16 @@
       "source": "ArtSource/Party/_build/build_hideouts.py:57:steel",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#4A5866",
       "source": "ArtSource/Party/_build/build_party.py:38:CONT_RAIL",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#4A7838",
@@ -1497,7 +1511,8 @@
       "source": "Modes/Party/TrafficCity.cs:Metal",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#525C4C",
@@ -1648,7 +1663,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_d",
       "uses": 5,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#5B5146",
@@ -1683,7 +1699,8 @@
       "source": "ArtSource/Party/_build/build_hideouts.py:56:metal",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#5C9E4D",
@@ -1888,7 +1905,8 @@
       "source": "Modes/BombMode.Arena.cs:Steel",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#6B9E5C",
@@ -2152,14 +2170,16 @@
       "source": "ArtSource/Party/_build/build_party.py:45:STEEL_D",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#7C838B",
       "source": "ArtSource/Party/_build/build_four_modes.py:23:metal",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#7D6A2C",
@@ -2406,7 +2426,8 @@
       "source": "ArtSource/Party/_build/build_four_modes.py:31:wire",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#8F4230",
@@ -2427,7 +2448,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel",
       "uses": 3,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#8FB4D9",
@@ -2511,7 +2533,8 @@
       "source": "ArtSource/Party/_build/build_party.py:45:STEEL",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#9AA1A9",
@@ -2744,7 +2767,8 @@
       "source": "ArtSource/Party/_build/build_four_modes.py:28:gold_d",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "gloss"
     },
     {
       "hex": "#B5A784",
@@ -2776,7 +2800,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:51:steel_l",
       "uses": 3,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#B7C2CF",
@@ -2995,7 +3020,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:53:silver",
       "uses": 5,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#CC1F1A",
@@ -3017,7 +3043,8 @@
       "source": "Modes/BombMode.Arena.cs:338:Tank",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#CDB7E6",
@@ -3163,7 +3190,8 @@
       "source": "ArtSource/Party/_build/build_four_modes.py:28:gold",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "gloss"
     },
     {
       "hex": "#E0C2FF",
@@ -3254,7 +3282,8 @@
       "source": "ArtSource/Party/_build/build_bomb_factory.py:53:silver_l",
       "uses": 3,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "metal"
     },
     {
       "hex": "#E6E6EB",
@@ -3275,7 +3304,8 @@
       "source": "ArtSource/Party/_build/build_party.py:46:GOLD",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "gloss"
     },
     {
       "hex": "#E8E4D4",
@@ -3533,7 +3563,8 @@
       "source": "Modes/Party/DriftMode.cs:281:Cone",
       "uses": 1,
       "surface": "Plastic",
-      "use": "detail"
+      "use": "detail",
+      "finish": "satin"
     },
     {
       "hex": "#FF8A1F",
@@ -3556,7 +3587,8 @@
       "source": "Modes/Party/SpleefArenaArt.cs:Gold",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "gloss"
     },
     {
       "hex": "#FFB226",
@@ -3595,7 +3627,8 @@
       "source": "Modes/Party/KingCarMode.cs:Gold",
       "uses": 1,
       "surface": "PaintedMetal",
-      "use": "detail"
+      "use": "detail",
+      "finish": "gloss"
     },
     {
       "hex": "#FFD933",

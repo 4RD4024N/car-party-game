@@ -14,6 +14,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Party", "_build"))
 import build_bomb_factory as F  # noqa: E402
+sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
+import crowd_lib as CL  # noqa: E402  (the shared spectator)
 A = F.A
 
 OUT_BLEND = os.path.join(BASE, "ArtSource", "Maps", "DerbyColosseum.blend")
@@ -358,8 +360,23 @@ def stand(mb):
     mb.face([(-W, -8, top), (W, -8, top), (W, -8, 13.6), (-W, -8, 13.6)], TRAV_DD, hint=(0, -1, 0))
 
 
-# ====================================================================== CROWD 16 x 0.3 x 2.0 (front +Y): rows of cheering cards. Only the front shows.
+# ====================================================================== CROWD 16 x 0.6 x 2.0 (front +Y): a row of spectators on their feet
+# (the shared spectator, crowd_lib, at its far detail), most cheering. Every row of the stands is one of these.
 def crowd(mb):
+    r = random.Random(1912)
+    n = 18
+    w = 16.0 / n
+    for i in range(n):
+        cx = -8 + (i + 0.5) * w + r.uniform(-0.12, 0.12)
+        look = CL.look(r, shirts=TOGAS, skins=SKIN, pants=TOGAS, hairs=("2a231f", "1c1c1e", "5e3419"), shoes=("5e3419",))
+        CL.spectator(mb, cx, 0.0, 0.0, 0.0, r, pose=r.choice(("cheer", "cheer", "wave", "stand")), lod=2, look=look,
+                     height=r.uniform(1.6, 1.78))
+    # The box's corners (the model's bounds stay 16 x 0.6 x 2.0 whoever stands where).
+    mb.face([(-8, 0.3, 1.97), (-7.8, 0.3, 1.97), (-7.8, 0.3, 2.0), (-8, 0.3, 2.0)], TOGAS[0], hint=(0, 1, 0))
+    mb.face([(7.8, -0.3, 0.0), (8, -0.3, 0.0), (8, -0.3, 0.03), (7.8, -0.3, 0.03)], TOGAS[1], hint=(0, -1, 0))
+
+
+def crowd_cards_old(mb):
     r = random.Random(1912)
     n = 22
     w = 16.0 / n
@@ -452,14 +469,17 @@ def awning(mb):
 
 # ====================================================================== EMPEROR 36 x 10 x 17 (front +Y): the imperial box, the map's signature
 def person(mb, x, y, z, col, sash=None, scale=1.0, laurel=False):
+    """A figure in the imperial box (the shared spectator, crowd_lib): a toga to the ankles, facing the sand (+Y)."""
     s = scale
-    F.cyl(mb, x, y, z, z + 1.3 * s, 0.36 * s, 0.26 * s, 7, col, bottom=False, top=col)
-    F.cyl(mb, x, y, z + 1.28 * s, z + 1.4 * s, 0.1 * s, 0.1 * s, 5, SKIN[0], bottom=False, top=SKIN[0])
-    head(mb, x, y, z + 1.56 * s, 0.18 * s, SKIN[0])
+    r = random.Random(int(x * 31 + z * 7))
+    # The toga: a robe from the ground to the chest, under the spectator's own body.
+    F.cyl(mb, x, y, z, z + 1.12 * s, 0.30 * s, 0.22 * s, 8, col, bottom=False, top=col)
+    CL.spectator(mb, x, y, z, 0.0, r, pose=("wave" if laurel else r.choice(("stand", "cheer", "clap"))), lod=0, height=1.75 * s,
+                 look=dict(shirt=col, pants=col, skin=SKIN[0], hair="2a231f", shoes="5e3419", hat=None, scarf=None))
     if sash:
         F.beam(mb, (x - 0.3 * s, y + 0.2 * s, z + 0.3 * s), (x + 0.2 * s, y + 0.2 * s, z + 1.22 * s), 0.14 * s, sash)
     if laurel:
-        F.cyl(mb, x, y, z + 1.64 * s, z + 1.72 * s, 0.2 * s, 0.2 * s, 7, GOLD_L, top=GOLD)
+        F.cyl(mb, x, y, z + 1.66 * s, z + 1.72 * s, 0.135 * s, 0.135 * s, 8, GOLD_L, top=GOLD)
 
 
 def eagle(mb, x, y, z):
@@ -636,7 +656,7 @@ PARTS = [
     ("DerbyColosseumDrum", drum, (2.2, 2.2, 1.6)),
     ("DerbyColosseumChariot", chariot, (2.4, 3.6, 1.8)),
     ("DerbyColosseumStand", stand, (16, 16, 13.6)),
-    ("DerbyColosseumCrowd", crowd, (16, 0.3, 2.0)),
+    ("DerbyColosseumCrowd", crowd, (16, 0.6, 2.0)),
     ("DerbyColosseumRim", rim, (18, 3, 22)),
     ("DerbyColosseumAwning", awning, (18, 10, 3.5)),
     ("DerbyColosseumEmperor", emperor, (36, 10, 17)),

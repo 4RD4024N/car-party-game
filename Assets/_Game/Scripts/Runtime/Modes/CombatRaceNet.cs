@@ -77,8 +77,6 @@ namespace CarParty.Modes
         bool lockFromBehind, lockLeader, underFire;
         // How far the local car is in a smoke cloud's blindness (0 clear .. 1 blind), and until when it lasts.
         float smokeAmount, blindUntil;
-        GUIStyle warning;
-        Texture2D white;
 
         void Awake() => mode = GetComponent<CombatRaceMode>();
 
@@ -95,15 +93,10 @@ namespace CarParty.Modes
 
         // ================= Input (every machine) -> host =================
 
-        static bool FirePressed =>
-            !CarInput.Blocked && ((Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
-                                  || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                                  || (Gamepad.current != null && Gamepad.current.buttonWest.wasPressedThisFrame));
+        // As bound (Controls.KeyBindings): F / left mouse / X forward, G / right mouse / LB back by default.
+        static bool FirePressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("Fire");
 
-        static bool FireBackPressed =>
-            !CarInput.Blocked && ((Keyboard.current != null && Keyboard.current.gKey.wasPressedThisFrame)
-                                  || (Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame)
-                                  || (Gamepad.current != null && Gamepad.current.leftShoulder.wasPressedThisFrame));
+        static bool FireBackPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("FireBack");
 
         [Rpc(SendTo.Server)]
         void FireRpc(bool backward, RpcParams rpcParams = default)
@@ -174,7 +167,7 @@ namespace CarParty.Modes
             if (!active && view.root.activeSelf)
             {
                 SoundBank.PlayAt(SoundBank.PowerUp, view.home, 0.8f);
-                var taken = view.type == WeaponType.None ? Color.HSVToRGB(Random.value, 0.5f, 1f) : Weapons.Color(view.type);
+                var taken = view.type == WeaponType.None ? MysteryColour : Weapons.Color(view.type);
                 CarParty.Fx.FxBursts.Burst(view.home, 2.6f, taken, 40);
             }
             // Always redressed: a box can turn from a known power-up into a "?" one with the same kind byte twice.
@@ -324,7 +317,8 @@ namespace CarParty.Modes
             var car = Find(player);
             if (!car) return;
             SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.9f);
-            if (car == NetworkPlayer.Local) CameraShake.Add(0.45f);
+            // Nitro: a long low rumble of the engine at full burn, not a knock.
+            if (car == NetworkPlayer.Local) CameraShake.Rumble(0.4f, 1.2f);
             // Two long blue-white flames out of the tail for a moment, and a ring blown out behind.
             var bounds = BodyBounds(car);
             var colour = Weapons.Color(WeaponType.Nitro);
@@ -381,12 +375,17 @@ namespace CarParty.Modes
             if (struck && victim)
             {
                 // Sparks crackling round the zapped car while its controls are scrambled.
-                CarParty.Fx.FxBursts.Burst(AimPoint(victim), 3f, Weapons.Color(WeaponType.Emp), 30);
+                CarParty.Fx.FxBursts.Electric(AimPoint(victim), 3f, Weapons.Color(WeaponType.Emp));
                 var crackle = CarParty.Fx.FxEmitters.Crackle(victim.transform, BodyBounds(victim), Weapons.Color(WeaponType.Emp), Weapons.EmpTime);
                 if (crackle)
                 {
                     SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 1f);
-                    if (victim == NetworkPlayer.Local) CameraShake.Add(0.35f);
+                    // Zapped: a short jolt, then the controls buzz for the EMP's time.
+                    if (victim == NetworkPlayer.Local)
+                    {
+                        CameraShake.Hit(0.3f);
+                        CameraShake.Rumble(0.18f, Weapons.EmpTime);
+                    }
                     SoundBank.PlayAt(SoundBank.Zap, from.transform.position, 0.6f);
                     emps.Add(view);
                     return;
@@ -396,7 +395,11 @@ namespace CarParty.Modes
                 view.sparks.transform.localPosition = Vector3.up * 0.8f;
                 view.sparkUntil = Time.time + Weapons.EmpTime;
                 SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 1f);
-                if (victim == NetworkPlayer.Local) CameraShake.Add(0.35f);
+                if (victim == NetworkPlayer.Local)
+                {
+                    CameraShake.Hit(0.3f);
+                    CameraShake.Rumble(0.18f, Weapons.EmpTime);
+                }
             }
             SoundBank.PlayAt(SoundBank.Zap, from.transform.position, 0.6f);
             emps.Add(view);
@@ -417,30 +420,11 @@ namespace CarParty.Modes
 
             float dt = Time.deltaTime;
             float time = Time.time;
-            MaterialPropertyBlock rainbow = null;
             foreach (var view in pickups)
-            {
-                if (!view.root.activeSelf) continue;
-                view.root.transform.position = view.home + Vector3.up * (0.25f * Mathf.Sin(time * 2f + view.home.x));
-                view.spin.localRotation = Quaternion.Euler(0f, time * 90f % 360f, 0f);
-                if (view.type != WeaponType.None || view.shell == null) continue;
-                // A "?" box cycles through every power-up's colour: anything could be inside.
-                rainbow ??= new MaterialPropertyBlock();
-                rainbow.SetColor("_BaseColor", Color.HSVToRGB(Mathf.Repeat(time * 0.35f + view.home.x * 0.01f, 1f), 0.55f, 1f));
-                foreach (var r in view.shell) if (r) r.SetPropertyBlock(rainbow);
-            }
-
+                if (view.root.activeSelf) Hover(view, time);
+            // A fake box looks and moves just like a real one.
             foreach (var view in fakes.Values)
-            {
-                // A fake box looks and moves just like a real one.
-                if (!view.root) continue;
-                view.root.transform.position = view.home + Vector3.up * (0.25f * Mathf.Sin(time * 2f + view.home.x));
-                view.spin.localRotation = Quaternion.Euler(0f, time * 90f % 360f, 0f);
-                if (view.shell == null) continue;
-                rainbow ??= new MaterialPropertyBlock();
-                rainbow.SetColor("_BaseColor", Color.HSVToRGB(Mathf.Repeat(time * 0.35f + view.home.x * 0.01f, 1f), 0.55f, 1f));
-                foreach (var r in view.shell) if (r) r.SetPropertyBlock(rainbow);
-            }
+                if (view.root) Hover(view, time);
 
             UpdateSmoke(dt);
             UpdateTethers(dt);
@@ -623,7 +607,7 @@ namespace CarParty.Modes
             if (nextLockBeep > 0f) return;
             // Every half second far off, ten a second when it is about to hit.
             nextLockBeep = Mathf.Lerp(0.08f, 0.5f, Mathf.InverseLerp(8f, 120f, lockDistance));
-            SoundBank.Play2D(SoundBank.Beep, 0.35f);
+            SoundBank.Play2D(SoundBank.LockBeep, 0.35f);
         }
 
         /// <summary>This machine's car: a homing rocket (or the leader missile) after it, how far off (m); -1: none.</summary>
@@ -666,27 +650,23 @@ namespace CarParty.Modes
         }
 
         // The power-up in hand, the warnings (a lock, gunfire, an EMP) and the EMP's key map are the HUD's now (zone F,
-        // the middle; CombatRaceMode's HUD data and UI/Hud/Modes/CombatRaceHud). Drawn here: what sits on the world -
-        // the lock brackets round a car - and the smoke's grey.
-        void OnGUI()
+        // the middle; CombatRaceMode's HUD data and UI/Hud/Modes/CombatRaceHud). Handed to the HUD's world labels from
+        // here every frame (UI/WorldLabels, in the HUD font): what sits on the world - the lock brackets round a car -
+        // and the smoke's grey.
+        void LateUpdate()
         {
             var local = NetworkPlayer.Local;
-            if (!Active || !local || !local.IsInWorld || Event.current.type != EventType.Repaint) return;
-            float k = Screen.height / 1080f;
-            Styles(k);
-
-            DrawLockMarkers(local, k);
-
-            // In a smoke cloud: the screen goes grey (the HUD below stays readable).
-            if (smokeAmount > 0.01f)
-                Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.52f, 0.53f, 0.55f, smokeAmount * 0.88f));
+            if (!Active || !local || !local.IsInWorld) return;
+            DrawLockMarkers(local);
+            // In a smoke cloud: the screen goes grey (the HUD over it stays readable).
+            if (smokeAmount > 0.01f) CarParty.UI.WorldLabels.SetSmoke(smokeAmount);
         }
 
         /// <summary>
         /// Only on the shooter's screen: red brackets round the car a homing rocket would lock on to while one is in
         /// hand (the gun's mark too), and round the car one's own homing rocket is chasing ("KİLİTLİ").
         /// </summary>
-        void DrawLockMarkers(NetworkPlayer local, float k)
+        void DrawLockMarkers(NetworkPlayer local)
         {
             var camera = Camera.main;
             if (!camera) return;
@@ -697,7 +677,7 @@ namespace CarParty.Modes
                 if ((p.kind != WeaponType.Homing && p.kind != WeaponType.Leader) || p.shooter != me || !p.go) continue;
                 var target = Find(p.target);
                 if (!target) continue;
-                Bracket(camera, target, k, Loc.T("hud.combat.mark.locked"), true);
+                Bracket(target, Loc.T("hud.combat.mark.locked"), true);
                 any = true;
             }
             if (any) return;
@@ -716,36 +696,11 @@ namespace CarParty.Modes
                 WeaponType.Teleport => "hud.combat.mark.swap", WeaponType.Hook => "hud.combat.mark.hook",
                 WeaponType.BoostThief => "hud.combat.mark.thief", _ => "hud.combat.mark.target",
             });
-            if (aim) Bracket(camera, aim, k, label, false);
+            if (aim) Bracket(aim, label, false);
         }
 
         /// <summary>Four red corners round a car on screen, turning while it is only aimed at, still once locked.</summary>
-        void Bracket(Camera camera, NetworkPlayer car, float k, string label, bool locked)
-        {
-            Vector3 centre = AimPoint(car);
-            Vector3 screen = camera.WorldToScreenPoint(centre);
-            if (screen.z <= 0.5f) return;
-            float size = Mathf.Clamp(2600f / screen.z, 46f, 220f) * k;
-            Vector2 c = new(screen.x, Screen.height - screen.y);
-            float pulse = locked ? 1f + 0.08f * Mathf.Sin(Time.time * 14f) : 1f;
-            float half = size * 0.5f * pulse;
-            float arm = size * 0.28f, thick = Mathf.Max(3f, 5f * k);
-            var red = new Color(1f, 0.12f, 0.1f, locked ? 0.95f : 0.8f);
-            var matrix = GUI.matrix;
-            if (!locked) GUIUtility.RotateAroundPivot(Time.time * 90f % 360f, c);
-            for (int sx = -1; sx <= 1; sx += 2)
-            for (int sy = -1; sy <= 1; sy += 2)
-            {
-                Vector2 corner = c + new Vector2(sx * half, sy * half);
-                Fill(new Rect(sx < 0 ? corner.x : corner.x - arm, corner.y - thick * 0.5f, arm, thick), red);
-                Fill(new Rect(corner.x - thick * 0.5f, sy < 0 ? corner.y : corner.y - arm, thick, arm), red);
-            }
-            GUI.matrix = matrix;
-            if (locked) Fill(new Rect(c.x - thick, c.y - thick, thick * 2f, thick * 2f), red);
-            warning.normal.textColor = red;
-            GUI.Label(new Rect(c.x - 150f * k, c.y + half + 6f * k, 300f * k, 40f * k), label, warning);
-            warning.normal.textColor = Color.white;
-        }
+        void Bracket(NetworkPlayer car, string label, bool locked) => CarParty.UI.WorldLabels.AddMark(AimPoint(car), label, locked);
 
         /// <summary>
         /// The closest car in a cone in front of (or behind) <paramref name="from"/> within range: what a homing rocket
@@ -767,27 +722,6 @@ namespace CarParty.Modes
                 bestDistance = d;
             }
             return best;
-        }
-
-        void Styles(float k)
-        {
-            if (!white)
-            {
-                white = new Texture2D(1, 1);
-                white.SetPixel(0, 0, Color.white);
-                white.Apply();
-            }
-            warning ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            warning.fontSize = Mathf.RoundToInt(30f * k);
-            warning.normal.textColor = Color.white;
-        }
-
-        void Fill(Rect rect, Color colour)
-        {
-            var previous = GUI.color;
-            GUI.color = colour;
-            GUI.DrawTexture(rect, white);
-            GUI.color = previous;
         }
 
         // ================= Tracers =================
@@ -1146,7 +1080,7 @@ namespace CarParty.Modes
         // A burst of the teleport's light at a point (no bang, no shake): where a car vanished, where it came out.
         void Shimmer(Vector3 point, float size)
         {
-            if (CarParty.Fx.FxBursts.Burst(point, size * 0.6f, Weapons.Color(WeaponType.Teleport), Mathf.RoundToInt(size * 10f))) return;
+            if (CarParty.Fx.FxBursts.Teleport(point, size * 0.7f, Weapons.Color(WeaponType.Teleport))) return;
             var go = Shape(PrimitiveType.Sphere, "Teleport", Weapons.Color(WeaponType.Teleport), Vector3.one, 0f, glow: true);
             go.transform.position = point;
             flashes.Add(new FlashView { t = go.transform, life = 0.5f, size = size });
@@ -1167,7 +1101,8 @@ namespace CarParty.Modes
                 Shimmer(b, 5f);
                 SoundBank.PlayAt(SoundBank.ShieldUp, a, 0.9f);
                 SoundBank.PlayAt(SoundBank.ShieldUp, b, 0.9f);
-                if (from == NetworkPlayer.Local || to == NetworkPlayer.Local) CameraShake.Add(0.35f);
+                // Swapped: a light, quick knock (a jump cut more than a blow).
+                if (from == NetworkPlayer.Local || to == NetworkPlayer.Local) CameraShake.Hit(0.22f);
             }
             else
             {
@@ -1240,8 +1175,9 @@ namespace CarParty.Modes
             var victim = caught ? Find(target) : null;
             if (!victim) return;
             SoundBank.PlayAt(SoundBank.Clank, victim.transform.position, 1f);
-            if (victim == NetworkPlayer.Local) CameraShake.Add(0.35f);
-            if (from == NetworkPlayer.Local && !backward) CameraShake.Add(0.2f);
+            // Caught: yanked towards the one who threw it. Throwing it: a small tug back.
+            if (victim == NetworkPlayer.Local) CameraShake.Push(from.transform.position - victim.transform.position, 0.55f);
+            if (from == NetworkPlayer.Local && !backward) CameraShake.Hit(0.15f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1262,7 +1198,7 @@ namespace CarParty.Modes
             Pulse(AimPoint(thief), 3.5f, Weapons.Color(WeaponType.Nitro));
             SoundBank.PlayAt(SoundBank.PowerUp, thief.transform.position, 1f);
             SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 0.7f);
-            if (victim == NetworkPlayer.Local) CameraShake.Add(0.25f);
+            if (victim == NetworkPlayer.Local) CameraShake.Hit(0.2f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1363,7 +1299,7 @@ namespace CarParty.Modes
             CarParty.Fx.FxBursts.Dust(car.transform.position + Vector3.up * 0.2f, 4f, new Color(0.88f, 0.86f, 0.82f, 0.55f));
             SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.8f);
             SoundBank.PlayAt(SoundBank.Bump, car.transform.position, 0.7f);
-            if (car == NetworkPlayer.Local) CameraShake.Add(0.25f);
+            if (car == NetworkPlayer.Local) CameraShake.Hit(0.15f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1540,13 +1476,34 @@ namespace CarParty.Modes
             var local = NetworkPlayer.Local;
             if (!local) return;
             float d = Vector3.Distance(local.transform.position, point);
-            if (d < range) CameraShake.Add(strength * (1f - d / range));
+            if (d >= range) return;
+            // A blast: shoved away from it, and a knock that is sharp only close in.
+            float k = 1f - d / range;
+            CameraShake.Push(local.transform.position - point, strength * k);
+            CameraShake.Hit(strength * 0.7f * k * k);
         }
 
         /// <summary>
         /// A box's look: its shell tinted with the power-up's colour and its icon inside; a "?" box (type None) has a
-        /// white shell cycling through the colours (see Update) and a question mark instead.
+        /// shell in the game's yellow (<see cref="MysteryColour"/>) and a question mark instead.
         /// </summary>
+        /// <summary>A "?" box's colour: the game's yellow, the same on every box (no cycling rainbow).</summary>
+        static readonly Color MysteryColour = new(1f, 0.78f, 0.17f);
+
+        /// <summary>
+        /// A box hovering over its spot: drifting up and down on a slow noise and turning, each box at its own pace and
+        /// phase (from where it stands), so a row of them never bobs in step.
+        /// </summary>
+        static void Hover(PickupView view, float time)
+        {
+            Vector3 home = view.home;
+            float seed = Mathf.Repeat(home.x * 0.731f + home.z * 0.317f, 97f);
+            float rise = (Mathf.PerlinNoise(time * 0.55f + seed, seed * 0.37f) - 0.5f) * 0.5f;
+            view.root.transform.position = home + Vector3.up * rise;
+            float turnSpeed = 70f + Mathf.Repeat(seed * 13.7f, 35f);
+            view.spin.localRotation = Quaternion.Euler(0f, Mathf.Repeat(time * turnSpeed + seed * 37f, 360f), 0f);
+        }
+
         void Dress(PickupView view)
         {
             foreach (Transform child in view.spin) Destroy(child.gameObject);
@@ -1557,12 +1514,12 @@ namespace CarParty.Modes
             {
                 shell.transform.SetParent(view.spin, false);
                 var tint = new MaterialPropertyBlock();
-                tint.SetColor("_BaseColor", mystery ? Color.white : Color.Lerp(Color.white, Weapons.Color(view.type), 0.6f));
+                tint.SetColor("_BaseColor", mystery ? MysteryColour : Color.Lerp(Color.white, Weapons.Color(view.type), 0.6f));
                 foreach (var r in shell.GetComponentsInChildren<Renderer>()) r.SetPropertyBlock(tint);
             }
             else
             {
-                shell = Shape(PrimitiveType.Cube, "Shell", mystery ? Color.white : Weapons.Color(view.type), Vector3.one * 1.3f, 0f, glow: true);
+                shell = Shape(PrimitiveType.Cube, "Shell", mystery ? MysteryColour : Weapons.Color(view.type), Vector3.one * 1.3f, 0f, glow: true);
                 shell.transform.SetParent(view.spin, false);
                 shell.transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
             }
@@ -1840,7 +1797,6 @@ namespace CarParty.Modes
             if (root) Destroy(root);
             foreach (var m in glowMaterials.Values) if (m) Destroy(m);
             foreach (var m in litMaterials.Values) if (m) Destroy(m);
-            if (white) Destroy(white);
             base.OnDestroy();
         }
     }

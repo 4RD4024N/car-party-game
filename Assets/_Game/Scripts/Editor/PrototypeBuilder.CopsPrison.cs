@@ -294,7 +294,7 @@ namespace CarParty.EditorTools
             m.SetFloat("_Smoothness", 0.3f);
             m.EnableKeyword("_EMISSION");
             m.SetTexture("_EmissionMap", AssetDatabase.LoadAssetAtPath<Texture2D>(CityPalettePath));
-            m.SetColor("_EmissionColor", Color.white * 2.4f);
+            m.SetColor("_EmissionColor", Color.white * 1.8f);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(m);
             return m;

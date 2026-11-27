@@ -336,7 +336,9 @@ namespace CarParty.Modes
         /// <summary>
         /// Host, for bots: the arena has holes narrower than a bot looks ahead at speed, with more floor past them (the
         /// station's pits between its ring and its hub), so <see cref="BotDriver"/> looks at the ground all the way to
-        /// where it looks, not only there. False by default: a floor's far end is what counts.
+        /// where it looks, not only there - and ledges and corners with a drop on three sides (the turntable's deck
+        /// round its platter), which it backs out of instead of creeping on round. False by default: a floor's far
+        /// end is what counts.
         /// </summary>
         public virtual bool BotsMindGaps => false;
 
@@ -396,6 +398,43 @@ namespace CarParty.Modes
         /// <summary>Any machine: personal progress line for the HUD (e.g. lap and checkpoint), from replicated state.</summary>
         [Obsolete("Use FillHudPersonal (data, rendered in each machine's language; UI_HUD_PLAN 10). Kept for modes not moved yet.")]
         public virtual string DescribeForPlayer(NetworkPlayer player) => string.Empty;
+
+        /// <summary>
+        /// Any machine: a car's badge (a mode's id on the wire: "KIRMIZI", "BOMBA", "KRAL 4/10", a power-up's name) as
+        /// this machine's language shows it over the car. An unknown badge is shown as it is.
+        /// </summary>
+        public static string BadgeLabel(string badge)
+        {
+            if (string.IsNullOrEmpty(badge)) return string.Empty;
+            if (badge == SumoMode.RedTeam) return Localization.Loc.T("badge.red");
+            if (badge == SumoMode.BlueTeam) return Localization.Loc.T("badge.blue");
+            if (badge == CopsAndRobbersMode.CopBadge) return Localization.Loc.T("hud.cops.role.cop");
+            if (badge == BombMode.BadgeId) return Localization.Loc.T("badge.bomb");
+            if (badge.StartsWith(CopsAndRobbersMode.RobberBadge))
+                return Localization.Loc.T("hud.cops.role.robber") + badge.Substring(CopsAndRobbersMode.RobberBadge.Length);
+            if (badge.StartsWith(KingOfTheHillMode.KingBadgeId + " "))
+                return Localization.Loc.T("badge.king") + badge.Substring(KingOfTheHillMode.KingBadgeId.Length);
+            // The party modes' badges (ids on the wire, compared by their modes).
+            if (badge == CaptureTheFlagMode.CarrierBadge) return Localization.Loc.T("badge.flag");
+            if (badge == NightHuntMode.HunterBadge) return Localization.Loc.T("hud.night.role.hunter");
+            if (badge == NightHuntMode.HiderBadge) return Localization.Loc.T("hud.night.role.hider");
+            if (badge == TrafficHuntMode.HiderBadge) return Localization.Loc.T("hud.traffic.role.hider");
+            if (badge == TronMode.CutBadge) return Localization.Loc.T("badge.cut");
+            if (badge == DerbyMode.WreckBadge) return Localization.Loc.T("hud.derby.wreck");
+            if (badge.StartsWith(DerbyMode.HealthBadge))
+            {
+                string rest = badge.Substring(DerbyMode.HealthBadge.Length);
+                bool hot = rest.EndsWith(DerbyMode.HotTag);
+                if (hot) rest = rest.Substring(0, rest.Length - DerbyMode.HotTag.Length);
+                return Localization.Loc.T(hot ? "badge.derby.hot" : "badge.derby", ("a", rest.Trim().TrimStart('%')));
+            }
+            foreach (string team in new[] { SumoMode.RedTeam, SumoMode.BlueTeam })
+                if (badge == team + KingCarMode.KingSuffix)
+                    return Localization.Loc.T(team == SumoMode.RedTeam ? "badge.red.king" : "badge.blue.king");
+            var weapon = Weapons.FromName(badge);
+            if (weapon != WeaponType.None) return Localization.Loc.T(Weapons.NameKey(weapon));
+            return badge;
+        }
 
         /// <summary>
         /// Any machine: the look this mode's rounds are graded to on top of the game's own (see Fx.ModeGrading) - the
@@ -497,7 +536,7 @@ namespace CarParty.Modes
         }
 
         /// <summary>
-        /// Any machine, for the car it drives: the player may shut the exhaust (Alt: quiet, held to 40 km/h, see
+        /// Any machine, for the car it drives: the player may shut the exhaust (the Muffle key: quiet, held to 40 km/h, see
         /// <see cref="Cars.CarController.IsMuffled"/>) in this mode, from replicated state.
         /// </summary>
         public virtual bool AllowsMuffle(NetworkPlayer player) => false;

@@ -2,6 +2,7 @@ using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -87,7 +88,7 @@ namespace CarParty.UI
             if (seconds != shownSeconds)
             {
                 shownSeconds = seconds;
-                timer.text = $"{seconds} sn";
+                timer.text = Loc.Seconds(seconds);
             }
 
             // The cards only when something on them changed.
@@ -96,9 +97,9 @@ namespace CarParty.UI
             shownSignature = signature;
 
             var picker = GameManager.FindPlayer(vote.Picker);
-            title.text = picking ? "İNTİKAMINI SEÇ" : vote.HasModes ? "SIRADAKİ MODU SEÇ" : "İNTİKAM SEÇİLİYOR";
-            sub.text = picking ? "Sonuncusun: sıradaki tura ne geleceğine sen karar ver"
-                : picker ? $"{picker.DisplayName} sıradaki turun mutatörünü seçiyor" : string.Empty;
+            title.text = Loc.T(picking ? "ui.vote.revenge" : vote.HasModes ? "ui.vote.mode" : "ui.vote.revenge.wait");
+            sub.text = picking ? Loc.T("ui.vote.revenge.sub")
+                : picker ? Loc.T("ui.vote.revenge.picker", ("player", picker.DisplayName)) : string.Empty;
             sub.style.display = string.IsNullOrEmpty(sub.text) ? DisplayStyle.None : DisplayStyle.Flex;
 
             for (int i = 0; i < RoundVote.Choices; i++)
@@ -123,7 +124,7 @@ namespace CarParty.UI
                     var icon = Resources.Load<Texture2D>($"ModeIcons/{mode.GetType().Name}");
                     icons[i].style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
                     counts[i].style.display = DisplayStyle.Flex;
-                    counts[i].text = vote.VotesAt(i) > 0 ? $"{vote.VotesAt(i)} oy" : " ";
+                    counts[i].text = vote.VotesAt(i) > 0 ? Loc.Plural("ui.vote.count", vote.VotesAt(i)) : " ";
                 }
             }
         }

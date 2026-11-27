@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -79,10 +80,10 @@ namespace CarParty.Modes
 
         string ArenaInstructions => Arena switch
         {
-            MineRetroIndex => MineRetroInstructions,
-            SavannaArena => "Bitişe ilk sen var! Yol ikiye ayrılıyor: kısa yolda çok, uzun yolda az mayın var. Teker izlerini takip et.",
-            SaltArena => "Bitişe ilk sen var! Tuz kabuğunda gizli mayınlara dikkat et; güvenli yolu bulmak için teker izlerini takip et.",
-            _ => "Bitişe ilk sen var! Kumda gizli mayınlara dikkat et; güvenli yolu bulmak için teker izlerini takip et.",
+            MineRetroIndex => Loc.T(MineRetroInstructions),
+            SavannaArena => Loc.T("mode.mine.rules.savanna"),
+            SaltArena => Loc.T("mode.mine.rules.salt"),
+            _ => Loc.T("mode.mine.rules"),
         };
 
         float TrailLift => salt != null ? MineSaltArena.TrailLift : 0.035f;

@@ -16,7 +16,8 @@ namespace CarParty.Tests
         };
 
         static bool IsBody(AudioClip clip) =>
-            clip == SoundBank.Tap || clip == SoundBank.Bump || clip == SoundBank.Clank || clip == SoundBank.Crunch || clip == SoundBank.Glass;
+            SoundBank.SameSound(clip, SoundBank.Tap) || SoundBank.SameSound(clip, SoundBank.Bump) || SoundBank.SameSound(clip, SoundBank.Clank)
+            || SoundBank.SameSound(clip, SoundBank.Crunch) || SoundBank.SameSound(clip, SoundBank.Thud) || clip == SoundBank.Glass;
 
         [Test]
         public void Cone_NeverThumps()
@@ -46,7 +47,7 @@ namespace CarParty.Tests
             {
                 bool found = false;
                 for (int i = 0; i < n; i++)
-                    if (layers[i].clip == body[j].Item1 && Mathf.Approximately(layers[i].volume, body[j].Item2)) found = true;
+                    if (SoundBank.SameSound(layers[i].clip, body[j].Item1) && Mathf.Approximately(layers[i].volume, body[j].Item2)) found = true;
                 Assert.IsTrue(found, $"old layer {body[j].Item1.name} missing or quieter");
             }
             bool concrete = false, gravel = false;
@@ -69,7 +70,7 @@ namespace CarParty.Tests
                 Assert.AreEqual(b, n);
                 for (int i = 0; i < n; i++)
                 {
-                    Assert.AreEqual(body[i].Item1, layers[i].clip);
+                    Assert.IsTrue(SoundBank.SameSound(body[i].Item1, layers[i].clip), $"{body[i].Item1.name} / {layers[i].clip.name}");
                     Assert.AreEqual(body[i].Item2, layers[i].volume, 1e-4f);
                 }
             }

@@ -50,14 +50,14 @@ namespace CarParty.UI
             roomPanel.Add(roomTitle);
             // The code on a plate, to read out to friends; the button says when it's on the clipboard.
             roomCode = Text("", "room-code");
-            var copy = Btn("Kopyala", null, "btn-small");
+            var copy = Loc.Bind(Btn("", null, "btn-small"), "ui.room.copy");
             copy.clicked += () =>
             {
                 GUIUtility.systemCopyBuffer = SessionManager.Instance.RoomCode;
-                copy.text = "Kopyalandı!";
-                copy.schedule.Execute(() => copy.text = "Kopyala").ExecuteLater(1200);
+                copy.text = Loc.T("ui.room.copied");
+                copy.schedule.Execute(() => copy.text = Loc.T("ui.room.copy")).ExecuteLater(1200);
             };
-            roomCodeRow = With(Row(Text("ODA KODU", "room-code-caption"), roomCode, Spacer(), copy), "room-code-row");
+            roomCodeRow = With(Row(Loc.Bind(Text("", "room-code-caption"), "ui.room.code"), roomCode, Spacer(), copy), "room-code-row");
             roomPanel.Add(roomCodeRow);
             roomVisibility = Text("", "muted");
             roomPanel.Add(roomVisibility);
@@ -138,26 +138,26 @@ namespace CarParty.UI
             roomInfo.style.unityTextAlign = TextAnchor.MiddleCenter;
             roomPanel.Add(roomInfo);
 
-            readyButton = Btn("Hazırım! (R)", () =>
+            readyButton = Btn(string.Empty, () =>
             {
                 if (NetworkPlayer.Local) NetworkPlayer.Local.ToggleReady();
             }, "btn-good");
-            startButton = Btn("Maçı Başlat (F1)", () => GameManager.Instance.RequestStartMatch(), "btn-primary");
+            startButton = Btn(string.Empty, () => GameManager.Instance.RequestStartMatch(), "btn-primary");
             roomHostButtons = Row(readyButton, startButton);
             readyButton.style.flexGrow = 1;
             startButton.style.flexGrow = 1;
             roomPanel.Add(roomHostButtons);
 
-            roomGarageButton = Btn("Arabanı Seç", ToggleRoomGarage);
+            roomGarageButton = Btn(string.Empty, ToggleRoomGarage);
             var garageButton = roomGarageButton;
             garageButton.style.flexGrow = 1;
-            inviteButton = Btn("Davet Et", () => SessionManager.Instance.InviteFriends());
+            inviteButton = Loc.Bind(Btn(string.Empty, () => SessionManager.Instance.InviteFriends()), "ui.room.invite");
             inviteButton.style.flexGrow = 1;
-            leaveButton = Btn("Odadan Ayrıl", () => SessionManager.Instance.LeaveRoom(), "btn-danger");
+            leaveButton = Btn(string.Empty, () => SessionManager.Instance.LeaveRoom(), "btn-danger");
             leaveButton.style.flexGrow = 1;
             roomPanel.Add(Row(garageButton, inviteButton, leaveButton));
-            roomSettingsButton = Btn("Ayarlar", ToggleRoomSettings, "btn-small");
-            roomPanel.Add(Row(roomSettingsButton, Btn("Paneli Gizle (Esc)", () => menuOpen = false, "btn-small")));
+            roomSettingsButton = Btn(string.Empty, ToggleRoomSettings, "btn-small");
+            roomPanel.Add(Row(roomSettingsButton, Loc.Bind(Btn(string.Empty, () => menuOpen = false, "btn-small"), "ui.room.hide")));
             root.Add(roomPanel);
 
             modeTip = With(new VisualElement(), "mode-tip", "anim-in", "pop");
@@ -211,20 +211,20 @@ namespace CarParty.UI
                 roomTabButtons[i].EnableInClassList("tab--active", tabs && (int)roomTab == i);
             Show(roomGarage, roomGarageOpen);
             Show(roomSettings, roomSettingsOpen);
-            roomGarageButton.text = roomGarageOpen ? "Odaya Dön" : "Arabanı Seç";
-            roomSettingsButton.text = roomSettingsOpen ? "Odaya Dön" : "Ayarlar";
+            roomGarageButton.text = Loc.T(roomGarageOpen ? "ui.room.backtoroom" : "ui.room.garage");
+            roomSettingsButton.text = Loc.T(roomSettingsOpen ? "ui.room.backtoroom" : "ui.room.settings");
         }
 
         void RefreshRoom(SessionManager session, GameManager gm)
         {
             ShowRoomPage();
-            SetText(roomTitle, session.RoomName ?? "Oda");
+            SetText(roomTitle, session.RoomName ?? Loc.T("ui.room.untitled"));
             SetText(roomCode, session.RoomCode);
             bool solo = session.Mode == SessionMode.Solo;
             Show(roomCodeRow, !solo);
-            SetText(roomVisibility, solo ? "Botlara karşı oynuyorsun. Modu seç ve başlat!"
-                : session.Mode == SessionMode.LocalTest ? "Yerel oda (IP ile katılım)"
-                : session.RoomIsPublic ? "Herkese açık oda" : "Gizli oda (kodla katılım)");
+            SetText(roomVisibility, Loc.T(solo ? "ui.room.vis.solo"
+                : session.Mode == SessionMode.LocalTest ? "ui.room.vis.local"
+                : session.RoomIsPublic ? "ui.room.vis.public" : "ui.room.vis.private"));
             Show(roomBots, session.IsHost);
             addBotButton.SetEnabled(session.CanAddBot);
             removeBotButton.SetEnabled(session.BotCount > 0);
@@ -235,7 +235,7 @@ namespace CarParty.UI
 
             // The ping in steps of 20 ms, so the list is not rebuilt for every millisecond.
             string signature = string.Join("|", gm.Players.Select(p => $"{p.NetworkObjectId}:{p.DisplayName}:{p.IsReady}:{p.Color}:{p.IsBot}:{p.Ping / 20}"))
-                               + session.IsHost + session.MaxPlayers;
+                               + session.IsHost + session.MaxPlayers + Loc.Language;
             if (signature != playersSignature)
             {
                 // Someone just got ready (not the rows of a room just joined): their row lights up green, with a chime.
@@ -254,7 +254,7 @@ namespace CarParty.UI
                     {
                         Flash(row, "list-row--flash", 220);
                         newlyReady = true;
-                        if (player != NetworkPlayer.Local) feed.Push(player.DisplayName, "hazır!", player.Color);
+                        if (player != NetworkPlayer.Local) feed.Push(player.DisplayName, Loc.T("ui.feed.ready"), player.Color);
                     }
                     roomPlayers.Add(row);
                 }
@@ -263,7 +263,7 @@ namespace CarParty.UI
                     if (player.IsReady) readyShown.Add(player.NetworkObjectId);
                 if (newlyReady) SoundBank.Play2D(SoundBank.UiReady, 0.55f);
                 int free = session.MaxPlayers - gm.Players.Count;
-                if (free > 0) roomPlayers.Add(Text(free == 1 ? "1 boş yer" : $"{free} boş yer", "muted", "free-slots"));
+                if (free > 0) roomPlayers.Add(Text(Loc.Plural("ui.room.free", free), "muted", "free-slots"));
             }
 
             RefreshRoomModes(session, gm);
@@ -272,7 +272,7 @@ namespace CarParty.UI
             var local = NetworkPlayer.Local;
             Show(readyButton, !solo);
             readyButton.SetEnabled(local);
-            readyButton.text = local && local.IsReady ? "Hazır değilim (R)" : "Hazırım! (R)";
+            readyButton.text = Loc.T(local && local.IsReady ? "ui.room.unready" : "ui.room.ready");
             Show(startButton, session.IsHost);
             startButton.SetEnabled(gm.CanStartMatch);
             // The host's button says what it waits for (grey) until everyone is ready (yellow, START THE MATCH).
@@ -283,20 +283,20 @@ namespace CarParty.UI
                 : Loc.T("room.start.waiting", ("a", Mathf.Max(1, waiting)));
             if (startButton.text != start) startButton.text = start;
             startButton.EnableInClassList("btn-waiting", !gm.CanStartMatch);
-            SetText(roomInfo, gm.EnabledModeCount == 0 ? session.IsHost ? "Oynanacak en az bir oyun seç." : "Host'un oyun seçmesi bekleniyor..."
-                : solo ? "Maçı Başlat'a bas (ya da F1)."
+            SetText(roomInfo, gm.EnabledModeCount == 0 ? Loc.T(session.IsHost ? "ui.room.info.pickmode" : "ui.room.info.waitmode")
+                : solo ? Loc.T("ui.room.info.solo")
                 : session.IsHost
-                ? gm.CanStartMatch ? "Herkes hazır, başlatabilirsin!"
-                : gm.Players.Count < gm.MinPlayersToStart ? $"En az {gm.MinPlayersToStart} oyuncu gerekli." : "Herkes hazır olunca başlatabilirsin."
-                : "Host'un maçı başlatması bekleniyor...");
+                ? gm.CanStartMatch ? Loc.T("ui.room.info.allready")
+                : gm.Players.Count < gm.MinPlayersToStart ? Loc.T("ui.room.info.few", ("a", gm.MinPlayersToStart)) : Loc.T("ui.room.info.waitready")
+                : Loc.T("ui.room.info.waithost"));
             Show(inviteButton, session.Mode == SessionMode.Steam);
-            leaveButton.text = solo ? "Ana Menü" : session.IsHost ? "Odayı Kapat" : "Odadan Ayrıl";
+            leaveButton.text = Loc.T(solo ? "ui.room.leave.solo" : session.IsHost ? "ui.room.leave.host" : "pause.leave");
 
             // The mini lobby bar while the panel is closed: the code, players, how many ready, the keys.
             int ready = gm.Players.Count(p => p.IsReady);
             SetText(roomHintCode, solo ? Loc.T("room.bar.solo", ("a", session.BotCount))
                 : Loc.T("room.bar", ("code", $"<color=#FFD24D>{session.RoomCode}</color>"), ("a", gm.Players.Count), ("b", session.MaxPlayers), ("c", ready)));
-            // On the pad the panel (Start) holds the start button: no F1 to name.
+            // On the pad the panel (Start) holds the start button: no start key to name.
             roomHintKeys.Key = Controls.PadInput.Active ? "room.bar.keys.pad" : solo ? "room.bar.keys.solo" : session.IsHost ? "room.bar.keys.host" : "room.bar.keys";
         }
 
@@ -305,7 +305,7 @@ namespace CarParty.UI
         void RefreshRoomModes(SessionManager session, GameManager gm)
         {
             bool host = session.IsHost;
-            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter;
+            string modes = string.Concat(Enumerable.Range(0, gm.Modes.Count).Select(i => gm.IsModeEnabled(i) ? "1" : "0")) + host + roomModeFilter + Loc.Language;
             if (modes == modesSignature) return;
             modesSignature = modes;
             int chosen = gm.EnabledModeCount, total = gm.Modes.Count;
@@ -427,55 +427,85 @@ namespace CarParty.UI
                 paint = Enabled<Modes.PaintMode>(gm), derby = Enabled<Modes.DerbyMode>(gm), hill = Enabled<Modes.KingOfTheHillMode>(gm),
                 race = EnabledExactly<Modes.RaceMode>(gm), combat = Enabled<Modes.CombatRaceMode>(gm);
             bool bots = session.BotCount > 0 || session.Mode == SessionMode.Solo;
+            // Twists and drones only where a chosen mode has them (none chosen yet: every setting shows).
+            bool anyMode = gm.EnabledModeCount > 0;
+            bool twistsMatter = !anyMode || AnyEnabled(gm, m => m.AllowsMutators);
+            bool dronesMatter = !anyMode || AnyEnabled(gm, m => m.Chaos != Modes.ChaosKind.None);
             string signature = $"{host}:{players}:{rules.Cops}:{rules.FootballRed}:{rules.FlagRed}:{rules.SumoTeams}:{rules.SumoRed}:" +
                                $"{rules.BoostPower}:{rules.BoostDelay}:{rules.BoostRefill}:{rules.Creatures}:{rules.MuffleSeconds}:" +
                                $"{rules.MuffleRefill}:{rules.Chasers}:{rules.Traffic}:{rules.KingRed}:{cops}{football}{flags}{sumo}{hunt}{traffic}{kings}" +
-                               $"{paint}{derby}{hill}{race}{combat}{bots}:{rules.GetHashCode()}";
+                               $"{paint}{derby}{hill}{race}{combat}{bots}:{rules.GetHashCode()}:{Loc.Language}:{rulesAdvanced}:{twistsMatter}{dronesMatter}";
             if (signature == rulesSignature) return;
             rulesSignature = signature;
             roomRules.Clear();
             Show(roomRulesSection, true); // the boost is in every game
 
-            // The match: how many points it takes, how long a round runs, the tie-break final and the twists.
+            // The preset: the whole match's feel in one click; the one the settings match lit (none: set by hand).
+            var preset = MatchRules.Presets.Cast<MatchRules.Preset?>().FirstOrDefault(p => rules.Matches(p.Value));
+            roomRules.Add(ChoiceRow(Loc.T("ui.rules.preset"),
+                MatchRules.Presets.Select(p => Loc.T(MatchRules.PresetKey(p))).ToArray(),
+                preset.HasValue ? Array.IndexOf(MatchRules.Presets, preset.Value) : -1, host,
+                i => EditRules((ref MatchRules r) => r.ApplyPreset(MatchRules.Presets[i])), Loc.T("ui.rules.preset.custom")));
+            roomRules.Add(Text(preset.HasValue ? Loc.T(MatchRules.PresetKey(preset.Value) + ".desc") : Loc.T("ui.rules.preset.custom.desc"), "muted"));
+
+            // The basics: how many points it takes, how long a round runs, a race's laps.
             int points = gm.PointsToWin;
-            roomRules.Add(StepRow("ŞAMPİYONLUK PUANI", $"{points} puana ulaşan şampiyon", host,
+            roomRules.Add(StepRow(Loc.T("ui.rules.points"), Loc.T("ui.rules.points.value", ("a", points)), host,
                 points > MatchRules.MinPoints, points < MatchRules.MaxPoints,
                 step => EditRules((ref MatchRules r) => r.Points = (byte)Mathf.Clamp(points + step * MatchRules.PointsStep, MatchRules.MinPoints, MatchRules.MaxPoints)),
                 rules.Points == 0, () => EditRules((ref MatchRules r) => r.Points = 0)));
             int length = rules.RoundTimePercent;
-            roomRules.Add(StepRow("TUR SÜRESİ", length == MatchRules.DefaultRoundTime ? "Normal" : $"%{length}", host,
+            roomRules.Add(StepRow(Loc.T("ui.rules.roundtime"), length == MatchRules.DefaultRoundTime ? Loc.T("ui.rules.normal") : Loc.T("unit.percent", ("v", length)), host,
                 length > MatchRules.MinRoundTime, length < MatchRules.MaxRoundTime,
                 step => EditRules((ref MatchRules r) => r.RoundTime = (byte)Mathf.Clamp(length + step * MatchRules.RoundTimeStep, MatchRules.MinRoundTime, MatchRules.MaxRoundTime)),
                 length == MatchRules.DefaultRoundTime, () => EditRules((ref MatchRules r) => r.RoundTime = 0)));
-            roomRules.Add(ChoiceRow("EŞİTLİKTE FİNAL", new[] { "Final turu", "Hepsi şampiyon" }, rules.NoFinal ? 1 : 0, host,
+            if (race)
+                roomRules.Add(LapsRow(Loc.T("ui.rules.racelaps"), gm.Modes.OfType<Modes.RaceMode>().FirstOrDefault(m => m.GetType() == typeof(Modes.RaceMode)),
+                    rules.RaceLaps, host, v => EditRules((ref MatchRules r) => r.RaceLaps = v)));
+            if (combat)
+                roomRules.Add(LapsRow(Loc.T("ui.rules.combatlaps"), gm.Modes.OfType<Modes.CombatRaceMode>().FirstOrDefault(),
+                    rules.CombatLaps, host, v => EditRules((ref MatchRules r) => r.CombatLaps = v)));
+
+            // The rest folds away: the preset has set it, and most rooms never need to look.
+            var advanced = Loc.Bind(Btn("", () =>
+            {
+                rulesAdvanced = !rulesAdvanced;
+                rulesSignature = null; // drawn again with the rest shown or hidden
+            }, "btn-small"), rulesAdvanced ? "ui.rules.advanced.hide" : "ui.rules.advanced.show");
+            roomRules.Add(Row(advanced));
+            if (!rulesAdvanced) return;
+
+            roomRules.Add(ChoiceRow(Loc.T("ui.rules.tie"), new[] { Loc.T("ui.rules.tie.final"), Loc.T("ui.rules.tie.all") }, rules.NoFinal ? 1 : 0, host,
                 i => EditRules((ref MatchRules r) => r.NoFinal = i == 1)));
-            roomRules.Add(ChoiceRow("MUTATÖR TURLARI", new[] { "Kapalı", "Ara sıra", "Her tur" }, (int)rules.MutatorRate, host,
-                i => EditRules((ref MatchRules r) => r.Mutators = (byte)i)));
-            roomRules.Add(ChoiceRow("GERİDE KALANA YARDIM", new[] { "Kapalı", "Açık" }, rules.CatchUp ? 1 : 0, host,
+            if (twistsMatter)
+                roomRules.Add(ChoiceRow(Loc.T("ui.rules.twists"), new[] { Loc.T("ui.off"), Loc.T("ui.rules.twists.some"), Loc.T("ui.rules.twists.all") }, (int)rules.MutatorRate, host,
+                    i => EditRules((ref MatchRules r) => r.Mutators = (byte)i)));
+            roomRules.Add(ChoiceRow(Loc.T("ui.rules.catchup"), new[] { Loc.T("ui.off"), Loc.T("ui.on") }, rules.CatchUp ? 1 : 0, host,
                 i => EditRules((ref MatchRules r) => r.CatchUp = i == 1)));
-            roomRules.Add(ChoiceRow("ELENENLERİN DRONE'U", new[] { "Kapalı", "Açık" }, rules.NoChaos ? 0 : 1, host,
-                i => EditRules((ref MatchRules r) => r.NoChaos = i == 0)));
-            roomRules.Add(ChoiceRow("TUR ARASI OYLAMA", new[] { "Kapalı", "Sadece mod", "Mod + intikam" },
+            if (dronesMatter)
+                roomRules.Add(ChoiceRow(Loc.T("ui.rules.drone"), new[] { Loc.T("ui.off"), Loc.T("ui.on") }, rules.NoChaos ? 0 : 1, host,
+                    i => EditRules((ref MatchRules r) => r.NoChaos = i == 0)));
+            roomRules.Add(ChoiceRow(Loc.T("ui.rules.vote"), new[] { Loc.T("ui.off"), Loc.T("ui.rules.vote.modes"), Loc.T("ui.rules.vote.revenge") },
                 rules.Votes switch { MatchRules.RoundVoteRule.Off => 0, MatchRules.RoundVoteRule.ModesOnly => 1, _ => 2 }, host,
                 i => EditRules((ref MatchRules r) => r.VoteRule = (byte)(i == 0 ? MatchRules.RoundVoteRule.Off : i == 1 ? MatchRules.RoundVoteRule.ModesOnly : MatchRules.RoundVoteRule.ModesAndRevenge))));
             if (bots)
-                roomRules.Add(ChoiceRow("BOT ZORLUĞU", new[] { "Kolay", "Normal", "Zor" },
+                roomRules.Add(ChoiceRow(Loc.T("ui.rules.bots"), new[] { Loc.T("ui.rules.bots.easy"), Loc.T("ui.rules.normal"), Loc.T("ui.rules.bots.hard") },
                     rules.Bots switch { MatchRules.BotDifficulty.Easy => 0, MatchRules.BotDifficulty.Hard => 2, _ => 1 }, host,
                     i => EditRules((ref MatchRules r) => r.BotLevel = (byte)(i == 0 ? MatchRules.BotDifficulty.Easy : i == 2 ? MatchRules.BotDifficulty.Hard : MatchRules.BotDifficulty.Normal))));
 
             // The boost, for every car in every game.
-            roomRules.Add(StepRow("BOOST GÜCÜ", $"%{rules.BoostPowerPercent}", host,
+            roomRules.Add(StepRow(Loc.T("ui.rules.boostpower"), Loc.T("unit.percent", ("v", rules.BoostPowerPercent)), host,
                 rules.BoostPowerPercent > MatchRules.MinBoostPower, rules.BoostPowerPercent < MatchRules.MaxBoostPower,
                 step => EditRules((ref MatchRules r) => r.SetBoostPower(r.BoostPowerPercent + step * MatchRules.BoostPowerStep)),
                 rules.BoostPowerPercent == MatchRules.DefaultBoostPower, () => EditRules((ref MatchRules r) => r.BoostPower = 0)));
             int wait = rules.BoostDelaySeconds;
-            roomRules.Add(StepRow("BOOST SONRASI BEKLEME", wait == 0 ? "Beklemeden dolar" : $"Son kullanımdan {wait} sn sonra dolar", host,
+            roomRules.Add(StepRow(Loc.T("ui.rules.boostdelay"), wait == 0 ? Loc.T("ui.rules.boostdelay.none") : Loc.T("ui.rules.boostdelay.value", ("a", wait)), host,
                 wait > 0, wait < MatchRules.MaxBoostDelay,
                 step => EditRules((ref MatchRules r) => r.SetBoostDelay(r.BoostDelaySeconds + step)),
                 wait == MatchRules.DefaultBoostDelay, () => EditRules((ref MatchRules r) => r.BoostDelay = 0)));
             var refill = With(new VisualElement(), "rule-row");
-            refill.Add(Text("BOOST DOLUM HIZI", "rule-title"));
-            var speeds = new[] { (MatchRules.BoostRefillSpeed.Slow, "Yavaş"), (MatchRules.BoostRefillSpeed.Medium, "Orta"), (MatchRules.BoostRefillSpeed.Fast, "Hızlı") };
+            refill.Add(Text(Loc.T("ui.rules.boostrefill"), "rule-title"));
+            var speeds = new[] { (MatchRules.BoostRefillSpeed.Slow, Loc.T("ui.rules.slow")), (MatchRules.BoostRefillSpeed.Medium, Loc.T("ui.rules.medium")), (MatchRules.BoostRefillSpeed.Fast, Loc.T("ui.rules.fast")) };
             if (host)
             {
                 var chips = With(new VisualElement(), "chips");
@@ -492,25 +522,25 @@ namespace CarParty.UI
 
             if (hunt)
             {
-                roomRules.Add(TeamRow("GECE AVI", "Yaratık", "Saklanan", rules.Creatures, rules.CreatureCount(players), players, host,
+                roomRules.Add(TeamRow(Loc.T("mode.night.name"), Loc.T("ui.rules.team.creature"), Loc.T("ui.rules.team.hider"), rules.Creatures, rules.CreatureCount(players), players, host,
                     v => EditRules((ref MatchRules r) => r.Creatures = v)));
                 int shut = rules.MuffleSecondsValue, fill = rules.MuffleRefillValue;
-                roomRules.Add(StepRow("EGZOZ KAPALI KALABİLME", $"En fazla {shut} sn", host,
+                roomRules.Add(StepRow(Loc.T("ui.rules.muffle"), Loc.T("ui.rules.muffle.value", ("a", shut)), host,
                     shut > MatchRules.MinMuffleSeconds, shut < MatchRules.MaxMuffleSeconds,
                     step => EditRules((ref MatchRules r) => r.MuffleSeconds = (byte)Mathf.Clamp(r.MuffleSecondsValue + step, MatchRules.MinMuffleSeconds, MatchRules.MaxMuffleSeconds)),
                     shut == MatchRules.DefaultMuffleSeconds, () => EditRules((ref MatchRules r) => r.MuffleSeconds = 0)));
-                roomRules.Add(StepRow("EGZOZ HAKKININ DOLMASI", $"Boştan {fill} sn'de dolar", host,
+                roomRules.Add(StepRow(Loc.T("ui.rules.mufflerefill"), Loc.T("ui.rules.mufflerefill.value", ("a", fill)), host,
                     fill > MatchRules.MinMuffleRefill, fill < MatchRules.MaxMuffleRefill,
                     step => EditRules((ref MatchRules r) => r.MuffleRefill = (byte)Mathf.Clamp(r.MuffleRefillValue + step * MatchRules.MuffleRefillStep, MatchRules.MinMuffleRefill, MatchRules.MaxMuffleRefill)),
                     fill == MatchRules.DefaultMuffleRefill, () => EditRules((ref MatchRules r) => r.MuffleRefill = 0)));
             }
             if (traffic)
             {
-                roomRules.Add(TeamRow("TRAFİKTE SAKLAMBAÇ", "Polis", "Kaçak", rules.Chasers, rules.ChaserCount(players), players, host,
+                roomRules.Add(TeamRow(Loc.T("mode.traffic.name"), Loc.T("ui.rules.team.police"), Loc.T("ui.rules.team.runner"), rules.Chasers, rules.ChaserCount(players), players, host,
                     v => EditRules((ref MatchRules r) => r.Chasers = v)));
                 var density = With(new VisualElement(), "rule-row");
-                density.Add(Text("TRAFİK YOĞUNLUĞU", "rule-title"));
-                var levels = new[] { (MatchRules.TrafficLevel.Light, "Az"), (MatchRules.TrafficLevel.Medium, "Orta"), (MatchRules.TrafficLevel.Heavy, "Yoğun") };
+                density.Add(Text(Loc.T("ui.rules.traffic"), "rule-title"));
+                var levels = new[] { (MatchRules.TrafficLevel.Light, Loc.T("ui.rules.traffic.light")), (MatchRules.TrafficLevel.Medium, Loc.T("ui.rules.medium")), (MatchRules.TrafficLevel.Heavy, Loc.T("ui.rules.traffic.heavy")) };
                 if (host)
                 {
                     var chips = With(new VisualElement(), "chips");
@@ -526,82 +556,79 @@ namespace CarParty.UI
                 roomRules.Add(density);
             }
             if (cops)
-                roomRules.Add(TeamRow("HIRSIZ POLİS", "Polis", "Hırsız", rules.Cops, rules.CopCount(players), players, host,
+                roomRules.Add(TeamRow(Loc.T("mode.cops.name"), Loc.T("ui.rules.team.police"), Loc.T("ui.rules.team.robber"), rules.Cops, rules.CopCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.Cops = v; GameManager.Instance.SetRules(r); }));
             if (football)
             {
-                roomRules.Add(TeamRow("FUTBOL", "Kırmızı", "Mavi", rules.FootballRed, rules.FootballRedCount(players), players, host,
+                roomRules.Add(TeamRow(Loc.T("mode.football.name"), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.FootballRed, rules.FootballRedCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.FootballRed = v; GameManager.Instance.SetRules(r); }));
                 int goals = rules.GoalsValue(gm.Modes.OfType<Modes.FootballMode>().Select(f => f.OwnGoalsToWin).DefaultIfEmpty(2).First());
-                roomRules.Add(StepRow("FUTBOL: TURU KAZANDIRAN GOL", goals == 1 ? "İlk gol kazanır" : $"{goals} gol", host,
+                roomRules.Add(StepRow(Loc.T("ui.rules.goals"), goals == 1 ? Loc.T("ui.rules.goals.first") : Loc.Plural("ui.rules.goals.value", goals), host,
                     goals > MatchRules.MinGoals, goals < MatchRules.MaxGoals,
                     step => EditRules((ref MatchRules r) => r.Goals = (byte)Mathf.Clamp(goals + step, MatchRules.MinGoals, MatchRules.MaxGoals)),
                     rules.Goals == 0, () => EditRules((ref MatchRules r) => r.Goals = 0)));
             }
-            if (race)
-                roomRules.Add(LapsRow("YARIŞ: TUR SAYISI", gm.Modes.OfType<Modes.RaceMode>().FirstOrDefault(m => m.GetType() == typeof(Modes.RaceMode)),
-                    rules.RaceLaps, host, v => EditRules((ref MatchRules r) => r.RaceLaps = v)));
-            if (combat)
-                roomRules.Add(LapsRow("SAVAŞ YARIŞI: TUR SAYISI", gm.Modes.OfType<Modes.CombatRaceMode>().FirstOrDefault(),
-                    rules.CombatLaps, host, v => EditRules((ref MatchRules r) => r.CombatLaps = v)));
             if (kings)
-                roomRules.Add(TeamRow("KRAL ARABASI", "Kırmızı", "Mavi", rules.KingRed, rules.KingRedCount(players), players, host,
+                roomRules.Add(TeamRow(Loc.T("mode.king.name"), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.KingRed, rules.KingRedCount(players), players, host,
                     v => EditRules((ref MatchRules r) => r.KingRed = v)));
             if (flags)
-                roomRules.Add(TeamRow("BAYRAK KAPMA", "Kırmızı", "Mavi", rules.FlagRed, rules.FlagRedCount(players), players, host,
+                roomRules.Add(TeamRow(Loc.T("mode.ctf.name"), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.FlagRed, rules.FlagRedCount(players), players, host,
                     v => { var r = GameManager.Instance.Rules; r.FlagRed = v; GameManager.Instance.SetRules(r); }));
             if (sumo)
             {
                 var row = With(new VisualElement(), "rule-row");
-                row.Add(Text("SUMO", "rule-title"));
+                row.Add(Text(Loc.T("mode.sumo.name"), "rule-title"));
                 if (host)
                 {
-                    var solo = Btn("Herkes tek", () => SetSumoTeams(false), "chip");
-                    var teams = Btn("Takımlı", () => SetSumoTeams(true), "chip");
+                    var solo = Btn(Loc.T("ui.rules.solo"), () => SetSumoTeams(false), "chip");
+                    var teams = Btn(Loc.T("ui.rules.teams"), () => SetSumoTeams(true), "chip");
                     solo.EnableInClassList("chip--active", !rules.SumoTeams);
                     teams.EnableInClassList("chip--active", rules.SumoTeams);
                     row.Add(With(Row(solo, teams), "chips"));
                 }
-                else row.Add(Text(rules.SumoTeams ? "Takımlı" : "Herkes tek başına", "rule-value"));
+                else row.Add(Text(Loc.T(rules.SumoTeams ? "ui.rules.teams" : "ui.rules.solo"), "rule-value"));
                 roomRules.Add(row);
                 if (rules.SumoTeams)
-                    roomRules.Add(TeamRow("TAKIM SUMO", "Kırmızı", "Mavi", rules.SumoRed, rules.SumoRedCount(players), players, host,
+                    roomRules.Add(TeamRow(Loc.T("ui.rules.teamsize", ("a", Loc.T("mode.sumo.name"))), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.SumoRed, rules.SumoRedCount(players), players, host,
                         v => { var r = GameManager.Instance.Rules; r.SumoRed = v; GameManager.Instance.SetRules(r); }));
             }
             if (paint)
             {
-                roomRules.Add(ChoiceRow("BOYA SAVAŞI", new[] { "Herkes tek", "Takımlı" }, rules.PaintTeams ? 1 : 0, host,
+                roomRules.Add(ChoiceRow(Loc.T("mode.paint.name"), new[] { Loc.T("ui.rules.solo"), Loc.T("ui.rules.teams") }, rules.PaintTeams ? 1 : 0, host,
                     i => EditRules((ref MatchRules r) => r.PaintTeams = i == 1)));
                 if (rules.PaintTeams)
-                    roomRules.Add(TeamRow("TAKIM BOYA", "Kırmızı", "Mavi", rules.PaintRed, rules.PaintRedCount(players), players, host,
+                    roomRules.Add(TeamRow(Loc.T("ui.rules.teamsize", ("a", Loc.T("mode.paint.name"))), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.PaintRed, rules.PaintRedCount(players), players, host,
                         v => EditRules((ref MatchRules r) => r.PaintRed = v)));
             }
             if (derby)
             {
-                roomRules.Add(ChoiceRow("DEMOLITION DERBY", new[] { "Herkes tek", "Takımlı" }, rules.DerbyTeams ? 1 : 0, host,
+                roomRules.Add(ChoiceRow(Loc.T("mode.derby.name"), new[] { Loc.T("ui.rules.solo"), Loc.T("ui.rules.teams") }, rules.DerbyTeams ? 1 : 0, host,
                     i => EditRules((ref MatchRules r) => r.DerbyTeams = i == 1)));
                 if (rules.DerbyTeams)
-                    roomRules.Add(TeamRow("TAKIM DERBY", "Kırmızı", "Mavi", rules.DerbyRed, rules.DerbyRedCount(players), players, host,
+                    roomRules.Add(TeamRow(Loc.T("ui.rules.teamsize", ("a", Loc.T("mode.derby.name"))), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.DerbyRed, rules.DerbyRedCount(players), players, host,
                         v => EditRules((ref MatchRules r) => r.DerbyRed = v)));
             }
             if (hill)
             {
-                roomRules.Add(ChoiceRow("TAÇ KAPMA", new[] { "Herkes tek", "Takımlı" }, rules.HillTeams ? 1 : 0, host,
+                roomRules.Add(ChoiceRow(Loc.T("mode.hill.name"), new[] { Loc.T("ui.rules.solo"), Loc.T("ui.rules.teams") }, rules.HillTeams ? 1 : 0, host,
                     i => EditRules((ref MatchRules r) => r.HillTeams = i == 1)));
                 if (rules.HillTeams)
-                    roomRules.Add(TeamRow("TAKIM TAÇ", "Kırmızı", "Mavi", rules.HillRed, rules.HillRedCount(players), players, host,
+                    roomRules.Add(TeamRow(Loc.T("ui.rules.teamsize", ("a", Loc.T("mode.hill.name"))), Loc.T("ui.rules.team.red"), Loc.T("ui.rules.team.blue"), rules.HillRed, rules.HillRedCount(players), players, host,
                         v => EditRules((ref MatchRules r) => r.HillRed = v)));
             }
         }
 
-        /// <summary>A setting with a few named choices: chips for the host (the one in use lit), its name for a guest.</summary>
-        static VisualElement ChoiceRow(string title, string[] labels, int active, bool host, Action<int> pick)
+        /// <summary>
+        /// A setting with a few named choices: chips for the host (the one in use lit), its name for a guest
+        /// (<paramref name="none"/> when no choice is in use, <paramref name="active"/> -1).
+        /// </summary>
+        static VisualElement ChoiceRow(string title, string[] labels, int active, bool host, Action<int> pick, string none = null)
         {
             var row = With(new VisualElement(), "rule-row");
             row.Add(Text(title, "rule-title"));
             if (!host)
             {
-                row.Add(Text(labels[Mathf.Clamp(active, 0, labels.Length - 1)], "rule-value"));
+                row.Add(Text(active < 0 && none != null ? none : labels[Mathf.Clamp(active, 0, labels.Length - 1)], "rule-value"));
                 return row;
             }
             var chips = With(new VisualElement(), "chips");
@@ -645,7 +672,7 @@ namespace CarParty.UI
             }
             var less = Btn("−", () => step(-1), "btn-small", "stepper");
             var more = Btn("+", () => step(1), "btn-small", "stepper");
-            var standard = Btn("Varsayılan", reset, "chip");
+            var standard = Btn(Loc.T("ui.rules.default"), reset, "chip");
             less.SetEnabled(canLess);
             more.SetEnabled(canMore);
             standard.EnableInClassList("chip--active", isDefault);
@@ -658,6 +685,14 @@ namespace CarParty.UI
             var r = GameManager.Instance.Rules;
             r.SumoTeams = teams;
             GameManager.Instance.SetRules(r);
+        }
+
+        /// <summary>Some chosen mode is <paramref name="like"/> (has twists, has drones).</summary>
+        static bool AnyEnabled(GameManager gm, Func<Modes.GameMode, bool> like)
+        {
+            for (int i = 0; i < gm.Modes.Count; i++)
+                if (gm.Modes[i] && gm.IsModeEnabled(i) && like(gm.Modes[i])) return true;
+            return false;
         }
 
         static bool Enabled<T>(GameManager gm) where T : Modes.GameMode
@@ -683,7 +718,7 @@ namespace CarParty.UI
         {
             int own = mode ? mode.OwnLaps : 1;
             int laps = setting == 0 ? own : Mathf.Clamp(setting, MatchRules.MinLaps, MatchRules.MaxLaps);
-            return StepRow(title, laps == 1 ? "1 tur" : $"{laps} tur", host,
+            return StepRow(title, Loc.Plural("ui.rules.laps", laps), host,
                 laps > MatchRules.MinLaps, laps < MatchRules.MaxLaps,
                 step => set((byte)Mathf.Clamp(laps + step, MatchRules.MinLaps, MatchRules.MaxLaps)),
                 setting == 0, () => set(0));
@@ -698,8 +733,8 @@ namespace CarParty.UI
         {
             var row = With(new VisualElement(), "rule-row");
             row.Add(Text(title, "rule-title"));
-            string split = players < 2 ? "En az 2 oyuncu gerekli" : $"{first} {count}  –  {players - count} {second}";
-            var value = Text(split + (setting == 0 && players >= 2 ? "   (otomatik)" : ""), "rule-value", "grow");
+            string split = players < 2 ? Loc.T("ui.room.info.few", ("a", 2)) : $"{first} {count}  –  {players - count} {second}";
+            var value = Text(split + (setting == 0 && players >= 2 ? "   " + Loc.T("ui.rules.auto.tag") : ""), "rule-value", "grow");
             if (!host)
             {
                 row.Add(value);
@@ -707,7 +742,7 @@ namespace CarParty.UI
             }
             var less = Btn("−", () => set((byte)Mathf.Max(1, count - 1)), "btn-small", "stepper");
             var more = Btn("+", () => set((byte)Mathf.Min(players - 1, count + 1)), "btn-small", "stepper");
-            var auto = Btn("Otomatik", () => set(0), "chip");
+            var auto = Btn(Loc.T("ui.rules.auto"), () => set(0), "chip");
             less.SetEnabled(players >= 2 && count > 1);
             more.SetEnabled(players >= 2 && count < players - 1);
             auto.EnableInClassList("chip--active", setting == 0);
@@ -726,6 +761,7 @@ namespace CarParty.UI
             // The slot: its colour with its number on it (the number reads without the colour).
             var slot = With(new Label((player.Slot + 1).ToString()), "player-slot");
             slot.style.backgroundColor = player.Color;
+            slot.style.color = player.Color.grayscale > 0.45f ? new Color(0.08f, 0.08f, 0.1f) : Color.white;
             var name = Text(player.DisplayName, "grow", "ellipsis");
             name.style.color = player.TextColor;
             name.enableRichText = false;

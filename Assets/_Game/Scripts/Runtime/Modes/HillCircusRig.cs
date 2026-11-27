@@ -478,7 +478,7 @@ namespace CarParty.Modes
             Vector3 muzzle = path.Count > 0 ? path[0] : start;
             SoundBank.PlayAt(SoundBank.Launch, muzzle, 1f);
             SoundBank.PlayAt(SoundBank.Firework, muzzle, 0.7f);
-            FxBursts.Burst(muzzle, 2.2f, new Color(1f, 0.82f, 0.25f), 40);
+            FxBursts.Muzzle(muzzle, dir + Vector3.up * 0.7f, 2.2f);
             Color[] confetti = { new(0.95f, 0.2f, 0.2f), new(1f, 0.85f, 0.2f), new(0.25f, 0.5f, 1f), new(0.3f, 0.85f, 0.4f), Color.white };
             for (int i = 0; i < 36; i++)
                 FxBursts.Confetti(muzzle, (dir * 9f + Vector3.up * 6f) + Random.insideUnitSphere * 4f, 0.6f, confetti[i % confetti.Length]);
@@ -605,12 +605,14 @@ namespace CarParty.Modes
                 buntings[i].rotation = Quaternion.AngleAxis(angle, buntingAxis[i]) * buntingRest[i];
             }
             bool cheering = Time.time < cheerUntil;
+            // The audience: still between acts but for the odd fidget; on a cheer, everyone up, each at their own time.
             for (int i = 0; i < crowds.Length; i++)
             {
-                float amp = cheering ? 0.16f : 0.04f;
-                float rate = cheering ? 3.2f : 1.1f;
-                float bob = Mathf.Max(0f, Mathf.Sin((Time.time * rate + i / 3f) * Mathf.PI * 2f));
-                crowds[i].localPosition = crowdRest[i] + Vector3.up * (amp * bob);
+                float seed = CarParty.Fx.IdleMotion.Seed(i);
+                float lift = cheering
+                    ? 0.16f * CarParty.Fx.IdleMotion.Hops(Time.time, seed, 3.4f, 0.85f)
+                    : CarParty.Fx.IdleMotion.Moves(seed, 0.35f) ? 0.04f * CarParty.Fx.IdleMotion.Hops(Time.time, seed, 0.9f, 0.3f) : 0f;
+                crowds[i].localPosition = crowdRest[i] + Vector3.up * lift;
             }
             flashClock -= Time.deltaTime;
             if (flashClock <= 0f)

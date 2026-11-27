@@ -4,6 +4,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -51,15 +52,15 @@ namespace CarParty.Modes
         /// <summary>This round's checkpoints, the start first and the finish last.</summary>
         public IReadOnlyList<StuntTrack.Checkpoint> Checkpoints => Track?.Checkpoints;
 
-        public override string DisplayName => "AKROBASİ YARIŞI";
-        public override string Instructions => $"{MapName}: duvarlarda sür, takla at, ilk bitişe ulaşan kazanır!";
+        public override string DisplayName => Loc.T("mode.stunt.name");
+        public override string Instructions => Loc.T("mode.stunt.rules");
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || (roundStarted && Players != null && Players.Where(p => p).All(p => finished.Contains(p)));
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in reached)
-                if (p && count > 0) yield return ("Akrobat", "kontrol noktası", p, count);
+                if (p && count > 0) yield return ("feat.stunt.checkpoints", "featunit.stunt.checkpoints", p, count);
         }
 
         protected override bool BuildsMap => true;

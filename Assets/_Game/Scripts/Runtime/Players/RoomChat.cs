@@ -87,10 +87,10 @@ namespace CarParty.Players
         /// <summary>The notice for a refused line.</summary>
         public static string Explain(Refusal refusal, float seconds) => refusal switch
         {
-            Refusal.TooLong => $"Mesaj en fazla {MaxLength} karakter olabilir.",
-            Refusal.TooFast => "Biraz yavaş: mesajlar arasında kısa bir ara ver.",
-            Refusal.Muted => $"Çok hızlı yazdın, {Mathf.CeilToInt(seconds)} sn sonra tekrar yazabilirsin.",
-            Refusal.Repeated => "Aynı mesajı üst üste gönderemezsin.",
+            Refusal.TooLong => Localization.Loc.T("chat.refused.long", ("a", MaxLength)),
+            Refusal.TooFast => Localization.Loc.T("chat.refused.fast"),
+            Refusal.Muted => Localization.Loc.T("chat.refused.muted", ("a", Mathf.CeilToInt(seconds))),
+            Refusal.Repeated => Localization.Loc.T("chat.refused.repeat"),
             _ => string.Empty,
         };
 

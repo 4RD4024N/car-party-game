@@ -19,11 +19,7 @@ namespace CarParty.UI.Hud
         static float nextEvent;
         static int eventIndex;
 
-        static readonly Color[] SlotColours =
-        {
-            new(0.96f, 0.26f, 0.21f), new(0.13f, 0.59f, 0.95f), new(0.3f, 0.69f, 0.31f), new(1f, 0.76f, 0.03f),
-            new(0.61f, 0.15f, 0.69f), new(1f, 0.6f, 0f), new(0f, 0.74f, 0.83f), new(0.91f, 0.12f, 0.39f),
-        };
+        static readonly Color[] SlotColours = Players.NetworkPlayer.SlotColors;
 
         static readonly (string main, string sub)[] Events =
         {

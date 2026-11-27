@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
@@ -75,20 +76,18 @@ namespace CarParty.Modes
         Transform root;
         Transform redVisual, blueVisual;
 
-        public override string DisplayName => "BAYRAK KAPMA";
+        public override string DisplayName => Loc.T("mode.ctf.name");
         public override bool PlaysInTeams => true;
-        public override string Instructions => ArenaName + ": " +
-            "Rakibin bayrağını kap ve kendi üssüne getir! Taşıyana çarparak bayrağı düşür. " +
-            "Taşıyan boost kullanamaz; takım arkadaşına dokunarak pas verir.";
+        public override string Instructions => Loc.T("mode.ctf.rules");
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, count) in captures)
-                if (p && count > 0) yield return ("Bayrakçı", "bayrak", p, count);
+                if (p && count > 0) yield return ("feat.ctf.captures", "featunit.ctf.captures", p, count);
             foreach (var (p, count) in tackles)
-                if (p && count > 0) yield return ("Bayrak Düşüren", "düşürme", p, count);
+                if (p && count > 0) yield return ("feat.ctf.tackles", "featunit.ctf.tackles", p, count);
             foreach (var (p, count) in passes)
-                if (p && count > 0) yield return ("Paslaşan", "pas", p, count);
+                if (p && count > 0) yield return ("feat.ctf.passes", "featunit.ctf.passes", p, count);
         }
         public override bool IsRoundOver =>
             TimeRemaining <= 0f || redCaptures >= capturesToWin || blueCaptures >= capturesToWin;

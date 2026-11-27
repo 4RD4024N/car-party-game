@@ -53,7 +53,7 @@ namespace CarParty.EditorTools
 
         [Serializable] class Json { public SetJson[] sets; public PaletteJson[] palette; }
         [Serializable] class SetJson { public string key; public float tileMeters; public bool directional; }
-        [Serializable] class PaletteJson { public string hex; public string surface; public string use; }
+        [Serializable] class PaletteJson { public string hex; public string surface; public string use; public string finish; }
 
         static bool due = true;
         static double nextTry;
@@ -137,15 +137,16 @@ namespace CarParty.EditorTools
             // 3. The palette's cells and every colour's surface.
             var index = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             for (int i = 0; i < sets.Count; i++) index[sets[i].key] = i;
-            var byHex = new Dictionary<string, (int index, bool detail)>(StringComparer.OrdinalIgnoreCase);
+            var byHex = new Dictionary<string, (int index, bool detail, int finish)>(StringComparer.OrdinalIgnoreCase);
             var colors = new List<SurfaceLibrary.ColorSurface>();
             foreach (var entry in json.palette ?? Array.Empty<PaletteJson>())
             {
                 if (string.IsNullOrEmpty(entry.hex) || !ColorUtility.TryParseHtmlString(entry.hex, out Color c)) continue;
                 int at = !string.IsNullOrEmpty(entry.surface) && index.TryGetValue(entry.surface, out int found) ? found : -1;
                 bool asDetail = entry.use == "detail";
-                byHex[Hex(c)] = (at, asDetail);
-                colors.Add(new SurfaceLibrary.ColorSurface { color = c, index = at, detail = asDetail });
+                int finish = FinishCode(entry.finish);
+                byHex[Hex(c)] = (at, asDetail, finish);
+                colors.Add(new SurfaceLibrary.ColorSurface { color = c, index = at, detail = asDetail, finish = (byte)finish });
             }
             var cells = SaveTexture(BuiltFolder + "/SurfaceCells.asset", PaletteCells(byHex));
             var scales = SaveTexture(BuiltFolder + "/SurfaceScales.asset", Scales(sets));
@@ -177,6 +178,7 @@ namespace CarParty.EditorTools
                 element.FindPropertyRelative("color").colorValue = colors[i].color;
                 element.FindPropertyRelative("index").intValue = colors[i].index;
                 element.FindPropertyRelative("detail").boolValue = colors[i].detail;
+                element.FindPropertyRelative("finish").intValue = colors[i].finish;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(library);
@@ -195,6 +197,10 @@ namespace CarParty.EditorTools
             int mapped = colors.Count(c => c.index >= 0);
             Debug.Log($"[CarParty] Surfaces built: {sets.Count} surfaces, {mapped} of {colors.Count} colours textured.");
         }
+
+        // A colour's finish as the shader numbers it (SurfaceTriplanar FinishOf): matte unless surfaces.json says.
+        static readonly string[] Finishes = { "matte", "gloss", "metal", "chrome", "glass", "rubber", "satin" };
+        static int FinishCode(string finish) => string.IsNullOrEmpty(finish) ? 0 : Math.Max(0, Array.IndexOf(Finishes, finish.ToLowerInvariant()));
 
         static string MapPath(string key, Kind kind) => $"{Folder}/{key}/{key}_{kind}.png";
 
@@ -281,8 +287,8 @@ namespace CarParty.EditorTools
             return SaveTexture($"{BuiltFolder}/Surface{kind}.asset", array);
         }
 
-        // The palette's cells (16×16, the cell's middle pixel its colour) and the surface each colour stands for.
-        static Texture2D PaletteCells(Dictionary<string, (int index, bool detail)> byHex)
+        // The palette's cells (16×16, the cell's middle pixel its colour), the surface each colour stands for and its finish.
+        static Texture2D PaletteCells(Dictionary<string, (int index, bool detail, int finish)> byHex)
         {
             var palette = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             palette.LoadImage(File.ReadAllBytes(PalettePath));
@@ -293,8 +299,8 @@ namespace CarParty.EditorTools
                 for (int cx = 0; cx < Cells; cx++)
                 {
                     Color c = palette.GetPixel(cx * cellSize + cellSize / 2, cy * cellSize + cellSize / 2);
-                    var surface = byHex.TryGetValue(Hex(c), out var s) ? s : (-1, false);
-                    cells.SetPixel(cx, cy, new Color32((byte)(surface.Item1 + 1), (byte)(surface.Item2 ? 255 : 0), 0, 255));
+                    var surface = byHex.TryGetValue(Hex(c), out var s) ? s : (-1, false, 0);
+                    cells.SetPixel(cx, cy, new Color32((byte)(surface.Item1 + 1), (byte)(surface.Item2 ? 255 : 0), (byte)surface.Item3, 255));
                 }
             cells.Apply(false, false);
             UnityEngine.Object.DestroyImmediate(palette);

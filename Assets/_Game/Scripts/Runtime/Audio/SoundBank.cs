@@ -5,46 +5,65 @@ using UnityEngine;
 namespace CarParty.Audio
 {
     /// <summary>
-    /// Procedurally synthesised sounds, generated once on first use, so the prototype needs no audio files.
-    /// Loops are built from whole cycles so they repeat without clicks.
+    /// The game's sounds: recorded samples from Resources/Sfx where there are any (CC0, see CREDITS.txt there; several
+    /// takes of a sound picked without repeating, SoundBank.Variants.cs), procedurally synthesised ones otherwise -
+    /// generated once on first use. Loops are built from whole cycles so they repeat without clicks.
     /// </summary>
     public static partial class SoundBank
     {
         const int Rate = 44100;
 
-        static AudioClip siren, skid, bump, tap, clank, crunch, glass, explosion, beep, go, horn, ding, whistle;
-        static AudioClip launch, gunshot, powerUp, shieldUp, mineDrop, zap, backfire, scare, bombTick, alarm, gust, bombBlast, fanfare, cardIn;
-        static AudioClip uiHover, uiClick, uiSwoosh, uiTick, uiBoostReady, uiReady;
+        static AudioClip siren, skid, glass, beep, go, ding;
+        static AudioClip launch, gunshot, shieldUp, mineDrop, zap, backfire, scare, bombTick, alarm, gust, fanfare, cardIn;
+        static AudioClip uiSwoosh, uiReady;
 
         // ---------- The menus ----------
 
-        /// <summary>The pointer onto a button: a tiny bright tick.</summary>
-        public static AudioClip UiHover => uiHover ? uiHover : uiHover = Build("UiHover", 0.05f, UiHoverSample);
+        /// <summary>The pointer onto a button: a soft little tick, in takes (Kenney Interface Sounds, CC0).</summary>
+        public static AudioClip UiHover => Take("UiHover", 0.96f, 1.04f, 3, i => Synth("UiHover", 0.05f, UiHoverSample(i)));
 
-        /// <summary>A button pressed: a round "pop", its pitch dropping fast.</summary>
-        public static AudioClip UiClick => uiClick ? uiClick : uiClick = Build("UiClick", 0.14f, UiClickSample);
+        /// <summary>A button pressed: a soft snap and a round pop, in takes.</summary>
+        public static AudioClip UiClick => Take("UiClick", 0.96f, 1.04f, 3, i => Synth("UiClick", 0.14f, UiClickSample(i)));
 
         /// <summary>A panel or page coming in: a short rising whoosh of air.</summary>
         public static AudioClip UiSwoosh => uiSwoosh ? uiSwoosh : uiSwoosh = Build("UiSwoosh", 0.26f, UiSwooshSample());
 
-        /// <summary>A slider moved a notch: a dry little click.</summary>
-        public static AudioClip UiTick => uiTick ? uiTick : uiTick = Build("UiTick", 0.03f, UiTickSample);
+        /// <summary>A slider moved a notch: a dry little click, in takes.</summary>
+        public static AudioClip UiTick => Take("UiTick", 0.96f, 1.04f, 3, i => Synth("UiTick", 0.03f, UiTickSample(i)));
 
-        /// <summary>The boost tank full again: two quick rising blips.</summary>
-        public static AudioClip UiBoostReady => uiBoostReady ? uiBoostReady : uiBoostReady = Build("UiBoostReady", 0.22f, UiBoostReadySample);
+        /// <summary>The boost tank full again: a quick airy rise into a bright ping.</summary>
+        public static AudioClip UiBoostReady => Take("UiBoostReady", 0.97f, 1.03f, 2, i => Synth("UiBoostReady", 0.3f, UiBoostReadySample(i)));
 
         /// <summary>A player in the room ready: a soft major chord, bell-like.</summary>
         public static AudioClip UiReady => uiReady ? uiReady : uiReady = Build("UiReady", 0.5f, UiReadySample);
 
-        static float UiHoverSample(float t) =>
-            (Mathf.Sin(2f * Mathf.PI * 2400f * t) * 0.6f + Noise() * 0.15f) * Mathf.Exp(-t * 110f) * 0.5f * Attack(t, 0.001f);
-
-        static float UiClickSample(float t)
+        // A soft tick: band-passed noise with a faint woody ring, its centre a little different per take.
+        static Func<float, float> UiHoverSample(int take)
         {
-            float pitch = 380f + 620f * Mathf.Exp(-t * 45f);
-            float pop = Mathf.Sin(2f * Mathf.PI * pitch * t) * Mathf.Exp(-t * 32f);
-            float body = Mathf.Sin(2f * Mathf.PI * 190f * t) * Mathf.Exp(-t * 40f) * 0.35f;
-            return SoftClip((pop + body) * 0.9f) * 0.7f * Attack(t, 0.001f) * Release(t, 0.14f, 0.03f);
+            var random = new System.Random(2400 + take);
+            float f = 1500f + take * 230f, low = 0f, band = 0f;
+            return t =>
+            {
+                low += (Noise(random) - low) * 0.35f;
+                band += (low - band) * 0.12f;
+                float tick = (low - band) * Mathf.Exp(-t * 160f) * 1.4f;
+                float ring = Mathf.Sin(2f * Mathf.PI * f * t) * Mathf.Exp(-t * 120f) * 0.25f;
+                return (tick + ring) * 0.45f * Attack(t, 0.001f);
+            };
+        }
+
+        static Func<float, float> UiClickSample(int take)
+        {
+            var random = new System.Random(3800 + take);
+            float start = 900f + take * 120f, low = 0f;
+            return t =>
+            {
+                float pitch = 300f + start * Mathf.Exp(-t * 50f);
+                float pop = Mathf.Sin(2f * Mathf.PI * pitch * t) * Mathf.Exp(-t * 34f);
+                low += (Noise(random) - low) * 0.5f;
+                float snap = low * Mathf.Exp(-t * 500f) * 0.6f;
+                return SoftClip((pop * 0.8f + snap) * 0.9f) * 0.7f * Attack(t, 0.0008f) * Release(t, 0.14f, 0.03f);
+            };
         }
 
         static Func<float, float> UiSwooshSample()
@@ -62,15 +81,33 @@ namespace CarParty.Audio
             };
         }
 
-        static float UiTickSample(float t) =>
-            (Mathf.Sin(2f * Mathf.PI * 3200f * t) * 0.5f + Noise() * 0.3f) * Mathf.Exp(-t * 220f) * 0.5f;
-
-        static float UiBoostReadySample(float t)
+        static Func<float, float> UiTickSample(int take)
         {
-            float f = t < 0.08f ? 880f : 1320f;
-            float local = t < 0.08f ? t : t - 0.08f;
-            return (Mathf.Sin(2f * Mathf.PI * f * t) + 0.3f * Mathf.Sin(4f * Mathf.PI * f * t)) * 0.3f
-                   * Attack(local, 0.004f) * Mathf.Exp(-local * 18f) * Release(t, 0.22f, 0.03f);
+            var random = new System.Random(3200 + take);
+            float low = 0f;
+            return t =>
+            {
+                float n = Noise(random);
+                low += (n - low) * (0.3f + take * 0.08f);
+                return (n - low) * Mathf.Exp(-t * 300f) * 0.45f * Attack(t, 0.0005f);
+            };
+        }
+
+        // A short noise riser opening up, landing on a bell-like ping (inharmonic partials), the takes a little apart.
+        static Func<float, float> UiBoostReadySample(int take)
+        {
+            var random = new System.Random(6800 + take);
+            float low = 0f, f = 1320f * (take == 0 ? 1f : 1.06f);
+            return t =>
+            {
+                float k = Mathf.Clamp01(t / 0.12f);
+                low += (Noise(random) - low) * Mathf.Lerp(0.05f, 0.5f, k);
+                float rise = low * k * Mathf.Clamp01((0.14f - t) / 0.03f) * 0.35f;
+                float u = t - 0.11f;
+                float ping = u < 0f ? 0f : (Mathf.Sin(2f * Mathf.PI * f * u) * 0.5f + Mathf.Sin(2f * Mathf.PI * f * 2.76f * u) * Mathf.Exp(-u * 30f) * 0.2f
+                                           + Mathf.Sin(2f * Mathf.PI * f * 1.5f * u) * 0.15f) * Mathf.Exp(-u * 14f) * Attack(u, 0.002f);
+                return SoftClip(rise + ping * 0.6f) * Release(t, 0.3f, 0.04f);
+            };
         }
 
         static float UiReadySample(float t)
@@ -82,10 +119,18 @@ namespace CarParty.Audio
         }
 
         public static AudioClip Skid => skid ? skid : skid = Build("Skid", 1f, NoiseFilter(0.35f, 0.02f, 0.6f));
-        public static AudioClip Bump => bump ? bump : bump = Build("Bump", 0.55f, BumpSample());
-        public static AudioClip Tap => tap ? tap : tap = Build("Tap", 0.28f, TapSample());
-        public static AudioClip Clank => clank ? clank : clank = Build("Clank", 0.6f, ClankSample);
-        public static AudioClip Crunch => crunch ? crunch : crunch = Build("Crunch", 0.8f, CrunchSample());
+        // The car's body in a hit, each in several takes (recorded: dull metal collisions by Black Lodge Games and
+        // qubodup's crash, CC0), never the same take twice running, each with its own spread of pitch.
+        /// <summary>A light knock, bumper on bumper.</summary>
+        public static AudioClip Tap => Take("Tap", 0.88f, 1.1f, 3, i => Synth("Tap", 0.28f, TapSample()));
+        /// <summary>A solid hit: the body's thump.</summary>
+        public static AudioClip Bump => Take("Bump", 0.88f, 1.08f, 3, i => Synth("Bump", 0.55f, BumpSample()));
+        /// <summary>The panels ringing after a proper hit.</summary>
+        public static AudioClip Clank => Take("Clank", 0.9f, 1.08f, 3, i => Synth("Clank", 0.6f, ClankSample(i)));
+        /// <summary>Metal folding in a big crash.</summary>
+        public static AudioClip Crunch => Take("Crunch", 0.86f, 1.05f, 3, i => Synth("Crunch", 0.8f, CrunchSample(4242 + i * 31)));
+        /// <summary>The deep thud under a recorded hit (the recordings are the metal; this is the car's weight).</summary>
+        public static AudioClip Thud => Take("Thud", 0.85f, 1.1f, 3, i => Synth("Thud", 0.55f, BumpSample()));
         public static AudioClip Glass => glass ? glass : glass = Build("Glass", 0.7f, GlassSample());
 
         /// <summary>
@@ -102,6 +147,8 @@ namespace CarParty.Audio
             // The body of the sound is the low thud; the metal and the glass only colour it.
             if (soft > 0.05f) layers[n++] = (Tap, Mathf.Lerp(0.45f, 0.9f, Mathf.InverseLerp(2f, 6f, impact)) * soft);
             if (hard > 0.05f) layers[n++] = (Bump, Mathf.Lerp(0.6f, 1f, hard));
+            // Recorded metal says the hit; the synthesised thud under it gives it the car's weight.
+            if (hard > 0.05f && IsRecorded(layers[n - 1].clip)) layers[n++] = (Thud, Mathf.Lerp(0.3f, 0.6f, hard));
             if (hard > 0.3f) layers[n++] = (Clank, 0.12f + 0.25f * hard);
             if (wreck > 0.05f) layers[n++] = (Crunch, 0.45f + 0.55f * wreck);
             // No glass here any more: a lamp breaking says it, from where it is (CarLights).
@@ -121,25 +168,27 @@ namespace CarParty.Audio
             int n = ImpactLayers(impact, ImpactScratch);
             for (int i = 0; i < n; i++)
                 OneShotPool.Play(ImpactScratch[i].Item1, position, ImpactScratch[i].Item2,
-                    UnityEngine.Random.Range(0.9f, 1.1f), true, group);
+                    PitchOf(ImpactScratch[i].Item1), true, group);
         }
 
-        public static AudioClip Explosion => explosion ? explosion : explosion = Build("Explosion", 1.9f, ExplosionSample());
-        /// <summary>A firework bursting high up: a sharp pop and a shower of crackles.</summary>
-        public static AudioClip Firework => firework ? firework : firework = Build("Firework", 1.6f, FireworkSample());
+        /// <summary>A blast (a rocket's, a mine's, a party bomb's), in takes (Kenney Sci-fi Sounds, CC0).</summary>
+        public static AudioClip Explosion => Take("Explosion", 0.84f, 1.1f, 3, i => Synth("Explosion", 1.9f, ExplosionSample(4242 + i * 101)));
+        /// <summary>A firework bursting high up: a sharp pop and a shower of crackles, in takes.</summary>
+        public static AudioClip Firework => Take("Firework", 0.9f, 1.1f, 3, i => Synth("Firework", 1.6f, FireworkSample(808 + i * 17)));
         /// <summary>A paint bomb bursting: a wet slap and the paint splattering down.</summary>
         public static AudioClip Splat => splat ? splat : splat = Build("Splat", 0.9f, SplatSample());
         /// <summary>A bolt of lightning striking: a tearing crack and the thunder rolling after it.</summary>
         public static AudioClip Thunder => thunder ? thunder : thunder = Build("Thunder", 2.2f, ThunderSample());
-        static AudioClip firework, splat, thunder;
-        public static AudioClip Beep => beep ? beep : beep = Build("Beep", 0.18f, t => Tone(t, 660f, 0.18f));
+        static AudioClip splat, thunder;
+        /// <summary>An electronic beep (a gate, a machine): a rounded square with a click, not a bare sine.</summary>
+        public static AudioClip Beep => beep ? beep : beep = Build("Beep", 0.18f, BeepSample);
         /// <summary>A bomb's timer in its last seconds: a hard click and a short, piercing beep.</summary>
         public static AudioClip BombTick => bombTick ? bombTick : bombTick = Build("BombTick", 0.11f, BombTickSample);
         /// <summary>
         /// The bomb going off (bomb mode): a sharp crack, the fireball's roar closing down from bright to dull, a deep
         /// thump that drops in pitch, debris rattling down, a long rolling rumble and a faint echo off the far walls.
         /// </summary>
-        public static AudioClip BombBlast => bombBlast ? bombBlast : bombBlast = Build("BombBlast", 3.4f, BombBlastSample());
+        public static AudioClip BombBlast => Take("BombBlast", 0.86f, 1.06f, 2, i => Synth("BombBlast", 3.4f, BombBlastSample(2718 + i * 7)));
 
         /// <summary>
         /// A 3D one-shot heard far (an explosion): full out to <paramref name="near"/> m, then falling off like real
@@ -147,7 +196,7 @@ namespace CarParty.Audio
         /// </summary>
         public static void PlayBig(AudioClip clip, Vector3 position, float volume, float near, float far)
         {
-            OneShotPool.PlayFar(clip, position, volume, UnityEngine.Random.Range(0.94f, 1.04f), near, far);
+            OneShotPool.PlayFar(clip, position, volume, PitchOf(clip, 0.88f, 1.08f), near, far);
         }
 
         /// <summary>The match's champion: a short brass fanfare - three rising notes and a long one held over a drum roll.</summary>
@@ -160,14 +209,21 @@ namespace CarParty.Audio
         public static AudioClip Alarm => alarm ? alarm : alarm = Build("Alarm", 1.5f, AlarmSample);
         /// <summary>A gust over the arena: a rush of wind swelling up and dying away.</summary>
         public static AudioClip Gust => gust ? gust : gust = Build("Gust", 5.5f, GustSample());
-        public static AudioClip Go => go ? go : go = Build("Go", 0.5f, t => Tone(t, 990f, 0.5f));
-        public static AudioClip Horn => horn ? horn : horn = Build("Horn", 1.1f, HornSample);
+        /// <summary>"Go!": a big hit - a falling boom, a burst of noise and a bright chord stab over it.</summary>
+        public static AudioClip Go => go ? go : go = Build("Go", 0.9f, GoSample());
+        /// <summary>
+        /// A short honk (traffic, a gate): one of the recorded horns at a size's pitch. A player's car holds its own
+        /// horn as a loop instead (<see cref="HornLoop"/>).
+        /// </summary>
+        public static AudioClip Horn => Take("HornHonk", 0.96f, 1.04f, 3, i => Honk(i, i == 0 ? 0.42f : i == 1 ? 0.55f : 0.75f));
         public static AudioClip Siren => siren ? siren : siren = Build("Siren", 1f, SirenSample);
         public static AudioClip Ding => ding ? ding : ding = Build("Ding", 0.5f, DingSample);
-        public static AudioClip Whistle => whistle ? whistle : whistle = Build("Whistle", 0.6f, WhistleSample);
+        /// <summary>A referee's pea whistle: breathy, the pea rattling the tone; a few takes.</summary>
+        public static AudioClip Whistle => Take("Whistle", 0.97f, 1.03f, 3, i => Synth("Whistle", 0.75f, WhistleSample(i)));
         public static AudioClip Launch => launch ? launch : launch = Build("Launch", 0.7f, LaunchSample());
         public static AudioClip Gunshot => gunshot ? gunshot : gunshot = Build("Gunshot", 0.09f, GunshotSample());
-        public static AudioClip PowerUp => powerUp ? powerUp : powerUp = Build("PowerUp", 0.4f, PowerUpSample);
+        /// <summary>A power-up picked (Kenney Digital Audio, CC0), in takes.</summary>
+        public static AudioClip PowerUp => Take("PowerUp", 0.95f, 1.05f, 3, i => Synth("PowerUp", 0.4f, PowerUpSample(i)));
         public static AudioClip ShieldUp => shieldUp ? shieldUp : shieldUp = Build("ShieldUp", 0.7f, ShieldUpSample);
         public static AudioClip MineDrop => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample);
         public static AudioClip Zap => zap ? zap : zap = Build("Zap", 0.6f, ZapSample());
@@ -176,17 +232,22 @@ namespace CarParty.Audio
         /// <summary>Caught by a hunter: a rising, beating shriek over a low thump.</summary>
         public static AudioClip Scare => scare ? scare : scare = Build("Scare", 1.4f, ScareSample);
 
-        /// <summary>2D one-shot (UI / announcer style sounds).</summary>
-        public static void Play2D(AudioClip clip, float volume = 1f)
+        /// <summary>2D one-shot (UI / announcer style sounds), at its sound's own pitch spread (none for most).</summary>
+        public static void Play2D(AudioClip clip, float volume = 1f) => Play2D(clip, volume, PitchOf(clip, 1f, 1f));
+
+        /// <summary>2D one-shot at a given pitch.</summary>
+        public static void Play2D(AudioClip clip, float volume, float pitch)
         {
-            var source = Shared2D;
-            if (source && clip) source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
+            var source = Next2D();
+            if (!source || !clip) return;
+            source.pitch = pitch;
+            source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
         }
 
         /// <summary>3D one-shot at a world position.</summary>
         public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f)
         {
-            OneShotPool.Play(clip, position, volume, UnityEngine.Random.Range(0.9f, 1.1f));
+            OneShotPool.Play(clip, position, volume, PitchOf(clip));
         }
 
         public static void Configure3D(AudioSource source)
@@ -199,20 +260,26 @@ namespace CarParty.Audio
             source.playOnAwake = false;
         }
 
-        static AudioSource shared2D;
+        // A few 2D sources taken in turn: each one-shot can have its own pitch without bending the others.
+        static readonly AudioSource[] shared2D = new AudioSource[8];
+        static int next2D;
 
-        static AudioSource Shared2D
+        static AudioSource Next2D()
         {
-            get
+            next2D = (next2D + 1) % shared2D.Length;
+            if (shared2D[next2D]) return shared2D[next2D];
+            GameObject host = null;
+            foreach (var other in shared2D)
+                if (other) { host = other.gameObject; break; }
+            if (!host)
             {
-                if (shared2D) return shared2D;
-                var go = new GameObject("SoundBank2D");
-                UnityEngine.Object.DontDestroyOnLoad(go);
-                shared2D = go.AddComponent<AudioSource>();
-                shared2D.spatialBlend = 0f;
-                shared2D.playOnAwake = false;
-                return shared2D;
+                host = new GameObject("SoundBank2D");
+                UnityEngine.Object.DontDestroyOnLoad(host);
             }
+            var source = host.AddComponent<AudioSource>();
+            source.spatialBlend = 0f;
+            source.playOnAwake = false;
+            return shared2D[next2D] = source;
         }
 
         // ================= Generators =================
@@ -232,8 +299,8 @@ namespace CarParty.Audio
         }
 
         /// <summary>
-        /// A recorded sample for a sound by name, from Resources/Sfx; null when there is none. Variants named
-        /// <c>name_1</c>, <c>name_2</c>... are not picked here, only the plain name.
+        /// A recorded sample for a sound by name, from Resources/Sfx; null when there is none. Takes named
+        /// <c>name_1</c>, <c>name_2</c>... are the sound sets' (SoundBank.Variants.cs), not picked here.
         /// </summary>
         public static AudioClip Recorded(string name) => Resources.Load<AudioClip>("Sfx/" + name);
 
@@ -287,22 +354,26 @@ namespace CarParty.Audio
         }
 
         /// <summary>Body panels ringing after a hit: inharmonic partials (a struck sheet), the high ones dying first.</summary>
-        static float ClankSample(float t)
+        static Func<float, float> ClankSample(int take)
         {
-            // Big, thick panels: low partials, the upper ones quiet and quickly gone.
-            float ring = Mathf.Sin(2f * Mathf.PI * 210f * t) * Mathf.Exp(-t * 10f) * 0.4f
-                         + Mathf.Sin(2f * Mathf.PI * 563f * t) * Mathf.Exp(-t * 16f) * 0.22f
-                         + Mathf.Sin(2f * Mathf.PI * 934f * t) * Mathf.Exp(-t * 26f) * 0.1f
-                         + Mathf.Sin(2f * Mathf.PI * 1451f * t) * Mathf.Exp(-t * 40f) * 0.05f;
-            float strike = Noise() * Mathf.Exp(-t * 120f) * 0.2f;
-            return (ring + strike) * 0.8f * Attack(t, 0.002f);
+            // Big, thick panels: low partials, the upper ones quiet and quickly gone; each take a slightly other panel.
+            float k = take == 0 ? 1f : take == 1 ? 0.91f : 1.09f;
+            return t =>
+            {
+                float ring = Mathf.Sin(2f * Mathf.PI * 210f * k * t) * Mathf.Exp(-t * 10f) * 0.4f
+                             + Mathf.Sin(2f * Mathf.PI * 563f * k * t) * Mathf.Exp(-t * 16f) * 0.22f
+                             + Mathf.Sin(2f * Mathf.PI * 934f * k * t) * Mathf.Exp(-t * 26f) * 0.1f
+                             + Mathf.Sin(2f * Mathf.PI * 1451f * k * t) * Mathf.Exp(-t * 40f) * 0.05f;
+                float strike = Noise() * Mathf.Exp(-t * 120f) * 0.2f;
+                return (ring + strike) * 0.8f * Attack(t, 0.002f);
+            };
         }
 
         /// <summary>Metal folding: a dense burst of crackles thinning out, through a mid-range band, over a dull thud.</summary>
-        static Func<float, float> CrunchSample()
+        static Func<float, float> CrunchSample(int seed)
         {
             float low = 0f, band = 0f, grain = 0f;
-            var random = new System.Random(4242);
+            var random = new System.Random(seed);
             return t =>
             {
                 float density = Mathf.Exp(-t * 6f);
@@ -373,13 +444,22 @@ namespace CarParty.Audio
             };
         }
 
-        /// <summary>Picking a power-up: three quick rising notes.</summary>
-        static float PowerUpSample(float t)
+        /// <summary>Picking a power-up: a sparkly upward sweep (FM, a shimmer of noise), each take bending its own way.</summary>
+        static Func<float, float> PowerUpSample(int take)
         {
-            int step = Mathf.Min(2, (int)(t / 0.1f));
-            float f = step == 0 ? 660f : step == 1 ? 880f : 1320f;
-            float local = t - step * 0.1f;
-            return Mathf.Sin(2f * Mathf.PI * f * t) * 0.3f * Mathf.Exp(-local * 9f) * Attack(local, 0.005f) * Release(t, 0.4f, 0.05f);
+            var random = new System.Random(5500 + take);
+            float phase = 0f, low = 0f;
+            float from = 500f + take * 60f, to = 1700f + take * 150f;
+            return t =>
+            {
+                float k = Mathf.Clamp01(t / 0.3f);
+                float f = Mathf.Lerp(from, to, Mathf.Sqrt(k));
+                phase += 2f * Mathf.PI * f / Rate;
+                float tone = Mathf.Sin(phase + 1.2f * Mathf.Sin(phase * 2.01f) * (1f - k));
+                low += (Noise(random) - low) * 0.6f;
+                float sparkle = (Noise(random) - low) * 0.15f * k;
+                return SoftClip((tone * 0.4f + sparkle) * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 18f * t))) * Attack(t, 0.006f) * Release(t, 0.4f, 0.1f);
+            };
         }
 
         /// <summary>The shield going up: a shimmering sweep.</summary>
@@ -418,9 +498,9 @@ namespace CarParty.Audio
         /// A blast (a rocket's, a mine's, a party bomb's): a snap, a roar closing from bright to dull, a deep thump
         /// dropping in pitch, grit raining down and a short dark rumble - the bomb blast's layers, quicker.
         /// </summary>
-        static Func<float, float> ExplosionSample()
+        static Func<float, float> ExplosionSample(int seed)
         {
-            var random = new System.Random(4242);
+            var random = new System.Random(seed);
             float N() => (float)(random.NextDouble() * 2.0 - 1.0);
             float roarLow = 0f, roarLower = 0f, rumbleLow = 0f, rumbleLower = 0f, debrisLow = 0f, grain = 0f;
             return t =>
@@ -445,9 +525,9 @@ namespace CarParty.Audio
             };
         }
 
-        static Func<float, float> FireworkSample()
+        static Func<float, float> FireworkSample(int seed)
         {
-            var random = new System.Random(808);
+            var random = new System.Random(seed);
             float N() => (float)(random.NextDouble() * 2.0 - 1.0);
             float low = 0f, lower = 0f, crackle = 0f, crackleHp = 0f;
             return t =>
@@ -520,9 +600,9 @@ namespace CarParty.Audio
         }
 
         // Built layer by layer, sample by sample; the filters keep their state from one sample to the next.
-        static Func<float, float> BombBlastSample()
+        static Func<float, float> BombBlastSample(int seed)
         {
-            var random = new System.Random(2718);
+            var random = new System.Random(seed);
             float Noise() => (float)(random.NextDouble() * 2.0 - 1.0);
             float roarLow = 0f, roarLower = 0f, rumbleLow = 0f, rumbleLower = 0f, debrisLow = 0f, grain = 0f;
             // The echo: the crack, roar and thump again a quarter second on, dull and quiet (a ring buffer).
@@ -641,15 +721,39 @@ namespace CarParty.Audio
             };
         }
 
-        static float Tone(float t, float frequency, float length) =>
-            Mathf.Sin(2f * Mathf.PI * frequency * t) * 0.5f * Attack(t, 0.01f) * Release(t, length, 0.06f);
-
-        static float HornSample(float t)
+        // A rounded square (odd harmonics, rolled off) with a tiny click on the front: a cheap speaker's beep.
+        static float BeepSample(float t)
         {
-            float v = 0f;
-            foreach (float f in new[] { 233f, 294f, 349f })
-                v += (Mathf.Repeat(f * t, 1f) * 2f - 1f) * 0.18f;
-            return v * Attack(t, 0.03f) * Release(t, 1.1f, 0.25f);
+            float w = 2f * Mathf.PI * 660f * t;
+            float tone = Mathf.Sin(w) + Mathf.Sin(3f * w) * 0.25f + Mathf.Sin(5f * w) * 0.08f;
+            float click = Mathf.Sin(2f * Mathf.PI * 3100f * t) * Mathf.Exp(-t * 500f) * 0.3f;
+            return (tone * 0.32f + click) * Attack(t, 0.003f) * Release(t, 0.18f, 0.04f);
+        }
+
+        // "Go": a boom falling from 120 to 40 Hz, a burst of noise closing down, and a bright major chord stab of
+        // detuned, filtered pulses (brassy, not a bare tone) that rings out.
+        static Func<float, float> GoSample()
+        {
+            var random = new System.Random(9900);
+            float low = 0f, lower = 0f, stab = 0f;
+            float[] notes = { 523.25f, 659.25f, 783.99f, 1046.5f };
+            return t =>
+            {
+                float hz = Mathf.Lerp(120f, 40f, Mathf.Clamp01(t / 0.3f));
+                float boom = Mathf.Sin(2f * Mathf.PI * hz * t) * Mathf.Exp(-t * 6f) * 0.9f;
+                low += (Noise(random) - low) * Mathf.Lerp(0.7f, 0.05f, Mathf.Clamp01(t / 0.25f));
+                lower += (low - lower) * 0.02f;
+                float burst = (low - lower) * Mathf.Exp(-t * 9f) * 1.1f;
+                float raw = 0f;
+                foreach (float f in notes)
+                {
+                    raw += (Mathf.Repeat(f * t, 1f) < 0.4f ? 1f : -0.65f) * 0.5f;
+                    raw += (Mathf.Repeat(f * 1.004f * t, 1f) < 0.4f ? 1f : -0.65f) * 0.5f;
+                }
+                stab += (raw - stab) * Mathf.Lerp(0.5f, 0.08f, Mathf.Clamp01(t / 0.5f)); // the brass closing as it fades
+                float chord = stab * 0.16f * Mathf.Exp(-t * 3.2f) * Attack(t, 0.006f);
+                return SoftClip(boom + burst + chord) * Attack(t, 0.0008f) * Release(t, 0.9f, 0.2f);
+            };
         }
 
         /// <summary>Two-tone police siren (hi-lo, half a second each); whole cycles per half, so it loops cleanly.</summary>
@@ -664,13 +768,44 @@ namespace CarParty.Audio
             return tone * 0.35f * Mathf.Clamp01(edge / 0.015f);
         }
 
-        static float DingSample(float t) =>
-            (Mathf.Sin(2f * Mathf.PI * 1320f * t) + 0.5f * Mathf.Sin(2f * Mathf.PI * 1980f * t)) * 0.35f * Mathf.Exp(-t * 7f);
-
-        static float WhistleSample(float t)
+        // A small struck bell: a soft strike and inharmonic partials (the high ones dying first), a slow shimmer.
+        static float DingSample(float t)
         {
-            float trill = 1f + 0.03f * Mathf.Sin(2f * Mathf.PI * 28f * t);
-            return Mathf.Sin(2f * Mathf.PI * 2800f * trill * t) * 0.3f * Attack(t, 0.02f) * Release(t, 0.6f, 0.1f);
+            float shimmer = 1f + 0.08f * Mathf.Sin(2f * Mathf.PI * 4.5f * t);
+            float bell = Mathf.Sin(2f * Mathf.PI * 1320f * t) * Mathf.Exp(-t * 6f) * shimmer
+                         + Mathf.Sin(2f * Mathf.PI * 1320f * 2.01f * t) * Mathf.Exp(-t * 10f) * 0.3f
+                         + Mathf.Sin(2f * Mathf.PI * 1320f * 2.76f * t) * Mathf.Exp(-t * 16f) * 0.22f
+                         + Mathf.Sin(2f * Mathf.PI * 1320f * 5.4f * t) * Mathf.Exp(-t * 35f) * 0.1f;
+            float strike = Noise() * Mathf.Exp(-t * 300f) * 0.25f;
+            return (bell * 0.3f + strike) * Attack(t, 0.0008f);
+        }
+
+        // A pea whistle: a tone near 2.9 kHz whose pitch and loudness the rattling pea shakes irregularly (about
+        // 30-45 times a second, never quite steady), breath noise around the tone, a chiff at the start, a blow that
+        // swells and tails off. Each take blows a little differently.
+        static Func<float, float> WhistleSample(int take)
+        {
+            var random = new System.Random(2800 + take * 7);
+            float baseHz = 2850f + take * 70f;
+            float phase = 0f, peaPhase = 0f, peaRate = 36f, low = 0f, band = 0f;
+            float length = 0.75f - take * 0.08f;
+            return t =>
+            {
+                if (random.NextDouble() < 20.0 / Rate) peaRate = 30f + (float)random.NextDouble() * 15f;
+                peaPhase += 2f * Mathf.PI * peaRate / Rate;
+                float pea = Mathf.Sin(peaPhase);
+                float rattle = 0.5f + 0.5f * pea;
+                float hz = baseHz * (1f + 0.035f * pea) * (1f - 0.02f * Mathf.Exp(-t * 12f));
+                phase += 2f * Mathf.PI * hz / Rate;
+                float tone = Mathf.Sin(phase) + Mathf.Sin(phase * 2f) * 0.12f;
+                float n = Noise(random);
+                low += (n - low) * 0.55f;
+                band += (low - band) * 0.25f;
+                float breath = (low - band) * 0.5f;
+                float chiff = n * Mathf.Exp(-t * 60f) * 0.3f;
+                float blow = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01((length - t) / 0.12f) * (0.85f + 0.15f * Mathf.Exp(-t * 4f));
+                return (tone * (0.45f + 0.55f * rattle) * 0.32f + breath * (0.4f + 0.6f * rattle) * 0.5f + chiff) * blow;
+            };
         }
 
         /// <summary>

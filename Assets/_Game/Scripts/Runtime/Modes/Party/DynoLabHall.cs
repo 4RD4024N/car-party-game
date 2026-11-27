@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using CarParty.Fx;
 using UnityEngine;
 
@@ -348,9 +349,9 @@ namespace CarParty.Modes
             // The model's front is 0.8 m in front of its middle (struts run back into the drum behind it).
             Box(qteRig, "Panel", new Vector3(0f, PanelCentreY, -PanelFrontR + 0.8f), new Vector3(9.2f, 2.4f, 1.6f), Dark, "DynoLabQtePanel", shadows: false);
             Vector3 Text(float y) => qteRig.TransformPoint(new Vector3(0f, y, -PanelFrontR - TextOffset));
-            View.QteLeft = ArenaKit.Label(qteRig, "QteLeft", Text(TopLineY), qteRig.rotation, "♥ ♥ ♥   ·   VİTES 1   ·   SERİ x0", 0.04f, new Color(0.62f, 0.95f, 1f));
-            View.QteKeys = ArenaKit.Label(qteRig, "QteKeys", Text(KeysY), qteRig.rotation, "HAZIR OL!", 0.08f, Color.white);
-            View.QteRight = ArenaKit.Label(qteRig, "QteRight", Text(BottomLineY), qteRig.rotation, "ANLIK 0   ·   REKOR 0 HP", 0.04f, new Color(1f, 0.89f, 0.48f));
+            View.QteLeft = ArenaKit.Label(qteRig, "QteLeft", Text(TopLineY), qteRig.rotation, "♥ ♥ ♥   ·   " + Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + Loc.T("hud.dyno.streak", ("a", 0)), 0.04f, new Color(0.62f, 0.95f, 1f));
+            View.QteKeys = ArenaKit.Label(qteRig, "QteKeys", Text(KeysY), qteRig.rotation, Loc.T("hud.dyno.ready"), 0.08f, Color.white);
+            View.QteRight = ArenaKit.Label(qteRig, "QteRight", Text(BottomLineY), qteRig.rotation, Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + Loc.T("hud.dyno.peak", ("a", 0)), 0.04f, new Color(1f, 0.89f, 0.48f));
             Box(qteRig, "TimerBack", new Vector3(0f, TimerY, -PanelFrontR - TimerBackOffset), new Vector3(TimerWidth + 0.14f, 0.26f, 0.02f), new Color(0.04f, 0.05f, 0.08f), null, shadows: false);
             var fill = Box(qteRig, "TimerFill", new Vector3(0f, TimerY, -PanelFrontR - TimerFillOffset), new Vector3(TimerWidth, 0.18f, 0.025f), new Color(0.3f, 0.95f, 0.48f), null, shadows: false);
             View.TimerFill = fill.transform;
@@ -373,7 +374,7 @@ namespace CarParty.Modes
                 light.shadows = LightShadows.None;
             }
             // Sun high and from the bays' side: the drum's shadow falls on the far half, away from the cars.
-            root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Configure(
+            root.gameObject.AddComponent<DriftAtmosphere>().Within(120f).ClearToSky().Sky(Fx.SkyStyle.Indoor).Configure(
                 new Vector3(68f, 18f, 0f), new Color(1f, 0.99f, 0.97f), 1.0f,
                 new Color(0.9f, 0.93f, 0.97f), 0.0012f, new Color(0.9f, 0.93f, 0.97f),
                 new Color(0.86f, 0.9f, 0.97f), new Color(0.82f, 0.85f, 0.9f), new Color(0.6f, 0.63f, 0.7f), 1.15f);

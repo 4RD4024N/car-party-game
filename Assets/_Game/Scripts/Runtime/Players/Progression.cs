@@ -82,7 +82,7 @@ namespace CarParty.Players
             public Unlock(int level, string car) { Level = level; Kind = UnlockKind.Car; Car = car; Paint = -1; }
             public Unlock(int level, int paint) { Level = level; Kind = UnlockKind.Paint; Car = null; Paint = paint; }
 
-            public string Name => Kind == UnlockKind.Car ? Car : PlayerProfile.ColorNames[Paint] + " boya";
+            public string Name => Kind == UnlockKind.Car ? CarModelLibrary.ShownName(Car) : Localization.Loc.T("progress.unlock.paint", ("color", PlayerProfile.ColorName(Paint)));
         }
 
         /// <summary>
@@ -176,6 +176,8 @@ namespace CarParty.Players
         public static void Add(string reason, int xp)
         {
             if (xp <= 0) return;
+            // A reason is a key of the tables ("progress.reason.rounds"): kept as this machine's language writes it.
+            if (Localization.Loc.Has(reason)) reason = Localization.Loc.T(reason);
             int before = Xp;
             int after = before + xp;
             PlayerPrefs.SetInt(XpKey, after);

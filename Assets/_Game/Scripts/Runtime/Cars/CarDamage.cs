@@ -801,7 +801,7 @@ namespace CarParty.Cars
             if (mended < 3 || !gm || gm.State != GameState.Playing) return;
             RepairPaint();
             var at = transform.TransformPoint(localCentre);
-            FxBursts.Burst(at, Mathf.Max(2f, localExtents.magnitude), new Color(0.45f, 1f, 0.6f), 40);
+            FxBursts.Repair(at, Mathf.Max(2f, localExtents.magnitude));
         }
 
         ParticleSystem CreateSmoke()

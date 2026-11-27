@@ -112,8 +112,6 @@ namespace CarParty.Modes
             return -1;
         }
 
-        const string CrystalInstructions = "Kristal Mağara: Geçtiğin kareler 2 saniyede çöker. Düşersen alt kata inersin: orada kareler iki kat hızlı çöker, oradan da düşen elenir! Zemin dıştan daralır; son kalan kazanır. Süre biterse beraberlik.";
-        const string CrystalLowerHint = "Alt kattasın: kareler iki kat hızlı çöker, buradan düşersen elenirsin!";
 
         // ================= Round (host) =================
 

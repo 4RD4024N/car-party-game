@@ -184,7 +184,7 @@ namespace CarParty.Modes
             var at = new GameObject("Atmosphere");
             at.transform.SetParent(root, false);
             at.transform.position = center;
-            var air = at.AddComponent<DriftAtmosphere>();
+            var air = at.AddComponent<DriftAtmosphere>().Sky(Fx.SkyStyle.Night).OwnSun();
             // The sun low over the mountains on the +Z side, shining toward -Z.
             air.Configure(new Vector3(14f, 180f, 0f), new Color(1f, 0.56f, 0.46f), 0.95f,
                 new Color(0.42f, 0.16f, 0.42f), 0.0007f, new Color(0.075f, 0.03f, 0.17f),

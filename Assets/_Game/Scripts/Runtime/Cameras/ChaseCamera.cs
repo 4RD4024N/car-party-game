@@ -67,11 +67,11 @@ namespace CarParty.Cameras
         public bool ModeOverride { get; private set; }
         public string ModeName => Mode switch
         {
-            CarCameraMode.Hood => "Kaput",
-            CarCameraMode.Close => "Yakın takip",
-            CarCameraMode.Far => "Uzak takip",
-            CarCameraMode.Overview => "Sinematik",
-            _ => "Takip",
+            CarCameraMode.Hood => Localization.Loc.T("ui.camera.hood"),
+            CarCameraMode.Close => Localization.Loc.T("ui.camera.close"),
+            CarCameraMode.Far => Localization.Loc.T("ui.camera.far"),
+            CarCameraMode.Overview => Localization.Loc.T("ui.camera.cinematic"),
+            _ => Localization.Loc.T("ui.camera.follow"),
         };
 
         void Awake()
@@ -180,7 +180,8 @@ namespace CarParty.Cameras
                 + new Vector3(-Mathf.Max(0f, launchPullback) * 0.65f * feedbackScale, 0f, 0f);
             transform.rotation *= Quaternion.Euler(tiltAngles);
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
-            transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale);
+            transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale)
+                                  * Quaternion.Euler(CameraShake.Tilt * feedbackScale);
             ApplyModeTransition(dt);
         }
 
@@ -218,7 +219,7 @@ namespace CarParty.Cameras
             // A staged shot (the podium) comes before anything else.
             if (CameraDirector.Active)
             {
-                transform.SetPositionAndRotation(CameraDirector.Position + CameraShake.Offset * 0.3f, CameraDirector.Rotation);
+                transform.SetPositionAndRotation(CameraDirector.Position + CameraShake.Offset * 0.3f, CameraDirector.Rotation * Quaternion.Euler(CameraShake.Tilt * 0.3f));
                 lens.fieldOfView = CameraDirector.FieldOfView;
                 wasOverridden = true;
                 return true;
@@ -228,7 +229,7 @@ namespace CarParty.Cameras
             if (drone && drone.Flying)
             {
                 ModeOverride = true;
-                transform.SetPositionAndRotation(drone.CameraPosition + CameraShake.Offset * 0.3f, drone.CameraRotation);
+                transform.SetPositionAndRotation(drone.CameraPosition + CameraShake.Offset * 0.3f, drone.CameraRotation * Quaternion.Euler(CameraShake.Tilt * 0.3f));
                 lens.fieldOfView = drone.CameraFieldOfView;
                 wasOverridden = true;
                 return true;
@@ -237,7 +238,7 @@ namespace CarParty.Cameras
                 && gm.Mode.CameraPose(target, out Vector3 position, out Quaternion rotation, out float fov))
             {
                 ModeOverride = true;
-                transform.SetPositionAndRotation(position + CameraShake.Offset * 0.3f, rotation);
+                transform.SetPositionAndRotation(position + CameraShake.Offset * 0.3f, rotation * Quaternion.Euler(CameraShake.Tilt * 0.3f));
                 lens.fieldOfView = fov;
                 wasOverridden = true;
                 return true;
@@ -350,14 +351,11 @@ namespace CarParty.Cameras
                 }
                 return;
             }
-            var keyboard = Keyboard.current;
-            if (keyboard != null)
-            {
-                if (keyboard.cKey.wasPressedThisFrame && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
-                if (keyboard.qKey.wasPressedThisFrame) CycleSpectator(-1);
-                if (keyboard.eKey.wasPressedThisFrame) CycleSpectator(1);
-                lookingBack = keyboard.bKey.isPressed;
-            }
+            // The keys as the player bound them (C, Q / E, B by default: Controls.KeyBindings).
+            if (Controls.KeyBindings.WasPressed("Camera") && !ModeOverride) SetMode((CarCameraMode)(((int)Mode + 1) % ModeCount));
+            if (Controls.KeyBindings.WasPressed("SpectatePrev")) CycleSpectator(-1);
+            if (Controls.KeyBindings.WasPressed("SpectateNext")) CycleSpectator(1);
+            lookingBack = Controls.KeyBindings.IsPressed("LookBack");
             // The pad (G-02): R3 changes the camera; RB held looks back while driving; watching, LB / RB go through
             // the cars still in.
             var pad = Gamepad.current;

@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import arena_lib as L
+import crowd_lib as CL
 from arena_lib import MB, mk, face_dir_deg, offset_path
 
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -193,13 +194,14 @@ def net_panel(mb, O, U, lu, V, lv, nu, nv, w, N, col):
                 quad(us[i][0], us[i][1], vs[j][1], vs[j + 1][0])
 
 
-def person(mb, x, y, z, face=None, shirt=None):
-    sc, sk = shirt or rnd.choice(SHIRTS), rnd.choice(SKIN)
-    bx(mb, x - 0.27, x + 0.27, y - 0.2, y + 0.2, z, z + 0.68, sc, skip=("bottom",))
-    bx(mb, x - 0.16, x + 0.16, y - 0.16, y + 0.16, z + 0.7, z + 1.02, sk, skip=("bottom",))
-    if rnd.random() < 0.35:   # a sun hat
-        bx(mb, x - 0.26, x + 0.26, y - 0.26, y + 0.26, z + 1.04, z + 1.08, rnd.choice(["e8e4d4", "fad940", "d62828"]))
-        bx(mb, x - 0.14, x + 0.14, y - 0.14, y + 0.14, z + 1.08, z + 1.2, rnd.choice(["e8e4d4", "fad940", "d62828"]), skip=("bottom",))
+def person(mb, x, y, z, face=None, shirt=None, look_at=None, sit=False, lod=1, pose=None):
+    """One of the beach crowd (the shared spectator, crowd_lib): summer shirts, a sun hat for some, turned to the
+    pitch unless told where to look."""
+    look = CL.look(rnd, shirts=([shirt] if shirt else SHIRTS), skins=SKIN, pants=("2a5fa8", "e8e4d4", "3e8a48", "16223a", "f28c26"),
+                   hairs=("1c1c1e", "5e3419", "2a231f", "e0b030"), shoes=("f2f2ed", "d62828", "2a2a2e"),
+                   hat=(["e8e4d4", "fad940", "d62828"] if rnd.random() < 0.35 else None))
+    CL.spectator(mb, x, y, z, rnd=rnd, look_at=look_at or (x * 0.5, 0.0), lod=lod, look=look, sit=sit,
+                 pose=pose or rnd.choice(("stand", "cheer", "clap", "wave", "stand")))
 
 
 def smooth(x):
@@ -924,7 +926,7 @@ def build_scene():
             x = xa + 0.45
             while x <= xb - 0.45:
                 if rnd.random() < 0.72:
-                    person(mbc, x, -(SY0 + 0.8 + 1.6 * k), h)
+                    person(mbc, x, -(SY0 + 0.8 + 1.6 * k), h, lod=1 if k < 2 else 2)
                 x += 0.9
         # the striped canvas awning over them on bamboo poles
         for x in (xa + 0.3, (xa + xb) / 2, xb - 0.3):
@@ -953,7 +955,7 @@ def build_scene():
         cylz(mbs, x, cy_ + 0.75, 0.35, 0.95, 0.05, 0.05, 5, "8a8d92")
         cylz(mbs, x, cy_ + 0.75, 0.95, 1.03, 0.24, 0.24, 8, rnd.choice(["d62828", "fad940", "2a5fa8", "3e8a48"]))
         if rnd.random() < 0.6:
-            person(mbc, x, cy_ + 0.75, 1.03)
+            person(mbc, x, cy_ + 0.75, 1.03, look_at=(x, cy_ - 6.0), sit=True, pose=rnd.choice(("stand", "clap", "wave")))
     bx(mbs, -4.2, 4.2, dy1 + 0.6, dy1 + 1.0, 0.35, 2.4, "5a4332", skip=("bottom",))
     for shelf in (1.4, 2.0):
         bx(mbs, -4.0, 4.0, dy1 + 1.01, dy1 + 1.35, shelf, shelf + 0.05, "8a6a2e")
@@ -963,7 +965,7 @@ def build_scene():
                  rnd.choice(["337342", "b58a20", "4d99ff", "9e2e24", "f2f2ed"]))
             x += rnd.uniform(0.25, 0.4)
     for i, x in enumerate((-2.6, 0.0, 2.6)):   # the barkeepers
-        person(mbc, x, dy1 + 2.2, 0.35, shirt=["f28c26", "f2f2ed", "f28c26"][i])
+        person(mbc, x, dy1 + 2.2, 0.35, shirt=["f28c26", "f2f2ed", "f28c26"][i], look_at=(x, dy0 + 8.0), pose="stand")
     # roof: hip roof, thatch, with a fringe
     rx0, rx1, ry0, ry1, rz0 = -7.2, 7.2, dy1 - 0.8, dy0 + 0.8, 3.35
     ridge = [(-3.2, (ry0 + ry1) / 2, 5.9), (3.2, (ry0 + ry1) / 2, 5.9)]

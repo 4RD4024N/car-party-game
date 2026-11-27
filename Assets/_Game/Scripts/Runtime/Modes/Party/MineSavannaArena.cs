@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CarParty.Cameras;
 using CarParty.Fx;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -218,7 +219,7 @@ namespace CarParty.Modes
         {
             float end = MineSavannaLayout.HalfLength;
             const float mid = MineSavannaLayout.StemMiddle;
-            foreach (var (z, text) in new[] { (-end, "BAŞLA"), (end, "BİTİŞ") })
+            foreach (var (z, text) in new[] { (-end, Loc.T("mode.mine.sign.start")), (end, Loc.T("mode.mine.sign.finish")) })
             {
                 Stand(root, "Gate", "Gate", center + new Vector3(mid, 0f, z), -0.02f, new Vector3(46f, 11f, 3.44f), 0f, Wood);
                 // On the side the cars come from: the board's face is 0.22 m out.
@@ -234,8 +235,8 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "ForkPost", center + new Vector3(px, 3.3f, z + 0.3f), new Vector3(0.5f, 6.8f, 0.3f), Wood, collider: false);
             ArenaKit.Box(root, "ForkLeft", center + new Vector3(x - 5.6f, 6.2f, z), new Vector3(11f, 3f, 0.25f), SignGreen, collider: false);
             ArenaKit.Box(root, "ForkRight", center + new Vector3(x + 5.6f, 6.2f, z), new Vector3(11f, 3f, 0.25f), SignRed, collider: false);
-            ArenaKit.Label(root, "ForkLeftText", center + new Vector3(x - 5.6f, 6.2f, z - 0.16f), Quaternion.identity, "< UZUN YOL\nAZ MAYIN", 0.2f, Cream);
-            ArenaKit.Label(root, "ForkRightText", center + new Vector3(x + 5.6f, 6.2f, z - 0.16f), Quaternion.identity, "KISA YOL >\nÇOK MAYIN", 0.2f, Cream);
+            ArenaKit.Label(root, "ForkLeftText", center + new Vector3(x - 5.6f, 6.2f, z - 0.16f), Quaternion.identity, Loc.T("mode.mine.sign.long"), 0.2f, Cream);
+            ArenaKit.Label(root, "ForkRightText", center + new Vector3(x + 5.6f, 6.2f, z - 0.16f), Quaternion.identity, Loc.T("mode.mine.sign.short"), 0.2f, Cream);
             for (float at = -85f; at <= 55f; at += 35f)
             {
                 ArenaKit.Box(root, "MineSign", center + new Vector3(MineSavannaLayout.StemRight + 1.6f, 1.5f, at), new Vector3(1.4f, 3f, 0.2f), Color.yellow,
@@ -298,7 +299,7 @@ namespace CarParty.Modes
             var air = new GameObject("SavannaAir");
             air.transform.SetParent(root, false);
             air.transform.position = center;
-            var atmosphere = air.AddComponent<DriftAtmosphere>().Within(650f).ClearToSky();
+            var atmosphere = air.AddComponent<DriftAtmosphere>().Within(650f).ClearToSky().OwnSun();
             atmosphere.Configure(new Vector3(15f, 155f, 0f), new Color(1f, 0.64f, 0.34f), 1.85f,
                 new Color(0.93f, 0.58f, 0.33f), 0.0016f, new Color(0.93f, 0.58f, 0.33f),
                 new Color(0.72f, 0.54f, 0.5f), new Color(1f, 0.68f, 0.42f), new Color(0.44f, 0.31f, 0.2f), 1f);

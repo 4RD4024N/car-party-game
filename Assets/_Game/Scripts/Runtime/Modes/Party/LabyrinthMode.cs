@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
@@ -102,26 +103,17 @@ namespace CarParty.Modes
         Color savedFogColor;
         float savedFogStart, savedFogEnd, savedFogDensity;
 
-        public override string DisplayName => "LABİRENT";
-        public override string Instructions => ArenaName + ": Sisli labirentten çık! Herkesin kendi yolu var, ilk çıkan kazanır. Süre ilerledikçe ipucu gelir; kimse çıkamazsa çıkışa en yakın kazanır. Kornayla bir kez önündeki duvarı kırabilirsin."
-            + CornFieldTip + (Arena == TempleArena ? " Taş kapılar sırayla kapanır: yerdeki saat ne zaman kapanacağını gösterir." : string.Empty) + MazeLibraryInstructions;
+        public override string DisplayName => Loc.T("mode.maze.name");
+        public override string Instructions => Loc.T("mode.maze.rules")
+            + CornFieldTip + (Arena == TempleArena ? " " + Loc.T("mode.maze.tip.temple") : string.Empty) + MazeLibraryInstructions;
         public override bool ShowNameTags => false;
         public override bool IsRoundOver => TimeRemaining <= 0f || (roundStarted && racing.Count == 0);
 
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in finished)
-                if (p) yield return ("Labirent Faresi", "çıkış", p, 1f);
+                if (p) yield return ("feat.maze.escape", "featunit.maze.escape", p, 1f);
         }
-
-        // This round's kind of maze, in a few words (and whether it has more than one way out).
-        string StyleName => Arena == TempleArena ? "Odalar ve sürgülü taş kapılar" : (Style switch
-        {
-            MazeStyle.Straight => "Uzun düzlükler",
-            MazeStyle.Branching => "Bol çatallı",
-            _ => "Dolambaçlı",
-        }) + (LoopShare >= 0.3f ? ", çok yollu" : LoopShare > 0f ? ", döngülü" : string.Empty)
-           + (RoomCount > 0 ? ", meydanlı" : string.Empty) + MazeLibraryStyleSuffix;
 
         bool roundStarted;
 

@@ -62,22 +62,5 @@ namespace CarParty.Modes
             (fogColor, fogDensity, ambient, hunterFogColor, hunterFogDensity, hunterAmbient) =
                 Arena == ZooArena ? HauntZooArena.Night : fieldNight.Value;
         }
-
-        // What the hunters are told while they wait, and each map's own hint for the instructions.
-        string DenText => Arena switch
-        {
-            ZooArena => "Bekçi ofisindesin.",
-            ShroomArena => "Ana mantarın dibindesin.",
-            DrownArena => "Kilise adasındasın.",
-            _ => "Şapeldesin.",
-        };
-
-        string ArenaHint => Arena switch
-        {
-            ZooArena => " Göldeki su arabayı yavaşlatır, akvaryum tünelinin ışığı seni ele verir.",
-            ShroomArena => " Mantar ışığında durma, spor bulutlarında saklan.",
-            DrownArena => " Sığ su arabayı yavaşlatır, dar iskeleler tek geçittir.",
-            _ => string.Empty,
-        };
     }
 }

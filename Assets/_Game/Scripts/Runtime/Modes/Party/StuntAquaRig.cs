@@ -136,8 +136,7 @@ namespace CarParty.Modes
         static void Splash(Vector3 at)
         {
             SoundBank.PlayAt(SoundBank.Splat, at, 0.8f);
-            FxBursts.Burst(at + Vector3.up * 0.4f, 4f, new Color(0.75f, 0.92f, 1f), 40);
-            FxBursts.Dust(at + Vector3.up * 0.3f, 6f, new Color(0.92f, 0.97f, 1f));
+            FxBursts.Water(at + Vector3.up * 0.2f, 4f);
         }
     }
 }

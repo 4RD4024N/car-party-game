@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CarParty.Core;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,7 +10,9 @@ namespace CarParty.UI
     /// <summary>
     /// What floats over the cars, drawn on the screen: each other player's plate (the mode's badge, their name in their
     /// colour, a green HAZIR in the room once they are ready), smaller the further away, faded behind walls and in the
-    /// distance; and anyone's emote (the local car's too), popping up over the plate for a few seconds.
+    /// distance; and anyone's emote (the local car's too), popping up over the plate for a few seconds. Also a mode's
+    /// target marks on the cars (<see cref="AddMark"/>: the combat race's lock brackets) and the grey of a smoke cloud
+    /// over the view (<see cref="SetSmoke"/>), in the HUD's own font.
     /// </summary>
     public sealed class WorldLabels : VisualElement
     {
@@ -21,7 +24,7 @@ namespace CarParty.UI
         sealed class Plate
         {
             public VisualElement root, emote, emoteIcon;
-            public Label badge, name, ready, emoteWord;
+            public Label badge, name, ready;
             public string shownName, shownBadge;
             public int shownEmote = -2;
             public float hidden; // eased 0 (seen) .. 1 (behind something)
@@ -36,6 +39,149 @@ namespace CarParty.UI
             AddToClassList("cp-layer");
             AddToClassList("world-labels");
             pickingMode = PickingMode.Ignore;
+            smoke = new VisualElement { pickingMode = PickingMode.Ignore, name = "smoke" };
+            smoke.style.position = Position.Absolute;
+            smoke.style.left = smoke.style.top = smoke.style.right = smoke.style.bottom = 0f;
+            smoke.style.display = DisplayStyle.None;
+            Add(smoke); // first: under the plates and marks
+        }
+
+        // ---------- Target marks and smoke (set by a mode every frame) ----------
+
+        struct Mark
+        {
+            public Vector3 world;
+            public string label;
+            public bool locked;
+        }
+
+        sealed class MarkView
+        {
+            public VisualElement root, frame, dot;
+            public VisualElement[] corners;
+            public Label label;
+        }
+
+        static readonly Color MarkRed = new(1f, 0.16f, 0.12f, 1f);
+        static readonly List<Mark> marks = new();
+        static int marksFrame = -1, smokeFrame = -1;
+        static float smokeAmount;
+        readonly List<MarkView> markViews = new();
+        readonly VisualElement smoke;
+
+        /// <summary>
+        /// This frame (call every frame it shows): brackets round the car at <paramref name="world"/> with
+        /// <paramref name="label"/> under them - turning while it is only aimed at, still and closed in once
+        /// <paramref name="locked"/>.
+        /// </summary>
+        public static void AddMark(Vector3 world, string label, bool locked)
+        {
+            if (marksFrame != Time.frameCount)
+            {
+                marks.Clear();
+                marksFrame = Time.frameCount;
+            }
+            marks.Add(new Mark { world = world, label = label, locked = locked });
+        }
+
+        /// <summary>This frame: the view greyed by a smoke cloud, <paramref name="amount"/> 0 (clear) .. 1.</summary>
+        public static void SetSmoke(float amount)
+        {
+            smokeAmount = Mathf.Clamp01(amount);
+            smokeFrame = Time.frameCount;
+        }
+
+        // Marks set this frame or the last (a mode's Update may run before or after the UI's).
+        static bool Fresh(int frame) => frame >= Time.frameCount - 1;
+
+        void ShowMarks(Camera cam)
+        {
+            float smokeShown = Fresh(smokeFrame) ? smokeAmount : 0f;
+            smoke.style.display = smokeShown > 0.01f ? DisplayStyle.Flex : DisplayStyle.None;
+            if (smokeShown > 0.01f) smoke.style.backgroundColor = new Color(0.52f, 0.53f, 0.55f, smokeShown * 0.88f);
+
+            int shown = 0;
+            if (Fresh(marksFrame) && cam && panel != null)
+            {
+                float k = Mathf.Max(0.1f, panel.visualTree.layout.height / 1080f);
+                foreach (var mark in marks)
+                {
+                    Vector3 view = cam.WorldToViewportPoint(mark.world);
+                    if (view.z <= 0.5f) continue;
+                    if (shown == markViews.Count) markViews.Add(BuildMark());
+                    PlaceMark(markViews[shown++], mark, view.z, cam, k);
+                }
+            }
+            for (int i = shown; i < markViews.Count; i++) markViews[i].root.style.display = DisplayStyle.None;
+        }
+
+        MarkView BuildMark()
+        {
+            var view = new MarkView { root = new VisualElement { pickingMode = PickingMode.Ignore } };
+            view.root.style.position = Position.Absolute;
+            view.frame = new VisualElement { pickingMode = PickingMode.Ignore };
+            view.frame.style.position = Position.Absolute;
+            view.root.Add(view.frame);
+            view.corners = new VisualElement[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var corner = new VisualElement { pickingMode = PickingMode.Ignore };
+                corner.style.position = Position.Absolute;
+                bool left = i % 2 == 0, top = i < 2;
+                if (left) corner.style.left = 0f; else corner.style.right = 0f;
+                if (top) corner.style.top = 0f; else corner.style.bottom = 0f;
+                corner.style.borderLeftColor = corner.style.borderRightColor = corner.style.borderTopColor = corner.style.borderBottomColor = MarkRed;
+                view.corners[i] = corner;
+                view.frame.Add(corner);
+            }
+            view.dot = new VisualElement { pickingMode = PickingMode.Ignore };
+            view.dot.style.position = Position.Absolute;
+            view.dot.style.backgroundColor = MarkRed;
+            view.dot.style.rotate = new Rotate(45f);
+            view.root.Add(view.dot);
+            view.label = new Label { pickingMode = PickingMode.Ignore, enableRichText = false };
+            view.label.AddToClassList("plate-name"); // the plates' condensed HUD font and shadow
+            view.label.style.position = Position.Absolute;
+            view.label.style.color = MarkRed;
+            view.label.style.width = 300f;
+            view.label.style.left = -150f;
+            view.root.Add(view.label);
+            Add(view.root);
+            return view;
+        }
+
+        void PlaceMark(MarkView view, in Mark mark, float depth, Camera cam, float k)
+        {
+            view.root.style.display = DisplayStyle.Flex;
+            Vector2 at = RuntimePanelUtils.CameraTransformWorldToPanel(panel, mark.world, cam);
+            view.root.style.left = at.x;
+            view.root.style.top = at.y;
+
+            float size = Mathf.Clamp(2600f / depth, 46f, 220f) * k;
+            // Aimed: a looser frame, slowly turning. Locked: drawn in tight, still, with a dot in the middle.
+            float half = size * (mark.locked ? 0.44f : 0.5f);
+            float arm = size * 0.28f, thick = Mathf.Max(2.5f, 4f * k);
+            view.frame.style.left = view.frame.style.top = -half;
+            view.frame.style.width = view.frame.style.height = half * 2f;
+            view.frame.style.rotate = new Rotate(mark.locked ? 0f : Mathf.Repeat(Time.unscaledTime * 60f, 90f));
+            view.frame.style.opacity = mark.locked ? 1f : 0.8f;
+            for (int i = 0; i < 4; i++)
+            {
+                var c = view.corners[i];
+                bool left = i % 2 == 0, top = i < 2;
+                c.style.width = c.style.height = arm;
+                c.style.borderLeftWidth = left ? thick : 0f;
+                c.style.borderRightWidth = left ? 0f : thick;
+                c.style.borderTopWidth = top ? thick : 0f;
+                c.style.borderBottomWidth = top ? 0f : thick;
+            }
+            view.dot.style.display = mark.locked ? DisplayStyle.Flex : DisplayStyle.None;
+            float dot = thick * 1.6f;
+            view.dot.style.left = view.dot.style.top = -dot * 0.5f;
+            view.dot.style.width = view.dot.style.height = dot;
+            if (view.label.text != mark.label) view.label.text = mark.label;
+            view.label.style.top = half + 4f * k;
+            view.label.style.fontSize = Mathf.Max(14f, 26f * k);
         }
 
         /// <summary>Every frame: <paramref name="inRoom"/> shows who is ready.</summary>
@@ -52,6 +198,7 @@ namespace CarParty.UI
                 plates.Remove(p);
             }
             if (!show || !cam || panel == null) return;
+            ShowMarks(cam);
 
             foreach (var player in NetworkPlayer.All)
             {
@@ -66,13 +213,11 @@ namespace CarParty.UI
             var plate = new Plate { root = Make<VisualElement>("plate") };
             plate.emote = Make<VisualElement>("plate-emote");
             plate.emoteIcon = Make<VisualElement>("plate-emote-icon");
-            plate.emoteWord = Make<Label>("plate-emote-word");
             plate.emote.Add(plate.emoteIcon);
-            plate.emote.Add(plate.emoteWord);
             plate.badge = Make<Label>("plate-badge");
             plate.name = Make<Label>("plate-name");
             plate.ready = Make<Label>("plate-ready");
-            plate.ready.text = "HAZIR";
+            plate.ready.text = Loc.T("room.tag.ready");
             plate.name.enableRichText = false; // names as typed
             plate.emote.style.display = DisplayStyle.None; // until an emote goes up
             plate.root.Add(plate.emote);
@@ -153,7 +298,7 @@ namespace CarParty.UI
                 if (plate.shownName != player.DisplayName) plate.name.text = plate.shownName = player.DisplayName;
                 plate.name.style.color = player.TextColor;
                 string badge = player.Badge;
-                if (plate.shownBadge != badge) plate.badge.text = plate.shownBadge = badge;
+                if (plate.shownBadge != badge) plate.badge.text = Modes.GameMode.BadgeLabel(plate.shownBadge = badge);
             }
             plate.badge.style.display = named && !string.IsNullOrEmpty(player.Badge) ? DisplayStyle.Flex : DisplayStyle.None;
             plate.ready.style.display = named && inRoom && player.IsReady ? DisplayStyle.Flex : DisplayStyle.None;
@@ -166,7 +311,6 @@ namespace CarParty.UI
             {
                 plate.shownEmote = index;
                 plate.emoteIcon.style.backgroundImage = EmoteIcon(index);
-                plate.emoteWord.text = NetworkPlayer.Emotes[index].word;
             }
             float age = Time.unscaledTime - player.EmoteTime;
             float pop = age < 0.25f ? EaseOutBack(age / 0.25f) : 1f;
@@ -179,7 +323,7 @@ namespace CarParty.UI
 
         static Texture2D EmoteIcon(int index)
         {
-            if (!EmoteIcons[index]) EmoteIcons[index] = Resources.Load<Texture2D>($"Emotes/{NetworkPlayer.Emotes[index].icon}");
+            if (!EmoteIcons[index]) EmoteIcons[index] = Resources.Load<Texture2D>($"Emotes/{NetworkPlayer.Emotes[index]}");
             return EmoteIcons[index];
         }
 

@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.join(BASE, "ArtSource", "Arenas", "_build"))
 import bpy
 from mathutils import Vector, Matrix
 import arena_lib as L
+import decor_lib as D
 from arena_lib import MB, mk, face_dir_deg
 
 OUT_FBX = os.path.join(BASE, "Assets", "_Game", "Art", "Arenas", "SumoRoof.fbx")
@@ -998,11 +999,8 @@ def build_sky(root):
         col = ("F6C9A8" if warm > 0.6 else "F0B8C0") if RND.random() < 0.6 else ("FFD933" if warm > 0.7 else "CDB7E6")
         under = "FF8A1F" if warm > 0.5 else "FF73B3"
         ang = az + math.pi / 2
-        obox(cl, cx, cy, ang, L_ / 2, D_ / 2, z, z + RND.uniform(7, 11), under, top=col)
-        obox(cl, cx + math.cos(ang) * L_ * 0.15, cy + math.sin(ang) * L_ * 0.15, ang + 0.05, L_ * 0.3, D_ * 0.35,
-             z + 4.1, z + 17.0 + RND.uniform(0, 4), col)
-        obox(cl, cx - math.cos(ang) * L_ * 0.2, cy - math.sin(ang) * L_ * 0.2, ang - 0.04, L_ * 0.22, D_ * 0.3,
-             z + 3.3, z + 13.0 + RND.uniform(0, 3), col)
+        # A soft cumulus lit warm on top, its underside in the sunset's own colour (decor_lib: rounded puffs).
+        D.soft_cloud(cl, RND, cx, cy, z, L_, (col, under), yaw=ang, detail=8)
         placed += 1
     # wisps far below the deck, over the city, a few
     for k in range(9):
@@ -1012,9 +1010,7 @@ def build_sky(root):
             continue
         cx, cy = r * math.cos(az), r * math.sin(az)
         z = RND.uniform(-185, -150) + 0.13 * k
-        for p in range(3):
-            obox(cl, cx + RND.uniform(-25, 25), cy + RND.uniform(-25, 25), RND.uniform(0, math.pi), RND.uniform(18, 34), RND.uniform(10, 18),
-                 z + p * 2.37, z + p * 2.37 + RND.uniform(7, 11), "F0ECE0", top="F6C9A8")
+        D.soft_cloud(cl, RND, cx, cy, z, RND.uniform(50, 80), ("F6C9A8", "F0ECE0"), puffs=3, detail=7)
     c = cl.build("DECO_SumoRoof_env_clouds", parent=root)
     return [sky, s, c]
 

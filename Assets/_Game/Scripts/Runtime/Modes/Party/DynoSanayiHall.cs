@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using CarParty.Core;
 using UnityEngine;
 
@@ -282,9 +283,9 @@ namespace CarParty.Modes
             Vector3 O(float x, float y, float z) => center + new Vector3(x, y, z);
             var title = ArenaKit.Label(transform, "BoardTitle", O(0f, 11.88f, LabelZ), Quaternion.identity, "MAHALLE SANAYİSİ · DYNO", 0.06f, new Color(1f, 0.62f, 0.26f));
             title.anchor = TextAnchor.MiddleCenter;
-            QteRight = ArenaKit.Label(transform, "QteRight", O(0f, 11.2f, LabelZ), Quaternion.identity, "ANLIK 0   ·   REKOR 0 HP", 0.074f, new Color(1f, 0.89f, 0.48f));
-            QteLeft = ArenaKit.Label(transform, "QteLeft", O(0f, 10.6f, LabelZ), Quaternion.identity, "♥ ♥ ♥   ·   VİTES 1   ·   SERİ x0", 0.076f, new Color(0.62f, 0.95f, 1f));
-            QteKeys = ArenaKit.Label(transform, "QteKeys", O(0f, 9.65f, LabelZ), Quaternion.identity, "HAZIR OL!", 0.14f, Color.white);
+            QteRight = ArenaKit.Label(transform, "QteRight", O(0f, 11.2f, LabelZ), Quaternion.identity, Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + Loc.T("hud.dyno.peak", ("a", 0)), 0.074f, new Color(1f, 0.89f, 0.48f));
+            QteLeft = ArenaKit.Label(transform, "QteLeft", O(0f, 10.6f, LabelZ), Quaternion.identity, "♥ ♥ ♥   ·   " + Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + Loc.T("hud.dyno.streak", ("a", 0)), 0.076f, new Color(0.62f, 0.95f, 1f));
+            QteKeys = ArenaKit.Label(transform, "QteKeys", O(0f, 9.65f, LabelZ), Quaternion.identity, Loc.T("hud.dyno.ready"), 0.14f, Color.white);
             TimerWidth = 9f;
             ArenaKit.Box(transform, "TimerBack", O(0f, 8.85f, 16.79f), new Vector3(TimerWidth + 0.16f, 0.3f, 0.02f), new Color(0.04f, 0.05f, 0.07f), collider: false);
             var fill = ArenaKit.Box(transform, "QteTimerFill", O(0f, 8.85f, 16.74f), new Vector3(TimerWidth, TimerHeight, 0.025f), new Color(0.3f, 0.95f, 0.48f), collider: false);

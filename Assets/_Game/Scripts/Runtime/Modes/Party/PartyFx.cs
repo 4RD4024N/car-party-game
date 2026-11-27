@@ -17,34 +17,34 @@ namespace CarParty.Modes
 
         public static void Explosion(Vector3 point, float size)
         {
-            if (CarParty.Fx.FxBursts.Explosion(point, size))
-            {
-                SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.45f + size * 0.08f));
-                ShakeNear(point);
-                return;
-            }
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            DestroyImmediate(go.GetComponent<Collider>());
-            go.name = "Explosion";
-            go.transform.position = point;
-            var fx = go.AddComponent<PartyFx>();
-            fx.material = ArenaKit.Fade(new Color(1f, 0.55f, 0.15f, 0.9f));
-            fx.life = 0.55f;
-            fx.size = size;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = fx.material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            go.transform.localScale = Vector3.one * size * 0.3f;
+            // No library (not built yet): heard and felt, but no primitive stand-in drawn.
+            if (!CarParty.Fx.FxBursts.Explosion(point, size)) WarnNoLibrary();
             SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.45f + size * 0.08f));
-            ShakeNear(point);
+            ShakeNear(point, size);
         }
 
-        static void ShakeNear(Vector3 point)
+        static bool warnedNoLibrary;
+
+        static void WarnNoLibrary()
+        {
+            if (warnedNoLibrary) return;
+            warnedNoLibrary = true;
+            Debug.LogWarning("[CarParty] PartyFx: no Fx library (Resources/FxLibrary) - party effects are not drawn.");
+        }
+
+        // A blast near the local car: a shove away from it and a knock, both falling off with distance; a bigger blast
+        // reaches further.
+        static void ShakeNear(Vector3 point, float size)
         {
             var local = NetworkPlayer.Local;
             if (!local) return;
-            float d = Vector3.Distance(local.transform.position, point);
-            if (d < 30f) CameraShake.Add(0.7f * (1f - d / 30f));
+            float reach = Mathf.Lerp(18f, 36f, Mathf.InverseLerp(2f, 10f, size));
+            Vector3 away = local.transform.position - point;
+            float d = away.magnitude;
+            if (d >= reach) return;
+            float k = 1f - d / reach;
+            CameraShake.Push(away, 0.8f * k);
+            CameraShake.Hit(0.5f * k * k);
         }
 
         /// <summary>A buried mine: a brief hot flash, then a column and low spreading ring of sand.</summary>
@@ -111,8 +111,14 @@ namespace CarParty.Modes
             var local = NetworkPlayer.Local;
             if (local)
             {
+                // A buried charge: a dull thump from below rather than a sideways blast.
                 float distance = Vector3.Distance(local.transform.position, point);
-                if (distance < 30f) CameraShake.Add(0.7f * (1f - distance / 30f));
+                if (distance < 26f)
+                {
+                    float k = 1f - distance / 26f;
+                    CameraShake.Hit(0.55f * k);
+                    CameraShake.Rumble(0.35f * k, 0.6f);
+                }
             }
             Destroy(root, 2.5f);
         }
@@ -149,9 +155,7 @@ namespace CarParty.Modes
             return ps;
         }
 
-        // A splash's look (see PartyModeNet.Splash): 0 the explosion's fireball, 1 a beam of light, 2 a burst of paint,
-        // 3 a spike strip lying on the road.
-        int kind;
+        // A spike strip lying on the road is the one look drawn here (the explosion, zap and paint are FxBursts').
         Color tint;
         Material teeth; // the strip's spikes, lighter than its band
 
@@ -170,6 +174,7 @@ namespace CarParty.Modes
         /// </summary>
         public static void Splash(byte kind, Vector3 point, float size, int color)
         {
+            if (kind == PartyModeNet.SplashPing) return; // a map's own rig answers it (PartyModeNet.Splashed)
             if (kind == PartyModeNet.SplashSpikes)
             {
                 SpikeStrip(point, size, color);
@@ -177,31 +182,13 @@ namespace CarParty.Modes
             }
             bool zap = kind == PartyModeNet.SplashZap;
             var paint = NetworkPlayer.SlotColors[Mathf.Abs(color) % NetworkPlayer.SlotColors.Length];
-            if (zap ? CarParty.Fx.FxBursts.Zap(point, size, new Color(0.7f, 0.85f, 1f)) : CarParty.Fx.FxBursts.Paint(point, size, paint))
-            {
-                SoundBank.PlayAt(zap ? SoundBank.Zap : SoundBank.Splat, point, zap ? 1f : 0.9f);
-                if (zap) SoundBank.PlayBig(SoundBank.Thunder, point, 0.7f, 12f, 160f);
-                var near = NetworkPlayer.Local;
-                if (zap && near && Vector3.Distance(near.transform.position, point) < 6f) CameraShake.Add(0.45f);
-                return;
-            }
-            var go = GameObject.CreatePrimitive(zap ? PrimitiveType.Cylinder : PrimitiveType.Sphere);
-            DestroyImmediate(go.GetComponent<Collider>());
-            go.name = zap ? "Zap" : "PaintBurst";
-            go.transform.position = point + Vector3.up * (zap ? 20f : 0f); // the beam's foot on the car
-            var fx = go.AddComponent<PartyFx>();
-            fx.kind = zap ? 1 : 2;
-            fx.tint = zap ? new Color(0.75f, 0.9f, 1f, 0.95f) : NetworkPlayer.SlotColors[Mathf.Abs(color) % NetworkPlayer.SlotColors.Length];
-            fx.material = ArenaKit.Fade(fx.tint);
-            fx.life = zap ? 0.45f : 0.6f;
-            fx.size = size;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = fx.material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            fx.Shape(0f);
-            SoundBank.PlayAt(zap ? SoundBank.Zap : SoundBank.PowerUp, point, zap ? 1f : 0.8f);
-            var local = NetworkPlayer.Local;
-            if (zap && local && Vector3.Distance(local.transform.position, point) < 6f) CameraShake.Add(0.45f);
+            if (!(zap ? CarParty.Fx.FxBursts.Zap(point, size, new Color(0.7f, 0.85f, 1f)) : CarParty.Fx.FxBursts.Paint(point, size, paint)))
+                WarnNoLibrary(); // no primitive stand-in: the sound alone
+            SoundBank.PlayAt(zap ? SoundBank.Zap : SoundBank.Splat, point, zap ? 1f : 0.9f);
+            if (zap) SoundBank.PlayBig(SoundBank.Thunder, point, 0.7f, 12f, 160f);
+            var near = NetworkPlayer.Local;
+            // The strike: a short, sharp jolt for the car it hit (and one right beside it).
+            if (zap && near && Vector3.Distance(near.transform.position, point) < 6f) CameraShake.Hit(0.4f);
         }
 
         // A spike strip: a flat dark band <paramref name="length"/> metres long lying on the road, turned by
@@ -213,7 +200,6 @@ namespace CarParty.Modes
             var root = new GameObject("SpikeStrip");
             root.transform.SetPositionAndRotation(point + Vector3.up * 0.06f, Quaternion.Euler(0f, ((yaw % 360) + 360) % 360, 0f));
             var fx = root.AddComponent<PartyFx>();
-            fx.kind = 3;
             fx.tint = SpikeBand;
             fx.material = ArenaKit.Fade(SpikeBand);
             fx.teeth = ArenaKit.Fade(SpikeTooth);
@@ -246,25 +232,6 @@ namespace CarParty.Modes
             SoundBank.PlayAt(SoundBank.MineDrop, point, 0.7f);
         }
 
-        void Shape(float t)
-        {
-            switch (kind)
-            {
-                case 3: // the strip keeps its shape; it only fades at the end (Update)
-                    break;
-                case 1: // a tall, thin beam from the sky that thins out
-                    transform.localScale = new Vector3(size * Mathf.Lerp(0.5f, 0.05f, t), 20f, size * Mathf.Lerp(0.5f, 0.05f, t));
-                    break;
-                case 2: // a flat dome of paint spreading over the floor
-                    float r = size * Mathf.Lerp(0.3f, 1f, Mathf.Sqrt(t));
-                    transform.localScale = new Vector3(r * 2f, r * 0.35f * (1f - t * 0.6f), r * 2f);
-                    break;
-                default:
-                    transform.localScale = Vector3.one * size * Mathf.Lerp(0.3f, 1.2f, Mathf.Sqrt(t));
-                    break;
-            }
-        }
-
         void Update()
         {
             age += Time.deltaTime;
@@ -274,18 +241,10 @@ namespace CarParty.Modes
                 Destroy(gameObject);
                 return;
             }
-            Shape(t);
-            if (kind == 3)
-            {
-                // Solid while it lies there, gone over the last SpikeFade seconds.
-                float left = Mathf.Clamp01((life - age) / SpikeFade);
-                ArenaKit.SetColor(material, new Color(tint.r, tint.g, tint.b, tint.a * left));
-                if (teeth) ArenaKit.SetColor(teeth, new Color(SpikeTooth.r, SpikeTooth.g, SpikeTooth.b, SpikeTooth.a * left));
-                return;
-            }
-            ArenaKit.SetColor(material, kind == 0
-                ? new Color(1f, Mathf.Lerp(0.6f, 0.25f, t), 0.1f, 0.9f * (1f - t))
-                : new Color(tint.r, tint.g, tint.b, tint.a * (1f - t * t)));
+            // The strip: solid while it lies there, gone over the last SpikeFade seconds.
+            float left = Mathf.Clamp01((life - age) / SpikeFade);
+            ArenaKit.SetColor(material, new Color(tint.r, tint.g, tint.b, tint.a * left));
+            if (teeth) ArenaKit.SetColor(teeth, new Color(SpikeTooth.r, SpikeTooth.g, SpikeTooth.b, SpikeTooth.a * left));
         }
 
         void OnDestroy()

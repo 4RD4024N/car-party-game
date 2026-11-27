@@ -214,7 +214,7 @@ namespace CarParty.EditorTools
             glowMaterial.SetFloat("_Smoothness", 0.3f);
             glowMaterial.EnableKeyword("_EMISSION");
             glowMaterial.SetTexture("_EmissionMap", paletteTexture);
-            glowMaterial.SetColor("_EmissionColor", Color.white * 2.5f);
+            glowMaterial.SetColor("_EmissionColor", Color.white * 1.8f);
             glowMaterial.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(glowMaterial);
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))

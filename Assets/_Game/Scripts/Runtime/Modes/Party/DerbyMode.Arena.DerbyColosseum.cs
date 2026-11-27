@@ -254,7 +254,7 @@ namespace CarParty.Modes
                     Vector3 at = mid + chord.Inward * inward + Vector3.up * (firstRow + row * rowRise - 0.45f);
                     Vector3 plan = at - center;
                     if (Mathf.Abs(plan.x) > 52f && Mathf.Abs(plan.z) < 10f) continue; // inside a gate
-                    var cards = Prop("ColosseumCrowd", at, new Vector3(width * 0.97f, 2f, 0.3f), Color.white, yaw, "DerbyColosseumCrowd");
+                    var cards = Prop("ColosseumCrowd", at, new Vector3(width * 0.97f, 2f, 0.6f), Color.white, yaw, "DerbyColosseumCrowd");
                     if (cards.activeSelf) rig.AddCrowd(cards.transform, round * 3f + row * 0.35f);
                 }
             }

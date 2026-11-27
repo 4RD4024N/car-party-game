@@ -26,7 +26,7 @@ namespace CarParty.EditorTools
     public static partial class PrototypeBuilder
     {
         const string Root = "Assets/_Game";
-        const string InputPath = Root + "/Input/CarControls.inputactions";
+        const string InputPath = Root + "/Resources/Input/CarControls.inputactions";
         const string CarPrefabPath = Root + "/Prefabs/Cars/Car.prefab";
         const string NetworkRootPath = Root + "/Prefabs/Network/NetworkRoot.prefab";
         const string NetworkPrefabsPath = Root + "/Prefabs/Network/NetworkPrefabs.asset";

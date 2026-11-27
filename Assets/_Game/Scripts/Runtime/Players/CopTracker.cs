@@ -70,7 +70,7 @@ namespace CarParty.Players
             if (showing && !wasShowing)
             {
                 shownFor = 0f;
-                if (targets.Count > 0) SoundBank.Play2D(SoundBank.Beep, 0.6f);
+                if (targets.Count > 0) SoundBank.Play2D(SoundBank.SonarPing, 0.6f);
             }
             wasShowing = showing;
             shownFor += Time.deltaTime;
@@ -120,7 +120,7 @@ namespace CarParty.Players
             }
             arrow.root.localScale = Vector3.one * pop;
 
-            arrow.label.text = $"{target.DisplayName}  {Mathf.RoundToInt(to.magnitude)} m";
+            arrow.label.text = $"{target.DisplayName}  {Localization.Loc.Distance(Mathf.RoundToInt(to.magnitude))}";
             // Beside its arrow, not over it: the arrow can point anywhere and would cross the text.
             arrow.label.transform.position = position + (cam ? cam.transform.right : Vector3.right) * (LabelGap * pop);
             if (cam) arrow.label.transform.rotation = cam.transform.rotation;

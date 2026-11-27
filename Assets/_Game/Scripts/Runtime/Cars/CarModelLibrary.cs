@@ -291,5 +291,41 @@ namespace CarParty.Cars
         }
         public Material Material => material;
         public Texture2D Colormap => colormap;
+
+        // ================= Names on screen =================
+        // An entry's displayName is its id (the unlocks name it): what the player reads comes from the tables,
+        // "car.<slug>" and "car.<slug>.summary", the id itself when a car has no key yet.
+
+        /// <summary>"Klasik Spor Açık" -> "klasik_spor_acik".</summary>
+        public static string Slug(string displayName)
+        {
+            if (string.IsNullOrEmpty(displayName)) return string.Empty;
+            var sb = new System.Text.StringBuilder(displayName.Length);
+            foreach (char raw in displayName)
+            {
+                char c = raw switch
+                {
+                    'ç' or 'Ç' => 'c', 'ğ' or 'Ğ' => 'g', 'ı' or 'I' or 'İ' => 'i', 'ö' or 'Ö' => 'o',
+                    'ş' or 'Ş' => 's', 'ü' or 'Ü' => 'u', _ => char.ToLowerInvariant(raw),
+                };
+                if (c is >= 'a' and <= 'z' or >= '0' and <= '9') sb.Append(c);
+                else if (sb.Length > 0 && sb[sb.Length - 1] != '_') sb.Append('_');
+            }
+            return sb.ToString().TrimEnd('_');
+        }
+
+        /// <summary>The car's name as the player reads it, in this machine's language.</summary>
+        public static string ShownName(string displayName)
+        {
+            string key = "car." + Slug(displayName);
+            return Localization.Loc.Has(key) ? Localization.Loc.T(key) : displayName;
+        }
+
+        /// <summary>The car's one-line description in this machine's language (else the tuning's own).</summary>
+        public static string ShownSummary(string displayName, string summary)
+        {
+            string key = "car." + Slug(displayName) + ".summary";
+            return Localization.Loc.Has(key) ? Localization.Loc.T(key) : summary;
+        }
     }
 }

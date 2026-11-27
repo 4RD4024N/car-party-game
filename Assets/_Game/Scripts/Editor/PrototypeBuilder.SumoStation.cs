@@ -363,7 +363,7 @@ namespace CarParty.EditorTools
             m.SetFloat("_Smoothness", 0.2f);
             m.EnableKeyword("_EMISSION");
             m.SetTexture("_EmissionMap", palette);
-            m.SetColor("_EmissionColor", Color.white * 2.6f);
+            m.SetColor("_EmissionColor", Color.white * 1.8f);
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(m);
             return m;

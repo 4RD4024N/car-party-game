@@ -39,8 +39,10 @@ namespace CarParty.Modes
             }
             foreach (var (shape, rest, seed) in buntings)
                 if (shape) shape.localRotation = rest * Quaternion.Euler(0f, 0f, Mathf.Sin(t * 1.5f + seed) * 4f);
+            // The benches: some spectators hop up now and then, the rest sit still.
             foreach (var (shape, rest, seed) in crowds)
-                if (shape) shape.localPosition = rest + Vector3.up * (Mathf.Abs(Mathf.Sin(t * 2.6f + seed)) * 0.1f);
+                if (shape) shape.localPosition = rest + Vector3.up * (CarParty.Fx.IdleMotion.Moves(seed, 0.55f)
+                    ? CarParty.Fx.IdleMotion.Hops(t, seed, 1.6f, 0.45f) * 0.12f : 0f);
             foreach (var (shape, speed) in spinners)
                 if (shape) shape.Rotate(0f, speed * Time.deltaTime, 0f, Space.World);
             if (clouds) clouds.localRotation = Quaternion.Euler(0f, t * 0.3f, 0f);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -49,17 +50,16 @@ namespace CarParty.Modes
         /// <summary>Host: log where every rocket ends (tests, tuning).</summary>
         public bool LogShots { get; set; }
 
-        public override string DisplayName => "SAVAŞ YARIŞI";
+        public override string DisplayName => Loc.T("mode.combat.name");
         protected override int RulesLaps(Core.MatchRules rules) => rules.CombatLaps;
-        public override string Instructions =>
-            $"{(string.IsNullOrEmpty(TrackName) ? string.Empty : TrackName + ": ")}Yoldaki kutulardan güçlendirici topla: F ileri, G geri ateşle! Kapılardan geçip {Laps} turu ilk bitiren kazanır.";
+        public override string Instructions => Loc.Plural("mode.combat.rules", Laps);
 
         // The race's gates, and on top the power-up hits landed.
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var feat in base.RoundFeats()) yield return feat;
             foreach (var (p, count) in hits)
-                if (p && count > 0) yield return ("Keskin Nişancı", "isabet", p, count);
+                if (p && count > 0) yield return ("feat.combat.hits", "featunit.combat.hits", p, count);
         }
 
         public override void BeginRound(IReadOnlyList<NetworkPlayer> players)

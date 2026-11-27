@@ -87,9 +87,9 @@ namespace CarParty.Modes
         /// <summary>What it drops, in a word for the HUD.</summary>
         public static string KindName(ChaosKind kind) => kind switch
         {
-            ChaosKind.Oil => "YAĞ",
-            ChaosKind.Crack => "ÇATLATMA",
-            _ => "LASTİK",
+            ChaosKind.Oil => Localization.Loc.T("chaos.oil"),
+            ChaosKind.Crack => Localization.Loc.T("chaos.crack"),
+            _ => Localization.Loc.T("chaos.tyre"),
         };
 
         void Awake() => Instance = this;
@@ -231,7 +231,7 @@ namespace CarParty.Modes
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move.y -= 1f;
                 if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1f;
                 if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1f;
-                fire |= keyboard.fKey.wasPressedThisFrame;
+                fire |= Controls.KeyBindings.WasPressed("Fire"); // as bound (F by default)
             }
             var mouse = Mouse.current;
             if (mouse != null)

@@ -11,21 +11,22 @@ namespace CarParty.EditorTools
     /// <summary>
     /// The sumo's six maps (MapPlan 3.2), wired into the mode:
     /// <list type="bullet">
-    /// <item>Two are parts of the sumo set (Art/Arenas/SumoArenas.fbx, split into a scene each): Dev Pikap
-    /// (Map_Sumo_01_dohyo, dressed by <see cref="SumoPikapIntoSet"/>) and Kıyamet Stadyumu (Map_Sumo_05_tiers,
-    /// swapped in from SumoRuin.fbx by <see cref="DressSumoRuin"/>).</item>
-    /// <item>Four are scenes of their own, each from its model: Dev Langırt (Map_Sumo_Pinball), Gökdelen Tepesi
-    /// (Map_Sumo_Roof), Yörünge İstasyonu (Map_Sumo_Station) and Yüzen Pazar (Map_Sumo_06_market).</item>
+    /// <item>One is a part of the sumo set (Art/Arenas/SumoArenas.fbx, split into a scene a part): Kıyamet Stadyumu
+    /// (Map_Sumo_05_tiers, swapped in from SumoRuin.fbx by <see cref="DressSumoRuin"/>).</item>
+    /// <item>Five are scenes of their own, each from its model: Dev Pikap (Map_Sumo_01_dohyo), Dev Langırt
+    /// (Map_Sumo_Pinball), Gökdelen Tepesi (Map_Sumo_Roof), Yörünge İstasyonu (Map_Sumo_Station) and Yüzen Pazar
+    /// (Map_Sumo_06_market).</item>
     /// </list>
-    /// The station used to be the set's fourth island (ARENA_04_donut, Map_Sumo_04_donut): made again from scratch as
-    /// its own model, its old node and scene are retired (<see cref="SumoRetiredArenas"/>, <see cref="SumoRetiredScenes"/>).
+    /// The turntable and the station used to be the set's first and fourth islands (ARENA_01_dohyo, ARENA_04_donut):
+    /// made again from scratch as their own models, their old nodes are retired and so is the station's old scene
+    /// (<see cref="SumoRetiredArenas"/>, <see cref="SumoRetiredScenes"/>; the turntable's scene keeps its name).
     /// The upkeep (PrototypeBuilder.Auto) builds the scenes that are out of date, then gives SumoMode every one of them
     /// in <see cref="SumoMapOrder"/> and puts them into the build (<see cref="RegisterSumoMaps"/>). The set's split
     /// (SplitIntoParts) lists only its own parts, so the list is set again after it.
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        /// <summary>Raise when the set's dressing changes (station, pikap, ruin hooks), so the set's scenes are made again.</summary>
+        /// <summary>Raise when the set's dressing changes (the ruin's hook), so the set's scenes are made again.</summary>
         const int SumoSetVersion = 1;
         const string SumoSetStampPrefix = "SumoArenas #";
 
@@ -35,7 +36,7 @@ namespace CarParty.EditorTools
         /// </summary>
         static readonly string[] SumoMapOrder =
         {
-            "Map_Sumo_01_dohyo",   // Dev Pikap
+            SumoPikapScene,        // Dev Pikap
             SumoPinballScene,      // Dev Langırt
             SumoRoofScene,         // Gökdelen Tepesi
             SumoStationScene,      // Yörünge İstasyonu
@@ -45,9 +46,10 @@ namespace CarParty.EditorTools
 
         /// <summary>
         /// Islands of the set's model that are no map any more (the model may still hold them until it is exported
-        /// again): left out when the set is built and when its scenes are checked. ARENA_04_donut was the old station.
+        /// again): left out when the set is built and when its scenes are checked. ARENA_01_dohyo was the old
+        /// turntable (the plain round record), ARENA_04_donut the old station.
         /// </summary>
-        static readonly string[] SumoRetiredArenas = { "ARENA_04_donut" };
+        static readonly string[] SumoRetiredArenas = { "ARENA_01_dohyo", "ARENA_04_donut" };
 
         /// <summary>
         /// Sumo scenes no mode plays any more, each replaced by a map of its own: kept out of the build (the map
@@ -61,12 +63,17 @@ namespace CarParty.EditorTools
             || path.EndsWith(SumoPinballModel) || path.EndsWith(SumoRoofModelPath) || path.EndsWith(SumoMarketModelPath)
             || path.EndsWith(SumoStationModelPath);
 
-        // What the set's scenes were made from: its model, the models swapped / dressed into it, and the dressing's version.
+        // The old turntable's model was dressed into the set and so was part of its stamp. The turntable is a scene of
+        // its own now; the old model's hash stays in the stamp so that the set's remaining scene, made from the very
+        // same models, is not taken for stale and built again for nothing.
+        const string SumoSetLegacyPikap = "WfUwF7/Dqm5hOo2WV5MCsg==";
+
+        // What the set's scenes were made from: its model, the model swapped into it, and the dressing's version.
         static string SumoSetStamp()
         {
             using var md5 = System.Security.Cryptography.MD5.Create();
             string Hash(string path) => File.Exists(path) ? System.Convert.ToBase64String(md5.ComputeHash(File.ReadAllBytes(path))) : "-";
-            return Hash128.Compute(Hash(SumoModelPath) + "|" + Hash(SumoPikapModelPath) + "|" + Hash(SumoRuinModelPath) + "|v" + SumoSetVersion)
+            return Hash128.Compute(Hash(SumoModelPath) + "|" + SumoSetLegacyPikap + "|" + Hash(SumoRuinModelPath) + "|v" + SumoSetVersion)
                 .ToString().Substring(0, 10);
         }
 
@@ -83,6 +90,7 @@ namespace CarParty.EditorTools
         /// <summary>The upkeep: the sumo's own-scene maps built when out of date, then the mode told of every map.</summary>
         public static void UpdateSumoMaps()
         {
+            BuildSumoPikapIfOutOfDate();
             BuildSumoPinballIfOutOfDate();
             BuildSumoRoofIfOutOfDate();
             BuildSumoStationIfOutOfDate();
@@ -98,7 +106,8 @@ namespace CarParty.EditorTools
             try
             {
                 RebuildSumoMaps();
-                BuildSumoPinball();
+                BuildSumoPikapScene();
+                BuildSumoPinballScene();
                 BuildSumoRoofScene();
                 BuildSumoStationScene();
                 BuildSumoMarketScene();

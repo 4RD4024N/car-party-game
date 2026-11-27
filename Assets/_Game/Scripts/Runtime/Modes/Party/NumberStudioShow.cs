@@ -381,11 +381,16 @@ namespace CarParty.Modes
 
         void People(bool applause, float t)
         {
-            float lift = applause ? 0.42f : 0.09f, speed = applause ? 9f : 2.2f;
+            // The studio audience: in applause all on their feet, each hopping at their own time; otherwise mostly
+            // sitting still, a few shifting now and then.
             for (int i = 0; i < crowdHomes.Count; i++)
             {
                 var (block, home) = crowdHomes[i];
-                if (block) block.position = home + Vector3.up * (lift * Mathf.Abs(Mathf.Sin(t * speed + i * 1.3f)));
+                if (!block) continue;
+                float seed = CarParty.Fx.IdleMotion.Seed(i);
+                float lift = applause ? 0.42f * CarParty.Fx.IdleMotion.Hops(t, seed, 4.5f, 0.9f)
+                    : CarParty.Fx.IdleMotion.Moves(seed, 0.4f) ? 0.09f * CarParty.Fx.IdleMotion.Hops(t, seed, 1.2f, 0.35f) : 0f;
+                block.position = home + Vector3.up * lift;
             }
             if (hostBody) hostBody.rotation = Quaternion.Euler(0f, hostYaw + 18f * Mathf.Sin(t * 0.8f), 0f);
             foreach (var (camera, yaw) in cameras)

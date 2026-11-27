@@ -52,7 +52,8 @@ namespace CarParty.EditorTools
             var flare = Particle("M_FxFlare", unlit, "T_Flare", additive: true, new Color(2.6f, 2.6f, 2.6f, 1f), flipbook: false, softFar: 0.8f);
             var ring = Particle("M_FxRing", unlit, "T_Ring", additive: true, new Color(1.6f, 1.6f, 1.6f, 1f), flipbook: false, softFar: 0f);
             var tread = Particle("M_FxTread", unlit, "T_Tread", additive: false, Color.white, flipbook: false, softFar: 0f);
-            var debris = Debris("M_FxDebris", lit, new Color(0.12f, 0.11f, 0.1f, 1f), 0.25f, 0.3f);
+            // White: each bit's particle colour paints it (scorched metal, or the wrecked car's own paint).
+            var debris = Debris("M_FxDebris", lit, Color.white, 0.3f, 0.35f);
             var blob = Debris("M_FxBlob", lit, Color.white, 0.75f, 0f);
             blob.SetFloat("_Cull", (float)CullMode.Off); // confetti cards show both faces
             var beam = Particle("M_FxBeam", unlit, "T_Beam", additive: true, new Color(3f, 3f, 3f, 1f), flipbook: false, softFar: 0f);
@@ -67,6 +68,7 @@ namespace CarParty.EditorTools
             }
             library.Set(smoke, explosion, fire, spark, flare, ring, debris, tread, cube, blob, beam, sphere);
             library.SetExtras(LoadOrCreate("M_FxShield", Shader.Find("CarParty/Fx Shield")), ConfettiMesh());
+            library.SetDebrisMeshes(DebrisMeshes());
             EditorUtility.SetDirty(library);
             AssetDatabase.SaveAssets();
             Debug.Log("[CarParty] Fx library built: " + LibraryPath);
@@ -189,6 +191,113 @@ namespace CarParty.EditorTools
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateBounds();
             if (fresh) AssetDatabase.CreateAsset(mesh, ConfettiMeshPath);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>
+        /// The wreck's bits (instead of plain cubes): an irregular chunk, a thin shard, a bent scrap of panel and a
+        /// wedge, each about 1 m at its longest (the particle's size scales it), flat shaded so they glint as they
+        /// tumble. Made from a fixed seed: the same shapes every build.
+        /// </summary>
+        static Mesh[] DebrisMeshes()
+        {
+            var rng = new System.Random(7341);
+            return new[]
+            {
+                DebrisMesh("FxDebrisChunk", rng, sides: 5, thickness: 0.7f, topScale: 0.62f, skew: 0.18f, stretch: 1.1f, bend: 0f),
+                DebrisMesh("FxDebrisShard", rng, sides: 3, thickness: 0.1f, topScale: 0.92f, skew: 0.04f, stretch: 1.7f, bend: 0f),
+                DebrisMesh("FxDebrisPanel", rng, sides: 4, thickness: 0.06f, topScale: 1f, skew: 0f, stretch: 1.5f, bend: 0.35f),
+                DebrisMesh("FxDebrisWedge", rng, sides: 4, thickness: 0.5f, topScale: 0.28f, skew: 0.3f, stretch: 1.25f, bend: 0f),
+            };
+        }
+
+        /// <summary>
+        /// A prism with an irregular outline of <paramref name="sides"/> corners, <paramref name="thickness"/> deep, its
+        /// top face shrunk by <paramref name="topScale"/> and shifted by up to <paramref name="skew"/>, stretched along X
+        /// and optionally bent (a dent along X). Saved as an asset next to the materials, or updated if there.
+        /// </summary>
+        static Mesh DebrisMesh(string name, System.Random rng, int sides, float thickness, float topScale, float skew, float stretch, float bend)
+        {
+            float Next() => (float)rng.NextDouble();
+            var outline = new Vector2[sides];
+            float start = Next() * Mathf.PI * 2f;
+            for (int i = 0; i < sides; i++)
+            {
+                float a = start + (i + (Next() - 0.5f) * 0.55f) / sides * Mathf.PI * 2f;
+                float r = 0.32f + Next() * 0.22f;
+                outline[i] = new Vector2(Mathf.Cos(a) * r * stretch, Mathf.Sin(a) * r);
+            }
+            var shift = new Vector2((Next() - 0.5f) * skew, (Next() - 0.5f) * skew);
+            var bottom = new Vector3[sides];
+            var top = new Vector3[sides];
+            for (int i = 0; i < sides; i++)
+            {
+                var o = outline[i];
+                var t = o * topScale + shift;
+                bottom[i] = new Vector3(o.x, -thickness * 0.5f + bend * o.x * o.x, o.y);
+                top[i] = new Vector3(t.x, thickness * 0.5f + bend * t.x * t.x, t.y);
+            }
+
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var normals = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            Vector3 centre = Vector3.zero;
+            foreach (var v in bottom) centre += v;
+            foreach (var v in top) centre += v;
+            centre /= sides * 2;
+
+            // One flat-shaded triangle facing away from the middle (its own three vertices).
+            void Tri(Vector3 a, Vector3 b, Vector3 c)
+            {
+                var n = Vector3.Cross(b - a, c - a);
+                if (n.sqrMagnitude < 1e-10f) return;
+                if (Vector3.Dot(n, (a + b + c) / 3f - centre) < 0f)
+                {
+                    (b, c) = (c, b);
+                    n = -n;
+                }
+                n.Normalize();
+                int index = vertices.Count;
+                vertices.Add(a);
+                vertices.Add(b);
+                vertices.Add(c);
+                normals.Add(n);
+                normals.Add(n);
+                normals.Add(n);
+                triangles.Add(index);
+                triangles.Add(index + 1);
+                triangles.Add(index + 2);
+            }
+
+            for (int i = 1; i < sides - 1; i++)
+            {
+                Tri(top[0], top[i], top[i + 1]);
+                Tri(bottom[0], bottom[i], bottom[i + 1]);
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int j = (i + 1) % sides;
+                Tri(bottom[i], bottom[j], top[j]);
+                Tri(bottom[i], top[j], top[i]);
+            }
+
+            // Centred, its longest side 1.
+            var bounds = new Bounds(vertices[0], Vector3.zero);
+            foreach (var v in vertices) bounds.Encapsulate(v);
+            float longest = Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+            for (int i = 0; i < vertices.Count; i++) vertices[i] = (vertices[i] - bounds.center) / Mathf.Max(0.001f, longest);
+
+            string path = $"{MaterialFolder}/{name}.asset";
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool fresh = !mesh;
+            if (fresh) mesh = new Mesh { name = name };
+            mesh.Clear();
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            if (fresh) AssetDatabase.CreateAsset(mesh, path);
             else EditorUtility.SetDirty(mesh);
             return mesh;
         }

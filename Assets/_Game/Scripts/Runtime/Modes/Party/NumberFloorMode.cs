@@ -4,6 +4,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -69,9 +70,9 @@ namespace CarParty.Modes
         Material[] cellMaterials;
         float[] flickerOffset;
 
-        public override string DisplayName => "SAYI KAPMACA";
+        public override string DisplayName => Loc.T("mode.number.name");
         public override ChaosKind Chaos => ChaosKind.Tyre;
-        public override string Instructions => ArenaName + ": Ekrandaki sayı yazan kareye geç! Diğer kareler yok olur, her turda süre kısalır. Son kalan kazanır.";
+        public override string Instructions => Loc.T("mode.number.rules");
         // The last car standing wins only once it really stands: when the floor goes from under two cars they cross the
         // fall line a frame or two apart, and the first one gone must not hand the round to the other, falling too.
         public override bool IsRoundOver =>
@@ -80,7 +81,7 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, picks) in survivedPicks)
-                if (p && picks > 0) yield return ("Sayı Ustası", "tur", p, picks);
+                if (p && picks > 0) yield return ("feat.number.picks", "featunit.number.picks", p, picks);
         }
 
         int CellCount => cellsPerSide * cellsPerSide;

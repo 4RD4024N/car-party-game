@@ -216,13 +216,13 @@ namespace CarParty.EditorTools
         static SumoArenaSet BuildSumoArenas(Vector3 origin)
         {
             var root = InstantiatePrefixedModel(SumoModelPath, "SumoArenas", origin);
-            // Islands that are a map of their own now (the old station) are no part of the set, whatever the model holds.
+            // Islands that are a map of their own now (the old turntable, the old station) are no part of the set,
+            // whatever the model holds.
             foreach (var retired in root.transform.Cast<Transform>().Where(t => SumoRetiredArenas.Contains(t.name)).ToList())
                 Object.DestroyImmediate(retired.gameObject);
-            // The themed arenas' own models and dressing (MapPlan 3.2, PrototypeBuilder.SumoMaps): Kıyamet Stadyumu swapped
-            // in for the tiers, Dev Pikap's turntable dressed, before the list is read; the set stamped for the upkeep.
+            // The themed arena's own model and dressing (MapPlan 3.2, PrototypeBuilder.SumoMaps): Kıyamet Stadyumu swapped
+            // in for the tiers before the list is read; the set stamped for the upkeep.
             DressSumoRuin(root.transform);
-            SumoPikapIntoSet(root.transform);
             StampSumoSet(root.transform);
             var set = root.AddComponent<SumoArenaSet>();
             var so = new SerializedObject(set);
@@ -277,14 +277,14 @@ namespace CarParty.EditorTools
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(SumoModelPath);
             if (!model) return false;
-            if (SumoRuinOutOfDate() || SumoPikapOutOfDate()) return true;
+            if (SumoRuinOutOfDate()) return true;
             foreach (Transform arena in model.transform)
             {
                 if (!arena.name.StartsWith("ARENA_") || SumoRetiredArenas.Contains(arena.name)) continue;
                 string path = $"{MapsFolder}/Map_Sumo_{PartName(arena.name)}.unity";
                 if (!System.IO.File.Exists(path)) return true;
-                // The stamp holds the models' hashes. Starts and ring are not compared with this model: Dev Pikap and the
-                // tiers are swapped for their own models in the build, so those never match it and the maps rebuilt every run.
+                // The stamp holds the models' hashes. Starts and ring are not compared with this model: the tiers are
+                // swapped for their own model in the build, so those would never match it and the map be rebuilt every run.
                 if (SumoSetSceneStale(System.IO.File.ReadAllText(path))) return true;
             }
             return false;

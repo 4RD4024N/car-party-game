@@ -1,3 +1,4 @@
+using CarParty.Localization;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
@@ -76,8 +77,8 @@ namespace CarParty.Modes
         float HalfLength => rows * cell * 0.5f;
         int CellCount => columns * rows;
 
-        public override string DisplayName => "MAYIN TARLASI";
-        public override string Instructions => ArenaName + ": " + ArenaInstructions;
+        public override string DisplayName => Loc.T("mode.mine.name");
+        public override string Instructions => ArenaInstructions;
 
         public override bool IsRoundOver
         {
@@ -93,9 +94,9 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in finished)
-                if (p) yield return ("Tarla Geçen", "bitiş", p, 1f);
+                if (p) yield return ("feat.mine.finish", "featunit.mine.finish", p, 1f);
             foreach (var (p, count) in blownUp)
-                if (p && count > 0) yield return ("Mayın Yiyen", "mayın", p, count);
+                if (p && count > 0) yield return ("feat.mine.blown", "featunit.mine.blown", p, count);
         }
 
         protected override bool BuildsMap => true;

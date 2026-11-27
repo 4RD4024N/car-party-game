@@ -237,7 +237,7 @@ namespace CarParty.UI
             {
                 var colors = new List<Color> { accent, Color.white, new(1f, 0.8f, 0.16f), accent, new(0.3f, 0.85f, 1f) };
                 confetti.Burst(colors, mine ? 220 : 140);
-                SoundBank.Play2D(SoundBank.UiReady, mine ? 0.9f : 0.6f);
+                SoundBank.Play2D(SoundBank.RoundWin, mine ? 0.85f : 0.55f);
             }
             if (mine) CameraShake.Add(0.25f);
         }
@@ -331,7 +331,7 @@ namespace CarParty.UI
                 row.root.EnableInClassList("rs-row--scored", place > 0 || row.drone > 0);
                 any |= place > 0 || row.drone > 0;
             }
-            if (any) SoundBank.Play2D(SoundBank.UiReady, 0.45f);
+            if (any) SoundBank.Play2D(SoundBank.PointsTick, 0.55f);
         }
 
         static void AddBadge(Row row, string text, string kind)
@@ -422,8 +422,11 @@ namespace CarParty.UI
                     int now = row.before + Mathf.RoundToInt((row.after - row.before) * eased);
                     if (now != row.shown) SetScore(row, now);
                     float landed = Mathf.Clamp01((intoMatch - CountAt) / 0.18f);
-                    float punch = row.after > row.before ? Mathf.Sin(Mathf.Clamp01((intoMatch - CountAt - CountTime) / 0.3f) * Mathf.PI) : 0f;
-                    float pop = 1f + 0.25f * punch + (row.after > row.before && count > 0f && count < 1f ? 0.08f * Mathf.Sin(count * 40f) : 0f);
+                    // One punch per gaining row when its count lands, down the board one after another (not all
+                    // at once, and no shaking while it counts).
+                    float punchAt = CountAt + CountTime + row.roundIndex * 0.12f;
+                    float punch = row.after > row.before ? Mathf.Sin(Mathf.Clamp01((intoMatch - punchAt) / 0.28f) * Mathf.PI) : 0f;
+                    float pop = 1f + 0.18f * punch;
                     row.score.style.scale = new Scale(new Vector3(pop, pop, 1f));
                     row.fill.style.width = Length.Percent(row.from * 100f);
                     row.gain.style.left = Length.Percent(row.from * 100f);

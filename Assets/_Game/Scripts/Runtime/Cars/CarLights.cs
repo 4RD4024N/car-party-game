@@ -72,6 +72,10 @@ namespace CarParty.Cars
         CarFx fx;
         CarDamage damage;
         AudioSource hornSource;
+        // The horn: held, it sounds as long as the button is down (a loop, the car's size's horn); a tap is a short honk.
+        bool hornHeld;
+        float hornSince, hornLevel;
+        const float HornVolume = 0.6f, HornShortest = 0.16f, HornAttack = 0.012f, HornRelease = 0.07f;
         MaterialPropertyBlock block;
         Transform rig;
         Renderer[] headlights, frontSignals;
@@ -109,12 +113,33 @@ namespace CarParty.Cars
         public void ApplyState(CarInputState value)
         {
             if (value.Horn && !state.Horn && hornSource && car && car.IsInWorld && car.InputEnabled)
-                hornSource.PlayOneShot(SoundBank.Horn, 0.6f * (TryGetComponent(out CarAudio carAudio) ? carAudio.VolumeScale : 1f));
+            {
+                hornSource.clip = SoundBank.HornLoop(car.BodyBounds.size.z);
+                hornSource.loop = true;
+                hornSource.pitch = Random.Range(0.97f, 1.03f);
+                if (!hornSource.isPlaying) { hornLevel = 0f; hornSource.volume = 0f; hornSource.Play(); }
+                hornHeld = true;
+                hornSince = Time.time;
+            }
+            else if (!value.Horn) hornHeld = false;
             state = value;
+        }
+
+        void UpdateHorn()
+        {
+            if (!hornSource || !hornSource.isPlaying) return;
+            bool on = (hornHeld || Time.time - hornSince < HornShortest) && car && car.IsInWorld;
+            if (!on) hornHeld = false;
+            float step = Time.deltaTime / (on ? HornAttack : HornRelease);
+            hornLevel = Mathf.MoveTowards(hornLevel, on ? 1f : 0f, step);
+            float scale = TryGetComponent(out CarAudio carAudio) ? carAudio.VolumeScale : 1f;
+            hornSource.volume = hornLevel * HornVolume * scale;
+            if (!on && hornLevel <= 0f) hornSource.Stop();
         }
 
         void LateUpdate()
         {
+            UpdateHorn();
             // Imported prefabs retain their authored lamp surfaces and material-based stop lights.
             var body = transform.Find("Body");
             var imported = body ? body.GetComponent<ImportedLampTest>() : null;
@@ -777,6 +802,8 @@ namespace CarParty.Cars
         void OnDisable()
         {
             if (hornSource) hornSource.Stop();
+            hornHeld = false;
+            hornLevel = 0f;
         }
     }
 }

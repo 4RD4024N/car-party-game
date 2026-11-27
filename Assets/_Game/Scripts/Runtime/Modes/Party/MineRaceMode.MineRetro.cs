@@ -10,8 +10,7 @@ namespace CarParty.Modes
     /// </summary>
     public partial class MineRaceMode
     {
-        const string MineRetroInstructions =
-            "Çapraz köşedeki gülen yüze ilk sen var! Geçilen her kare çevresindeki mayın sayısını gösterir; sayılar herkese açık.";
+        const string MineRetroInstructions = "mode.mine.rules.retro";
 
         bool MineRetroOn => Arena == MineRetroIndex;
 

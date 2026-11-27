@@ -5,6 +5,7 @@ using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
 using UnityEngine;
+using CarParty.Localization;
 
 namespace CarParty.Modes
 {
@@ -86,10 +87,7 @@ namespace CarParty.Modes
         };
 
         /// <summary>This round's map's name (empty for an unknown one).</summary>
-        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
-
-        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
-        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+        public string MapName => MapNames.ContainsKey(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -117,17 +115,15 @@ namespace CarParty.Modes
             }
         }
 
-        public override string DisplayName => "PARK USTASI";
-        public override string Instructions => MapPrefix +
-            "Yanan park yerine ilk sen park et! Düz ve ortada duran +1, geri geri park eden +1 puan alır. Kapılan yer kaybedilir."
-            + (expo ? " Dönen tablaya park eden +1 daha alır." : string.Empty);
+        public override string DisplayName => Loc.T("mode.park.name");
+        public override string Instructions => Loc.T("mode.park.rules") + (expo ? " " + Loc.T("mode.park.tip.expo") : string.Empty);
         public override bool IsRoundOver => TimeRemaining <= 0f;
 
         // A player's ModeValue is its parking points this round (see Tick).
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var p in (Players ?? new List<NetworkPlayer>()).Where(p => p && p.ModeValue > 0))
-                yield return ("Usta Vale", "puan", p, p.ModeValue);
+                yield return ("feat.park.points", "featunit.park.points", p, p.ModeValue);
         }
 
         protected override bool BuildsMap => !HasMapSceneSet;

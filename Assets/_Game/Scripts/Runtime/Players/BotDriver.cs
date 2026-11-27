@@ -38,6 +38,7 @@ namespace CarParty.Players
         float progressSince, lastResetAsk = float.NegativeInfinity;
         float driftKickUntil, nextDriftKick;
         float edgeSteer = 1f;
+        bool edgeDeadEnd;
         BotGrid grid;
 
         /// <summary>Bots route over the arena's map (off: straight at the goal, as before; a test compares the two).</summary>
@@ -147,6 +148,9 @@ namespace CarParty.Players
             float edgeCap = float.MaxValue;
             bool edge = mindEdge && EdgeAhead(speed, gm.Mode.BotsMindGaps, out edgeCap);
             if (edge) steer = edgeSteer;
+            // A dead end (no ground ahead nor to either side: a ledge's tip, a pocket in a corner of the floor): creeping
+            // on round would take it over the edge, so it backs out the way it came - if there is ground behind.
+            if (edge && edgeDeadEnd && !DropBehind()) return new CarInputState(-1f, 0f, false, false);
 
             // Asked to stop precisely and just past the point: back onto it slowly and straight (not round on full lock),
             // or, within half a metre, stop where it is (the brake below).
@@ -398,11 +402,13 @@ namespace CarParty.Players
         /// Off the ground (a jump) it does not look. Further out, a drop within its braking distance sets
         /// <paramref name="speedCap"/>: the speed it can still stop from before it (a pusher keeps a shoving speed).
         /// With <paramref name="gaps"/> (<see cref="GameMode.BotsMindGaps"/>) a hole narrower than the look ahead is a
-        /// drop too: the ground is looked at all the way there, not only at the far end.
+        /// drop too: the ground is looked at all the way there, not only at the far end - and no ground to either side
+        /// as well as none ahead is a dead end (<see cref="edgeDeadEnd"/>), to be backed out of.
         /// </summary>
         bool EdgeAhead(float speed, bool gaps, out float speedCap)
         {
             speedCap = float.MaxValue;
+            edgeDeadEnd = false;
             if (car.GroundedWheelCount == 0) return false;
             Vector3 forward = transform.forward;
             forward.y = 0f;
@@ -425,6 +431,7 @@ namespace CarParty.Players
             bool left = GroundTo(position, Quaternion.Euler(0f, -50f, 0f) * forward, look * 0.8f, gaps);
             bool right = GroundTo(position, Quaternion.Euler(0f, 50f, 0f) * forward, look * 0.8f, gaps);
             if (left != right) edgeSteer = left ? -1f : 1f; // else: keep turning the way it last turned
+            edgeDeadEnd = gaps && !left && !right;
             return true;
         }
 

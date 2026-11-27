@@ -123,7 +123,7 @@ namespace CarParty.EditorTools
             var table = FindPrefixed(arena, "MK_CHERRY_TABLE");
 
             // Glow: the flames, the garden through the window.
-            var flameGlow = HillCakeGlow("HillCakeFlame", 2.6f);
+            var flameGlow = HillCakeGlow("HillCakeFlame", 2f);
             var windowGlow = HillCakeGlow("HillCakeWindow", 1.1f);
             foreach (var r in root.GetComponentsInChildren<Renderer>(true))
             {

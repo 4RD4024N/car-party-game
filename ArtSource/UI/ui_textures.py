@@ -9,6 +9,7 @@ stripes  faint diagonal racing stripes (tiled)
 checker  black and white chequered flag band (tiled)
 burst    sun rays behind the countdown and the champion's title
 vignette white screen edges: a hit's flash
+strip    a HUD strip with a straight left end and a slanted right one (9-sliced; the score tower, the tables)
 
 Each PNG gets its own .meta (no mipmaps, uncompressed, clamped unless tiled), written only when missing so Unity's
 GUIDs stay put.
@@ -101,6 +102,15 @@ def vignette(size=256):
     return img
 
 
+def strip(width=64, height=40, slant=18):
+    """White, its right end cut at an angle; drawn 4x and scaled down for a clean edge."""
+    from PIL import ImageDraw
+    k = 4
+    img = Image.new("RGBA", (width * k, height * k), (255, 255, 255, 0))
+    ImageDraw.Draw(img).polygon([(0, 0), (width * k, 0), ((width - slant) * k, height * k), (0, height * k)], fill=(255, 255, 255, 255))
+    return img.resize((width, height), Image.LANCZOS)
+
+
 META = """fileFormatVersion: 2
 guid: {guid}
 TextureImporter:
@@ -173,6 +183,7 @@ def main():
     save("checker", checker(), tiled=True)
     save("burst", burst())
     save("vignette", vignette())
+    save("strip", strip())
 
 
 if __name__ == "__main__":

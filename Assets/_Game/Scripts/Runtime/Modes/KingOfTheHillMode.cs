@@ -3,6 +3,7 @@ using System.Linq;
 using CarParty.Core;
 using CarParty.Modes.Hud;
 using CarParty.Players;
+using CarParty.Localization;
 using UnityEngine;
 
 namespace CarParty.Modes
@@ -40,27 +41,20 @@ namespace CarParty.Modes
         public const float OvertimeMax = 20f;
         // A king this close to the target (s) is about to win: everyone is told, every bot goes for it.
         const float ClosingIn = 4f;
-        const string KingBadge = "KRAL";
+        /// <summary>The king's badge before its time: an id on the wire (<see cref="GameMode.BadgeLabel"/> shows it).</summary>
+        public const string KingBadgeId = "KRAL";
+        const string KingBadge = KingBadgeId;
 
         /// <summary>This round's ring.</summary>
         public Transform Hill => hill;
 
         // ================= The maps =================
 
-        // Each map scene's name on screen (an unknown scene - an old sumo island: no name).
-        static readonly Dictionary<string, string> MapNames = new()
-        {
-            { "Map_Hill_01", "Sirk Çadırı" },
-            { "Map_Hill_02", "Dev Doğum Günü Pastası" },
-            { "Map_Hill_03", "Dev Satranç Parkı" },
-            { "Map_Hill_04", "Deniz Feneri Kayası" },
-        };
+        // The map scenes whose names the tables have ("map." + scene; an unknown scene - an old sumo island: no name).
+        static readonly HashSet<string> MapScenes = new() { "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04" };
 
-        /// <summary>This round's map's name (empty for an unknown one).</summary>
-        public string MapName => MapNames.TryGetValue(MapScene ?? string.Empty, out var name) ? name : string.Empty;
-
-        string MapPrefix => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + ": ";
-        string MapTag => string.IsNullOrEmpty(MapName) ? string.Empty : MapName + "   ·   ";
+        /// <summary>This round's map's name in this machine's language (empty for an unknown one).</summary>
+        public string MapName => MapScenes.Contains(MapScene ?? string.Empty) ? Loc.T("map." + MapScene) : string.Empty;
 
         /// <summary>Host, before a round: the map set in <see cref="onlyMap"/>, or another than last time.</summary>
         public override int PickMapChoice()
@@ -118,12 +112,12 @@ namespace CarParty.Modes
         public override IEnumerable<(string title, string unit, NetworkPlayer player, float value)> RoundFeats()
         {
             foreach (var (p, seconds) in held)
-                if (p && seconds > 0f) yield return ("Halka Bekçisi", "sn halkada", p, seconds);
+                if (p && seconds > 0f) yield return ("feat.hill.held", "featunit.hill.held", p, seconds);
         }
 
         bool InOvertime => TimeRemaining <= 0f && challenged && overtime < OvertimeMax;
 
-        public override string DisplayName => "TAÇ KAPMA";
+        public override string DisplayName => Loc.T("mode.hill.name");
 
         // Bots head for the ring, shove whoever else is in it, and otherwise sit in the middle - meeting a car about to
         // come in nose first at the ring's edge. A king about to win draws every bot, from wherever it is.
@@ -188,9 +182,8 @@ namespace CarParty.Modes
             if (distance > hillRadius * 0.7f) return BotGoal.DriveTo(center, distance > 15f ? 22f : 16f, boost: distance > hillRadius);
             return BotGoal.DriveTo(center, 0f);
         }
-        public override string Instructions => MapPrefix + (GameManager.Instance && GameManager.Instance.Rules.HillTeams && !GameManager.Instance.IsFinalRound
-            ? "Takım taç: halkada sadece senin takımın varken süre işler! Süresi dolan ilk takım kazanır."
-            : "Ortadaki halkada tek başına kal! Süresi dolan ilk kral kazanır.");
+        public override string Instructions => Loc.T(GameManager.Instance && GameManager.Instance.Rules.HillTeams && !GameManager.Instance.IsFinalRound
+            ? "mode.hill.rules.teams" : "mode.hill.rules");
 
         public override bool IsRoundOver =>
             (TimeRemaining <= 0f && !InOvertime) || held.Values.Any(t => t >= targetSeconds)
@@ -543,7 +536,7 @@ namespace CarParty.Modes
         public override void FillHudObjective(HudObjective into)
         {
             ObserveHud();
-            if (MapNames.ContainsKey(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
+            if (MapScenes.Contains(MapScene ?? string.Empty)) into.MapKey = "map." + MapScene;
             // The team crown: each team's time; alone: the leader's.
             var redCar = NetworkPlayer.All.FirstOrDefault(p => TeamOfHud(p) == 0);
             var blueCar = NetworkPlayer.All.FirstOrDefault(p => TeamOfHud(p) == 1);

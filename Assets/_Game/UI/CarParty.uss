@@ -55,7 +55,7 @@
 .score-value, .result-rank, .result-score, .round-card-title, .mode-name, .rule-value, .picker-name,
 .mode-logo-letter, .graphics-name, .score-name, .result-name, .chat-name, .round-card-footer, .rule-title,
 .boost-text, .muffle-text, .speed-unit, .free-slots, .room-code-caption, .room-code, .mode-tip-title, .stat-name,
-.plate-name, .plate-badge, .plate-ready, .plate-emote-word, .feed-lead, .round-banner-names, .round-standings-title,
+.plate-name, .plate-badge, .plate-ready, .feed-lead, .round-banner-names, .round-standings-title,
 .leader-ribbon, .standing-name, .standing-score, .standing-plus, .score-plus, .round-card-ribbon, .how-to-caption,
 .how-to-title, .player-row > .grow, .announce, .sub-announce, .loading-title {
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
@@ -68,15 +68,16 @@
     -unity-font-style: normal;
 }
 
-/* ---------- Panels ---------- */
+/* ---------- Panels ----------
+   The HUD speaks in three kinds of surface, not one plate for all: solid blocks for this player's own numbers
+   (the clock, the speed, the personal plate), slanted strips for lists of players (the tower, the tables, the
+   strips), and bare text with a shadow for what passes by (the feed, the status, the hints). */
 
 .panel {
     background-color: var(--panel);
-    border-radius: 6px;
+    border-radius: 2px;
     border-width: 1px;
     border-color: var(--edge);
-    border-top-width: 3px;
-    border-top-color: var(--accent);
     padding: 24px 30px 26px 30px;
 }
 
@@ -250,6 +251,7 @@
     width: 168px;
     height: 168px;
     margin-bottom: 12px;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .round-card-title {
@@ -922,8 +924,8 @@
     font-size: 52px;
     letter-spacing: 2px;
     padding: 0 34px 2px 34px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
+    border-radius: 0;
+    background-color: rgba(14, 14, 16, 0.92);
     border-width: 0;
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
@@ -934,11 +936,9 @@
     max-width: 880px;
     white-space: normal;
     font-size: 24px;
-    background-color: var(--hud-plate);
-    border-radius: 4px;
     padding: 5px 20px;
     margin-top: 6px;
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 .hud-center {
@@ -972,9 +972,7 @@
     letter-spacing: 1px;
     margin-top: 12px;
     padding: 6px 22px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 .hud-bottom {
@@ -989,8 +987,8 @@
     max-width: 920px;
     white-space: normal;
     font-size: 26px;
-    background-color: var(--hud-plate);
-    border-radius: 4px;
+    background-color: rgba(14, 14, 16, 0.92);
+    border-radius: 0;
     border-width: 0;
     border-left-width: 3px;
     border-left-color: var(--accent);
@@ -1017,12 +1015,18 @@
 .score-row {
     flex-direction: row;
     align-items: center;
-    background-color: var(--hud-plate);
-    border-radius: 3px;
+    border-radius: 0;
     border-left-width: 4px;
     border-left-color: rgb(255, 255, 255);
-    padding: 5px 12px 5px 10px;
+    padding: 5px 24px 5px 10px;
     margin-bottom: 3px;
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--hud-plate);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
 }
 
 .score-name {
@@ -1049,8 +1053,8 @@
     width: 290px;
     align-items: flex-end;
     padding: 0 18px 14px 18px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
+    border-radius: 0;
+    background-color: rgba(14, 14, 16, 0.92);
     border-width: 0;
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
@@ -1098,11 +1102,9 @@
     top: 22px;
     align-items: flex-end;
     padding: 10px 18px;
-    border-radius: 4px;
+    border-radius: 2px;
     background-color: var(--hud-plate);
     border-width: 0;
-    border-top-width: 3px;
-    border-top-color: var(--accent);
 }
 
 .result-row {
@@ -1276,9 +1278,14 @@
     text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
 }
 
-.title-screen .checker-band {
-    width: 96px;
-    margin: 0 0 18px 6px;
+/* The wordmark (Textures/logo.png): CAR PARTY with its chequered strip, drawn by ArtSource/UI/logo.py. */
+.logo-mark {
+    width: 640px;
+    height: 174px;
+    flex-shrink: 0;
+    background-image: url("Textures/logo.png");
+    -unity-background-scale-mode: scale-to-fit;
+    margin: 0 0 10px -10px;
 }
 
 .tagline {
@@ -1383,7 +1390,7 @@
     bottom: 36px;
     width: 340px;
     padding: 12px 16px 8px 16px;
-    border-radius: 4px;
+    border-radius: 2px;
     background-color: var(--hud-plate);
 }
 
@@ -1522,7 +1529,7 @@
     bottom: 24px;
     width: 560px;
     background-color: var(--hud-plate);
-    border-radius: 4px;
+    border-radius: 2px;
     border-width: 1px;
     border-color: var(--edge);
     padding: 10px 12px;
@@ -1612,11 +1619,11 @@
     align-items: center;
 }
 
-.intro-logo {
-    font-size: 190px;
-    -unity-text-align: middle-center;
+.intro-logo-mark {
+    width: 980px;
+    height: 267px;
+    margin: 0;
     transform-origin: center;
-    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
 .intro-tagline {
@@ -2272,29 +2279,17 @@
     background-color: var(--green);
 }
 
+/* The emote over a car: the icon alone, no plate and no word. */
 .plate-emote {
-    flex-direction: row;
     align-items: center;
-    padding: 5px 14px 5px 8px;
-    margin-bottom: 8px;
-    border-radius: 6px;
-    background-color: rgba(10, 12, 16, 0.88);
-    border-width: 1px;
-    border-color: var(--edge-strong);
+    margin-bottom: 6px;
     transform-origin: bottom;
 }
 
 .plate-emote-icon {
-    width: 42px;
-    height: 42px;
+    width: 64px;
+    height: 64px;
     -unity-background-scale-mode: scale-to-fit;
-}
-
-.plate-emote-word {
-    font-size: 24px;
-    letter-spacing: 1px;
-    margin-left: 8px;
-    color: rgb(255, 255, 255);
 }
 
 /* ---------- The feed: what just happened, top right ---------- */
@@ -2318,12 +2313,11 @@
     align-items: center;
     padding: 5px 14px;
     margin-bottom: 3px;
-    border-radius: 3px;
-    background-color: var(--hud-plate);
     border-left-width: 3px;
     transition-property: translate, opacity;
     transition-duration: 0.25s;
     transition-timing-function: ease-out-cubic;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 .feed-line--in {
@@ -2794,14 +2788,14 @@
 }
 
 .score-row {
-    transition-property: scale, background-color;
+    transition-property: scale, -unity-background-image-tint-color;
     transition-duration: 0.35s;
     transition-timing-function: ease-out-cubic;
 }
 
 .score-row--pulse {
     scale: 1.04 1.04;
-    background-color: rgba(255, 199, 44, 0.4);
+    -unity-background-image-tint-color: rgba(255, 199, 44, 0.4);
 }
 
 .score-plus {
@@ -3006,14 +3000,20 @@
     right: 0;
     flex-direction: row;
     align-items: center;
-    padding: 0 12px 0 8px;
-    border-radius: 3px;
-    background-color: var(--hud-plate);
+    padding: 0 22px 0 8px;
+    border-radius: 0;
     border-left-width: 4px;
     border-left-color: rgb(255, 255, 255);
     transition-property: top, opacity, scale;
     transition-duration: 0.2s;
     transition-timing-function: ease-out-cubic;
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--hud-plate);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
 }
 
 /* Just made: in its place at once, no slide in. */
@@ -3025,7 +3025,7 @@
     border-width: 2px;
     border-left-width: 4px;
     border-color: var(--accent);
-    background-color: rgba(30, 26, 10, 0.86);
+    -unity-background-image-tint-color: rgba(30, 26, 10, 0.86);
     scale: 1.03 1.03;
 }
 
@@ -3086,7 +3086,7 @@
 /* Through the finish: the row turns green (its edge, its place, its value); the first through on a brighter green with the
    cup (HudTower gives it the badge). */
 .tower-row--done {
-    background-color: rgba(22, 92, 52, 0.82);
+    -unity-background-image-tint-color: rgba(22, 92, 52, 0.82);
     border-right-width: 4px;
     border-right-color: var(--green-lit);
 }
@@ -3101,7 +3101,7 @@
 }
 
 .tower-row--first {
-    background-color: rgba(30, 128, 70, 0.9);
+    -unity-background-image-tint-color: rgba(30, 128, 70, 0.9);
     border-right-width: 6px;
 }
 
@@ -3203,12 +3203,18 @@
     font-size: 28px;
     letter-spacing: 1px;
     margin: 0 4px;
-    padding: 2px 16px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
+    padding: 2px 22px 2px 16px;
+    border-radius: 0;
     border-bottom-width: 0;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--hud-plate);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
 }
 
 .hud-counter--team {
@@ -3784,9 +3790,15 @@
 
 .strip-items {
     flex-direction: row;
-    padding: 4px 10px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
+    padding: 4px 24px 4px 10px;
+    border-radius: 0;
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--hud-plate);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
 }
 
 .strip-item {
@@ -3895,10 +3907,10 @@
     letter-spacing: 1px;
     margin-top: -4px;
     padding: 3px 14px;
-    border-radius: 4px;
+    border-radius: 0;
     border-left-width: 3px;
     border-left-color: var(--accent);
-    background-color: var(--hud-plate);
+    background-color: rgba(14, 14, 16, 0.92);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
@@ -3917,9 +3929,7 @@
     font-size: 22px;
     margin-top: 8px;
     padding: 4px 16px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 .personal-hint .glyph-row {
@@ -4032,7 +4042,7 @@
 .hud-slot-box {
     width: 88px;
     height: 88px;
-    border-radius: 6px;
+    border-radius: 2px;
     background-color: var(--hud-plate);
     border-width: 2px;
     border-color: rgba(255, 255, 255, 0.1);
@@ -4091,7 +4101,7 @@
     align-items: center;
     margin-top: 6px;
     padding: 2px 10px 2px 6px;
-    border-radius: 4px;
+    border-radius: 2px;
     background-color: var(--hud-plate);
 }
 
@@ -4210,7 +4220,7 @@
     font-size: 20px;
     margin-top: 4px;
     padding: 0 6px;
-    border-radius: 3px;
+    border-radius: 2px;
     background-color: var(--hud-plate);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
@@ -4233,9 +4243,15 @@
     flex-direction: row;
     align-items: center;
     margin-top: 10px;
-    padding: 6px 14px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
+    padding: 6px 26px 6px 14px;
+    border-radius: 0;
+    background-image: url("Textures/strip.png");
+    -unity-background-image-tint-color: var(--hud-plate);
+    -unity-background-scale-mode: stretch-to-fill;
+    -unity-slice-left: 2;
+    -unity-slice-right: 18;
+    -unity-slice-top: 0;
+    -unity-slice-bottom: 0;
 }
 
 .progress-end {
@@ -4313,9 +4329,7 @@
     font-size: 28px;
     margin-top: 8px;
     padding: 6px 22px;
-    border-radius: 4px;
-    background-color: var(--hud-plate);
-    text-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
 }
 
 /* ---------- D · the feed's icon between two names (MatchFeed.Push(HudEvent)) ---------- */
@@ -4572,15 +4586,8 @@
 }
 
 .emote-icon {
-    width: 56px;
-    height: 56px;
+    width: 72px;
+    height: 72px;
     -unity-background-scale-mode: scale-to-fit;
 }
 
-.emote-word {
-    font-size: 18px;
-    margin: 2px 0 0 0;
-    -unity-text-align: middle-center;
-    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
-    -unity-font-style: normal;
-}

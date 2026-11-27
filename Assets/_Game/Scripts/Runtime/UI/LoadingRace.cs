@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CarParty.Localization;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -119,7 +120,7 @@ namespace CarParty.UI
                 lane.name.style.width = NameWidth - 12f;
                 lane.name.style.height = laneHeight;
 
-                lane.percent.text = lane.shown >= 1f ? "HAZIR" : $"%{Mathf.FloorToInt(lane.shown * 100f)}";
+                lane.percent.text = lane.shown >= 1f ? Loc.T("room.tag.ready") : Loc.T("unit.percent", ("v", Mathf.FloorToInt(lane.shown * 100f)));
                 lane.percent.style.left = roadRight + 8f;
                 lane.percent.style.top = laneTop;
                 lane.percent.style.width = PercentWidth - 8f;

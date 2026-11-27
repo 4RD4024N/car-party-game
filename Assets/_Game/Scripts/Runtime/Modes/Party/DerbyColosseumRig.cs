@@ -189,7 +189,7 @@ namespace CarParty.Modes
             foreach (var row in crowd)
             {
                 float wave = Mathf.Max(0f, Mathf.Sin(t * 1.3f - row.Phase));
-                float jitter = Mathf.Abs(Mathf.Sin(t * 4.3f + row.Phase * 5f)) * 0.07f;
+                float jitter = CarParty.Fx.IdleMotion.Hops(t, row.Phase * 5f, 2.2f, 0.4f) * 0.08f;
                 row.Row.position = row.Rest + Vector3.up * (wave * wave * 0.42f + jitter);
             }
         }

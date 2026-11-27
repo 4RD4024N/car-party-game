@@ -8,6 +8,11 @@ namespace CarParty.Fx
     /// the map the sun takes its angle, colour and strength, and the fog, the sky behind it and the ambient light take
     /// the map's colours. Everything it changed goes back as it was when the camera leaves or the map goes (as the
     /// port's night does, see <see cref="PortDaylight"/>).
+    /// <para>
+    /// The sky is PartyAtmosphere's procedural one, drawn in this map's colours: the sky colour at the top, the fog's at
+    /// the horizon, this sun's in the corona, and a kind of sky (<see cref="SkyStyle"/>: stars at night, a dark ceiling
+    /// in a hall) that is read from the light unless set (<see cref="Sky"/>, or <see cref="MapSky.StyleFor"/> by scene).
+    /// </para>
     /// </summary>
     public class DriftAtmosphere : MonoBehaviour
     {
@@ -22,13 +27,32 @@ namespace CarParty.Fx
         [SerializeField] Color skyColour = new(0.5f, 0.7f, 0.95f);
         [SerializeField] Color ambientSky = new(0.44f, 0.72f, 1f), ambientEquator = new(1f, 0.91f, 0.8f), ambientGround = new(0.32f, 0.4f, 0.62f);
         [SerializeField] float ambientIntensity = 1f;
-        [Tooltip("The camera clears to the sky colour while here (an arena out in the Playground's sky, whose own skybox is dark).")]
+        [Tooltip("The camera shows this map's sky while here, whatever it cleared to before (the procedural sky in this map's " +
+                 "colours; a flat sky colour where that sky is missing).")]
         [SerializeField] bool clearToSky;
+        [Tooltip("The kind of sky over this map. Auto: read from the light above (or named for the scene, see MapSky).")]
+        [SerializeField] SkyStyle sky = SkyStyle.Auto;
+        [Tooltip("The map builds its own sun (a disc, a striped retro sun): the sky draws none over it.")]
+        [SerializeField] bool ownSun;
 
-        /// <summary>The camera clears to this map's sky colour while it is here, not to the skybox.</summary>
+        /// <summary>The camera shows this map's sky while it is here, whatever it cleared to before.</summary>
         public DriftAtmosphere ClearToSky()
         {
             clearToSky = true;
+            return this;
+        }
+
+        /// <summary>The kind of sky over this map, instead of the one read from its light.</summary>
+        public DriftAtmosphere Sky(SkyStyle style)
+        {
+            sky = style;
+            return this;
+        }
+
+        /// <summary>The map builds its own sun: the sky draws no disc over it.</summary>
+        public DriftAtmosphere OwnSun()
+        {
+            ownSun = true;
             return this;
         }
 
@@ -60,7 +84,10 @@ namespace CarParty.Fx
         Color savedFog, savedSky, savedEquator, savedGround, savedBackground;
         CameraClearFlags savedClear;
         float savedDensity, savedAmbient;
+        Material savedSkybox;
+        bool ownSky; // the procedural sky put up by this map
         Camera camera;
+        SkyLook look;
 
         void Update()
         {
@@ -100,6 +127,20 @@ namespace CarParty.Fx
                 savedBackground = camera.backgroundColor;
                 savedClear = camera.clearFlags;
             }
+
+            // The procedural sky, unless another rig has a skybox of its own up.
+            savedSkybox = RenderSettings.skybox;
+            var partySky = PartyAtmosphere.SkyMaterial;
+            ownSky = partySky && (!savedSkybox || savedSkybox == partySky);
+            if (ownSky) RenderSettings.skybox = partySky;
+            var style = sky != SkyStyle.Auto ? sky : MapSky.StyleFor(gameObject.scene.name);
+            look = MapSky.Build(MapSky.Resolve(style, sunAngles, sunColour, sunIntensity, fogColour, fogDensity, skyColour),
+                skyColour, fogColour, sunColour);
+            if (ownSun)
+            {
+                look.sunDisc = 0f;
+                look.sunGlow *= 0.5f;
+            }
         }
 
         void Apply()
@@ -122,10 +163,12 @@ namespace CarParty.Fx
             RenderSettings.ambientEquatorColor = ambientEquator;
             RenderSettings.ambientGroundColor = ambientGround;
             RenderSettings.ambientIntensity = ambientIntensity;
+            bool skyUp = ownSky && RenderSettings.skybox && RenderSettings.skybox == PartyAtmosphere.SkyMaterial;
+            if (skyUp) PartyAtmosphere.HoldSky(this, look);
             if (camera)
             {
                 camera.backgroundColor = skyColour;
-                if (clearToSky) camera.clearFlags = CameraClearFlags.SolidColor;
+                if (clearToSky) camera.clearFlags = skyUp ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             }
         }
 
@@ -146,12 +189,16 @@ namespace CarParty.Fx
             RenderSettings.ambientEquatorColor = savedEquator;
             RenderSettings.ambientGroundColor = savedGround;
             RenderSettings.ambientIntensity = savedAmbient;
+            // None before: the procedural sky stays up (it is the room's own; a rig that wants none takes it down itself).
+            if (ownSky && savedSkybox && RenderSettings.skybox == PartyAtmosphere.SkyMaterial) RenderSettings.skybox = savedSkybox;
+            ownSky = false;
             if (camera)
             {
                 camera.backgroundColor = savedBackground;
                 camera.clearFlags = savedClear;
             }
             camera = null;
+            PartyAtmosphere.ReleaseSky(this);
         }
     }
 }

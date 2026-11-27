@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Players;
 using Steamworks;
 using Unity.Netcode;
@@ -79,8 +80,8 @@ namespace CarParty.Networking
         public string RoomName => Mode switch
         {
             SessionMode.Steam => lobbies.CurrentRoom?.Name,
-            SessionMode.Solo => "Tek Oyuncu",
-            _ => "Yerel Test Odası",
+            SessionMode.Solo => Loc.T("net.room.solo"),
+            _ => Loc.T("net.room.local"),
         };
         public string RoomCode => Mode switch
         {
@@ -153,8 +154,8 @@ namespace CarParty.Networking
         {
             if (!CanStartNewSession()) return;
             roomName = SteamLobbyService.PlainText(roomName, 32);
-            if (roomName.Length == 0) roomName = SteamLobbyService.PlainText($"{LocalPlayerName}'in odası", 32);
-            SetStatus(SessionStatus.Connecting, "Oda oluşturuluyor...");
+            if (roomName.Length == 0) roomName = SteamLobbyService.PlainText(Loc.T("net.room.default", ("player", LocalPlayerName)), 32);
+            SetStatus(SessionStatus.Connecting, Loc.T("net.status.creating"));
             Mode = SessionMode.Steam;
             int token = attempt;
 
@@ -171,7 +172,7 @@ namespace CarParty.Networking
                     return;
                 }
                 UseTransport(steamTransport);
-                StartNetwork(network.StartHost, "Sunucu başlatılamadı.", lobbies.LeaveLobby);
+                StartNetwork(network.StartHost, Loc.T("net.error.hoststart"), lobbies.LeaveLobby);
             });
         }
 
@@ -190,7 +191,7 @@ namespace CarParty.Networking
         public void JoinRoom(ulong lobbyId)
         {
             if (!CanStartNewSession()) return;
-            SetStatus(SessionStatus.Connecting, "Odaya katılınıyor...");
+            SetStatus(SessionStatus.Connecting, Loc.T("net.status.joining"));
             Mode = SessionMode.Steam;
             int token = attempt;
 
@@ -206,10 +207,10 @@ namespace CarParty.Networking
                     Fail(error);
                     return;
                 }
-                SetStatus(SessionStatus.Connecting, "Host'a bağlanılıyor...");
+                SetStatus(SessionStatus.Connecting, Loc.T("net.status.connecting"));
                 steamTransport.TargetSteamId = host.m_SteamID;
                 UseTransport(steamTransport);
-                StartNetwork(network.StartClient, "Bağlantı başlatılamadı.", lobbies.LeaveLobby);
+                StartNetwork(network.StartClient, Loc.T("net.error.clientstart"), lobbies.LeaveLobby);
             });
         }
 
@@ -218,19 +219,19 @@ namespace CarParty.Networking
             code = SteamLobbyService.NormalizeCode(code);
             if (code.Length != SteamLobbyService.CodeLength)
             {
-                Fail($"Oda kodu {SteamLobbyService.CodeLength} karakter olmalı.");
+                Fail(Loc.T("net.error.codelength", ("a", SteamLobbyService.CodeLength)));
                 return;
             }
             if (!CanStartNewSession()) return;
-            SetStatus(SessionStatus.Connecting, $"'{code}' kodlu oda aranıyor...");
+            SetStatus(SessionStatus.Connecting, Loc.T("net.status.finding", ("code", code)));
             int token = attempt;
             lobbies.FindRoomByCode(code, ProtocolVersion, room =>
             {
                 if (token != attempt) return;
                 Status = SessionStatus.Offline;
-                if (room == null) Fail("Bu koda sahip oda bulunamadı.");
-                else if (room.IsFull) Fail("Oda dolu.");
-                else if (room.InGame) Fail("Bu odada maç devam ediyor, biraz sonra tekrar dene.");
+                if (room == null) Fail(Loc.T("net.error.nocode"));
+                else if (room.IsFull) Fail(Loc.T("net.reject.full"));
+                else if (room.InGame) Fail(Loc.T("net.error.ingame"));
                 else JoinRoom(room.LobbyId);
             });
         }
@@ -243,8 +244,8 @@ namespace CarParty.Networking
             localTransport.SetConnectionData("127.0.0.1", soloPort, "127.0.0.1");
             UseTransport(localTransport);
             pendingBots = Mathf.Clamp(botCount, 0, maxPlayers - 1);
-            SetStatus(SessionStatus.Connecting, "Tek oyunculu oyun hazırlanıyor...");
-            StartNetwork(network.StartHost, $"Oyun başlatılamadı (port {soloPort} kullanımda olabilir).");
+            SetStatus(SessionStatus.Connecting, Loc.T("net.status.solo"));
+            StartNetwork(network.StartHost, Loc.T("net.error.port", ("a", soloPort.ToString())));
         }
 
         /// <summary>Host, in the room: a bot takes the first free slot.</summary>
@@ -288,8 +289,8 @@ namespace CarParty.Networking
             Mode = SessionMode.LocalTest;
             localTransport.SetConnectionData("127.0.0.1", localPort, "0.0.0.0");
             UseTransport(localTransport);
-            SetStatus(SessionStatus.Connecting, "Yerel oda açılıyor...");
-            StartNetwork(network.StartHost, $"Yerel sunucu başlatılamadı (port {localPort} kullanımda olabilir).");
+            SetStatus(SessionStatus.Connecting, Loc.T("net.status.localhost"));
+            StartNetwork(network.StartHost, Loc.T("net.error.port", ("a", localPort.ToString())));
         }
 
         public void JoinLocal(string address)
@@ -298,8 +299,8 @@ namespace CarParty.Networking
             Mode = SessionMode.LocalTest;
             localTransport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), localPort);
             UseTransport(localTransport);
-            SetStatus(SessionStatus.Connecting, "Yerel odaya bağlanılıyor...");
-            StartNetwork(network.StartClient, "Bağlantı başlatılamadı.");
+            SetStatus(SessionStatus.Connecting, Loc.T("net.status.localjoin"));
+            StartNetwork(network.StartClient, Loc.T("net.error.clientstart"));
         }
 
         // ================= The main menu's ground (offline only) =================
@@ -359,7 +360,7 @@ namespace CarParty.Networking
         public void Kick(ulong clientId)
         {
             if (!network.IsServer || clientId == NetworkManager.ServerClientId) return;
-            network.DisconnectClient(clientId, "Host seni odadan çıkardı.");
+            network.DisconnectClient(clientId, "net.kicked"); // a key: the player reads it in their own language
         }
 
         public void InviteFriends()
@@ -406,16 +407,16 @@ namespace CarParty.Networking
             string rejection = null;
 
             if (payload == null)
-                rejection = "Geçersiz bağlantı verisi.";
+                rejection = "net.reject.payload";
             else if (payload.protocolVersion != ProtocolVersion)
-                rejection = "Oyun sürümün host ile uyuşmuyor. Oyunu güncelle.";
+                rejection = "net.reject.version";
             else if (!isHostItself && Mode == SessionMode.Solo)
-                rejection = "Bu oyun tek oyunculu.";
+                rejection = "net.reject.solo";
             // Mid-match a player still gets in (watching until the next round, see GameManager.OnPlayerSpawned), but a
             // bot in a round is not taken out to make room.
             else if (!isHostItself && approvedPlayers.Count + bots.Count >= maxPlayers && (bots.Count == 0 || GameManager.Instance?.State != GameState.Lobby))
                 rejection = GameManager.Instance && GameManager.Instance.State != GameState.Lobby
-                    ? "Oda dolu (maç sürüyor). Maç bitince tekrar dene." : "Oda dolu.";
+                    ? "net.reject.fullmatch" : "net.reject.full";
 
             if (rejection != null)
             {
@@ -452,12 +453,14 @@ namespace CarParty.Networking
             // Our own connection ended (rejected, kicked, host left or timed out).
             if (leavingVoluntarily) return;
             string reason = network.DisconnectReason;
-            // Reasons we send (approval / kick) are player-facing; NGO's internal ones start with '['.
+            // Reasons we send (approval / kick) are keys of the tables ("net.reject.full"), read in this player's
+            // language; NGO's internal ones start with '['.
             if (string.IsNullOrEmpty(reason) || reason.StartsWith("["))
-                reason = Status == SessionStatus.InRoom ? "Host ile bağlantı koptu (oda kapanmış olabilir)." : "Host'a bağlanılamadı.";
+                reason = Loc.T(Status == SessionStatus.InRoom ? "net.error.lost.room" : "net.error.noconnect");
+            else if (reason.StartsWith("net.") && Loc.Has(reason)) reason = Loc.T(reason);
             // The host writes the reason: shown as plain text, kept short.
             reason = SteamLobbyService.PlainText(reason, 120);
-            LastError ??= reason.Length > 0 ? reason : "Host ile bağlantı koptu.";
+            LastError ??= reason.Length > 0 ? reason : Loc.T("net.error.lost");
         }
 
         void OnSessionStopped(bool wasHost)

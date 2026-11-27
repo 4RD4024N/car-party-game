@@ -1,9 +1,11 @@
-"""Draws the mini games' logos for the room's mode list (GameUI): one 256 px PNG per GameMode class, a rounded
-tile in the mode's colour with a white symbol. Drawn four times larger and scaled down, for smooth edges.
+"""Draws the mini games' logos (the room's mode list, the vote, the round card, the stats): one 256 px PNG per GameMode
+class. The look is the HUD's, not a phone's: a flat, slanted plate in the mode's colour (the same colours as
+ModeCard.LookOf), a flat symbol on it in white or ink (whichever reads on that colour), no gloss, no rounded app tile;
+any lettering in the project's Barlow Condensed ExtraBold Italic. Drawn four times larger and scaled down.
 
     python ArtSource/UI/mode_icons.py            (from the project folder)
 
-Writes Assets/_Game/UI/Resources/ModeIcons/<ModeClass>.png (GameUI loads them by the mode's class name).
+Writes Assets/_Game/UI/Resources/ModeIcons/<ModeClass>.png (GameUI, VotePanel and ModeCard load them by class name).
 """
 import math
 import os
@@ -13,16 +15,46 @@ from PIL import Image, ImageDraw, ImageFont
 SIZE = 256
 SS = 4                      # supersampling
 S = SIZE * SS               # drawing canvas
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'Assets', '_Game', 'UI', 'Resources', 'ModeIcons')
-FONT = 'C:/Windows/Fonts/arialbd.ttf'
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Resources', 'ModeIcons')
+FONT = os.path.join(HERE, '..', '..', 'Assets', '_Game', 'UI', 'Fonts', 'BarlowCondensed-ExtraBoldItalic.ttf')
 
-WHITE = (255, 255, 255, 255)
-INK = (24, 26, 36, 255)
-RED = (232, 64, 52, 255)
-BLUE = (48, 120, 240, 255)
-YELLOW = (255, 200, 46, 255)
-GREEN = (70, 190, 90, 255)
-ORANGE = (255, 140, 40, 255)
+# The modes' colours: keep in step with ModeCard.LookOf.
+ACCENTS = {
+    'RaceMode': 'FFC72C', 'StuntRaceMode': 'FF8A1F', 'CombatRaceMode': 'E63B2E', 'DerbyMode': 'A65A2E',
+    'SumoMode': 'D94F70', 'KingCarMode': 'B5179E', 'DriftMode': 'FF7BC5', 'BombMode': '8E5BD9',
+    'KingOfTheHillMode': '4B56D2', 'NightHuntMode': '9AA6C8', 'CopsAndRobbersMode': '2F7BEA',
+    'TrafficHuntMode': '4F6D8A', 'SpleefMode': '9ADCFF', 'TronMode': '00E5FF', 'PaintMode': '00A896',
+    'FootballMode': '3DBE5A', 'RedLightMode': 'A4DE3A', 'MineRaceMode': 'B9A44C', 'LabyrinthMode': 'C9A27E',
+    'NumberFloorMode': 'FFB4A2', 'DynoMode': 'C3CBD3', 'CaptureTheFlagMode': 'F6F1E3', 'ParkingMode': '1E9BD7',
+}
+# Night themes sit on a dark plate of their colour (their symbols need the dark).
+DARK_PLATE = {'NightHuntMode', 'TronMode'}
+
+PAPER = (255, 255, 255, 255)
+CHARCOAL = (24, 26, 36, 255)
+RED = (226, 58, 46, 255)
+BLUE = (47, 123, 234, 255)
+YELLOW = (255, 199, 44, 255)
+GREEN = (61, 190, 90, 255)
+ORANGE = (255, 138, 31, 255)
+NAVY = (18, 34, 92, 255)   # the siren's blue half, dark enough to read on the blue plate
+
+# Set per logo (see draw_all): the plate's colour, and the symbol's main and second colours on it.
+ACC = CHARCOAL
+WHITE = PAPER
+INK = CHARCOAL
+
+
+def rgb(hexstr, a=255):
+    return tuple(int(hexstr[i:i + 2], 16) for i in (0, 2, 4)) + (a,)
+
+
+def luminance(c):
+    def lin(v):
+        v /= 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2])
 
 
 def u(v):
@@ -34,17 +66,24 @@ def P(*xy):
     return [u(v) for v in xy]
 
 
-def tile(color, light):
+# The plate: a parallelogram leaning forward like the HUD's strips and the italic type.
+PLATE = (14, 4, 98, 4, 86, 96, 2, 96)
+
+
+def tile(_color=None, _light=None):
     img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle(P(2, 2, 98, 98), radius=u(20), fill=color)
-    # A lighter top half: a hint of depth.
-    glow = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).rounded_rectangle(P(2, 2, 98, 52), radius=u(20), fill=light)
+    d.polygon(P(*PLATE), fill=ACC)
+    # A thin darker foot along the bottom: weight, not gloss.
+    foot = tuple(int(v * 0.72) for v in ACC[:3]) + (255,)
+    d.polygon(P(3.04, 91, 86.65, 91, 86, 96, 2, 96), fill=foot)
+    return img, d
+
+
+def plate_mask():
     mask = Image.new('L', (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle(P(2, 2, 98, 98), radius=u(20), fill=70)
-    img.paste(glow, (0, 0), Image.composite(mask, Image.new('L', (S, S), 0), glow.split()[3]))
-    return img, ImageDraw.Draw(img)
+    ImageDraw.Draw(mask).polygon(P(*PLATE), fill=255)
+    return mask
 
 
 def soft(img, draw):
@@ -56,11 +95,16 @@ def soft(img, draw):
 
 def save(img, name):
     os.makedirs(OUT, exist_ok=True)
+    # Nothing outside the plate (symbols that reach past its slanted edge are cut to it).
+    alpha = Image.composite(img.split()[3], Image.new('L', (S, S), 0), plate_mask())
+    img.putalpha(alpha)
     img.resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, name + '.png'))
 
 
-def car(d, cx, cy, angle, length, color=WHITE, window=INK):
+def car(d, cx, cy, angle, length, color=None, window=None):
     """A car seen from above, nose toward angle (degrees, 0 = up)."""
+    color = WHITE if color is None else color
+    window = INK if window is None else window
     a = math.radians(angle)
     fx, fy = math.sin(a), -math.cos(a)        # forward
     rx, ry = -fy, fx                          # right
@@ -83,7 +127,7 @@ def text(d, xy, value, size, fill, anchor='mm'):
 # ---------------------------------------------------------------- the logos
 
 def race():
-    img, d = tile((40, 150, 80, 255), (120, 220, 140, 255))
+    img, d = tile()
     d.line(P(26, 86, 26, 16), fill=WHITE, width=int(u(6)))
     cols, rows, x0, y0, cw, ch = 5, 4, 29, 16, 11, 9
     for r in range(rows):
@@ -96,7 +140,7 @@ def race():
 
 
 def combat_race():
-    img, d = tile((200, 50, 40, 255), (255, 130, 90, 255))
+    img, d = tile()
     # A rocket climbing to the right, its flame behind.
     d.polygon(P(18, 82, 30, 60, 40, 70), fill=YELLOW)
     d.polygon(P(22, 78, 31, 66, 36, 71), fill=ORANGE)
@@ -110,7 +154,7 @@ def combat_race():
 
 
 def sumo():
-    img, d = tile((210, 120, 40, 255), (255, 190, 100, 255))
+    img, d = tile()
     d.ellipse(P(12, 12, 88, 88), outline=WHITE, width=int(u(6)))
     soft(img, lambda o: o.ellipse(P(22, 22, 78, 78), fill=(255, 255, 255, 60)))
     car(d, 36, 54, 90, 26, WHITE)
@@ -121,7 +165,7 @@ def sumo():
 
 
 def bomb():
-    img, d = tile((90, 50, 150, 255), (160, 120, 220, 255))
+    img, d = tile()
     d.ellipse(P(18, 30, 74, 86), fill=INK)
     d.ellipse(P(28, 40, 40, 52), fill=(90, 92, 110, 255))
     d.rectangle(P(48, 24, 60, 34), fill=INK)
@@ -135,7 +179,7 @@ def bomb():
 
 
 def king():
-    img, d = tile((40, 80, 170, 255), (110, 150, 240, 255))
+    img, d = tile()
     d.polygon(P(16, 70, 12, 30, 32, 48, 50, 18, 68, 48, 88, 30, 84, 70), fill=YELLOW)
     d.rectangle(P(16, 72, 84, 84), fill=YELLOW)
     for x in (12, 50, 88):
@@ -147,35 +191,35 @@ def king():
 
 
 def football():
-    img, d = tile((40, 140, 70, 255), (110, 210, 120, 255))
-    d.ellipse(P(16, 16, 84, 84), fill=WHITE)
+    img, d = tile()
+    d.ellipse(P(16, 16, 84, 84), fill=PAPER)
     cx, cy = 50, 50
 
     def pent(x, y, r, rot):
         return [(u(x + r * math.cos(rot + k * 2 * math.pi / 5)), u(y + r * math.sin(rot + k * 2 * math.pi / 5))) for k in range(5)]
-    d.polygon(pent(cx, cy, 12, -math.pi / 2), fill=INK)
+    d.polygon(pent(cx, cy, 12, -math.pi / 2), fill=CHARCOAL)
     for k in range(5):
         a = -math.pi / 2 + k * 2 * math.pi / 5
         x, y = cx + math.cos(a) * 29, cy + math.sin(a) * 29
-        d.polygon(pent(x, y, 9, a + math.pi), fill=INK)
-        d.line(P(cx + math.cos(a) * 12, cy + math.sin(a) * 12, x - math.cos(a) * 6, y - math.sin(a) * 6), fill=INK, width=int(u(2.5)))
+        d.polygon(pent(x, y, 9, a + math.pi), fill=CHARCOAL)
+        d.line(P(cx + math.cos(a) * 12, cy + math.sin(a) * 12, x - math.cos(a) * 6, y - math.sin(a) * 6), fill=CHARCOAL, width=int(u(2.5)))
     # Cut the patches at the ball's edge.
     mask = Image.new('L', (S, S), 0)
     ImageDraw.Draw(mask).ellipse(P(16, 16, 84, 84), fill=255)
-    base, _ = tile((40, 140, 70, 255), (110, 210, 120, 255))
+    base, _ = tile()
     base.paste(img, (0, 0), mask)
-    ImageDraw.Draw(base).ellipse(P(16, 16, 84, 84), outline=INK, width=int(u(2)))
+    ImageDraw.Draw(base).ellipse(P(16, 16, 84, 84), outline=CHARCOAL, width=int(u(2)))
     save(base, 'FootballMode')
 
 
 def cops():
-    img, d = tile((30, 40, 80, 255), (80, 100, 160, 255))
+    img, d = tile()
     # A siren: red and blue halves, rays out of it.
     d.pieslice(P(26, 22, 74, 70), 180, 270, fill=RED)
-    d.pieslice(P(26, 22, 74, 70), 270, 360, fill=BLUE)
+    d.pieslice(P(26, 22, 74, 70), 270, 360, fill=NAVY)
     d.rectangle(P(26, 46, 74, 50), fill=WHITE)
     d.rounded_rectangle(P(20, 50, 80, 64), radius=u(3), fill=WHITE)
-    for k, color in ((-1, RED), (1, BLUE)):
+    for k, color in ((-1, RED), (1, NAVY)):
         for a in (20, 45, 70):
             r = math.radians(a)
             x0, y0 = 50 + k * math.cos(r) * 30, 46 - math.sin(r) * 30
@@ -189,7 +233,7 @@ def cops():
 
 
 def flags():
-    img, d = tile((30, 130, 130, 255), (100, 200, 200, 255))
+    img, d = tile()
     # Two flags crossed: Kırmızı's leaning right, Mavi's left.
     soft(img, lambda o: o.ellipse(P(18, 82, 82, 94), fill=(0, 0, 0, 60)))
     d.line(P(24, 88, 64, 16), fill=WHITE, width=int(u(5)))
@@ -202,7 +246,7 @@ def flags():
 
 
 def dyno():
-    img, d = tile((60, 62, 74, 255), (120, 124, 140, 255))
+    img, d = tile()
     d.pieslice(P(12, 20, 88, 96), 180, 360, fill=WHITE)
     d.pieslice(P(20, 28, 80, 88), 180, 360, fill=INK)
     for k in range(9):
@@ -218,7 +262,7 @@ def dyno():
 
 
 def labyrinth():
-    img, d = tile((110, 80, 50, 255), (180, 140, 100, 255))
+    img, d = tile()
     w = int(u(5))
     lines = [
         (16, 16, 84, 16), (16, 16, 16, 84), (16, 84, 70, 84), (84, 16, 84, 70),
@@ -236,7 +280,7 @@ def labyrinth():
 
 
 def number_floor():
-    img, d = tile((70, 60, 160, 255), (140, 130, 230, 255))
+    img, d = tile()
     colors = [(255, 90, 80, 255), (70, 170, 255, 255), (90, 210, 110, 255), (255, 200, 50, 255)]
     for i in range(4):
         x, y = 14 + (i % 2) * 38, 14 + (i // 2) * 38
@@ -246,30 +290,30 @@ def number_floor():
 
 
 def spleef():
-    img, d = tile((40, 120, 180, 255), (110, 190, 240, 255))
+    img, d = tile()
     for r in range(3):
         for c in range(3):
             x, y = 14 + c * 25, 14 + r * 25
             if (r, c) == (2, 1):
                 continue
             if (r, c) == (1, 2):      # cracked
-                soft(img, lambda o, x=x, y=y: o.rounded_rectangle(P(x, y, x + 22, y + 22), radius=u(3), fill=(255, 255, 255, 150)))
+                soft(img, lambda o, x=x, y=y: o.rounded_rectangle(P(x, y, x + 22, y + 22), radius=u(3), fill=WHITE[:3] + (120,)))
                 d.line(P(x + 4, y + 3, x + 11, y + 12, x + 8, y + 19), fill=INK, width=int(u(1.8)))
                 continue
             d.rounded_rectangle(P(x, y, x + 22, y + 22), radius=u(3), fill=WHITE)
     # The missing tile, falling (tilted, smaller, lower).
-    soft(img, lambda o: o.polygon(P(43, 80, 58, 76, 62, 90, 47, 95), fill=(255, 255, 255, 130)))
+    soft(img, lambda o: o.polygon(P(43, 80, 58, 76, 62, 90, 47, 95), fill=WHITE[:3] + (120,)))
     for k in range(3):
         d.line(P(42 + k * 8, 66, 42 + k * 8, 72), fill=WHITE, width=int(u(2)))
     save(img, 'SpleefMode')
 
 
 def stunt():
-    img, d = tile((240, 120, 30, 255), (255, 190, 100, 255))
+    img, d = tile()
     d.ellipse(P(26, 12, 74, 60), outline=WHITE, width=int(u(7)))
     d.line(P(8, 72, 50, 60), fill=WHITE, width=int(u(7)))
     d.line(P(50, 60, 92, 72), fill=WHITE, width=int(u(7)))
-    d.rectangle(P(38, 54, 62, 66), fill=(240, 120, 30, 255))
+    d.rectangle(P(38, 54, 62, 66), fill=ACC)
     d.line(P(30, 64, 70, 64), fill=WHITE, width=int(u(7)))
     car(d, 72, 26, 160, 18, INK, WHITE)
     for k in range(3):
@@ -278,7 +322,7 @@ def stunt():
 
 
 def night_hunt():
-    img, d = tile((14, 16, 26, 255), (40, 44, 64, 255))
+    img, d = tile()
     # A headlight cone from the lower left, fog bands across, two red eyes in the dark beyond.
     soft(img, lambda o: o.polygon(P(16, 84, 74, 30, 94, 62), fill=(255, 245, 200, 60)))
     soft(img, lambda o: o.polygon(P(16, 84, 70, 40, 86, 60), fill=(255, 245, 200, 50)))
@@ -293,21 +337,21 @@ def night_hunt():
 
 
 def paint():
-    img, d = tile((235, 235, 240, 255), (255, 255, 255, 255))
+    img, d = tile()
     # Splats of four paints and a car leaving a stripe of its own.
     for (x, y, r, c) in ((30, 30, 17, RED), (72, 28, 14, BLUE), (26, 74, 13, YELLOW), (74, 72, 18, GREEN)):
         d.ellipse(P(x - r, y - r, x + r, y + r), fill=c)
         for k in range(6):
             a = k * math.pi / 3 + r
             d.ellipse(P(x + math.cos(a) * (r + 4) - 3, y + math.sin(a) * (r + 4) - 3, x + math.cos(a) * (r + 4) + 3, y + math.sin(a) * (r + 4) + 3), fill=c)
-    d.line(P(12, 52, 64, 52), fill=ORANGE, width=int(u(12)))
+    d.line(P(12, 52, 64, 52), fill=WHITE, width=int(u(12)))
     car(d, 70, 52, 90, 24, INK, WHITE)
     save(img, 'PaintMode')
 
 
 def red_light():
-    img, d = tile((30, 30, 36, 255), (70, 70, 84, 255))
-    d.rounded_rectangle(P(32, 8, 68, 92), radius=u(10), fill=INK)
+    img, d = tile()
+    d.rounded_rectangle(P(32, 8, 68, 92), radius=u(10), fill=CHARCOAL)
     for k, (c, lit) in enumerate(((RED, True), (YELLOW, False), (GREEN, False))):
         y = 22 + k * 28
         col = c if lit else tuple(int(v * 0.3) for v in c[:3]) + (255,)
@@ -318,19 +362,19 @@ def red_light():
 
 
 def drift():
-    img, d = tile((40, 40, 48, 255), (90, 90, 104, 255))
+    img, d = tile()
     # Smoke behind, tyre marks curving round, the car sideways.
     for k, (x, y, r) in enumerate(((22, 70, 14), (34, 80, 11), (14, 54, 9))):
-        soft(img, lambda o, x=x, y=y, r=r: o.ellipse(P(x - r, y - r, x + r, y + r), fill=(230, 230, 240, 110)))
-    d.arc(P(18, 18, 98, 98), start=150, end=260, fill=(20, 20, 24, 255), width=int(u(4)))
-    d.arc(P(28, 28, 88, 88), start=150, end=260, fill=(20, 20, 24, 255), width=int(u(4)))
-    car(d, 56, 40, 125, 30, ORANGE, INK)
-    text(d, (74, 80), 'x5', 18, YELLOW)
+        soft(img, lambda o, x=x, y=y, r=r: o.ellipse(P(x - r, y - r, x + r, y + r), fill=(255, 255, 255, 150)))
+    d.arc(P(18, 18, 98, 98), start=150, end=260, fill=INK, width=int(u(4)))
+    d.arc(P(28, 28, 88, 88), start=150, end=260, fill=INK, width=int(u(4)))
+    car(d, 56, 40, 125, 30, WHITE, INK)
+    text(d, (74, 80), 'x5', 20, WHITE)
     save(img, 'DriftMode')
 
 
 def tron():
-    img, d = tile((10, 14, 30, 255), (30, 40, 80, 255))
+    img, d = tile()
     for t in range(14, 90, 12):
         d.line(P(t, 6, t, 94), fill=(30, 80, 120, 255), width=int(u(0.8)))
         d.line(P(6, t, 94, t), fill=(30, 80, 120, 255), width=int(u(0.8)))
@@ -343,7 +387,7 @@ def tron():
 
 
 def traffic_hunt():
-    img, d = tile((60, 110, 160, 255), (120, 170, 220, 255))
+    img, d = tile()
     for (x, y, a, c) in ((22, 30, 90, WHITE), (78, 30, 270, (255, 220, 120, 255)), (22, 70, 90, (190, 220, 255, 255)), (78, 70, 270, WHITE)):
         car(d, x, y, a, 22, c)
     d.ellipse(P(32, 32, 68, 68), outline=WHITE, width=int(u(6)))
@@ -353,14 +397,14 @@ def traffic_hunt():
 
 
 def parking():
-    img, d = tile((40, 90, 200, 255), (110, 160, 255, 255))
+    img, d = tile()
     d.rounded_rectangle(P(16, 14, 84, 86), radius=u(12), outline=WHITE, width=int(u(6)))
-    text(d, (50, 52), 'P', 58, WHITE)
+    text(d, (50, 50), 'P', 64, WHITE)
     save(img, 'ParkingMode')
 
 
 def derby():
-    img, d = tile((120, 70, 40, 255), (190, 130, 80, 255))
+    img, d = tile()
     car(d, 32, 56, 60, 30, WHITE)
     car(d, 68, 44, 240, 30, INK, WHITE)
     for k in range(8):
@@ -371,29 +415,52 @@ def derby():
 
 
 def king_car():
-    img, d = tile((150, 40, 60, 255), (220, 100, 120, 255))
+    img, d = tile()
     d.polygon(P(26, 44, 22, 18, 38, 30, 50, 12, 62, 30, 78, 18, 74, 44), fill=YELLOW)
     car(d, 50, 68, 0, 34, WHITE)
     save(img, 'KingCarMode')
 
 
 def mine_race():
-    img, d = tile((110, 90, 60, 255), (170, 150, 110, 255))
+    img, d = tile()
     for r in range(4):
         for c in range(4):
             x, y = 12 + c * 20, 12 + r * 20
             d.rectangle(P(x, y, x + 18, y + 18), outline=(80, 64, 40, 255), width=int(u(1.5)))
-    d.ellipse(P(30, 34, 70, 74), fill=INK)
-    d.rectangle(P(46, 26, 54, 36), fill=INK)
+    d.ellipse(P(30, 34, 70, 74), fill=CHARCOAL)
+    d.rectangle(P(46, 26, 54, 36), fill=CHARCOAL)
     for k in range(8):
         a = k * math.pi / 4
-        d.line(P(50 + math.cos(a) * 20, 54 + math.sin(a) * 20, 50 + math.cos(a) * 26, 54 + math.sin(a) * 26), fill=INK, width=int(u(4)))
+        d.line(P(50 + math.cos(a) * 20, 54 + math.sin(a) * 20, 50 + math.cos(a) * 26, 54 + math.sin(a) * 26), fill=CHARCOAL, width=int(u(4)))
     d.ellipse(P(40, 42, 48, 50), fill=RED)
     save(img, 'MineRaceMode')
 
 
-if __name__ == '__main__':
+NAMES = {
+    'race': 'RaceMode', 'combat_race': 'CombatRaceMode', 'sumo': 'SumoMode', 'bomb': 'BombMode', 'king': 'KingOfTheHillMode',
+    'football': 'FootballMode', 'cops': 'CopsAndRobbersMode', 'flags': 'CaptureTheFlagMode', 'dyno': 'DynoMode',
+    'labyrinth': 'LabyrinthMode', 'number_floor': 'NumberFloorMode', 'spleef': 'SpleefMode', 'stunt': 'StuntRaceMode',
+    'night_hunt': 'NightHuntMode', 'paint': 'PaintMode', 'red_light': 'RedLightMode', 'drift': 'DriftMode', 'tron': 'TronMode',
+    'traffic_hunt': 'TrafficHuntMode', 'parking': 'ParkingMode', 'derby': 'DerbyMode', 'king_car': 'KingCarMode',
+    'mine_race': 'MineRaceMode',
+}
+
+
+def draw_all():
+    global ACC, WHITE, INK
     for draw in (race, combat_race, sumo, bomb, king, football, cops, flags, dyno, labyrinth, number_floor, spleef, stunt, night_hunt,
                  paint, red_light, drift, tron, traffic_hunt, parking, derby, king_car, mine_race):
+        name = NAMES[draw.__name__]
+        accent = rgb(ACCENTS[name])
+        ACC = tuple(int(v * 0.22) for v in accent[:3]) + (255,) if name in DARK_PLATE else accent
+        # White or ink, whichever reads better on the plate (white, unless ink reads clearly better).
+        lum = luminance(ACC)
+        on_white = 1.05 / (lum + 0.05)
+        on_ink = (lum + 0.05) / (luminance(CHARCOAL) + 0.05)
+        WHITE, INK = (PAPER, CHARCOAL) if on_white >= on_ink * 0.75 else (CHARCOAL, PAPER)
         draw()
+
+
+if __name__ == '__main__':
+    draw_all()
     print('mode icons in', os.path.normpath(OUT))

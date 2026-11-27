@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using CarParty.Localization;
 using CarParty.Modes;
 using CarParty.Networking;
 using CarParty.Players;
@@ -182,40 +183,34 @@ namespace CarParty.Core
         /// <summary>This round is the final between the players tied at the target.</summary>
         public bool IsFinalRound => finalRound.Value;
 
-        /// <summary>The twist's name, for the mode's card.</summary>
-        public static string MutatorName(RoundMutator value) => value switch
+        // The twist's key in the tables (mutator.<name>.name / .title / .hint).
+        static string MutatorKey(RoundMutator value) => value switch
         {
-            RoundMutator.SameCar => "Herkes aynı araba",
-            RoundMutator.DriftPhysics => "Drift fiziği",
-            RoundMutator.EndlessBoost => "Sınırsız boost",
-            RoundMutator.LowGravity => "Ay yerçekimi",
-            RoundMutator.Ice => "Buz pisti",
-            RoundMutator.Turbo => "Turbo motor",
-            RoundMutator.MirrorSteer => "Ters direksiyon",
-            RoundMutator.BumperCars => "Çarpışan arabalar",
-            _ => string.Empty,
+            RoundMutator.SameCar => "mutator.samecar",
+            RoundMutator.DriftPhysics => "mutator.drift",
+            RoundMutator.EndlessBoost => "mutator.endlessboost",
+            RoundMutator.LowGravity => "mutator.lowgravity",
+            RoundMutator.Ice => "mutator.ice",
+            RoundMutator.Turbo => "mutator.turbo",
+            RoundMutator.MirrorSteer => "mutator.mirror",
+            RoundMutator.BumperCars => "mutator.bumper",
+            _ => null,
         };
 
-        /// <summary>The twist's name in capitals, the Turkish way (ı to I, i to İ).</summary>
+        /// <summary>The twist's name, for the mode's card.</summary>
+        public static string MutatorName(RoundMutator value) =>
+            MutatorKey(value) is { } key ? Loc.T(key + ".name") : string.Empty;
+
+        /// <summary>The twist's name in capitals (written so in the tables).</summary>
         public static string MutatorTitle(RoundMutator value) =>
-            MutatorName(value).ToUpper(System.Globalization.CultureInfo.GetCultureInfo("tr-TR"));
+            MutatorKey(value) is { } key ? Loc.T(key + ".title") : string.Empty;
 
         /// <summary>How many twists there are (<see cref="RoundMutator.None"/> not counted).</summary>
         public static readonly int MutatorCount = Enum.GetValues(typeof(RoundMutator)).Length - 1;
 
         /// <summary>The twist's rule in a few words, for the mode's card.</summary>
-        public static string MutatorHint(RoundMutator value) => value switch
-        {
-            RoundMutator.SameCar => "Bu turda herkes aynı arabayı sürüyor",
-            RoundMutator.DriftPhysics => "Arka kayıyor, el freniyle drift",
-            RoundMutator.EndlessBoost => "Boost hemen doluyor",
-            RoundMutator.LowGravity => "Uzun zıplamalar, havada süzülme",
-            RoundMutator.Ice => "Lastikler tutmuyor, erken fren yap",
-            RoundMutator.Turbo => "Çok daha güçlü motor, çok daha yüksek hız",
-            RoundMutator.MirrorSteer => "Sağ sola, sol sağa döner",
-            RoundMutator.BumperCars => "Çarpışmalar lastik top gibi sektirir",
-            _ => string.Empty,
-        };
+        public static string MutatorHint(RoundMutator value) =>
+            MutatorKey(value) is { } key ? Loc.T(key + ".hint") : string.Empty;
 
         /// <summary>
         /// With the host's catch-up on: <paramref name="player"/> is two round wins (2 x WinPoints) or more behind the leader (it gets
@@ -279,7 +274,7 @@ namespace CarParty.Core
             }
         }
 
-        /// <summary>The match's rounds, one line each ("1. SUMO: Ali"), oldest first.</summary>
+        /// <summary>The match's rounds, one line each ("1. SUMO: Ali"), oldest first, in this machine's language.</summary>
         public IEnumerable<string> RoundLog
         {
             get
@@ -287,7 +282,14 @@ namespace CarParty.Core
                 foreach (var line in matchLog)
                 {
                     string s = line.ToString();
-                    if (s.Length > 1 && s[0] == 'R') yield return s.Substring(1);
+                    if (s.Length < 2 || s[0] != 'R') continue;
+                    // round \t mode index \t final (0/1) \t winners (empty: a draw)
+                    var parts = s.Substring(1).Split('\t');
+                    if (parts.Length < 4 || !int.TryParse(parts[1], out int index)) continue;
+                    string mode = index >= 0 && index < modes.Length && modes[index] ? modes[index].DisplayName : string.Empty;
+                    string who = parts[3].Length > 0 ? parts[3] : Loc.T("gm.log.draw");
+                    yield return Loc.T(parts[2] == "1" ? "gm.log.round.final" : "gm.log.round",
+                        ("round", parts[0]), ("mode", mode), ("who", who));
                 }
             }
         }
@@ -347,7 +349,7 @@ namespace CarParty.Core
                 string s = line.ToString();
                 if (s.Length < 2 || s[0] != 'F' || !s.Substring(1).StartsWith(prefix)) continue;
                 var parts = s.Substring(1).Split('\t');
-                if (parts.Length >= 4) yield return (parts[1], parts[2], parts[3]);
+                if (parts.Length >= 4) yield return (FeatTitle(parts[1]), parts[2], FeatAmount(parts[3]));
             }
         }
 
@@ -365,9 +367,24 @@ namespace CarParty.Core
                     string s = line.ToString();
                     if (s.Length < 2 || s[0] != 'A') continue;
                     var parts = s.Substring(1).Split('\t');
-                    if (parts.Length == 3) yield return (parts[0], parts[1], parts[2]);
+                    if (parts.Length == 3) yield return (FeatTitle(parts[0]), parts[1], FeatAmount(parts[2]));
                 }
             }
+        }
+
+        // A title in the log is a key of the tables (feat.sumo.knocks), shown in this machine's language.
+        static string FeatTitle(string title) => Loc.Has(title) ? Loc.T(title) : title;
+
+        // "7 featunit.sumo.knocks": the amount with its unit, counted as the language counts.
+        static string FeatAmount(string what)
+        {
+            int space = what.IndexOf(' ');
+            if (space <= 0) return what;
+            string unit = what.Substring(space + 1);
+            if (!Loc.Has(unit + ".other")
+                || !float.TryParse(what.Substring(0, space), System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out float value)) return what;
+            return Loc.Plural(unit, value);
         }
 
         public event Action<GameState> StateChanged;
@@ -490,8 +507,9 @@ namespace CarParty.Core
         static bool StartKeyPressed()
         {
             if (CarParty.Cars.CarInput.Blocked) return false; // typing in the chat, or a menu has the keys
-            // F1. The pad's Start is the menu's (G-02): the host starts from the room panel's focused START button.
-            return Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame;
+            // The Start key (T by default, rebindable: Controls.KeyBindings). The pad's Start is the menu's (G-02): the
+            // host starts from the room panel's focused START button.
+            return CarParty.Controls.KeyBindings.WasPressed("Start");
         }
 
         void RefreshStatus(bool force = false)
@@ -568,7 +586,7 @@ namespace CarParty.Core
             if (IsServer && State == GameState.Lobby && !value.Equals(rules.Value)) rules.Value = value;
         }
 
-        /// <summary>Server: horn and a jolt for everyone (goals and other big moments).</summary>
+        /// <summary>Server: a cheer and a jolt for everyone (goals and other big moments).</summary>
         public void Celebrate(Vector3 position)
         {
             if (IsServer) CelebrateRpc(position);
@@ -577,7 +595,7 @@ namespace CarParty.Core
 [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void CelebrateRpc(Vector3 position)
         {
-            Audio.SoundBank.Play2D(Audio.SoundBank.Horn, 0.8f);
+            Audio.SoundBank.Play2D(Audio.SoundBank.Celebrate, 0.8f);
             var local = NetworkPlayer.Local;
             if (local && Vector3.Distance(local.transform.position, position) < 40f) Cameras.CameraShake.Add(0.4f);
         }
@@ -613,7 +631,7 @@ namespace CarParty.Core
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void JoinedMidMatchRpc(FixedString64Bytes name)
         {
-            RoomChat.AddNotice($"{name} katıldı, sonraki turda oyunda.");
+            RoomChat.AddNotice(Loc.T("gm.joined", ("player", name.ToString())));
         }
 
         /// <summary>Server: the player pressed the reset key.</summary>
@@ -693,9 +711,10 @@ namespace CarParty.Core
         // The round in the log ("3. SUMO: Ali, Ayşe"), and what the mode says each player did toward the titles.
         void NoteRound(List<NetworkPlayer> winners)
         {
-            string who = winners.Count == 0 ? "berabere" : string.Join(", ", winners.Where(w => w).Select(w => w.DisplayName));
-            string final = finalRound.Value ? " (final)" : string.Empty;
-            AddLog("R" + $"{roundNumber.Value}. {Mode.DisplayName}{final}: {who}");
+            // Data, not text: every machine writes the line in its own language (RoundLog).
+            string who = string.Join(", ", winners.Where(w => w).Select(w => w.DisplayName));
+            int modeIndex = Array.IndexOf(modes, Mode);
+            AddLog("R" + $"{roundNumber.Value}\t{modeIndex}\t{(finalRound.Value ? 1 : 0)}\t{who}");
             int roundFeatsLogged = 0;
             foreach (var (title, unit, player, value) in Mode.RoundFeats())
             {
@@ -707,7 +726,7 @@ namespace CarParty.Core
                 totals[id] = (player.DisplayName, before + value);
                 // The round's own (a few): for the round's sequence on every machine.
                 if (roundFeatsLogged++ < MaxRoundFeats)
-                    AddLog("F" + $"{roundNumber.Value}\t{title}\t{player.DisplayName}\t{value:0} {unit}");
+                    AddLog("F" + $"{roundNumber.Value}\t{title}\t{player.DisplayName}\t{value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} {unit}");
             }
         }
 
@@ -718,7 +737,7 @@ namespace CarParty.Core
             {
                 var best = totals.Values.OrderByDescending(v => v.value).FirstOrDefault();
                 if (best.value <= 0f) continue;
-                AddLog("A" + title + "\t" + best.name + "\t" + $"{best.value:0} {unit}");
+                AddLog("A" + title + "\t" + best.name + "\t" + $"{best.value.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} {unit}");
             }
         }
 
@@ -757,9 +776,9 @@ namespace CarParty.Core
                 {
                     PlayerStats.AddRound(RoundWinners.Contains(local));
                     if (Mode) PlayerStats.AddModeRound(Mode.GetType().Name, RoundWinners.Contains(local));
-                    Progression.Add("Oynanan turlar", Progression.RoundXp);
+                    Progression.Add("progress.reason.rounds", Progression.RoundXp);
                     int points = local.Score - scoreBeforeRound;
-                    if (points > 0) Progression.Add("Kazanılan puanlar", points * Progression.PointXp);
+                    if (points > 0) Progression.Add("progress.reason.points", points * Progression.PointXp);
                     if (Mode && !string.IsNullOrEmpty(Mode.RecordKey))
                     {
                         int value = Mode.RecordValue(local);
@@ -767,8 +786,8 @@ namespace CarParty.Core
                         {
                             LocalRecord = $"{Mode.RecordName}: {value} {Mode.RecordUnit}";
                             LocalRecordRound = roundNumber.Value;
-                            RoomChat.AddNotice($"YENİ REKOR! {Mode.RecordName}: {value} {Mode.RecordUnit}");
-                            Progression.Add("Yeni rekor", Progression.RecordXp);
+                            RoomChat.AddNotice(Loc.T("gm.record", ("record", Mode.RecordName), ("value", value), ("unit", Mode.RecordUnit)));
+                            Progression.Add("progress.reason.record", Progression.RecordXp);
                         }
                     }
                 }
@@ -778,10 +797,10 @@ namespace CarParty.Core
                 countedMatch = true;
                 bool champion = MatchChampions.Contains(local);
                 PlayerStats.AddMatch(champion);
-                Progression.Add("Maç tamamlandı", Progression.MatchXp);
-                if (champion) Progression.Add("Şampiyonluk", Progression.ChampionXp);
+                Progression.Add("progress.reason.match", Progression.MatchXp);
+                if (champion) Progression.Add("progress.reason.champion", Progression.ChampionXp);
                 int titles = Awards.Count(a => a.who == local.DisplayName);
-                if (titles > 0) Progression.Add("Ünvanlar", titles * Progression.TitleXp);
+                if (titles > 0) Progression.Add("progress.reason.titles", titles * Progression.TitleXp);
             }
             if (State == GameState.Lobby)
             {

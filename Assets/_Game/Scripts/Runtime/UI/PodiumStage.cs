@@ -20,7 +20,10 @@ namespace CarParty.UI
     {
         static readonly Vector3 StageAt = new(0f, 640f, 5200f);
         static readonly Color Gold = new(1f, 0.8f, 0.22f), Silver = new(0.78f, 0.8f, 0.86f), Bronze = new(0.8f, 0.5f, 0.28f);
-        static readonly Color StageFloor = new(0.12f, 0.1f, 0.2f), StageEdge = new(0.3f, 0.2f, 0.55f), Backdrop = new(0.16f, 0.12f, 0.3f);
+        // A graphite stage: the colour on it is the winner's, the game's yellow and white, nothing else.
+        static readonly Color StageFloor = new(0.11f, 0.115f, 0.13f), StageEdge = new(0.2f, 0.21f, 0.23f), Backdrop = new(0.085f, 0.09f, 0.1f);
+        static readonly Color Brand = new(1f, 0.78f, 0.17f); // #FFC72C
+        static readonly Color Paper = new(0.96f, 0.96f, 0.94f);
 
         // The steps: where on the stage (x across), how tall, their colour, which place.
         static readonly (float x, float height, Color color, int place)[] Steps =
@@ -32,6 +35,8 @@ namespace CarParty.UI
         float shownAt;
         readonly List<Transform> cars = new();
         ParticleSystem confetti;
+        // The winner's paint, the yellow, white: the confetti, the fireworks, the lights.
+        Color[] palette = { Brand, Paper };
 
         void Update()
         {
@@ -48,14 +53,17 @@ namespace CarParty.UI
         void Build(GameManager gm)
         {
             shownAt = Time.time;
+            var champion = gm.Players.Where(p => p).OrderByDescending(p => p.Score).ThenBy(p => p.Slot).FirstOrDefault();
+            Color winner = champion ? champion.Color : Brand;
+            palette = new[] { winner, winner, Brand, Paper };
             stage = new GameObject("PodiumStage").transform;
             stage.position = StageAt;
 
             // The stage: a round floor with a lit rim, a curved wall of light behind, a big floor round it all.
-            ArenaKit.Box(stage, "Ground", StageAt + Vector3.down * 0.5f, new Vector3(80f, 1f, 80f), new Color(0.07f, 0.06f, 0.12f));
+            ArenaKit.Box(stage, "Ground", StageAt + Vector3.down * 0.5f, new Vector3(80f, 1f, 80f), new Color(0.055f, 0.06f, 0.07f));
             ArenaKit.Cylinder(stage, "StageFloor", StageAt + Vector3.up * 0.15f, 22f, 0.3f, StageFloor);
             var rim = ArenaKit.Cylinder(stage, "StageRim", StageAt + Vector3.up * 0.32f, 22.6f, 0.06f, StageEdge);
-            rim.GetComponent<Renderer>().sharedMaterial = Glow(new Color(0.6f, 0.4f, 1f), 2.2f);
+            rim.GetComponent<Renderer>().sharedMaterial = Glow(Brand, 1.6f);
             for (int k = 0; k < 7; k++)
             {
                 float a = (k - 3) * 16f;
@@ -64,7 +72,9 @@ namespace CarParty.UI
                 ArenaKit.Box(stage, "Backdrop", at + Vector3.up * 4f, new Vector3(3.2f, 8f, 0.4f), Backdrop, turn, collider: false);
                 var strip = ArenaKit.Box(stage, "BackdropLight", at + Vector3.up * 4f - turn * Vector3.forward * 0.22f,
                     new Vector3(0.25f, 7.6f, 0.05f), Color.white, turn, collider: false);
-                strip.GetComponent<Renderer>().sharedMaterial = Glow(NetworkPlayer.SlotColors[k % NetworkPlayer.SlotColors.Length], 2.5f);
+                // The middle three in the winner's colour, then white, the yellow at the ends.
+                int off = Mathf.Abs(k - 3);
+                strip.GetComponent<Renderer>().sharedMaterial = Glow(off <= 1 ? winner : off == 2 ? Paper : Brand, 1.8f);
             }
 
             // The steps, the top three on them.
@@ -75,13 +85,13 @@ namespace CarParty.UI
                 Vector3 foot = StageAt + new Vector3(x, 0.3f, 0f);
                 ArenaKit.Box(stage, $"Step{place}", foot + Vector3.up * height * 0.5f, new Vector3(4.2f, height, 4.2f), color);
                 ArenaKit.Label(stage, $"StepNumber{place}", foot + new Vector3(0f, height * 0.5f, -2.13f), Quaternion.identity,
-                    place.ToString(), 0.32f, new Color(0.12f, 0.1f, 0.2f));
+                    place.ToString(), 0.32f, new Color(0.1f, 0.1f, 0.12f));
                 if (place - 1 >= ranked.Count) continue;
                 var player = ranked[place - 1];
                 Vector3 top = foot + Vector3.up * height;
                 if (library) cars.Add(SpawnCar(library, player, top));
                 var name = ArenaKit.Label(stage, $"Name{place}", top + Vector3.up * 3.1f, Quaternion.identity,
-                    $"{player.DisplayName}\n<size=40>{player.Score} puan</size>", 0.11f, player.TextColor);
+                    $"{player.DisplayName}\n<size=40>{Localization.Loc.Plural("ui.podium.points", player.Score)}</size>", 0.11f, player.TextColor);
                 name.richText = true;
             }
 
@@ -100,11 +110,11 @@ namespace CarParty.UI
                 spot.shadows = LightShadows.None;
             }
 
-            confetti = Confetti(stage, StageAt + Vector3.up * 13f);
+            confetti = Confetti(stage, StageAt + Vector3.up * 13f, winner);
             confetti.Emit(260);
             Cannons();
             nextFirework = 0.6f;
-            // The horn is the match audio's (match end); the fanfare is the podium's.
+            // The crowd is the match audio's (match end); the fanfare is the podium's.
             SoundBank.Play2D(SoundBank.Fanfare, 0.8f);
         }
 
@@ -129,7 +139,7 @@ namespace CarParty.UI
             return root;
         }
 
-        static ParticleSystem Confetti(Transform parent, Vector3 at)
+        static ParticleSystem Confetti(Transform parent, Vector3 at, Color winner)
         {
             var go = new GameObject("Confetti");
             go.transform.SetParent(parent, false);
@@ -151,9 +161,8 @@ namespace CarParty.UI
             colors.mode = GradientMode.Fixed;
             colors.SetKeys(new[]
             {
-                new GradientColorKey(new Color(1f, 0.3f, 0.35f), 0.2f), new GradientColorKey(new Color(1f, 0.85f, 0.2f), 0.4f),
-                new GradientColorKey(new Color(0.3f, 0.8f, 1f), 0.6f), new GradientColorKey(new Color(0.4f, 1f, 0.5f), 0.8f),
-                new GradientColorKey(new Color(0.85f, 0.45f, 1f), 1f),
+                // Half the winner's colour, the rest the yellow and white.
+                new GradientColorKey(winner, 0.5f), new GradientColorKey(Brand, 0.78f), new GradientColorKey(Paper, 1f),
             }, new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             main.startColor = new ParticleSystem.MinMaxGradient(colors) { mode = ParticleSystemGradientMode.RandomColor };
             var emission = system.emission;
@@ -224,7 +233,7 @@ namespace CarParty.UI
             if (t >= nextFirework)
             {
                 nextFirework = t + Random.Range(0.45f, 1.1f);
-                var colour = NetworkPlayer.SlotColors[Random.Range(0, NetworkPlayer.SlotColors.Length)];
+                var colour = palette[Random.Range(0, palette.Length)];
                 var from = StageAt + new Vector3(Random.Range(-16f, 16f), 1f, Random.Range(9f, 14f));
                 float rise = Random.Range(10f, 16f);
                 if (CarParty.Fx.FxBursts.Firework(from, rise, Color.Lerp(colour, Color.white, 0.15f)))
@@ -243,7 +252,7 @@ namespace CarParty.UI
                 var from = StageAt + new Vector3(side * 8.5f, 0.6f, -1.5f);
                 for (int i = 0; i < 70; i++)
                 {
-                    var colour = NetworkPlayer.SlotColors[Random.Range(0, NetworkPlayer.SlotColors.Length)];
+                    var colour = palette[Random.Range(0, palette.Length)];
                     var velocity = new Vector3(-side * Random.Range(2f, 6f), Random.Range(11f, 17f), Random.Range(-2.5f, 1.5f));
                     if (!CarParty.Fx.FxBursts.Confetti(from, velocity, 0.4f, colour)) return;
                 }

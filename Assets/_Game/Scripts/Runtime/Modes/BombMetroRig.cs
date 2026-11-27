@@ -379,7 +379,7 @@ namespace CarParty.Modes
                 SoundBank.PlayAt(SoundBank.Ding, best, 0.75f);
             }
             if (t.lastT < 0f && s >= 0f && s < 1f)
-                SoundBank.PlayBig(SoundBank.Horn, center + new Vector3(-t.dir * 70f, 0f, t.laneZ - center.z), 1f, 25f, 300f);
+                SoundBank.PlayBig(SoundBank.TrainHorn, center + new Vector3(-t.dir * 70f, 0f, t.laneZ - center.z), 1f, 25f, 300f);
             float x = TrainX(t, s);
             if (s > 0f && s < t.duration && Mathf.Abs(x) < 85f && Time.time >= t.nextClank)
             {
