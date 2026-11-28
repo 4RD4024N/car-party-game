@@ -870,6 +870,7 @@
   "ui.room.hide": "HIDE PANEL",
   "ui.room.backtoroom": "BACK TO ROOM",
   "ui.room.garage": "PICK YOUR CAR",
+  "lobby.showroom.enter": "SHOWROOM · PICK YOUR CAR",
   "ui.room.settings": "SETTINGS",
   "ui.room.untitled": "Room",
   "ui.room.vis.solo": "You're playing against bots. Pick the modes and start.",

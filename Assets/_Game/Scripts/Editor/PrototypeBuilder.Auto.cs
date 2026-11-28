@@ -77,6 +77,7 @@ namespace CarParty.EditorTools
                         playgroundDue = true;
                     }
                     else if (path.EndsWith(SumoModelPath)) playgroundDue = true;
+                    else if (path.EndsWith(LobbyModelPath)) playgroundDue = true; // the room's lobby (PrototypeBuilder.Lobby)
                     else if (path.Contains("/Art/Arenas/Hill")) playgroundDue = true; // Taç Kapma's maps (PrototypeBuilder.HillMaps)
                     else if (path.Contains("/Art/Arenas/Cops")) playgroundDue = true; // Hırsız Polis's maps (PrototypeBuilder.CopsMaps)
                     else if (IsSumoMapModel(path)) playgroundDue = true; // the sumo's maps (PrototypeBuilder.SumoMaps)
@@ -123,6 +124,7 @@ namespace CarParty.EditorTools
             {
                 playgroundDue = false;
                 Try("playground", UpdatePlayground);
+                Try("lobby", BuildLobbyGarageIfOutOfDate);
                 Try("cops maps", BuildCopsMapsIfOutOfDate); // after the playground's: a rebuilt Playground has the city alone
                 Try("hill maps", BuildHillMapsIfOutOfDate);
                 Try("sumo maps", UpdateSumoMaps); // after the playground's: its split lists only the sumo set's parts

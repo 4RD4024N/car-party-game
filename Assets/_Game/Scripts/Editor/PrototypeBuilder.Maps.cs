@@ -16,7 +16,7 @@ namespace CarParty.EditorTools
     /// <list type="bullet">
     /// <item>The match maps: the city, the football stadium, and the sumo islands and race tracks - one scene each,
     /// the host picking a round's island or track before loading only that one (<see cref="GameMode.PickMapChoice"/>).</item>
-    /// <item>The room's park (Map_Lobby): loaded while everyone is in the room (<c>GameManager.lobbyScene</c>).</item>
+    /// <item>The room's lobby (Map_Lobby, built as its own scene by PrototypeBuilder.Lobby): loaded while everyone is in the room (<c>GameManager.lobbyScene</c>).</item>
     /// <item>The main menu's ground (Map_Ground): loaded while offline (<c>SessionManager.offlineScene</c>), and as
     /// the bomb's map in a match.</item>
     /// </list>
@@ -44,7 +44,7 @@ namespace CarParty.EditorTools
             // The combat race has its own tracks (PrototypeBuilder.CombatMaps), not the race's.
             ("Map_Race", new[] { "RaceTracks" }, new[] { typeof(RaceMode) }),
             ("Map_Football", new[] { "FootballStadium", "FootballSpawnPoints" }, new[] { typeof(FootballMode) }),
-            (LobbyMapScene, new[] { "Lobby", "LobbySpawnPoints" }, System.Array.Empty<System.Type>()),
+            // The room's lobby is a scene of its own from the start (PrototypeBuilder.Lobby), never in the Playground.
             // The bomb builds its own arena in code (BombMode.Arena), so no mode plays on the menu's ground.
             ("Map_Ground", new[] { "Environment", "Walls", "Ramps", "Crates", "Cones", "Trees", "ParkedCar_Yellow", "ParkedCar_Blue", "BombSpawnPoints" },
                 System.Array.Empty<System.Type>()),

@@ -211,6 +211,7 @@ namespace CarParty.UI
             ApplyOfflineLook();
             Progression.LeveledUp += OnLeveledUp;
             GameManager.ChaosScored += OnChaosScored;
+            HookShowroom();
             intro = IntroSequence.TryPlay(gameObject, root);
         }
 
@@ -221,6 +222,7 @@ namespace CarParty.UI
             RoomChat.Changed -= MarkChatDirty;
             Progression.LeveledUp -= OnLeveledUp;
             GameManager.ChaosScored -= OnChaosScored;
+            UnhookShowroom();
             Modes.Hud.HudEvents.Raised -= OnHudEvent;
         }
 

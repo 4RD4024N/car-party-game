@@ -189,6 +189,7 @@ namespace CarParty.UI
             if (!chaseCamera) chaseCamera = FindAnyObjectByType<Cameras.ChaseCamera>();
             if (chaseCamera) chaseCamera.InputBlocked = menuOpen || IntroPlaying || view is View.Connecting or View.Syncing;
             if (IntroPlaying) return;
+            if (UpdateShowroomCamera()) return;
             bool showcase = view == View.Main && menuOpen;
             if (!chaseCamera) return;
             if (!showcase)
