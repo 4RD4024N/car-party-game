@@ -27,7 +27,7 @@ namespace CarParty.Modes
         [SerializeField] float pickupClearance = 90f;
 
         class Pickup { public Vector3 position; public WeaponType type; public bool mystery, active; public float respawnAt; }
-        class Projectile { public int id; public WeaponType kind; public Vector3 position, start, velocity; public NetworkPlayer owner, target; public float age; }
+        class Projectile { public int id; public WeaponType kind; public Vector3 position, start, velocity; public NetworkPlayer owner, target; public float age; public int hp = Weapons.ShotHitPoints; }
         /// <summary>A mine or an oil slick. Its owner, inside it when dropped, is spared until it has driven out of it.</summary>
         class Drop { public int id; public WeaponType kind; public Vector3 position; public NetworkPlayer owner; public bool ownerClear; public float age; public Dictionary<NetworkPlayer, float> lastHit; }
         class Burst { public NetworkPlayer shooter, target; public bool backward; public float left, nextTick; public int ticks; }
@@ -37,6 +37,8 @@ namespace CarParty.Modes
         readonly List<Drop> drops = new();
         readonly List<Burst> bursts = new();
         readonly Dictionary<NetworkPlayer, WeaponType> held = new();
+        // The second slot: taken when the hand is already full, Q swaps it into the hand, used next when the hand empties.
+        readonly Dictionary<NetworkPlayer, WeaponType> spare = new();
         readonly Dictionary<NetworkPlayer, float> heldSince = new();
         readonly Dictionary<NetworkPlayer, float> shieldUntil = new();
         readonly Dictionary<NetworkPlayer, float> ghostUntil = new();
@@ -86,6 +88,7 @@ namespace CarParty.Modes
         {
             base.OnPlayerLeft(player);
             held.Remove(player);
+            spare.Remove(player);
             heldSince.Remove(player);
             shieldUntil.Remove(player);
             ghostUntil.Remove(player);
@@ -109,7 +112,7 @@ namespace CarParty.Modes
         /// <summary>How long a power-up just taken shows as a "?" in its slot before it turns over.</summary>
         const float RevealSeconds = 0.45f;
 
-        WeaponType hudHeld;
+        WeaponType hudHeld, hudSpare;
         float hudHeldAt = -1f;
 
         // The tower: the race's row, and a small icon on the row of a car holding something.
@@ -130,11 +133,15 @@ namespace CarParty.Modes
             base.FillHudSlots(local, into);
             if (!local || !local.IsInWorld) return;
             var type = Weapons.FromName(local.Badge);
+            var second = Weapons.SpareFromName(local.Badge);
             if (type != hudHeld)
             {
-                if (type != WeaponType.None) hudHeldAt = Time.time;
+                // Only a power-up just taken turns over: one swapped in (Q) or moved up from the spare slot is known.
+                bool known = type == hudSpare && type != WeaponType.None;
+                if (type != WeaponType.None && !known) hudHeldAt = Time.time;
                 hudHeld = type;
             }
+            hudSpare = second;
             if (type != WeaponType.None)
             {
                 bool revealing = Time.time - hudHeldAt < RevealSeconds;
@@ -152,6 +159,12 @@ namespace CarParty.Modes
                     if (bothWays) back.Aim = -1;
                     into.Add(back);
                 }
+            }
+            if (second != WeaponType.None)
+            {
+                // The spare: what Q swaps into the hand.
+                var swap = HudSlot.Make(Weapons.Icon(second), "SwapItem", Weapons.NameKey(second));
+                into.Add(swap);
             }
             if (!net) return;
             var guard = net.Protection(local.NetworkObjectId, out float left);
@@ -278,7 +291,7 @@ namespace CarParty.Modes
                 }
                 foreach (var p in Players)
                 {
-                    if (!p || !p.IsInWorld || Held(p) != WeaponType.None) continue;
+                    if (!p || !p.IsInWorld || (Held(p) != WeaponType.None && Spare(p) != WeaponType.None)) continue;
                     if (Blasts.BodyDistance(p, box.position) > Weapons.PickupReach) continue;
                     ranks ??= Ranks();
                     // A box showing its power-up gives exactly that. A "?" box decides only now - and the further back
@@ -286,9 +299,13 @@ namespace CarParty.Modes
                     var gets = box.mystery
                         ? Weapons.CatchUp(Weapons.Pick(Random.value), ranks.GetValueOrDefault(p), Random.value, Random.value)
                         : box.type;
-                    held[p] = gets;
-                    heldSince[p] = clock;
-                    p.SetBadge(Weapons.Name(gets));
+                    if (Held(p) == WeaponType.None)
+                    {
+                        held[p] = gets;
+                        heldSince[p] = clock;
+                    }
+                    else spare[p] = gets;
+                    ShowHeld(p);
                     box.active = false;
                     box.respawnAt = clock + Weapons.PickupRespawn;
                     if (net) net.SetPickup(i, false, Shown(box));
@@ -316,6 +333,24 @@ namespace CarParty.Modes
 
         WeaponType Held(NetworkPlayer p) => held.TryGetValue(p, out var t) ? t : WeaponType.None;
 
+        WeaponType Spare(NetworkPlayer p) => spare.TryGetValue(p, out var t) ? t : WeaponType.None;
+
+        /// <summary>Both slots into the car's badge (what every machine shows: the kit on the car, the HUD).</summary>
+        void ShowHeld(NetworkPlayer p) => p.SetBadge(Weapons.Badge(Held(p), Spare(p)));
+
+        /// <summary>Host: <paramref name="player"/> swaps the power-up in hand with its spare (Q).</summary>
+        public void OnSwap(NetworkPlayer player)
+        {
+            if (!player || !player.IsInWorld || Players == null) return;
+            var hand = Held(player);
+            var second = Spare(player);
+            if (hand == WeaponType.None || second == WeaponType.None) return;
+            held[player] = second;
+            spare[player] = hand;
+            heldSince[player] = clock;
+            ShowHeld(player);
+        }
+
         bool Shielded(NetworkPlayer p) => shieldUntil.TryGetValue(p, out float until) && clock < until;
 
         /// <summary>A ghost: through the cars, nothing that strikes touches it.</summary>
@@ -335,8 +370,11 @@ namespace CarParty.Modes
             if (!player || !player.IsInWorld || !player.InputEnabled || Players == null) return;
             var type = Held(player);
             if (type == WeaponType.None) return;
-            held[player] = WeaponType.None;
-            player.SetBadge(string.Empty);
+            // The spare moves into the hand.
+            held[player] = Spare(player);
+            spare[player] = WeaponType.None;
+            heldSince[player] = clock;
+            ShowHeld(player);
 
             var t = player.transform;
             // Level even when the car is nose-up or on its side (a near-vertical car has no flat forward: use its up).
@@ -567,6 +605,24 @@ namespace CarParty.Modes
                     hitWorld = false;
                 }
 
+                // Two rockets meeting in the air blow each other up.
+                var rival = ShotAlong(shot, from, shot.position);
+                if (rival != null)
+                {
+                    Vector3 meet = Vector3.Lerp(shot.position, rival.position, 0.5f);
+                    if (LogShots) Debug.Log($"[CombatRace] {shot.kind} and {rival.kind} met in the air");
+                    if (net)
+                    {
+                        net.Explode(shot.id, meet, 4.5f);
+                        net.Explode(rival.id, meet, 4.5f);
+                    }
+                    int at = projectiles.IndexOf(rival);
+                    projectiles.RemoveAt(i);
+                    projectiles.Remove(rival);
+                    if (at < i) i--;
+                    continue;
+                }
+
                 var struck = CarAlong(from, shot.position, shot.owner, shot.age);
                 if (leaderMissile && struck != shot.target) struck = null;
                 float life = leaderMissile ? Weapons.LeaderLife : shot.kind == WeaponType.Homing ? Weapons.HomingLife : Weapons.RocketLife;
@@ -594,6 +650,43 @@ namespace CarParty.Modes
                 if (net) net.Explode(shot.id, point, struck ? 6f : 4.5f);
                 projectiles.RemoveAt(i);
             }
+        }
+
+        /// <summary>Another rocket in flight (not one just fired, not a sibling of the same car) close to the stretch flown this step.</summary>
+        Projectile ShotAlong(Projectile shot, Vector3 from, Vector3 to)
+        {
+            if (shot.age < 0.25f) return null;
+            Vector3 d = to - from;
+            float length = d.magnitude;
+            Vector3 dir = length > 1e-4f ? d / length : Vector3.forward;
+            foreach (var other in projectiles)
+            {
+                if (other == shot || other.age < 0.25f || other.owner == shot.owner) continue;
+                float along = Mathf.Clamp(Vector3.Dot(other.position - from, dir), 0f, length);
+                if ((from + dir * along - other.position).sqrMagnitude <= Weapons.ShotCollideReach * Weapons.ShotCollideReach) return other;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// The rocket a gun burst would hit before any car: the nearest one in flight (another car's) in the line of fire.
+        /// The same test the shooter's screen draws its tracers by (<see cref="CombatRaceNet"/>).
+        /// </summary>
+        Projectile ShotInSights(NetworkPlayer shooter, Vector3 aim)
+        {
+            Projectile best = null;
+            float bestDistance = Weapons.GunRange;
+            Vector3 origin = shooter.transform.position;
+            foreach (var shot in projectiles)
+            {
+                if (shot.owner == shooter) continue;
+                Vector3 to = shot.position - origin;
+                float d = to.magnitude;
+                if (d >= bestDistance || Vector3.Angle(aim, Flat(to)) > Weapons.GunCone) continue;
+                best = shot;
+                bestDistance = d;
+            }
+            return best;
         }
 
         /// <summary>The first car (not the shooter in its first moments) within reach of the stretch flown this step.</summary>
@@ -726,9 +819,19 @@ namespace CarParty.Modes
                 if (burst.nextTick > 0f) continue;
                 burst.nextTick = Weapons.GunTick;
                 burst.ticks++;
+                Vector3 aim = Flat(burst.shooter.transform.forward) * (burst.backward ? -1f : 1f);
+                // A rocket in the line of fire takes the rounds first: a couple of them bring it down.
+                var shot = ShotInSights(burst.shooter, aim);
+                if (shot != null)
+                {
+                    if (--shot.hp > 0) continue;
+                    if (LogShots) Debug.Log($"[CombatRace] {shot.kind} shot down by {burst.shooter.DisplayName}");
+                    if (net) net.Explode(shot.id, shot.position, 3.5f);
+                    projectiles.Remove(shot);
+                    continue;
+                }
                 var target = burst.target;
                 if (!target || !target.IsInWorld || Untouchable(target)) continue;
-                Vector3 aim = Flat(burst.shooter.transform.forward) * (burst.backward ? -1f : 1f);
                 Vector3 to = Flat(target.transform.position - burst.shooter.transform.position);
                 if (to.magnitude > Weapons.GunRange || Vector3.Angle(aim, to) > Weapons.GunCone * 1.5f) continue;
                 // Each round knocks it sideways, the other way each time (a clear left-right shimmy under fire, not
@@ -762,6 +865,7 @@ namespace CarParty.Modes
             drops.Clear();
             bursts.Clear();
             held.Clear();
+            spare.Clear();
             heldSince.Clear();
             shieldUntil.Clear();
             ghostUntil.Clear();

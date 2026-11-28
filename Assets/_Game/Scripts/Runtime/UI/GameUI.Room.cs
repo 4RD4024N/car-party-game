@@ -261,7 +261,7 @@ namespace CarParty.UI
                 readyShown.Clear();
                 foreach (var player in gm.Players)
                     if (player.IsReady) readyShown.Add(player.NetworkObjectId);
-                if (newlyReady) SoundBank.Play2D(SoundBank.UiReady, 0.55f);
+                if (newlyReady) SoundBank.PlayUi(SoundBank.UiReady, 0.55f);
                 int free = session.MaxPlayers - gm.Players.Count;
                 if (free > 0) roomPlayers.Add(Text(Loc.Plural("ui.room.free", free), "muted", "free-slots"));
             }

@@ -92,6 +92,7 @@ namespace CarParty.UI
             ["SpectateNext"] = new(K("<Keyboard>/e"), K("<Gamepad>/rightShoulder")),
             ["Fire"] = new(K("<Keyboard>/f", "<Mouse>/leftButton"), K("<Gamepad>/buttonWest")),
             ["FireBack"] = new(K("<Keyboard>/g", "<Mouse>/rightButton"), K("<Gamepad>/leftShoulder")),
+            ["SwapItem"] = new(K("<Keyboard>/q", "<Mouse>/middleButton"), K("<Gamepad>/buttonNorth")),
             ["Drop"] = new(K("<Keyboard>/f", "<Mouse>/leftButton"), K("<Gamepad>/buttonWest")),
             ["DroneMove"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick"), keysAs: "WASD"),
             ["DroneZoom"] = new(K("<Mouse>/scroll"), K("<Gamepad>/rightTrigger", "<Gamepad>/leftTrigger")),

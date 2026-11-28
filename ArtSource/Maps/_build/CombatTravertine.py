@@ -429,6 +429,9 @@ def causeway():
 
 # ---------------------------------------------------------------- road sides and rails
 def road_sides():
+    # The pilasters stand proud of the balustrade's face: looks only (DECO_), so a car slides along the rail instead
+    # of being stopped dead on one.
+    pilasters = MB()
     """Banks below the road edges, rails and invisible walls along every side that is not open."""
     for k, start in enumerate(range(0, N, ROAD_CHUNK)):
         solid, wall = MB(), MB()
@@ -478,12 +481,12 @@ def road_sides():
                     pts = [(float(c[0] + nn[0] * o + tv[0] * a), float(c[1] + nn[1] * o + tv[1] * a)) for o, a in corners]
                     zt = zc + top + 0.32
                     zbot = zc + top - 0.3
-                    solid.face([(p[0], p[1], zt) for p in pts], WHITE, hint=UP)
+                    pilasters.face([(p[0], p[1], zt) for p in pts], WHITE, hint=UP)
                     for m in range(4):
                         a, b = pts[m], pts[(m + 1) % 4]
                         mx, my = (a[0] + b[0]) / 2 - c[0], (a[1] + b[1]) / 2 - c[1]
                         ctr = (float(c[0] + nn[0] * (W + 0.285)), float(c[1] + nn[1] * (W + 0.285)))
-                        solid.face([(a[0], a[1], zbot), (b[0], b[1], zbot), (b[0], b[1], zt), (a[0], a[1], zt)], STONE,
+                        pilasters.face([(a[0], a[1], zbot), (b[0], b[1], zbot), (b[0], b[1], zt), (a[0], a[1], zt)], STONE,
                                    hint=((a[0] + b[0]) / 2 - ctr[0], (a[1] + b[1]) / 2 - ctr[1], 0.0))
                 # the invisible wall
                 wi, wo = W + 0.75, W + 1.15
@@ -493,6 +496,7 @@ def road_sides():
                 wall.face([at(wi, pa, na, za + zh), at(wi, pb, nb, zb + zh), at(wo, pb, nb, zb + zh), at(wo, pa, na, za + zh)], STONE, hint=UP)
         build(solid, "SOLID_%sRoadSide_%03d" % (PFX, k))
         build(wall, "COL_%sWall_%03d" % (PFX, k))
+    build(pilasters, "DECO_%sPilasters" % PFX)
 
 
 # ================================================================ pools

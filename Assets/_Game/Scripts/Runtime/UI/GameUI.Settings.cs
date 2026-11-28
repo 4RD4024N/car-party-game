@@ -51,6 +51,7 @@ namespace CarParty.UI
             into.Add(VolumeSlider(() => Loc.T("ui.settings.cars"), GameSettings.CarVolume, v => GameSettings.CarVolume = v));
             into.Add(VolumeSlider(() => Loc.T("ui.settings.effects"), GameSettings.EffectsVolume, v => GameSettings.EffectsVolume = v));
             into.Add(VolumeSlider(() => Loc.T("ui.settings.music"), GameSettings.MusicVolume, v => GameSettings.MusicVolume = v));
+            into.Add(VolumeSlider(() => Loc.T("ui.settings.ui"), GameSettings.UiVolume, v => GameSettings.UiVolume = v));
 
             into.Add(Loc.Bind(Text("", "section"), "ui.settings.playercars"));
             var players = NetworkPlayer.All.Where(p => p).ToList();

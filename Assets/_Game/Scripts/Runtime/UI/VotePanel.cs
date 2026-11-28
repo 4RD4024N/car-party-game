@@ -76,7 +76,7 @@ namespace CarParty.UI
             {
                 shownRound = vote.Round;
                 myChoice = -1;
-                SoundBank.Play2D(SoundBank.UiSwoosh, 0.6f);
+                SoundBank.PlayUi(SoundBank.UiSwoosh, 0.6f);
             }
 
             var local = NetworkPlayer.Local;
@@ -139,7 +139,7 @@ namespace CarParty.UI
                 if (!valid) continue;
                 myChoice = i;
                 gm.CastVote(i);
-                SoundBank.Play2D(SoundBank.UiClick, 0.7f);
+                SoundBank.PlayUi(SoundBank.UiClick, 0.7f);
             }
         }
 

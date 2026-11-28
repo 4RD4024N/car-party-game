@@ -245,6 +245,15 @@ namespace CarParty.Audio
             source.PlayOneShot(clip, volume * GameSettings.EffectsVolume);
         }
 
+        /// <summary>A menu sound (2D), by the interface slider (<see cref="GameSettings.UiVolume"/>) rather than the effects one.</summary>
+        public static void PlayUi(AudioClip clip, float volume = 1f)
+        {
+            var source = Next2D();
+            if (!source || !clip) return;
+            source.pitch = PitchOf(clip, 1f, 1f);
+            source.PlayOneShot(clip, volume * GameSettings.UiVolume);
+        }
+
         /// <summary>3D one-shot at a world position.</summary>
         public static void PlayAt(AudioClip clip, Vector3 position, float volume = 1f)
         {

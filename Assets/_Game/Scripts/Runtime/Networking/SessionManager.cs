@@ -49,11 +49,46 @@ namespace CarParty.Networking
 
         static bool commandLineHandled;
 
+        // The room this machine last joined as a client, kept over the scene reload after a lost connection: the menu
+        // offers to go back to it (a few minutes, then it is let go). Cleared on leaving it, on a kick or a refusal.
+        static ulong rejoinLobby;
+        static string rejoinAddress;
+        static float rejoinUntil;
+        const float RejoinSeconds = 600f;
+
+        /// <summary>A lost room to go back to (<see cref="Rejoin"/>).</summary>
+        public static bool CanRejoin => (rejoinLobby != 0 || !string.IsNullOrEmpty(rejoinAddress)) && Time.realtimeSinceStartup < rejoinUntil;
+
+        /// <summary>Back into the room the connection to was lost (the car and paint picked go along as ever).</summary>
+        public void Rejoin()
+        {
+            if (!CanRejoin) return;
+            ulong lobby = rejoinLobby;
+            string address = rejoinAddress;
+            if (lobby != 0) JoinRoom(lobby);
+            else JoinLocal(address);
+        }
+
+        static void ForgetRejoin()
+        {
+            rejoinLobby = 0;
+            rejoinAddress = null;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetRejoin()
+        {
+            ForgetRejoin();
+            rejoinUntil = 0f;
+        }
+
         readonly Dictionary<ulong, PendingPlayer> approvedPlayers = new();
         readonly List<(NetworkPlayer player, int slot)> bots = new();
         int pendingBots;
         NetworkManager network;
         int attempt; // bumped on cancel so late Steam callbacks are ignored
+        ulong joiningLobby;     // the room being joined (kept as the one to come back to once in)
+        string joiningAddress;
         bool leavingVoluntarily;
 
         public SessionStatus Status
@@ -194,6 +229,8 @@ namespace CarParty.Networking
             SetStatus(SessionStatus.Connecting, Loc.T("net.status.joining"));
             Mode = SessionMode.Steam;
             int token = attempt;
+            joiningLobby = lobbyId;
+            joiningAddress = null;
 
             lobbies.JoinLobby(new CSteamID(lobbyId), (host, error) =>
             {
@@ -204,6 +241,7 @@ namespace CarParty.Networking
                 }
                 if (error != null)
                 {
+                    if (lobbyId == rejoinLobby) ForgetRejoin(); // the room is gone (or shut to us): nothing to go back to
                     Fail(error);
                     return;
                 }
@@ -297,7 +335,9 @@ namespace CarParty.Networking
         {
             if (!CanStartNewSession()) return;
             Mode = SessionMode.LocalTest;
-            localTransport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), localPort);
+            joiningLobby = 0;
+            joiningAddress = string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim();
+            localTransport.SetConnectionData(joiningAddress, localPort);
             UseTransport(localTransport);
             SetStatus(SessionStatus.Connecting, Loc.T("net.status.localjoin"));
             StartNetwork(network.StartClient, Loc.T("net.error.clientstart"));
@@ -347,6 +387,7 @@ namespace CarParty.Networking
         public void LeaveRoom()
         {
             attempt++;
+            ForgetRejoin();
             if (network.IsListening || network.ShutdownInProgress)
             {
                 leavingVoluntarily = true;
@@ -439,7 +480,16 @@ namespace CarParty.Networking
 
         void OnClientConnected(ulong clientId)
         {
-            if (clientId == network.LocalClientId) SetStatus(SessionStatus.InRoom, null);
+            if (clientId != network.LocalClientId) return;
+            SetStatus(SessionStatus.InRoom, null);
+            // In as a client: the room to come back to if the connection drops.
+            if (!network.IsServer)
+            {
+                rejoinLobby = joiningLobby;
+                rejoinAddress = joiningAddress;
+                rejoinUntil = float.MaxValue;
+            }
+            else ForgetRejoin();
         }
 
         void OnClientDisconnected(ulong clientId)
@@ -453,6 +503,10 @@ namespace CarParty.Networking
             // Our own connection ended (rejected, kicked, host left or timed out).
             if (leavingVoluntarily) return;
             string reason = network.DisconnectReason;
+            // Lost while in the room (no reason given): it can be gone back to for a while. Kicked or turned away: not.
+            bool lost = Status == SessionStatus.InRoom && (string.IsNullOrEmpty(reason) || reason.StartsWith("["));
+            if (lost && (rejoinLobby != 0 || !string.IsNullOrEmpty(rejoinAddress))) rejoinUntil = Time.realtimeSinceStartup + RejoinSeconds;
+            else ForgetRejoin();
             // Reasons we send (approval / kick) are keys of the tables ("net.reject.full"), read in this player's
             // language; NGO's internal ones start with '['.
             if (string.IsNullOrEmpty(reason) || reason.StartsWith("["))

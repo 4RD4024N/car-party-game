@@ -530,6 +530,7 @@ namespace CarParty.Core
         {
             if (!IsServer || !CanStartMatch) return;
             foreach (var p in Players) p.SetScore(0);
+            leftScores.Clear();
             matchWinnerId.Value = NoPlayer;
             roundNumber.Value = 0;
             playlist.Clear();
@@ -614,6 +615,9 @@ namespace CarParty.Core
         /// <summary>Where a player starts a round of the current mode.</summary>
         public Pose GetArenaSpawnPose(int slot) => Mode ? Mode.GetSpawnPose(slot) : GetSpawnPose(slot);
 
+        // Server: the points of players who left mid-match, by NetworkPlayer.SettingsKey (their Steam id), for a rejoin.
+        readonly Dictionary<string, int> leftScores = new();
+
         /// <summary>Server: called by a NetworkPlayer when it spawns (joins the room).</summary>
         public void OnPlayerSpawned(NetworkPlayer player)
         {
@@ -626,6 +630,8 @@ namespace CarParty.Core
             PlaceAtSpawn(player, arena: midMatch);
             player.SetInputEnabled(State == GameState.Lobby);
             if (midMatch && player.IsSpawned) JoinedMidMatchRpc(player.DisplayName);
+            // Back after a dropped connection: the points it had this match.
+            if (midMatch && !player.IsBot && leftScores.Remove(player.SettingsKey, out int kept)) player.SetScore(kept);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1152,6 +1158,8 @@ namespace CarParty.Core
             // The session closing (leaving the room, quitting, leaving Play) despawns every car: nobody left the match.
             if (!IsServer || State == GameState.Lobby || SessionEnding) return;
             if (State != GameState.Loading) Mode.OnPlayerLeft(player);
+            // Its points kept for the match: back in (a dropped connection), it carries on from them.
+            if (!player.IsBot && player.Score > 0) leftScores[player.SettingsKey] = player.Score;
             // Fewer players than needed mid-match: abandon back to the room.
             if (Players.Count(p => p != player) < minPlayersToStart) ReturnToLobby();
         }

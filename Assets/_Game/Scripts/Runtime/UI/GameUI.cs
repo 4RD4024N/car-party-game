@@ -65,6 +65,7 @@ namespace CarParty.UI
         Label pageTitle, titleSteam, titleError, errorText, steamText, roomTitle, roomCode, roomVisibility, roomPlayersHeader, roomInfo;
         Label roomHintCode, roomModeLabel, roomModeInfo;
         VisualElement resultsSummary;
+        Button titleRejoin, menuRejoin;
         VisualElement errorBox, roomPlayers, roomModes, roomModeButtons, roomRules, roomRulesSection, roomGarage, roomHostButtons, resultsRows, roomCodeRow, roomBots, roomLobby;
         Button roomGarageButton;
         Button readyButton, startButton, inviteButton, leaveButton, closeMenuButton, addBotButton, removeBotButton;
@@ -405,7 +406,7 @@ namespace CarParty.UI
                 int order = 0;
                 foreach (var child in e.Children())
                     if (child.ClassListContains("anim-stagger")) PlayIn(child, 60 + 45 * order++);
-                if (e.ClassListContains("anim-swoosh")) SoundBank.Play2D(SoundBank.UiSwoosh, 0.5f);
+                if (e.ClassListContains("anim-swoosh")) SoundBank.PlayUi(SoundBank.UiSwoosh, 0.5f);
             }
             e.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
         }
@@ -441,11 +442,11 @@ namespace CarParty.UI
                 var button = PressableAt(e.target as VisualElement);
                 if (button == hovered) return;
                 hovered = button;
-                if (button != null) SoundBank.Play2D(SoundBank.UiHover, 0.35f);
+                if (button != null) SoundBank.PlayUi(SoundBank.UiHover, 0.35f);
             });
             root.RegisterCallback<ClickEvent>(e =>
             {
-                if (PressableAt(e.target as VisualElement) != null) SoundBank.Play2D(SoundBank.UiClick, 0.6f);
+                if (PressableAt(e.target as VisualElement) != null) SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
             });
             root.RegisterCallback<ChangeEvent<float>>(e =>
             {
@@ -453,9 +454,9 @@ namespace CarParty.UI
                 if (e.target is not VisualElement slider || !slider.ClassListContains("slider")) return;
                 if (Time.unscaledTime - lastSliderTick < 0.06f) return;
                 lastSliderTick = Time.unscaledTime;
-                SoundBank.Play2D(SoundBank.UiTick, 0.4f);
+                SoundBank.PlayUi(SoundBank.UiTick, 0.4f);
             });
-            root.RegisterCallback<ChangeEvent<bool>>(_ => SoundBank.Play2D(SoundBank.UiClick, 0.6f));
+            root.RegisterCallback<ChangeEvent<bool>>(_ => SoundBank.PlayUi(SoundBank.UiClick, 0.6f));
         }
 
         /// <summary>The button an element is (or is in), if it can be pressed now.</summary>

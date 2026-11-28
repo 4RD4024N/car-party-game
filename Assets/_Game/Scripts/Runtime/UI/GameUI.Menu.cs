@@ -34,6 +34,9 @@ namespace CarParty.UI
             titleError = Text("", "error");
             titleError.style.marginBottom = 12;
             titleScreen.Add(titleError);
+            titleRejoin = Loc.Bind(Btn("", () => SessionManager.Instance?.Rejoin(), "btn-small"), "ui.rejoin");
+            titleRejoin.style.marginBottom = 12;
+            titleScreen.Add(titleRejoin);
 
             titleScreen.Add(Loc.Bind(Btn("", () => SessionManager.Instance.StartSolo(), "menu-btn", "btn-primary", "anim-stagger"), "ui.title.solo"));
             // ONLINE: a small tag on it when Steam is off (online rooms need it; Local still works).
@@ -231,7 +234,8 @@ namespace CarParty.UI
             mainMenu.Add(steamText);
 
             errorText = Text("", "error", "grow");
-            errorBox = Row(errorText, Loc.Bind(Btn("", () => SessionManager.LastError = null, "btn-small"), "ui.ok"));
+            menuRejoin = Loc.Bind(Btn("", () => SessionManager.Instance?.Rejoin(), "btn-small"), "ui.rejoin");
+            errorBox = Row(errorText, menuRejoin, Loc.Bind(Btn("", () => SessionManager.LastError = null, "btn-small"), "ui.ok"));
             mainMenu.Add(errorBox);
 
             tabBar = With(new VisualElement(), "row");
@@ -449,6 +453,7 @@ namespace CarParty.UI
                 string titleMessage = SessionManager.LastError;
                 Show(titleError, !string.IsNullOrEmpty(titleMessage));
                 SetText(titleError, titleMessage ?? string.Empty);
+                Show(titleRejoin, session && SessionManager.CanRejoin && session.Status == SessionStatus.Offline);
             }
 
             // The connection error belongs to the online page: not left over on the garage or the settings.
@@ -463,6 +468,7 @@ namespace CarParty.UI
                 string error = SessionManager.LastError;
                 Show(errorBox, !string.IsNullOrEmpty(error));
                 SetText(errorText, error ?? string.Empty);
+                Show(menuRejoin, SessionManager.CanRejoin && session.Status == SessionStatus.Offline);
                 Show(closeMenuButton, false);
                 if (tab == Tab.Browse) RefreshRoomList(session);
                 var create = tabPage.Q<Button>("create-room");

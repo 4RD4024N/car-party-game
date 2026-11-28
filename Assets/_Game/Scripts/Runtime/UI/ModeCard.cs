@@ -92,7 +92,7 @@ namespace CarParty.UI
                     : Loc.T("ui.card.round", ("a", Mathf.Max(1, gm.RoundNumber)), ("b", gm.PointsToWin));
                 style.borderTopColor = style.borderBottomColor = style.borderLeftColor = style.borderRightColor = accent;
                 badge.style.backgroundImage = icon ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
-                SoundBank.Play2D(SoundBank.CardIn, 0.8f);
+                SoundBank.PlayUi(SoundBank.CardIn, 0.8f);
             }
 
             // In: a pop with a little overshoot. Out: up and away in the last third of a second.
@@ -121,8 +121,8 @@ namespace CarParty.UI
             if (!twistLanded && age >= TwistDelay + 0.18f)
             {
                 twistLanded = true;
-                SoundBank.Play2D(SoundBank.Stamp, 0.9f);
-                SoundBank.Play2D(SoundBank.UiBoostReady, 0.45f);
+                SoundBank.PlayUi(SoundBank.Stamp, 0.9f);
+                SoundBank.PlayUi(SoundBank.UiBoostReady, 0.45f);
             }
         }
 

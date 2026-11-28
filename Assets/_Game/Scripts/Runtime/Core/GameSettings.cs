@@ -24,6 +24,7 @@ namespace CarParty.Core
         const string CarsKey = Prefix + "volume.cars";
         const string EffectsKey = Prefix + "volume.effects";
         const string MusicKey = Prefix + "volume.music";
+        const string UiKey = Prefix + "volume.ui";
         const string LimiterKey = Prefix + "limiterSound";
         const string PlayerCarKey = Prefix + "volume.car.";
         const string LanguageKey = Prefix + "language";
@@ -61,6 +62,13 @@ namespace CarParty.Core
         {
             get => PlayerPrefs.GetFloat(MusicKey, 0.7f);
             set => Set(MusicKey, value);
+        }
+
+        /// <summary>The menus' own sounds: hover, click, ticks, the ready chime, the vote and card swooshes.</summary>
+        public static float UiVolume
+        {
+            get => PlayerPrefs.GetFloat(UiKey, 0.8f);
+            set => Set(UiKey, value);
         }
 
         /// <summary>How a car at the rev limiter sounds - yours and everyone else's - on this machine.</summary>

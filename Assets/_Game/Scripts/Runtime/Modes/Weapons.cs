@@ -175,13 +175,41 @@ namespace CarParty.Modes
             return WeaponType.Rocket;
         }
 
-        /// <summary>The power-up a badge (<see cref="Name"/>) stands for, or None.</summary>
+        /// <summary>Between the power-up in hand and the spare one in a car's badge ("ROKET|MAYIN").</summary>
+        public const char SpareMark = '|';
+
+        /// <summary>A car's badge holding <paramref name="active"/> (what F / G use) and <paramref name="spare"/> (Q swaps them).</summary>
+        public static string Badge(WeaponType active, WeaponType spare) =>
+            active == WeaponType.None ? string.Empty : spare == WeaponType.None ? Name(active) : Name(active) + SpareMark + Name(spare);
+
+        /// <summary>The power-up in hand a badge (<see cref="Badge"/>) stands for, or None.</summary>
         public static WeaponType FromName(string badge)
         {
+            if (string.IsNullOrEmpty(badge)) return WeaponType.None;
+            int mark = badge.IndexOf(SpareMark);
+            return Parse(mark < 0 ? badge : badge.Substring(0, mark));
+        }
+
+        /// <summary>The spare power-up a badge carries (the second slot), or None.</summary>
+        public static WeaponType SpareFromName(string badge)
+        {
+            if (string.IsNullOrEmpty(badge)) return WeaponType.None;
+            int mark = badge.IndexOf(SpareMark);
+            return mark < 0 ? WeaponType.None : Parse(badge.Substring(mark + 1));
+        }
+
+        static WeaponType Parse(string name)
+        {
             for (int i = 1; i <= Count; i++)
-                if (Name((WeaponType)i) == badge) return (WeaponType)i;
+                if (Name((WeaponType)i) == name) return (WeaponType)i;
             return WeaponType.None;
         }
+
+        /// <summary>What a gun burst needs to land on a rocket in flight to shoot it down.</summary>
+        public const int ShotHitPoints = 2;
+
+        /// <summary>Two rockets in flight passing this close (m) blow each other up.</summary>
+        public const float ShotCollideReach = 2.2f;
 
         /// <summary>
         /// Catch-up, for "?" boxes only (a box showing its power-up gives just that): what one gives a car at

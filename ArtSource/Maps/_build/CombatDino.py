@@ -374,6 +374,11 @@ def short_bridge():
 
 
 # ---------------------------------------------------------------- rails
+# The rail posts stand proud of the rail's face: looks only (DECO_), so a car slides along the rail instead of
+# being stopped dead on a post.
+POSTS = None
+
+
 def rail(solid, wall, pa, pb, na, nb, za, zb, ta, tb, top=RAIL_H, cap0=False, cap1=False, post=False, drop=6.0, colours=(WOOD2, WOOD, WOOD3, WOOD4), do_wall=True):
     """A rail along the road's edge pa -> pb; na, nb point out of the road. Its foot goes under the road, an invisible wall behind it."""
     hout = (float(na[0] + nb[0]), float(na[1] + nb[1]), 0.0)
@@ -399,7 +404,7 @@ def rail(solid, wall, pa, pb, na, nb, za, zb, ta, tb, top=RAIL_H, cap0=False, ca
         zc = (za + zb) / 2
         o = 0.26
         cx, cy = float(c[0] + na[0] * o), float(c[1] + na[1] * o)
-        prism(solid, circle(cx, cy, 0.52, 8, 0.2), zc + top - 0.5, zc + top + 0.45, WOOD4, top=WOOD3)
+        prism(POSTS, circle(cx, cy, 0.52, 8, 0.2), zc + top - 0.5, zc + top + 0.45, WOOD4, top=WOOD3)
     if do_wall:
         wi, wo = 0.75, 1.15
         zl, zh = -1.0, WALL_H
@@ -409,6 +414,8 @@ def rail(solid, wall, pa, pb, na, nb, za, zb, ta, tb, top=RAIL_H, cap0=False, ca
 
 
 def road_sides():
+    global POSTS
+    POSTS = MB()
     for k, start in enumerate(range(0, N, 40)):
         solid, wall = MB(), MB()
         for i in range(start, min(start + 40, N)):
@@ -454,6 +461,7 @@ def road_sides():
         prism(wall, circle(cx, cy, 2.8, 8, 0.05), Z_FORK - 1.0, Z_FORK + WALL_H + 0.4, ROCK)
     build(solid, "SOLID_%sLogBridgeRails" % PFX)
     build(wall, "COL_%sLogBridgeWall" % PFX)
+    build(POSTS, "DECO_%sRailPosts" % PFX)
     INFO["lens"] = {"north_y": round(ya, 1), "south_y": round(yb, 1)}
 
 

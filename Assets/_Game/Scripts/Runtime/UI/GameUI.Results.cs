@@ -71,7 +71,7 @@ namespace CarParty.UI
             if (!gm || gm.State != GameState.MatchEnd || resultsAskedBack) return;
             resultsAskedBack = true;
             gm.RequestBackToRoom();
-            SoundBank.Play2D(SoundBank.UiConfirm, 0.6f);
+            SoundBank.PlayUi(SoundBank.UiConfirm, 0.6f);
         }
 
         // The match's XP (Progression): the bar fills from where the match began to now, a level at a time, and every

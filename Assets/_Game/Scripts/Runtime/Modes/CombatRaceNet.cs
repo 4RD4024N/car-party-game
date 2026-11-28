@@ -100,6 +100,21 @@ namespace CarParty.Modes
 
         static bool FireBackPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("FireBack");
 
+        // Q / middle mouse / Y by default: the spare power-up into the hand.
+        static bool SwapPressed => !CarInput.Blocked && Controls.KeyBindings.WasPressed("SwapItem");
+
+        [Rpc(SendTo.Server)]
+        void SwapRpc(RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            foreach (var p in NetworkPlayer.All)
+                if (p && p.OwnerClientId == sender && !p.IsBot)
+                {
+                    if (mode) mode.OnSwap(p);
+                    return;
+                }
+        }
+
         [Rpc(SendTo.Server)]
         void FireRpc(bool backward, RpcParams rpcParams = default)
         {
@@ -464,6 +479,11 @@ namespace CarParty.Modes
             {
                 if (FirePressed) FireRpc(false);
                 else if (FireBackPressed) FireRpc(true);
+                if (SwapPressed && Weapons.SpareFromName(NetworkPlayer.Local.Badge) != WeaponType.None)
+                {
+                    SwapRpc();
+                    SoundBank.PlayUi(SoundBank.UiClick, 0.6f);
+                }
             }
 
             float dt = Time.deltaTime;
@@ -575,7 +595,10 @@ namespace CarParty.Modes
                 // One round: a glowing tracer from the muzzle (the turret on the roof) to the target or down the road.
                 var target = Find(g.target);
                 Vector3 muzzle = Muzzle(shooter, g.backward);
-                Vector3 to = target ? AimPoint(target) + Random.insideUnitSphere * 0.7f
+                // A rocket in the line of fire takes the rounds first (as the host has it: CombatRaceMode.ShotInSights).
+                var rocket = RocketInSights(shooter, g.backward);
+                Vector3 to = rocket != null ? rocket.position + Random.insideUnitSphere * 0.3f
+                    : target ? AimPoint(target) + Random.insideUnitSphere * 0.7f
                     : muzzle + shooter.transform.forward * (g.backward ? -Weapons.GunRange : Weapons.GunRange);
                 Shoot(muzzle, to);
                 SoundBank.PlayAt(SoundBank.Gunshot, muzzle, 0.45f);
@@ -795,6 +818,24 @@ namespace CarParty.Modes
             flashes.Add(new FlashView { t = flash.transform, life = 0.07f, size = 1f });
         }
 
+        ProjectileView RocketInSights(NetworkPlayer shooter, bool backward)
+        {
+            Vector3 aim = Vector3.ProjectOnPlane(shooter.transform.forward, Vector3.up) * (backward ? -1f : 1f);
+            Vector3 origin = shooter.transform.position;
+            ProjectileView best = null;
+            float bestDistance = Weapons.GunRange;
+            foreach (var p in projectiles.Values)
+            {
+                if (p.shooter == shooter.NetworkObjectId || !p.go) continue;
+                Vector3 to = p.position - origin;
+                float d = to.magnitude;
+                if (d >= bestDistance || Vector3.Angle(aim, Vector3.ProjectOnPlane(to, Vector3.up)) > Weapons.GunCone) continue;
+                best = p;
+                bestDistance = d;
+            }
+            return best;
+        }
+
         /// <summary>A gun burst from this car is still going.</summary>
         bool Firing(ulong shooter)
         {
@@ -830,7 +871,7 @@ namespace CarParty.Modes
                 if (!p) continue;
                 var type = active && p.IsInWorld ? Weapons.FromName(p.Badge) : WeaponType.None;
                 // The gun is used up when it starts firing (the badge clears), but the turret stays until the burst ends.
-                if (type == WeaponType.None && active && p.IsInWorld && Firing(p.NetworkObjectId)) type = WeaponType.Gun;
+                if (active && p.IsInWorld && Firing(p.NetworkObjectId)) type = WeaponType.Gun;
                 mounts.TryGetValue(p.NetworkObjectId, out var mount);
                 if (mount != null && (mount.type != type || !mount.go))
                 {

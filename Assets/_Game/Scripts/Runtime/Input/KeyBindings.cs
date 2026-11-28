@@ -62,6 +62,7 @@ namespace CarParty.Controls
             new("Muffle", null, "controls.action.muffle"),
             new("Fire", null, "controls.action.fire"),
             new("FireBack", null, "controls.action.fireback"),
+            new("SwapItem", null, "controls.action.swapitem"),
             new("Camera", null, "controls.action.camera"),
             new("LookBack", null, "controls.action.lookback"),
             new("SpectatePrev", null, "controls.action.spectateprev"),
@@ -311,6 +312,8 @@ namespace CarParty.Controls
             Button(game, "Muffle", "<Keyboard>/leftCtrl", "<Gamepad>/leftStickPress");
             Button(game, "Fire", "<Keyboard>/f", "<Gamepad>/buttonWest", "<Mouse>/leftButton");
             Button(game, "FireBack", "<Keyboard>/g", "<Gamepad>/leftShoulder", "<Mouse>/rightButton");
+            // Shares Q with SpectatePrev: one is read while driving, the other only while watching.
+            Button(game, "SwapItem", "<Keyboard>/q", "<Gamepad>/buttonNorth", "<Mouse>/middleButton");
             Button(game, "Camera", "<Keyboard>/c");
             Button(game, "LookBack", "<Keyboard>/b");
             Button(game, "SpectatePrev", "<Keyboard>/q");
