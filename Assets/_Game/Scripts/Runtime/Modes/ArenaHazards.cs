@@ -264,6 +264,10 @@ namespace CarParty.Modes
                 if (marker) Destroy(marker);
                 // It stays where it landed: an obstacle, fixed now.
                 landed = thing;
+                // Put down exactly: with its body the last move waits for the next physics step, which never comes
+                // once the body is gone - it would stay where the step before left it, a little in the air.
+                thing.transform.SetPositionAndRotation(hazard.B + Vector3.up * 1.3f, turn);
+                hasGoal = false;
                 if (thingBody) Destroy(thingBody);
                 thing = null;
                 thingBody = null;

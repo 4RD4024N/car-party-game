@@ -40,7 +40,7 @@ namespace CarParty.Networking
                  "unloaded before one starts (a mode playing on it loads it through the session).")]
         [SerializeField] string offlineScene = "Map_Ground";
 
-        static readonly string[] BotNames = { "Turbo", "Drift Kral", "Paspas", "Korna", "Lastik", "Vites", "Egzoz", "Kaporta" };
+        static readonly string[] BotNames = { "xDriftKing", "TurboAli", "Nitro_34", "KornaCı", "YanlaşanEce", "Pistçi99", "MotorMert", "Viraj_Kızı" };
 
         public static SessionManager Instance { get; private set; }
 

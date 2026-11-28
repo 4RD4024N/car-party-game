@@ -59,7 +59,10 @@ namespace CarParty.Impact
             float far = ImpactSurfaceTable.Current[e.surface].hearDistance * (e.Tier == ImpactTier.Wreck ? 1.3f : 1f);
             float pitch = MassPitch(e) * Random.Range(0.95f, 1.05f);
             float loud = Mathf.Lerp(0.35f, 1f, Mathf.InverseLerp(1.5f, 18f, speed));
-            into[n++] = new Layer { clip = Take(row.sound, row.clips), volume = row.volume * loud, pitch = pitch, far = far };
+            // A loose rubber thing is the football (the tyre walls stand still): its own kick, not the tyre's "dup".
+            bool ball = e.surface == ImpactSurface.Rubber && e.other == ImpactOther.Prop;
+            into[n++] = new Layer { clip = ball ? Take(ImpactSound.Ball, null) : Take(row.sound, row.clips), volume = row.volume * loud,
+                pitch = ball ? Random.Range(0.95f, 1.05f) : pitch, far = far };
             if (row.hasHard && speed >= row.hardFrom)
             {
                 float hard = Mathf.Lerp(0.35f, 0.85f, Mathf.InverseLerp(row.hardFrom, row.hardFrom + 10f, speed));

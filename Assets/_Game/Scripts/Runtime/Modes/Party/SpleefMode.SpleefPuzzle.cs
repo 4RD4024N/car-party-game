@@ -306,7 +306,6 @@ namespace CarParty.Modes
             // On the band at the top of the lid: 106 m up its slope, leaning back 20 degrees, 1 m off its face.
             float lean = 20f * Mathf.Deg2Rad, v = 106f, off = 1f;
             Vector3 at = PuzzleOnTable(0f, Mathf.Cos(lean) * v + Mathf.Sin(lean) * off, edgeZ + Mathf.Sin(lean) * v - Mathf.Cos(lean) * off);
-            ArenaKit.Label(s, "BoxTitle", at, Quaternion.Euler(20f, 0f, 0f), "DEV YAPBOZ", 2f, new Color(1f, 0.87f, 0.4f));
         }
 
         void PuzzleProps(Transform s)

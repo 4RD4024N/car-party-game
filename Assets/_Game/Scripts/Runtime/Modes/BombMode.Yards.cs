@@ -57,10 +57,8 @@ namespace CarParty.Modes
             ArenaKit.Box(arenaRoot, "Floor", At(0f, 0f, -0.5f), new Vector3(Half * 2f + 4f, 1f, Half * 2f + 4f), Dirt, art: "ScrapFloor");
             PieceWalls("ScrapFence", 1.5f, 3.2f, ScrapGrey);
 
-            // The crusher in the middle, its name on it.
+            // The crusher in the middle.
             ArenaKit.Box(arenaRoot, "Crusher", At(0f, 0f, 2.5f), new Vector3(12f, 5f, 6f), ScrapGrey, art: "ScrapCrusher");
-            foreach (float s in new[] { -1f, 1f })
-                ArenaKit.Label(arenaRoot, "CrusherSign", At(0f, s * 3.05f, 3.9f), Quaternion.LookRotation(new Vector3(0f, 0f, -s)), "PRES", 0.35f, HazardDark);
             Barrels(-8f, 6f, 3);
             Barrels(8f, -6f, 3);
 
@@ -227,13 +225,11 @@ namespace CarParty.Modes
                     Limestone, Quaternion.Euler(0f, 90f, 0f), collider: false, art: "QuarryLedge");
             foreach (float x in new[] { -44f, 44f })
                 Ramp(At(x, BenchFace - 17f), At(x, BenchFace + 0.5f, BenchTop), 8f, Limestone, "QuarryRamp");
-            ArenaKit.Label(arenaRoot, "QuarrySign", At(0f, BenchFace - 2.1f, BenchTop + 0.4f), Quaternion.identity, "TAŞ OCAĞI", 0.9f, Hazard);
 
             // The explosives store: a low concrete bunker, its door to the pit, crates of explosives round it.
             ArenaKit.Box(arenaRoot, "Magazine", At(-6f, 63f, BenchTop + 1.6f), new Vector3(12f, 3.2f, 8f), DarkConcrete);
             ArenaKit.Box(arenaRoot, "MagazineRoof", At(-6f, 63f, BenchTop + 3.35f), new Vector3(12.6f, 0.3f, 8.6f), Concrete, collider: false);
             ArenaKit.Box(arenaRoot, "MagazineDoor", At(-6f, 58.95f, BenchTop + 1.2f), new Vector3(2.4f, 2.4f, 0.12f), new Color(0.62f, 0.18f, 0.14f), collider: false);
-            ArenaKit.Label(arenaRoot, "MagazineSign", At(-6f, 58.85f, BenchTop + 2.75f), Quaternion.identity, "PATLAYICI", 0.4f, Hazard);
             foreach (var (x, z, n) in new[] { (4f, 58f, 3), (6f, 61f, 2), (-17f, 59f, 4), (-15f, 62f, 2) })
                 for (int k = 0; k < n; k++)
                     ArenaKit.Box(arenaRoot, "Explosives", At(x + (k % 2) * 1.3f, z, BenchTop + 0.5f + (k / 2) * 1f), new Vector3(1.2f, 1f, 1.2f),

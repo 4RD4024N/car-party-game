@@ -272,7 +272,6 @@ namespace CarParty.Modes
             foreach (int s in new[] { -1, 1 })
             {
                 Dress(art, "PlazaFence", center + new Vector3(s * 14.1f, 1.59f, 14f), new Vector3(0.26f, 3.2f, 8f), new Color(0.4f, 0.42f, 0.45f), null, "DynoSanayiFence");
-                Painted("SiteName", center + new Vector3(s * 15f, 8.9f, 17.9f), Quaternion.identity, "YENİ SANAYİ SİTESİ", 0.1f, new Color(0.24f, 0.2f, 0.2f));
             }
         }
 
@@ -281,8 +280,6 @@ namespace CarParty.Modes
         {
             Dress(art, "Screen", center + new Vector3(0f, 6.49f, 17.205f), new Vector3(18f, 13f, 1.21f), new Color(0.06f, 0.06f, 0.08f), Quaternion.Euler(0f, 180f, 0f), "DynoSanayiScreen");
             Vector3 O(float x, float y, float z) => center + new Vector3(x, y, z);
-            var title = ArenaKit.Label(transform, "BoardTitle", O(0f, 11.88f, LabelZ), Quaternion.identity, "MAHALLE SANAYİSİ · DYNO", 0.06f, new Color(1f, 0.62f, 0.26f));
-            title.anchor = TextAnchor.MiddleCenter;
             QteRight = ArenaKit.Label(transform, "QteRight", O(0f, 11.2f, LabelZ), Quaternion.identity, Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + Loc.T("hud.dyno.peak", ("a", 0)), 0.074f, new Color(1f, 0.89f, 0.48f));
             QteLeft = ArenaKit.Label(transform, "QteLeft", O(0f, 10.6f, LabelZ), Quaternion.identity, "♥ ♥ ♥   ·   " + Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + Loc.T("hud.dyno.streak", ("a", 0)), 0.076f, new Color(0.62f, 0.95f, 1f));
             QteKeys = ArenaKit.Label(transform, "QteKeys", O(0f, 9.65f, LabelZ), Quaternion.identity, Loc.T("hud.dyno.ready"), 0.14f, Color.white);
@@ -405,7 +402,6 @@ namespace CarParty.Modes
             Dress(art, "Sign", At(0f, 4.3f, 0.07f), new Vector3(4.6f, 0.8f, 0.14f), new Color(0.95f, 0.92f, 0.85f), turn, "DynoSanayiSign");
             var inward = Quaternion.LookRotation(-fwd);
             var ink = index % 3 == 0 ? new Color(0.62f, 0.12f, 0.1f) : index % 3 == 1 ? new Color(0.1f, 0.2f, 0.45f) : new Color(0.12f, 0.12f, 0.14f);
-            Painted("ShopName", At(0f, 4.3f, 0.16f), inward, ShopNames[index % ShopNames.Length], 0.058f, ink);
             bool awning = index % 4 == 1;
             if (awning)
                 Dress(art, "Canopy", At(0f, 3.75f, 0.6f), new Vector3(4.92f, 0.5f, 1.2f), new Color(0.55f, 0.57f, 0.6f), turn, "DynoSanayiCanopy");
@@ -423,12 +419,13 @@ namespace CarParty.Modes
                 float z = RowZ(row) - 2.3f;
                 Vector3 blade = center + new Vector3(side * (DoorX - 0.7f), 4.95f, z);
                 Dress(art, "SignBlade", blade, new Vector3(1.4f, 1.1f, 0.25f), new Color(1f, 0.95f, 0.75f), side < 0 ? (Quaternion?)null : Quaternion.Euler(0f, 180f, 0f), "DynoSanayiSignBlade");
-                Painted("Trade", blade + Vector3.back * 0.145f, Quaternion.identity, ShopTrades[index % ShopTrades.Length], 0.036f, new Color(0.5f, 0.1f, 0.08f));
             }
 
             // The rolling shutter, in the door's reveal. Down for good on the six shops past the bays.
             var shutter = Dress(art, "Shutter", At(0f, DoorHeight * 0.5f + 0.01f, ShutterZ), new Vector3(4.38f, DoorHeight, 0.12f), new Color(0.5f, 0.52f, 0.55f), turn, "DynoSanayiShutter");
-            var closed = Painted("Closed", At(0f, 1.9f, -0.03f), inward, index % 2 == 0 ? "KAPALI" : "KİRALIK", 0.09f, new Color(0.9f, 0.9f, 0.88f)).gameObject;
+            // (No "closed" lettering on the shutter: an empty marker keeps its place in the bay logic.)
+            var closed = new GameObject("Closed");
+            closed.transform.SetParent(art, false);
             if (index < 8)
             {
                 shutters[index] = shutter.transform;

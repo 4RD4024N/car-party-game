@@ -162,21 +162,8 @@ namespace CarParty.Modes
 
             // Lettering on the walls: short lines, so that their straight ends stay in front of the round wall.
             // On the walls the bays look at across the drum: the far half, and round to both sides.
-            Sign(root, -27f, "AR-GE", 0.3f, 5.9f);
-            Sign(root, 27f, "AERODİNAMİK", 0.17f, 6.1f);
-            Sign(root, -62f, "TEST HÜCRESİ", 0.17f, 6.1f);
-            Sign(root, 62f, "EMİSYON", 0.17f, 6.1f);
-            Sign(root, -97f, "GÜÇ ÖLÇÜM", 0.17f, 6.1f);
-            Sign(root, 97f, "AR-GE", 0.3f, 5.9f);
         }
 
-        // At the compass angle a (0 = far wall, +Z), on the wall, read from the hall's middle.
-        static void Sign(Transform root, float a, string text, float size, float y)
-        {
-            Quaternion turn = Quaternion.Euler(0f, a, 0f);
-            Vector3 p = root.TransformPoint(turn * Vector3.forward * 32.3f + Vector3.up * y);
-            ArenaKit.Label(root, "WallSign", p, root.rotation * turn, text, size, SignBlue);
-        }
 
         // ---- The hub: the screen drum, the control room on it, the radar on that ----
 

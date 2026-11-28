@@ -701,6 +701,7 @@ namespace CarParty.Modes
                     if (!Shielded(p))
                     {
                         p.Knock(Vector3.zero, RandomSign() * 3.2f, 0.8f);
+                        if (net) net.OilSpin(p.NetworkObjectId);
                         Hit(drop.owner, p);
                     }
                 }

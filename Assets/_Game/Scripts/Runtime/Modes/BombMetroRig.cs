@@ -205,7 +205,7 @@ namespace CarParty.Modes
                     flap.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     flaps[r] = flap.transform;
                 }
-                var title = ArenaKit.Label(parent, "BoardTitle", Local(-2.78f, -0.75f + 1.315f), face, "KALKIŞLAR", 0.026f, new Color(0.08f, 0.08f, 0.1f));
+                var title = ArenaKit.LabelKey(parent, "BoardTitle", Local(-2.78f, -0.75f + 1.315f), face, "sign.metro.departures", 0.026f, new Color(0.08f, 0.08f, 0.1f));
                 title.anchor = TextAnchor.MiddleLeft;
                 var clock = ArenaKit.Label(parent, "BoardClock", Local(2.35f, -0.75f + 1.315f), face, "", 0.026f, new Color(0.08f, 0.08f, 0.1f));
                 board.rows.Add(rows);

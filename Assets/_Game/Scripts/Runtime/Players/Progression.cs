@@ -212,14 +212,17 @@ namespace CarParty.Players
             return (0, new List<Unlock>());
         }
 
-#if UNITY_EDITOR
-        [UnityEditor.MenuItem("Car Party/Debug/Progression/Unlock Everything")]
-        static void UnlockEverything()
+        /// <summary>Test only (the garage's dev button): straight to the last level, every car and paint open. No level-up toasts.</summary>
+        public static void SetMaxLevel()
         {
             PlayerPrefs.SetInt(XpKey, XpAtLevel(MaxLevel));
             PlayerPrefs.Save();
             Changed?.Invoke();
         }
+
+#if UNITY_EDITOR
+        [UnityEditor.MenuItem("Car Party/Debug/Progression/Unlock Everything")]
+        static void UnlockEverything() => SetMaxLevel();
 
         [UnityEditor.MenuItem("Car Party/Debug/Progression/Reset To Level 1")]
         static void ResetProgress()

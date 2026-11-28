@@ -360,10 +360,6 @@ namespace CarParty.Modes
                         art: "BombMetroKiosk");
                 foreach (float x in new[] { -36f, 40f })
                     MBox("Bench", x, t * 45f, 0.45f, new Vector3(0.67f, 0.9f, 3f), MetroSteel, Quaternion.Euler(0f, 90f, 0f), art: "BombMetroBench");
-                // The station's name over the mezzanine's face.
-                foreach (float x in new[] { -40f, 0f, 40f })
-                    ArenaKit.Label(arenaRoot, "StationName", MAt(x, t * (49f - 0.03f), 2.55f), Quaternion.LookRotation(new Vector3(0f, 0f, t)),
-                        t > 0 ? "MERKEZ · KUZEY" : "MERKEZ · GÜNEY", 0.07f, MetroNavy);
             }
         }
 
@@ -374,12 +370,6 @@ namespace CarParty.Modes
             if (!ArenaKit.HasModel("BombMetroTicketHall")) booth.transform.localScale = new Vector3(5f, 3.2f, 5f);
             MetroSolid("Booth", MAt(0f, 0f, 1.6f), new Vector3(4.6f, 3.2f, 4.6f));
             MetroSolid("Booth", MAt(0f, 0f, 1.6f), new Vector3(4.6f, 3.2f, 4.6f), Quaternion.Euler(0f, 45f, 0f));
-            for (int k = 0; k < 4; k++)
-            {
-                var face = Quaternion.Euler(0f, k * 90f, 0f);
-                ArenaKit.Label(arenaRoot, "Gise", MAt(0f, 0f, 2.88f) + face * Vector3.forward * 2.33f, face * Quaternion.Euler(0f, 180f, 0f), "GİŞE",
-                    0.07f, MetroNavy);
-            }
             // The floor mosaic: rings of tiles round the booth (the start rings), compass rays, a border by the edges.
             foreach (var (rx, rz, color) in new[] { (15f, 9f, MetroYellow), (26f, 13f, MetroBlue) })
             {

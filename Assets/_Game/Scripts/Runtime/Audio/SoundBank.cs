@@ -131,7 +131,7 @@ namespace CarParty.Audio
         public static AudioClip Crunch => Take("Crunch", 0.86f, 1.05f, 3, i => Synth("Crunch", 0.8f, CrunchSample(4242 + i * 31)));
         /// <summary>The deep thud under a recorded hit (the recordings are the metal; this is the car's weight).</summary>
         public static AudioClip Thud => Take("Thud", 0.85f, 1.1f, 3, i => Synth("Thud", 0.55f, BumpSample()));
-        public static AudioClip Glass => glass ? glass : glass = Build("Glass", 0.7f, GlassSample());
+        public static AudioClip Glass => Take("Glass", 0.95f, 1.05f, 1, i => glass ? glass : glass = Build("Glass", 0.7f, GlassSample()));
 
         /// <summary>
         /// The layers of a car hitting a car at <paramref name="impact"/> m/s closing speed, with their volumes: a
@@ -176,14 +176,14 @@ namespace CarParty.Audio
         /// <summary>A firework bursting high up: a sharp pop and a shower of crackles, in takes.</summary>
         public static AudioClip Firework => Take("Firework", 0.9f, 1.1f, 3, i => Synth("Firework", 1.6f, FireworkSample(808 + i * 17)));
         /// <summary>A paint bomb bursting: a wet slap and the paint splattering down.</summary>
-        public static AudioClip Splat => splat ? splat : splat = Build("Splat", 0.9f, SplatSample());
+        public static AudioClip Splat => Take("Splat", 0.92f, 1.08f, 1, i => splat ? splat : splat = Build("Splat", 0.9f, SplatSample()));
         /// <summary>A bolt of lightning striking: a tearing crack and the thunder rolling after it.</summary>
-        public static AudioClip Thunder => thunder ? thunder : thunder = Build("Thunder", 2.2f, ThunderSample());
+        public static AudioClip Thunder => Take("Thunder", 0.95f, 1.05f, 1, i => thunder ? thunder : thunder = Build("Thunder", 2.2f, ThunderSample()));
         static AudioClip splat, thunder;
         /// <summary>An electronic beep (a gate, a machine): a rounded square with a click, not a bare sine.</summary>
         public static AudioClip Beep => beep ? beep : beep = Build("Beep", 0.18f, BeepSample);
         /// <summary>A bomb's timer in its last seconds: a hard click and a short, piercing beep.</summary>
-        public static AudioClip BombTick => bombTick ? bombTick : bombTick = Build("BombTick", 0.11f, BombTickSample);
+        public static AudioClip BombTick => Take("BombTick", 0.98f, 1.02f, 1, i => bombTick ? bombTick : bombTick = Build("BombTick", 0.11f, BombTickSample));
         /// <summary>
         /// The bomb going off (bomb mode): a sharp crack, the fireball's roar closing down from bright to dull, a deep
         /// thump that drops in pitch, debris rattling down, a long rolling rumble and a faint echo off the far walls.
@@ -208,7 +208,7 @@ namespace CarParty.Audio
         /// <summary>An arena hazard coming: a two-tone klaxon, three times.</summary>
         public static AudioClip Alarm => alarm ? alarm : alarm = Build("Alarm", 1.5f, AlarmSample);
         /// <summary>A gust over the arena: a rush of wind swelling up and dying away.</summary>
-        public static AudioClip Gust => gust ? gust : gust = Build("Gust", 5.5f, GustSample());
+        public static AudioClip Gust => Take("Gust", 0.94f, 1.06f, 1, i => gust ? gust : gust = Build("Gust", 5.5f, GustSample()));
         /// <summary>"Go!": a big hit - a falling boom, a burst of noise and a bright chord stab over it.</summary>
         public static AudioClip Go => go ? go : go = Build("Go", 0.9f, GoSample());
         /// <summary>
@@ -220,15 +220,16 @@ namespace CarParty.Audio
         public static AudioClip Ding => ding ? ding : ding = Build("Ding", 0.5f, DingSample);
         /// <summary>A referee's pea whistle: breathy, the pea rattling the tone; a few takes.</summary>
         public static AudioClip Whistle => Take("Whistle", 0.97f, 1.03f, 3, i => Synth("Whistle", 0.75f, WhistleSample(i)));
-        public static AudioClip Launch => launch ? launch : launch = Build("Launch", 0.7f, LaunchSample());
-        public static AudioClip Gunshot => gunshot ? gunshot : gunshot = Build("Gunshot", 0.09f, GunshotSample());
+        /// <summary>A rocket leaving (also the stand-in for the gadgets with no take of their own).</summary>
+        public static AudioClip Launch => Take("RocketLaunch", 0.95f, 1.05f, 1, i => launch ? launch : launch = Build("Launch", 0.7f, LaunchSample()));
+        public static AudioClip Gunshot => Take("GunShot", 0.94f, 1.06f, 1, i => gunshot ? gunshot : gunshot = Build("Gunshot", 0.09f, GunshotSample()));
         /// <summary>A power-up picked (Kenney Digital Audio, CC0), in takes.</summary>
         public static AudioClip PowerUp => Take("PowerUp", 0.95f, 1.05f, 3, i => Synth("PowerUp", 0.4f, PowerUpSample(i)));
-        public static AudioClip ShieldUp => shieldUp ? shieldUp : shieldUp = Build("ShieldUp", 0.7f, ShieldUpSample);
-        public static AudioClip MineDrop => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample);
-        public static AudioClip Zap => zap ? zap : zap = Build("Zap", 0.6f, ZapSample());
+        public static AudioClip ShieldUp => Take("ShieldOn", 0.98f, 1.02f, 1, i => shieldUp ? shieldUp : shieldUp = Build("ShieldUp", 0.7f, ShieldUpSample));
+        public static AudioClip MineDrop => Take("MineDrop", 0.94f, 1.06f, 1, i => mineDrop ? mineDrop : mineDrop = Build("MineDrop", 0.35f, MineDropSample));
+        public static AudioClip Zap => Take("Zap", 0.95f, 1.05f, 1, i => zap ? zap : zap = Build("Zap", 0.6f, ZapSample()));
         /// <summary>An exhaust held shut too long: "PATTT" - a hard pop, two more crackling after it.</summary>
-        public static AudioClip Backfire => backfire ? backfire : backfire = Build("Backfire", 0.9f, BackfireSample());
+        public static AudioClip Backfire => Take("Backfire", 0.94f, 1.06f, 1, i => backfire ? backfire : backfire = Build("Backfire", 0.9f, BackfireSample()));
         /// <summary>Caught by a hunter: a rising, beating shriek over a low thump.</summary>
         public static AudioClip Scare => scare ? scare : scare = Build("Scare", 1.4f, ScareSample);
 

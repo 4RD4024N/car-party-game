@@ -208,11 +208,7 @@ namespace CarParty.Modes
             statueGlow.range = 14f;
             statueGlow.shadows = LightShadows.None;
             if (CarParty.Fx.FxEmitters.Fuse(spark.transform, 4f)) spark.GetComponent<Renderer>().enabled = false;
-            foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
-            {
-                var facing = Quaternion.Euler(0f, yaw, 0f);
-                ArenaKit.Label(arenaRoot, "BombaSign", At(0f, 0f, top + 0.8f) - facing * Vector3.forward * 3.05f, facing, "BOMBA", 0.45f, Hazard);
-            }
+            // No lettering round it: the TextMesh's font draws over everything, walls and cars in front included.
         }
 
         // A slab from low (on the ground) to high (its top edge there), the box's top along the line between.
@@ -356,9 +352,6 @@ namespace CarParty.Modes
                 ArenaKit.LongBox(arenaRoot, "ShedWall", At(xWall, z + d * (halfZ * 0.5f + 2f), height * 0.5f), new Vector3(0.6f, height, halfZ - 4f),
                     DarkConcrete, "BombShedWall");
             }
-            // Its name on the roof's edge, read from the plaza.
-            Vector3 sign = At(x - sx * halfX * 0.6f, z - sz * (halfZ + 0.6f), height - 1f);
-            ArenaKit.Label(arenaRoot, "ShedSign", sign, ArenaKit.Flat(new Vector3(0f, 0f, sz)), name, 0.6f, Hazard);
         }
 
         void Barrels(float x, float z, int count)
@@ -390,7 +383,6 @@ namespace CarParty.Modes
                 tank.GetComponent<Renderer>().enabled = false;
             }
             else ArenaKit.Box(arenaRoot, "TankStripe", At(0f, 48f, 2.9f), new Vector3(13.1f, 0.6f, 3.08f), new Color(0.8f, 0.15f, 0.1f), collider: false);
-            ArenaKit.Label(arenaRoot, "TankSign", At(0f, 46.4f, 3.1f), Quaternion.identity, "YANICI", 0.5f, Color.white);
             Barrels(-14f, 42f, 5);
             Barrels(15f, 56f, 5);
             Barrels(20f, 38f, 3);

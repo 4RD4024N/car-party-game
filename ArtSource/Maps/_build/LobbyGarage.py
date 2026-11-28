@@ -514,9 +514,6 @@ def build_terrain_and_circuit():
             paint_mb.face([(sx + kr0 * math.cos(a0), sy + kr0 * math.sin(a0), 0.125), (sx + kr1 * math.cos(a0), sy + kr1 * math.sin(a0), 0.125),
                            (sx + kr1 * math.cos(a1), sy + kr1 * math.sin(a1), 0.125), (sx + kr0 * math.cos(a1), sy + kr0 * math.sin(a1), 0.125)], col, hint=(0, 0, 1))
     build(paint_mb, "DECO_LobbyPaint")
-    paint_mesh_object("DECO_LobbyDriftTitle", text_mesh("DRIFT PARK", 2.2, 0.0, rot_x=0.0, rot_z=-90.0), YEL2, loc=(35.0, 19.0, 0.125))
-    paint_mesh_object("DECO_LobbyPitExitFloor", text_mesh("PIT  EXIT  >>>", 2.0, 0.0, rot_x=0.0, rot_z=0.0), GREEN_GO, loc=(34.0, -15.2, 0.125))
-    paint_mesh_object("DECO_LobbyPitEntryFloor", text_mesh("<<<  PIT  ENTRY", 1.8, 0.0, rot_x=0.0, rot_z=0.0), YEL2, loc=(-54.0, -15.2, 0.125))
 
     # Sleek Pass-Through PIT EXIT Overhead Gantry with bright glowing green exit lights!
     pg = MB()
@@ -529,7 +526,6 @@ def build_terrain_and_circuit():
     for py_g in (-22.5, -18.5, -14.5):
         pgg.box(px_g - 0.40, px_g + 0.40, py_g - 0.6, py_g + 0.6, 5.3, 5.65, GREEN_GO, bevel=0)
     build(pgg, "DECO_LobbyGlow_pitexit")
-    paint_mesh_object("DECO_LobbyGlow_pitexitText", text_mesh("PIT  EXIT", 0.72, 0.04, rot_z=-90.0), GREEN_GO, loc=(px_g - 0.38, -18.5, 5.95))
 
 # ---------------------------------------------------------------- Open-Air Car Exhibition Plaza (Showroom)
 def build_showroom():
@@ -575,7 +571,6 @@ def build_showroom():
         y = ey - 0.9 + k * 0.8
         glow.face([(ex - 0.8, y, 0.215), (ex, y + 0.6, 0.215), (ex + 0.8, y, 0.215), (ex + 0.8, y + 0.25, 0.215), (ex, y + 0.85, 0.215), (ex - 0.8, y + 0.25, 0.215)], "22e6ff", hint=(0, 0, 1))
     build(glow, "DECO_LobbyGlow_showroom")
-    paint_mesh_object("DECO_LobbyGlow_showroomName", text_mesh("CAR PARTY  EXHIBITION", 0.95, 0.05), YEL2, loc=((x0 + x1) / 2, y0 + 0.12, H + 0.42))
 
     for i, (x, y) in enumerate(slots, 1):
         mk("MK_SHOWROOM_SLOT_%d" % i, (x, y, fz + podium_h), face_dir_deg(0.35, -1.0), parent=ROOT)
@@ -617,7 +612,6 @@ def build_garage_shell():
     mb.box(x0 - T - 0.3, x1 + T + 0.3, fy - 0.35, fy, G_H - 0.9, G_H + 2.2, BLACK)
     mb.box(x0 - T - 0.3, x1 + T + 0.3, fy - 0.4, fy - 0.33, G_H - 1.0, G_H - 0.88, YEL, bevel=0)
     build(mb, "SOLID_LobbyFascia")
-    paint_mesh_object("DECO_LobbyGlow_garageName", text_mesh("MOTORPARK  PIT  GARAGE", 1.05, 0.07), WHITE, loc=(G_C[0], fy - 0.42, G_H + 0.65))
 
 def build_tire_bay():
     x0, x1, y0, y1 = TIRE_BAY
@@ -638,8 +632,6 @@ def build_tire_bay():
                    (cx + 3.9 * math.cos(a1), cy + 3.9 * math.sin(a1), 0.21), (cx + 3.4 * math.cos(a1), cy + 3.4 * math.sin(a1), 0.21)], "f2268c", hint=(0, 0, 1))
     glow.box(x0 + 1.2, x1 - 1.2, cy - 0.25, cy + 0.25, H - 0.08, H - 0.02, "ffe9a8", bevel=0)
     build(glow, "DECO_LobbyGlow_tirebay")
-    paint_mesh_object("DECO_LobbyGlow_tirebaySignS", text_mesh("LASTİK DEĞİŞİM  ·  DRIFT V2", 0.56, 0.04), YEL2, loc=(cx, y0 - 0.72, H + 0.25))
-    paint_mesh_object("DECO_LobbyGlow_tirebaySignE", text_mesh("DRIFT V2", 0.7, 0.04, rot_z=90.0), "f2268c", loc=(x1 + 0.72, cy, H + 0.25))
     mk("MK_TIRE_BAY", (cx, cy, 0.18), face_dir_deg(1, 0), scale=(4.2, 4.2, 1.0), parent=ROOT)
     prop("g_rack", x0 + 1.4, y1 - 1.2, (0, -1), z=0.18)
     prop("g_rack", x1 - 1.4, y1 - 1.2, (0, -1), z=0.18)
@@ -648,6 +640,62 @@ def build_tire_bay():
     prop("g_jack", x1 - 2.2, cy + 2.6, (-1, 0), z=0.18)
     prop("tirestack", x0 + 1.3, y0 + 1.2, z=0.18)
     prop("tirestack", x1 - 1.3, y0 + 1.2, z=0.18)
+
+# ---------------------------------------------------------------- Car Bowling (north infield, before the grandstand)
+# A polished lane run up to from the paddock's north edge, gutters either side, ten giant pins (BRK_pin_: rolling
+# capsules, networked; the lobby's LobbyBowling stands them up again) and a padded back wall to stop them.
+BOWL = (-22.0, -10.0, 14.0, 50.0)                     # lane x0, x1, the run-up end y0, the back wall y1
+BOWL_HEAD_Y = 39.0                                    # the head pin
+BOWL_Z = 0.11
+
+def build_bowling():
+    x0, x1, y0, y1 = BOWL
+    cx = (x0 + x1) * 0.5
+    g = Ground()
+    g.rect(x0 + 0.9, x1 - 0.9, y0, y1 - 0.6, BOWL_Z)
+    g.build("ROAD_LobbyBowlingLane__ShowroomTile")
+    g = Ground()
+    g.rect(x0, x0 + 0.9, y0, y1 - 0.6, BOWL_Z - 0.07)
+    g.rect(x1 - 0.9, x1, y0, y1 - 0.6, BOWL_Z - 0.07)
+    g.build("ROAD_LobbyBowlingGutter__Concrete")
+
+    # Markings: the foul line, the aiming arrows, a spot under every pin, the name on the run-up.
+    paint = MB()
+    pz = BOWL_Z + 0.012
+    quad(paint, x0 + 0.9, x1 - 0.9, y0 + 3.0, y0 + 3.35, RED, z=pz)
+    for k in range(-3, 4):
+        ax, ay = cx + k * 1.3, y0 + 12.0 + abs(k) * 0.9
+        paint.face([(ax - 0.32, ay - 0.6, pz), (ax + 0.32, ay - 0.6, pz), (ax, ay + 0.7, pz)], BLUE if k else RED, hint=(0, 0, 1))
+    pins = []
+    for row in range(4):
+        for i in range(row + 1):
+            pins.append((cx + (i - row * 0.5) * 1.8, BOWL_HEAD_Y + row * 1.56))
+    for (px, py) in pins:
+        paint.face([(px + 0.42 * math.cos(2 * math.pi * k / 12), py + 0.42 * math.sin(2 * math.pi * k / 12), pz) for k in range(12)], BLACK, hint=(0, 0, 1))
+    build(paint, "DECO_LobbyBowlingPaint")
+
+    # The pins: 2.2 m tall, white with two red bands, standing on their spots (origin at the foot).
+    profile = [(0.0, 0.22), (0.12, 0.30), (0.45, 0.39), (0.75, 0.40), (1.02, 0.34), (1.26, 0.22), (1.40, 0.18), (1.48, 0.18),
+               (1.56, 0.185), (1.66, 0.21), (1.88, 0.235), (2.04, 0.20), (2.14, 0.12), (2.20, 0.0)]
+    colors = [WHITE] * 7 + [RED, WHITE, RED] + [WHITE] * 3
+    for k, (px, py) in enumerate(pins, 1):
+        mb = MB()
+        lathe(mb, 0.0, 0.0, profile, colors, n=14, cap_top=WHITE)
+        build(mb, "BRK_pin_%02d" % k, loc=(px, py, BOWL_Z))
+    mk("MK_BOWLING", (cx, BOWL_HEAD_Y + 2.3, BOWL_Z), face_dir_deg(0, 1), parent=ROOT)
+
+    # The pit: a padded back wall and low side walls round the pin deck, so the pins stay to be stood up again.
+    walls = MB()
+    walls.box(x0 - 0.6, x1 + 0.6, y1 - 0.6, y1 + 0.2, BOWL_Z - 0.2, 1.9, BLACK, top=YEL2)
+    for (a, b) in ((x0 - 0.6, x0 - 0.1), (x1 + 0.1, x1 + 0.6)):
+        walls.box(a, b, BOWL_HEAD_Y - 4.0, y1 - 0.6, BOWL_Z - 0.2, 1.1, CONC_L, top=RED)
+    build(walls, "SOLID_LobbyBowlingPit")
+    brnd = random.Random(1010)   # its own: the rest of the map's random layout stays as it was
+    for (sx, f) in ((x0 - 2.6, (1, 0)), (x1 + 2.6, (-1, 0))):
+        for y in (24.0, 30.0, 36.0, 42.0):
+            prop(brnd.choice(("spectator_cheer", "spectator_stand")), sx, y + brnd.uniform(-1.0, 1.0), f)
+    prop("floodlight", x0 - 2.0, y1 - 1.5, (1, -1))
+    prop("floodlight", x1 + 2.0, y1 - 1.5, (-1, -1))
 
 def build_bunting_and_bounds():
     bnt = MB()
@@ -882,6 +930,7 @@ def main():
     build_showroom()
     build_garage_shell()
     build_tire_bay()
+    build_bowling()
     build_bunting_and_bounds()
     build_tufts()
     build_markers()

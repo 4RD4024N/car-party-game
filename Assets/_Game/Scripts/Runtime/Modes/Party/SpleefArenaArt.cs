@@ -42,10 +42,8 @@ namespace CarParty.Modes
                 Box("SignHousing", turn, new Vector3(0, 9, frame), new Vector3(28, 6.4f, 1), Steel);
                 Box("SignHeader", turn, new Vector3(0, 12.1f, frame - 0.55f), new Vector3(27, 0.18f, 0.12f), Cyan, true);
                 Box("SignFooter", turn, new Vector3(0, 5.9f, frame - 0.55f), new Vector3(27, 0.18f, 0.12f), Gold, true);
-                ArenaKit.Label(root, "ArenaTitle", center + turn * new Vector3(0, 9.5f, frame - 0.6f), turn,
-                    "ÇÖKEN ZEMİN", 0.52f, Color.white);
-                ArenaKit.Label(root, "ArenaSector", center + turn * new Vector3(0, 7.2f, frame - 0.6f), turn,
-                    $"CAR PARTY   /   SEKTÖR 0{side + 1}", 0.2f, Cyan);
+                ArenaKit.LabelKey(root, "ArenaTitle", center + turn * new Vector3(0, 9f, frame - 0.6f), turn,
+                    "mode.spleef.name", 0.52f, Color.white);
 
                 // A lower service deck provides dark depth through holes, far below the elimination plane.
                 // Two sides run through the corners, the other two stop at them: no top shared at a corner.

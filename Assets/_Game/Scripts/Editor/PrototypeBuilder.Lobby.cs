@@ -33,7 +33,7 @@ namespace CarParty.EditorTools
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const int LobbyGarageVersion = 9;
+        const int LobbyGarageVersion = 10;
         const string LobbyModelPath = Root + "/Art/Lobby/LobbyGarage.fbx";
         const string LobbyArt = Root + "/Art/Lobby";
         const string LobbyTextures = LobbyArt + "/Textures";
@@ -146,7 +146,8 @@ namespace CarParty.EditorTools
             ["containers_row"] = Fixed(DriftPrefabs + "ContainerClusters/ContainerCluster_Row_3.prefab"),
             ["containers_block"] = Fixed(DriftPrefabs + "ContainerClusters/ContainerCluster_Block_2x2x2.prefab"),
             // motorpark / festival hub props (arches/tents pass-through so no invisible walls; flags/barriers/chevrons loose & knockable!)
-            ["festivalarch"] = Scenery(1f, 1f, DriftProps + "FestivalArch.prefab"),
+            // over the circuit's 15.6 m: its legs stand off the tarmac (as the drift maps size it: 1.65 x width / 16.7)
+            ["festivalarch"] = Scenery(1.54f, 1.54f, DriftProps + "FestivalArch.prefab"),
             ["flagbanner"] = Loose(DriftProps + "FlagBanner.prefab", 18f),
             ["grandstand"] = Fixed(DriftProps + "Grandstand.prefab"),
             ["grandstand_far"] = Scenery(1f, 1f, DriftProps + "Grandstand.prefab"),
@@ -303,17 +304,25 @@ namespace CarParty.EditorTools
 
             // The loose things of the model: the giant pins roll (a capsule), the boxes weigh nothing.
             int pins = 0, boxes = 0;
+            var pinBodies = new List<Rigidbody>();
             foreach (var body in root.GetComponentsInChildren<Rigidbody>(true))
             {
                 if (body.name.StartsWith("BRK_pin_"))
                 {
                     Object.DestroyImmediate(body.GetComponent<BoxCollider>());
+                    // A rolling body over a flat foot: stood up it stays up (a capsule's round end would tip it over).
                     var capsule = body.gameObject.AddComponent<CapsuleCollider>();
                     capsule.direction = 1;
-                    capsule.height = 2.2f;
+                    capsule.height = 1.9f;
                     capsule.radius = 0.4f;
-                    capsule.center = new Vector3(0f, 1.1f, 0f);
+                    capsule.center = new Vector3(0f, 1.25f, 0f);
+                    var foot = body.gameObject.AddComponent<BoxCollider>();
+                    foot.size = new Vector3(0.5f, 0.3f, 0.5f);
+                    foot.center = new Vector3(0f, 0.15f, 0f);
                     body.mass = LobbyPinMass;
+                    // Hollow and giant: a plastic "tok", not the concrete a nameless thing would sound as.
+                    Impact.ImpactSurfaceTag.Set(body.gameObject, Impact.ImpactSurface.Plastic);
+                    pinBodies.Add(body);
                     pins++;
                 }
                 else if (body.name.StartsWith("BRK_box_"))
@@ -321,6 +330,16 @@ namespace CarParty.EditorTools
                     body.mass = LobbyBoxMass;
                     boxes++;
                 }
+            }
+
+            // Car bowling: the pins stood up again after every roll (MK_BOWLING, mid-deck).
+            var bowlingMarker = FindPrefixed(root, "MK_BOWLING");
+            if (bowlingMarker && pinBodies.Count > 0)
+            {
+                var bowling = new GameObject("LobbyBowling");
+                bowling.transform.SetParent(root, false);
+                bowling.transform.position = bowlingMarker.position;
+                bowling.AddComponent<Modes.LobbyBowling>().Configure(pinBodies.OrderBy(b => b.name).ToArray());
             }
 
             var glow = LobbyGlowMaterial();

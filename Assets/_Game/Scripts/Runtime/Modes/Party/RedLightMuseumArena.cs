@@ -214,7 +214,6 @@ namespace CarParty.Modes
             Vector3 at = route.At(g, 1.5f, axis, 6.8f);
             ArenaKit.Box(root, "Banner", at, new Vector3(9f, 1.8f, 0.15f), colour, facing, collider: false);
             ArenaKit.Box(root, "BannerRod", route.At(g, 1.5f, axis, 7.7f + (RoofUnder - 7.7f) * 0.5f), new Vector3(0.1f, RoofUnder - 7.7f, 0.1f), Brass, facing, collider: false);
-            Text("BannerText", at - route.Heading(g) * 0.14f, facing, text, 0.15f, new Color(0.98f, 0.94f, 0.82f));
         }
 
         // A label hidden behind what stands before it: the kit's own draws on top of everything, and in here it would show
@@ -386,7 +385,6 @@ namespace CarParty.Modes
             ArenaKit.Box(root, "Sign", sign, new Vector3(24f, 2.6f, 0.2f), new Color(0.48f, 0.13f, 0.14f), collider: false);
             foreach (float t in new[] { -10f, 10f })
                 ArenaKit.Box(root, "SignRod", route.At(G, -0.8f, t, 10.9f + (RoofUnder - 10.9f) * 0.5f), new Vector3(0.1f, RoofUnder - 10.9f, 0.1f), Brass, collider: false);
-            Text("SignText", sign + Vector3.back * 0.2f, Quaternion.identity, "GECE MÜZESİ", 0.28f, new Color(0.98f, 0.9f, 0.62f));
             Lamp(route.At(G, -14f, 0f, 10.5f), new Color(1f, 0.86f, 0.66f), 38f, 180f, false);
         }
 

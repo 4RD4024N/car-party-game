@@ -465,8 +465,6 @@ namespace CarParty.Modes
             Vector3 o = Origin;
             ArenaKit.Box(shell, "BackSign", o + new Vector3(0f, 7f, backZ + 0.08f), new Vector3(4.4f, 2f, 0.12f), new Color(0.1f, 0.1f, 0.12f), collider: false, art: "DynoUnderNeon");
             var turned = Quaternion.Euler(0f, 180f, 0f);
-            ArenaKit.Label(shell, "BackTitle", o + new Vector3(0f, 7.3f, backZ + 0.19f), turned, "YERALTI", 0.19f, new Color(1f, 0.3f, 0.86f));
-            ArenaKit.Label(shell, "BackTitleB", o + new Vector3(0f, 6.6f, backZ + 0.19f), turned, "TUNING GARAJI", 0.095f, new Color(0.3f, 0.92f, 1f));
             var at = o + new Vector3(-6f, 0.3f, backZ + 1.1f);
             ArenaKit.Box(shell, "SmokeMachine", at, new Vector3(0.92f, 0.6f, 0.61f), new Color(0.14f, 0.14f, 0.16f), collider: false, art: "DynoUnderSmoke");
             rig.Smoke(shell, at + new Vector3(0f, 0.2f, 0.35f), Vector3.forward);
@@ -487,7 +485,6 @@ namespace CarParty.Modes
             var glow = rig.Neon(new Color(1f, 0.85f, 0.45f), 3f, 0.8f);
             foreach (float s in new[] { -1f, 1f })
                 Glowing(ArenaKit.Box(slot, "Underglow", Pt(slot, s * 1.44f, 0.14f, 0f), new Vector3(0.05f, 0.05f, 4.4f), Color.white, slot.rotation, collider: false), glow);
-            ArenaKit.Label(slot, "ProjectTag", Pt(slot, 0f, 2.1f, -4.1f), slot.rotation * Quaternion.Euler(0f, 180f, 0f), "PROJE", 0.14f, new Color(1f, 0.85f, 0.45f));
             Lamp(rig, Pt(slot, 0f, 3.2f, 0.3f), new Color(1f, 0.82f, 0.55f), 7.5f, 3.2f);
         }
     }

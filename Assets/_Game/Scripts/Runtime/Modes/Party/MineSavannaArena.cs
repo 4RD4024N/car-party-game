@@ -219,11 +219,11 @@ namespace CarParty.Modes
         {
             float end = MineSavannaLayout.HalfLength;
             const float mid = MineSavannaLayout.StemMiddle;
-            foreach (var (z, text) in new[] { (-end, Loc.T("mode.mine.sign.start")), (end, Loc.T("mode.mine.sign.finish")) })
+            foreach (var (z, text) in new[] { (-end, "mode.mine.sign.start"), (end, "mode.mine.sign.finish") })
             {
                 Stand(root, "Gate", "Gate", center + new Vector3(mid, 0f, z), -0.02f, new Vector3(46f, 11f, 3.44f), 0f, Wood);
                 // On the side the cars come from: the board's face is 0.22 m out.
-                ArenaKit.Label(root, "GateText", center + new Vector3(mid, 6.72f, z - 0.3f), Quaternion.identity, text, 0.5f, Cream);
+                ArenaKit.LabelKey(root, "GateText", center + new Vector3(mid, 6.72f, z - 0.3f), Quaternion.identity, text, 0.5f, Cream);
             }
         }
 
@@ -235,8 +235,8 @@ namespace CarParty.Modes
                 ArenaKit.Box(root, "ForkPost", center + new Vector3(px, 3.3f, z + 0.3f), new Vector3(0.5f, 6.8f, 0.3f), Wood, collider: false);
             ArenaKit.Box(root, "ForkLeft", center + new Vector3(x - 5.6f, 6.2f, z), new Vector3(11f, 3f, 0.25f), SignGreen, collider: false);
             ArenaKit.Box(root, "ForkRight", center + new Vector3(x + 5.6f, 6.2f, z), new Vector3(11f, 3f, 0.25f), SignRed, collider: false);
-            ArenaKit.Label(root, "ForkLeftText", center + new Vector3(x - 5.6f, 6.2f, z - 0.16f), Quaternion.identity, Loc.T("mode.mine.sign.long"), 0.2f, Cream);
-            ArenaKit.Label(root, "ForkRightText", center + new Vector3(x + 5.6f, 6.2f, z - 0.16f), Quaternion.identity, Loc.T("mode.mine.sign.short"), 0.2f, Cream);
+            ArenaKit.LabelKey(root, "ForkLeftText", center + new Vector3(x - 5.6f, 6.2f, z - 0.16f), Quaternion.identity, "mode.mine.sign.long", 0.2f, Cream);
+            ArenaKit.LabelKey(root, "ForkRightText", center + new Vector3(x + 5.6f, 6.2f, z - 0.16f), Quaternion.identity, "mode.mine.sign.short", 0.2f, Cream);
             for (float at = -85f; at <= 55f; at += 35f)
             {
                 ArenaKit.Box(root, "MineSign", center + new Vector3(MineSavannaLayout.StemRight + 1.6f, 1.5f, at), new Vector3(1.4f, 3f, 0.2f), Color.yellow,

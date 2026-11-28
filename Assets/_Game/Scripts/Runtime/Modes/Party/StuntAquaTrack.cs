@@ -315,7 +315,6 @@ namespace CarParty.Modes
                 float bottom = SurfaceA - 1f, top = 6f;
                 ArenaKit.Box(root, "AquaSignPost", At(30f + side * 17f, (bottom + top) * 0.5f, 270f), new Vector3(1f, top - bottom, 1f), RailYellow, collider: false);
             }
-            ArenaKit.Label(root, "AquaSignText", sign + new Vector3(0f, 3f, -1.0f), Quaternion.identity, "AQUAPARK", 0.9f, Color.white);
 
             // The fountain in the funnel's eye.
             var spout = ArenaKit.Box(root, "AquaSpout", new Vector3(fountain.x, start.y + SurfaceB - 0.5f + 23f, fountain.z), new Vector3(22f, 46f, 22f), LipBlue,

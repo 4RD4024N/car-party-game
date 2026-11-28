@@ -51,10 +51,12 @@ namespace CarParty.Modes
         class ShieldView { public GameObject go; public ulong player; public float until, seconds; public WeaponType kind; }
         class FlashView { public Transform t; public float age, life, size; }
         class TetherView { public LineRenderer line; public ulong from, to; public bool backward, caught; public float age, life, range; }
-        class GhostView { public NetworkPlayer car; public float until; public Renderer[] renderers; }
+        class GhostView { public NetworkPlayer car; public float until; public bool ended; public Renderer[] renderers; }
+        class JumpView { public CarController car; public float age; }
         class SmokeView { public GameObject go; public Transform[] puffs; public Vector3[] drift; public Material material; public Vector3 centre; public float age; }
 
         readonly List<PickupView> pickups = new();
+        readonly List<JumpView> jumps = new();
         readonly Dictionary<int, ProjectileView> projectiles = new();
         readonly Dictionary<int, GameObject> drops = new();
         readonly List<GunView> guns = new();
@@ -135,6 +137,7 @@ namespace CarParty.Modes
         public void Ghost(ulong player, float seconds) => GhostRpc(player, seconds);
         public void Mirror(ulong player, float seconds) => MirrorRpc(player, seconds);
         public void Jump(ulong player) => JumpRpc(player);
+        public void OilSpin(ulong player) => OilSpinRpc(player);
         public void Thief(ulong into, ulong from, bool struck) => ThiefRpc(into, from, struck);
         public void RemoveShot(int id) => RemoveShotRpc(id);
         public void Retarget(int id, ulong target) => RetargetRpc(id, target);
@@ -166,7 +169,7 @@ namespace CarParty.Modes
             var view = pickups[index];
             if (!active && view.root.activeSelf)
             {
-                SoundBank.PlayAt(SoundBank.PowerUp, view.home, 0.8f);
+                SoundBank.PlayAt(SoundBank.PickupBox, view.home, 0.8f);
                 var taken = view.type == WeaponType.None ? MysteryColour : Weapons.Color(view.type);
                 CarParty.Fx.FxBursts.Burst(view.home, 2.6f, taken, 40);
             }
@@ -205,7 +208,7 @@ namespace CarParty.Modes
                 exhaustLight.shadows = LightShadows.None;
                 go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
                 projectiles[id] = new ProjectileView { go = go, kind = type, position = position, velocity = velocity, target = target, shooter = shooter };
-                SoundBank.PlayAt(SoundBank.Launch, position, 0.9f);
+                SoundBank.PlayAt(LaunchSound(type), position, 0.9f);
                 CarParty.Fx.FxBursts.Burst(position, 1.6f, Color.Lerp(colour, new Color(1f, 0.7f, 0.3f), 0.5f), 12);
                 return;
             }
@@ -230,7 +233,43 @@ namespace CarParty.Modes
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
             projectiles[id] = new ProjectileView { go = go, kind = type, position = position, velocity = velocity, target = target, shooter = shooter };
-            SoundBank.PlayAt(SoundBank.Launch, position, 0.9f);
+            SoundBank.PlayAt(LaunchSound(type), position, 0.9f);
+        }
+
+        static AudioClip LaunchSound(WeaponType type) => type switch
+        {
+            WeaponType.Homing => SoundBank.HomingLaunch,
+            WeaponType.Leader => SoundBank.LeaderLaunch,
+            _ => SoundBank.Launch,
+        };
+
+        /// <summary>What went off: a rocket (by its kind), a mine, a fake box; else the plain explosion.</summary>
+        static AudioClip BlastSound(WeaponType kind) => kind switch
+        {
+            WeaponType.Rocket or WeaponType.Homing => SoundBank.RocketBlast,
+            WeaponType.Leader => SoundBank.LeaderBlast,
+            WeaponType.Mine => SoundBank.MineBlast,
+            WeaponType.FakeBox => SoundBank.FakeBoxBlast,
+            _ => SoundBank.Explosion,
+        };
+
+        /// <summary>A shield or a mirror up on a car close to <paramref name="point"/> (a blast it shrugs off).</summary>
+        bool ShieldNear(Vector3 point)
+        {
+            foreach (var s in shields)
+            {
+                if (Time.time >= s.until) continue;
+                var car = Find(s.player);
+                if (car && (car.transform.position - point).sqrMagnitude < 6f * 6f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A dropped mine's click once it is armed (as on the host), if it is still lying there.</summary>
+        System.Collections.IEnumerator ArmSound(int id, Vector3 position)
+        {
+            yield return new WaitForSeconds(Weapons.MineArm);
+            if (drops.ContainsKey(id)) SoundBank.PlayAt(SoundBank.MineArm, position, 0.6f);
         }
 
         const float RocketScale = 1.6f;
@@ -238,10 +277,16 @@ namespace CarParty.Modes
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void ExplodeRpc(int id, Vector3 point, float size)
         {
-            if (projectiles.Remove(id, out var view)) DestroyProjectile(view.go);
-            if (drops.Remove(id, out var drop) && drop) Destroy(drop);
-            fakes.Remove(id);
-            Blast(point, size, new Color(1f, 0.55f, 0.15f));
+            var kind = WeaponType.None;
+            if (projectiles.Remove(id, out var view)) { kind = view.kind; DestroyProjectile(view.go); }
+            if (drops.Remove(id, out var drop))
+            {
+                if (drop) Destroy(drop);
+                if (kind == WeaponType.None) kind = WeaponType.Mine;
+            }
+            if (fakes.Remove(id)) kind = WeaponType.FakeBox;
+            Blast(point, size, new Color(1f, 0.55f, 0.15f), BlastSound(kind));
+            if (ShieldNear(point)) SoundBank.PlayAt(SoundBank.ShieldBlock, point, 1f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -256,7 +301,7 @@ namespace CarParty.Modes
             if (type == WeaponType.FakeBox)
             {
                 drops[id] = FakeBox(id, position);
-                SoundBank.PlayAt(SoundBank.MineDrop, position, 0.5f);
+                SoundBank.PlayAt(SoundBank.FakeBoxDrop, position, 0.7f);
                 return;
             }
             var go = Model(Weapon(type == WeaponType.Mine ? "Mine" : "OilSlick"), $"Drop_{id}");
@@ -268,7 +313,8 @@ namespace CarParty.Modes
             }
             go.transform.SetPositionAndRotation(position, rotation);
             drops[id] = go;
-            SoundBank.PlayAt(type == WeaponType.Mine ? SoundBank.MineDrop : SoundBank.Tap, position, 0.8f);
+            SoundBank.PlayAt(type == WeaponType.Mine ? SoundBank.MineDrop : SoundBank.OilDrop, position, 0.8f);
+            if (type == WeaponType.Mine) StartCoroutine(ArmSound(id, position));
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -282,6 +328,8 @@ namespace CarParty.Modes
         void GunRpc(ulong shooter, ulong target, bool backward)
         {
             guns.Add(new GunView { shooter = shooter, target = target, backward = backward, left = Weapons.GunTime });
+            var car = Find(shooter);
+            if (car) SoundBank.PlayAt(SoundBank.GunSpinUp, car.transform.position, 0.7f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -307,7 +355,7 @@ namespace CarParty.Modes
             flashes.Add(new FlashView { t = go.transform, life = 0.45f, size = Weapons.ShockRadius * 2f });
             CarParty.Fx.FxBursts.Burst(position + Vector3.up * 0.6f, Weapons.ShockRadius, Weapons.Color(WeaponType.Shockwave), 50);
             CarParty.Fx.FxBursts.Dust(position + Vector3.up * 0.2f, Weapons.ShockRadius, new Color(0.85f, 0.83f, 0.8f, 0.5f));
-            SoundBank.PlayAt(SoundBank.Explosion, position, 0.6f);
+            SoundBank.PlayAt(SoundBank.Shockwave, position, 0.9f);
             ShakeIfNear(position, 20f, 0.5f);
         }
 
@@ -316,7 +364,7 @@ namespace CarParty.Modes
         {
             var car = Find(player);
             if (!car) return;
-            SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.9f);
+            SoundBank.PlayAt(SoundBank.Nitro, car.transform.position, 0.9f);
             // Nitro: a long low rumble of the engine at full burn, not a knock.
             if (car == NetworkPlayer.Local) CameraShake.Rumble(0.4f, 1.2f);
             // Two long blue-white flames out of the tail for a moment, and a ring blown out behind.
@@ -379,14 +427,14 @@ namespace CarParty.Modes
                 var crackle = CarParty.Fx.FxEmitters.Crackle(victim.transform, BodyBounds(victim), Weapons.Color(WeaponType.Emp), Weapons.EmpTime);
                 if (crackle)
                 {
-                    SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 1f);
+                    SoundBank.PlayAt(SoundBank.EmpHit, victim.transform.position, 1f);
                     // Zapped: a short jolt, then the controls buzz for the EMP's time.
                     if (victim == NetworkPlayer.Local)
                     {
                         CameraShake.Hit(0.3f);
                         CameraShake.Rumble(0.18f, Weapons.EmpTime);
                     }
-                    SoundBank.PlayAt(SoundBank.Zap, from.transform.position, 0.6f);
+                    SoundBank.PlayAt(SoundBank.EmpFire, from.transform.position, 0.8f);
                     emps.Add(view);
                     return;
                 }
@@ -394,14 +442,14 @@ namespace CarParty.Modes
                 view.sparks.transform.SetParent(victim.transform, false);
                 view.sparks.transform.localPosition = Vector3.up * 0.8f;
                 view.sparkUntil = Time.time + Weapons.EmpTime;
-                SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 1f);
+                SoundBank.PlayAt(SoundBank.EmpHit, victim.transform.position, 1f);
                 if (victim == NetworkPlayer.Local)
                 {
                     CameraShake.Hit(0.3f);
                     CameraShake.Rumble(0.18f, Weapons.EmpTime);
                 }
             }
-            SoundBank.PlayAt(SoundBank.Zap, from.transform.position, 0.6f);
+            SoundBank.PlayAt(SoundBank.EmpFire, from.transform.position, 0.8f);
             emps.Add(view);
         }
 
@@ -429,6 +477,7 @@ namespace CarParty.Modes
             UpdateSmoke(dt);
             UpdateTethers(dt);
             UpdateGhosts(time);
+            UpdateJumps(dt);
 
             for (int i = nitros.Count - 1; i >= 0; i--)
             {
@@ -557,6 +606,11 @@ namespace CarParty.Modes
                     s.go.transform.localScale = Vector3.one * pulse;
                     continue;
                 }
+                if (s.go && time >= s.until)
+                {
+                    var owner = Find(s.player);
+                    if (owner) SoundBank.PlayAt(s.kind == WeaponType.Mirror ? SoundBank.MirrorOff : SoundBank.ShieldOff, owner.transform.position, 0.7f);
+                }
                 if (s.go && s.go.TryGetComponent(out CarParty.Fx.FxShieldBubble fading)) fading.Drop();
                 else if (s.go) Destroy(s.go);
                 shields.RemoveAt(i);
@@ -607,7 +661,7 @@ namespace CarParty.Modes
             if (nextLockBeep > 0f) return;
             // Every half second far off, ten a second when it is about to hit.
             nextLockBeep = Mathf.Lerp(0.08f, 0.5f, Mathf.InverseLerp(8f, 120f, lockDistance));
-            SoundBank.Play2D(SoundBank.LockBeep, 0.35f);
+            SoundBank.Play2D(SoundBank.HomingLock, 0.35f);
         }
 
         /// <summary>This machine's car: a homing rocket (or the leader missile) after it, how far off (m); -1: none.</summary>
@@ -1099,8 +1153,8 @@ namespace CarParty.Modes
                 Vector3 b = to.transform.position + Vector3.up;
                 Shimmer(a, 5f);
                 Shimmer(b, 5f);
-                SoundBank.PlayAt(SoundBank.ShieldUp, a, 0.9f);
-                SoundBank.PlayAt(SoundBank.ShieldUp, b, 0.9f);
+                SoundBank.PlayAt(SoundBank.Teleport, a, 0.9f);
+                SoundBank.PlayAt(SoundBank.Teleport, b, 0.9f);
                 // Swapped: a light, quick knock (a jump cut more than a blow).
                 if (from == NetworkPlayer.Local || to == NetworkPlayer.Local) CameraShake.Hit(0.22f);
             }
@@ -1108,7 +1162,7 @@ namespace CarParty.Modes
             {
                 // Nobody to swap with, or a shield in the way: a small fizzle.
                 Shimmer(a, 2f);
-                SoundBank.PlayAt(SoundBank.Zap, a, 0.5f);
+                SoundBank.PlayAt(SoundBank.TeleportFail, a, 0.7f);
             }
         }
 
@@ -1171,10 +1225,14 @@ namespace CarParty.Modes
             var from = Find(user);
             if (!from) return;
             Tether(user, target, WeaponType.Hook, backward, caught && Find(target), Weapons.HookRange);
-            SoundBank.PlayAt(SoundBank.Launch, from.transform.position, 0.5f);
+            SoundBank.PlayAt(SoundBank.HookThrow, from.transform.position, 0.8f);
             var victim = caught ? Find(target) : null;
-            if (!victim) return;
-            SoundBank.PlayAt(SoundBank.Clank, victim.transform.position, 1f);
+            if (!victim)
+            {
+                SoundBank.PlayAt(SoundBank.HookMiss, from.transform.position, 0.6f);
+                return;
+            }
+            SoundBank.PlayAt(SoundBank.HookCatch, victim.transform.position, 1f);
             // Caught: yanked towards the one who threw it. Throwing it: a small tug back.
             if (victim == NetworkPlayer.Local) CameraShake.Push(from.transform.position - victim.transform.position, 0.55f);
             if (from == NetworkPlayer.Local && !backward) CameraShake.Hit(0.15f);
@@ -1190,14 +1248,14 @@ namespace CarParty.Modes
             {
                 // Nobody in reach, or a shield: the magnet hums and comes up empty.
                 Pulse(AimPoint(thief), 2f, Weapons.Color(WeaponType.BoostThief));
-                SoundBank.PlayAt(SoundBank.Tap, thief.transform.position, 0.6f);
+                SoundBank.PlayAt(SoundBank.BoostStealFail, thief.transform.position, 0.7f);
                 return;
             }
             // The boost drawn across, from the one robbed to the one who got it.
             Tether(from, into, WeaponType.BoostThief, false, true, Weapons.ThiefRange);
             Pulse(AimPoint(thief), 3.5f, Weapons.Color(WeaponType.Nitro));
-            SoundBank.PlayAt(SoundBank.PowerUp, thief.transform.position, 1f);
-            SoundBank.PlayAt(SoundBank.Zap, victim.transform.position, 0.7f);
+            SoundBank.PlayAt(SoundBank.BoostSteal, thief.transform.position, 1f);
+            SoundBank.PlayAt(SoundBank.BoostSteal, victim.transform.position, 0.6f);
             if (victim == NetworkPlayer.Local) CameraShake.Hit(0.2f);
         }
 
@@ -1209,10 +1267,10 @@ namespace CarParty.Modes
             float until = Time.time + Mathf.Clamp(seconds, 0f, 30f);
             // A ghost again while still one (or still waiting to be solid): the one view goes on, longer - two would fight.
             var view = ghosts.Find(g => g.car == car);
-            if (view != null) view.until = Mathf.Max(view.until, until);
+            if (view != null) { view.until = Mathf.Max(view.until, until); view.ended = false; }
             else ghosts.Add(new GhostView { car = car, until = until, renderers = car.GetComponentsInChildren<Renderer>() });
             Pulse(AimPoint(car), 5f, Weapons.Color(WeaponType.Ghost));
-            SoundBank.PlayAt(SoundBank.ShieldUp, car.transform.position, 0.8f);
+            SoundBank.PlayAt(SoundBank.GhostOn, car.transform.position, 0.9f);
         }
 
         /// <summary>A car still a ghost on this machine.</summary>
@@ -1256,6 +1314,11 @@ namespace CarParty.Modes
                 if (g.renderers != null)
                     foreach (var r in g.renderers) if (r) r.forceRenderingOff = hide;
                 if (!g.car) { ghosts.RemoveAt(i); continue; }
+                if (over && !g.ended)
+                {
+                    g.ended = true;
+                    SoundBank.PlayAt(SoundBank.GhostOff, g.car.transform.position, 0.8f);
+                }
 
                 bool waiting = false;
                 foreach (var p in NetworkPlayer.All)
@@ -1283,7 +1346,7 @@ namespace CarParty.Modes
             go.transform.SetParent(car.transform, false);
             go.transform.localPosition = Vector3.up * 0.7f;
             shields.Add(new ShieldView { go = go, player = player, until = Time.time + seconds, seconds = seconds, kind = WeaponType.Mirror });
-            SoundBank.PlayAt(SoundBank.ShieldUp, car.transform.position, 0.9f);
+            SoundBank.PlayAt(SoundBank.MirrorOn, car.transform.position, 0.9f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1297,9 +1360,31 @@ namespace CarParty.Modes
             ring.transform.position = car.transform.position + Vector3.up * 0.2f;
             flashes.Add(new FlashView { t = ring.transform, life = 0.4f, size = 6f });
             CarParty.Fx.FxBursts.Dust(car.transform.position + Vector3.up * 0.2f, 4f, new Color(0.88f, 0.86f, 0.82f, 0.55f));
-            SoundBank.PlayAt(SoundBank.Launch, car.transform.position, 0.8f);
-            SoundBank.PlayAt(SoundBank.Bump, car.transform.position, 0.7f);
+            SoundBank.PlayAt(SoundBank.Jump, car.transform.position, 0.9f);
+            // Its landing heard once the wheels are down again (UpdateJumps).
+            if (car.TryGetComponent(out CarController controller)) jumps.Add(new JumpView { car = controller });
             if (car == NetworkPlayer.Local) CameraShake.Hit(0.15f);
+        }
+
+        void UpdateJumps(float dt)
+        {
+            for (int i = jumps.Count - 1; i >= 0; i--)
+            {
+                var j = jumps[i];
+                j.age += dt;
+                if (!j.car || j.age > 5f) { jumps.RemoveAt(i); continue; }
+                // Off the ground first (a moment's grace), then the first wheel touching down.
+                if (j.age < 0.35f || j.car.GroundedWheelCount == 0) continue;
+                SoundBank.PlayAt(SoundBank.JumpLand, j.car.transform.position, 0.9f);
+                jumps.RemoveAt(i);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void OilSpinRpc(ulong player)
+        {
+            var car = Find(player);
+            if (car) SoundBank.PlayAt(SoundBank.OilSpin, car.transform.position, 0.9f);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -1308,7 +1393,7 @@ namespace CarParty.Modes
             // Turned back by a mirror: gone in a flash of silver (its way back is a new rocket).
             if (!projectiles.Remove(id, out var view)) return;
             Pulse(view.position, 3.5f, Weapons.Color(WeaponType.Mirror));
-            SoundBank.PlayAt(SoundBank.Clank, view.position, 0.9f);
+            SoundBank.PlayAt(SoundBank.MirrorDeflect, view.position, 0.9f);
             DestroyProjectile(view.go);
         }
 
@@ -1327,7 +1412,7 @@ namespace CarParty.Modes
             if (SmokeParticles(go, centre))
             {
                 smokes[id] = new SmokeView { go = go, centre = centre, puffs = new Transform[0], drift = new Vector3[0] };
-                SoundBank.PlayAt(SoundBank.Backfire, centre, 0.6f);
+                SoundBank.PlayAt(SoundBank.SmokeDrop, centre, 0.8f);
                 return go;
             }
             var material = ArenaKit.Fade(new Color(0.62f, 0.63f, 0.66f, 0f));
@@ -1349,7 +1434,7 @@ namespace CarParty.Modes
                 view.drift[i] = new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(0.05f, 0.2f), Random.Range(-0.3f, 0.3f));
             }
             smokes[id] = view;
-            SoundBank.PlayAt(SoundBank.Backfire, centre, 0.6f);
+            SoundBank.PlayAt(SoundBank.SmokeDrop, centre, 0.8f);
             return go;
         }
 
@@ -1456,18 +1541,19 @@ namespace CarParty.Modes
             return view.root;
         }
 
-        void Blast(Vector3 point, float size, Color color)
+        void Blast(Vector3 point, float size, Color color, AudioClip sound = null)
         {
+            if (!sound) sound = SoundBank.Explosion;
             if (CarParty.Fx.FxBursts.Explosion(point, size))
             {
-                SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.4f + size * 0.08f));
+                SoundBank.PlayAt(sound, point, Mathf.Clamp01(0.4f + size * 0.08f));
                 ShakeIfNear(point, 25f, 0.6f);
                 return;
             }
             var go = Shape(PrimitiveType.Sphere, "Blast", color, Vector3.one, 0f, glow: true);
             go.transform.position = point;
             flashes.Add(new FlashView { t = go.transform, life = 0.4f, size = size });
-            SoundBank.PlayAt(SoundBank.Explosion, point, Mathf.Clamp01(0.4f + size * 0.08f));
+            SoundBank.PlayAt(sound, point, Mathf.Clamp01(0.4f + size * 0.08f));
             ShakeIfNear(point, 25f, 0.6f);
         }
 

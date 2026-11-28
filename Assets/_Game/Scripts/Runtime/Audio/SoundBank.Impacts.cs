@@ -24,6 +24,8 @@ namespace CarParty.Audio
         Soft,
         /// <summary>Glass breaking: a crack and a shower of shards.</summary>
         Glass,
+        /// <summary>A football struck (a rubber prop): a punchy leather thump.</summary>
+        Ball,
     }
 
     /// <summary>The scrape loops (CarScrape): what the car's metal is sliding on.</summary>
@@ -65,6 +67,7 @@ namespace CarParty.Audio
                 ImpactSound.Metal => Build("Impact_Metal" + variant, 1.1f, MetalSample(seed, tune)),
                 ImpactSound.Rubber => Build("Impact_Rubber" + variant, 0.32f, RubberSample(seed, tune)),
                 ImpactSound.Soft => Build("Impact_Soft" + variant, 0.45f, SoftSample(seed, tune)),
+                ImpactSound.Ball => Build("Impact_Ball" + variant, 0.32f, RubberSample(seed, tune)),
                 _ => Build("Impact_Glass" + variant, 0.95f, ShatterSample(seed, tune)),
             };
             return clip;
@@ -88,6 +91,9 @@ namespace CarParty.Audio
             if (clip) return clip;
             int seed = 5101 + (int)sound * 37 + (fast ? 11 : 0);
             string name = "Scrape_" + sound + (fast ? "_Fast" : "_Slow");
+            // A recorded loop at Resources/Sfx/<name> wins (cut seamless); the stick-slip synth is the fallback.
+            clip = Recorded(name);
+            if (clip) return clip;
             clip = sound switch
             {
                 // A steel panel on a steel rail: bright, ringing modes; the fast band adds the squeal.

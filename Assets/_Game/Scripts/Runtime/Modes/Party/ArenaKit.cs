@@ -317,7 +317,38 @@ namespace CarParty.Modes
             Object.Destroy(collider);
         }
 
-        /// <summary>Big text in the world (a number on a cell, a sign), drawn like the name tags.</summary>
+        static Material worldText;
+
+        /// <summary>
+        /// The font's material for text standing in the world: hidden behind what is in front of it (CarParty/Text3D).
+        /// The font's own (GUI/Text Shader) draws over everything - a sign seen through every wall.
+        /// </summary>
+        static Material WorldText(Font f)
+        {
+            if (worldText) return worldText;
+            var shader = Shader.Find("CarParty/Text3D");
+            if (!shader) return f.material;
+            worldText = new Material(shader) { name = "WorldText", mainTexture = f.material.mainTexture, hideFlags = HideFlags.DontSave };
+            // A dynamic font grows its atlas as new letters are asked for: follow it.
+            Font.textureRebuilt += rebuilt =>
+            {
+                if (rebuilt == font && worldText) worldText.mainTexture = font.material.mainTexture;
+            };
+            return worldText;
+        }
+
+        /// <summary>
+        /// A sign's text from the language tables: <paramref name="key"/> in the language picked in the settings, written
+        /// again when it changes (<see cref="Localization.LocTextMesh"/>).
+        /// </summary>
+        public static TextMesh LabelKey(Transform parent, string name, Vector3 position, Quaternion rotation, string key, float size, Color color)
+        {
+            var mesh = Label(parent, name, position, rotation, Localization.Loc.T(key), size, color);
+            mesh.gameObject.AddComponent<Localization.LocTextMesh>().Key = key;
+            return mesh;
+        }
+
+        /// <summary>Big text in the world (a number on a cell, a sign), behind what stands in front of it.</summary>
         public static TextMesh Label(Transform parent, string name, Vector3 position, Quaternion rotation, string text, float size, Color color)
         {
             if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -334,7 +365,7 @@ namespace CarParty.Modes
             mesh.color = color;
             mesh.text = text;
             var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = font.material;
+            renderer.sharedMaterial = WorldText(font);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return mesh;
         }

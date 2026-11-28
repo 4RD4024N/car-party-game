@@ -258,8 +258,6 @@ namespace CarParty.Modes
             // The clubhouse to the north, its veranda and name board toward the field.
             Vector3 house = center + new Vector3(0f, GolfLawn - 0.01f, 62f);
             GolfProp("Clubhouse", house, new Vector3(48f, 14f, 18f), new Color(0.92f, 0.88f, 0.78f), 0f, "CtfGolfClubhouse");
-            if (ArenaKit.HasModel("CtfGolfClubhouse"))
-                ArenaKit.Label(root, "ClubName", house + new Vector3(0f, 5.78f, -7.65f), Quaternion.identity, "GOLF KULÜBÜ", 0.14f, new Color(0.95f, 0.9f, 0.7f));
             foreach (float s in new[] { -1f, 1f })
             {
                 var mast = GolfProp("Mast", center + new Vector3(s * 30f, GolfLawn - 0.01f, 56f), new Vector3(1.2f, 10.8f, 9f), Color.white, s * 20f, "CtfGolfPin");

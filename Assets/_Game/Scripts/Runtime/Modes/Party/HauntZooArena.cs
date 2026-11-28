@@ -356,7 +356,6 @@ namespace CarParty.Modes
                     Pane("OfficeWindow", At(s * 7.85f, z0 - 7.87f, 2.3f), new Vector3(3.7f, 2.2f, 0.03f), warm);
                 PointLight(At(0f, z0, 4.4f), LampWarm, 13f, 6f);
                 PointLight(At(0f, z0 - 10f, 3.5f), LampWarm, 12f, 4f);
-                Letters("OfficeName", At(0f, z0 - 7.95f, 4.65f), Vector3.forward, "BEKÇİ OFİSİ", 0.1f, new Color(0.2f, 0.12f, 0.08f));
 
                 Hide(17f, z0 - 2f);
                 Hide(-17f, z0 + 2f);
@@ -399,7 +398,6 @@ namespace CarParty.Modes
                              (0f, 13f, 4f, 18f, 12f), (0f, -13f, 4f, 18f, 12f),
                          })
                     rig.AddPulsing(PointLight(At(x0 + x, z, y), AquariumBlue, range, intensity), intensity);
-                Letters("AquariumName", At(x0 - 14f, 0f, 9.6f), Vector3.right, "AKVARYUM", 0.42f, new Color(0.45f, 0.82f, 1f));
 
                 // Fish in both side tanks, a shark over the tunnel, up and down.
                 foreach (float s in new[] { -1f, 1f })
@@ -447,7 +445,6 @@ namespace CarParty.Modes
                     rig.AddFlyer(go.transform, At(x0, 0f, R(5.5f, 10.5f)), R(3.5f, 7.5f), R(0.4f, 0.8f) * (i % 2 == 0 ? 1f : -1f), R(0f, 6.28f));
                 }
                 PointLight(At(x0, 0f, 9f), new Color(0.75f, 0.8f, 1f), 18f, 7f);
-                Sign(x0 + 16f, 11f, Vector3.left, "KUŞ EVİ");
 
                 Hide(x0 + 1f, 7.5f);
                 Hide(x0 - 1f, -7.5f);
@@ -469,7 +466,6 @@ namespace CarParty.Modes
                     Pane("ReptileGlow", At(x0, z0 + s * 6.86f, 3.3f), new Vector3(23f, 1.7f, 0.03f), pane);
                 foreach (float s in new[] { -1f, 1f })
                     PointLight(At(x0, z0 + s * 9.5f, 3.2f), ReptileGreen, 13f, 5f);
-                Letters("ReptileName", At(x0, z0 + 2f, 7.1f), Vector3.back, "SÜRÜNGENLER", 0.28f, new Color(0.55f, 1f, 0.7f));
 
                 // Crocodiles asleep on the lawn: low, but they stop a car.
                 foreach (var (x, z, turn) in new[] { (57f, -84f, 35f), (97f, -64f, 200f), (95f, -84f, 120f) })
@@ -498,7 +494,6 @@ namespace CarParty.Modes
                 }
                 KeepOut(54f, 87f, 90f, 97f);
                 KeepOut(87f, 62f, 97f, 87f);
-                Sign(76f, 80f, Vector3.forward, "VAHŞİ HAYVANLAR");
                 Hide(72f, 101f);
                 Hide(100f, 74f);
                 Hide(89f, 89f + 12f);
@@ -526,7 +521,6 @@ namespace CarParty.Modes
                     rig.AddSleeper(look.transform, 0.016f, x * 0.1f);
                     Stop("ElephantBody", At(x, z, 1.6f), new Vector3(7.5f, 3.2f, 3.6f), Quaternion.Euler(0f, turn, 0f));
                 }
-                Sign(-58f, 68f, new Vector3(-1f, 0f, 1f), "FİLLER");
                 PointLight(At(-82f, 80f, 7f), new Color(0.75f, 0.82f, 1f), 18f, 3f);
                 Hide(-91f, 76f);
                 Hide(-104f, 82f);
@@ -562,7 +556,6 @@ namespace CarParty.Modes
                 Thin("Baobab", -82f, -90f, -0.01f, new Vector3(8.17f, 9f, 8.29f), new Vector2(3.4f, 3.4f), Leaf, "HauntZooBaobab");
                 Whole("Kopje", -100f, -100f, -0.01f, new Vector3(6f, 3.2f, 5f), Rock, "HauntZooRock", 25f);
                 Whole("Kopje", -76f, -80f, -0.01f, new Vector3(6f, 3.2f, 5f), Rock, "HauntZooRock", 200f);
-                Sign(-56f, -66f, new Vector3(-1f, 0f, -1f), "SAVANA");
                 PointLight(At(-92f, -92f, 8f), new Color(0.85f, 0.8f, 0.7f), 20f, 3f);
                 Hide(-82f, -97f);
                 Hide(-107f, -93f);
@@ -577,7 +570,6 @@ namespace CarParty.Modes
                 Whole("MainGate", 0f, -147.5f, 0f, new Vector3(24f, 9f, 3f), new Color(0.71f, 0.68f, 0.6f), "HauntZooGate");
                 KeepOut(-14f, -150f, 14f, -143f);
                 KeepOut(-9f, -143f, 9f, -66f);
-                Letters("GateName", At(0f, -147.03f, 6.75f), Vector3.back, "HAYVANAT BAHÇESİ", 0.17f, new Color(1f, 0.85f, 0.45f));
                 foreach (float s in new[] { -1f, 1f })
                 {
                     var light = PointLight(At(s * 10f, -146.8f, 7.6f), LampWarm, 16f, 3f);

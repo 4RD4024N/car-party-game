@@ -1,14 +1,15 @@
 Recorded sounds and music - sources and licences
 ================================================
 
-Every file in Resources/Sfx and Resources/Music is CC0 1.0 (public domain dedication,
+The files listed under "Sfx" and "Music" are CC0 1.0 (public domain dedication,
 https://creativecommons.org/publicdomain/zero/1.0/). No attribution is required; it is given here anyway.
+The files under "Generated" were made with ElevenLabs Sound Effects (their licence terms apply, not CC0).
 Files were trimmed, mixed, pitched, faded and peak-normalised for the game (ffmpeg); horn loops were cut
 from the steady part of the horn recording and level-flattened into seamless loops.
 
 Sfx
 ---
-Tap_1-4, Bump_1-4, Clank_1-4, Crunch_2-4
+Tap_1-4, Bump_1-2, Clank_1, Crunch_2 (the wobbling takes were dropped)
     "27 Metal Audio Samples (SFX)" - Black Lodge Games, CC0
     https://opengameart.org/content/27-metal-audio-samples-sfx
     (dull_metal_collision_01..13, wobble_08/10, metal_grit_01)
@@ -51,5 +52,21 @@ Music_Menu     "Racing Game Menu" - mintodog, CC0 https://opengameart.org/conten
 Music_Match    "Fever Stadium" - mintodog, CC0    https://opengameart.org/content/fever-stadium
 Music_Results  "Racing Game Result" (best) - mintodog, CC0  https://opengameart.org/content/racing-game-result
 
-Everything else (engine, tyres, scrapes, the countdown, "go", whistle, sirens, alarms, weapons...) is
-synthesised in code (Scripts/Runtime/Audio/SoundBank*.cs).
+Generated
+---------
+ElevenLabs Sound Effects (elevenlabs.io), generated for this game; the source takes are in ArtSource/Sfx and
+were cut, made mono and normalised by a script (loops cross-faded seamless):
+    Combat race: RocketLaunch, RocketBlast, HomingLaunch, HomingLock, LeaderLaunch, LeaderBlast, GunShot,
+    GunSpinUp, EmpFire, Zap, Shockwave, HookThrow, HookCatch, HookMiss, BoostSteal, BoostStealFail, Teleport,
+    TeleportFail, MineDrop, MineArm (_3: earlier take), MineBlast, OilDrop, OilSpin, SmokeDrop, FakeBoxDrop,
+    FakeBoxBlast, ShieldOn, ShieldBlock, ShieldOff, GhostOn, GhostOff, MirrorOn, MirrorDeflect, MirrorOff,
+    Nitro, Jump, JumpLand, PickupBox
+    Surfaces: Impact_<Plastic|Wood|WoodCrack|Concrete|Gravel|Metal|Glass>0-2 (a few are a take re-pitched),
+    Scrape_<Metal|Concrete|Roof>_<Slow|Fast> (the roof loops are body-on-concrete takes lowered)
+    The rest: Siren, Alarm, Thunder, Glass, Gust, Whistle, Backfire, RecordRewind, CardIn, Ding, UiSwoosh,
+    UiBoostReady, Splat, BombTick, Count, Go
+    Exception: Splat_1-2 are cut from "Splat sound effect copyright free sound effect" (a free download, not
+    ElevenLabs) - check its licence before release.
+
+Everything else (engine, tyres, the remaining menu and match sounds...) is synthesised in code
+(Scripts/Runtime/Audio/SoundBank*.cs).

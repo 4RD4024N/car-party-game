@@ -40,7 +40,11 @@ namespace CarParty.UI
             // A locked car being looked at (-1: none, the car driven is shown): its name and stats, not driven.
             int browsed = -1;
 
-            garage.Add(LevelBlock());
+            var levelBlock = LevelBlock();
+            garage.Add(levelBlock);
+            // TEST ONLY: straight to the last level, every car and paint open. Remove before release.
+            var devMax = Btn("DEV: MAKSİMUM SEVİYE", () => { }, "btn-small"); // its click is wired below, after Refresh
+            garage.Add(devMax);
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.car"));
             var modelName = Text("", "picker-name");
             var modelSummary = Text("", "muted");
@@ -139,6 +143,17 @@ namespace CarParty.UI
                 garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
                 Refresh();
             }
+
+            devMax.clicked += () =>
+            {
+                Progression.SetMaxLevel();
+                var fresh = LevelBlock();
+                garage.Insert(garage.IndexOf(levelBlock), fresh);
+                levelBlock.RemoveFromHierarchy();
+                levelBlock = fresh;
+                browsed = -1;
+                Refresh();
+            };
 
             Refresh();
             return garage;

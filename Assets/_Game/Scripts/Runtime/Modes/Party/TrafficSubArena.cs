@@ -325,7 +325,6 @@ namespace CarParty.Modes
 
             // The building, its front to the street across the drop-off.
             ArenaKit.Box(root, Key + "School", At(0f, 6.24f, 52f), new Vector3(46.26f, 12.5f, 22.13f), Brick, south, art: Key + "School");
-            ArenaKit.Label(root, "SchoolName", At(0f, 5.2f, 44.8f), Quaternion.identity, "BANLİYÖ OKULU", 0.14f, new Color(0.18f, 0.2f, 0.28f));
 
             // The drop-off's asphalt and its kerb line, a walk to the door, the bus on its pad.
             flat.Add(Asphalt, new Vector3(0f, 0.033f, 30f), 40f, 12f);
