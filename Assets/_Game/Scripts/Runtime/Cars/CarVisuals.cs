@@ -285,8 +285,12 @@ namespace CarParty.Cars
                 material = DamagePaint(source);
                 materialSource = source;
             }
+            // Car paint: the lacquer's shine (the shader's clear coat). The kit's one colormap material also covers the
+            // tyres, glass and trim, so it gets only a light coat.
+            material.SetFloat(ClearCoatId, entry.ownMaterials ? 1f : 0.4f);
             if (entry.ownMaterials)
             {
+                material.SetFloat(SmoothnessId, Mathf.Max(material.GetFloat(SmoothnessId), 0.55f));
                 material.SetColor(BaseColorId, color);
                 ReplacePaint(body, material, PaintName(entry));
                 return;
@@ -298,7 +302,7 @@ namespace CarParty.Cars
         static Shader damageShader;
         static readonly int MetallicId = Shader.PropertyToID("_Metallic"), SmoothnessId = Shader.PropertyToID("_Smoothness"),
             EmissionColorId = Shader.PropertyToID("_EmissionColor"), EmissionMapId = Shader.PropertyToID("_EmissionMap"),
-            CullId = Shader.PropertyToID("_Cull");
+            CullId = Shader.PropertyToID("_Cull"), ClearCoatId = Shader.PropertyToID("_ClearCoat");
 
         /// <summary>
         /// This car's paint: a copy of <paramref name="source"/> on the damage-taking paint shader (CarParty/Car Paint

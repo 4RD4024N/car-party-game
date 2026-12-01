@@ -12,6 +12,8 @@ Shader "CarParty/Car Paint Damage"
         _BaseMap("Albedo", 2D) = "white" {}
         _Metallic("Metallic", Range(0,1)) = 0
         _Smoothness("Smoothness", Range(0,1)) = 0.5
+        _ClearCoat("Clear coat (the lacquer's shine over the paint)", Range(0,1)) = 1
+        _ClearCoatSmoothness("Clear coat smoothness", Range(0,1)) = 0.93
         [HDR] _EmissionColor("Emission", Color) = (0,0,0,0)
         _EmissionMap("Emission map", 2D) = "white" {}
         _ScratchColor("Smear of what was hit (alpha: how much)", Color) = (0.8,0.8,0.8,0)
@@ -26,13 +28,16 @@ Shader "CarParty/Car Paint Damage"
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
         HLSLINCLUDE
+        // Car paint: a lacquer layer over the colour (URP's clear coat), the sharp sky and light reflection that makes
+        // it read as painted metal rather than plastic. Damage wears it off.
+        #define _CLEARCOAT 1
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _BaseColor, _EmissionColor, _ScratchColor, _CrackCenter;
-            float _Metallic, _Smoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
+            float _Metallic, _Smoothness, _ClearCoat, _ClearCoatSmoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
         CBUFFER_END
 
         float Hash3(float3 p)
@@ -88,7 +93,7 @@ Shader "CarParty/Car Paint Damage"
         }
 
         // The paint, damaged by the mask at an object-space point: albedo, metallic, smoothness changed in place.
-        void Damage(float2 mask, float3 positionOS, inout half3 albedo, inout half metallic, inout half smoothness)
+        void Damage(float2 mask, float3 positionOS, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat)
         {
             float scratch = saturate(mask.x);
             float soot = saturate(mask.y);
@@ -116,10 +121,13 @@ Shader "CarParty/Car Paint Damage"
             smoothness = lerp(smoothness, smoothness * 0.45, lines * 0.5);
             smoothness = lerp(smoothness, 0.22, primer);
             smoothness = lerp(smoothness, 0.5, bare);
+            // The lacquer goes first: dulled by the scratches, gone where the paint is off.
+            coat *= (1.0 - lines * 0.6) * (1.0 - max(primer, bare));
             // Soot: dark and dull, in patches.
             float s = saturate(soot * 1.3 + (broad - 0.5) * 0.4);
             albedo *= lerp(1.0, 0.12, s);
             smoothness *= lerp(1.0, 0.25, s);
+            coat *= lerp(1.0, 0.1, s);
         }
         ENDHLSL
 
@@ -178,12 +186,14 @@ Shader "CarParty/Car Paint Damage"
                 half3 albedo = tex.rgb * _BaseColor.rgb;
                 half metallic = _Metallic;
                 half smoothness = _Smoothness;
-                Damage(v.damage, v.positionOS, albedo, metallic, smoothness);
+                half coat = _ClearCoat;
+                Damage(v.damage, v.positionOS, albedo, metallic, smoothness, coat);
                 if (_Crack > 0.001)
                 {
                     float crack = Cracks(v.positionOS) * _Crack;
                     albedo = lerp(albedo, half3(0.72, 0.75, 0.78), crack * 0.6);
                     smoothness = lerp(smoothness, 0.3, crack * 0.8);
+                    coat *= 1.0 - crack;
                 }
 
                 InputData inputData = (InputData)0;
@@ -203,6 +213,8 @@ Shader "CarParty/Car Paint Damage"
                 surface.smoothness = smoothness;
                 surface.normalTS = half3(0, 0, 1);
                 surface.occlusion = 1;
+                surface.clearCoatMask = coat;
+                surface.clearCoatSmoothness = _ClearCoatSmoothness;
                 surface.emission = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, v.uv).rgb * _EmissionColor.rgb;
                 surface.alpha = 1;
                 half4 color = UniversalFragmentPBR(inputData, surface);

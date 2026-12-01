@@ -18,8 +18,9 @@ namespace CarParty.Fx
     public sealed class ModeGrading : MonoBehaviour
     {
         // The base look's own values (PartyAtmosphere): this volume overrides them, so it starts from them.
-        const float BaseExposure = 0.12f, BaseContrast = 10f, BaseSaturation = 12f, BaseVignette = 0.16f;
-        const float BoostVignette = 0.14f;
+        const float BaseExposure = PartyAtmosphere.BaseExposure, BaseContrast = PartyAtmosphere.BaseContrast,
+            BaseSaturation = PartyAtmosphere.BaseSaturation, BaseVignette = PartyAtmosphere.BaseVignette;
+        const float BoostVignette = 0.12f;
         const float EaseSeconds = 0.8f;
 
         static ModeGrading instance;
@@ -60,7 +61,7 @@ namespace CarParty.Fx
             bloom.intensity.Override(PartyAtmosphere.BloomIntensity);
             bloom.scatter.Override(PartyAtmosphere.BloomScatter);
             bloom.highQualityFiltering.Override(true);
-            corners.smoothness.Override(0.35f);
+            corners.smoothness.Override(0.4f);
             Apply(ScreenGrade.Neutral, 0f);
         }
 

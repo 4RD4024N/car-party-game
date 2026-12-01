@@ -42,6 +42,8 @@ namespace CarParty.Fx
 
         // Bloom: only what is really brighter than white (lamps, neon, the sun disc, sparks) glows, and softly.
         public const float BloomThreshold = 1.1f, BloomIntensity = 0.4f, BloomScatter = 0.6f;
+        // The base grade (stylised low-poly: bright, clean, colourful). ModeGrading's volume starts from these too.
+        public const float BaseExposure = 0.05f, BaseContrast = 5f, BaseSaturation = 15f, BaseVignette = 0.1f;
 
         // The sky: the map's own look, or the one a light rig holds over it while the camera is there.
         static SkyLook mapLook = MapSky.Build(MapSky.Lobby), shownLook = mapLook, refreshedLook = mapLook;
@@ -236,7 +238,7 @@ namespace CarParty.Fx
                 sun.color = lighting.sunColour;
                 sun.intensity = lighting.sunIntensity;
                 sun.shadows = LightShadows.Soft;
-                sun.shadowStrength = 0.8f;
+                sun.shadowStrength = 0.75f;
                 sun.transform.rotation = Quaternion.Euler(lighting.sunAngles);
                 RenderSettings.sun = sun;
             }
@@ -356,19 +358,22 @@ namespace CarParty.Fx
             profile.hideFlags = HideFlags.DontSave;
             SetMember(volume, "sharedProfile", profile);
 
-            // 1. Tonemapping (ACES = 2)
+            // The look is stylised low-poly: flat, bright, clean colours. ACES and a split tone crushed the midtones
+            // and greyed the palette, so the grade stays light: neutral tonemapping, a little lift, punchier colour,
+            // no extra contrast and barely any corner darkening.
+
+            // 1. Tonemapping (Neutral = 1): keeps the palette's hues and brightness, only tames what is over white.
             var tonemapping = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Tonemapping, Unity.RenderPipelines.Universal.Runtime");
             if (tonemapping != null)
-                OverrideEnumParameter(tonemapping, "mode", 2);
+                OverrideEnumParameter(tonemapping, "mode", 1);
 
-            // 2. ColorAdjustments: moderate - stacked with the sun they pushed every light surface (chrome, rims,
-            // white paint) up against the clip.
+            // 2. ColorAdjustments (ModeGrading starts from the same values).
             var colorAdj = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
             if (colorAdj != null)
             {
-                OverrideParameter(colorAdj, "postExposure", 0.12f);
-                OverrideParameter(colorAdj, "contrast", 10f);
-                OverrideParameter(colorAdj, "saturation", 12f);
+                OverrideParameter(colorAdj, "postExposure", BaseExposure);
+                OverrideParameter(colorAdj, "contrast", BaseContrast);
+                OverrideParameter(colorAdj, "saturation", BaseSaturation);
             }
 
             // 3. Bloom: lamps, neon, sparks and the sun disc - over the threshold only, a soft halo (ModeGrading keeps
@@ -382,21 +387,17 @@ namespace CarParty.Fx
                 OverrideParameter(bloom, "highQualityFiltering", true);
             }
 
-            // 4. SplitToning (slightly cool shadows, slightly warm highlights)
-            var splitToning = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.SplitToning, Unity.RenderPipelines.Universal.Runtime");
-            if (splitToning != null)
-            {
-                OverrideParameter(splitToning, "shadows", new Color(0.46f, 0.49f, 0.56f, 1f));
-                OverrideParameter(splitToning, "highlights", new Color(0.55f, 0.52f, 0.47f, 1f));
-                OverrideParameter(splitToning, "balance", 10f);
-            }
+            // 4. Shadows a touch lifted and cool, so shaded sides read as colour, not as black.
+            var smh = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.ShadowsMidtonesHighlights, Unity.RenderPipelines.Universal.Runtime");
+            if (smh != null)
+                OverrideParameter(smh, "shadows", new Vector4(0.98f, 1.0f, 1.06f, 0.06f));
 
-            // 5. Vignette (Subtle framing)
+            // 5. Vignette: just a hint of framing.
             var vignette = AddVolumeComponent(profile, "UnityEngine.Rendering.Universal.Vignette, Unity.RenderPipelines.Universal.Runtime");
             if (vignette != null)
             {
-                OverrideParameter(vignette, "intensity", 0.16f);
-                OverrideParameter(vignette, "smoothness", 0.35f);
+                OverrideParameter(vignette, "intensity", BaseVignette);
+                OverrideParameter(vignette, "smoothness", 0.4f);
             }
         }
 
