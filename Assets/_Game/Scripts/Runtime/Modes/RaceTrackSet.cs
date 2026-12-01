@@ -150,6 +150,9 @@ namespace CarParty.Modes
         }
 
         public int Count => tracks.Length;
+
+        /// <summary>The tracks, replaced (the procedural track generator fills a set this way).</summary>
+        public void SetTracks(params Track[] value) => tracks = value ?? Array.Empty<Track>();
         public System.Collections.Generic.IReadOnlyList<Track> Tracks => tracks;
 
         /// <summary>A random track, not the one picked last time if there's another.</summary>

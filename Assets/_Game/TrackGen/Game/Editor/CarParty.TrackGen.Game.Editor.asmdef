@@ -1,0 +1,21 @@
+{
+    "name": "CarParty.TrackGen.Game.Editor",
+    "rootNamespace": "CarParty.TrackGen.Game.EditorTools",
+    "references": [
+        "CarParty.TrackGen",
+        "CarParty.TrackGen.Game",
+        "CarParty.Runtime",
+        "CarParty.TrackGen.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
