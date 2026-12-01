@@ -113,8 +113,15 @@ namespace CarParty.Modes
             public readonly List<Vector3> points = new();
             public readonly List<bool> breaks = new();
             public readonly List<float> laidAt = new();
+            public readonly List<float> along = new(); // metres along the trail at each point (the shader's flow, UV x)
             public GameObject go;
             public Mesh mesh;
+            // The live tip: from the newest point to the car's tail, drawn every frame from the car as this machine
+            // sees it, so the wall grows smoothly instead of a point-spacing step at a time (and without the network's
+            // delay).
+            public Mesh tipMesh;
+            public Vector3 lastSide = Vector3.right; // the newest point's sideways direction (the tip goes on from it)
+            public MeshRenderer tipRenderer;
             public Material material;
             public bool dirty;
             public Color color;
@@ -296,7 +303,9 @@ namespace CarParty.Modes
             {
                 var point = net.Trail(i);
                 if (!ribbons.TryGetValue(point.Owner, out var ribbon)) ribbons[point.Owner] = ribbon = NewRibbon();
-                ribbon.points.Add(center + point.Local);
+                var at = center + point.Local;
+                ribbon.along.Add(ribbon.points.Count > 0 ? ribbon.along[^1] + Vector3.Distance(ribbon.points[^1], at) : 0f);
+                ribbon.points.Add(at);
                 ribbon.breaks.Add(point.Break || ribbon.points.Count == 1);
                 ribbon.laidAt.Add(point.LaidAt);
                 ribbon.dirty = true;
@@ -312,9 +321,11 @@ namespace CarParty.Modes
                 if (player && player.Color != ribbon.color)
                 {
                     ribbon.color = player.Color;
-                    ArenaKit.SetGlow(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f), 1.35f);
+                    if (ribbon.material.HasProperty(TrailColorId)) ribbon.material.SetColor(TrailColorId, ribbon.color);
+                    else ArenaKit.SetGlow(ribbon.material, new Color(ribbon.color.r, ribbon.color.g, ribbon.color.b, 0.78f), 1.35f);
                 }
                 if (ribbon.dirty) Rebuild(ribbon, now);
+                UpdateTip(ribbon, shown ? player : null, gm.State == GameState.Playing);
             }
 
             // This player's own warning: too slow puts the light out (the host judges; this only warns).
@@ -336,14 +347,62 @@ namespace CarParty.Modes
 
         Ribbon NewRibbon()
         {
-            var ribbon = new Ribbon { mesh = new Mesh { name = "TronTrail" }, material = ArenaKit.Fade(new Color(1f, 1f, 1f, 0.78f)) };
+            if (!trailShader) trailShader = Shader.Find("CarParty/Tron Trail");
+            var material = trailShader ? new Material(trailShader) { name = "TronTrail" } : ArenaKit.Fade(new Color(1f, 1f, 1f, 0.78f));
+            var ribbon = new Ribbon { mesh = new Mesh { name = "TronTrail" }, material = material };
             ribbon.go = new GameObject("TronTrail");
             ribbon.go.transform.SetParent(root, false);
             ribbon.go.AddComponent<MeshFilter>().sharedMesh = ribbon.mesh;
             var renderer = ribbon.go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = ribbon.material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+
+            var tip = new GameObject("TronTrailTip");
+            tip.transform.SetParent(ribbon.go.transform, false);
+            ribbon.tipMesh = new Mesh { name = "TronTrailTip" };
+            ribbon.tipMesh.MarkDynamic();
+            tip.AddComponent<MeshFilter>().sharedMesh = ribbon.tipMesh;
+            ribbon.tipRenderer = tip.AddComponent<MeshRenderer>();
+            ribbon.tipRenderer.sharedMaterial = ribbon.material;
+            ribbon.tipRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ribbon.tipRenderer.enabled = false;
             return ribbon;
+        }
+
+        static readonly int TrailColorId = Shader.PropertyToID("_Color"), HeadPosId = Shader.PropertyToID("_HeadPos");
+        static Shader trailShader;
+
+        // The live tip from the newest point to where the car's tail is now - not while it cuts its trail (the cut
+        // badge), before the round is on, or after a jump (a teleport: the host starts a new run there).
+        void UpdateTip(Ribbon ribbon, NetworkPlayer player, bool playing)
+        {
+            bool laying = playing && player && player.Badge != CutBadge && ribbon.points.Count > 0;
+            bool show = false;
+            Vector3 from = default, to = default;
+            if (laying)
+            {
+                from = ribbon.points[^1];
+                Vector3 forward = player.transform.forward;
+                forward.y = 0f;
+                forward = forward.sqrMagnitude > 0.01f ? forward.normalized : Vector3.forward;
+                to = player.transform.position - forward * tailBehind;
+                to.y = from.y;
+                float d = Vector3.Distance(from, to);
+                // A remote car is drawn a little in the past, so the host's newest point can be ahead of it: no tip
+                // folding back then (the shader keeps the wall low right around the car either way).
+                show = d > 0.02f && d < pointSpacing * 4f && Vector3.Dot(to - from, forward) > 0f;
+                // The shader's forming front follows the car's tail whenever it lays a trail - whether or not the tip
+                // quad is drawn this frame (switching it off for a frame flashed the whole fresh end up to full height).
+                // While it does not (a cut, a crash, the round over) the front stays where it was: the end keeps its shape.
+                ribbon.material.SetVector(HeadPosId, new Vector4(to.x, to.y, to.z, 1f));
+            }
+            if (ribbon.tipRenderer.enabled != show) ribbon.tipRenderer.enabled = show;
+            if (!show) return;
+            Vector3 tipSide = Side(to - from);
+            band.Clear();
+            AddBand(band, from, to, ribbon.lastSide, tipSide, ribbon.along[^1], ribbon.along[^1] + Vector3.Distance(from, to),
+                wallHeight, Color.white, false, false);
+            band.ApplyTo(ribbon.tipMesh);
         }
 
         // The old end of a trail: the pieces past their life go; the ones in their last seconds fade and sink (drawn again
@@ -357,6 +416,7 @@ namespace CarParty.Modes
                 ribbon.points.RemoveRange(0, gone);
                 ribbon.breaks.RemoveRange(0, gone);
                 ribbon.laidAt.RemoveRange(0, gone);
+                ribbon.along.RemoveRange(0, gone);
                 ribbon.breaks[0] = true;
                 ribbon.dirty = true;
             }
@@ -372,32 +432,115 @@ namespace CarParty.Modes
         void Rebuild(Ribbon ribbon, double now)
         {
             ribbon.dirty = false;
-            var vertices = new List<Vector3>();
-            var colors = new List<Color>();
-            var triangles = new List<int>();
             var p = ribbon.points;
+            // Each point's sideways direction: along its run, the mean of the pieces either side (the band bends at a
+            // joint instead of splitting open).
+            sides.Clear();
+            for (int i = 0; i < p.Count; i++)
+            {
+                bool joinedBack = i > 0 && !ribbon.breaks[i];
+                bool joinedOn = i + 1 < p.Count && !ribbon.breaks[i + 1];
+                Vector3 dir = (joinedOn ? (p[i + 1] - p[i]).normalized : Vector3.zero) + (joinedBack ? (p[i] - p[i - 1]).normalized : Vector3.zero);
+                sides.Add(Side(dir));
+            }
+            ribbon.lastSide = p.Count > 0 ? sides[^1] : Vector3.right;
+
+            band.Clear();
             for (int i = 1; i < p.Count; i++)
             {
                 if (ribbon.breaks[i]) continue;
                 float left = TrailLeft(ribbon.laidAt[i], now);
                 if (left <= 0.01f) continue;
-                float height = wallHeight * left;
-                var color = new Color(1f, 1f, 1f, left);
-                int v = vertices.Count;
-                vertices.Add(p[i - 1]);
-                vertices.Add(p[i - 1] + Vector3.up * height);
-                vertices.Add(p[i] + Vector3.up * height);
-                vertices.Add(p[i]);
-                for (int c = 0; c < 4; c++) colors.Add(color);
-                triangles.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3, v, v + 2, v + 1, v, v + 3, v + 2 });
+                // Closed ends where a run starts and where one stops before a gap (not at the newest end: the tip goes on).
+                bool capStart = ribbon.breaks[i - 1] || i == 1;
+                bool capEnd = i + 1 < p.Count && ribbon.breaks[i + 1];
+                AddBand(band, p[i - 1], p[i], sides[i - 1], sides[i], ribbon.along[i - 1], ribbon.along[i],
+                    wallHeight * left, new Color(1f, 1f, 1f, left), capStart, capEnd);
             }
-            ribbon.mesh.Clear();
-            ribbon.mesh.indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
-            ribbon.mesh.SetVertices(vertices);
-            ribbon.mesh.SetColors(colors);
-            ribbon.mesh.SetTriangles(triangles, 0);
-            ribbon.mesh.RecalculateNormals();
-            ribbon.mesh.RecalculateBounds();
+            band.ApplyTo(ribbon.mesh);
+        }
+
+        // ---- The band: a wall of light with some thickness (two sides, a top, closed ends), so it reads from behind too.
+
+        const float TrailThickness = 0.3f;
+
+        sealed class BandMesh
+        {
+            public readonly List<Vector3> vertices = new();
+            public readonly List<Color> colors = new();
+            public readonly List<Vector2> uvs = new();   // x: metres along, y: up the side (0..1) or across the top
+            public readonly List<Vector2> faces = new(); // x: 0 a side or an end, 1 the top
+            public readonly List<int> triangles = new();
+
+            public void Clear()
+            {
+                vertices.Clear(); colors.Clear(); uvs.Clear(); faces.Clear(); triangles.Clear();
+            }
+
+            public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud, float face, Color color)
+            {
+                int v = vertices.Count;
+                vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+                uvs.Add(ua); uvs.Add(ub); uvs.Add(uc); uvs.Add(ud);
+                for (int k = 0; k < 4; k++) { colors.Add(color); faces.Add(new Vector2(face, 0f)); }
+                triangles.Add(v); triangles.Add(v + 1); triangles.Add(v + 2);
+                triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 3);
+            }
+
+            public void ApplyTo(Mesh mesh)
+            {
+                mesh.Clear();
+                mesh.indexFormat = vertices.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+                mesh.SetVertices(vertices);
+                mesh.SetColors(colors);
+                mesh.SetUVs(0, uvs);
+                mesh.SetUVs(1, faces);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateBounds();
+                var bounds = mesh.bounds;
+                bounds.Expand(new Vector3(0f, 0.6f, 0f)); // the shader waves the top up and down
+                mesh.bounds = bounds;
+            }
+        }
+
+        readonly BandMesh band = new();
+        readonly List<Vector3> sides = new();
+
+        static Vector3 Side(Vector3 along)
+        {
+            along.y = 0f;
+            return along.sqrMagnitude < 1e-6f ? Vector3.right : Vector3.Cross(Vector3.up, along.normalized);
+        }
+
+        // One piece of band from a to b (sa, sb: their sideways directions), `height` tall, cut into short steps so the
+        // shader can wave its top (TrailWaveStep apart). The shader is drawn from both sides with a depth pre-pass, so
+        // the faces' winding does not matter and the far side does not show through.
+        const float TrailWaveStep = 0.5f;
+
+        static void AddBand(BandMesh m, Vector3 a, Vector3 b, Vector3 sa, Vector3 sb, float ua, float ub, float height,
+            Color color, bool capStart, bool capEnd)
+        {
+            float w = TrailThickness * 0.5f;
+            Vector3 up = Vector3.up * height;
+            int steps = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(a, b) / TrailWaveStep), 1, 32);
+            Vector3 p0 = a, s0 = sa;
+            float u0 = ua;
+            for (int k = 1; k <= steps; k++)
+            {
+                float f = k / (float)steps;
+                Vector3 p1 = Vector3.Lerp(a, b, f);
+                Vector3 s1 = Vector3.Lerp(sa, sb, f);
+                s1 = s1.sqrMagnitude > 1e-6f ? s1.normalized : sb;
+                float u1 = Mathf.Lerp(ua, ub, f);
+                Vector3 al = p0 - s0 * w, ar = p0 + s0 * w, bl = p1 - s1 * w, br = p1 + s1 * w;
+                m.Quad(al, al + up, bl + up, bl, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 0f, color);
+                m.Quad(ar, ar + up, br + up, br, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 0f, color);
+                m.Quad(al + up, ar + up, br + up, bl + up, new(u0, 0f), new(u0, 1f), new(u1, 1f), new(u1, 0f), 1f, color);
+                p0 = p1; s0 = s1; u0 = u1;
+            }
+            Vector3 cl = a - sa * w, cr = a + sa * w, el = b - sb * w, er = b + sb * w;
+            if (capStart) m.Quad(cl, cl + up, cr + up, cr, new(ua, 0f), new(ua, 1f), new(ua, 1f), new(ua, 0f), 0f, color);
+            if (capEnd) m.Quad(el, el + up, er + up, er, new(ub, 0f), new(ub, 1f), new(ub, 1f), new(ub, 0f), 0f, color);
         }
 
         void ClearRibbons()
@@ -406,6 +549,7 @@ namespace CarParty.Modes
             {
                 if (ribbon.go) Destroy(ribbon.go);
                 if (ribbon.mesh) Destroy(ribbon.mesh);
+                if (ribbon.tipMesh) Destroy(ribbon.tipMesh);
                 if (ribbon.material) Destroy(ribbon.material);
             }
             ribbons.Clear();
