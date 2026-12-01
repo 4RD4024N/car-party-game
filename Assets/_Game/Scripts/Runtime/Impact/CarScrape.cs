@@ -17,7 +17,8 @@ namespace CarParty.Impact
     /// <list type="bullet">
     /// <item>the spray (<see cref="FxBursts.Scrape"/>): sparks dragged along and left behind, a glowing core, embers,
     /// paint flakes, dust and grit by the material;</item>
-    /// <item>a flickering light at the contact, and a scuff left on the wall (in the car's paint) that fades;</item>
+    /// <item>a flickering light at the contact, and a scuff projected onto the wall (in the car's paint, a decal: see
+    /// <see cref="ScuffDecals"/>) that fades;</item>
     /// <item>the sound: two loops (a slow, chattering band and a fast, dense one) crossfaded by the speed, with a
     /// random flutter and little ticks of burrs catching; the four nearest scrapes heard at most;</item>
     /// <item>a fine rumble in the driver's hands.</item>
@@ -36,8 +37,8 @@ namespace CarParty.Impact
         public const int MaxVoices = 4;
         /// <summary>The most scratch hits a second a scrape gives the body (CarDamage; drawn once scratches are, CH-02).</summary>
         public const float ScratchesPerSecond = 4f;
-        /// <summary>Seconds a scuff stays on the wall.</summary>
-        public const float ScuffLifetime = 10f;
+        /// <summary>Metres between the scuff's stamps along the wall (<see cref="ScuffDecals"/>).</summary>
+        public const float ScuffSpacing = 0.3f;
 
         CarController car;
         CarDamage damage;
@@ -68,7 +69,12 @@ namespace CarParty.Impact
         GameObject rig;
         AudioSource slowLoop, fastLoop;
         Light glow;
-        TrailRenderer scuff;
+        // The scuff being laid: the last stamp's place on the wall (a chain of stamps; broken by a gap or a corner).
+        bool scuffChain;
+        Vector3 scuffPoint, scuffNormal;
+        Collider scuffCollider;
+        ScuffDecals.Chain scuffStroke;
+        static readonly RaycastHit[] WallHits = new RaycastHit[8];
         float loopVolume;
         bool audible;
         float flutterSeed; // each car's own flutter
@@ -101,14 +107,12 @@ namespace CarParty.Impact
             if (slowLoop) slowLoop.Stop();
             if (fastLoop) fastLoop.Stop();
             if (glow) glow.enabled = false;
-            if (scuff) scuff.emitting = false;
+            scuffChain = false;
         }
 
         void OnDestroy()
         {
             if (rig) Destroy(rig);
-            // The scuff stays on the wall a while after the car is gone.
-            if (scuff) Destroy(scuff.gameObject, ScuffLifetime);
         }
 
         // ================= Where simulated =================
@@ -119,14 +123,18 @@ namespace CarParty.Impact
             remote = false;
             int count = collision.contactCount;
             if (count == 0) return;
+            // The deepest contact: a real point on the surface (an average of several, on two faces of a corner, would
+            // lie in the air between them).
             Vector3 point = Vector3.zero, normal = Vector3.zero;
+            float deepest = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
                 var contact = collision.GetContact(i);
-                point += contact.point;
-                normal += contact.normal;
+                if (contact.separation >= deepest) continue;
+                deepest = contact.separation;
+                point = contact.point;
+                normal = contact.normal;
             }
-            point /= count;
             if (normal.sqrMagnitude < 1e-6f) return;
             normal.Normalize();
             // The road under an upright car is the ground, not a scrape (the wheels hold it).
@@ -383,19 +391,75 @@ namespace CarParty.Impact
                 glow.range = 2.5f + 3f * heatSmooth;
             }
 
-            // The scuff: a mark along the wall in the car's paint, wider the harder. Each scrape leaves its own, which
-            // stays where it was drawn and fades.
-            if (scuffing && (!scuff || !scuff.emitting))
+            // The scuff: a mark along the wall in the car's paint, wider the harder, projected onto the wall itself.
+            if (scuffing) LayScuff(point, normal);
+            else scuffChain = false;
+        }
+
+        /// <summary>
+        /// Finds the wall at the contact (a ray from the car's side into it: never the car itself, nor another car) and,
+        /// every <see cref="ScuffSpacing"/> along it, stamps a streak from the last stamp to here. A gap, a corner or
+        /// another object starts a new chain; a wall no longer touching (the car pulling away) ends it.
+        /// </summary>
+        void LayScuff(Vector3 point, Vector3 normal)
+        {
+            if (!FindWall(point, normal, out var hit))
             {
-                if (scuff) Destroy(scuff.gameObject, ScuffLifetime);
-                scuff = MakeScuff(point, normal);
+                scuffChain = false;
+                return;
             }
-            else if (!scuffing && scuff && scuff.emitting) scuff.emitting = false;
-            if (scuffing)
+            bool continues = scuffChain && hit.collider == scuffCollider
+                             && (hit.point - scuffPoint).sqrMagnitude < 1.2f * 1.2f
+                             && Vector3.Dot(hit.normal, scuffNormal) > 0.8f;
+            if (!continues)
             {
-                scuff.transform.SetPositionAndRotation(point + normal * 0.03f, Quaternion.LookRotation(normal, Vector3.up));
-                scuff.widthMultiplier = 0.06f + 0.18f * heatSmooth;
+                scuffChain = true;
+                scuffStroke = ScuffDecals.NewChain();
+                scuffPoint = hit.point;
+                scuffNormal = hit.normal;
+                scuffCollider = hit.collider;
+                return;
             }
+            if ((hit.point - scuffPoint).sqrMagnitude < ScuffSpacing * ScuffSpacing) return;
+            if (!visuals) visuals = GetComponent<CarVisuals>();
+            var paint = visuals ? visuals.Color : Color.grey;
+            // The decal's breadth: the stroke inside it swells and thins on its own.
+            float width = 0.14f + 0.3f * heatSmooth;
+            ScuffDecals.Stamp(ref scuffStroke, scuffPoint, hit.point, (scuffNormal + hit.normal).normalized, width, paint,
+                AttachOf(hit.collider));
+            scuffPoint = hit.point;
+            scuffNormal = hit.normal;
+        }
+
+        /// <summary>The wall behind <paramref name="point"/> (on the car's side, <paramref name="normal"/> out of the
+        /// wall), if it is really there: within reach of the contact and facing the car.</summary>
+        bool FindWall(Vector3 point, Vector3 normal, out RaycastHit wall)
+        {
+            const float back = 0.6f;
+            // A proxy's contact is a guess at its body's side: the wall may be a little further off.
+            float reach = remote ? 0.4f : 0.2f;
+            wall = default;
+            int count = Physics.RaycastNonAlloc(point + normal * back, -normal, WallHits, back + reach,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = WallHits[i];
+                var body = hit.collider.attachedRigidbody;
+                if (hit.collider.transform.IsChildOf(transform) || (car && body == car.Body)) continue;
+                if (body && (body.GetComponent<CarController>() || body.GetComponent<Modes.TrafficCar>())) continue;
+                if (Vector3.Dot(hit.normal, normal) < 0.3f || hit.distance >= best) continue;
+                best = hit.distance;
+                wall = hit;
+            }
+            return best < float.MaxValue;
+        }
+
+        // What a mark sticks to: a moving body or an animated part carries it along; the still world keeps it.
+        static Transform AttachOf(Collider collider)
+        {
+            if (collider.attachedRigidbody) return collider.attachedRigidbody.transform;
+            return collider.gameObject.isStatic ? null : collider.transform;
         }
 
         static void Drive(AudioSource source, AudioClip clip, float volume, float pitch)
@@ -438,30 +502,6 @@ namespace CarParty.Impact
                 source.maxDistance = 60f;
                 return source;
             }
-        }
-
-        // A new scuff on the wall at the contact (a loose object: it outlives the scrape, and the car).
-        TrailRenderer MakeScuff(Vector3 point, Vector3 normal)
-        {
-            var go = new GameObject("Scuff");
-            go.transform.SetPositionAndRotation(point + normal * 0.03f, Quaternion.LookRotation(normal, Vector3.up));
-            var trail = go.AddComponent<TrailRenderer>();
-            var fx = GetComponent<CarFx>();
-            if (fx && fx.SkidMaterial) trail.sharedMaterial = fx.SkidMaterial;
-            trail.alignment = LineAlignment.TransformZ; // flat on the wall (the object faces out of it)
-            trail.time = ScuffLifetime;
-            trail.minVertexDistance = 0.25f;
-            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            trail.receiveShadows = false;
-            if (!visuals) visuals = GetComponent<CarVisuals>();
-            var paint = visuals ? visuals.Color : Color.grey;
-            var mark = Color.Lerp(paint, Color.black, Surface == ImpactSurface.MetalBarrier ? 0.55f : 0.4f);
-            var gradient = new Gradient();
-            gradient.SetKeys(new[] { new GradientColorKey(mark, 0f), new GradientColorKey(mark, 1f) },
-                new[] { new GradientAlphaKey(0.75f, 0f), new GradientAlphaKey(0.5f, 0.6f), new GradientAlphaKey(0f, 1f) });
-            trail.colorGradient = gradient;
-            trail.emitting = true;
-            return trail;
         }
 
         /// <summary>

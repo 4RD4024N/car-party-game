@@ -63,6 +63,9 @@ Shader "CarParty/Workshop Lit"
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BLENDING
             #pragma multi_compile_fragment _ _REFLECTION_PROBE_BOX_PROJECTION
             #pragma multi_compile_fog
+            // Decals (DBuffer: car scuffs, painted marks) land on this surface too.
+            #pragma multi_compile_fragment _ _DBUFFER_MRT1 _DBUFFER_MRT2 _DBUFFER_MRT3
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DBuffer.hlsl"
             struct A { float4 positionOS:POSITION; float3 normalOS:NORMAL; float4 color:COLOR; float2 uv:TEXCOORD0; float2 lightmapUV:TEXCOORD1; };
             struct V {
                 float4 positionCS:SV_POSITION; float3 positionWS:TEXCOORD0; float3 normalWS:TEXCOORD1;
@@ -111,6 +114,9 @@ Shader "CarParty/Workshop Lit"
                 surface.occlusion = 1;
                 surface.emission = _EmissionColor.rgb;
                 surface.alpha = _BaseColor.a * lerp(1,v.color.a,_VertexAlpha);
+                #if defined(_DBUFFER)
+                    ApplyDecalToSurfaceData(v.positionCS, surface, inputData);
+                #endif
                 half4 color = UniversalFragmentPBR(inputData,surface);
                 color.rgb = MixFog(color.rgb,v.fog);
                 return color;

@@ -55,6 +55,7 @@ namespace CarParty.EditorTools
 
             EditorUtility.SetDirty(registry);
             GroundBitsMaterial();
+            ScuffStrokesImport();
             AssetDatabase.SaveAssets();
             DriveSurfaces.Forget();
             Debug.Log($"[CarParty] Drive surfaces: {(fresh ? "registry created" : "registry kept")}, {added} new ground(s) written to {Folder}.");
@@ -110,6 +111,31 @@ namespace CarParty.EditorTools
             material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+        const string ScuffStrokes = "Assets/_Game/Resources/Impact/T_ScuffStrokes.png";
+
+        /// <summary>
+        /// The wall scuffs' stroke strip (Impact.ScuffDecals, drawn by Tools/fx/scuff_strokes.py): read by the game and
+        /// tinted per car paint, so it stays readable, linear (its channels are data) and uncompressed.
+        /// </summary>
+        [MenuItem("Car Party/Surfaces/Reimport Scuff Strokes")]
+        public static void ScuffStrokesImport()
+        {
+            if (AssetImporter.GetAtPath(ScuffStrokes) is not TextureImporter importer) return;
+            importer.textureType = TextureImporterType.Default;
+            importer.sRGBTexture = false;
+            importer.alphaSource = TextureImporterAlphaSource.FromInput;
+            importer.alphaIsTransparency = false;
+            importer.isReadable = true;
+            importer.mipmapEnabled = false;
+            importer.wrapModeU = TextureWrapMode.Repeat;
+            importer.wrapModeV = TextureWrapMode.Clamp;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.maxTextureSize = 1024;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
         }
 
         /// <summary>The ground the selected objects' colliders are, as the tyres see it (a quick check in a map).</summary>
