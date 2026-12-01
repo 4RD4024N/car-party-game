@@ -536,7 +536,6 @@ MonoBehaviour:
   - Map_Race_GrandPrix
   - Map_Race_CoastalRoad
   - Map_Race_Highland
-  - fg
   checkpoints: []
   tracks: {fileID: 0}
   onlyTrack: 
