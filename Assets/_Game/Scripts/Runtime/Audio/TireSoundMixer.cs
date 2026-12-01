@@ -34,6 +34,13 @@ namespace CarParty.Audio
         public float SquealLevel => squealLevel;
         public float SkidLevel => skidLevel;
         public float Loudness => Mathf.Max(scrubLevel, Mathf.Max(squealLevel, skidLevel));
+        /// <summary>
+        /// Times the squeal for the ground the tyres are on (<see cref="Surfaces.DriveSurface.tireSqueal"/>): gravel and
+        /// grass barely squeal, they crunch (<see cref="SurfaceRollMixer"/>). Eased here, so crossing onto the grass
+        /// doesn't cut the note.
+        /// </summary>
+        public float SurfaceScale { get; set; } = 1f;
+        float surfaceScale = 1f;
         /// <summary>How many chirps have played (for tests).</summary>
         public int ChirpCount { get; private set; }
 
@@ -88,6 +95,9 @@ namespace CarParty.Audio
         public void Update(float slipOverPeak, float rubSpeed, float load, int sliding, bool heavy, float volume, float dt)
         {
             BindClips();
+
+            surfaceScale = Mathf.MoveTowards(surfaceScale, Mathf.Max(0f, SurfaceScale), dt * 4f);
+            volume *= surfaceScale;
 
             // Let go all at once (gripping a moment ago, well past the peak now, rubbing): the chirp.
             clock += dt;

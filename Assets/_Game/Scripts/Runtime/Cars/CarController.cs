@@ -51,6 +51,9 @@ namespace CarParty.Cars
             [NonSerialized] public Vector3 visualRestPosition;    // in car space, the car standing at rest
             [NonSerialized] public Quaternion visualRestRotation; // relative to the car
             [NonSerialized] public float visualRadius;            // of the mesh, for its spin (0: wheelRadius)
+            /// <summary>The ground under it as it looks and sounds (Surfaces.DriveSurfaces): its smoke, marks and roll noise.
+            /// Null before it ever touched (and on a proxy, while in the air): read it with the grounded flag.</summary>
+            [NonSerialized] public Surfaces.DriveSurface surface;
         }
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -1423,6 +1426,8 @@ namespace CarParty.Cars
                     continue;
                 }
                 grounded++;
+                Surfaces.DriveSurfaces.Resolve(hit, out wheel.surface, out var handling);
+                float surfaceStrength = Surfaces.DriveSurfaceScene.PhysicsStrength;
 
                 Vector3 pointVelocity = rb.GetPointVelocity(origin);
 
@@ -1435,11 +1440,15 @@ namespace CarParty.Cars
 
                 // Lateral grip, saturated so big hits still make the car slide.
                 float grip = wheel.steers ? frontGrip : (handbrake ? handbrakeRearGrip : rearGrip);
+                grip *= Mathf.Lerp(1f, handling.grip, surfaceStrength);
                 float sideVelocity = Vector3.Dot(wheelRight, pointVelocity);
                 float gripAcceleration = Mathf.Clamp(-sideVelocity * grip / dt, -maxGripAcceleration, maxGripAcceleration);
                 rb.AddForceAtPosition(wheelRight * (gripAcceleration * massPerWheel), origin);
 
                 float wheelForwardSpeed = Vector3.Dot(wheelForward, pointVelocity);
+                // Soft ground (grass, sand) holds the car back.
+                float surfaceDrag = handling.rollingDrag * surfaceStrength;
+                if (surfaceDrag > 0f) rb.AddForce(-wheelForward * (wheelForwardSpeed * surfaceDrag * massPerWheel));
 
                 if (handbrake && !wheel.steers)
                 {
@@ -1547,6 +1556,7 @@ namespace CarParty.Cars
                 wheel.combinedSlip = simWheel.CombinedSlip;
                 wheel.slipSpeed = simWheel.SlipSpeed;
                 wheel.loadShare = simWheel.LoadShare;
+                if (simWheel.IsGrounded) wheel.surface = simWheel.Surface;
                 if (wheel.grounded) grounded++;
             }
             GroundedWheelCount = grounded;
@@ -1671,7 +1681,7 @@ namespace CarParty.Cars
                 int grounded = 0;
                 foreach (var wheel in wheels)
                 {
-                    bool found = GroundBelow(wheel.anchor.position, restLength + wheelRadius, out float distance);
+                    bool found = GroundBelow(wheel.anchor.position, restLength + wheelRadius, out float distance, out wheel.surface);
                     if (!hasProxyDrivetrain) wheel.grounded = found;
                     wheel.suspensionLength = found ? distance - wheelRadius : restLength;
                     if (wheel.grounded) grounded++;
@@ -1715,17 +1725,24 @@ namespace CarParty.Cars
         /// A proxy's wheel probe: the nearest ground straight below, never this car's own colliders (the bump stops sit
         /// right under the wheel anchors; hitting them would lift every wheel half a metre into the body).
         /// </summary>
-        bool GroundBelow(Vector3 origin, float length, out float distance)
+        bool GroundBelow(Vector3 origin, float length, out float distance, out Surfaces.DriveSurface surface)
         {
             distance = float.MaxValue;
             int count = Physics.RaycastNonAlloc(origin, -transform.up, WheelHits, length, groundMask, QueryTriggerInteraction.Ignore);
+            int nearest = -1;
             for (int i = 0; i < count; i++)
             {
                 var hit = WheelHits[i];
                 if (hit.collider.attachedRigidbody == rb || hit.collider.transform.IsChildOf(transform)) continue;
-                if (hit.distance < distance) distance = hit.distance;
+                if (hit.distance < distance)
+                {
+                    distance = hit.distance;
+                    nearest = i;
+                }
             }
-            return distance < float.MaxValue;
+            // The ground it stands on, for the effects and sounds (a proxy's handling is the owner's business).
+            surface = nearest >= 0 ? Surfaces.DriveSurfaces.Of(WheelHits[nearest]) : null;
+            return nearest >= 0;
         }
 
         // The body leans out of bends and dives under braking, by the model's character (CarTuning). Purely visual,

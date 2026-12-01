@@ -182,6 +182,13 @@ namespace CarParty.Cameras
             transform.position += transform.rotation * (feedback * feedbackScale) + CameraShake.Offset * (feedbackScale * 0.45f);
             transform.rotation *= Quaternion.Euler(-motion.Kick.z * 3f * feedbackScale, 0f, -motion.Kick.x * 3f * feedbackScale)
                                   * Quaternion.Euler(CameraShake.Tilt * feedbackScale);
+            // The landing dip: sunk with the car and nodding down with it (the screen-shake setting scales it).
+            float dip = DrivingCameraMotion.LandDip * feedbackScale * shakeSetting;
+            if (dip != 0f)
+            {
+                transform.position -= cameraUp * dip;
+                transform.rotation *= Quaternion.Euler(dip * 9f, 0f, 0f);
+            }
             ApplyModeTransition(dt);
         }
 

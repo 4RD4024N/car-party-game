@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5f3d5a38a79742f4af28eea6c207752, type: 3}
+  m_Name: DriveSurfaceRegistry
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurfaceRegistry
+  surfaces:
+  - {fileID: 11400000, guid: 6bba6f2c400c249e09e3b5b31b517349, type: 2}
+  - {fileID: 11400000, guid: 1b5680175de6d4fc5838b01408cda6fe, type: 2}
+  - {fileID: 11400000, guid: 0a8bb081b44bb4c2faa5ffc213c07068, type: 2}
+  - {fileID: 11400000, guid: 258347cb3985a447fbb2f22d48609a35, type: 2}
+  - {fileID: 11400000, guid: ee21ccfadcd7349b68a8007f35222994, type: 2}
+  - {fileID: 11400000, guid: 9aea665b61f3c4081bffb020132d36f8, type: 2}
+  - {fileID: 11400000, guid: 3ef9d03897d614b3b80feee193cccc62, type: 2}
+  - {fileID: 11400000, guid: 9ced0df094fbf4eb3a85163e12d44095, type: 2}
+  fallback: {fileID: 11400000, guid: 9ced0df094fbf4eb3a85163e12d44095, type: 2}
+  greenGuess: {fileID: 11400000, guid: 9aea665b61f3c4081bffb020132d36f8, type: 2}
+  brownGuess: {fileID: 11400000, guid: 258347cb3985a447fbb2f22d48609a35, type: 2}
+  physicsStrength: 1

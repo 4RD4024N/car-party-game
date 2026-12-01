@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1db36f5a1dc374b51aa1efad5159f31f, type: 3}
+  m_Name: Pitch
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurface
+  keywords:
+  - grasspitch
+  - footballpitch
+  grip: 1
+  slipAngleScale: 1
+  rollingDrag: 0
+  bumpHeight: 0
+  bumpSpacing: 1
+  smokeColor: {r: 0.66, g: 0.7, b: 0.52, a: 0.35}
+  smokeAmount: 0.7
+  drivingDust: 0
+  debrisShapeA: 1
+  debrisColorA: {r: 0.3, g: 0.55, b: 0.18, a: 1}
+  debrisShapeB: 1
+  debrisColorB: {r: 0.26, g: 0.46, b: 0.15, a: 1}
+  debrisAmount: 0.4
+  skidColor: {r: 0.14, g: 0.22, b: 0.08, a: 0.4}
+  skidWidth: 1
+  rollingMarks: 0
+  tireSqueal: 0.6
+  rollSound: 2
+  rollClip: {fileID: 0}
+  rollVolume: 0.25
+  slideVolume: 0.6
+  landingSound: 7
+  vibration: 0

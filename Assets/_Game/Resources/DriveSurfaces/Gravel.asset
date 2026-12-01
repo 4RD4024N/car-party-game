@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1db36f5a1dc374b51aa1efad5159f31f, type: 3}
+  m_Name: Gravel
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurface
+  keywords:
+  - gravel
+  - pebble
+  - shingle
+  - scree
+  grip: 0.62
+  slipAngleScale: 1.8
+  rollingDrag: 0.09
+  bumpHeight: 0.007
+  bumpSpacing: 0.3
+  smokeColor: {r: 0.66, g: 0.61, b: 0.53, a: 0.6}
+  smokeAmount: 1.4
+  drivingDust: 1
+  debrisShapeA: 0
+  debrisColorA: {r: 0.56, g: 0.54, b: 0.5, a: 1}
+  debrisShapeB: 0
+  debrisColorB: {r: 0.4, g: 0.37, b: 0.33, a: 1}
+  debrisAmount: 1.2
+  skidColor: {r: 0.27, g: 0.23, b: 0.18, a: 0.55}
+  skidWidth: 1.35
+  rollingMarks: 0.22
+  tireSqueal: 0.12
+  rollSound: 1
+  rollClip: {fileID: 0}
+  rollVolume: 0.8
+  slideVolume: 1.2
+  landingSound: 4
+  vibration: 0.15

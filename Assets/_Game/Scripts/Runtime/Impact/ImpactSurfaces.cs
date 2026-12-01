@@ -9,7 +9,7 @@ namespace CarParty.Impact
     /// What a hit collider is made of (docs/IMPACT_PLAN.md section 4), in this order: an <see cref="ImpactSurfaceTag"/>
     /// on it or above it; a car (a player's, a traffic car); a guess from its name and its material's name; else
     /// concrete, the most neutral sound. Worked out once per collider and remembered (the same way as
-    /// <see cref="Fx.GroundSurface"/>); forgotten when a scene loads.
+    /// <see cref="Surfaces.DriveSurfaces"/>); forgotten when a scene loads.
     /// </summary>
     public static class ImpactSurfaces
     {

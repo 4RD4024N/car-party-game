@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using CarParty.Audio;
 using CarParty.Cameras;
 using CarParty.Cars;
+using CarParty.Controls;
 using CarParty.Impact;
+using CarParty.Players;
+using CarParty.Surfaces;
 using UnityEngine;
 
 namespace CarParty.Fx
@@ -41,7 +44,7 @@ namespace CarParty.Fx
         public Material SmokeMaterial => smokeMaterial;
         /// <summary>The skid marks' material (also the scuffs a scrape leaves on a wall, Impact.CarScrape).</summary>
         public Material SkidMaterial => skidMaterial;
-        readonly Dictionary<CarController.Wheel, TrailRenderer> skidMarks = new();
+        readonly Dictionary<CarController.Wheel, SkidMark> skidMarks = new();
         float smokeAccumulator;
 
         /// <summary>
@@ -69,8 +72,8 @@ namespace CarParty.Fx
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
             if (tyreSmokeMaterial) Destroy(tyreSmokeMaterial);
-            foreach (var trail in skidMarks.Values)
-                if (trail) Destroy(trail.gameObject, SkidMarkLifetime);
+            foreach (var mark in skidMarks.Values)
+                if (mark.trail) Destroy(mark.trail.gameObject, SkidMarkLifetime);
         }
 
         void OnImpacted(in ImpactEvent e)
@@ -158,61 +161,73 @@ namespace CarParty.Fx
             float slide = Mathf.Abs(Vector3.Dot(transform.right, car.Velocity));
             bool braking = car.Handbrake && Mathf.Abs(car.ForwardSpeed) > 6f;
             bool sliding = car.IsInWorld && (slide > SlideThreshold || braking);
-
-            // What the tyres are on (looked at now and then): earth and grass throw dust and bits, a road smokes.
-            if (smokeIsRich && car.IsInWorld && Time.time >= groundCheckAt)
-            {
-                groundCheckAt = Time.time + 0.2f;
-                ground = GroundSurface.At(transform.position);
-            }
-            bool soft = smokeIsRich && ground != Ground.Road;
             float speed = car.Velocity.magnitude;
+            var road = DriveSurfaces.Default;
 
-            int smokingWheels = 0;
+            // Each tyre on its own ground (CarController.Wheel.surface): one wheel on the grass throws grass while the
+            // others smoke on the asphalt.
+            int smokingWheels = 0, wheelCount = 0;
+            float vibration = 0f;
             foreach (var wheel in car.Wheels)
             {
+                wheelCount++;
+                var ground = wheel.surface ? wheel.surface : road;
                 bool physical = car.HasTireFeedback && !car.UsesDriftHandling;
-                bool marking = car.IsInWorld && wheel.grounded && (physical
+                bool onGround = car.IsInWorld && wheel.grounded;
+                bool marking = onGround && (physical
                     ? wheel.slide > .12f && wheel.slipSpeed > .5f : !wheel.steers && sliding);
-                UpdateSkidMark(wheel, marking);
+                // Soft ground keeps tracks of a car just rolling over it (ruts in sand, flattened grass).
+                bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
+                UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f);
+                if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (marking)
                 {
                     smokingWheels++;
                     float rub = physical ? wheel.slipSpeed : slide;
                     float intensity = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : 1f;
-                    EmitSmoke(WheelContact(wheel), rub, intensity);
-                    if (soft) Kick(WheelContact(wheel), (9f + rub) * intensity);
+                    EmitSmoke(WheelContact(wheel), rub, intensity * ground.smokeAmount, ground);
+                    if (smokeIsRich && ground.debrisAmount > 0f)
+                        Kick(wheel, WheelContact(wheel), (25f + rub * 2.5f) * intensity * ground.debrisAmount, rub, ground);
                 }
-                else if (soft && wheel.grounded && speed > 7f && car.IsInWorld)
+                else if (smokeIsRich && onGround && speed > 4f)
                 {
-                    // Just driving over soft ground: a thin dust trail and the odd clod.
-                    EmitDust(WheelContact(wheel), speed);
-                    Kick(WheelContact(wheel), speed * 0.25f);
+                    // Just driving over loose ground: a thin dust trail and the odd stone or clod.
+                    if (ground.drivingDust > 0f) EmitDust(WheelContact(wheel), speed, ground);
+                    if (ground.debrisAmount > 0f)
+                        Kick(wheel, WheelContact(wheel), Mathf.Lerp(6f, 22f, Mathf.InverseLerp(4f, 25f, speed)) * ground.debrisAmount, 0f, ground);
                 }
             }
             if (smokingWheels == 0) smokeAccumulator = 0f;
+            UpdateVibration(wheelCount > 0 ? vibration / wheelCount : 0f);
             UpdateLanding();
         }
 
-        Ground ground;
-        float groundCheckAt, kickAccumulator, dustAccumulator, airTime, fallSpeed;
+        float dustAccumulator, airTime, fallSpeed, vibrationPulseAt;
 
-        void Kick(Vector3 position, float rate)
+        // Bits of the ground off a tyre: flung back off the tread (harder the more it spins or slides, a rooster tail
+        // off a spinning wheel) and out to the side the car slides from, keeping some of the car's own speed.
+        void Kick(CarController.Wheel wheel, Vector3 position, float rate, float rub, DriveSurface ground)
         {
-            kickAccumulator += Time.deltaTime * rate;
-            int count = Mathf.FloorToInt(kickAccumulator);
+            if (!kickAccumulators.TryGetValue(wheel, out float due)) due = 0f;
+            due += Time.deltaTime * rate;
+            int count = Mathf.FloorToInt(due);
+            kickAccumulators[wheel] = due - count;
             if (count <= 0) return;
-            kickAccumulator -= count;
-            FxBursts.Clods(position + Vector3.up * 0.1f, -transform.forward * 3f + car.Velocity * 0.3f, count, ground);
+            Vector3 side = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+            float sliding = Vector3.Dot(car.Velocity, side);
+            Vector3 fling = car.Velocity * 0.35f - transform.forward * (2.5f + Mathf.Min(rub, 25f) * 0.35f) - side * (sliding * 0.3f);
+            FxBursts.Clods(position + Vector3.up * 0.12f, fling, count, ground);
         }
 
-        void EmitDust(Vector3 position, float speed)
+        readonly Dictionary<CarController.Wheel, float> kickAccumulators = new();
+
+        void EmitDust(Vector3 position, float speed, DriveSurface ground)
         {
-            dustAccumulator += Time.deltaTime * Mathf.Lerp(2f, 7f, Mathf.InverseLerp(7f, 30f, speed));
+            dustAccumulator += Time.deltaTime * Mathf.Lerp(2f, 7f, Mathf.InverseLerp(7f, 30f, speed)) * ground.drivingDust;
             int count = Mathf.FloorToInt(dustAccumulator);
             if (count <= 0) return;
             dustAccumulator -= count;
-            var tint = GroundSurface.DustColor(ground);
+            var tint = ground.smokeColor;
             tint.a *= 0.6f;
             var emit = new ParticleSystem.EmitParams
             {
@@ -225,12 +240,47 @@ namespace CarParty.Fx
             smoke.Emit(emit, count);
         }
 
-        // A hard landing after a jump: dust blown out round the car (sparks too, if it came down very hard).
+        // ---- The car's camera and pad on rough ground: a kerb drums, gravel chatters (only the car being watched) ----
+
+        static ChaseCamera chase;
+        static float chaseLookedAt = -10f;
+
+        /// <summary>This car is the one the camera follows; <paramref name="driver"/>: it is also this machine's own.</summary>
+        bool Watched(out bool driver)
+        {
+            driver = false;
+            if (!chase && Time.unscaledTime - chaseLookedAt > 1f)
+            {
+                chaseLookedAt = Time.unscaledTime;
+                chase = FindAnyObjectByType<ChaseCamera>();
+            }
+            if (!chase || chase.Target != transform) return false;
+            var local = NetworkPlayer.Local;
+            driver = !local || local.transform == transform;
+            return true;
+        }
+
+        void UpdateVibration(float vibration)
+        {
+            if (vibration < 0.02f || !car.IsInWorld || !Watched(out bool driver)) return;
+            // A low tremble held while it lasts (it dies away a moment after the tyres leave the kerb).
+            CameraShake.Rumble(vibration * (driver ? 0.3f : 0.15f), 0.12f);
+            if (driver && Time.unscaledTime >= vibrationPulseAt)
+            {
+                vibrationPulseAt = Time.unscaledTime + 0.08f;
+                Rumble.Add(vibration * 0.35f, vibration * 0.6f, 0.1f);
+            }
+        }
+
+        // ---- Landing after a jump: the thump of the springs and the ground's own sound, the dust it throws up, and
+        // for the car being watched, the camera dropping with it and the pad thudding ----
+
         void UpdateLanding()
         {
-            if (!smokeIsRich || !car.IsInWorld)
+            if (!car.IsInWorld)
             {
                 airTime = 0f;
+                fallSpeed = 0f;
                 return;
             }
             if (car.GroundedWheelCount == 0)
@@ -239,27 +289,56 @@ namespace CarParty.Fx
                 fallSpeed = Mathf.Max(fallSpeed, -car.Velocity.y);
                 return;
             }
-            if (airTime > 0.35f && fallSpeed > 4f)
-            {
-                float hard = Mathf.InverseLerp(4f, 16f, fallSpeed);
-                var landed = GroundSurface.At(transform.position);
-                var tint = GroundSurface.DustColor(landed);
-                tint.a = Mathf.Lerp(0.35f, 0.7f, hard);
-                FxBursts.Dust(transform.position + Vector3.up * 0.2f, Mathf.Lerp(3f, 6f, hard), tint);
-                if (landed != Ground.Road) FxBursts.Clods(transform.position, Vector3.zero, Mathf.RoundToInt(Mathf.Lerp(4f, 14f, hard)), landed);
-                else if (hard > 0.5f) FxBursts.Impact(transform.position + Vector3.up * 0.15f, hard * 0.6f);
-            }
+            if (airTime > LandingAirTime && fallSpeed > LandingFallSpeed)
+                Landed(Mathf.InverseLerp(LandingFallSpeed, 16f, fallSpeed));
             airTime = 0f;
             fallSpeed = 0f;
         }
 
-        void EmitSmoke(Vector3 position, float slide, float intensity = 1f)
+        /// <summary>In the air at least this long (s) for touching down to count as landing (not a kerb's hop).</summary>
+        const float LandingAirTime = 0.25f;
+        /// <summary>Falling at least this fast (m/s) when it touches down.</summary>
+        const float LandingFallSpeed = 2.5f;
+
+        /// <summary>Landed, <paramref name="hard"/> 0 (a hop) .. 1 (a big drop).</summary>
+        void Landed(float hard)
+        {
+            var position = transform.position;
+            var ground = DriveSurfaces.At(position);
+
+            // The sound: the springs bottoming out, the ground's own (grit, a soft thud), and a hard one's clank.
+            SoundBank.PlayAt(SoundBank.JumpLand, position, Mathf.Lerp(0.35f, 1f, hard));
+            SoundBank.PlayAt(SoundBank.ImpactClip(ground.landingSound, Random.Range(0, SoundBank.ImpactVariants)), position,
+                Mathf.Lerp(0.15f, 0.75f, hard));
+            if (hard > 0.7f) SoundBank.PlayAt(SoundBank.Thud, position, Mathf.Lerp(0.3f, 0.7f, (hard - 0.7f) / 0.3f));
+
+            if (smokeIsRich && hard > 0.12f)
+            {
+                var tint = ground.smokeColor;
+                tint.a = Mathf.Lerp(0.35f, 0.7f, hard) * Mathf.Clamp(ground.smokeAmount, 0.6f, 1.4f);
+                FxBursts.Dust(position + Vector3.up * 0.2f, Mathf.Lerp(3f, 6f, hard), tint);
+                if (ground.debrisAmount > 0f)
+                    FxBursts.Clods(position, Vector3.zero, Mathf.RoundToInt(Mathf.Lerp(10f, 35f, hard) * ground.debrisAmount), ground);
+                else if (hard > 0.5f) FxBursts.Impact(position + Vector3.up * 0.15f, hard * 0.6f);
+            }
+
+            if (!Watched(out bool driver)) return;
+            float scale = driver ? 1f : 0.5f;
+            DrivingCameraMotion.Land(hard * scale);
+            if (hard > 0.25f) CameraShake.Hit(Mathf.Lerp(0.04f, 0.3f, hard) * scale);
+            if (driver) Rumble.Add(0.2f + 0.6f * hard, 0.1f + 0.3f * hard, 0.1f + 0.15f * hard);
+        }
+
+        void EmitSmoke(Vector3 position, float slide, float intensity, DriveSurface ground)
         {
             smokeAccumulator += Time.deltaTime * Mathf.Lerp(10f, 35f, Mathf.Clamp01(slide / 15f)) * intensity;
             int count = Mathf.FloorToInt(smokeAccumulator);
             if (count <= 0) return;
             smokeAccumulator -= count;
             var emit = new ParticleSystem.EmitParams { position = position + Vector3.up * 0.6f, applyShapeToPosition = true };
+            // The asphalt's smoke keeps the system's own colour; any other ground tints it its own.
+            bool tinted = ground.smokeColor != DriveSurfaces.Default.smokeColor;
+            if (tinted) emit.startColor = ground.smokeColor;
             if (!smokeIsRich)
             {
                 smoke.Emit(emit, count);
@@ -276,7 +355,6 @@ namespace CarParty.Fx
                 emit.position = position + Vector3.up * 0.3f;
                 emit.velocity = car.Velocity * 0.12f - transform.forward * Random.Range(0.5f, 2f) - side * (sliding * 0.15f)
                                 + new Vector3(spread.x, 0f, spread.y) + Vector3.up * Random.Range(0.05f, 0.35f);
-                if (ground != Ground.Road) emit.startColor = GroundSurface.DustColor(ground);
                 smoke.Emit(emit, 1);
             }
         }
@@ -287,33 +365,52 @@ namespace CarParty.Fx
         Vector3 WheelContact(CarController.Wheel wheel) =>
             wheel.anchor.position - transform.up * (wheel.suspensionLength + car.WheelRadius) + Vector3.up * 0.03f;
 
-        void UpdateSkidMark(CarController.Wheel wheel, bool marking)
+        // A mark per wheel: its ground and whether it is a slide's mark or a rolling track. Either changing (onto the
+        // grass, or the slide ending into ruts) finishes the mark and starts the next, joined at the same point.
+        class SkidMark
         {
-            skidMarks.TryGetValue(wheel, out var trail);
-            if (!marking)
-            {
-                if (trail)
-                {
-                    // Detach the finished mark: it fades out on its own and a new one starts next slide,
-                    // so separate slides are never joined by a straight line.
-                    trail.emitting = false;
-                    Destroy(trail.gameObject, SkidMarkLifetime);
-                    skidMarks.Remove(wheel);
-                }
-                return;
-            }
-
-            if (!trail)
-            {
-                trail = CreateSkidMark();
-                trail.transform.position = WheelContact(wheel);
-                trail.Clear();
-                skidMarks[wheel] = trail;
-            }
-            trail.transform.SetPositionAndRotation(WheelContact(wheel), Quaternion.LookRotation(Vector3.up, transform.forward));
+            public TrailRenderer trail;
+            public DriveSurface ground;
+            public float slide;
         }
 
-        TrailRenderer CreateSkidMark()
+        void UpdateSkidMark(CarController.Wheel wheel, bool marking, DriveSurface ground, float slide)
+        {
+            skidMarks.TryGetValue(wheel, out var mark);
+            Vector3 contact = WheelContact(wheel);
+            if (mark != null && (!marking || mark.ground != ground || !Mathf.Approximately(mark.slide, slide)))
+            {
+                // Detach the finished mark: it fades out on its own and a new one starts next slide,
+                // so separate slides are never joined by a straight line.
+                if (mark.trail)
+                {
+                    mark.trail.emitting = false;
+                    Destroy(mark.trail.gameObject, SkidMarkLifetime);
+                }
+                skidMarks.Remove(wheel);
+                bool joined = marking;
+                Vector3 last = mark.trail ? mark.trail.transform.position : contact;
+                mark = null;
+                if (!joined) return;
+                mark = StartSkidMark(wheel, ground, slide, contact);
+                mark.trail.AddPosition(last);
+            }
+            if (!marking) return;
+            mark ??= StartSkidMark(wheel, ground, slide, contact);
+            mark.trail.transform.SetPositionAndRotation(contact, Quaternion.LookRotation(Vector3.up, transform.forward));
+        }
+
+        SkidMark StartSkidMark(CarController.Wheel wheel, DriveSurface ground, float slide, Vector3 contact)
+        {
+            var mark = new SkidMark { trail = CreateSkidMark(ground, slide), ground = ground, slide = slide };
+            mark.trail.transform.SetPositionAndRotation(contact, Quaternion.LookRotation(Vector3.up, transform.forward));
+            mark.trail.Clear();
+            skidMarks[wheel] = mark;
+            return mark;
+        }
+
+        /// <summary>A mark on <paramref name="ground"/>: a slide's (<paramref name="slide"/> 1) or a rolling track (0).</summary>
+        TrailRenderer CreateSkidMark(DriveSurface ground, float slide)
         {
             var go = new GameObject("SkidMark");
             var trail = go.AddComponent<TrailRenderer>();
@@ -329,13 +426,15 @@ namespace CarParty.Fx
             trail.alignment = LineAlignment.TransformZ;
             trail.time = SkidMarkLifetime;
             trail.minVertexDistance = 0.35f; // a point every 35 cm: still a smooth arc, a third fewer vertices
-            trail.widthMultiplier = 0.28f;
+            trail.widthMultiplier = 0.28f * ground.skidWidth * (slide > 0f ? 1f : 0.85f);
             trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             trail.receiveShadows = false;
+            var colour = ground.skidColor;
+            float alpha = slide > 0f ? colour.a : ground.rollingMarks;
             var gradient = new Gradient();
             gradient.SetKeys(
-                new[] { new GradientColorKey(new Color(0.08f, 0.08f, 0.08f), 0f), new GradientColorKey(new Color(0.08f, 0.08f, 0.08f), 1f) },
-                new[] { new GradientAlphaKey(0.55f, 0f), new GradientAlphaKey(0.4f, 0.7f), new GradientAlphaKey(0f, 1f) });
+                new[] { new GradientColorKey(colour, 0f), new GradientColorKey(colour, 1f) },
+                new[] { new GradientAlphaKey(alpha, 0f), new GradientAlphaKey(alpha * 0.73f, 0.7f), new GradientAlphaKey(0f, 1f) });
             trail.colorGradient = gradient;
             return trail;
         }

@@ -107,6 +107,36 @@ namespace CarParty.Cameras
                 return pulseDegrees * (1f - t) * (1f - t);
             }
         }
+        // ---- The landing dip (Fx.CarFx): the camera drops with the car as it lands, springs back with a small overshoot ----
+        static float landDepth, landStart = -10f;
+        const float LandDropTime = 0.08f, LandSettleTime = 0.38f;
+
+        /// <summary>
+        /// The watched car landed, <paramref name="hard"/> 0 (a hop) .. 1 (a big drop): the camera sinks with it and
+        /// nods, then springs back. A harder landing still playing is not cut short by a softer one.
+        /// </summary>
+        public static void Land(float hard)
+        {
+            if (!float.IsFinite(hard) || hard <= 0f) return;
+            float depth = Mathf.Lerp(0.05f, 0.34f, Mathf.Clamp01(hard));
+            if (depth < LandDip) return;
+            landDepth = depth;
+            landStart = Time.unscaledTime;
+        }
+
+        /// <summary>How far (m) the landing dip has the camera sunk now: + down, a little - on the way back up.</summary>
+        public static float LandDip
+        {
+            get
+            {
+                float x = Time.unscaledTime - landStart;
+                if (x < 0f || x >= LandDropTime + LandSettleTime) return 0f;
+                if (x < LandDropTime) return landDepth * Mathf.SmoothStep(0f, 1f, x / LandDropTime);
+                float u = (x - LandDropTime) / LandSettleTime;
+                return landDepth * Mathf.Cos(u * Mathf.PI * 1.25f) * (1f - u) * (1f - u);
+            }
+        }
+
         /// <summary>The player's chosen field of view at rest (the settings page; 60 is the game's own).</summary>
         public float RestFov => baseFov + (GraphicsOptions.FieldOfView.Value - 60f);
         public float Pushback { get; private set; }

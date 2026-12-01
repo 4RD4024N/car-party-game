@@ -98,6 +98,7 @@ namespace CarParty.Audio
             distanceFilter = engineObject.AddComponent<AudioLowPassFilter>();
             distanceFilter.cutoffFrequency = 22000f;
             tires = new TireSoundMixer(transform);
+            roll = new SurfaceRollMixer(transform);
             lastYaw = transform.eulerAngles.y;
             car.TuningChanged += ApplyTuning;
             ApplyTuning();
@@ -119,6 +120,9 @@ namespace CarParty.Audio
 
         /// <summary>The tyre noise (levels for tests and tuning).</summary>
         public TireSoundMixer Tires => tires;
+        /// <summary>The ground's own noise under the tyres: gravel, grass, a kerb (levels for tests and tuning).</summary>
+        public SurfaceRollMixer Roll => roll;
+        SurfaceRollMixer roll;
         /// <summary>The engine voice.</summary>
         public EngineSynth Engine => engine;
 
@@ -233,6 +237,7 @@ namespace CarParty.Audio
                 engine.Drive(0f, 0f, 0f);
                 engine.Boosting = false;
                 tires.Silence();
+                roll.Silence();
                 return;
             }
 
@@ -318,9 +323,13 @@ namespace CarParty.Audio
             float yawRate = Mathf.DeltaAngle(lastYaw, yaw) * Mathf.Deg2Rad / dt;
             lastYaw = yaw;
 
+            var road = Surfaces.DriveSurfaces.Default;
+            float carSpeed = car.Velocity.magnitude;
+            roll.Begin(carSpeed);
             if (car.GroundedWheelCount == 0)
             {
                 tires.Update(0f, 0f, 1f, 0, heavy, volume, dt);
+                roll.End(volume, dt);
                 return;
             }
 
@@ -330,9 +339,13 @@ namespace CarParty.Audio
                 float slip = 0f, rubSpeed = 0f, load = 1f, loudest = -1f;
                 int sliding = 0;
                 Vector3 where = Vector3.zero;
+                var loudGround = road;
                 foreach (var wheel in car.Wheels)
                 {
+                    roll.CountWheel();
                     if (!wheel.grounded) continue;
+                    var ground = wheel.surface ? wheel.surface : road;
+                    roll.Add(ground, Mathf.Max(Mathf.Abs(wheel.rollingSpeed), carSpeed), wheel.combinedSlip);
                     if (wheel.combinedSlip > 1f) sliding++;
                     float worked = wheel.combinedSlip * (0.3f + wheel.slipSpeed);
                     if (worked <= loudest) continue;
@@ -340,11 +353,14 @@ namespace CarParty.Audio
                     slip = wheel.combinedSlip;
                     rubSpeed = wheel.slipSpeed;
                     load = wheel.loadShare;
+                    loudGround = ground;
                     where = transform.InverseTransformPoint(wheel.anchor.position)
                             - Vector3.up * (wheel.suspensionLength + car.WheelRadius);
                 }
                 tires.Place(where, dt);
+                tires.SurfaceScale = loudGround.tireSqueal;
                 tires.Update(slip, rubSpeed, load, sliding, heavy, volume, dt);
+                roll.End(volume, dt);
                 return;
             }
 
@@ -365,8 +381,22 @@ namespace CarParty.Audio
             float estimate = Mathf.Max(lateralSlip, longSlip);
             float rub = Mathf.Abs(side) + (longSlip > 0f ? 1.5f : 0f);
             int wheelsSliding = estimate > 1f ? Mathf.Clamp(car.GroundedWheelCount / 2, 1, 4) : 0;
+            // Each wheel's ground, at the estimated slip; the squeal by the grounds the wheels are on.
+            float squeal = 0f;
+            int onGround = 0;
+            foreach (var wheel in car.Wheels)
+            {
+                roll.CountWheel();
+                if (!wheel.grounded) continue;
+                var ground = wheel.surface ? wheel.surface : road;
+                roll.Add(ground, carSpeed, estimate);
+                squeal += ground.tireSqueal;
+                onGround++;
+            }
+            tires.SurfaceScale = onGround > 0 ? squeal / onGround : 1f;
             tires.Place(new Vector3(0f, 0f, lateralSlip >= longSlip ? -rearAxleOffset : 0f), dt);
             tires.Update(estimate, rub, 1f, wheelsSliding, heavy, volume, dt);
+            roll.End(volume, dt);
         }
     }
 }

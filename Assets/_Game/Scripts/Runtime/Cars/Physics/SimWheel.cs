@@ -1,3 +1,4 @@
+using CarParty.Surfaces;
 using UnityEngine;
 
 namespace CarParty.Cars
@@ -50,6 +51,11 @@ namespace CarParty.Cars
         public Vector3 SuspensionAnchor { get; private set; }
         /// <summary>What the spring and damper pushed the hull with this step, at <see cref="SuspensionAnchor"/>.</summary>
         public Vector3 SuspensionForce { get; private set; }
+        /// <summary>The ground under the tyre as it looks and sounds (null until it first touches one).</summary>
+        public DriveSurface Surface { get; private set; }
+        /// <summary>This step's drag from the ground (grass, sand) and where it pushes: for the step's own force sums.</summary>
+        public Vector3 SurfaceDragForce { get; private set; }
+        public Vector3 SurfaceDragPoint { get; private set; }
 
         /// <summary>
         /// Spring from a ride frequency (Hz) and damping ratio. Travel is derived so the car still rests exactly at
@@ -89,6 +95,7 @@ namespace CarParty.Cars
             float steer = IsSteerable ? steerAngle : 0f;
             Compression = 0f;
             SuspensionForce = Vector3.zero;
+            SurfaceDragForce = Vector3.zero;
 
             float maxSpring = suspensionTravel * 2f;
             Vector3 center = RestCenter;
@@ -105,7 +112,14 @@ namespace CarParty.Cars
                 return;
             }
 
-            springLength = Mathf.Clamp(hit.distance - Radius, 0f, maxSpring);
+            // The ground: its looks for the effects, its handling (never a mere colour guess) for the grip and drag.
+            DriveSurfaces.Resolve(hit, out var looks, out var handling);
+            Surface = looks;
+            float strength = DriveSurfaceScene.PhysicsStrength;
+
+            // Its small bumps (a kerb's stripes, rough gravel) lift the tyre as if the ground were that much higher.
+            float bump = handling.BumpAt(hit.point) * strength;
+            springLength = Mathf.Clamp(hit.distance - Radius - bump, 0f, maxSpring);
             float compression = maxSpring - springLength;
             Compression = compression;
             // Compression rate straight from the hull's velocity at the anchor - no spikes when a wheel lands
@@ -126,7 +140,22 @@ namespace CarParty.Cars
             Load = suspensionForce;
             nominalLoad = massShare * UnityEngine.Physics.gravity.magnitude;
             var surface = hit.collider.GetComponentInParent<TireSurface>();
-            tireFrictionNow = tireFriction * (surface ? surface.Grip : 1f);
+            tireFrictionNow = tireFriction * (surface ? surface.Grip : 1f) * Mathf.Lerp(1f, handling.grip, strength);
+            // Loose ground lets go gradually: the tyre peaks at a wider angle and slides on longer before it bites.
+            PeakSlipAngleDeg *= Mathf.Lerp(1f, handling.slipAngleScale, strength);
+
+            // Soft ground holds the car back (by the tyre's speed and how hard it's pressed), pushing at the height of
+            // the centre of mass: a car half on the grass is pulled round toward it, but doesn't nose-dive.
+            float drag = handling.rollingDrag * strength;
+            if (drag > 0f && nominalLoad > 0f)
+            {
+                float pressed = Mathf.Clamp(suspensionForce / nominalLoad, 0f, 2f);
+                Vector3 force = -wheelForward * (ForwardSpeed * drag * massShare * pressed);
+                Vector3 point = hit.point + hullUp * Vector3.Dot(body.worldCenterOfMass - hit.point, hullUp);
+                body.AddForceAtPosition(force, point, ForceMode.Force);
+                SurfaceDragForce = force;
+                SurfaceDragPoint = point;
+            }
 
             contactPoint = hit.point;
             contactForward = wheelForward;

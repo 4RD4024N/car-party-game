@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1db36f5a1dc374b51aa1efad5159f31f, type: 3}
+  m_Name: Sand
+  m_EditorClassIdentifier: CarParty.Runtime::CarParty.Surfaces.DriveSurface
+  keywords:
+  - sand
+  grip: 0.55
+  slipAngleScale: 2
+  rollingDrag: 0.16
+  bumpHeight: 0.004
+  bumpSpacing: 0.6
+  smokeColor: {r: 0.86, g: 0.76, b: 0.58, a: 0.65}
+  smokeAmount: 1.8
+  drivingDust: 1.3
+  debrisShapeA: 3
+  debrisColorA: {r: 0.84, g: 0.74, b: 0.55, a: 1}
+  debrisShapeB: 3
+  debrisColorB: {r: 0.72, g: 0.6, b: 0.42, a: 1}
+  debrisAmount: 1.4
+  skidColor: {r: 0.5, g: 0.4, b: 0.27, a: 0.5}
+  skidWidth: 1.5
+  rollingMarks: 0.45
+  tireSqueal: 0.05
+  rollSound: 4
+  rollClip: {fileID: 0}
+  rollVolume: 0.6
+  slideVolume: 1.1
+  landingSound: 7
+  vibration: 0.05

@@ -273,6 +273,7 @@ namespace CarParty.Cars
                     friction *= Mathf.Lerp(1f, .79f, Mathf.InverseLerp(.72f, .92f, engine.Rpm));
                 wheel.UpdateContact(hullForward, hullUp, SteerAngle, friction, massShare);
                 AddedForce(wheel.SuspensionForce, wheel.SuspensionAnchor);
+                if (wheel.SurfaceDragForce != Vector3.zero) AddedForce(wheel.SurfaceDragForce, wheel.SurfaceDragPoint);
                 if (wheel.IsGrounded) grounded++;
             }
             GroundedCount = grounded;

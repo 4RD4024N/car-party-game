@@ -13,6 +13,8 @@ namespace CarParty.Fx
     {
         static ParticleSystem flash, fireball, fire, smoke, sparks, tintSparks, embers, ring, debris, blobs, tracers, fireworks, confetti, scorch,
             motes, pluses;
+        /// <summary>Bits of the ground a tyre flings up, one system per shape (Surfaces.DebrisShape); null without the atlas.</summary>
+        static ParticleSystem[] groundBits;
         static FxFlashLights lights;
         static FxClock clock;
         static GameObject root;
@@ -42,6 +44,7 @@ namespace CarParty.Fx
             scorch = Scorch();
             motes = Motes();
             pluses = Pluses();
+            groundBits = GroundBits(root.transform, Resources.Load<Material>(GroundBitsMaterial));
             clock = root.AddComponent<FxClock>();
             lights = root.AddComponent<FxFlashLights>();
             return true;
@@ -99,7 +102,7 @@ namespace CarParty.Fx
                 Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.6f, 0.5f, new Color(1f, 0.8f, 0.55f, 0.75f));
                 Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(7f, 9f),
                     new Color(0.05f, 0.04f, 0.035f, 0.8f));
-                var dust = GroundSurface.DustColor(GroundSurface.At(hit.point + Vector3.up * 0.5f));
+                var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
                 dust.a = 0.5f;
                 int puffs = Mathf.Clamp(Mathf.RoundToInt(14 * Mathf.Sqrt(s)), 8, 20);
                 for (int i = 0; i < puffs; i++)
@@ -757,16 +760,48 @@ namespace CarParty.Fx
             return true;
         }
 
-        /// <summary>Bits a tyre throws up off soft ground (earth, torn grass): <paramref name="count"/> of them,
-        /// flung along <paramref name="velocity"/> and falling.</summary>
-        public static bool Clods(Vector3 point, Vector3 velocity, int count, Ground ground)
+        /// <summary>Bits a tyre throws up off loose ground (stones, earth, torn grass, sand), in the ground's own colours:
+        /// <paramref name="count"/> of them, flung along <paramref name="velocity"/> and falling.</summary>
+        public static bool Clods(Vector3 point, Vector3 velocity, int count, Surfaces.DriveSurface ground)
         {
-            if (!Ready()) return false;
+            if (!Ready() || !ground) return false;
             for (int i = 0; i < count; i++)
-                Emit(blobs, point + Random.insideUnitSphere * 0.15f, velocity + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f),
-                    Random.Range(0.04f, 0.1f), Random.Range(0.6f, 1.1f), GroundSurface.BitsColor(ground), true);
+            {
+                var shape = ground.PickDebris(out var color);
+                Vector3 at = point + Random.insideUnitSphere * 0.15f;
+                Vector3 fling = velocity + Random.insideUnitSphere * 2.5f + Vector3.up * Random.Range(1.5f, 4f);
+                if (groundBits == null)
+                {
+                    // No atlas yet: the old paint drops.
+                    Emit(blobs, at, fling, Random.Range(0.04f, 0.1f), Random.Range(0.6f, 1.1f), color, true);
+                    continue;
+                }
+                var (minSize, maxSize, minLife, maxLife, lift) = BitLook(shape);
+                // Grains come in a spray: a few more, a little quicker.
+                int n = shape == Surfaces.DebrisShape.Grain && Random.value < 0.5f ? 2 : 1;
+                for (int k = 0; k < n; k++)
+                    Emit(groundBits[(int)shape], at, fling * lift + Random.insideUnitSphere * 0.6f, Random.Range(minSize, maxSize),
+                        Random.Range(minLife, maxLife), color);
+            }
             return true;
         }
+
+        /// <summary>One bit into <paramref name="systems"/> (from <see cref="GroundBits"/>), as a tyre throws it.</summary>
+        public static void EmitGroundBit(ParticleSystem[] systems, Surfaces.DebrisShape shape, Vector3 point, Vector3 velocity, Color color)
+        {
+            var (minSize, maxSize, minLife, maxLife, lift) = BitLook(shape);
+            Emit(systems[(int)shape], point, velocity * lift, Random.Range(minSize, maxSize), Random.Range(minLife, maxLife), color);
+        }
+
+        // Each shape's size (m), life (s) and how far it's thrown (light blades lift off less, grains spray further).
+        static (float minSize, float maxSize, float minLife, float maxLife, float lift) BitLook(Surfaces.DebrisShape shape) => shape switch
+        {
+            // Sizes of the whole sprite cell: the bit itself fills about two thirds of it.
+            Surfaces.DebrisShape.Pebble => (0.15f, 0.28f, 0.9f, 1.5f, 1f),
+            Surfaces.DebrisShape.Blade => (0.26f, 0.44f, 1.3f, 2.1f, 0.8f),
+            Surfaces.DebrisShape.Clod => (0.14f, 0.26f, 0.8f, 1.3f, 0.9f),
+            _ => (0.18f, 0.3f, 0.6f, 1f, 1.15f),
+        };
 
         /// <summary>A puff of dust where something lands (<paramref name="size"/> metres across).</summary>
         public static bool Dust(Vector3 point, float size, Color color)
@@ -1171,6 +1206,98 @@ namespace CarParty.Fx
             texture.SetPixels32(pixels);
             texture.Apply(true, true);
             return texture;
+        }
+
+        /// <summary>Resources/DriveSurfaces/M_GroundBits: the debris atlas (4×4, a row a shape) on a lit cutout particle material.</summary>
+        public const string GroundBitsMaterial = "DriveSurfaces/M_GroundBits";
+
+        // The ground's bits as sprites from the atlas, each shape its own system with its own fall: stones heavy and
+        // bouncing, blades drifting and fluttering down, clods landing dead, grains a quick spray.
+        /// <summary>The four systems (a shape each, Surfaces.DebrisShape order) under <paramref name="parent"/>; null
+        /// without the material. Public for the editor's preview.</summary>
+        public static ParticleSystem[] GroundBits(Transform parent, Material material)
+        {
+            if (!material) return null;
+            var systems = new ParticleSystem[4];
+            for (int row = 0; row < 4; row++)
+            {
+                var shape = (Surfaces.DebrisShape)row;
+                var go = new GameObject("GroundBits_" + shape);
+                go.transform.SetParent(parent, false);
+                var system = go.AddComponent<ParticleSystem>();
+                system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                var main = system.main;
+                main.simulationSpace = ParticleSystemSimulationSpace.World;
+                main.playOnAwake = false;
+                main.maxParticles = 700;
+                main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+                var emission = system.emission;
+                emission.enabled = false;
+                var emitShape = system.shape;
+                emitShape.enabled = false;
+
+                // A random picture of this row, kept for the bit's life.
+                var sheet = system.textureSheetAnimation;
+                sheet.enabled = true;
+                sheet.mode = ParticleSystemAnimationMode.Grid;
+                sheet.numTilesX = 4;
+                sheet.numTilesY = 4;
+                sheet.animation = ParticleSystemAnimationType.WholeSheet;
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(row * 4 / 16f, (row * 4 + 3.99f) / 16f);
+                sheet.cycleCount = 1;
+
+                var renderer = system.GetComponent<ParticleSystemRenderer>();
+                renderer.sharedMaterial = material;
+                renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = true;
+                renderer.minParticleSize = 0f;
+                renderer.maxParticleSize = 1f;
+
+                var spin = system.rotationOverLifetime;
+                spin.enabled = true;
+                switch (shape)
+                {
+                    case Surfaces.DebrisShape.Pebble:
+                        main.gravityModifier = 2f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-11f, 11f);
+                        Collide(system, 0.35f, 0.4f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.25f; }
+                        break;
+                    case Surfaces.DebrisShape.Blade:
+                        main.gravityModifier = 0.45f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-8f, 8f);
+                        // Quadratic drag: flung out fast, then drifting down at ~2.7 m/s, fluttering.
+                        Drag(system, 0.6f);
+                        var flutter = system.noise;
+                        flutter.enabled = true;
+                        flutter.strength = 1.4f;
+                        flutter.frequency = 1.6f;
+                        flutter.scrollSpeed = 0.8f;
+                        flutter.quality = ParticleSystemNoiseQuality.Low;
+                        Collide(system, 0.05f, 0.9f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.2f; }
+                        break;
+                    case Surfaces.DebrisShape.Clod:
+                        main.gravityModifier = 2.2f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-7f, 7f);
+                        Collide(system, 0.08f, 0.85f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.5f; }
+                        break;
+                    default:
+                        main.gravityModifier = 1.8f;
+                        spin.z = new ParticleSystem.MinMaxCurve(-5f, 5f);
+                        Drag(system, 0.6f);
+                        Collide(system, 0.2f, 0.6f);
+                        { var landed = system.collision; landed.lifetimeLoss = 0.6f; }
+                        break;
+                }
+                // Whole until near the end, then shrinking away (no pop).
+                SizeCurve(system, new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f));
+                system.Play();
+                systems[row] = system;
+            }
+            return systems;
         }
 
         static ParticleSystem Debris()
