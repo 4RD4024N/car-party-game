@@ -7059,14 +7059,14 @@ MonoBehaviour:
   driftV2:
     normalLock: 40
     driftLock: 65
-    steerSmoothness: 10
+    steerSmoothness: 8
     assistSmoothness: 10
     assistStrength: 0.4
     minAssistSpeedKmh: 15
     assistedInputShare: 1
     handbrakeResponseTime: 0.1
     handbrakeRearGrip: 1
-    forwardAcceleration: 2
+    forwardAcceleration: 1
   simProfile:
     mass: 1200
     centerOfMassAboveAxles: 0.18
@@ -7861,14 +7861,14 @@ MonoBehaviour:
   driftV2:
     normalLock: 40
     driftLock: 65
-    steerSmoothness: 10
+    steerSmoothness: 8
     assistSmoothness: 10
     assistStrength: 0.4
     minAssistSpeedKmh: 15
     assistedInputShare: 1
     handbrakeResponseTime: 0.1
     handbrakeRearGrip: 1
-    forwardAcceleration: 2
+    forwardAcceleration: 1
   simProfile:
     mass: 1200
     centerOfMassAboveAxles: 0.18

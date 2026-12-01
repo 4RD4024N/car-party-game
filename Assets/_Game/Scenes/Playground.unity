@@ -1478,7 +1478,7 @@ MonoBehaviour:
   driftV2:
     normalLock: 40
     driftLock: 65
-    steerSmoothness: 10
+    steerSmoothness: 8
     assistSmoothness: 10
     assistStrength: 0.4
     minAssistSpeedKmh: 15

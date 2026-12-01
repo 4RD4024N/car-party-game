@@ -11,14 +11,14 @@ namespace CarParty.Cars
     {
         public float normalLock = 40f;
         public float driftLock = 65f;
-        public float steerSmoothness = 10f;
+        public float steerSmoothness = 8f;
         public float assistSmoothness = 10f;
         [Range(0f, 1f)] public float assistStrength = 0.4f;
         public float minAssistSpeedKmh = 15f;
         [Range(0f, 1f)] public float assistedInputShare = 1f;
         public float handbrakeResponseTime = 0.1f;
         [Range(0f, 1f)] public float handbrakeRearGrip = 1f;
-        public float forwardAcceleration = 2f;
+        public float forwardAcceleration = 1f;
     }
 
     public sealed class DriftHandlingV2
