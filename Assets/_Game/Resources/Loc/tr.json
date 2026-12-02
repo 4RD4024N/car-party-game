@@ -823,7 +823,7 @@
   "ui.help.camera.match": "{Camera}: Kamera ({camera})   ·   {Look}: Etrafa bak   ·   {Emote}: İfade   ·   {Table} basılı: Maç tablosu",
   "ui.help.spectate": "{Spectate}: Oyuncu değiştir",
   "ui.help.drone": "{DroneMove}: Uç   ·   {Look}: Dön   ·   {DroneZoom}: Yakınlaş / uzaklaş   ·   {Drop}: Bırak   ·   {Spectate}: Oyuncuya atla   ·   {Emote}: İfade",
-  "ui.help.drone.follow": "{Spectate}: Hedef seç   ·   {Drop}: Yağ dök   ·   {DropAlt}: Lastik at   ·   {DroneZoom}: Yakınlaş / uzaklaş   ·   {Emote}: İfade",
+  "ui.help.drone.follow": "{DroneMove}: Nişan al   ·   {Look}: Kamerayı çevir   ·   {Spectate}: Hedef seç   ·   {Drop}: Yağ dök   ·   {DropAlt}: Lastik at   ·   {DroneZoom}: Yakınlaş / uzaklaş   ·   {Emote}: İfade",
   "ui.howto.caption": "NASIL OYNANIR",
   "ui.title.solo": "TEK OYUNCU",
   "ui.title.online": "ONLINE OYNA",

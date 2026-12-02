@@ -1,0 +1,1045 @@
+{
+ "Icon_Rocket": {
+  "size_xyz": [
+   0.52,
+   0.52,
+   0.8
+  ],
+  "bbox": [
+   [
+    -0.26,
+    0.26
+   ],
+   [
+    -0.26,
+    0.26
+   ],
+   [
+    -0.4,
+    0.4
+   ]
+  ],
+  "tris": 882,
+  "bbox_centre": [
+   0.0,
+   -0.0,
+   -0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 882,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Rocket",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 8,
+  "colours": [
+   "1f1f24",
+   "2b2b30",
+   "8b8f93",
+   "bff3ff",
+   "c9cccf",
+   "f2f2ed",
+   "ff591a",
+   "ff8a1f"
+  ],
+  "fbx_bytes": 41596,
+  "longest_edge": 0.8,
+  "tris_before": 226,
+  "ok": true
+ },
+ "Icon_Homing": {
+  "size_xyz": [
+   0.7907,
+   0.27,
+   0.7907
+  ],
+  "bbox": [
+   [
+    -0.3953,
+    0.3953
+   ],
+   [
+    -0.135,
+    0.135
+   ],
+   [
+    -0.3953,
+    0.3953
+   ]
+  ],
+  "tris": 974,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 974,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Homing",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 9,
+  "colours": [
+   "1f1f24",
+   "2b2b30",
+   "8b8f93",
+   "bff3ff",
+   "c9cccf",
+   "d2fcff",
+   "f2268c",
+   "f2f2ed",
+   "ff73b3"
+  ],
+  "fbx_bytes": 48460,
+  "longest_edge": 0.7907,
+  "tris_before": 430,
+  "ok": true
+ },
+ "Icon_Gun": {
+  "size_xyz": [
+   0.4405,
+   0.8,
+   0.68
+  ],
+  "bbox": [
+   [
+    -0.2202,
+    0.2202
+   ],
+   [
+    -0.4,
+    0.4
+   ],
+   [
+    -0.34,
+    0.34
+   ]
+  ],
+  "tris": 926,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 926,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Gun",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "1f1f24",
+   "2b2b30",
+   "8b8f93",
+   "c9cccf",
+   "d9ad33",
+   "ffd933",
+   "ffe27a"
+  ],
+  "fbx_bytes": 41884,
+  "longest_edge": 0.8,
+  "tris_before": 220,
+  "ok": true
+ },
+ "Icon_Mine": {
+  "size_xyz": [
+   0.7982,
+   0.7982,
+   0.3567
+  ],
+  "bbox": [
+   [
+    -0.3991,
+    0.3991
+   ],
+   [
+    -0.3991,
+    0.3991
+   ],
+   [
+    -0.1784,
+    0.1784
+   ]
+  ],
+  "tris": 942,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 942,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Mine",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "2b2b30",
+   "8b8f93",
+   "a82a22",
+   "c9cccf",
+   "e61a1a",
+   "e63c32",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 43740,
+  "longest_edge": 0.7982,
+  "tris_before": 148,
+  "ok": true
+ },
+ "Icon_Oil": {
+  "size_xyz": [
+   0.7056,
+   0.7198,
+   0.8
+  ],
+  "bbox": [
+   [
+    -0.3528,
+    0.3528
+   ],
+   [
+    -0.3599,
+    0.3599
+   ],
+   [
+    -0.4,
+    0.4
+   ]
+  ],
+  "tris": 552,
+  "bbox_centre": [
+   0.0,
+   -0.0,
+   -0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 552,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Oil",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "1f1f24",
+   "24204f",
+   "40335a",
+   "7a4fc9",
+   "9a7fd6",
+   "c9cccf",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 34684,
+  "longest_edge": 0.8,
+  "tris_before": 240,
+  "ok": true
+ },
+ "Icon_Shockwave": {
+  "size_xyz": [
+   0.7884,
+   0.2,
+   0.7827
+  ],
+  "bbox": [
+   [
+    -0.3942,
+    0.3942
+   ],
+   [
+    -0.1,
+    0.1
+   ],
+   [
+    -0.3913,
+    0.3913
+   ]
+  ],
+  "tris": 1120,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 1120,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Shockwave",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 4,
+  "colours": [
+   "2e7dff",
+   "4d99ff",
+   "a8d0ff",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 48844,
+  "longest_edge": 0.7884,
+  "tris_before": 608,
+  "ok": true
+ },
+ "Icon_Nitro": {
+  "size_xyz": [
+   0.354,
+   0.3561,
+   0.8
+  ],
+  "bbox": [
+   [
+    -0.177,
+    0.177
+   ],
+   [
+    -0.1781,
+    0.1781
+   ],
+   [
+    -0.4,
+    0.4
+   ]
+  ],
+  "tris": 912,
+  "bbox_centre": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 912,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Nitro",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 8,
+  "colours": [
+   "2b2b30",
+   "33f2ff",
+   "58a6b8",
+   "8b8f93",
+   "9ff3ff",
+   "c9cccf",
+   "d2fcff",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 41580,
+  "longest_edge": 0.8,
+  "tris_before": 354,
+  "ok": true
+ },
+ "Icon_Shield": {
+  "size_xyz": [
+   0.72,
+   0.2,
+   0.79
+  ],
+  "bbox": [
+   [
+    -0.36,
+    0.36
+   ],
+   [
+    -0.1,
+    0.1
+   ],
+   [
+    -0.395,
+    0.395
+   ]
+  ],
+  "tris": 588,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 588,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Shield",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 6,
+  "colours": [
+   "2e9e45",
+   "4cf26a",
+   "59ff73",
+   "a8ffb8",
+   "c9cccf",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 34476,
+  "longest_edge": 0.79,
+  "tris_before": 72,
+  "ok": true
+ },
+ "Icon_Emp": {
+  "size_xyz": [
+   0.68,
+   0.17,
+   0.76
+  ],
+  "bbox": [
+   [
+    -0.34,
+    0.34
+   ],
+   [
+    -0.085,
+    0.085
+   ],
+   [
+    -0.38,
+    0.38
+   ]
+  ],
+  "tris": 752,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 752,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Emp",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "24204f",
+   "7a4fc9",
+   "8b8f93",
+   "b859ff",
+   "c9cccf",
+   "e0c2ff",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 35404,
+  "longest_edge": 0.76,
+  "tris_before": 244,
+  "ok": true
+ },
+ "Icon_Mystery": {
+  "size_xyz": [
+   0.4894,
+   0.194,
+   0.7801
+  ],
+  "bbox": [
+   [
+    -0.2447,
+    0.2447
+   ],
+   [
+    -0.097,
+    0.097
+   ],
+   [
+    -0.3901,
+    0.3901
+   ]
+  ],
+  "tris": 896,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 896,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Mystery",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 2,
+  "colours": [
+   "c9cccf",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 46540,
+  "longest_edge": 0.7801,
+  "tris_before": 472,
+  "ok": true
+ },
+ "Icon_Teleport": {
+  "size_xyz": [
+   0.78,
+   0.164,
+   0.71
+  ],
+  "bbox": [
+   [
+    -0.39,
+    0.39
+   ],
+   [
+    -0.082,
+    0.082
+   ],
+   [
+    -0.355,
+    0.355
+   ]
+  ],
+  "tris": 340,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 340,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Teleport",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 5,
+  "colours": [
+   "4aa58e",
+   "5f7a6b",
+   "a8ffb8",
+   "c9cccf",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 26828,
+  "longest_edge": 0.78,
+  "tris_before": 100,
+  "ok": true
+ },
+ "Icon_Leader": {
+  "size_xyz": [
+   0.6927,
+   0.6634,
+   0.652
+  ],
+  "bbox": [
+   [
+    -0.3463,
+    0.3463
+   ],
+   [
+    -0.3317,
+    0.3317
+   ],
+   [
+    -0.326,
+    0.326
+   ]
+  ],
+  "tris": 1000,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 1000,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Leader",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 11,
+  "colours": [
+   "4d99ff",
+   "a38d3e",
+   "a82a22",
+   "c9cccf",
+   "d62828",
+   "d9ad33",
+   "e61a1a",
+   "e63c32",
+   "f2c726",
+   "f2f2ed",
+   "ffe27a"
+  ],
+  "fbx_bytes": 46748,
+  "longest_edge": 0.6927,
+  "tris_before": 330,
+  "ok": true
+ },
+ "Icon_Hook": {
+  "size_xyz": [
+   0.4727,
+   0.152,
+   0.7509
+  ],
+  "bbox": [
+   [
+    -0.2363,
+    0.2363
+   ],
+   [
+    -0.076,
+    0.076
+   ],
+   [
+    -0.3755,
+    0.3755
+   ]
+  ],
+  "tris": 656,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 656,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Hook",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "2b2b30",
+   "4a4f57",
+   "8b8f93",
+   "9aa1a9",
+   "c9cccf",
+   "c9cdd2",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 37612,
+  "longest_edge": 0.7509,
+  "tris_before": 268,
+  "ok": true
+ },
+ "Icon_Ghost": {
+  "size_xyz": [
+   0.78,
+   0.206,
+   0.7505
+  ],
+  "bbox": [
+   [
+    -0.39,
+    0.39
+   ],
+   [
+    -0.103,
+    0.103
+   ],
+   [
+    -0.3752,
+    0.3752
+   ]
+  ],
+  "tris": 618,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 618,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Ghost",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 5,
+  "colours": [
+   "1f1f24",
+   "2b2b30",
+   "a9c9e8",
+   "bfeafa",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 35276,
+  "longest_edge": 0.78,
+  "tris_before": 224,
+  "ok": true
+ },
+ "Icon_Smoke": {
+  "size_xyz": [
+   0.7666,
+   0.6274,
+   0.5482
+  ],
+  "bbox": [
+   [
+    -0.3833,
+    0.3833
+   ],
+   [
+    -0.3137,
+    0.3137
+   ],
+   [
+    -0.2741,
+    0.2741
+   ]
+  ],
+  "tris": 402,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 402,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Smoke",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 3,
+  "colours": [
+   "62666c",
+   "8a8d92",
+   "b6bdc4"
+  ],
+  "fbx_bytes": 37308,
+  "longest_edge": 0.7666,
+  "tris_before": 372,
+  "ok": true
+ },
+ "Icon_FakeBox": {
+  "size_xyz": [
+   0.6517,
+   0.6517,
+   0.6517
+  ],
+  "bbox": [
+   [
+    -0.3258,
+    0.3258
+   ],
+   [
+    -0.3258,
+    0.3258
+   ],
+   [
+    -0.3258,
+    0.3258
+   ]
+  ],
+  "tris": 878,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 878,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_FakeBox",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "2b2b30",
+   "4a4f57",
+   "8b8f93",
+   "c9cccf",
+   "f0b8c0",
+   "f2f2ed",
+   "ff73b3"
+  ],
+  "fbx_bytes": 38636,
+  "longest_edge": 0.6517,
+  "tris_before": 276,
+  "ok": true
+ },
+ "Icon_Jump": {
+  "size_xyz": [
+   0.5,
+   0.28,
+   0.8
+  ],
+  "bbox": [
+   [
+    -0.25,
+    0.25
+   ],
+   [
+    -0.14,
+    0.14
+   ],
+   [
+    -0.4,
+    0.4
+   ]
+  ],
+  "tris": 490,
+  "bbox_centre": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 490,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Jump",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 7,
+  "colours": [
+   "2b2b30",
+   "5e9b4f",
+   "8b8f93",
+   "8fc35a",
+   "c8d88a",
+   "c9cccf",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 31948,
+  "longest_edge": 0.8,
+  "tris_before": 98,
+  "ok": true
+ },
+ "Icon_BoostThief": {
+  "size_xyz": [
+   0.574,
+   0.164,
+   0.7871
+  ],
+  "bbox": [
+   [
+    -0.287,
+    0.287
+   ],
+   [
+    -0.082,
+    0.082
+   ],
+   [
+    -0.3936,
+    0.3936
+   ]
+  ],
+  "tris": 556,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 556,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_BoostThief",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 10,
+  "colours": [
+   "2b2b30",
+   "33f2ff",
+   "58a6b8",
+   "8b8f93",
+   "c9cccf",
+   "d2fcff",
+   "f2268c",
+   "f2f2ed",
+   "ff2bd6",
+   "ff73b3"
+  ],
+  "fbx_bytes": 33516,
+  "longest_edge": 0.7871,
+  "tris_before": 192,
+  "ok": true
+ },
+ "Icon_Mirror": {
+  "size_xyz": [
+   0.4484,
+   0.12,
+   0.8
+  ],
+  "bbox": [
+   [
+    -0.2242,
+    0.2242
+   ],
+   [
+    -0.06,
+    0.06
+   ],
+   [
+    -0.4,
+    0.4
+   ]
+  ],
+  "tris": 864,
+  "bbox_centre": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "origin": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "faces": 864,
+  "mesh_objects": 1,
+  "object_name": "DECO_Icon_Mirror",
+  "uv_faces_outside_one_cell": 0,
+  "palette_cells_used": 9,
+  "colours": [
+   "7d6a2c",
+   "8a6a2e",
+   "a38d3e",
+   "bff3ff",
+   "d2fcff",
+   "d9ad33",
+   "e61a1a",
+   "e63c32",
+   "f2f2ed"
+  ],
+  "fbx_bytes": 42796,
+  "longest_edge": 0.8,
+  "tris_before": 272,
+  "ok": true
+ },
+ "_palette_new_cells": {},
+ "_failed": []
+}

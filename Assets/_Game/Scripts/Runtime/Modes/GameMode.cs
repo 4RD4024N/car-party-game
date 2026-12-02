@@ -236,6 +236,8 @@ namespace CarParty.Modes
 
         /// <summary>Every machine: seconds between one drone's drops.</summary>
         public virtual float ChaosCooldown => Core.GameManager.ChaosCooldown;
+        /// <summary>The drops' reach in this mode, times their usual one (GameManager.ChaosRadius).</summary>
+        public virtual float ChaosRadiusScale => 1f;
 
         /// <summary>
         /// Host: a car a drone hit going out of the round soon after is the drone's point. Not where going out is the

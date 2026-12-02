@@ -823,7 +823,7 @@
   "ui.help.camera.match": "{Camera}: Camera ({camera})   ·   {Look}: Look around   ·   {Emote}: Emote   ·   Hold {Table}: Standings",
   "ui.help.spectate": "{Spectate}: Switch player",
   "ui.help.drone": "{DroneMove}: Fly   ·   {Look}: Turn   ·   {DroneZoom}: Zoom   ·   {Drop}: Drop   ·   {Spectate}: Jump to player   ·   {Emote}: Emote",
-  "ui.help.drone.follow": "{Spectate}: Pick target   ·   {Drop}: Drop oil   ·   {DropAlt}: Drop tire   ·   {DroneZoom}: Zoom   ·   {Emote}: Emote",
+  "ui.help.drone.follow": "{DroneMove}: Aim   ·   {Look}: Turn camera   ·   {Spectate}: Pick target   ·   {Drop}: Drop oil   ·   {DropAlt}: Drop tire   ·   {DroneZoom}: Zoom   ·   {Emote}: Emote",
   "ui.howto.caption": "HOW TO PLAY",
   "ui.title.solo": "SINGLE PLAYER",
   "ui.title.online": "PLAY ONLINE",

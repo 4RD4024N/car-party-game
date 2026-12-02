@@ -29,7 +29,11 @@ namespace CarParty.Modes
 
         /// <summary>Model files of the kit a car carries while it holds a power-up, in <see cref="WeaponType"/> order.</summary>
         public static readonly string[] MountModels =
-            { "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp" };
+        {
+            "Mount_Rocket", "Mount_Homing", "Mount_Gun", "Mount_Mine", "Mount_Oil", "Mount_Shockwave", "Mount_Nitro", "Mount_Shield", "Mount_Emp",
+            // The later power-ups' kits (ArtSource/Weapons/_build/build_mounts_v2.py); a missing one is built from shapes.
+            "Mount_Teleport", "Mount_Leader", "Mount_Hook", "Mount_Ghost", "Mount_Smoke", "Mount_FakeBox", "Mount_Jump", "Mount_BoostThief", "Mount_Mirror",
+        };
 
         [Header("Materials (from the project, so a build keeps their shaders)")]
         [Tooltip("The palette the models from Art/Resources/Weapons are drawn with.")]

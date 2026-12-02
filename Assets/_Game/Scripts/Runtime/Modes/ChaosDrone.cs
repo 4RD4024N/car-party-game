@@ -200,7 +200,7 @@ namespace CarParty.Modes
             var aim = new Vector3(focus.x, ground, focus.z);
 
             var kind = gm.Mode.Chaos;
-            float radius = GameManager.ChaosRadius(kind);
+            float radius = GameManager.ChaosRadiusNow(kind);
             aimRing.transform.position = aim + Vector3.up * 0.14f;
             aimRing.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
             aimRing.GetComponent<Renderer>().sharedMaterial = ReadyIn > 0f ? aimWaitMaterial : aimReadyMaterial;
@@ -225,10 +225,18 @@ namespace CarParty.Modes
             CameraRotation = Quaternion.LookRotation(aim + forward * 2f - eye);
         }
 
+        // Riding along: how fast the aim moves over the road (m/s, relative to the car), how far from the car it may go,
+        // how long the camera stays where it was turned before swinging back behind the car, and how fast it swings.
+        const float AimSpeed = 24f, AimReach = 34f, CameraHold = 2.5f, CameraReturn = 0.8f;
+        Vector3 aimOffset;      // the aim, from the target car, in the world's axes (rides along with the car)
+        float lastTurnAt;
+
         /// <summary>
         /// Riding along with a racer (the race: its cars outrun any free drone). Q / E (the spectator keys) pick the car;
-        /// the drone hangs over it, the camera behind, and what it drops lands just where the car will be when it lands -
-        /// an oil slick ({Drop}) or a tyre ({DropAlt}). The ring on the road shows it; the racer sees the red one coming.
+        /// the drone rides along with it and the player aims by hand: {DroneMove} moves the ring on the road (it stays
+        /// where it was put relative to the car), {Look} turns the camera round. Nothing is predicted - a drop takes
+        /// GameManager.ChaosFallSeconds to fall, so the player has to put the ring where the car is going to be: an oil
+        /// slick ({Drop}) or a tyre ({DropAlt}). The racer sees the red ring coming.
         /// </summary>
         void Follow(GameManager gm, NetworkPlayer local)
         {
@@ -237,9 +245,11 @@ namespace CarParty.Modes
             if (!watched || !watched.IsInWorld || watched == local) watched = Target && Target.IsInWorld ? Target : FirstCar(gm);
             if (watched != Target)
             {
-                // A new car: straight over it, not a long glide across the track.
+                // A new car: straight over it, not a long glide across the track; the aim back on it, the camera behind it.
                 if (watched) focus = watched.transform.position;
                 if (watched) yaw = watched.transform.eulerAngles.y;
+                aimOffset = Vector3.zero;
+                lastTurnAt = float.NegativeInfinity;
                 Target = watched;
             }
             var target = Target;
@@ -250,28 +260,40 @@ namespace CarParty.Modes
             }
             if (aimRing) aimRing.SetActive(true);
 
-            var (_, _, dropOil, dropTyre, scroll) = ReadFollowControls();
+            var (move, turn, dropOil, dropTyre, scroll) = ReadFollowControls(dt);
             if (scroll != 0) zoomTarget = Mathf.Clamp(zoomTarget * Mathf.Pow(ZoomStep, -scroll), MinZoom, MaxZoom);
             zoom = Mathf.Lerp(zoom, zoomTarget, 1f - Mathf.Exp(-dt * ZoomEase));
 
-            // Over the car, turning with it (its velocity's heading when moving: a car spun round still points back).
             Vector3 carAt = target.transform.position;
             Vector3 velocity = target.Car ? target.Car.Velocity : Vector3.zero;
             Vector3 flat = new(velocity.x, 0f, velocity.z);
-            float heading = flat.sqrMagnitude > 4f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg : target.transform.eulerAngles.y;
-            yaw = Mathf.LerpAngle(yaw, heading, 1f - Mathf.Exp(-dt * 3f));
-            focus = Vector3.Lerp(focus, carAt, 1f - Mathf.Exp(-dt * 12f));
-            floorY = Mathf.Lerp(floorY, carAt.y, 1f - Mathf.Exp(-dt * 6f));
+            // The camera: the player's to turn; left alone a while, it swings slowly back behind the car's travel.
+            if (Mathf.Abs(turn) > 0.001f)
+            {
+                yaw += turn;
+                lastTurnAt = Time.time;
+            }
+            else if (Time.time - lastTurnAt > CameraHold)
+            {
+                float heading = flat.sqrMagnitude > 4f ? Mathf.Atan2(flat.x, flat.z) * Mathf.Rad2Deg : target.transform.eulerAngles.y;
+                yaw = Mathf.LerpAngle(yaw, heading, 1f - Mathf.Exp(-dt * CameraReturn));
+            }
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // Where the car will be when a drop lands, on the road there.
-            Vector3 ahead = carAt + flat * GameManager.ChaosFallSeconds;
+            // The aim: moved by hand in the camera's axes, kept relative to the car, never further than AimReach from it.
+            aimOffset += rotation * new Vector3(move.x, 0f, move.y) * (AimSpeed * zoom * dt);
+            aimOffset = Vector3.ClampMagnitude(new Vector3(aimOffset.x, 0f, aimOffset.z), AimReach * zoom);
+            Vector3 spot = carAt + aimOffset;
             float ground = carAt.y;
-            if (GroundAt(ahead, carAt.y, out float y)) ground = y;
-            var aim = new Vector3(ahead.x, ground, ahead.z);
+            if (GroundAt(spot, carAt.y, out float y)) ground = y;
+            var aim = new Vector3(spot.x, ground, spot.z);
 
+            // The drone over the aim (the camera behind it), easing after it.
+            focus = Vector3.Lerp(focus, spot, 1f - Mathf.Exp(-dt * 10f));
+            floorY = Mathf.Lerp(floorY, carAt.y, 1f - Mathf.Exp(-dt * 6f));
             float height = Mathf.Min(ChaosDrone.Hover * zoom, RoomAbove(focus, floorY));
             var dronePosition = new Vector3(focus.x, floorY + height, focus.z);
-            float radius = Mathf.Max(GameManager.ChaosRadius(ChaosKind.Oil), GameManager.ChaosRadius(ChaosKind.Tyre));
+            float radius = Mathf.Max(GameManager.ChaosRadiusNow(ChaosKind.Oil), GameManager.ChaosRadiusNow(ChaosKind.Tyre));
             aimRing.transform.position = aim + Vector3.up * 0.14f;
             aimRing.transform.localScale = new Vector3(radius * 2f, 0.01f, radius * 2f);
             aimRing.GetComponent<Renderer>().sharedMaterial = ReadyIn > 0f ? aimWaitMaterial : aimReadyMaterial;
@@ -289,22 +311,33 @@ namespace CarParty.Modes
                 gm.RequestChaosStrike(aim, kind);
             }
 
-            var rotation = Quaternion.Euler(0f, yaw, 0f);
             Vector3 forward = rotation * Vector3.forward;
             Vector3 eye = dronePosition - forward * (CameraBack * zoom) + Vector3.up * (CameraUp * zoom);
             if (Physics.Linecast(dronePosition, eye, out var hit, ~0, QueryTriggerInteraction.Ignore))
                 eye = hit.point + (dronePosition - eye).normalized * 0.4f;
             CameraPosition = eye;
-            CameraRotation = Quaternion.LookRotation(aim + forward * 6f - eye);
+            // Between the car and the ring: both stay in view however far the ring is led.
+            CameraRotation = Quaternion.LookRotation(Vector3.Lerp(carAt, aim, 0.5f) + forward * 3f - eye);
         }
 
-        // Riding along: no flying, two drops - the oil on {Drop} (as bound: F, the left button, X), the tyre on {DropAlt}
-        // (G or the right button as FireBack is bound, the pad's Y: its LB picks the car while watching).
-        static (Vector2 move, float turn, bool oil, bool tyre, int scroll) ReadFollowControls()
+        // Riding along: {DroneMove} (WASD, the arrows, the left stick) moves the aim, {Look} (the mouse, the right stick)
+        // turns the camera, the oil on {Drop} (as bound: F, the left button, X), the tyre on {DropAlt} (G or the right
+        // button as FireBack is bound, the pad's Y: its LB picks the car while watching).
+        static (Vector2 move, float turn, bool oil, bool tyre, int scroll) ReadFollowControls(float dt)
         {
             if (CarInput.Blocked) return (Vector2.zero, 0f, false, false, 0);
             bool oil = false, tyre = false;
             int scroll = 0;
+            Vector2 move = Vector2.zero;
+            float turn = 0f;
+            var keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) move.y += 1f;
+                if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) move.y -= 1f;
+                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1f;
+                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1f;
+            }
             var pad = Gamepad.current;
             bool padLb = pad != null && pad.leftShoulder.wasPressedThisFrame;
             oil |= Controls.KeyBindings.WasPressed("Fire");
@@ -312,17 +345,20 @@ namespace CarParty.Modes
             var mouse = Mouse.current;
             if (mouse != null)
             {
+                turn += mouse.delta.ReadValue().x * MouseTurn;
                 float wheel = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(wheel) > 0.01f) scroll = wheel > 0f ? -1 : 1; // wheel up: closer
             }
             if (pad != null)
             {
+                move += pad.leftStick.ReadValue();
+                turn += pad.rightStick.ReadValue().x * StickTurn * dt;
                 oil |= pad.buttonWest.wasPressedThisFrame;
                 tyre |= pad.buttonNorth.wasPressedThisFrame;
                 if (pad.rightTrigger.wasPressedThisFrame) scroll = -1;
                 else if (pad.leftTrigger.wasPressedThisFrame) scroll = 1;
             }
-            return (Vector2.zero, 0f, oil, tyre, scroll);
+            return (Vector2.ClampMagnitude(move, 1f), turn, oil, tyre, scroll);
         }
 
         // scroll: wheel notches this frame, out positive (-1, 0 or 1).
@@ -478,7 +514,7 @@ namespace CarParty.Modes
                 ChaosKind.Crack => ArenaKit.Box(root, "Charge", from, Vector3.one * 1.1f, ChargeColor, collider: false),
                 _ => ArenaKit.Cylinder(root, "Tyre", from, 1.5f, 0.55f, TyreColor),
             };
-            float radius = GameManager.ChaosRadius(kind);
+            float radius = GameManager.ChaosRadiusNow(kind);
             var ring = ArenaKit.Cylinder(root, "DropRing", at + Vector3.up * 0.12f, radius * 2f, 0.02f, Color.white);
             ring.GetComponent<Renderer>().sharedMaterial = warnMaterial;
             drops.Add(new Drop { body = body, ring = ring, from = from, at = at, startsAt = Time.time, landsAt = Time.time + GameManager.ChaosFallSeconds, kind = kind });
@@ -506,7 +542,7 @@ namespace CarParty.Modes
 
         void Land(Drop drop)
         {
-            float radius = GameManager.ChaosRadius(drop.kind);
+            float radius = GameManager.ChaosRadiusNow(drop.kind);
             switch (drop.kind)
             {
                 case ChaosKind.Oil:

@@ -28,6 +28,13 @@ namespace CarParty.Core
         /// <summary>How far what is dropped reaches.</summary>
         public static float ChaosRadius(ChaosKind kind) => kind switch { ChaosKind.Oil => 5f, ChaosKind.Crack => 9f, _ => 5.5f };
 
+        /// <summary>A drop's reach in the mode now being played (<see cref="GameMode.ChaosRadiusScale"/>).</summary>
+        public static float ChaosRadiusNow(ChaosKind kind)
+        {
+            var mode = Instance ? Instance.Mode : null;
+            return ChaosRadius(kind) * (mode ? mode.ChaosRadiusScale : 1f);
+        }
+
         /// <summary>A drone just earned its owner a point (every machine).</summary>
         public static event Action<NetworkPlayer> ChaosScored;
 
@@ -161,7 +168,7 @@ namespace CarParty.Core
 
         void LandChaos(ChaosStrike strike)
         {
-            float radius = ChaosRadius(strike.kind);
+            float radius = ChaosRadiusNow(strike.kind);
             if (strike.kind == ChaosKind.Oil)
             {
                 chaosSlicks.Add(new ChaosSlick { by = strike.by, at = strike.at, until = Time.time + ChaosOilSeconds });
@@ -182,7 +189,7 @@ namespace CarParty.Core
 
         void TickSlick(ChaosSlick slick, float now)
         {
-            float radius = ChaosRadius(ChaosKind.Oil);
+            float radius = ChaosRadiusNow(ChaosKind.Oil);
             foreach (var p in Players)
             {
                 if (!ChaosTarget(p) || Blasts.BodyDistance(p, slick.at) > radius) continue;

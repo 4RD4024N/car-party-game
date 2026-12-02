@@ -92,6 +92,9 @@ namespace CarParty.Modes
         public override bool ChaosFollowsTarget => true;
         // Little and often: small trouble for the ones behind, not their race ended.
         public override float ChaosCooldown => 8f;
+        // The drone aims by hand here (ChaosDrone.Follow): a smaller slick and tyre than the arenas', so it has to be
+        // laid on the racing line, not just near the car.
+        public override float ChaosRadiusScale => 0.66f;
         // A racer finishing is not one taken out.
         public override bool ChaosScores => false;
 
