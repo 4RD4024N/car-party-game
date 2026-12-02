@@ -94,6 +94,8 @@ namespace CarParty.UI
             ["FireBack"] = new(K("<Keyboard>/g", "<Mouse>/rightButton"), K("<Gamepad>/leftShoulder")),
             ["SwapItem"] = new(K("<Keyboard>/q", "<Mouse>/middleButton"), K("<Gamepad>/buttonNorth")),
             ["Drop"] = new(K("<Keyboard>/f", "<Mouse>/leftButton"), K("<Gamepad>/buttonWest")),
+            // A race drone's second drop (ChaosDrone.ReadFollowControls): FireBack's keys, the pad's Y (its LB picks the car).
+            ["DropAlt"] = new(K("<Keyboard>/g", "<Mouse>/rightButton"), K("<Gamepad>/buttonNorth")),
             ["DroneMove"] = new(K("<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d"), K("<Gamepad>/leftStick"), keysAs: "WASD"),
             ["DroneZoom"] = new(K("<Mouse>/scroll"), K("<Gamepad>/rightTrigger", "<Gamepad>/leftTrigger")),
             ["Menu"] = new(K("<Keyboard>/escape"), K("<Gamepad>/start")),

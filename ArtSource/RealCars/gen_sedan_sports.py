@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import carheadlamps as hl
 from carparts import Geo, lerp, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -194,6 +195,44 @@ def belt_run(y1, y0):
     return [(y, zb(y) - 0.012) for y in np.linspace(y1, y0, max(2, int((y1 - y0) / 0.08) + 1))]
 
 
+# ------------------------------------------------------------------ head lamps (carheadlamps.py): big smoked units from
+# beside the grille round the corners - the upper edge under the bonnet's, the lower one on the bumper and then swept
+# up along the arch flare to a point in the wing; the inner edge leans with the grille's side. In each, in a dark
+# housing: two projectors in bright rings, a round reflector on the corner, a light strip along the foot, and the
+# turn lamp as an amber wedge filling the tail.
+HL_U0, HL_U1, HL_LEAN, HL_Z0 = 0.285, 1.140, 0.40, 0.548
+
+
+def hl_top(u):
+    return z_top(u) - 0.024
+
+
+def hl_bot(u):
+    return HL_Z0 + 0.170 * clamp((u - 0.78) / 0.36, 0.0, 1.0) ** 1.4
+
+
+def hl_edge(z):
+    """u of the units' leaning inner edge at height z."""
+    return HL_U0 + HL_LEAN * (hl_top(HL_U0) - z)
+
+
+def hl_outline(n=28):
+    pts = [(u + HL_LEAN * (hl_top(HL_U0) - z) * (1.0 - smooth01((u - HL_U0) / 0.16)), z) for u, z in hl.band(HL_U0, HL_U1, hl_bot, hl_top, n)]
+    rr = [0.0] * (2 * n)
+    rr[0], rr[n - 1], rr[n], rr[2 * n - 1] = 0.008, 0.005, 0.005, 0.005
+    return sk.round_poly(pts, rr, 3)
+
+
+HL = hl.Unit(side, hl_outline(), depth=lambda u, z: lerp(0.078, 0.022, smooth01((u - 0.80) / 0.32)), name=NAME)
+for uc, r in ((0.440, 0.030), (0.566, 0.033)):                                          # the rings light up with the lenses
+    fs = HL.projector(uc, 0.627, r=r, ring=0.011, ring_mat="LampGuide")
+    HL.tags["Headlight"] += [f for f in fs if f.is_valid and f.material_index == HL.g.mi("LampGuide")]
+HL.reflector(0.706, 0.619, w=0.064, flange=0.005, depth=0.034)
+HL.guide([(u, hl_bot(u) + 0.016) for u in np.linspace(0.378, 0.775, 9)], width=0.014)
+HL.pad(sk.round_poly(hl.band(0.805, 1.065, lambda u: hl_bot(u) + 0.018, lambda u: hl_top(u) - 0.018, 10), [0.012] + [0.0] * 18 + [0.012], 3),
+       depth=0.018, crown=0.003)
+
+
 def side_regions(left):
     """Everything drawn on the car's flank, nose and tail (left: the car's left side - a few parts are on one side)."""
     R, L = [], []
@@ -209,15 +248,13 @@ def side_regions(left):
                         hole=True, step=0.2, name="arch"))
     R.append(Region(sk.rrect(-0.2, 0.446, uf1 - 0.04, 0.478, 0.008), level=KIT + 0.004, ramp=0.004, mat="Trim"))
     R.append(Region(sk.rrect(ur2 + 0.04, 0.450, U + 0.2, 0.482, 0.008), level=KIT + 0.004, ramp=0.004, mat="Trim"))
-    # ---- nose: a dark band holding the lamps and the grille; the air dam's mouths
-    R.append(Region(sk.rrect(-0.2, 0.560, 0.948, 0.682, 0.022), level=-0.004, ramp=0.004, mat="Trim"))
-    R.append(Region(sk.rrect(0.262, 0.574, 0.700, 0.668, 0.012), level=-0.0015, ramp=0.0025, mat="LensClear", ramp_mat="ChromeDark", name="Headlight"))
-    for uc in (0.372, 0.590):
-        R.append(Region(sk.ring((uc, 0.621), 0.041, 18), inner=sk.ring((uc, 0.621), 0.026, 18), level=-0.018, mat="LensDeep",
-                        ramp_mat="Chrome", name="Headlight", step=0.2, sharp=(True, False)))
-        R.append(Region(sk.ring((uc, 0.621), 0.013, 10), level=-0.013, ramp=0.003, mat="LensWhite", name="Headlight", step=0.2))
-    R.append(Region(sk.rrect(0.716, 0.574, 0.932, 0.668, 0.012), level=-0.0015, ramp=0.0025, mat="LensAmber", ramp_mat="ChromeDark", name="TurnFront"))
-    R.append(Region(sk.rrect(-0.236, 0.580, 0.236, 0.662, 0.012), level=-0.028, ramp=0.010, mat="GrilleDark", ramp_mat="Trim"))
+    # ---- nose: a dark band between the head lamps (their openings: carheadlamps) holding the grille, whose sides
+    # lean with the lamps' inner edges; the air dam's mouths
+    R.append(Region([(-0.20, 0.556), (hl_edge(0.556) - 0.004, 0.556), (hl_edge(0.683) - 0.004, 0.683), (-0.20, 0.683)], level=-0.004, ramp=0.004,
+                    mat="Trim", ramp_mat="Trim", name="band"))
+    R += HL.regions()
+    R.append(Region(sk.round_poly([(-0.30, 0.570), (hl_edge(0.570) - 0.050, 0.570), (hl_edge(0.670) - 0.050, 0.670), (-0.30, 0.670)],
+                                  [0.0, 0.012, 0.012, 0.0], 3), level=-0.028, ramp=0.010, mat="GrilleDark", ramp_mat="Trim", name="grille"))
     R.append(Region(sk.rrect(-0.42, 0.205, 0.42, 0.335, 0.03), level=-0.040, ramp=0.020, mat="GrilleDark"))
     R.append(Region(sk.rrect(0.52, 0.215, 0.82, 0.332, 0.03), level=-0.035, ramp=0.016, mat="GrilleDark"))
     R.append(Region(sk.ring((0.60, 0.273), 0.043, 16), level=-0.024, ramp=0.007, mat="LensWhite", ramp_mat="Chrome", step=0.2))
@@ -422,12 +459,11 @@ def tagged(side_, *names):
 
 lamps = {}
 for s in "LR":
-    lamps["Headlight_" + s] = tagged(s, "Headlight", "Headlight~")
-    lamps["TurnFront_" + s] = tagged(s, "TurnFront")
     lamps["Brake_" + s] = tagged(s, "Brake")
     lamps["TurnRear_" + s] = tagged(s, "TurnRear")
     lamps["Reverse_" + s] = tagged(s, "Reverse")
 rig = cp.lamp_rig(root, lamps)
+HL.build(rig)                           # the head lamp units and their LampRig shells (Headlight, TurnFront)
 
 # the cabin's inside: the shell above the belt, turned round
 it = Geo()
@@ -451,6 +487,7 @@ body = skin.to_object("body", root)
 objs = [o for o in objs if o]
 for o in objs:
     o.parent = body
+HL.attach(body)
 print("SKIN tris", sum(len(p.vertices) - 2 for p in body.data.polygons), "panes", [o.name for o in objs])
 SG = cp.Surf(body, *objs)
 
@@ -462,7 +499,7 @@ def nose(u, z, lift=0.0):
 # ------------------------------------------------------------------ details
 d = Geo()
 # grille slats, slats in the air dam's mouth
-for z, u1, lift, m, w in ((0.602, 0.226, -0.014, "ChromeDark", 0.007), (0.621, 0.226, -0.014, "ChromeDark", 0.007), (0.640, 0.226, -0.014, "ChromeDark", 0.007),
+for z, u1, lift, m, w in ((0.595, 0.236, -0.014, "ChromeDark", 0.007), (0.620, 0.236, -0.014, "ChromeDark", 0.007), (0.645, 0.236, -0.014, "ChromeDark", 0.007),
                           (0.248, 0.40, -0.024, "TrimGrey", 0.010), (0.292, 0.40, -0.024, "TrimGrey", 0.010)):
     half = [nose(u, z, lift) for u in np.linspace(0.0, u1, 7)]
     path = [Vector((-p.x, p.y, p.z)) for p in reversed(half[1:])] + half

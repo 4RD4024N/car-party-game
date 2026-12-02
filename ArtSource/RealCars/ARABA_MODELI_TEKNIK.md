@@ -317,6 +317,7 @@ dışa aktarılmaz.
 |---|---|
 | `carparts.py` | Ortak parçalar: kabuk (kesitlerden loft + yumuşatma), teker yuvası ve dudakları, panel aralıkları (gerçek oluk), cam çerçeveleri ve ayrı cam nesneleri, kabinin iç yüzü, far/stop üniteleri ve LampRig kabukları, tampon, ızgara, ayna, kapı kolu, silecek, yazı, koltuk, direksiyon, gösterge paneli; rapor ve şartname denetimi |
 | `carskin.py` | Gövde kurucu (on araba ve Yaratık kullanır): gövde, tasarım eğrilerinden **hesaplanan** yüzeylerdir (üstten görünüş hattı boyunca süpürülen kesit = yanlar, burun ve kuyruk; yükseklik alanı = kaput, camlar, tavan, bagaj; ikisinin arasında yuvarlatılmış kenar). Çamurluk kabartması, far camı, cam, ızgara ağzı, panel aralığı gibi her parça yüzeyin **içine çizilen bir bölgedir** (kendi malzemesi, seviyesi ve pahı); boolean kesim ve üste yapıştırılmış kutu yoktur. `Shell` bu adımları tek yerde toplar (yan ve üst yama, kenar, aynalama, camların ayrılması, iç yüz, teker yuvaları ve taban) |
+| `carheadlamps.py` | Derinliği olan far üniteleri (`hatchback-sports`, `sedan`, `suv`, `truck`, `van`): kabukta gerçek bir açıklık, onun kenarına oturan saydam dış cam, arkasında kapalı bir yuva ve içinde ışık kaynakları (mercekli far, reflektör çanağı, ışık kılavuzu, sinyal bloğu); LampRig'in `Headlight` / `TurnFront` kabukları (aşağıda "Far üniteleri") |
 | `carwheels.py` | Teker: kesitli ve oluklu lastik, jant (flanş, fıçı, arka plaka), delikli disk / kollu jant yüzü, bijon, kapak, fren diski, kaliper |
 | `gen_<araba>.py` | O arabanın ölçü tabloları ve kendine özgü parçaları |
 | `gen_creature.py` | Yaratık: aynı gövde kurucu ve teker adımları. Ağız, gözler, lambalar, et şişlikleri, yarıklar, et dolmuş panel aralıkları ve pas kabuğun içine çizilir; dişler, kemikler (kaş, omurga, kaburgalar, dikenler, kuyruk yelpazesi), damarlar, zımbalar ve zincirler üstüne gelir |
@@ -347,6 +348,30 @@ basamak geçer; (b) içe doğru kesit ötelemesi, üstten görünüş hattının
 köşede kendi üstüne katlanır. Üst yüzeyler için de bir kural vardır: teker yuvaları gövdenin içine doğru `x_in`'e
 kadar, teker ağzının tepesi yüksekliğinde uzanır; üst yüzey (kaput, omuz) bu bölgenin üstünde en az 2 cm kalmalıdır,
 yoksa yuvanın tavanı kaputtan dışarı çıkar (çukur bir kaputun çukuru tekerlerin arasında kalmalıdır).
+
+**Far üniteleri (`carheadlamps.py`).** Beş arabanın (`hatchback-sports`, `sedan`, `suv`, `truck`, `van`) farları kabuğa
+çizilmiş bölgeler değil, derinliği olan ünitelerdir. Ünite yan yamanın kendi `(u, z)` düzleminde, arabanın sol yarısı
+için tasarlanır (`hl.Unit(side, dış hat, depth=...)`); sağdaki onun aynadaki görüntüsüdür:
+
+- **Açıklık:** `HL.regions()` kabuğa bir delik ve çevresine içe dönük siyah bir conta (istenirse parlak bir çerçeve)
+  çizer. Açıklığın kenarını başka hiçbir bölge ya da çizgi kesmemelidir: dış cam o kenarın köşe noktalarının tam
+  üstüne oturur.
+- **Dış cam:** `GlassLamp` malzemesi (adında `Glass` geçer, alfası 1'den küçüktür: §5'e göre saydamdır ve çatlar),
+  4 mm kalınlığında kapalı bir kabuk, UV'li, her yanda ayrı bir nesne (`body_glass_lamp_L` / `_R`). Kenarı kabuğun
+  3 mm altında oturur, ortası kabuğun 1,5 mm dışına bombelidir.
+- **Yuva ve kaynaklar** (`body_lamps`): açıklığın kenarından tabana inen duvar ve taban tek, kapalı bir çanaktır;
+  camdan arabanın içi görünmez. Kaynaklar tabanda durur ve kabuğun normaline değil öne bakar: `projector` (mercek +
+  parlak halka + gövde), `reflector` (yuvarlak ya da köşeli çanak + ampul), `guide` (bir yol boyunca ışık kılavuzu:
+  gündüz farı imzası, ya da parlak bir çıta), `pad` (çizilmiş dış hatlı blok: amber sinyal, parlak plaka). Mercek ve
+  çanak, camın en az 13 mm gerisine kendiliğinden yerleşir.
+- **LampRig:** `HL.build(rig)` `Headlight_L/R` ve `TurnFront_L/R` kabuklarını üretir. Bunlar yanan yüzlerin (mercek,
+  çanak ve ampul, ışık kılavuzu, amber blok) 4 mm önündeki kopyalarıdır ve dış camın **arkasında** kalır (§6'daki
+  "lensin birkaç mm dışında" kuralı burada kaynağın önü demektir). Arka lambalar eskisi gibi `cp.lamp_rig` ile kurulur.
+- Parlak parçalar metal değil, açık tonlu düz malzemelerdir (`LampSilver`, `LampGuide`): oyunda yansıması kapatılan
+  bir metal kararır (§5).
+
+Üreticinin günlüğündeki `HEADLAMP` satırları ünitenin ölçüsünü, kaynakların camın ne kadar gerisinde durduğunu ve
+camın önüne taşan köşe noktası sayısını (0 olmalı) verir.
 
 Yaratık (`gen_creature.py`) da aynı yolla kurulur (eski loft / boolean yolu artık hiçbir üreticide kullanılmaz).
 Ona özgü olanlar:
@@ -401,6 +426,31 @@ tek kişilik bir yarış arabası. Ona özgü olanlar:
 - **Boost alevi** kuyruktaki egzoz borusundan çıkar (`CarFx.ExhaustLocations` içindeki `race` satırı).
 - **Tekerler:** dördü aynı yarıçaptadır, arkalar yalnız daha geniştir (§4). Lastikler oluksuzdur; yanaklarındaki
   sarı çizgi yazı değil, düz bir halkadır.
+
+Hatchback (`hatchback-sports`, `gen_hatchback_sports.py`) da Kenney modelinin yerini alan özgün bir tasarımdır:
+günümüz tipi, beş kapılı, iki hacimli sportif bir kompakt (4,06 m; aks açıklığı 2,60 m): kısa ve alçak kaput, ön
+tekerlerin üstünden başlayan ön cam, erken biten tavan, yatık bagaj kapağı, kısa kuyruk. Ona özgü olanlar:
+
+- **Bagaj kapağı** üst yamadadır: arka cam kanopinin eğik arka yüzüdür, kuyruğun kesiti camın altındaki panelde ondan
+  daha dik durur ve ikisi bir kenarda buluşur (`TAN`: kapağın eğimi; `QTAN`: yan camın öne yatık arka kenarı).
+- **Işık çizgileri:** burundaki koyu bandın üst kenarındaki beyaz çizgi iki far ünitesinin arasında gider ve ünitelerin
+  ışık kılavuzlarında sürer (bant üstündeki parça, `HL.build(rig, extra=...)` ile iki `Headlight` kabuğuna girer);
+  stopların arasındaki kırmızı bant da `Brake` kabuklarına girer.
+- **Egzoz:** difüzörün iki yanında birer boru vardır (`X_PIPE`, `Z_PIPE`); yerleri `CarFx.ExhaustLocations` içindeki
+  `hatchback-sports` satırıyla eşleşir (borular taşınırsa o satır da değişir).
+
+Delta (`lancia-delta-integrale`, `gen_lancia_delta_integrale.py`) geniş gövdeli son seridir (3,92 m; aks açıklığı
+2,48 m; burun uzun, kuyruk kısa). Ona özgü olanlar:
+
+- **Kabartmalar kesittedir:** üstten görünüş hattı (`Guide`) çıplak gövdedir (kapılar, far bandı, kuyruk paneli).
+  Çamurluk kabartmaları ve iki tampon, kesit satırlarında **dışa doğru** (eksi) ötelemedir; kabartma bu ötelemenin
+  rampasıyla başlar ve biter (`section(y, cabin, f, e)`: `f` kabartmanın payı). Üst kenarı (`Z_FL`) düzdür, önde
+  kaput kenarının altından iner.
+- **Kuyruk kesiti dik kalır:** bagaj kapağı üst yamadadır ve diktir (`TAN`). Kuyruğun kesiti, kenarının üstünde de
+  kapaktan çok daha dik sürmelidir; kapak kadar yatarsa köşelerde kapakla kesişmez ve kenar tavana sıçrar.
+- **Egzoz:** tek boru arabanın sağındadır (`X_PIPE`, `Z_PIPE`); yeri `CarFx.ExhaustLocations` içindeki
+  `lancia-delta-integrale` satırıyla eşleşir. O satır yüksekliği modelin tepesine (tavan kanadının ucu) göre verir:
+  kanat ya da boru taşınırsa satır da değişir.
 
 Bir arabayı yeniden üretirken **oyunun ölçtüğü değerler değişmesin** (§8): aks yerleri, iz genişliği, teker
 yarıçapı ve gövdenin sınır kutusu (genişlik ve uzunluk; aynalar ve tampon uçları dahil). Bunlar değişirse arabanın

@@ -365,7 +365,8 @@ namespace CarParty.Impact
             {
                 float fast = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(6f, 18f, speed));
                 float flutter = 0.8f + 0.2f * Mathf.PerlinNoise(Time.time * 11f, flutterSeed);
-                float pitch = Mathf.Lerp(0.85f, 1.2f, t) * (1f + 0.04f * (Mathf.PerlinNoise(Time.time * 3f, 0.5f) - 0.5f));
+                // Kept low (a heavy body grinding, not a rasp): rising only a little with speed.
+                float pitch = Mathf.Lerp(0.75f, 0.95f, t) * (1f + 0.04f * (Mathf.PerlinNoise(Time.time * 3f, 0.5f) - 0.5f));
                 float master = loopVolume * flutter * GameSettings.EffectsVolume;
                 Drive(slowLoop, SoundBank.ScrapeClip(sound, false), master * (1f - 0.85f * fast), pitch);
                 Drive(fastLoop, SoundBank.ScrapeClip(sound, true), master * fast, pitch);
@@ -374,7 +375,7 @@ namespace CarParty.Impact
                 {
                     nextTick = Time.time + 1f / (2f + 12f * heatSmooth) * Random.Range(0.5f, 1.5f);
                     OneShotPool.Play(SoundBank.ScrapeTick(Random.Range(0, SoundBank.ImpactVariants)), point,
-                        Random.Range(0.12f, 0.3f) * (0.4f + 0.6f * heatSmooth), Random.Range(0.85f, 1.3f), far: 40f);
+                        Random.Range(0.12f, 0.3f) * (0.4f + 0.6f * heatSmooth), Random.Range(0.8f, 1.05f), far: 40f);
                 }
             }
             else

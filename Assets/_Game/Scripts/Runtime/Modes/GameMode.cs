@@ -222,6 +222,27 @@ namespace CarParty.Modes
         /// </summary>
         public virtual ChaosKind Chaos => ChaosKind.None;
 
+        /// <summary>
+        /// Every machine: a drone may drop <paramref name="kind"/> here - the mode's own (<see cref="Chaos"/>), or for a
+        /// mode with a choice (the race's sabotages) another it allows.
+        /// </summary>
+        public virtual bool ChaosAllows(ChaosKind kind) => kind != ChaosKind.None && kind == Chaos;
+
+        /// <summary>
+        /// Every machine: the drone rides along with the car it watches (Q / E pick it) and drops just ahead of it,
+        /// instead of flying free - the race, whose cars outrun any drone.
+        /// </summary>
+        public virtual bool ChaosFollowsTarget => false;
+
+        /// <summary>Every machine: seconds between one drone's drops.</summary>
+        public virtual float ChaosCooldown => Core.GameManager.ChaosCooldown;
+
+        /// <summary>
+        /// Host: a car a drone hit going out of the round soon after is the drone's point. Not where going out is the
+        /// goal (a race's finishers leave the road).
+        /// </summary>
+        public virtual bool ChaosScores => true;
+
         /// <summary>Host: a drone's charge lands at <paramref name="at"/> (<see cref="ChaosKind.Crack"/>): the floor there goes.</summary>
         public virtual void ChaosCrack(Vector3 at) { }
 

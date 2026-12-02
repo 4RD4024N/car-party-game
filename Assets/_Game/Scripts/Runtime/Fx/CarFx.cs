@@ -73,7 +73,7 @@ namespace CarParty.Fx
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
             if (tyreSmokeMaterial) Destroy(tyreSmokeMaterial);
             foreach (var mark in skidMarks.Values)
-                if (mark.trail) Destroy(mark.trail.gameObject, SkidMarkLifetime);
+                if (mark.strip) mark.strip.Finish();
         }
 
         void OnImpacted(in ImpactEvent e)
@@ -178,7 +178,8 @@ namespace CarParty.Fx
                     ? wheel.slide > .12f && wheel.slipSpeed > .5f : !wheel.steers && sliding);
                 // Soft ground keeps tracks of a car just rolling over it (ruts in sand, flattened grass).
                 bool tracking = !marking && onGround && ground.rollingMarks > 0f && speed > 3f;
-                UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f);
+                float strength = physical ? Mathf.InverseLerp(.12f, 1f, wheel.slide) : Mathf.InverseLerp(SlideThreshold, 14f, slide);
+                UpdateSkidMark(wheel, marking || tracking, ground, marking ? 1f : 0f, strength);
                 if (onGround) vibration += ground.vibration * Mathf.InverseLerp(3f, 22f, speed);
                 if (marking)
                 {
@@ -369,74 +370,103 @@ namespace CarParty.Fx
         // grass, or the slide ending into ruts) finishes the mark and starts the next, joined at the same point.
         class SkidMark
         {
-            public TrailRenderer trail;
+            public SkidStrip strip;
             public DriveSurface ground;
             public float slide;
+            public Vector3 lastContact;
+            public float lastTime;
         }
 
-        void UpdateSkidMark(CarController.Wheel wheel, bool marking, DriveSurface ground, float slide)
+        /// <summary>The tread's repeat along a mark: once every ~0.6 m (tiles per metre).</summary>
+        const float TreadPerMetre = 1.6f;
+
+        /// <param name="slide">1: a slide's mark, 0: a rolling track.</param>
+        /// <param name="strength">How hard the tyre slides, 0..1: the mark darker the harder.</param>
+        void UpdateSkidMark(CarController.Wheel wheel, bool marking, DriveSurface ground, float slide, float strength)
         {
             skidMarks.TryGetValue(wheel, out var mark);
+            if (mark != null && !mark.strip)
+            {
+                // Its stretch went with the scene: start afresh.
+                skidMarks.Remove(wheel);
+                mark = null;
+            }
             Vector3 contact = WheelContact(wheel);
             if (mark != null && (!marking || mark.ground != ground || !Mathf.Approximately(mark.slide, slide)))
             {
-                // Detach the finished mark: it fades out on its own and a new one starts next slide,
-                // so separate slides are never joined by a straight line.
-                if (mark.trail)
-                {
-                    mark.trail.emitting = false;
-                    Destroy(mark.trail.gameObject, SkidMarkLifetime);
-                }
+                // Finish the mark: it fades out on its own and a new one starts next slide, so separate slides are
+                // never joined by a straight line.
+                bool joined = marking && mark.strip && mark.strip.TryGetLast(out _);
+                SkidStrip.Point last = default;
+                if (joined) mark.strip.TryGetLast(out last);
+                if (mark.strip) mark.strip.Finish();
                 skidMarks.Remove(wheel);
-                bool joined = marking;
-                Vector3 last = mark.trail ? mark.trail.transform.position : contact;
                 mark = null;
                 if (!joined) return;
                 mark = StartSkidMark(wheel, ground, slide, contact);
-                mark.trail.AddPosition(last);
+                mark.strip.Seed(last);
             }
             if (!marking) return;
             mark ??= StartSkidMark(wheel, ground, slide, contact);
-            mark.trail.transform.SetPositionAndRotation(contact, Quaternion.LookRotation(Vector3.up, transform.forward));
+            if (mark.strip.Full)
+            {
+                // A long mark goes on as a chain of stretches, each from where the last ended.
+                mark.strip.TryGetLast(out var last);
+                mark.strip.Finish();
+                mark.strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime);
+                mark.strip.Seed(last);
+            }
+
+            // How the tyre meets the road here: the angle between where it points and where its contact patch really
+            // goes, and whether it rolls at the ground's speed (a locked or spinning wheel does not).
+            Vector3 up = transform.up;
+            float dt = Time.time - mark.lastTime;
+            Vector3 travel = dt > 1e-4f ? Vector3.ProjectOnPlane(contact - mark.lastContact, up) / dt : Vector3.zero;
+            mark.lastContact = contact;
+            mark.lastTime = Time.time;
+            if (travel.sqrMagnitude < 0.25f) travel = Vector3.ProjectOnPlane(car.Velocity, up);
+            Vector3 heading = Quaternion.AngleAxis(wheel.steers ? car.SteerAngle : 0f, up) * transform.forward;
+            float speed = travel.magnitude;
+            float along = speed > 0.5f ? Mathf.Abs(Vector3.Dot(travel / speed, heading)) : 1f;   // |cos| of the slip angle
+            float across = Mathf.Sqrt(Mathf.Max(0f, 1f - along * along));                        // |sin|
+            float slipAngle = Mathf.Acos(Mathf.Clamp01(along)) * Mathf.Rad2Deg;
+            float printing = Mathf.InverseLerp(20f, 4f, slipAngle);
+            if (car.HasTireFeedback && speed > 0.5f)
+            {
+                float groundSpeed = Vector3.Dot(travel, heading);
+                float mismatch = Mathf.Abs(wheel.rollingSpeed - groundSpeed) / Mathf.Max(Mathf.Abs(groundSpeed), 3f);
+                printing *= Mathf.InverseLerp(0.35f, 0.08f, mismatch);
+            }
+            float smear = 1f - printing;
+
+            // The width: the patch sweeps its own width across the way it goes plus its length along it (a tyre sliding
+            // sideways draws a broader band than one rolling), the rubber smearing a little wider still.
+            float width = 0.28f * ground.skidWidth * (slide > 0f ? 1f : 0.85f);
+            float half = 0.5f * width * (along + 0.8f * across) * (1f + 0.1f * smear);
+            // The tread: printed sharp rolling straight; sliding, it runs on fast so the mipmaps smear it into a streak.
+            float tread = TreadPerMetre * (1f + 14f * smear);
+            float alpha = slide > 0f
+                ? Mathf.Clamp01(ground.skidColor.a * Mathf.Lerp(0.55f, 1f, strength) * Mathf.Lerp(1f, 1.25f, smear))
+                : ground.rollingMarks;
+            mark.strip.Add(contact, up, half, tread, alpha);
         }
 
         SkidMark StartSkidMark(CarController.Wheel wheel, DriveSurface ground, float slide, Vector3 contact)
         {
-            var mark = new SkidMark { trail = CreateSkidMark(ground, slide), ground = ground, slide = slide };
-            mark.trail.transform.SetPositionAndRotation(contact, Quaternion.LookRotation(Vector3.up, transform.forward));
-            mark.trail.Clear();
+            var mark = new SkidMark
+            {
+                strip = SkidStrip.Create(MarkMaterial(), ground.skidColor, SkidMarkLifetime),
+                ground = ground, slide = slide, lastContact = contact, lastTime = Time.time,
+            };
             skidMarks[wheel] = mark;
             return mark;
         }
 
-        /// <summary>A mark on <paramref name="ground"/>: a slide's (<paramref name="slide"/> 1) or a rolling track (0).</summary>
-        TrailRenderer CreateSkidMark(DriveSurface ground, float slide)
+        // The tyre's tread when the library has it (repeating along the mark), else the plain skid material.
+        Material MarkMaterial()
         {
-            var go = new GameObject("SkidMark");
-            var trail = go.AddComponent<TrailRenderer>();
-            trail.sharedMaterial = skidMaterial;
             var library = FxLibrary.Instance;
-            if (library && library.Tread)
-            {
-                // The tyre's tread, repeating every ~0.6 m along the mark.
-                trail.sharedMaterial = library.Tread;
-                trail.textureMode = LineTextureMode.Tile;
-                trail.textureScale = new Vector2(1.6f, 1f);
-            }
-            trail.alignment = LineAlignment.TransformZ;
-            trail.time = SkidMarkLifetime;
-            trail.minVertexDistance = 0.35f; // a point every 35 cm: still a smooth arc, a third fewer vertices
-            trail.widthMultiplier = 0.28f * ground.skidWidth * (slide > 0f ? 1f : 0.85f);
-            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            trail.receiveShadows = false;
-            var colour = ground.skidColor;
-            float alpha = slide > 0f ? colour.a : ground.rollingMarks;
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[] { new GradientColorKey(colour, 0f), new GradientColorKey(colour, 1f) },
-                new[] { new GradientAlphaKey(alpha, 0f), new GradientAlphaKey(alpha * 0.73f, 0.7f), new GradientAlphaKey(0f, 1f) });
-            trail.colorGradient = gradient;
-            return trail;
+            return library && library.Tread ? library.Tread : skidMaterial;
         }
 
         // The flames, sparks and lamps glow past full brightness (HDR), so the bloom catches them: a copy of the shared

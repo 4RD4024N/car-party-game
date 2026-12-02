@@ -244,6 +244,8 @@ namespace CarParty.Cars
         public event Action TuningChanged;
         public IReadOnlyList<Wheel> Wheels => wheels;
         public float WheelRadius => wheelRadius;
+        /// <summary>The steered wheels' angle (deg, about the car's up), as they are shown - proxies too.</summary>
+        public float SteerAngle => steerAngle;
         /// <summary>
         /// Tread speed (m/s) the wheels are seen to turn at on top of their own, the car standing still - run up on
         /// the dyno's rollers. Only the look: the physics knows nothing of it. 0 elsewhere.

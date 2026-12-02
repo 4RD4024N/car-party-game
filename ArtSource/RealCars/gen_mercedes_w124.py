@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import carheadlamps_classic as cl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -161,6 +162,19 @@ def tr(a0, z0, a1, z1, r=0.012):
     return sk.rrect(U - a1, z0, U - a0, z1, r)
 
 
+# ------------------------------------------------------------------ lamps (carheadlamps_classic.py): in one bright surround
+# a side, the wide head lamp - fluted glass over a squared main reflector and, inboard, the round reflector of the fog
+# lamp - and the amber turn lamp round the corner, its lens ribbed level
+LAMP_LVL = 0.004                # the surround's level: the lenses sit in it
+HL = cl.Unit(side, sk.rrect(0.340, 0.607, 0.622, 0.764, 0.012), depth=0.078, base=LAMP_LVL, seat=0.004, crown=0.0015, margin=0.010,
+             flutes=dict(dir="v", pitch=0.017, amp=0.0022), gap=0.004, gasket=0.006, wall="LampSilver", name=NAME + " head")
+HL.reflector(0.536, 0.6855, w=0.150, h=0.124, depth=0.052, bulb=0.012)
+HL.reflector(0.398, 0.6855, w=0.090, depth=0.038, flange=0.005, bulb=0.009)
+TURN = cl.Unit(side, sk.rrect(0.634, 0.607, 0.797, 0.764, 0.012), depth=0.026, base=LAMP_LVL, seat=0.004, crown=0.0015, margin=0.008,
+               flutes=dict(dir="h", pitch=0.017, amp=0.0026), gap=0.004, lens="LensAmber", lens_tag="TurnFront", step=0.020, edge=0.016,
+               name=NAME + " turn")
+
+
 def belt_run(y1, y0):
     return [(y, min(zb(y) - 0.012, zt(y) - 0.016)) for y in np.linspace(y1, y0, max(2, int((y1 - y0) / 0.08) + 1))]
 
@@ -177,13 +191,9 @@ def side_regions(left):
     R.append(Region([(-0.3, 0.461), (U + 0.3, 0.461), (U + 0.3, 0.469), (-0.3, 0.469)], level=STRIP, ramp=0.002, mat="Chrome", step=0.15))
     for uc in (uy(-AX), uy(AX)):
         R.append(Region(sk.ring((uc, WR), RA + 0.014, 44, -40, 220), inner=sk.ring((uc, WR), RA, 44, -40, 220), level=-0.030, hole=True, step=0.2, name="arch"))
-    # ---- nose: wide lamp units with the turn lamps round the corners, the upright bright grille, the apron's intake
-    R.append(Region(sk.rrect(0.328, 0.596, 0.807, 0.775, 0.012), level=0.004, ramp=0.004, mat="Chrome"))
-    R.append(Region(sk.rrect(0.335, 0.603, 0.620, 0.768, 0.008), level=0.002, ramp=0.002, mat="LensClear", name="Headlight"))
-    for uc in (0.415, 0.545):
-        R.append(Region(sk.ring((uc, 0.686), 0.052, 18), inner=sk.ring((uc, 0.686), 0.034, 14), level=-0.012, mat="LensDeep", sharp=(True, False),
-                        name="Headlight", step=0.2))
-    R.append(Region(sk.rrect(0.630, 0.603, 0.800, 0.768, 0.008), level=0.002, ramp=0.002, mat="LensAmber", name="TurnFront"))
+    # ---- nose: the lamp units' openings in their bright surround, the upright bright grille, the apron's intake
+    R.append(Region(sk.rrect(0.328, 0.596, 0.807, 0.775, 0.012), level=LAMP_LVL, ramp=0.004, mat="Chrome"))
+    R += HL.regions() + TURN.regions()
     R.append(Region(sk.rrect(-0.3, 0.585, 0.280, 0.775, 0.030), level=0.030, ramp=0.012, mat="Chrome", ramp_mat="Chrome", name="shell"))
     R.append(Region(sk.rrect(-0.3, 0.610, 0.254, 0.750, 0.014), level=0.006, ramp=0.010, mat="GrilleDark", ramp_mat="Chrome"))
     R.append(Region(sk.rrect(-0.3, 0.228, 0.520, 0.288, 0.012), level=-0.020, ramp=0.006, mat="GrilleDark"))
@@ -290,13 +300,15 @@ root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
 lamps = {}
 for s in "LR":
-    for nm in ("Headlight", "TurnFront", "Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm, nm + "~") if nm == "Headlight" else sh.tagged(s, nm)
+    for nm in ("Brake", "TurnRear", "Reverse"):
+        lamps[nm + "_" + s] = sh.tagged(s, nm)
 rig = cp.lamp_rig(root, lamps)
+LAMPS = cl.build([HL, TURN], rig)           # the lamp units and their LampRig shells (Headlight, TurnFront)
 it = Geo()
 sh.lining(it, zb, Y_COWL - 0.15, Y_BACK + 0.1)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_f", "L", "body_glass_L1"),
                                ("glass_r", "L", "body_glass_L2"), ("glass_f", "R", "body_glass_R1"), ("glass_r", "R", "body_glass_R2")])
+cl.attach(LAMPS, body)
 SG = cp.Surf(body, *panes)
 
 

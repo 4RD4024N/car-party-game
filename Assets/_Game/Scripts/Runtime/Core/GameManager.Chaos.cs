@@ -65,18 +65,21 @@ namespace CarParty.Core
 
         // ================= From the drone's machine =================
 
-        /// <summary>Any machine: this machine's drone drops at <paramref name="at"/>.</summary>
-        public void RequestChaosStrike(Vector3 at) => ChaosStrikeRpc(at);
+        /// <summary>Any machine: this machine's drone drops <paramref name="kind"/> at <paramref name="at"/>.</summary>
+        public void RequestChaosStrike(Vector3 at, ChaosKind kind) => ChaosStrikeRpc(at, (byte)kind);
+
+        /// <summary>Any machine: this machine's drone drops the mode's own (<see cref="GameMode.Chaos"/>) at <paramref name="at"/>.</summary>
+        public void RequestChaosStrike(Vector3 at) => RequestChaosStrike(at, Mode ? Mode.Chaos : ChaosKind.None);
 
         /// <summary>Any machine: where this machine's drone is, for the others to see it.</summary>
         public void SendDronePosition(Vector3 position) => ChaosDroneRpc(position);
 
         [Rpc(SendTo.Server)]
-        void ChaosStrikeRpc(Vector3 at, RpcParams rpcParams = default)
+        void ChaosStrikeRpc(Vector3 at, byte kind, RpcParams rpcParams = default)
         {
             var by = HumanOf(rpcParams.Receive.SenderClientId);
-            if (!CanFlyDrone(by) || !Finite(at) || !NearSomeCar(at)) return;
-            ServerChaosStrike(by, at, ChaosCooldownSlack);
+            if (!CanFlyDrone(by) || !Finite(at) || !NearSomeCar(at) || !Mode.ChaosAllows((ChaosKind)kind)) return;
+            ServerChaosStrike(by, at, ChaosCooldownSlack, (ChaosKind)kind);
         }
 
         [Rpc(SendTo.Server, Delivery = RpcDelivery.Unreliable)]
@@ -123,13 +126,12 @@ namespace CarParty.Core
 
         // ================= The host's side =================
 
-        void ServerChaosStrike(NetworkPlayer by, Vector3 at, float slack)
+        void ServerChaosStrike(NetworkPlayer by, Vector3 at, float slack, ChaosKind kind)
         {
             ulong id = by.NetworkObjectId;
             float now = Time.time;
             if (chaosReadyAt.TryGetValue(id, out float ready) && now < ready - slack) return;
-            chaosReadyAt[id] = now + ChaosCooldown;
-            var kind = Mode.Chaos;
+            chaosReadyAt[id] = now + Mode.ChaosCooldown;
             chaosStrikes.Add(new ChaosStrike { by = by, at = at, landsAt = now + ChaosFallSeconds, kind = kind });
             ChaosDropRpc(at, (byte)kind, id);
         }
@@ -206,7 +208,7 @@ namespace CarParty.Core
                 if (victim.IsInWorld) continue;
                 chaosCreditDone.Add(victim);
                 var by = credit.by;
-                if (!by || by == victim || finalRound.Value || Mode.PlaysInTeams || !Mode.PlayedRound(by)) continue;
+                if (!by || by == victim || finalRound.Value || Mode.PlaysInTeams || !Mode.ChaosScores || !Mode.PlayedRound(by)) continue;
                 if (!chaosScoredThisRound.Add(by.NetworkObjectId)) continue;
                 by.SetScore(by.Score + 1);
                 ChaosScoredRpc(by.NetworkObjectId);
@@ -235,14 +237,14 @@ namespace CarParty.Core
                 if (send) ShowDroneEverywhere(id, target.transform.position + Vector3.up * ChaosDrone.Hover);
                 if (now >= drone.nextStrike)
                 {
-                    drone.nextStrike = now + ChaosCooldown + UnityEngine.Random.Range(0f, 5f);
+                    drone.nextStrike = now + Mode.ChaosCooldown + UnityEngine.Random.Range(0f, 5f);
                     Vector3 lead = target.Car ? target.Car.Velocity * ChaosFallSeconds * 0.8f : Vector3.zero;
                     Vector2 miss = UnityEngine.Random.insideUnitCircle * 3f;
                     Vector3 at = target.transform.position + new Vector3(lead.x + miss.x, 0f, lead.z + miss.y);
                     float floorY = target.transform.position.y;
                     if (ChaosDrone.GroundAt(at, floorY, out float y)) at.y = y;
                     else at.y = floorY;
-                    ServerChaosStrike(bot, at, 0f);
+                    ServerChaosStrike(bot, at, 0f, Mode.Chaos);
                     drone.target = RandomChaosTarget();
                 }
                 botDrones[id] = drone;

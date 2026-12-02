@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import carheadlamps_classic as cl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -120,6 +121,19 @@ def tr(a0, z0, a1, z1, r=0.012):
     return sk.rrect(U - a1, z0, U - a0, z1, r)
 
 
+# ------------------------------------------------------------------ lamps (carheadlamps_classic.py): in the dark band a
+# rectangular head lamp a side - fluted glass in a slim bright rim over one big squared reflector - and the amber turn
+# lamp round the corner beside it, ribbed level
+BAND_LVL = -0.003               # the dark band's level
+HL = cl.Unit(side, sk.rrect(0.492, 0.786, 0.710, 0.924, 0.012), depth=0.080, base=BAND_LVL, seat=0.003, crown=0.002, margin=0.010,
+             flutes=dict(dir="v", pitch=0.016, amp=0.0022), gap=0.004, gasket=0.006, wall="LampSilver", name=NAME + " head")
+HL.bezel(0.007, 0.0045)
+HL.reflector(0.601, 0.855, w=0.192, h=0.114, depth=0.054, bulb=0.012)
+TURN = cl.Unit(side, sk.rrect(0.724, 0.786, 0.814, 0.924, 0.012), depth=0.026, base=BAND_LVL, seat=0.003, crown=0.002, margin=0.008,
+               flutes=dict(dir="h", pitch=0.016, amp=0.0024), gap=0.004, lens="LensAmber", lens_tag="TurnFront", step=0.018, edge=0.014,
+               name=NAME + " turn")
+
+
 def side_regions(left):
     R, L = [], []
     us = sh.us
@@ -133,11 +147,9 @@ def side_regions(left):
         R.append(Region(sk.ring((uc, WR), RA + 0.010, 44, -40, 220), inner=sk.ring((uc, WR), RA, 44, -40, 220), level=-0.005, hole=True, ramp_mat="Cladding",
                         step=0.2, name="arch"))
     R.append(Region(sk.strip([(u, 1.005) for u in np.linspace(0.80, U - 0.75, 40)], 0.016), level=None, mat="Trim"))                  # waist moulding
-    # ---- nose: square lamp units either side of the slim grille, the turn lamps on the corners, a bright strip, the flap
-    R.append(Region(sk.rrect(-0.2, 0.770, 0.824, 0.940, 0.012), level=-0.003, ramp=0.003, mat="Trim"))
-    R.append(Region(sk.rrect(0.522, 0.782, 0.612, 0.928, 0.006), level=0.003, ramp=0.003, mat="LensClear", name="Headlight"))
-    R.append(Region(sk.rrect(0.618, 0.782, 0.708, 0.928, 0.006), level=0.003, ramp=0.003, mat="LensClear", name="Headlight"))
-    R.append(Region(sk.rrect(0.726, 0.782, 0.816, 0.928, 0.006), level=0.003, ramp=0.003, mat="LensAmber", name="TurnFront"))
+    # ---- nose: the dark band with the lamp units' openings either side of the slim grille, a bright strip, the flap
+    R.append(Region(sk.rrect(-0.2, 0.770, 0.824, 0.940, 0.012), level=BAND_LVL, ramp=0.003, mat="Trim"))
+    R += HL.regions() + TURN.regions()
     R.append(Region(sk.rrect(-0.2, 0.790, 0.460, 0.920, 0.010), level=-0.022, ramp=0.008, mat="GrilleDark", ramp_mat="Trim"))
     R.append(Region(sk.rrect(-0.2, 0.713, 0.570, 0.727, 0.004), level=0.004, ramp=0.003, mat="Chrome"))
     flap = sk.rrect(-0.55, 0.965, 0.55, 1.080, 0.03)
@@ -214,14 +226,16 @@ root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
 lamps = {}
 for s in "LR":
-    for nm in ("Headlight", "TurnFront", "Brake", "TurnRear", "Reverse"):
+    for nm in ("Brake", "TurnRear", "Reverse"):
         lamps[nm + "_" + s] = sh.tagged(s, nm)
 rig = cp.lamp_rig(root, lamps)
+LAMPS = cl.build([HL, TURN], rig)           # the lamp units and their LampRig shells (Headlight, TurnFront)
 it = Geo()
 sh.lining(it, lambda y: 1.26, Y_COWL - 0.1, YR + 0.1)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_a", "L", "body_glass_L1"),
                                ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_glass_R1"),
                                ("glass_b", "R", "body_glass_R2"), ("glass_c", "R", "body_glass_R3")])
+cl.attach(LAMPS, body)
 SG = cp.Surf(body, *panes)
 
 

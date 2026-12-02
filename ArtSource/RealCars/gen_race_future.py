@@ -1,6 +1,6 @@
 """
 The electric hypercar of the near future ("Fütüristik", in the slot of the Kenney kit's race-future): a low nose with
-a splitter and one light blade across it, fenders standing over the front wheels either side of a windscreen that
+a splitter and one light blade across it from head lamp to head lamp, fenders standing over the front wheels either side of a windscreen that
 starts at the front axle and wraps far round, one dark canopy - glass, pillars and all - running from the cowl over
 the roof and down the back as a teardrop, a channel pressed into each door that feeds an intake before the rear
 wheel, a cut-off tail with a light blade, a diffuser and two thruster nozzles (where the boost flames come out),
@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import carheadlamps as hl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -205,6 +206,42 @@ def tp(pts):
     return [(U - a, z) for a, z in pts]
 
 
+# ------------------------------------------------------------------ head lamps (carheadlamps.py): one long blade under glass
+# each side of the nose, wrapped over its leading edge - slim beside the centre, deepening toward the corner, then
+# swept up round it to a point in the fender. In each, in a deep dark housing: a light guide along the whole upper
+# edge (a light blade on the nose's dark visor carries the line on from one unit to the other), a row of four small
+# projector modules standing through a carrier plate, and the turn lamp as an amber guide along the foot of the tail.
+HL_U0, HL_U1 = 0.215, 1.105
+
+
+def hl_top(u):
+    return sh.z_top(u) - 0.022
+
+
+def hl_bot(u):
+    return 0.308 + 0.064 * (1.0 - smooth01((u - HL_U0) / 0.27)) + 0.275 * clamp((u - 0.60) / 0.505, 0.0, 1.0) ** 1.8
+
+
+def hl_mid(u):
+    """The middle of the room under the light guide."""
+    return 0.5 * (hl_bot(u) + hl_top(u) - 0.031)
+
+
+def hl_outline(n=34):
+    rr = [0.0] * (2 * n)
+    rr[0], rr[n - 1], rr[n], rr[2 * n - 1] = 0.005, 0.005, 0.005, 0.005
+    return sk.round_poly(hl.band(HL_U0, HL_U1, hl_bot, hl_top, n), rr, 3)
+
+
+HL = hl.Unit(side, hl_outline(), depth=lambda u, z: lerp(0.066, 0.024, smooth01((u - 0.80) / 0.28)), grid=0.030, name=NAME)
+HL.pad(sk.round_poly(hl.band(0.345, 0.780, lambda u: hl_bot(u) + 0.013, lambda u: hl_top(u) - 0.044, 12), [0.010] + [0.0] * 10 + [0.010] * 2 + [0.0] * 10 + [0.010], 3),
+       depth=0.042, mat="LampBezel", base="LampBezel", thick=0, tag=None)
+for uc in (0.420, 0.525, 0.630, 0.735):
+    HL.projector(uc, hl_mid(uc) + 0.004, r=0.021, ring=0.007, N=12)
+HL.guide([(u, hl_top(u) - 0.020) for u in np.linspace(0.245, 1.072, 26)], width=0.022, taper=lambda t: lerp(1.0, 0.55, smooth01((t - 0.80) / 0.20)))
+HL.guide([(u, hl_bot(u) + 0.021) for u in np.linspace(0.808, 1.000, 8)], width=0.026, mat="LensAmber", tag="TurnFront")
+
+
 def side_regions(left):
     R, L = [], []
     us = sh.us
@@ -224,17 +261,17 @@ def side_regions(left):
     for uc in (uAF, uAR):
         R.append(Region(sk.ring((uc, WR), RA + 0.014, 44, -40, 220), inner=sk.ring((uc, WR), RA, 44, -40, 220), level=-0.028, hole=True,
                         ramp_mat="Trim", step=0.2, name="arch"))
-    # ---- nose: the intake under the leading edge, an air curtain at each corner; the dark visor with the light
-    # blade along its top, three projectors under it, the turn lamp in its tail round the corner
-    R.append(Region(sk.round_poly([(-0.30, 0.178), (0.56, 0.178), (0.47, 0.305), (-0.30, 0.305)], 0.03, 3), level=-0.035, ramp=0.012,
+    # ---- nose: the intake under the leading edge, an air curtain at each corner; the head lamps' openings
+    # (carheadlamps) and between them a slim dark visor with the light blade that links their light guides
+    R.append(Region(sk.round_poly([(-0.30, 0.178), (0.56, 0.178), (0.47, 0.288), (-0.30, 0.288)], 0.03, 3), level=-0.035, ramp=0.012,
                     mat="GrilleDark", ramp_mat="Trim", name="mouth"))
-    R.append(Region(sk.rrect(0.665, 0.200, 0.725, 0.330, 0.02), level=-0.030, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="curtain"))
-    R.append(Region(sk.round_poly([(-0.20, 0.335), (0.62, 0.335), (1.10, 0.392), (1.12, 0.430), (-0.20, 0.430)], [0, 0.03, 0.01, 0.01, 0], 3),
-                    level=-0.004, ramp=0.004, mat="Trim", name="visor"))
-    R.append(Region(sk.rrect(-0.20, 0.400, 0.745, 0.424, 0.004), level=-0.001, ramp=0.002, mat="LensClear", name="Headlight"))
-    R.append(Region(sk.rrect(0.765, 0.400, 1.03, 0.424, 0.004), level=-0.001, ramp=0.002, mat="LensAmber", name="TurnFront"))
-    for u0 in (0.40, 0.47, 0.54):
-        R.append(Region(sk.rrect(u0, 0.345, u0 + 0.05, 0.383, 0.006), level=-0.012, ramp=0.004, mat="LensClear", ramp_mat="ChromeDark", name="Headlight"))
+    R.append(Region(sk.rrect(0.665, 0.200, 0.725, 0.288, 0.02), level=-0.030, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="curtain"))
+    v0, v1, zl = hl_bot(HL_U0) + 0.005, hl_top(HL_U0) - 0.005, hl_top(HL_U0) - 0.020
+    R.append(Region([(-0.20, v0), (HL_U0 - 0.004, v0), (HL_U0 - 0.004, v1), (-0.20, v1)], level=-0.003, ramp=0.002, mat="Trim", ramp_mat="Trim",
+                    name="visor"))
+    R += HL.regions()
+    R.append(Region(sk.strip([(u, zl) for u in (-0.20, 0.0, HL_U0 - 0.030)], 0.022), level=0.0, ramp=0.002, mat="LensWhite", ramp_mat="Trim",
+                    name="Headlight"))                  # (flush with the nose: its glow shell is the car's foremost point, as the old blade's was)
     # ---- flank: the outlet behind the front wheel, the intake at the end of the door's channel
     R.append(Region(SV(sk.rrect(-0.875, 0.34, -0.825, 0.56, 0.015)), level=-0.020, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="outlet"))
     R.append(Region(SV(sk.round_poly([(0.752, zrow(2, 0.752) + 0.03), (0.850, zrow(2, 0.850) + 0.03), (0.850, zrow(4, 0.850) - 0.035),
@@ -335,13 +372,15 @@ root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
 lamps = {}
 for s in "LR":
-    for nm in ("Headlight", "TurnFront", "Brake", "TurnRear", "Reverse"):
+    for nm in ("Brake", "TurnRear", "Reverse"):
         lamps[nm + "_" + s] = sh.tagged(s, nm)
 rig = cp.lamp_rig(root, lamps)
+HL.build(rig, extra={"Headlight": {s: sh.tagged(s, "Headlight") for s in "LR"}})      # (the blade on the visor lights up with them)
 it = Geo()
 sh.lining(it, zg, Y_COWL - 0.1, 2.06)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_roof", "LR", "body_glass_roof"), ("glass_rear", "LR", "body_glass_rear"),
                                ("glass_side", "L", "body_glass_L"), ("glass_side", "R", "body_glass_R")])
+HL.attach(body)
 SG = cp.Surf(body, *panes)
 
 
@@ -353,7 +392,7 @@ def both(pts):
 # ------------------------------------------------------------------ details
 d = Geo()
 SLAT = [(-0.006, -0.004), (0.006, -0.004), (0.006, 0.004), (-0.006, 0.004)]
-for z in (0.215, 0.268):                                                                     # two blades across the nose intake
+for z in (0.213, 0.257):                                                                     # two blades across the nose intake
     d.sweep(both([side.P(u, z, -0.014) for u in np.linspace(0.0, 0.46, 7)]), SLAT, "Trim", up=(0, 0, 1))
 for y in (-1.700, -1.650, -1.600):                                                           # the nose outlet's slats
     d.slab((0.0, y, SG.z(0.0, y) + 0.010), (1, 0, 0), (0, math.cos(0.6), math.sin(0.6)), (0.24, 0.016, 0.003), "Trim", 0.001, 1)

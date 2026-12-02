@@ -15,6 +15,13 @@ namespace CarParty.Modes
     /// Progress (gates passed) is replicated through <see cref="NetworkPlayer.ModeValue"/>, so every machine
     /// highlights its own next gate; clients tell the round's track by the gates nearest their car.
     /// Reset (Backspace) puts you back at the last gate you passed.
+    /// <para>
+    /// The race goes on past the winner: the rest race for the places until all are in or the last stretch
+    /// (<see cref="afterFirst"/>) runs out. A car that finishes leaves the road and its player flies a drone over the
+    /// ones still racing (<see cref="ChaosDrone"/>), riding along with the one they pick and sabotaging it - an oil
+    /// slick or a tyre dropped just ahead. A finisher's ModeValue is past the gates by its place
+    /// (<see cref="FinishedValue"/>), so every machine's tower has the finishers in the order they came in.
+    /// </para>
     /// </summary>
     public class RaceMode : GameMode
     {
@@ -31,6 +38,8 @@ namespace CarParty.Modes
         [Tooltip("Without a track set: fallen off below this height.")]
         [SerializeField] float fallHeight = -5f;
         [SerializeField] float spawnLift = 0.3f;
+        [Tooltip("Seconds the others still have to finish once the first car is in (the clock never grows for it).")]
+        [SerializeField, Min(5f)] float afterFirst = 45f;
         [SerializeField] Renderer[] gateHighlights = Array.Empty<Renderer>();
         [SerializeField] Color nextGateColor = new(1f, 0.85f, 0.2f);
         [SerializeField] Color otherGateColor = new(0.35f, 0.35f, 0.4f);
@@ -59,6 +68,10 @@ namespace CarParty.Modes
         readonly Dictionary<RaceTrackSet.Track, float> metresPerGate = new();
         RaceTrackSet.Track track;
         NetworkPlayer winner;
+        // Host: the cars in, in the order they came in (the first is the winner).
+        readonly List<NetworkPlayer> finishers = new();
+        // Every machine: the HUD's view of the race (a car coming in, once).
+        readonly RaceHudKit hud = new();
         MaterialPropertyBlock block;
         RaceTrackSet.Track highlightedTrack;
         int highlighted = -2;
@@ -67,7 +80,27 @@ namespace CarParty.Modes
 
         public override string DisplayName => Loc.T("mode.race.name");
         public override string Instructions => Loc.Plural("mode.race.rules", Laps);
-        public override bool IsRoundOver => winner || TimeRemaining <= 0f;
+        // Over when everyone racing is in, or the clock (cut to the last stretch by the first one in) runs out.
+        public override bool IsRoundOver =>
+            TimeRemaining <= 0f || (finishers.Count > 0 && Players != null && Players.Where(p => p).All(p => finishers.Contains(p)));
+
+        // ================= The finishers' drones =================
+
+        // Dropped from a drone riding with a racer: an oil slick that spins it, or a tyre that knocks it.
+        public override ChaosKind Chaos => ChaosKind.Oil;
+        public override bool ChaosAllows(ChaosKind kind) => kind is ChaosKind.Oil or ChaosKind.Tyre;
+        public override bool ChaosFollowsTarget => true;
+        // Little and often: small trouble for the ones behind, not their race ended.
+        public override float ChaosCooldown => 8f;
+        // A racer finishing is not one taken out.
+        public override bool ChaosScores => false;
+
+        /// <summary>
+        /// The ModeValue of the car that came in <paramref name="place"/> (0: the winner): past every gate, the earlier
+        /// the higher, so the race order (<see cref="Standings"/>) has them as they came in.
+        /// </summary>
+        int FinishedValue(int place) => TotalGates + Mathf.Max(1, FinishSlots - place);
+        const int FinishSlots = 64;
 
         // The track scenes whose names the tables have ("map." + scene): every machine knows this round's scene before
         // the host has picked the track in it (clients never do).
@@ -145,6 +178,7 @@ namespace CarParty.Modes
             botBoosting.Clear();
             foreach (var p in players) progress[p] = 0;
             winner = null;
+            finishers.Clear();
             // The clock was set for the mode's own laps on a lap of clockLapLength: more laps or a longer track, as
             // much more time.
             TimeRemaining *= Laps / (float)OwnLaps;
@@ -162,7 +196,7 @@ namespace CarParty.Modes
             var gates = GatesOf(track);
             foreach (var p in Players)
             {
-                if (!p || winner) continue;
+                if (!p || finishers.Contains(p) || !p.IsInWorld) continue;
                 if (p.transform.position.y < FallHeight && !p.TeleportPending)
                 {
                     OnRespawnRequested(p);
@@ -178,12 +212,22 @@ namespace CarParty.Modes
 
                 passed++;
                 progress[p] = passed;
-                p.SetModeValue(passed);
-                if (passed >= TotalGates)
+                if (passed < TotalGates)
+                {
+                    p.SetModeValue(passed);
+                    continue;
+                }
+                // In: its place kept, off the road, and up in a drone over the rest.
+                finishers.Add(p);
+                p.SetModeValue(FinishedValue(finishers.Count - 1));
+                if (finishers.Count == 1)
                 {
                     winner = p;
                     if (GameManager.Instance) GameManager.Instance.Celebrate(gate.position);
+                    // The point is decided: the rest get a last stretch to come in, not the whole clock.
+                    TimeRemaining = Mathf.Min(TimeRemaining, afterFirst);
                 }
+                p.SetInWorld(false);
             }
         }
 
@@ -261,6 +305,7 @@ namespace CarParty.Modes
 
         public override void OnPlayerLeft(NetworkPlayer player)
         {
+            finishers.Remove(player);
             progress.Remove(player);
             pathCursor.Remove(player);
             botHeadway.Remove(player);
@@ -277,9 +322,12 @@ namespace CarParty.Modes
             return leader && progress.GetValueOrDefault(leader) > 0 ? new List<NetworkPlayer> { leader } : new List<NetworkPlayer>();
         }
 
-        // The places behind the winner: where each stood in the race when it ended (not past the start: nowhere).
+        // The places behind the winner: the ones in by the order they came in, then the rest by where each stood in the
+        // race when it ended (not past the start: nowhere).
         public override float Placing(NetworkPlayer player)
         {
+            int place = finishers.IndexOf(player);
+            if (place >= 0) return 10000f - place;
             if (Players == null || progress.GetValueOrDefault(player) <= 0) return 0f;
             var standings = Standings(track, Players);
             int index = standings.IndexOf(player);
@@ -334,7 +382,13 @@ namespace CarParty.Modes
             var shown = ShownTrack(local);
             int gateCount = GatesOf(shown).Length;
             if (gateCount == 0) return;
+            ObserveFinishes(local, shown);
+            // The first car is in: the clock is cut short for the rest (afterFirst).
+            var gm = GameManager.Instance;
+            if (gm && AnyFinished(shown))
+                into.Chips.Add(new HudChip(HudChipKind.Warning, "hud.race.closing", gm.RoundTimeRemaining));
             int passed = local.ModeValue;
+            if (passed >= TotalGatesOf(shown)) return;
             int lap = LapOf(Mathf.Max(1, passed), gateCount);
             into.Counters.Add(new HudCounter { Icon = HudIcon.Lap, Key = "hud.race.lap", Value = lap, Max = Laps, Team = -1 });
             if (Laps > 1 && lap == Laps && passed > 0 && passed < TotalGatesOf(shown))
@@ -401,6 +455,50 @@ namespace CarParty.Modes
             if (wrongWayFor > 1.2f) return (new HudText("hud.race.wrongway"), new HudText("hud.race.wrongway.sub"));
             if (Time.time < finalLapUntil) return (new HudText("hud.race.finallap.big"), default);
             return default;
+        }
+
+        bool AnyFinished(RaceTrackSet.Track shown)
+        {
+            int total = TotalGatesOf(shown);
+            foreach (var p in NetworkPlayer.All)
+                if (p && p.ModeValue >= total) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Every machine, once a frame: a car just in - in the feed; the first one, in the middle for those still racing
+        /// (and the seconds they have left); the local car's own finish, with what it can do now (the drone).
+        /// </summary>
+        void ObserveFinishes(NetworkPlayer local, RaceTrackSet.Track shown)
+        {
+            if (!hud.Begin(this)) return;
+            // The first look at a round (joined late, too) only takes note: nothing "just" happened.
+            bool quiet = hud.FreshRound;
+            int total = TotalGatesOf(shown);
+            bool anyBefore = false;
+            foreach (var p in NetworkPlayer.All)
+                if (p && hud.DoneAt(p) >= 0f) anyBefore = true;
+            foreach (var p in NetworkPlayer.All)
+            {
+                if (!p) continue;
+                bool newlyIn = p.ModeValue >= total && hud.DoneAt(p) < 0f;
+                hud.MarkDone(p, p.ModeValue >= total);
+                if (!newlyIn || quiet) continue;
+                HudEvents.Raise(HudEvent.Feed(HudIcon.Finish, p));
+                if (p == local)
+                {
+                    int rank = HudOrder(NetworkPlayer.All, shown).IndexOf(local) + 1;
+                    bool drones = GameManager.Instance && GameManager.Instance.ChaosOpen;
+                    HudEvents.Raise(HudEvent.Center(rank == 1 ? new HudText("hud.race.won") : new HudText("hud.race.finished", rank),
+                        drones ? new HudText("hud.race.drone.sub") : default));
+                }
+                else if (!anyBefore && local.IsInWorld && local.ModeValue < total)
+                {
+                    HudEvents.Raise(HudEvent.Center(new HudText("hud.race.firstin", player: p),
+                        new HudText("hud.race.closing.sub", Mathf.Ceil(GameManager.Instance.RoundTimeRemaining))));
+                }
+                anyBefore = true;
+            }
         }
 
         // The track as this machine sees it: the local car's (every row of one machine's tower on the same track).
@@ -488,7 +586,7 @@ namespace CarParty.Modes
         public override BotGoal GetBotGoal(NetworkPlayer bot)
         {
             var gates = GatesOf(track);
-            if (gates.Length == 0 || winner) return BotGoal.None;
+            if (gates.Length == 0 || finishers.Contains(bot)) return BotGoal.None;
             int passed = progress.GetValueOrDefault(bot);
             if (track == null || track.path.Length < 2)
                 return BotGoal.DriveTo(gates[passed % gates.Length].position, 24f, boost: true);

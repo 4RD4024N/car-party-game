@@ -13,6 +13,10 @@ namespace CarParty.Audio
     /// come round again for a minute; <see cref="TireSoundMixer"/> stirs them further as they play.
     /// The samples are worked out on a background thread at start-up (hundreds of ms of filtering); the clips are
     /// made from them on the main thread once ready.
+    /// <para>
+    /// A recorded take in Resources/Sfx replaces a layer's synth (<see cref="TryGetClips"/>): today the squeal, the
+    /// skid and the chirp are recorded, in a few takes each (ElevenLabs, cut by ArtSource/Sfx/_build/cut_sfx.py), the scrub synthesised.
+    /// </para>
     /// </summary>
     public static class TireAudioSynth
     {
@@ -33,10 +37,65 @@ namespace CarParty.Audio
             });
         }
 
-        /// <summary>The four clips, once the background synthesis is done (false until then).</summary>
-        public static bool TryGetClips(out AudioClip scrubClip, out AudioClip squealClip, out AudioClip skidClip, out AudioClip chirpClip)
+        // Recorded takes in Resources/Sfx win over the synth, layer by layer: TireScrub, TireSqueal, TireSkid (seamless
+        // loops, cut by ArtSource/Sfx/_build/cut_sfx.py) and TireChirp - each as name, name_1, name_2... A layer with no
+        // recording keeps its synth.
+        const int MaxTakes = 12;
+        static bool looked;
+        static AudioClip[] recordedScrub, recordedSqueal, recordedSkid, recordedChirps;
+        static int lastChirp = -1;
+
+        static void FindRecorded()
+        {
+            if (looked && !Lost(recordedScrub) && !Lost(recordedSqueal) && !Lost(recordedSkid) && !Lost(recordedChirps)) return;
+            looked = true;
+            recordedScrub = Takes("TireScrub");
+            recordedSqueal = Takes("TireSqueal");
+            recordedSkid = Takes("TireSkid");
+            recordedChirps = Takes("TireChirp");
+            lastChirp = -1;
+        }
+
+        // The recorded takes of a sound: name itself, then name_1, name_2... (none: empty). Their samples loaded now,
+        // not on the first slide (so a loop's random start can be set before it plays).
+        static AudioClip[] Takes(string name)
+        {
+            var list = new System.Collections.Generic.List<AudioClip>();
+            var plain = SoundBank.Recorded(name);
+            if (plain) list.Add(plain);
+            for (int i = 1; i <= MaxTakes; i++)
+            {
+                var clip = SoundBank.Recorded(name + "_" + i);
+                if (!clip) break;
+                list.Add(clip);
+            }
+            foreach (var clip in list) clip.LoadAudioData();
+            return list.ToArray();
+        }
+
+        // Unloaded with a scene (a take gone Unity-null): looked up again.
+        static bool Lost(AudioClip[] takes) => takes.Length > 0 && !takes[0];
+
+        /// <summary>A chirp to play: a recorded take at random, never the last one again; else the synthesised one.</summary>
+        public static AudioClip NextChirp()
+        {
+            FindRecorded();
+            int n = recordedChirps.Length;
+            if (n == 0) return chirp;
+            int pick = Random.Range(0, n);
+            if (n > 1 && pick == lastChirp) pick = (pick + 1 + Random.Range(0, n - 1)) % n;
+            lastChirp = pick;
+            return recordedChirps[pick];
+        }
+
+        /// <summary>
+        /// Every take of each loop (recorded where there are any, else the one synthesised) and a chirp, once every
+        /// layer has one - the synth ones after the background synthesis is done (false until then).
+        /// </summary>
+        public static bool TryGetTakes(out AudioClip[] scrubTakes, out AudioClip[] squealTakes, out AudioClip[] skidTakes, out AudioClip chirpClip)
         {
             Warm();
+            FindRecorded();
             if (samples == null && pending != null && pending.IsCompleted)
             {
                 if (pending.IsFaulted)
@@ -57,11 +116,24 @@ namespace CarParty.Audio
                 skid = ToClip("TireSkid", samples[2]);
                 chirp = ToClip("TireChirp", samples[3]);
             }
-            scrubClip = scrub;
-            squealClip = squeal;
-            skidClip = skid;
-            chirpClip = chirp;
-            return scrub;
+            scrubTakes = Or(recordedScrub, scrub);
+            squealTakes = Or(recordedSqueal, squeal);
+            skidTakes = Or(recordedSkid, skid);
+            chirpClip = recordedChirps.Length > 0 ? recordedChirps[0] : chirp;
+            return scrubTakes.Length > 0 && squealTakes.Length > 0 && skidTakes.Length > 0 && chirpClip;
+
+            static AudioClip[] Or(AudioClip[] recorded, AudioClip synth) =>
+                recorded.Length > 0 ? recorded : synth ? new[] { synth } : System.Array.Empty<AudioClip>();
+        }
+
+        /// <summary>The first take of each layer (<see cref="TryGetTakes"/>), once every layer has one.</summary>
+        public static bool TryGetClips(out AudioClip scrubClip, out AudioClip squealClip, out AudioClip skidClip, out AudioClip chirpClip)
+        {
+            bool ready = TryGetTakes(out var scrubs, out var squeals, out var skids, out chirpClip);
+            scrubClip = scrubs.Length > 0 ? scrubs[0] : null;
+            squealClip = squeals.Length > 0 ? squeals[0] : null;
+            skidClip = skids.Length > 0 ? skids[0] : null;
+            return ready;
         }
 
         // ================= Helpers (loop-safe) =================

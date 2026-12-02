@@ -74,6 +74,41 @@ def loop(x, start, length, xf=0.25):
     return out
 
 
+def flatten(y, amount=0.7, win=0.12):
+    """Loop-safe leveller: the swells slower than win seconds pressed toward the median by amount (0..1), the grain kept.
+    The envelope wraps round the loop, so the gain at the end runs on into the start (no seam)."""
+    n = int(win * SR)
+    p = np.concatenate([y[-n:], y, y[:n]]) ** 2
+    c = np.concatenate([[0.0], np.cumsum(p)])
+    env = np.sqrt((c[n:] - c[:-n]) / n + 1e-12)          # centred moving RMS over the padded take
+    env = env[n // 2:n // 2 + len(y)]
+    gain = np.clip((env / np.median(env)) ** -amount, 0.25, 4.0)
+    return y * gain
+
+
+def dense(y, drive):
+    """Soft-clipped (tanh) toward the peak, as TireAudioSynth's Thicker: the flutter kept, the whole sat louder."""
+    return np.tanh(drive * y / np.abs(y).max())
+
+
+def eq(y, lowpass_hz=None, bass_db=0.0, bass_hz=350.0):
+    """Darker and fuller: a 4-pole low-pass and a low shelf, done on the spectrum - circular, so a loop stays seamless."""
+    S = np.fft.rfft(y)
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    g = np.ones_like(f)
+    if lowpass_hz: g /= np.sqrt(1 + (f / lowpass_hz) ** 8)
+    if bass_db: g *= 1 + (10 ** (bass_db / 20) - 1) / np.sqrt(1 + (f / bass_hz) ** 4)
+    return np.fft.irfft(S * g, len(y))
+
+
+def peak_hz(y, lo=200.0, hi=4000.0):
+    """The strongest frequency (the howl of a squeal)."""
+    S = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    band = (f >= lo) & (f <= hi)
+    return f[band][np.argmax(S[band])]
+
+
 def pitch(y, factor):
     """Resampled: pitch and speed by factor (a tape-style take for a missing variant)."""
     idx = np.arange(0, len(y) - 1, factor)
@@ -170,14 +205,41 @@ surface("Ball", ["football_shot_#2-*", "football_shot_#3-*", "football_shot_no_r
 surface("Glass", ["glass_break_#1-*", "glass_break_#2-*", "glass_break_#3-*"], 1.0)
 
 # Scrape loops (ScrapeClip: Scrape_<surface>_<Slow|Fast>), quieter: they run under everything while a car slides.
+# Darkened (the takes rasp up to 8 kHz and more, too shrill along a wall): the fast metal from its fullest take,
+# lowered, every one low-passed and given more body.
 LOOP = {"peak_db": -4.0, "rms_max": -18.0}
-x, _ = load("Fast_metal_scraping__#2-*"); save(loop(x, None, 2.0), "Scrape_Metal_Fast", **LOOP)
-x, _ = load("Slow_metal_scraping__#3-*"); save(loop(x, None, 2.5), "Scrape_Metal_Slow", **LOOP)
-x, _ = load("Car_body_fast_scrapi_#1-*"); save(loop(x, None, 2.0), "Scrape_Concrete_Fast", **LOOP)
-x, _ = load("Car_body_slowly_scra_#2-*"); save(loop(x, None, 2.5), "Scrape_Concrete_Slow", **LOOP)
+x, _ = load("Fast_metal_scraping__#4-*"); save(eq(pitch(loop(x, None, 2.0), 0.8), 3000, 5.0), "Scrape_Metal_Fast", **LOOP)
+x, _ = load("Slow_metal_scraping__#3-*"); save(eq(loop(x, None, 2.5), 2800, 3.0), "Scrape_Metal_Slow", **LOOP)
+x, _ = load("Car_body_fast_scrapi_#1-*"); save(eq(loop(x, None, 2.0), 2400, 4.0), "Scrape_Concrete_Fast", **LOOP)
+x, _ = load("Car_body_slowly_scra_#2-*"); save(eq(loop(x, None, 2.5), 2400, 4.0), "Scrape_Concrete_Slow", **LOOP)
 # The roof on the road: the body-on-concrete takes not used above, lowered for the heavier shell.
 x, _ = load("Car_body_fast_scrapi_#3-*"); save(pitch(loop(x, None, 2.2), 0.82), "Scrape_Roof_Fast", **LOOP)
 x, _ = load("Car_body_slowly_scra_#1-*"); save(pitch(loop(x, None, 2.5), 0.82), "Scrape_Roof_Slow", **LOOP)
+
+# ---------------- Tyres (TireAudioSynth: TireSqueal / TireSkid loops, TireChirp_<n>; TireScrub stays synthesised) ----------------
+# The takes are bursts of squeal with gaps: each loop is cut from the steadiest stretch of one take, its swells
+# levelled (the mixer adds its own flutter and grabs) and made dense to sit near the synth loops' loudness (about
+# -11 dB RMS), which TireSoundMixer's levels were tuned to.
+# Several takes per layer (TireSoundMixer hops between them at random): each re-pitched to the first take's howl,
+# so hopping changes the grain, not the note.
+TIRE = {"peak_db": -1.0, "rms_max": -11.0}
+
+def tire_takes(name, cuts, amount):
+    takes = []
+    for pattern, start, length in cuts:
+        x, _ = load(pattern)
+        takes.append(dense(flatten(loop(x, start, length), amount), 1.6))
+    note = peak_hz(takes[0])
+    for k, y in enumerate(takes, 1):
+        if k > 1: y = pitch(y, note / peak_hz(y))   # its howl moved onto the first take's
+        save(y, f"{name}_{k}", **TIRE)
+
+tire_takes("TireSqueal", [("Close-mic_recording__#2-*189394*", 2.80, 2.8),   # the bright howl, ~1.4 kHz
+                          ("Close-mic_recording__#1-*189394*", 2.65, 1.5),
+                          ("Close-mic_recording__#3-*189394*", 0.25, 1.5)], 0.5)
+tire_takes("TireSkid", [("Close-mic_recording__#2-*220263*", 1.9, 1.8),      # the darker roar, ~0.8 kHz
+                        ("Close-mic_recording__#1-*220263*", 2.6, 1.4)], 0.8)
+many("TireChirp", ["A_single_short_car_t_#1-*", "A_single_short_car_t_#2-*", "A_single_short_car_t_#3-*"], 0.35, mode="peak")
 
 # ---------------- The rest of the game ----------------
 x, _ = load("American_police_car__#2-*"); save(loop(x, None, 2.7, 0.15), "Siren", rms_max=-16.0)

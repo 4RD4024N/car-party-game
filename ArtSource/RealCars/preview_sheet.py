@@ -53,6 +53,10 @@ for mi, m in enumerate(models):
         else:
             mt.metallic = 0.3
             mt.roughness = 0.35
+        # clear glass: an imported FBX carries the alpha in its shader only, and the preview draws the viewport colour
+        bsdf = mt.node_tree.nodes.get("Principled BSDF") if mt.node_tree else None
+        if bsdf and bsdf.inputs["Alpha"].default_value < 0.999 and mt.diffuse_color[3] > 0.999:
+            mt.diffuse_color[3] = bsdf.inputs["Alpha"].default_value
     sc.render.engine = 'BLENDER_WORKBENCH'
     sh = sc.display.shading
     sh.light = 'STUDIO'; sh.color_type = 'MATERIAL'; sh.show_cavity = True; sh.cavity_type = 'BOTH'

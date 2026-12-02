@@ -543,7 +543,14 @@ namespace CarParty.UI
                 if (chaseCamera && chaseCamera.IsSpectating)
                     mine = chaseCamera.SpectatedPlayer ? Loc.T("ui.spectate.player", ("player", chaseCamera.SpectatedPlayer.DisplayName)) : Loc.T("ui.spectate.waiting");
                 var drone = Modes.ChaosDrone.Instance;
-                if (drone && drone.Flying && inMatch)
+                if (drone && drone.Flying && inMatch && gm.Mode.ChaosFollowsTarget)
+                {
+                    // Riding along with a racer: whose race it is spoiling, and when it can again.
+                    string who = drone.Target ? drone.Target.DisplayName : Loc.T("ui.spectate.waiting");
+                    mine = drone.ReadyIn > 0f ? Loc.T("ui.drone.follow.wait", ("player", who), ("b", Mathf.CeilToInt(drone.ReadyIn)))
+                        : Loc.T("ui.drone.follow.ready", ("player", who));
+                }
+                else if (drone && drone.Flying && inMatch)
                 {
                     string what = Modes.ChaosDrone.KindName(gm.Mode.Chaos);
                     mine = drone.ReadyIn > 0f ? Loc.T("ui.drone.wait", ("a", what), ("b", Mathf.CeilToInt(drone.ReadyIn))) : Loc.T("ui.drone.ready", ("a", what));
@@ -555,7 +562,8 @@ namespace CarParty.UI
             // The key hints, built again only when what they list changes (the device and the bindings redraw them
             // on their own, see GlyphText). Actions, never keys: {Boost} is Shift or the pad's button (UI_HUD_PLAN 12).
             bool flying = Modes.ChaosDrone.Instance && Modes.ChaosDrone.Instance.Flying;
-            var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating, flying);
+            bool riding = flying && gm && gm.IsSpawned && gm.Mode && gm.Mode.ChaosFollowsTarget;
+            var inputs = (view, menuOpen, inMatch, chaseCamera ? chaseCamera.ModeName : null, chaseCamera && chaseCamera.IsSpectating, flying, riding);
             if (inputs == helpInputs && helpLanguage == Loc.Language) return;
             helpInputs = inputs;
             helpLanguage = Loc.Language;
@@ -568,7 +576,7 @@ namespace CarParty.UI
             if (!menuOpen && chaseCamera && (inMatch || help.Length > 0))
                 help += (help.Length > 0 ? "\n" : "") + HintText(inMatch ? "ui.help.camera.match" : "ui.help.camera").Replace("{camera}", chaseCamera.ModeName)
                     + (chaseCamera.IsSpectating ? "   ·   " + HintText("ui.help.spectate") : "");
-            if (!menuOpen && flying) help = HintText("ui.help.drone");
+            if (!menuOpen && flying) help = HintText(riding ? "ui.help.drone.follow" : "ui.help.drone");
             hint.Template = help;
             Show(hint, help.Length > 0);
         }

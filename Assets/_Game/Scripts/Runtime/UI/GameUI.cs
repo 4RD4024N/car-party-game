@@ -164,7 +164,7 @@ namespace CarParty.UI
         // UI's garbage): the numbers last shown, the help's inputs, the mode's lines a few times a second.
         int shownSpeed = int.MinValue, shownRefill = int.MinValue, shownClock = int.MinValue, shownCountdown = int.MinValue;
         CarParty.Modes.GameMode shownClockMode;
-        (View view, bool menu, bool match, string camera, bool spectating, bool flying) helpInputs;
+        (View view, bool menu, bool match, string camera, bool spectating, bool flying, bool riding) helpInputs;
         float nextModeLines;
         static readonly string[] Dots = { ".", "..", "..." };
         Cameras.ChaseCamera chaseCamera;

@@ -125,7 +125,7 @@ namespace CarParty.Audio
             ref var clip = ref scrapeTicks[variant];
             if (clip) return clip;
             var random = new System.Random(7301 + variant * 17);
-            float f = 1800f + (float)random.NextDouble() * 1600f, g = f * 1.73f;
+            float f = 900f + (float)random.NextDouble() * 800f, g = f * 1.73f; // a dull tick, not a ping
             return clip = Build("Scrape_Tick" + variant, 0.08f, t =>
                 (Mathf.Sin(2f * Mathf.PI * f * t) * 0.5f + Mathf.Sin(2f * Mathf.PI * g * t) * 0.3f + Noise(random) * Mathf.Exp(-t * 400f) * 0.6f)
                 * Mathf.Exp(-t * 60f) * Attack(t, 0.0005f));

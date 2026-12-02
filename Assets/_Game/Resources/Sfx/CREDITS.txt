@@ -63,6 +63,7 @@ were cut, made mono and normalised by a script (loops cross-faded seamless):
     Nitro, Jump, JumpLand, PickupBox
     Surfaces: Impact_<Plastic|Wood|WoodCrack|Concrete|Gravel|Metal|Glass>0-2 (a few are a take re-pitched),
     Scrape_<Metal|Concrete|Roof>_<Slow|Fast> (the roof loops are body-on-concrete takes lowered)
+    Tyres: TireSqueal, TireSkid (loops, levelled and soft-clipped), TireChirp_1-3
     The rest: Siren, Alarm, Thunder, Glass, Gust, Whistle, Backfire, RecordRewind, CardIn, Ding, UiSwoosh,
     UiBoostReady, Splat, BombTick, Count, Go
     Exception: Splat_1-2 are cut from "Splat sound effect copyright free sound effect" (a free download, not
