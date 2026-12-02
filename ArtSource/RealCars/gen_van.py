@@ -24,6 +24,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps as hl
+import cartaillamps as tl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -239,6 +240,19 @@ HL.pad(sk.round_poly(hl.band(0.930, 1.165, lambda u: hl_bot(u) + 0.064, lambda u
                      [0.014] + [0.0] * 7 + [0.010, 0.010] + [0.0] * 7 + [0.014], 3), depth=0.018, crown=0.003)
 
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps.py): one tall unit on each
+# rounded corner, outboard of the rear doors' hinges. A red light guide runs along its top and down its inner edge;
+# beside it the red stop field and the amber turn lamp, under them the white reverse lamp across the whole width and
+# a red reflector at the foot.
+TA0, TA1, TZ0, TZ1 = 0.818, 0.990, 0.976, 1.534                 # the opening (distance from the tail's centre line, z)
+TL = tl.Unit(side, tr(TA0, TZ0, TA1, TZ1, 0.018), depth=lambda u, z: lerp(0.046, 0.036, smooth01((U - u - 0.84) / 0.14)), name=NAME)
+TL.bar(tp([(0.960, TZ1 - 0.016), (TA0 + 0.022, TZ1 - 0.016), (TA0 + 0.014, TZ1 - 0.024), (TA0 + 0.014, 1.172)]), width=0.010, step=0.025)
+TL.block(tr(0.846, 1.318, 0.974, 1.502, 0.006))
+TL.block(tr(0.846, 1.172, 0.974, 1.302, 0.006), mat="LensAmber", tag="TurnRear")
+TL.block(tr(0.834, 1.066, 0.974, 1.156, 0.006), mat="LensWhite", tag="Reverse")
+TL.block(tr(0.834, 0.992, 0.974, 1.050, 0.006), mat="LensRedDeep", tag=None, crown=0.001)
+TAIL_UNITS = [TL]
+
 def door_top(y):
     """The cab door's upper edge: under the roof's edge, and under the screen pillar's where that comes down."""
     return min(Z_DT, zt(y) - 0.024)
@@ -276,10 +290,8 @@ def side_regions(left):
                     name="fog", step=0.2))
     # ---- tail: the tall lamps on the corners (red, amber, white, a reflector), a window in each door, the grip on the
     # right door, the third brake lamp over them, a reflector in each end of the bumper
-    R.append(Region(tr(0.810, 0.972, 0.997, 1.538, 0.020), level=0.002, ramp=0.003, mat="Trim", ramp_mat="Trim", name="cluster"))
-    for z0, z1, m, nm in ((1.318, 1.526, "LensRed", "Brake"), (1.166, 1.308, "LensAmber", "TurnRear"), (1.062, 1.156, "LensWhite", "Reverse"),
-                          (0.984, 1.052, "LensRedDeep", "reflector")):
-        R.append(Region(tr(0.821, z0, 0.986, z1, 0.008), level=0.006, ramp=0.003, mat=m, name=nm))
+    for un in TAIL_UNITS:
+        R += un.regions()
     g = tr(0.125, 1.370, 0.665, 1.870, 0.05)
     R.append(Region(sk.offset_poly(g, 0.020), mat="Rubber", name="glass_rear_seal"))
     R.append(Region(g, level=-0.004, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_rear"))
@@ -380,12 +392,9 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {})
 HL.build(rig)                           # the head lamp units and their LampRig shells (Headlight, TurnFront)
+TL_OBJS = tl.build(TAIL_UNITS, rig)     # ... the tail lamps' (Brake, TurnRear, Reverse)
 # the inside of the skin: the whole cab above the foot of its glass, and the tail round the rear doors (the box between
 # them gets plain walls)
 Y_BULK = 0.100                  # the bulkhead behind the seats
@@ -399,6 +408,7 @@ body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glas
                                ("glass_q", "L", "body_glass_L0"), ("glass_a", "L", "body_glass_L1"), ("glass_q", "R", "body_glass_R0"),
                                ("glass_a", "R", "body_glass_R1")])
 HL.attach(body)
+tl.attach(TL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

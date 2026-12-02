@@ -144,6 +144,9 @@ namespace CarParty.Modes
         string scoringTeam;
         float goalShownUntil;
         int redGoals, blueGoals;
+        // Whether each team started the round with anyone in it: a team that had players and has none left (all gone
+        // mid-round) ends the round, won by the team still on the pitch.
+        bool hadRed, hadBlue;
         bool kickoff;
         float kickoffAt;
         // Host: the ball that scored last, put on the spot again at the kick-off.
@@ -175,7 +178,24 @@ namespace CarParty.Modes
         public override string DisplayName => Loc.T("mode.football.name");
         public override bool PlaysInTeams => true;
         public override string Instructions => Loc.Plural("mode.football.rules", GoalsToWin);
-        public override bool IsRoundOver => redGoals >= GoalsToWin || blueGoals >= GoalsToWin || TimeRemaining <= 0f;
+        public override bool IsRoundOver => redGoals >= GoalsToWin || blueGoals >= GoalsToWin || TimeRemaining <= 0f || TeamGone != null;
+
+        // Host: the team that started the round and has nobody left (null: both still there, or neither ever was).
+        string TeamGone
+        {
+            get
+            {
+                if (Players == null || !hadRed || !hadBlue) return null;
+                bool anyRed = false, anyBlue = false;
+                foreach (var p in Players)
+                {
+                    if (!p) continue;
+                    if (TeamOf(p) == RedTeam) anyRed = true;
+                    else anyBlue = true;
+                }
+                return !anyRed && anyBlue ? RedTeam : !anyBlue && anyRed ? BlueTeam : null;
+            }
+        }
 
         /// <summary>This mode's own goals to win a round (the room's settings may ask for another number).</summary>
         public int OwnGoalsToWin => Mathf.Max(1, goalsToWin);
@@ -332,6 +352,8 @@ namespace CarParty.Modes
             goalShownUntil = 0f;
             secondBallShownUntil = 0f;
             redGoals = blueGoals = 0;
+            hadRed = players.Any(p => p && TeamOf(p) == RedTeam);
+            hadBlue = players.Any(p => p && TeamOf(p) == BlueTeam);
             kickoff = false;
             kickoffBall = null;
             strikers.Clear();
@@ -647,7 +669,10 @@ namespace CarParty.Modes
             kickoffBall = null;
             if (ball) PutOut(Track(ref first, ball));
             ParkSecondBall();
-            string winner = redGoals > blueGoals ? RedTeam : blueGoals > redGoals ? BlueTeam : null;
+            // A team that walked off loses whatever the score: the round goes to the one still on the pitch.
+            string gone = TeamGone;
+            string winner = gone == RedTeam ? BlueTeam : gone == BlueTeam ? RedTeam
+                : redGoals > blueGoals ? RedTeam : blueGoals > redGoals ? BlueTeam : null;
             var winners = winner == null || Players == null
                 ? new List<NetworkPlayer>()
                 : Players.Where(p => p && TeamOf(p) == winner).ToList();

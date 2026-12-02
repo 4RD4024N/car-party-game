@@ -36,6 +36,7 @@ namespace CarParty.UI
             var library = Library;
             int modelCount = library ? library.Count : 1;
             var buttons = new List<Button>();
+            var finishButtons = new List<Button>();
             Button auto = null;
             // A locked car being looked at (-1: none, the car driven is shown): its name and stats, not driven.
             int browsed = -1;
@@ -85,6 +86,21 @@ namespace CarParty.UI
             }
             garage.Add(swatches);
 
+            // The paint's finish: gloss from the start, the others opened by levels (Progression.Unlocks).
+            garage.Add(Loc.Bind(Text("", "section"), "ui.garage.finish"));
+            var finishes = With(new VisualElement(), "chips");
+            for (int i = 0; i < CarVisuals.FinishCount; i++)
+            {
+                int index = i;
+                var chip = Btn("", () =>
+                {
+                    if (Progression.IsFinishOpen(index)) ApplyLook(CurrentModel(), CurrentColor(), index);
+                }, "chip");
+                finishes.Add(chip);
+                finishButtons.Add(chip);
+            }
+            garage.Add(finishes);
+
             void Refresh()
             {
                 int model = browsed >= 0 ? browsed : CurrentModel();
@@ -112,6 +128,15 @@ namespace CarParty.UI
                     buttons[i].text = open ? "" : Progression.PaintLevel(i).ToString();
                     buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : Loc.T("ui.garage.paint.locked", ("b", PlayerProfile.ColorNames[i]), ("a", Progression.PaintLevel(i)));
                 }
+                int finish = CurrentFinish();
+                for (int i = 0; i < finishButtons.Count; i++)
+                {
+                    bool open = Progression.IsFinishOpen(i);
+                    string name = PlayerProfile.FinishName(i);
+                    finishButtons[i].text = open ? name : Loc.T("ui.garage.finish.locked", ("b", name), ("a", Progression.FinishLevel(i)));
+                    finishButtons[i].EnableInClassList("chip--active", i == finish);
+                    finishButtons[i].SetEnabled(open);
+                }
             }
 
             // Every car is shown, the locked ones too (what a level will open), but only an open one is driven.
@@ -122,22 +147,24 @@ namespace CarParty.UI
                 if (Progression.IsCarOpen(library, next))
                 {
                     browsed = -1;
-                    ApplyLook(next, CurrentColor());
+                    ApplyLook(next, CurrentColor(), CurrentFinish());
                     return;
                 }
                 browsed = next == CurrentModel() ? -1 : next;
                 Refresh();
             }
 
-            void ApplyLook(int model, int color)
+            void ApplyLook(int model, int color, int finish = -1)
             {
                 var local = NetworkPlayer.Local;
                 browsed = -1;
-                if (local) local.ChangeLook(model, color);
+                if (finish < 0) finish = CurrentFinish();
+                if (local) local.ChangeLook(model, color, finish);
                 else
                 {
                     PlayerProfile.CarModel = model;
                     PlayerProfile.ColorIndex = color;
+                    PlayerProfile.Finish = finish;
                     ApplyOfflineLook();
                 }
                 garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
@@ -161,6 +188,7 @@ namespace CarParty.UI
 
         static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
         static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;
+        static int CurrentFinish() => NetworkPlayer.Local ? (int)NetworkPlayer.Local.Finish : PlayerProfile.Finish;
 
         /// <summary>Offline: show the saved look on the drivable car (OfflineOnly) right away.</summary>
         static void ApplyOfflineLook()
@@ -170,6 +198,7 @@ namespace CarParty.UI
             visuals.SetModel(Progression.OpenModel(visuals.Library, PlayerProfile.CarModel));
             int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
             visuals.SetColor(color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0]);
+            visuals.SetFinish((PaintFinish)Progression.OpenFinish(PlayerProfile.Finish));
         }
     }
 }

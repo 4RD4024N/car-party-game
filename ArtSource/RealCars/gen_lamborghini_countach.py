@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import cartaillamps_classic as tc
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -255,6 +256,15 @@ Y_BAR = scan(lambda y: zt(y) - 0.034 - zg(y) - 0.090 > 0.040, -0.90, 0.0)       
 print("WINDOWS band from y %.3f, glass from y %.3f, bar from y %.3f" % (Y_DLO, Y_GA, Y_BAR))
 Y_D0, Y_D1 = -0.605, 0.640              # the door's front and hind edge at the sill (both lean a little)
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps_classic.py): at each end of the
+# black tail panel a row of tall cells - amber at the corner, red, red, then the white reversing lamp - each a solid
+# pressed lens with level ribs (upright flutes on the white one) in its own opening, black dividers between them.
+TAIL_LVL = -0.016               # the black panel the cells sit in
+TAILS = tc.cluster(side, [(tr(a0, 0.578, a1, 0.738, 0.006), m, nm) for a0, a1, m, nm in (
+                              (0.665, 0.785, "LensAmber", "TurnRear"), (0.545, 0.655, "LensRed", "Brake"), (0.425, 0.535, "LensRed", "Brake"),
+                              (0.335, 0.415, "LensWhite", "Reverse"))],
+                   gap=0.004, gap_mat="Trim", base=TAIL_LVL, seat=0.003, crown=0.002, margin=0.006, depth=0.034, name=NAME + "_tail")
+
 
 def side_regions(left):
     R, L = [], []
@@ -300,9 +310,8 @@ def side_regions(left):
     # ---- tail: a black panel across it with the lamps at its ends (amber, red, red, white from the corner in) and a
     # slatted vent between them; a dark mesh in the valance over the pipes
     R.append(Region(tr(-0.30, 0.548, 0.800, 0.768, 0.012), level=-0.016, ramp=0.010, mat="Trim", ramp_mat="Trim", name="panel"))
-    for a0, a1, m, nm in ((0.665, 0.785, "LensAmber", "TurnRear"), (0.545, 0.655, "LensRed", "Brake"), (0.425, 0.535, "LensRed", "Brake"),
-                          (0.335, 0.415, "LensWhite", "Reverse")):
-        R.append(Region(tr(a0, 0.578, a1, 0.738, 0.006), level=-0.008, ramp=0.004, mat=m, name=nm))
+    for un in TAILS:
+        R += un.regions()
     R.append(Region(tr(-0.30, 0.592, 0.290, 0.724, 0.010), level=-0.034, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="vent"))
     R.append(Region(tr(-0.30, 0.318, 0.520, 0.408, 0.012), level=-0.020, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="mesh"))
     # ---- the door's shut line (both ends lean), over the rest
@@ -393,14 +402,16 @@ root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
 lamps = {}
 for s in "LR":
-    for nm in ("Headlight", "TurnFront", "Brake", "TurnRear", "Reverse"):
+    for nm in ("Headlight", "TurnFront"):
         lamps[nm + "_" + s] = sh.tagged(s, nm)
 rig = cp.lamp_rig(root, lamps)
+TAIL_OBJS = tc.build(TAILS, rig)            # the tail lamps and their LampRig shells (Brake, TurnRear, Reverse)
 it = Geo()
 sh.lining(it, zg, Y_COWL - 0.1, Y_RE)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"),
                                ("glass_door", "L", "body_glass_L1"), ("glass_quarter", "L", "body_glass_L2"),
                                ("glass_door", "R", "body_glass_R1"), ("glass_quarter", "R", "body_glass_R2")])
+tc.attach(TAIL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import carparts as cp
 import carwheels as cw
 import carskin as sk
+import cartaillamps_classic as tc
 from carparts import Geo, lerp, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -201,6 +202,19 @@ def tr(a0, z0, a1, z1, r=0.012):
     return sk.rrect(U - a1, z0, U - a0, z1, r)
 
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps_classic.py): one long lamp a
+# side in the deep black tail panel, split by its bright bar into an inboard and an outboard cell - each a solid pressed
+# red lens with level ribs, standing forward of its seat, in its own opening; the chrome gaskets make the lamp's bright
+# surround and the bar between the cells. No amber: the game blinks the brake lamps. The reversing lamp: a single
+# fluted white cell in a chrome ring under the bumper. (The boot lid's shut line runs across at z 0.896, above the panel.)
+PANEL_LVL = -0.028              # the recessed tail panel the cells sit in
+TAILS = tc.cluster(side, [(tr(0.215, 0.732, 0.536, 0.842, 0.012), "LensRed", "Brake"),
+                          (tr(0.548, 0.732, 0.870, 0.842, 0.012), "LensRed", "Brake")],
+                   gap=0.006, gap_mat="Chrome", base=PANEL_LVL, seat=0.003, crown=0.007, margin=0.009, depth=0.060, name=NAME + "_tail")
+TAILS += tc.cluster(side, [(tr(0.345, 0.497, 0.455, 0.543, 0.008), "LensWhite", "Reverse")],
+                    gap=0.005, gap_mat="Chrome", base=-0.002, seat=0.003, crown=0.002, margin=0.006, depth=0.030, name=NAME + "_reverse")
+
+
 def side_regions(left):
     """Everything drawn on the car's flank, nose and tail (left: the car's left side)."""
     R, L = [], []
@@ -227,12 +241,13 @@ def side_regions(left):
     panel = tr(-0.2, 0.708, 0.905, 0.866, 0.020)
     R.append(Region(sk.offset_poly(panel, 0.006), level=0.003, ramp=0.003, mat="Chrome"))
     R.append(Region(panel, level=-0.028, ramp=0.016, mat="Trim", ramp_mat="CarPaint", name="tailpanel"))
-    R.append(Region(tr(0.215, 0.730, 0.870, 0.846, 0.014), level=-0.018, ramp=0.006, mat="LensRed", ramp_mat="Chrome", name="Brake"))
-    R.append(Region(tr(0.536, 0.740, 0.548, 0.836, 0.003), level=-0.013, ramp=0.003, mat="Chrome"))
+    for un in TAILS[:2]:
+        R += un.regions()
     u_bb = uy(2.40)
     R.append(Region(sk.round_poly([(U + 0.2, 0.588), (U + 0.2, 0.668), (u_bb, 0.668), (u_bb, 0.588)], [0, 0, 0.03, 0.03], 4),
                     level=0.051, ramp=0.014, mat="Chrome", ramp_mat="Chrome", name="bumper"))
-    R.append(Region(tr(0.34, 0.492, 0.46, 0.548, 0.012), level=-0.004, ramp=0.005, mat="LensWhite", ramp_mat="Chrome", name="Reverse"))
+    R.append(Region(tr(0.33, 0.482, 0.47, 0.558, 0.014), level=-0.002, ramp=0.003, mat="Chrome", ramp_mat="Chrome", name="reverse_ring"))
+    R += TAILS[2].regions()
     R.append(Region(SV(sk.rrect(2.38, 0.700, 2.48, 0.732, 0.008)), level=0.002, ramp=0.003, mat="LensRed", ramp_mat="Chrome"))
     # ---- the windows of a pillarless hardtop: a bright surround, door glass and quarter glass with a bright strip between
     yA = scan(lambda y: dtop(y, 0.022, 0.02) - zg(y) > 0.016, -1.10, 0.0)
@@ -409,10 +424,9 @@ lamps = {}
 for sx, s in ((1, "L"), (-1, "R")):
     lamps["Headlight_" + s] = [f for uc, z in HL for f in hl.disc(mx(side.P(uc, z, -0.028), sx), mx(side.nrm(uc, z), sx), 0.066, "LensClear", 18)]
     lamps["TurnFront_" + s] = tagged(s, "TurnFront")
-    lamps["Brake_" + s] = tagged(s, "Brake")
-    lamps["Reverse_" + s] = tagged(s, "Reverse")
 rig = cp.lamp_rig(root, lamps)
 hl.bm.free()
+TAIL_OBJS = tc.build(TAILS, rig)        # the tail lamps and their LampRig shells (Brake, Reverse)
 
 # the cabin's inside: the shell above the belt, turned round
 it = Geo()
@@ -436,6 +450,7 @@ body = skin.to_object("body", root)
 objs = [o for o in objs if o]
 for o in objs:
     o.parent = body
+tc.attach(TAIL_OBJS, body)
 print("SKIN tris", sum(len(p.vertices) - 2 for p in body.data.polygons), "panes", [o.name for o in objs])
 SG = cp.Surf(body, *objs)
 

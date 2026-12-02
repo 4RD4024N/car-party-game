@@ -22,6 +22,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps_classic as cl
+import cartaillamps_classic as tc
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -223,6 +224,16 @@ for nm_, uc_, r_, dome_, deep_ in (("outer", 0.616, 0.062, 0.007, 0.076), ("inne
 TURN = cl.Unit(side, sk.rrect(0.455, 0.446, 0.690, 0.486, 0.008), seat=0.002, crown=0.0025, margin=0.006, flutes=dict(dir="v", pitch=0.012, amp=0.0015),
                gap=0.003, lens="LensAmber", lens_tag="TurnFront", name=NAME + " turn")       # along the bumper's top, a ribbed lens
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps_classic.py): the slim corner
+# cluster in its black surround - a long red cell below; white, red and amber above. Each cell a solid pressed lens in
+# its own opening (level ribs, upright flutes on the white one); the tailgate's shut line (a 0.505) runs 17 mm inboard.
+TAIL_LVL = -0.002               # the black surround the cells sit in
+TAILS = tc.cluster(side, [(tr(0.526, 0.695, 0.784, 0.776, 0.005), "LensRed", "Brake"),
+                          (tr(0.526, 0.782, 0.598, 0.867, 0.005), "LensWhite", "Reverse"),
+                          (tr(0.604, 0.782, 0.676, 0.867, 0.005), "LensRed", "Brake"),
+                          (tr(0.682, 0.782, 0.784, 0.867, 0.005), "LensAmber", "TurnRear")],
+                   gap=0.003, gap_mat="Trim", base=TAIL_LVL, seat=0.003, crown=0.001, margin=0.005, depth=0.036, name=NAME + "_tail")
+
 Y_FD, Y_BP, Y_RD = -0.690, 0.270, 1.030         # the doors: front edge, centre pillar, the rear door's hind edge (over the arch)
 RAKE = 1.650                                    # where the quarter light's raked hind edge would meet the belt
 
@@ -261,10 +272,9 @@ def side_regions(left):
     # ---- tail: slim lamps on the corners (red below; white, red and amber above), a black panel across the tailgate between
     # them; the pipe's cut-out in the bumper (right)
     R.append(Region(tr(-0.3, 0.700, 0.487, 0.862, 0.010), level=-0.004, ramp=0.004, mat="Trim", ramp_mat="Trim", name="panel"))
-    R.append(Region(tr(0.519, 0.688, 0.791, 0.874, 0.012), level=-0.002, ramp=0.003, mat="Trim", ramp_mat="Trim", name="cluster"))
-    for a0, z0, a1, z1, m, nm in ((0.526, 0.695, 0.784, 0.776, "LensRed", "Brake"), (0.526, 0.782, 0.598, 0.867, "LensWhite", "Reverse"),
-                                  (0.604, 0.782, 0.676, 0.867, "LensRed", "Brake"), (0.682, 0.782, 0.784, 0.867, "LensAmber", "TurnRear")):
-        R.append(Region(tr(a0, z0, a1, z1, 0.005), level=0.003, ramp=0.003, mat=m, name=nm))
+    R.append(Region(tr(0.519, 0.688, 0.791, 0.874, 0.012), level=TAIL_LVL, ramp=0.003, mat="Trim", ramp_mat="Trim", name="cluster"))
+    for un in TAILS:
+        R += un.regions()
     if not left:
         R.append(Region(tr(-X_PIPE - 0.085, 0.04, -X_PIPE + 0.085, Z_PIPE + 0.058, 0.03), level=-0.020, ramp=0.006, hole=True, ramp_mat="TrimGrey", name="pipe"))
     # ---- windows: one dark band along the flank; door, door and quarter light in it; the cabin's air outlet on the pillar
@@ -375,18 +385,16 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {})
 LAMPS = cl.build(HEAD + [TURN], rig)    # the lamp units and their LampRig shells (Headlight, TurnFront)
+TAIL_OBJS = tc.build(TAILS, rig)        # ... the tail lamps' (Brake, TurnRear, Reverse)
 it = Geo()
 sh.lining(it, BELT, Y_COWL - 0.1, YR + 0.1)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_a", "L", "body_glass_L1"),
                                ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_glass_R1"),
                                ("glass_b", "R", "body_glass_R2"), ("glass_c", "R", "body_glass_R3")])
 cl.attach(LAMPS, body)
+tc.attach(TAIL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

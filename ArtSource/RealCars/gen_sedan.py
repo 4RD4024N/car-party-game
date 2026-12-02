@@ -18,6 +18,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps as hl
+import cartaillamps as tl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -250,6 +251,45 @@ HL.reflector(0.480, hl_bot(0.480) + 0.076, w=0.080, flange=0.005, depth=0.040)
 HL.projector(0.592, hl_bot(0.592) + 0.076, r=0.030, ring=0.009)
 HL.guide([(u, hl_bot(u) + 0.018) for u in np.linspace(0.425, 1.085, 16)], width=0.018, taper=lambda t: lerp(1.0, 0.55, smooth01((t - 0.55) / 0.45)))
 HL.guide([(u, hl_top(u) - 0.018) for u in np.linspace(0.700, 1.020, 8)], width=0.014, mat="LensAmber", tag="TurnFront")
+
+# ------------------------------------------------------------------ tail lamps (cartaillamps.py): round the corners,
+# split by the boot lid's shut line into a unit on the wing and one on the lid. A red light guide runs along the top of
+# both; on the wing the amber turn lamp below it and ribbed red optics toward the tip, on the lid the white reverse
+# lamp at the inner end and a ribbed red field beside it.
+def tl_edge(a):
+    return sh.z_top(U - a)
+
+
+def tl_hi(a):
+    return min(0.944 - 0.014 * smooth01((a - 0.70) / 0.38), tl_edge(a) - 0.030)            # the lamps' upper edge
+
+
+def tl_lo(a):
+    return 0.838 + 0.042 * smooth01((a - 0.66) / 0.44)                                    # ... the lower one rises to the tip
+
+
+def tl_band(a0, a1, f0, f1, n=14, r=(0.008, 0.008, 0.008, 0.008)):
+    """An outline on the tail between z = f0(a) and z = f1(a) from a0 to a1 (distance from the tail's centre line),
+    corners rounded by r (inner foot, outer foot, outer top, inner top)."""
+    aa = np.linspace(a0, a1, n)
+    pts = tp([(a, f0(a)) for a in aa] + [(a, f1(a)) for a in aa[::-1]])
+    rr = [0.0] * (2 * n)
+    rr[0], rr[n - 1], rr[n], rr[2 * n - 1] = r
+    return [(p.x, p.y) for p in sk.round_poly(pts, rr, 3)]
+
+
+TL_LID0, TL_LID1, TL_W0 = 0.306, UR_LID - 0.016, UR_LID + 0.020                          # either side of the shut line
+TLW = tl.Unit(side, tl_band(TL_W0, A_TIP, tl_lo, tl_hi, 16, (0.006, 0.010, 0.022, 0.006)), depth=lambda u, z: lerp(0.050, 0.026, smooth01((U - u - 0.85) / 0.25)),
+              name=NAME + "_wing")
+TLW.bar(tp([(a, tl_hi(a) - 0.017) for a in np.linspace(TL_W0 + 0.014, A_TIP - 0.040, 12)]), width=0.012,
+        taper=lambda t: lerp(1.0, 0.6, smooth01((t - 0.6) / 0.4)))
+TLW.block(tl_band(TL_W0 + 0.016, 0.940, lambda a: tl_lo(a) + 0.010, lambda a: tl_lo(a) + 0.042, 8, (0.004,) * 4), mat="LensAmber", tag="TurnRear")
+TLW.louvres(tl_band(0.958, A_TIP - 0.050, lambda a: tl_lo(a) + 0.008, lambda a: tl_hi(a) - 0.032, 8, (0.003,) * 4), pitch=0.009)
+TLL = tl.Unit(side, tl_band(TL_LID0, TL_LID1, tl_lo, tl_hi, 10, (0.010, 0.006, 0.006, 0.010)), depth=0.046, name=NAME + "_lid")
+TLL.bar(tp([(a, tl_hi(a) - 0.017) for a in np.linspace(TL_LID0 + 0.016, TL_LID1 - 0.014, 10)]), width=0.012)
+TLL.block(tl_band(TL_LID0 + 0.016, 0.478, lambda a: tl_lo(a) + 0.010, lambda a: tl_lo(a) + 0.048, 6, (0.004,) * 4), mat="LensWhite", tag="Reverse")
+TLL.louvres(tl_band(0.494, TL_LID1 - 0.014, lambda a: tl_lo(a) + 0.008, lambda a: tl_hi(a) - 0.032, 6, (0.003,) * 4), pitch=0.009)
+TAIL_UNITS = [TLW, TLL]
 HANDLES = ((YB - 0.240, YB - 0.050), (Y_DR - 0.250, Y_DR - 0.060))                      # the door handles (y0, y1)
 
 
@@ -302,20 +342,8 @@ def side_regions(left):
     # ---- tail: lamps round the corners, crossed by the boot lid's shut line (brake along the top; turn and reverse
     # below), a bright strip between them across the lid; the dark valance with a cut-out for the pipe; a reflector in
     # each corner of the bumper
-    edge = lambda a: sh.z_top(U - a)
-    hi_l = lambda a: min(0.944 - 0.014 * smooth01((a - 0.70) / 0.38), edge(a) - 0.030)             # the lamps' upper edge
-    lo_l = lambda a: 0.838 + 0.042 * smooth01((a - 0.66) / 0.44)                                   # ... the lower one rises to the tip
-
-    def band(a0, a1, f0, f1, n=12):
-        aa = np.linspace(a0, a1, n)
-        return tp([(a, f0(a)) for a in aa] + [(a, f1(a)) for a in aa[::-1]])
-    R.append(Region(band(0.292, A_TIP + 0.010, lambda a: lo_l(a) - 0.008, lambda a: hi_l(a) + 0.008, 18), level=-0.001, ramp=0.002, mat="Trim",
-                    ramp_mat="Trim", name="frame"))
-    R.append(Region(band(0.300, A_TIP, lo_l, hi_l, 18), level=-0.003, ramp=0.002, mat="LensRedDeep", ramp_mat="Trim", name="tail"))
-    R.append(Region(band(0.312, A_TIP - 0.030, lambda a: max(hi_l(a) - 0.042, lo_l(a) + 0.006), lambda a: hi_l(a) - 0.008, 16), level=0.0005, ramp=0.003,
-                    mat="LensRed", name="Brake"))
-    R.append(Region(tr(0.580, 0.848, 0.830, 0.890, 0.006), level=0.0005, ramp=0.003, mat="LensAmber", name="TurnRear"))
-    R.append(Region(tr(0.312, 0.848, 0.565, 0.890, 0.006), level=0.0005, ramp=0.003, mat="LensWhite", name="Reverse"))
+    for un in TAIL_UNITS:
+        R += un.regions()
     R.append(Region(tr(-0.20, 0.906, 0.284, 0.926, 0.005), level=0.004, ramp=0.003, mat="Chrome", ramp_mat="Chrome", name="garnish"))
     R.append(Region(tp(sk.round_poly([(-0.20, 0.243), (0.720, 0.243), (0.650, 0.405), (-0.20, 0.405)], 0.03, 3)), level=-0.005, ramp=0.006,
                     mat="Trim", ramp_mat="Trim", name="valance"))
@@ -426,12 +454,9 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {})
 HL.build(rig)                           # the head lamp units and their LampRig shells (Headlight, TurnFront)
+TL_OBJS = tl.build(TAIL_UNITS, rig)     # ... the tail lamps' (Brake, TurnRear, Reverse)
 it = Geo()
 sh.lining(it, lambda y: BELT(y) - 0.030, Y_COWL - 0.12, Y_BACK + 0.10)       # down behind the tub's cappings
 PANES = [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_a", "L", "body_glass_L1"),
@@ -457,6 +482,7 @@ def reveals(thickness=0.022):
 reveals()
 body, panes = sh.finish(root, PANES)
 HL.attach(body)
+tl.attach(TL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

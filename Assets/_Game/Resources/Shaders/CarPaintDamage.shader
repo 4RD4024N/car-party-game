@@ -4,6 +4,9 @@
 // does not show blotches: a little gives fine light scratches and a smear of what was hit (_ScratchColor), more takes
 // the paint off to grey primer, the most to bare, rougher metal. Soot darkens and dulls (a smoking bonnet, a smashed
 // lamp). With no mask (zeros) it is the paint as it was.
+// On top, the paint's finish (CarVisuals.PaintFinish): metallic flakes that glint (_Flake) and a pearl's colour shift
+// toward the edges (_Pearl); and road grime (_Dirt, from CarDirt) climbing from the sills and bumpers with a film of
+// dust over the rest. _DirtFrame takes a world point to car space with y up from the bottom of the body.
 Shader "CarParty/Car Paint Damage"
 {
     Properties
@@ -16,6 +19,10 @@ Shader "CarParty/Car Paint Damage"
         _ClearCoatSmoothness("Clear coat smoothness", Range(0,1)) = 0.93
         [HDR] _EmissionColor("Emission", Color) = (0,0,0,0)
         _EmissionMap("Emission map", 2D) = "white" {}
+        _Flake("Metallic flakes", Range(0,1)) = 0
+        _Pearl("Pearl colour shift", Range(0,1)) = 0
+        _Dirt("Dirt", Range(0,1)) = 0
+        _DirtColor("Dirt colour", Color) = (0.34,0.28,0.21,1)
         _ScratchColor("Smear of what was hit (alpha: how much)", Color) = (0.8,0.8,0.8,0)
         _ScratchScale("Scratch detail (per metre, object space)", Float) = 9
         _Crack("Cracked (glass)", Range(0,1)) = 0
@@ -36,8 +43,10 @@ Shader "CarParty/Car Paint Damage"
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         TEXTURE2D(_EmissionMap); SAMPLER(sampler_EmissionMap);
         CBUFFER_START(UnityPerMaterial)
-            float4 _BaseMap_ST, _BaseColor, _EmissionColor, _ScratchColor, _CrackCenter;
+            float4 _BaseMap_ST, _BaseColor, _EmissionColor, _ScratchColor, _CrackCenter, _DirtColor;
+            float4x4 _DirtFrame;
             float _Metallic, _Smoothness, _ClearCoat, _ClearCoatSmoothness, _ScratchScale, _Cutoff, _Cull, _Crack, _CrackScale;
+            float _Flake, _Pearl, _Dirt;
         CBUFFER_END
 
         float Hash3(float3 p)
@@ -129,6 +138,60 @@ Shader "CarParty/Car Paint Damage"
             smoothness *= lerp(1.0, 0.25, s);
             coat *= lerp(1.0, 0.1, s);
         }
+
+        // The finish. Flakes: tiny cells (about 2.4 mm) each tilting the normal its own way, so a few catch the light
+        // at any angle - faded out where a cell is smaller than a pixel (no shimmer at a distance). Pearl: the colour
+        // turns toward a lighter, hue-shifted tone at grazing angles and keeps a soft sheen face-on.
+        void Finish(float3 positionOS, float3 view, inout float3 n, inout half3 albedo)
+        {
+            if (_Flake > 0.001)
+            {
+                float3 q = positionOS * 420.0;
+                float fade = saturate(1.6 - length(fwidth(q)));
+                if (fade > 0.0)
+                {
+                    float3 cell = floor(q);
+                    float3 h = Hash33(cell) - 0.5;
+                    n = normalize(n + h * (0.55 * _Flake * fade));
+                    albedo *= 1.0 + (Hash3(cell + 3.7) - 0.5) * 0.22 * _Flake * fade;
+                }
+            }
+            if (_Pearl > 0.001)
+            {
+                float f = 1.0 - saturate(dot(n, view));
+                // A hue turn in YIQ space: about 50 degrees at the edge.
+                float3 yiq = float3(dot(albedo, float3(0.299, 0.587, 0.114)), dot(albedo, float3(0.596, -0.274, -0.322)),
+                                    dot(albedo, float3(0.211, -0.523, 0.312)));
+                float a = 0.87 * smoothstep(0.25, 0.95, f) * _Pearl;
+                float c = cos(a), s = sin(a);
+                yiq = float3(yiq.x * (1.0 + 0.25 * a), yiq.y * c - yiq.z * s, yiq.y * s + yiq.z * c);
+                half3 turned = half3(dot(yiq, float3(1.0, 0.956, 0.621)), dot(yiq, float3(1.0, -0.272, -0.647)), dot(yiq, float3(1.0, -1.106, 1.703)));
+                albedo = lerp(albedo, saturate(turned), _Pearl);
+                albedo = lerp(albedo, albedo * 0.75 + 0.25, pow(1.0 - f, 4.0) * 0.22 * _Pearl);
+            }
+        }
+
+        // Road grime: thick from the bottom of the body up to a line that climbs with the amount (sills and bumpers
+        // first, then up the doors), broken up into patches and splashes; a thin film of dust everywhere, heavier on
+        // what faces up.
+        void Grime(float3 positionWS, float3 positionOS, float3 n, inout half3 albedo, inout half metallic, inout half smoothness, inout half coat)
+        {
+            if (_Dirt <= 0.001) return;
+            float h = mul(_DirtFrame, float4(positionWS, 1.0)).y;
+            float3 p = positionOS * 3.0;
+            float broad = Noise3(p * 0.9 + 11.7);
+            float fine = Noise3(p * 6.0 + 2.3);
+            float splash = Noise3(float3(p.x * 5.0, p.y * 1.2, p.z * 5.0) + 5.1);     // upright streaks
+            float reach = lerp(0.10, 1.00, _Dirt) + (broad - 0.5) * 0.18 + (splash - 0.5) * 0.12;
+            float thick = smoothstep(0.0, 0.22, reach - h) * smoothstep(0.25, 0.55, broad * 0.6 + fine * 0.4 + _Dirt * 0.35);
+            float film = _Dirt * (0.18 + 0.22 * saturate(n.y)) * (0.55 + 0.45 * broad);
+            float m = saturate(max(thick, film));
+            half3 mud = _DirtColor.rgb * (0.75 + 0.5 * fine);
+            albedo = lerp(albedo, mud, m * 0.92);
+            metallic = lerp(metallic, 0.0, m);
+            smoothness = lerp(smoothness, 0.12, m);
+            coat *= 1.0 - saturate(m * 1.3);
+        }
         ENDHLSL
 
         Pass
@@ -182,12 +245,15 @@ Shader "CarParty/Car Paint Damage"
             half4 Frag(V v) : SV_Target
             {
                 float3 n = normalize(v.normalWS);
+                float3 view = GetWorldSpaceNormalizeViewDir(v.positionWS);
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv);
                 half3 albedo = tex.rgb * _BaseColor.rgb;
                 half metallic = _Metallic;
                 half smoothness = _Smoothness;
                 half coat = _ClearCoat;
+                Finish(v.positionOS, view, n, albedo);
                 Damage(v.damage, v.positionOS, albedo, metallic, smoothness, coat);
+                Grime(v.positionWS, v.positionOS, n, albedo, metallic, smoothness, coat);
                 if (_Crack > 0.001)
                 {
                     float crack = Cracks(v.positionOS) * _Crack;
@@ -199,7 +265,7 @@ Shader "CarParty/Car Paint Damage"
                 InputData inputData = (InputData)0;
                 inputData.positionWS = v.positionWS;
                 inputData.normalWS = n;
-                inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(v.positionWS);
+                inputData.viewDirectionWS = view;
                 inputData.shadowCoord = TransformWorldToShadowCoord(v.positionWS);
                 inputData.fogCoord = v.fog;
                 inputData.bakedGI = SAMPLE_GI(v.lightmapUV, v.vertexSH, n);

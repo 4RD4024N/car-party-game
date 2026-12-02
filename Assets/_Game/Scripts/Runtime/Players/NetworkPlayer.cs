@@ -87,6 +87,7 @@ namespace CarParty.Players
         readonly NetworkVariable<int> modeValue = new();
         readonly NetworkVariable<byte> carModel = new();
         readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
+        readonly NetworkVariable<byte> paintFinish = new();
         /// <summary>Mode override (football team colour); alpha 0 means none.</summary>
         readonly NetworkVariable<Color32> teamColor = new();
         /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
@@ -143,6 +144,8 @@ namespace CarParty.Players
             : colorIndex.Value >= 0 ? PaintColors[colorIndex.Value % PaintColors.Length]
             : slot.Value >= 0 ? SlotColors[slot.Value % SlotColors.Length] : Color.white;
         public int CarModel => carModel.Value;
+        /// <summary>The paint's finish the player picked (gloss, metallic, matte, pearl).</summary>
+        public PaintFinish Finish => (PaintFinish)Mathf.Min(paintFinish.Value, CarVisuals.FinishCount - 1);
 
         /// <summary>How far this player's machine is with the map change <paramref name="token"/> (0 .. 1; 0 before it starts on it).</summary>
         public float LoadProgress(int token) => loadMark.Value.Token == token ? loadMark.Value.Percent / 100f : 0f;
@@ -293,6 +296,7 @@ namespace CarParty.Players
             inputEnabled.OnValueChanged += OnInputEnabledChanged;
             carModel.OnValueChanged += OnLookChanged;
             colorIndex.OnValueChanged += OnLookChanged;
+            paintFinish.OnValueChanged += OnLookChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
@@ -312,7 +316,7 @@ namespace CarParty.Players
                 slot.Value = approved?.Slot ?? all.Count;
                 displayName.Value = Truncate(approved?.Payload.playerName ?? $"Oyuncu {slot.Value + 1}");
                 steamId.Value = approved?.Payload.steamId ?? 0;
-                if (approved != null) ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex);
+                if (approved != null) ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
             }
 
             ApplyLook();
@@ -357,6 +361,7 @@ namespace CarParty.Players
             inputEnabled.OnValueChanged -= OnInputEnabledChanged;
             carModel.OnValueChanged -= OnLookChanged;
             colorIndex.OnValueChanged -= OnLookChanged;
+            paintFinish.OnValueChanged -= OnLookChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
@@ -898,6 +903,7 @@ namespace CarParty.Players
             if (!visuals) return;
             visuals.SetModel(DrivenModel);
             visuals.SetColor(Color);
+            visuals.SetFinish(Finish);
         }
 
         /// <summary>
@@ -941,23 +947,47 @@ namespace CarParty.Players
                 ready.Value = !ready.Value;
         }
 
-        /// <summary>Owner, in the room: change car model and paint (remembered for next time).</summary>
-        public void ChangeLook(int model, int color)
+        /// <summary>Owner, in the room: change car model and paint (remembered for next time); the finish stays.</summary>
+        public void ChangeLook(int model, int color) => ChangeLook(model, color, (int)Finish);
+
+        /// <summary>Owner, in the room: change car model, paint and its finish (remembered for next time).</summary>
+        public void ChangeLook(int model, int color, int finish)
         {
             if (!IsOwner) return;
             PlayerProfile.CarModel = model;
             PlayerProfile.ColorIndex = color;
-            ChangeLookRpc(model, color);
+            PlayerProfile.Finish = finish;
+            ChangeLookRpc(model, color, finish);
+        }
+
+        // Host: how many look changes this player may still send now. Each one costs one, one comes back every second, at
+        // most LookChangesPerMinute are kept: a player can click through the garage freely, but a client spamming the
+        // request (every change rebuilds the car on every machine) is held to one a second.
+        const float LookChangesPerMinute = 60f;
+        float lookTokens = LookChangesPerMinute;
+        float lookTokensAt;
+
+        bool TakeLookToken()
+        {
+            float now = Time.unscaledTime;
+            lookTokens = Mathf.Min(LookChangesPerMinute, lookTokens + (now - lookTokensAt) * (LookChangesPerMinute / 60f));
+            lookTokensAt = now;
+            if (lookTokens < 1f) return false;
+            lookTokens -= 1f;
+            return true;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        void ChangeLookRpc(int model, int color)
+        void ChangeLookRpc(int model, int color, int finish)
         {
-            if (GameManager.Instance && GameManager.Instance.State == GameState.Lobby) ApplyLookChoice(model, color);
+            if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
+            if (!TakeLookToken()) return;
+            ApplyLookChoice(model, color, finish);
         }
 
-        void ApplyLookChoice(int model, int color)
+        void ApplyLookChoice(int model, int color, int finish = 0)
         {
+            paintFinish.Value = (byte)(finish >= 0 && finish < CarVisuals.FinishCount ? finish : 0);
             var library = visuals ? visuals.Library : null;
             int models = library ? library.Count : 1;
             model = Mathf.Clamp(model, 0, models - 1);

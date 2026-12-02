@@ -10,9 +10,15 @@ namespace CarParty.Cars
     /// (<see cref="CarTuning"/>), handed to the CarController when the body is chosen.
     /// Works in edit mode too, which is how the builder bakes the default body into prefabs and scenes.
     /// </summary>
+    /// <summary>The paint's finish, picked in the garage with the colour (<see cref="CarVisuals.SetFinish"/>).</summary>
+    public enum PaintFinish : byte { Gloss, Metallic, Matte, Pearl }
+
     [RequireComponent(typeof(CarController))]
     public class CarVisuals : MonoBehaviour
     {
+        /// <summary>How many finishes there are (named finish.0 ... in the tables).</summary>
+        public const int FinishCount = 4;
+
         const string BodyName = "Body";
         const string LampRigName = "LampRig";
         public const string HoodCameraName = "HoodCamera";
@@ -22,6 +28,7 @@ namespace CarParty.Cars
         [SerializeField] CarModelLibrary library;
         [SerializeField] int model;
         [SerializeField] Color color = Color.white;
+        [SerializeField] PaintFinish finish = PaintFinish.Gloss;
 
         static readonly Dictionary<(int model, Color32 color), Texture2D> PaintedTextures = new();
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -33,6 +40,7 @@ namespace CarParty.Cars
 
         public int Model => model;
         public Color Color => color;
+        public PaintFinish Finish => finish;
         /// <summary>This car's own paint material (the damage-taking paint, see CarDamage), null before it is built.</summary>
         public Material PaintMaterial => material;
         public CarModelLibrary Library => library;
@@ -49,6 +57,8 @@ namespace CarParty.Cars
             Paint();
             if (Application.isPlaying && !TryGetComponent<CarLights>(out _))
                 gameObject.AddComponent<CarLights>();
+            if (Application.isPlaying && !TryGetComponent<CarDirt>(out _)) gameObject.AddComponent<CarDirt>();
+            if (Application.isPlaying && !TryGetComponent<WheelBlur>(out _)) gameObject.AddComponent<WheelBlur>();
         }
 
         void OnDestroy()
@@ -70,6 +80,13 @@ namespace CarParty.Cars
         {
             if (value == color && material) return;
             color = value;
+            Paint();
+        }
+
+        public void SetFinish(PaintFinish value)
+        {
+            if (value == finish && material) return;
+            finish = value;
             Paint();
         }
 
@@ -290,13 +307,38 @@ namespace CarParty.Cars
             material.SetFloat(ClearCoatId, entry.ownMaterials ? 1f : 0.4f);
             if (entry.ownMaterials)
             {
-                material.SetFloat(SmoothnessId, Mathf.Max(material.GetFloat(SmoothnessId), 0.55f));
+                ApplyFinish(material, source, finish);
                 material.SetColor(BaseColorId, color);
                 ReplacePaint(body, material, PaintName(entry));
                 return;
             }
             material.SetTexture(BaseMapId, PaintedTexture(library, model, color));
             foreach (var r in body.GetComponentsInChildren<Renderer>()) r.sharedMaterial = material;
+        }
+
+        static readonly int FlakeId = Shader.PropertyToID("_Flake"), PearlId = Shader.PropertyToID("_Pearl");
+
+        /// <summary>
+        /// The finish on a realistic model's paint (<paramref name="paint"/>, a copy of <paramref name="source"/>):
+        /// gloss is the model's own paint under its lacquer; metallic adds metal and glinting flakes; matte takes the
+        /// lacquer and the shine away; pearl shifts the colour toward the edges under a deep coat, with a few flakes.
+        /// </summary>
+        public static void ApplyFinish(Material paint, Material source, PaintFinish finish)
+        {
+            float metal = source && source.HasProperty(MetallicId) ? source.GetFloat(MetallicId) : 0.3f;
+            float smooth = Mathf.Max(source && source.HasProperty(SmoothnessId) ? source.GetFloat(SmoothnessId) : 0.5f, 0.55f);
+            float coat = 1f, flake = 0f, pearl = 0f;
+            switch (finish)
+            {
+                case PaintFinish.Metallic: metal = Mathf.Max(metal, 0.82f); smooth = 0.6f; flake = 1f; break;
+                case PaintFinish.Matte: metal = Mathf.Min(metal, 0.08f); smooth = 0.2f; coat = 0f; break;
+                case PaintFinish.Pearl: metal = 0.35f; smooth = 0.66f; flake = 0.35f; pearl = 1f; break;
+            }
+            paint.SetFloat(MetallicId, metal);
+            paint.SetFloat(SmoothnessId, smooth);
+            paint.SetFloat(ClearCoatId, coat);
+            paint.SetFloat(FlakeId, flake);
+            paint.SetFloat(PearlId, pearl);
         }
 
         static Shader damageShader;
@@ -369,7 +411,7 @@ namespace CarParty.Cars
         /// front-right, back-left, back-right) and its material, which the caller destroys with it.
         /// </summary>
         public static Transform SpawnShowBody(CarModelLibrary library, int modelIndex, Color paint, Transform parent,
-            out Transform[] wheels, out Material material)
+            out Transform[] wheels, out Material material, PaintFinish finish = PaintFinish.Gloss)
         {
             var entry = library[modelIndex];
             var instance = Instantiate(entry.model, parent);
@@ -389,6 +431,7 @@ namespace CarParty.Cars
                 if (lampRig) lampRig.gameObject.SetActive(false);
                 var source = PaintSource(entry);
                 material = new Material(source ? source : library.Material) { name = "ShowCar (instance)" };
+                if (finish != PaintFinish.Gloss) ApplyFinish(material, source, finish);
                 material.SetColor(BaseColorId, paint);
                 ReplacePaint(body, material, PaintName(entry));
             }

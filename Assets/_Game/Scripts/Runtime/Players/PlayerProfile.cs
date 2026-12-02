@@ -36,6 +36,21 @@ namespace CarParty.Players
             }
         }
 
+        const string FinishKey = "carparty.carFinish";
+
+        /// <summary>The paint's finish (<see cref="Cars.PaintFinish"/> as a number; 0 gloss).</summary>
+        public static int Finish
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt(FinishKey, 0), 0, Cars.CarVisuals.FinishCount - 1);
+            set
+            {
+                PlayerPrefs.SetInt(FinishKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public static string FinishName(int index) => Localization.Loc.T("finish." + index);
+
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>
         public static int ColorIndex
         {

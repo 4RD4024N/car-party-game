@@ -16,6 +16,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps_classic as cl
+import cartaillamps_classic as tc
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -174,6 +175,16 @@ TURN = cl.Unit(side, sk.rrect(0.634, 0.607, 0.797, 0.764, 0.012), depth=0.026, b
                flutes=dict(dir="h", pitch=0.017, amp=0.0026), gap=0.004, lens="LensAmber", lens_tag="TurnFront", step=0.020, edge=0.016,
                name=NAME + " turn")
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps_classic.py): the ribbed
+# cluster in its bright surround - amber over red, then the reversing lamp inboard of the lower red cell. Each cell a
+# solid pressed lens with level ribs, dark dividers between them.
+TAIL_LVL = 0.004                # the bright surround the cells sit in
+TAILS = tc.cluster(side, [(tr(0.449, 0.7255, 0.771, 0.781, 0.005), "LensAmber", "TurnRear"),
+                          (tr(0.449, 0.672, 0.771, 0.7165, 0.005), "LensRed", "Brake"),
+                          (tr(0.576, 0.618, 0.771, 0.663, 0.005), "LensRed", "Brake"),
+                          (tr(0.449, 0.618, 0.566, 0.663, 0.005), "LensWhite", "Reverse")],
+                   gap=0.0035, gap_mat="Trim", base=TAIL_LVL, seat=0.003, crown=0.001, margin=0.005, name=NAME + "_tail")
+
 
 def belt_run(y1, y0):
     return [(y, min(zb(y) - 0.012, zt(y) - 0.016)) for y in np.linspace(y1, y0, max(2, int((y1 - y0) / 0.08) + 1))]
@@ -199,12 +210,9 @@ def side_regions(left):
     R.append(Region(sk.rrect(-0.3, 0.228, 0.520, 0.288, 0.012), level=-0.020, ramp=0.006, mat="GrilleDark"))
     R.append(Region(SV(sk.rrect(-1.02, 0.640, -0.95, 0.668, 0.008)), level=0.002, ramp=0.003, mat="LensAmber", ramp_mat="Trim"))
     # ---- tail: ribbed lamps - amber over red, the reversing lamp inboard below
-    R.append(Region(tr(0.438, 0.611, 0.782, 0.790, 0.012), level=0.004, ramp=0.004, mat="Chrome"))
-    R.append(Region(tr(0.445, 0.618, 0.775, 0.783, 0.008), level=0.002, ramp=0.002, mat="LensRedDeep", name="tail"))
-    R.append(Region(tr(0.449, 0.721, 0.771, 0.779, 0.005), level=0.006, ramp=0.003, mat="LensAmber", name="TurnRear"))
-    R.append(Region(tr(0.449, 0.671, 0.771, 0.715, 0.005), level=0.006, ramp=0.003, mat="LensRed", name="Brake"))
-    R.append(Region(tr(0.576, 0.622, 0.771, 0.665, 0.005), level=0.006, ramp=0.003, mat="LensRed", name="Brake"))
-    R.append(Region(tr(0.449, 0.622, 0.570, 0.665, 0.005), level=0.006, ramp=0.003, mat="LensWhite", name="Reverse"))
+    R.append(Region(tr(0.438, 0.607, 0.782, 0.792, 0.012), level=TAIL_LVL, ramp=0.004, mat="Chrome"))
+    for un in TAILS:
+        R += un.regions()
     # ---- windows: a bright surround along the flank, a pane in each door, the dark centre pillar between
     yA = scan(lambda y: dtop(y, 0.022, 0.03) - zb(y) > 0.010, -0.85, 0.0)
     yE = 1.15 - 0.010 / TAN
@@ -298,17 +306,15 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {})
 LAMPS = cl.build([HL, TURN], rig)           # the lamp units and their LampRig shells (Headlight, TurnFront)
+TAIL_OBJS = tc.build(TAILS, rig)            # ... the tail lamps' (Brake, TurnRear, Reverse)
 it = Geo()
 sh.lining(it, zb, Y_COWL - 0.15, Y_BACK + 0.1)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_f", "L", "body_glass_L1"),
                                ("glass_r", "L", "body_glass_L2"), ("glass_f", "R", "body_glass_R1"), ("glass_r", "R", "body_glass_R2")])
 cl.attach(LAMPS, body)
+tc.attach(TAIL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

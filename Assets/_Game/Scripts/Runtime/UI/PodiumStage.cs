@@ -125,7 +125,7 @@ namespace CarParty.UI
             root.SetParent(stage, false);
             root.SetPositionAndRotation(top, Quaternion.Euler(0f, 200f, 0f));
             int model = Mathf.Clamp(player.DrivenModel, 0, library.Count - 1);
-            CarVisuals.SpawnShowBody(library, model, player.Color, root, out _, out _);
+            CarVisuals.SpawnShowBody(library, model, player.Color, root, out _, out _, player.Finish);
             // On its wheels: the lowest part of the body on the step.
             var bounds = new Bounds(root.position, Vector3.zero);
             bool any = false;

@@ -69,9 +69,10 @@ namespace CarParty.Players
 
         // ================= What levels open =================
 
-        public enum UnlockKind { Car, Paint }
+        public enum UnlockKind { Car, Paint, Finish }
 
-        /// <summary>One thing the garage gives at a level: a car (by its name in the library) or a paint (by its index).</summary>
+        /// <summary>One thing the garage gives at a level: a car (by its name in the library), a paint (by its index) or a
+        /// paint finish (<see cref="PaintFinish"/>).</summary>
         public readonly struct Unlock
         {
             public readonly int Level;
@@ -81,8 +82,14 @@ namespace CarParty.Players
 
             public Unlock(int level, string car) { Level = level; Kind = UnlockKind.Car; Car = car; Paint = -1; }
             public Unlock(int level, int paint) { Level = level; Kind = UnlockKind.Paint; Car = null; Paint = paint; }
+            public Unlock(int level, PaintFinish finish) { Level = level; Kind = UnlockKind.Finish; Car = null; Paint = (int)finish; }
 
-            public string Name => Kind == UnlockKind.Car ? CarModelLibrary.ShownName(Car) : Localization.Loc.T("progress.unlock.paint", ("color", PlayerProfile.ColorName(Paint)));
+            public string Name => Kind switch
+            {
+                UnlockKind.Car => CarModelLibrary.ShownName(Car),
+                UnlockKind.Finish => Localization.Loc.T("progress.unlock.finish", ("finish", PlayerProfile.FinishName(Paint))),
+                _ => Localization.Loc.T("progress.unlock.paint", ("color", PlayerProfile.ColorName(Paint))),
+            };
         }
 
         /// <summary>
@@ -106,6 +113,9 @@ namespace CarParty.Players
             new(14, 14), // lime
             new(15, "Countach"),
             new(20, 15), // gold
+            new(22, PaintFinish.Metallic),
+            new(28, PaintFinish.Matte),
+            new(35, PaintFinish.Pearl),
         };
 
         /// <summary>The level car <paramref name="name"/> opens at (1: from the start).</summary>
@@ -121,6 +131,18 @@ namespace CarParty.Players
             foreach (var u in Unlocks) if (u.Kind == UnlockKind.Paint && u.Paint == paint) return u.Level;
             return 1;
         }
+
+        /// <summary>The level finish <paramref name="finish"/> opens at (gloss: from the start).</summary>
+        public static int FinishLevel(int finish)
+        {
+            foreach (var u in Unlocks) if (u.Kind == UnlockKind.Finish && u.Paint == finish) return u.Level;
+            return 1;
+        }
+
+        public static bool IsFinishOpen(int finish) => finish <= 0 || FinishLevel(finish) <= Level;
+
+        /// <summary><paramref name="finish"/> if this player has it open, else gloss.</summary>
+        public static int OpenFinish(int finish) => IsFinishOpen(finish) ? finish : 0;
 
         public static bool IsCarOpen(CarModelLibrary library, int model) =>
             !library || model < 0 || model >= library.Count || CarLevel(library[model].displayName) <= Level;

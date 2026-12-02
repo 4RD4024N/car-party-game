@@ -14,18 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: CarParty.Runtime::CarParty.Cars.CarModelLibrary
   models:
   - displayName: Sedan
-    model: {fileID: 919132149155446097, guid: 6e3b1eb8c8d409e429ac3156528657ca, type: 3}
+    model: {fileID: 919132149155446097, guid: b3e5dff7f88a48d4683ec0938a387ec0, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: a76389843c3c640f59d5d0cf040de50e, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 0.994452
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.00000000437114, y: -0.174, z: -0.050000012}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "Dengeli, \xF6nden \xE7eki\u015Fli; her i\u015Fi g\xF6r\xFCr."
       massScale: 1
@@ -50,14 +50,18 @@ MonoBehaviour:
       maxPitch: 2.3
       engineVolume: 1
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 0.89, z: 0.9}
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.04871154}
+    hullSize: {x: 1.8000004, y: 0.7, z: 4.5624905}
+    wheelAnchors:
+    - {x: -0.7899999, y: 0.45, z: 1.4000001}
+    - {x: 0.79000014, y: 0.45, z: 1.3999999}
+    - {x: -0.79000014, y: 0.45, z: -1.3999999}
+    - {x: 0.7899999, y: 0.45, z: -1.4000001}
+    wheelRadius: 0.334
+    hoodCamera: {x: 0, y: 0.99, z: 1.26}
   - displayName: Spor Sedan
     model: {fileID: 919132149155446097, guid: 19fe58ae242a40b49b74a8ed628a7882, type: 3}
     selectable: 1
@@ -108,18 +112,18 @@ MonoBehaviour:
     wheelRadius: 0.33
     hoodCamera: {x: 0, y: 0.99, z: 1.19}
   - displayName: Hatchback
-    model: {fileID: 919132149155446097, guid: 7c40f608e7f15ef49bd4391902fdedfe, type: 3}
+    model: {fileID: 919132149155446097, guid: adc6a10d41024974bbd8291eb0de5092, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: f05b47d82f913497caa41995d39819f8, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 0.9920117
+    lampRig: {fileID: 0}
+    localPosition: {x: 0.0000000061195937, y: -0.16499999, z: 0.06999999}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "Hafif ve \xE7evik, \xF6nden \xE7eki\u015Fli; keskin d\xF6ner."
       massScale: 0.85
@@ -144,14 +148,18 @@ MonoBehaviour:
       maxPitch: 2.7
       engineVolume: 0.95
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 0.87, z: 0.9}
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.067545414}
+    hullSize: {x: 1.7700003, y: 0.7, z: 3.8550107}
+    wheelAnchors:
+    - {x: -0.7599999, y: 0.45, z: 1.3000002}
+    - {x: 0.7600001, y: 0.45, z: 1.3}
+    - {x: -0.7600001, y: 0.45, z: -1.3}
+    - {x: 0.7599999, y: 0.45, z: -1.3000002}
+    wheelRadius: 0.325
+    hoodCamera: {x: 0, y: 1, z: 1.22}
   - displayName: Formula
     model: {fileID: 919132149155446097, guid: 20850c044f39fb24daab009555d7a823, type: 3}
     selectable: 1
@@ -241,8 +249,8 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.003783226}
-    hullSize: {x: 1.7680447, y: 0.7, z: 4.05969}
+    hullCenter: {x: 0, y: 0.65, z: 0.0039155483}
+    hullSize: {x: 1.7680447, y: 0.7, z: 4.0599546}
     wheelAnchors:
     - {x: -0.8049999, y: 0.45, z: 1.3200002}
     - {x: 0.8050001, y: 0.45, z: 1.3199999}
@@ -251,18 +259,18 @@ MonoBehaviour:
     wheelRadius: 0.345
     hoodCamera: {x: 0, y: 0.82, z: 1.1}
   - displayName: SUV
-    model: {fileID: 919132149155446097, guid: e399b8cc3a86c9847a6231bd289aa40a, type: 3}
+    model: {fileID: 919132149155446097, guid: b4cd81bfd1d8ec140a0ce62023d05af4, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: f4700039d7271477db525f733ab9199c, type: 3}
-    localPosition: {x: 0, y: -0.17996444, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 0.9895833
+    lampRig: {fileID: 0}
+    localPosition: {x: 0, y: -0.245, z: 0}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "A\u011F\u0131r ve g\xFC\xE7l\xFC V8; iter, zor itilir. Yumu\u015Fak, yatar."
       massScale: 1.35
@@ -287,27 +295,31 @@ MonoBehaviour:
       maxPitch: 1.9
       engineVolume: 1.15
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 1.07, z: 0.96}
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.12006712}
+    hullSize: {x: 1.9800005, y: 0.7, z: 4.8493843}
+    wheelAnchors:
+    - {x: -0.83499986, y: 0.45, z: 1.4750001}
+    - {x: 0.8350001, y: 0.45, z: 1.4749999}
+    - {x: -0.8350001, y: 0.45, z: -1.4749999}
+    - {x: 0.83499986, y: 0.45, z: -1.4750001}
+    wheelRadius: 0.4049838
+    hoodCamera: {x: 0, y: 1.2, z: 1.34}
   - displayName: Kamyonet
-    model: {fileID: 919132149155446097, guid: bf9570e3d7840ee42a1d0a24de6fd264, type: 3}
+    model: {fileID: 919132149155446097, guid: aab3ed2a1b161104daaed6e0f757ec15, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: c3286987a328942cb90574505fd074f6, type: 3}
-    localPosition: {x: -0.004680969, y: -0.1800062, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 0.9854644
+    lampRig: {fileID: 0}
+    localPosition: {x: -0.000000012239193, y: -0.225, z: -0.14000005}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "Arkadan iti\u015Fli dizel kamyonet; a\u011F\u0131r, drift sever."
       massScale: 1.5
@@ -332,27 +344,31 @@ MonoBehaviour:
       maxPitch: 1.8
       engineVolume: 0.95
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 1.05, z: 0.93}
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: -0.15549994}
+    hullSize: {x: 1.8600004, y: 0.7, z: 5.0790005}
+    wheelAnchors:
+    - {x: -0.77999985, y: 0.45, z: 1.5500002}
+    - {x: 0.7800001, y: 0.45, z: 1.55}
+    - {x: -0.7800001, y: 0.45, z: -1.55}
+    - {x: 0.77999985, y: 0.45, z: -1.5500002}
+    wheelRadius: 0.38496923
+    hoodCamera: {x: 0, y: 1.19, z: 1.35}
   - displayName: Van
-    model: {fileID: 919132149155446097, guid: a3969f25636bc2a458db23ff022a5a6e, type: 3}
+    model: {fileID: 919132149155446097, guid: c45ec0d6d7becd940aaa0348bcabafcd, type: 3}
     selectable: 1
-    lampRig: {fileID: 919132149155446097, guid: 3a9aecb6899f54f34ab8706af282a82f, type: 3}
-    localPosition: {x: 0, y: -0.19, z: 0}
-    localRotation: {x: 0, y: 0, z: 0, w: 1}
-    scale: 0.9895833
+    lampRig: {fileID: 0}
+    localPosition: {x: 0.0000000026226807, y: -0.195, z: 0.029999971}
+    localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
+    scale: 1
     wheelNodes:
     - wheel-front-left
     - wheel-front-right
     - wheel-back-left
     - wheel-back-right
-    bodyStrips: 2d000000i
+    bodyStrips: 
     tuning:
       summary: "En a\u011F\u0131r\u0131: sumo tank\u0131. Yava\u015F d\xF6ner, yerinden oynamaz."
       massScale: 1.6
@@ -377,14 +393,18 @@ MonoBehaviour:
       maxPitch: 1.7
       engineVolume: 0.95
       engineDepth: 1
-    ownMaterials: 0
+    ownMaterials: 1
     paintMaterial: CarPaint
-    ownChassis: 0
-    hullCenter: {x: 0, y: 0, z: 0}
-    hullSize: {x: 0, y: 0, z: 0}
-    wheelAnchors: []
-    wheelRadius: 0
-    hoodCamera: {x: 0, y: 1.01, z: 1.43}
+    ownChassis: 1
+    hullCenter: {x: 0, y: 0.65, z: 0.029999971}
+    hullSize: {x: 2.0000005, y: 0.7, z: 4.8}
+    wheelAnchors:
+    - {x: -0.8199999, y: 0.45, z: 1.6000001}
+    - {x: 0.8200001, y: 0.45, z: 1.5999999}
+    - {x: -0.8200001, y: 0.45, z: -1.5999999}
+    - {x: 0.8199999, y: 0.45, z: -1.6000001}
+    wheelRadius: 0.355
+    hoodCamera: {x: 0, y: 1.35, z: 1.83}
   - displayName: "Ser\xE7e Mavi"
     model: {fileID: 919132149155446097, guid: c131355b1cb777a459900705722e8aa0, type: 3}
     selectable: 1
@@ -670,20 +690,20 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.1315}
-    hullSize: {x: 1.7933774, y: 0.7, z: 3.9869998}
+    hullCenter: {x: 0, y: 0.65, z: 0.13149989}
+    hullSize: {x: 1.7939893, y: 0.7, z: 3.9869998}
     wheelAnchors:
     - {x: -0.7449999, y: 0.45, z: 1.2250001}
     - {x: 0.7450001, y: 0.45, z: 1.2249999}
     - {x: -0.80000013, y: 0.45, z: -1.2249999}
     - {x: 0.7999999, y: 0.45, z: -1.2250001}
     wheelRadius: 0.30999103
-    hoodCamera: {x: 0, y: 0.83, z: 0.96}
+    hoodCamera: {x: 0, y: 0.82, z: 1.06}
   - displayName: Delta Integrale
     model: {fileID: 919132149155446097, guid: 8e107e6f1c2aa7f4baf8eaa7c16354a6, type: 3}
     selectable: 1
     lampRig: {fileID: 0}
-    localPosition: {x: 0, y: -0.14500001, z: 0}
+    localPosition: {x: 0.0000000061195937, y: -0.14500001, z: 0.06999999}
     localRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
     scale: 1
     wheelNodes:
@@ -719,15 +739,15 @@ MonoBehaviour:
     ownMaterials: 1
     paintMaterial: CarPaint
     ownChassis: 1
-    hullCenter: {x: 0, y: 0.65, z: 0.00051760674}
-    hullSize: {x: 1.6100003, y: 0.7, z: 3.7250354}
+    hullCenter: {x: 0, y: 0.65, z: 0.06899941}
+    hullSize: {x: 1.6100003, y: 0.7, z: 3.721999}
     wheelAnchors:
-    - {x: -0.7499999, y: 0.45, z: 1.2450001}
-    - {x: 0.7500001, y: 0.45, z: 1.2449999}
-    - {x: -0.7500001, y: 0.45, z: -1.2449999}
-    - {x: 0.7499999, y: 0.45, z: -1.2450001}
-    wheelRadius: 0.30498108
-    hoodCamera: {x: 0, y: 1.01, z: 0.95}
+    - {x: -0.7499999, y: 0.45, z: 1.24}
+    - {x: 0.7500001, y: 0.45, z: 1.2399998}
+    - {x: -0.7500001, y: 0.45, z: -1.2399998}
+    - {x: 0.7499999, y: 0.45, z: -1.24}
+    wheelRadius: 0.304982
+    hoodCamera: {x: 0, y: 0.99, z: 1.06}
   - displayName: L300
     model: {fileID: 919132149155446097, guid: a48bc8e1550bcbf46834c72292d4c4d3, type: 3}
     selectable: 1

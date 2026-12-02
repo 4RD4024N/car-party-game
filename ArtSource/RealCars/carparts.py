@@ -1394,22 +1394,43 @@ def seat(geo, x, y, z, w=0.50, mat_name="Seat", cushion=0.48, back_h=0.56, recli
                 geo.cyl(p, p + up * 0.06, 0.007, "Chrome", 6, caps=False)
 
 
+# The turning part of each steering wheel built (rim, spokes, hub), waiting for finish() to put it under the body as
+# its own node, "SteeringWheel", which the game turns with the front wheels (Cars/SteeringWheelVisual.cs).
+STEERING_NODE = "SteeringWheel"
+_steering = []
+
+
 def steering_wheel(geo, c, tilt=24.0, r=0.185, rim_r=0.014, spokes=3, mat_name="Dash", column=0.30):
     """A steering wheel centred at c facing the driver (the rim's axis tilted 'tilt' degrees up from the -Y... +Y
-    line), with its column running forward-down."""
+    line), with its column running forward-down. The column stays in geo (it does not turn); the rim, spokes and hub
+    become the SteeringWheel node at finish(), modelled in place (origin at the car's, like every body part), so the
+    game finds its pivot (the rim's centre) and axis (the rim's normal) from the mesh."""
     a = math.radians(tilt)
     axis = Vector((0, math.cos(a), math.sin(a)))        # toward the driver and up
-    geo.torus(c, axis, r, rim_r, mat_name, 20, 6)
+    turning = Geo()
+    turning.torus(c, axis, r, rim_r, mat_name, 20, 6)
     u, w = _perp(axis)
     C = Vector(c)
     hub = C - axis * 0.035
-    geo.cyl(hub - axis * 0.02, hub + axis * 0.025, 0.045, mat_name, 10)
+    turning.cyl(hub - axis * 0.02, hub + axis * 0.025, 0.045, mat_name, 10)
     angs = {2: (0, 180), 3: (0, 180, 270), 4: (30, 150, 210, 330)}.get(spokes, (0, 180, 270))
     for d in angs:
         t = math.radians(d)
         dirn = u * math.cos(t) + w * math.sin(t)
-        geo.bar(hub + dirn * 0.03, C + dirn * (r - rim_r * 0.5), 0.030, 0.012, mat_name, axis, 0.004)
+        turning.bar(hub + dirn * 0.03, C + dirn * (r - rim_r * 0.5), 0.030, 0.012, mat_name, axis, 0.004)
     geo.cyl(hub - axis * column, hub - axis * 0.02, 0.022, mat_name, 8)
+    _steering.append(turning)
+
+
+def attach_steering(root):
+    """The steering wheels built so far, each its own node under the body (at the origin, unturned)."""
+    body = next((o for o in root.children if o.name == "body"), None)
+    while _steering:
+        g = _steering.pop(0)
+        if body is None:
+            g.bm.free()
+            continue
+        g.to_object(STEERING_NODE, body)
 
 
 def dashboard(geo, y0, y1, z_top, half_w, z_low, mat_name="Dash", cluster_x=0.36, vents=True, console=True):
@@ -1673,6 +1694,7 @@ def finish(root, rig, name, out, zfix=True):
     """The last steps of every generator: overlapping coplanar faces pulled apart, n-gons split, the report and the
     checks of the spec printed, the .blend saved."""
     import realcar_zfix
+    attach_steering(root)
     if os.environ.get("CAR_ZDEBUG"):
         zreport(root)
     if zfix:

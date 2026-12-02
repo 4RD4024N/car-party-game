@@ -164,16 +164,16 @@ class Unit(hl.Unit):
     """A lamp unit with a lens of pressed glass (the car's left one; see carheadlamps.Unit for outline, depth, gap,
     frame, wall, floor, gasket). flutes: dict(dir="v" | "h", pitch, amp[, phase]) or None. margin: the plain border
     of the lens, where it rises from its seat to its crown. dome: how far the lens's middle swells beyond that (a
-    sealed beam's face). base: the level of the panel round the opening. lens: the lens's material - "GlassLamp" is
-    a clear pane (an object of its own, with the light sources seen through it); any other is a solid lens. lens_tag:
+    sealed beam's face). base: the level of the panel round the opening. lens: the lens's material - None (the
+    class's LENS, "GlassLamp") is a clear pane (an object of its own, with the light sources seen through it); any other is a solid lens. lens_tag:
     the LampRig name a solid lens lights up with. edge: how fine the lens follows a curved skin along its flutes."""
 
-    def __init__(self, side, outline, flutes=None, margin=0.010, dome=0.0, base=0.0, seat=0.003, crown=0.0015, lens="GlassLamp",
+    def __init__(self, side, outline, flutes=None, margin=0.010, dome=0.0, base=0.0, seat=0.003, crown=0.0015, lens=None,
                  lens_tag=None, edge=0.03, **kw):
         materials()
         self.flutes, self.margin, self.dome, self.base = flutes, margin, dome, base
-        self.lens_mat, self.lens_tag, self.edge = lens, lens_tag, edge
-        self.clear = lens == "GlassLamp"
+        self.lens_mat, self.lens_tag, self.edge = lens or self.LENS, lens_tag, edge
+        self.clear = self.lens_mat == self.LENS
         self._solid_done = False
         kw.setdefault("gap", 0.005)
         super().__init__(side, outline, seat=seat - base, crown=crown + base, **kw)
@@ -307,14 +307,19 @@ class Unit(hl.Unit):
         return fs
 
 
-def build(units, rig, lift=0.004):
+def build(units, rig, lift=0.004, extra=None):
     """The objects of a car's lamp units (each designed for the car's left; the right ones are their mirror images):
     body_lamps (housings, sources, bezels, solid lenses), a pane a side for every clear lens (body_glass_lamp_L / _R,
-    then _L2 / _R2 ...), and the LampRig shells: one per tag and side over all the units."""
+    then _L2 / _R2 ...), and the LampRig shells: one per tag and side over all the units. The units may be of this
+    module or plain carheadlamps.Unit (or their tail lamp kin, cartaillamps.py); the first one names the objects.
+    extra: {"Brake": {"L": faces, "R": faces}} - faces of other meshes (a lamp drawn on the skin) that light up with
+    the same LampRig shell."""
     both = Geo()
     lit, clear = {}, []
+    kind, (obj, pane) = units[0].KIND, units[0].OBJ
     for un in units:
-        un._solid_lens()
+        if hasattr(un, "_solid_lens"):
+            un._solid_lens()
         near, front = un.check()
         g = un.g
         g.bm.normal_update()
@@ -344,24 +349,27 @@ def build(units, rig, lift=0.004):
         for tag, faces in un.tags.items():
             for s_, fmap in zip("LR", maps):
                 lit.setdefault((tag, s_), []).extend(fmap[f] for f in faces if f in fmap and f.is_valid)
-        if un.clear:
+        if getattr(un, "clear", True):
             clear.append(un)
         T = un.lens[1]
-        print("HEADLAMP %s unit: %.0f mm across, %.0f mm high (box %.0f x %.0f x %.0f mm), u %.3f..%.3f z %.3f..%.3f; %s lens %d tris, "
+        print("%s %s unit: %.0f mm across, %.0f mm high (box %.0f x %.0f x %.0f mm), u %.3f..%.3f z %.3f..%.3f; %s lens %d tris, "
               "%s %d tris (both); %s" % (
-                  un.name, 1000 * un.span, 1000 * un.size.z, 1000 * un.size.x, 1000 * un.size.y, 1000 * un.size.z,
-                  un.P[:, 0].min(), un.P[:, 0].max(), un.P[:, 1].min(), un.P[:, 1].max(), un.lens_mat, len(T),
-                  "housing and the rest" if un.clear else "in body_lamps", both.tris() - t0,
+                  kind, un.name, 1000 * un.span, 1000 * un.size.z, 1000 * un.size.x, 1000 * un.size.y, 1000 * un.size.z,
+                  un.P[:, 0].min(), un.P[:, 0].max(), un.P[:, 1].min(), un.P[:, 1].max(), getattr(un, "lens_mat", un.LENS), len(T),
+                  "housing and the rest" if getattr(un, "clear", True) else "in body_lamps", both.tris() - t0,
                   "sources clear the lens by %.1f mm, %d vertices before it" % (1000 * near, front) if near < 1e8 else "a solid lens, nothing behind it"))
         if front:
             print("WARN lamp %s: %d vertices of its light sources stand before the lens" % (un.name, front))
     both.bm.normal_update()
+    for tag, sides in (extra or {}).items():
+        for s_, fs in sides.items():
+            lit.setdefault((tag, s_), []).extend(f for f in fs if f.is_valid)
     for (tag, s_), fs in lit.items():
         cp.lamp_shell("%s_%s" % (tag, s_), fs, rig, None, lift)
-    objs = [both.to_object("body_lamps", None)]
+    objs = [both.to_object(obj, None)]
     for k, un in enumerate(clear):
         sfx = "" if k == 0 else str(k + 1)
-        objs += [un._lens_object("body_glass_lamp_L" + sfx, False), un._lens_object("body_glass_lamp_R" + sfx, True)]
+        objs += [un._lens_object(pane + "_L" + sfx, False), un._lens_object(pane + "_R" + sfx, True)]
     for un in units:
         un.g.bm.free()
         un.objects = objs

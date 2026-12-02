@@ -117,6 +117,12 @@ class Unit:
     lies behind the skin - a number or f(u, z) (shallower toward a pointed tip). seat: how far the lens's rim sits
     below the skin, crown: how far its middle stands proud of it. gap: the gasket's width round the opening. frame:
     (material, width, level) - a bright frame on the skin round the gasket. wall / floor: the housing's materials."""
+    # What a subclass for another kind of lamp changes (cartaillamps.py): which way the light sources look, the
+    # word in the log, the objects' names (body_lamps, body_glass_lamp_L / _R) and the outer lens's material.
+    FORWARD = FORWARD
+    KIND = "HEADLAMP"
+    OBJ = ("body_lamps", "body_glass_lamp")
+    LENS = "GlassLamp"
 
     def __init__(self, side, outline, depth=0.060, seat=0.003, crown=0.0015, gap=0.006, gap_mat="Trim", frame=None,
                  wall="LampBezel", floor="LampBlack", gasket=0.010, step=0.032, grid=0.046, thick=0.004, name="lamp"):
@@ -207,7 +213,7 @@ class Unit:
     def _axis(self, u, z, aim):
         """(skin normal, the source's axis: between the normal and straight ahead by 'aim', across, up)."""
         n = self.side.nrm(u, z)
-        A = (n * (1.0 - aim) + FORWARD * aim).normalized()
+        A = (n * (1.0 - aim) + self.FORWARD * aim).normalized()
         up = Vector((0.0, 0.0, 1.0))
         W = (up - A * up.dot(A)).normalized()
         return n, A, W.cross(A).normalized(), W
@@ -262,8 +268,8 @@ class Unit:
         li = g.mi(lens)
         self.inside += fs
         self._tag(tag, [f for f in fs if f.material_index == li])
-        print("HEADLAMP %s projector u %.3f z %.3f: %.0f mm lens, %.0f mm over the ring, %.0f mm behind the skin (floor %.0f)" % (
-            self.name, u, z, 2000 * r, 2000 * R, 1000 * dc * A.dot(n), 1000 * self.D(u, z)))
+        print("%s %s projector u %.3f z %.3f: %.0f mm lens, %.0f mm over the ring, %.0f mm behind the skin (floor %.0f)" % (
+            self.KIND, self.name, u, z, 2000 * r, 2000 * R, 1000 * dc * A.dot(n), 1000 * self.D(u, z)))
         return fs
 
     def reflector(self, u, z, w=0.110, h=None, depth=0.042, flange=0.006, power=4.5, aim=0.75, bowl="LampSilver", skirt="LampBezel",
@@ -300,8 +306,8 @@ class Unit:
             fs += bs
         self.inside += fs
         self._tag(tag, lit)
-        print("HEADLAMP %s reflector u %.3f z %.3f: %.0f x %.0f mm, bowl %.0f mm deep, %.0f mm behind the skin (floor %.0f)" % (
-            self.name, u, z, 2000 * hx, 2000 * hz, 1000 * hb, 1000 * dc * cs, 1000 * self.D(u, z)))
+        print("%s %s reflector u %.3f z %.3f: %.0f x %.0f mm, bowl %.0f mm deep, %.0f mm behind the skin (floor %.0f)" % (
+            self.KIND, self.name, u, z, 2000 * hx, 2000 * hz, 1000 * hb, 1000 * dc * cs, 1000 * self.D(u, z)))
         return fs
 
     # ------------------------------------------------------------------ drawn parts: they follow the skin
@@ -418,7 +424,7 @@ class Unit:
         V, T, ring, lv, co = self.lens
         s = self.side
         g = Geo()
-        mi = g.mi("GlassLamp")
+        mi = g.mi(self.LENS)
         uvl = g.bm.loops.layers.uv.new("UVMap")
         u0, z0 = self.P.min(0)
         sx = -1.0 if mirror else 1.0
@@ -487,12 +493,12 @@ class Unit:
                 fs = [fmap[f] for f in faces if f in fmap] + list((extra or {}).get(tag, {}).get(s_, []))
                 cp.lamp_shell("%s_%s" % (tag, s_), fs, rig, None, lift)
         tris = both.tris()
-        self.objects = [both.to_object("body_lamps", None), self._lens_object("body_glass_lamp_L", False),
-                        self._lens_object("body_glass_lamp_R", True)]
+        self.objects = [both.to_object(self.OBJ[0], None), self._lens_object(self.OBJ[1] + "_L", False),
+                        self._lens_object(self.OBJ[1] + "_R", True)]
         g.bm.free()
-        print("HEADLAMP %s unit: %.0f mm across, %.0f mm high (box %.0f x %.0f x %.0f mm), u %.3f..%.3f z %.3f..%.3f; lens %d tris each, "
+        print("%s %s unit: %.0f mm across, %.0f mm high (box %.0f x %.0f x %.0f mm), u %.3f..%.3f z %.3f..%.3f; lens %d tris each, "
               "housing and sources %d tris (both); sources clear the lens by %.1f mm, %d vertices before it" % (
-                  self.name, 1000 * self.span, 1000 * self.size.z, 1000 * self.size.x, 1000 * self.size.y, 1000 * self.size.z,
+                  self.KIND, self.name, 1000 * self.span, 1000 * self.size.z, 1000 * self.size.x, 1000 * self.size.y, 1000 * self.size.z,
                   self.P[:, 0].min(), self.P[:, 0].max(), self.P[:, 1].min(), self.P[:, 1].max(),
                   len(self.objects[1].data.polygons) + len(self.lens[2]), tris, 1000 * near, front))
         if front:

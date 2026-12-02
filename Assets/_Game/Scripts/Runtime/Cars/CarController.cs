@@ -983,6 +983,7 @@ namespace CarParty.Cars
         {
             leanBody = body;
             HoodCameraAnchor = body ? FindChildDeep(body, CarVisuals.HoodCameraName) : null;
+            steeringWheel = body ? SteeringWheelVisual.Find(body, transform) : null;
             if (!body) return;
             leanBodyPosition = body.localPosition;
             leanBodyRotation = body.localRotation;
@@ -1704,7 +1705,12 @@ namespace CarParty.Cars
                 wheel.visual.rotation = transform.rotation * Quaternion.Euler(0f, wheel.steers ? steerAngle : 0f, 0f)
                                         * Quaternion.Euler(wheel.spin, 0f, 0f) * wheel.visualRestRotation;
             }
+            // The steering wheel in the cabin turns with the front wheels, whatever the camera.
+            steeringWheel?.Apply(steerAngle);
         }
+
+        // The cabin's steering wheel of the bound body (null: the model has none).
+        SteeringWheelVisual steeringWheel;
 
         void ResetDrivetrainFeedback()
         {

@@ -19,6 +19,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps as hl
+import cartaillamps as tl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -241,6 +242,37 @@ for uc in (0.420, 0.525, 0.630, 0.735):
 HL.guide([(u, hl_top(u) - 0.020) for u in np.linspace(0.245, 1.072, 26)], width=0.022, taper=lambda t: lerp(1.0, 0.55, smooth01((t - 0.80) / 0.20)))
 HL.guide([(u, hl_bot(u) + 0.021) for u in np.linspace(0.808, 1.000, 8)], width=0.026, mat="LensAmber", tag="TurnFront")
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps.py): a slim blade unit a side
+# in the tail's dark visor, from beside the centre out to its end: the red light guide carries the light blade across
+# the centre (a lit strip on the skin) on through the unit, the amber turn lamp fills the unit's outer end. The white
+# reverse lamp stays the centre lamp over the diffuser (on the skin).
+def tl_band(a0, a1, f0, f1, n=14, r=(0.008, 0.008, 0.008, 0.008)):
+    """An outline on the tail between z = f0(a) and z = f1(a) from a0 to a1 (distance from the tail's centre line),
+    corners rounded by r (inner foot, outer foot, outer top, inner top)."""
+    aa = np.linspace(a0, a1, n)
+    pts = tp([(a, f0(a)) for a in aa] + [(a, f1(a)) for a in aa[::-1]])
+    rr = [0.0] * (2 * n)
+    rr[0], rr[n - 1], rr[n], rr[2 * n - 1] = r
+    return [(p.x, p.y) for p in sk.round_poly(pts, rr, 3)]
+
+
+def tl_lo(a):
+    return 0.662 + 0.010 * smooth01((a - 0.85) / 0.10)          # the foot rises a little at the end, clear of the visor's
+                                                                # lower edge rising to its corner
+
+
+def tl_hi(a):
+    return 0.712
+
+
+TL_A0, TL_A1 = 0.300, 0.955
+TLU = tl.Unit(side, tl_band(TL_A0, TL_A1, tl_lo, tl_hi, 16, (0.004, 0.008, 0.008, 0.004)),
+              depth=lambda u, z: lerp(0.042, 0.028, smooth01((U - u - 0.75) / 0.20)), name=NAME)
+TLU.bar(tp([(a, 0.686) for a in np.linspace(TL_A0 + 0.012, 0.752, 16)]), width=0.020)
+TLU.block(tl_band(0.770, TL_A1 - 0.012, lambda a: tl_lo(a) + 0.008, lambda a: tl_hi(a) - 0.008, 8, (0.003, 0.006, 0.006, 0.003)),
+          mat="LensAmber", tag="TurnRear")
+TAIL_UNITS = [TLU]
+
 
 def side_regions(left):
     R, L = [], []
@@ -286,8 +318,9 @@ def side_regions(left):
     # ---- tail: the dark visor with the red blade and the turn lamps in its ends; the diffuser; the centre lamp
     R.append(Region(tp(sk.round_poly([(-0.20, 0.622), (0.80, 0.622), (1.00, 0.668), (1.00, 0.748), (-0.20, 0.748)], [0, 0.03, 0.01, 0.02, 0], 3)),
                     level=-0.004, ramp=0.004, mat="Trim", name="tailvisor"))
-    R.append(Region(tr(-0.20, 0.670, 0.745, 0.702, 0.004), level=-0.001, ramp=0.002, mat="LensRed", name="Brake"))
-    R.append(Region(tr(0.765, 0.670, 0.945, 0.702, 0.004), level=-0.001, ramp=0.002, mat="LensAmber", name="TurnRear"))
+    R.append(Region(tr(-0.20, 0.670, 0.284, 0.702, 0.004), level=-0.001, ramp=0.002, mat="LensRed", name="Brake"))
+    for un in TAIL_UNITS:                   # the lamps' openings (cartaillamps)
+        R += un.regions()
     R.append(Region(tp(sk.round_poly([(-0.20, 0.312), (0.70, 0.312), (0.62, 0.468), (-0.20, 0.468)], 0.03, 3)), level=-0.040, ramp=0.014,
                     mat="GrilleDark", ramp_mat="Trim", name="diffuser"))
     R.append(Region(tr(-0.20, 0.515, 0.105, 0.545, 0.006), level=0.002, ramp=0.003, mat="LensWhite", ramp_mat="Trim", name="Reverse"))
@@ -370,17 +403,15 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {s_: sh.tagged(s_[-1], "Reverse") for s_ in ("Reverse_L", "Reverse_R")})     # the centre lamp (skin)
 HL.build(rig, extra={"Headlight": {s: sh.tagged(s, "Headlight") for s in "LR"}})      # (the blade on the visor lights up with them)
+TL_OBJS = tl.build(TAIL_UNITS, rig, extra={"Brake": {s: sh.tagged(s, "Brake") for s in "LR"}})     # (... and the blade across the tail with the tail lamps)
 it = Geo()
 sh.lining(it, zg, Y_COWL - 0.1, 2.06)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_roof", "LR", "body_glass_roof"), ("glass_rear", "LR", "body_glass_rear"),
                                ("glass_side", "L", "body_glass_L"), ("glass_side", "R", "body_glass_R")])
 HL.attach(body)
+tl.attach(TL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

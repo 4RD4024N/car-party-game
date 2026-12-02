@@ -18,6 +18,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps as hl
+import cartaillamps as tl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -232,6 +233,46 @@ HL.guide([(u, hl_top(u) - 0.019) for u in np.linspace(1.010, 0.410, 13)] + [(hl_
          width=0.018, taper=lambda t: lerp(0.50, 1.0, smooth01(t / 0.35)))
 HL.guide([(u, hl_bot(u) + 0.016) for u in np.linspace(0.660, 0.940, 8)], width=0.014, mat="LensAmber", tag="TurnFront")
 
+# ------------------------------------------------------------------ tail lamps (cartaillamps.py): slim units round the
+# corners, split by the tailgate's shut line into a unit on the gate and one on the wing. A red light guide runs along
+# the top of both (the red bar across the gate carries it on); on the gate the white reverse lamp below it and a
+# ribbed red field beside it, on the wing the amber turn lamp below it and ribbed red optics toward the tip.
+def tl_edge(a):
+    return sh.z_top(U - a)
+
+
+def tl_hi(a):
+    return min(0.905, tl_edge(a) - 0.024)                                   # the lamps' upper edge keeps under the tail's
+
+
+def tl_lo(a):
+    return 0.790 + 0.085 * smooth01((a - 0.78) / 0.21)                      # ... the lower one rises to the tip
+
+
+def tl_band(a0, a1, f0, f1, n=14, r=(0.008, 0.008, 0.008, 0.008)):
+    """An outline on the tail between z = f0(a) and z = f1(a) from a0 to a1 (distance from the tail's centre line),
+    corners rounded by r (inner foot, outer foot, outer top, inner top)."""
+    aa = np.linspace(a0, a1, n)
+    pts = tp([(a, f0(a)) for a in aa] + [(a, f1(a)) for a in aa[::-1]])
+    rr = [0.0] * (2 * n)
+    rr[0], rr[n - 1], rr[n], rr[2 * n - 1] = r
+    return [(p.x, p.y) for p in sk.round_poly(pts, rr, 3)]
+
+
+A_TL0, A_TIP = 0.312, 0.985
+TL_G1, TL_W0 = UR_GATE - 0.016, UR_GATE + 0.020                             # either side of the tailgate's shut line
+TLW = tl.Unit(side, tl_band(TL_W0, A_TIP, tl_lo, tl_hi, 16, (0.006, 0.010, 0.014, 0.006)),
+              depth=lambda u, z: lerp(0.048, 0.024, smooth01((U - u - 0.80) / 0.18)), name=NAME + "_wing")
+TLW.bar(tp([(a, tl_hi(a) - 0.016) for a in np.linspace(TL_W0 + 0.014, A_TIP - 0.045, 12)]), width=0.012,
+        taper=lambda t: lerp(1.0, 0.6, smooth01((t - 0.6) / 0.4)))
+TLW.block(tl_band(TL_W0 + 0.016, 0.790, lambda a: tl_lo(a) + 0.010, lambda a: tl_lo(a) + 0.056, 8, (0.004,) * 4), mat="LensAmber", tag="TurnRear")
+TLW.louvres(tl_band(0.806, 0.935, lambda a: tl_lo(a) + 0.008, lambda a: tl_hi(a) - 0.030, 8, (0.003,) * 4), pitch=0.009)
+TLG = tl.Unit(side, tl_band(A_TL0, TL_G1, tl_lo, tl_hi, 10, (0.008, 0.006, 0.006, 0.008)), depth=0.046, name=NAME + "_gate")
+TLG.bar(tp([(a, tl_hi(a) - 0.016) for a in np.linspace(A_TL0 + 0.014, TL_G1 - 0.014, 10)]), width=0.012)
+TLG.block(tl_band(A_TL0 + 0.014, 0.466, lambda a: tl_lo(a) + 0.010, lambda a: tl_lo(a) + 0.056, 6, (0.004,) * 4), mat="LensWhite", tag="Reverse")
+TLG.louvres(tl_band(0.482, TL_G1 - 0.014, lambda a: tl_lo(a) + 0.008, lambda a: tl_hi(a) - 0.030, 6, (0.003,) * 4), pitch=0.009)
+TAIL_UNITS = [TLW, TLG]
+
 
 def side_regions(left):
     R, L = [], []
@@ -265,24 +306,12 @@ def side_regions(left):
     R.append(Region(sk.rrect(-0.20, V - 0.079, 0.270, V - 0.026, 0.010), level=-0.022, ramp=0.007, mat="GrilleDark", ramp_mat="Trim", name="grille"))
     R.append(Region(sk.round_poly([(-0.30, 0.240), (0.640, 0.240), (0.545, 0.490), (-0.30, 0.490)], 0.04, 4), level=-0.040, ramp=0.016,
                     mat="GrilleDark", ramp_mat="Trim", name="intake"))
-    # ---- tail: slim lamps round the corners (brake above; turn and reverse below), a red bar between them across
-    # the tailgate; the dark diffuser with a cut-out for each pipe; a reflector in each corner of the bumper
-    edge = lambda a: sh.z_top(U - a)
-    hi_l = lambda a: min(0.905, edge(a) - 0.024)                               # the lamps' upper edge keeps under the tail's
-    lo_l = lambda a: 0.790 + 0.085 * smooth01((a - 0.78) / 0.21)               # ... the lower one rises to the tip
-    def band(a0, a1, f0, f1, n=12):
-        aa = np.linspace(a0, a1, n)
-        return tp([(a, f0(a)) for a in aa] + [(a, f1(a)) for a in aa[::-1]])
-    R.append(Region(band(0.292, 0.995, lambda a: lo_l(a) - 0.008, lambda a: hi_l(a) + 0.008, 16), level=-0.001, ramp=0.002, mat="Trim", ramp_mat="Trim",
-                    name="frame"))
-    R.append(Region(band(0.300, 0.985, lo_l, hi_l, 16), level=-0.003, ramp=0.002, mat="LensRedDeep", ramp_mat="Trim", name="tail"))
-    R.append(Region(band(0.312, 0.950, lambda a: max(hi_l(a) - 0.045, lo_l(a) + 0.006), lambda a: hi_l(a) - 0.008), level=0.0005, ramp=0.003,
-                    mat="LensRed", name="Brake"))
-    R.append(Region(tr(0.560, 0.800, 0.780, 0.850, 0.006), level=0.0005, ramp=0.003, mat="LensAmber", name="TurnRear"))
-    R.append(Region(tr(0.312, 0.800, 0.545, 0.850, 0.006), level=0.0005, ramp=0.003, mat="LensWhite", name="Reverse"))
-    R.append(Region(tr(-0.20, 0.852, 0.300, 0.900, 0.004), level=-0.001, ramp=0.002, mat="Trim", ramp_mat="Trim", name="bar_frame"))
-    R.append(Region(tr(-0.20, 0.859, 0.296, 0.893, 0.004), level=-0.003, ramp=0.002, mat="LensRedDeep", ramp_mat="Trim", name="bar"))
-    R.append(Region(tr(-0.20, 0.868, 0.290, 0.884, 0.003), level=0.0005, ramp=0.003, mat="LensRed", name="Brake"))
+    # ---- tail: the lamp units' openings (cartaillamps), a red bar between them across the tailgate; the dark diffuser with a cut-out for each pipe; a reflector in each corner of the bumper
+    for un in TAIL_UNITS:
+        R += un.regions()
+    R.append(Region(tr(-0.20, 0.852, 0.298, 0.900, 0.004), level=-0.001, ramp=0.002, mat="Trim", ramp_mat="Trim", name="bar_frame"))
+    R.append(Region(tr(-0.20, 0.859, 0.294, 0.893, 0.004), level=-0.003, ramp=0.002, mat="LensRedDeep", ramp_mat="Trim", name="bar"))
+    R.append(Region(tr(-0.20, 0.868, 0.288, 0.884, 0.003), level=0.0005, ramp=0.003, mat="LensRed", name="Brake"))
     R.append(Region(tp(sk.round_poly([(-0.20, 0.235), (0.670, 0.235), (0.590, 0.440), (-0.20, 0.440)], 0.03, 3)), level=-0.006, ramp=0.006,
                     mat="Trim", name="diffuser"))
     R.append(Region(tr(-0.20, 0.262, X_PIPE - 0.130, 0.405, 0.02), level=-0.018, ramp=0.008, mat="GrilleDark", ramp_mat="Trim", name="tunnel"))
@@ -390,18 +419,16 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {})
 HL.build(rig, extra={"Headlight": {s: sh.tagged(s, "Headlight") for s in "LR"}})      # (the blade on the band lights up with them)
+TL_OBJS = tl.build(TAIL_UNITS, rig, extra={"Brake": {s: sh.tagged(s, "Brake") for s in "LR"}})     # (... and the red bar across the gate with the tail lamps)
 it = Geo()
 sh.lining(it, BELT, Y_COWL - 0.1, YR + 0.1)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_a", "L", "body_glass_L1"),
                                ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_glass_R1"),
                                ("glass_b", "R", "body_glass_R2"), ("glass_c", "R", "body_glass_R3")])
 HL.attach(body)
+tl.attach(TL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 

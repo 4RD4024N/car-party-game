@@ -24,6 +24,7 @@ import carparts as cp
 import carwheels as cw
 import carskin as sk
 import carheadlamps as hl
+import cartaillamps as tl
 from carparts import Geo, lerp, lin, clamp, smooth01
 from carskin import Pchip, Region, Line
 from mathutils import Vector
@@ -238,6 +239,19 @@ for zc in (LZ0 + 0.071, LZ1 - 0.071):
     HL.projector(0.639, zc, r=0.027, ring=0.009)
 HL.reflector(0.772, 0.5 * (LZ0 + LZ1), w=0.088, h=0.150, depth=0.045)
 HL.pad(sk.rrect(0.888, ZA0 - 0.008, 1.010, ZA1 + 0.008, 0.012), depth=0.018, crown=0.003)
+# ------------------------------------------------------------------ tail lamps (cartaillamps.py): one tall unit on each
+# rounded corner, outboard of the tailgate's shut line. A red light guide runs down its inner edge with an arm along the
+# top and along the bottom (a bracket); inside it, top to bottom, the red stop field, the amber turn lamp, the white
+# reverse lamp and a second red field.
+TA0, TA1, TZ0, TZ1 = 0.774, 0.986, 0.856, 1.494                 # the opening (distance from the tail's centre line, z)
+TL = tl.Unit(side, tr(TA0, TZ0, TA1, TZ1, 0.018), depth=lambda u, z: lerp(0.050, 0.038, smooth01((U - u - 0.80) / 0.18)), name=NAME)
+TL.bar(tp([(0.940, TZ1 - 0.016), (TA0 + 0.024, TZ1 - 0.016), (TA0 + 0.016, TZ1 - 0.024), (TA0 + 0.016, TZ0 + 0.024),
+           (TA0 + 0.024, TZ0 + 0.016), (0.940, TZ0 + 0.016)]), width=0.012, step=0.025)
+TL.block(tr(0.806, 1.288, 0.966, 1.462, 0.006))
+TL.block(tr(0.806, 1.152, 0.966, 1.272, 0.006), mat="LensAmber", tag="TurnRear")
+TL.block(tr(0.806, 1.044, 0.966, 1.136, 0.006), mat="LensWhite", tag="Reverse")
+TL.block(tr(0.806, 0.888, 0.966, 1.028, 0.006))
+TAIL_UNITS = [TL]
 CLAD = Pchip([0.0, UN, uS0, uy(AXF + 0.60), uy(AXR - 0.60), uS1, U - UT, U], [0.445, 0.445, 0.440, 0.455, 0.455, 0.480, 0.500, 0.500])
 
 
@@ -249,7 +263,9 @@ def side_regions(left):
         L.append(Line([(u, zf[k](u)) for u in us if u <= uy(AXF - ARX - 0.10)], sharp=True, step=0.3))
         L.append(Line([(u, zf[k](u)) for u in us if u >= uy(AXR + ARX + 0.10)], sharp=True, step=0.3))
     L.append(Line([(u, zf[6](u)) for u in us if uS0 <= u <= uS1], sharp=True, step=0.3))
-    L.append(Line([(u, zf[8](u)) for u in us if u >= uC and sh.z_top(u) > zf[8](u) + 0.03], sharp=True, step=0.3))
+    belt = [u for u in us if u >= uC and sh.z_top(u) > zf[8](u) + 0.03]
+    for part in ([u for u in belt if u < U - TA1 - 0.030], [u for u in belt if u > U - TA0 + 0.030]):       # (not across the tail lamps)
+        L.append(Line([(u, zf[8](u)) for u in part], sharp=True, step=0.3))
     # ---- dark cladding round the whole lower body (valances, sills); the sills stand out of the doors
     R.append(Region([(-0.1, 0.05), (U + 0.1, 0.05), (U + 0.1, CLAD(U))] + [(u, CLAD(u)) for u in reversed(us)] + [(-0.1, CLAD(0.0))],
                     level=None, mat="Cladding", step=0.2, name="cladding"))
@@ -276,10 +292,8 @@ def side_regions(left):
                     ramp_mat="Satin", name="skid"))
     # ---- tail: tall lamps on the corners (red, amber, white, red), the tailgate's glass, a bright bar under it with the
     # grip's recess below; on the bumper the step's pad, reflectors and a skid plate
-    R.append(Region(tr(0.768, 0.850, 0.992, 1.500, 0.016), level=0.002, ramp=0.003, mat="Trim", ramp_mat="Trim", name="cluster"))
-    for z0, z1, m, nm in ((1.275, 1.490, "LensRed", "Brake"), (1.140, 1.265, "LensAmber", "TurnRear"), (1.030, 1.130, "LensWhite", "Reverse"),
-                          (0.860, 1.020, "LensRed", "Brake")):
-        R.append(Region(tr(0.778, z0, 0.982, z1, 0.006), level=0.006, ramp=0.003, mat=m, name=nm))
+    for un in TAIL_UNITS:
+        R += un.regions()
     g = tr(-0.2, BELT(YT) + 0.035, 0.665, ZTT - 0.070, 0.05)
     R.append(Region(sk.offset_poly(g, 0.018), mat="Rubber", name="glass_rear_seal"))
     R.append(Region(g, level=-0.004, ramp=0.003, mat="Glass", ramp_mat="Rubber", name="glass_rear"))
@@ -380,12 +394,9 @@ def top_regions():
 
 root = cp.empty(NAME)
 skin, T = sh.build(side_regions, top_regions)
-lamps = {}
-for s in "LR":
-    for nm in ("Brake", "TurnRear", "Reverse"):
-        lamps[nm + "_" + s] = sh.tagged(s, nm)
-rig = cp.lamp_rig(root, lamps)
+rig = cp.lamp_rig(root, {})
 HL.build(rig)                           # the head lamp units and their LampRig shells (Headlight, TurnFront)
+TL_OBJS = tl.build(TAIL_UNITS, rig)     # ... the tail lamps' (Brake, TurnRear, Reverse)
 it = Geo()
 sh.lining(it, BELT, Y_COWL - 0.1, YR + 0.1)
 body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glass_rear", "LR", "body_glass_rear"), ("glass_sun", "LR", "body_glass_roof"),
@@ -393,6 +404,7 @@ body, panes = sh.finish(root, [("glass_front", "LR", "body_glass_front"), ("glas
                                ("glass_b", "L", "body_glass_L2"), ("glass_c", "L", "body_glass_L3"), ("glass_a", "R", "body_glass_R1"),
                                ("glass_b", "R", "body_glass_R2"), ("glass_c", "R", "body_glass_R3")])
 HL.attach(body)
+tl.attach(TL_OBJS, body)
 SG = cp.Surf(body, *panes)
 
 
