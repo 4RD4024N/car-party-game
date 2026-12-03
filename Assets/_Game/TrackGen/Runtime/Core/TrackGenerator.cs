@@ -57,6 +57,7 @@ namespace CarParty.TrackGen
     /// </summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
+    [DefaultExecutionOrder(-500)] // built before anything else in its scene wakes up
     public class TrackGenerator : MonoBehaviour
     {
         public const string GeneratedRootName = "Generated";
@@ -77,6 +78,9 @@ namespace CarParty.TrackGen
         [SerializeField] Material decalMaterial;
         [SerializeField] Material coneMaterial;
         [SerializeField] TrackValidationLimits validation = new();
+        [Tooltip("Build the track when its scene loads (play mode and builds) and never save what is built: the scene keeps " +
+                 "only this component and its definition. In the editor it is built as a preview when the scene opens.")]
+        [SerializeField] bool buildOnLoad;
 
         public TrackDefinition Definition
         {
@@ -91,6 +95,89 @@ namespace CarParty.TrackGen
         }
 
         public TrackValidationLimits Validation => validation;
+
+        public bool BuildOnLoad
+        {
+            get => buildOnLoad;
+            set => buildOnLoad = value;
+        }
+
+        /// <summary>What a build made while playing (meshes, the land's data): not assets, so destroyed with the track.</summary>
+        readonly List<Object> owned = new();
+
+        void Awake()
+        {
+            if (!buildOnLoad || !Application.isPlaying) return;
+            Generate();
+            // What was built never moves: batched as the editor's static flags would have had it at build time. Not the
+            // loose cones and tyres, which move.
+            var root = transform.Find(GeneratedRootName);
+            if (!root) return;
+            foreach (var part in new[] { RoadRootName, BarrierRootName, BridgeRootName, TracksideRootName })
+            {
+                var child = root.Find(part);
+                if (child) StaticBatchingUtility.Combine(child.gameObject);
+            }
+            var marks = root.Find(DebrisRootName + "/Marks");
+            if (marks) StaticBatchingUtility.Combine(marks.gameObject);
+        }
+
+#if UNITY_EDITOR
+        void OnEnable()
+        {
+            if (!buildOnLoad || Application.isPlaying) return;
+            // A preview for the editor, built once the scene has finished opening (never while a player is built).
+            UnityEditor.EditorApplication.delayCall += () =>
+            {
+                if (this && isActiveAndEnabled && !Application.isPlaying && !UnityEditor.BuildPipeline.isBuildingPlayer
+                    && definition && !transform.Find(GeneratedRootName))
+                    Generate();
+            };
+        }
+#endif
+
+        void OnDestroy()
+        {
+            if (!buildOnLoad) return;
+            var root = transform.Find(GeneratedRootName);
+            if (root)
+            {
+                // Static batching swapped in its combined meshes: those go too.
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                    if (filter.sharedMesh && filter.sharedMesh.name.StartsWith("Combined Mesh") && !owned.Contains(filter.sharedMesh))
+                        owned.Add(filter.sharedMesh);
+            }
+            foreach (var o in owned)
+                if (o) DestroyGenerated(o);
+            owned.Clear();
+        }
+
+        /// <summary>
+        /// A track built on load: the meshes and the land's data the generator made are remembered so they go with the track
+        /// (they are no assets, and nothing else would ever free them).
+        /// </summary>
+        void Own(Transform root)
+        {
+            owned.Clear();
+            foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
+                if (filter.sharedMesh && !owned.Contains(filter.sharedMesh)) owned.Add(filter.sharedMesh);
+            foreach (var meshCollider in root.GetComponentsInChildren<MeshCollider>(true))
+                if (meshCollider.sharedMesh && !owned.Contains(meshCollider.sharedMesh)) owned.Add(meshCollider.sharedMesh);
+            foreach (var terrain in root.GetComponentsInChildren<Terrain>(true))
+                if (terrain.terrainData && !owned.Contains(terrain.terrainData)) owned.Add(terrain.terrainData);
+#if UNITY_EDITOR
+            owned.RemoveAll(o => UnityEditor.EditorUtility.IsPersistent(o));
+#endif
+        }
+
+        /// <summary>A track built on load, in the editor: everything under the root is left out of the saved scene and a player build.</summary>
+        void KeepOutOfScene(Transform root)
+        {
+            if (Application.isPlaying) return;
+            const HideFlags notSaved = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.hideFlags |= notSaved;
+            foreach (var o in owned) o.hideFlags |= notSaved;
+        }
 
         /// <summary>Materials in submesh (<see cref="BandType"/>) order; a missing one falls back to the asphalt's.</summary>
         public Material[] BandMaterials => new[]
@@ -286,9 +373,12 @@ namespace CarParty.TrackGen
             if (!map) map = root.gameObject.AddComponent<TrackSurfaceMap>();
             map.Bake(result.samples, result.sections);
 
+            // What the generator itself made (not the build steps', whose gates use Unity's own primitive meshes).
+            if (buildOnLoad) Own(root);
             foreach (var step in GetComponents<ITrackBuildStep>()) step.OnTrackBuilt(this, result, chunkObjects);
             Lap("Surface map and build steps");
             Measure(root, result);
+            if (buildOnLoad) KeepOutOfScene(root);
             result.milliseconds = watch.Elapsed.TotalMilliseconds;
             return result;
         }
@@ -555,12 +645,13 @@ namespace CarParty.TrackGen
 
         /// <summary>
         /// The terrain's data: in the editor, an asset next to the definition (a scene cannot hold terrain data itself), made
-        /// once and refilled on every build so references to it stay good; otherwise a fresh one in memory.
+        /// once and refilled on every build so references to it stay good; otherwise (playing, or built on load) a fresh one
+        /// in memory.
         /// </summary>
         TerrainData TerrainDataFor()
         {
 #if UNITY_EDITOR
-            if (!Application.isPlaying && UnityEditor.EditorUtility.IsPersistent(definition))
+            if (!Application.isPlaying && !buildOnLoad && UnityEditor.EditorUtility.IsPersistent(definition))
             {
                 string path = System.IO.Path.ChangeExtension(UnityEditor.AssetDatabase.GetAssetPath(definition), null) + "_Terrain.asset";
                 var existing = UnityEditor.AssetDatabase.LoadAssetAtPath<TerrainData>(path);

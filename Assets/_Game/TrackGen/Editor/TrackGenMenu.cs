@@ -286,6 +286,7 @@ namespace CarParty.TrackGen.EditorTools
                         name = $"{name} ({prefab.name})", prefab = prefab, scale = scale, spacing = spacing, density = density,
                         minBeyondBarrier = minBeyond, maxSlope = maxSlope, patchiness = patchiness, keepOutOfSightlines = sightlines,
                         bury = bury, slopeAffinity = slopeAffinity, patchScale = patchScale,
+                        maxRock = bury > 0f ? 1f : 0.2f, // boulders belong on the rock; trees never
                     });
                 }
             }

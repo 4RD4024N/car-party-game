@@ -85,10 +85,9 @@
   "hud.maze.someoneout": "{player} ÇIKTI",
   "hud.maze.break": "DUVAR KIR",
 
-  "map.Map_Race_GrandPrix": "Anadolu Grand Prix",
-  "map.Map_Race_CoastalRoad": "Ege Sahil Yolu",
-  "map.Map_Race_MountainPass": "Kartal Geçidi",
-  "map.Map_Race_Highland": "İskoç Yaylaları",
+  "map.Map_Race_Meadow": "Çayır Halkası",
+  "map.Map_Race_Valley": "Vadi Pisti",
+  "map.Map_Race_Summit": "Zirve Yolu",
   "map.Map_Combat_Poligon": "Askeri Poligon",
   "map.Map_Combat_Travertine": "Pamukkale Travertenleri",
   "map.Map_Combat_Dino": "Dinozor Vadisi",

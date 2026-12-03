@@ -9,134 +9,15 @@ using UnityEngine;
 namespace CarParty.EditorTools
 {
     /// <summary>
-    /// The modelled race tracks (Assets/_Game/Art/Tracks, made in Blender, see ArtSource/Tracks): set up by the same name
-    /// prefixes as the city and arenas, placed far around the Playground, with gate arches on their MK_GATE_ markers and
-    /// the centre line (ArtSource/Tracks/&lt;Name&gt;.path.json) for the bots.
+    /// Helpers for the modelled race courses (the combat race's maps): gate widths, centre lines from
+    /// ArtSource/Tracks/&lt;Name&gt;.path.json. The race's own tracks are generated (TrackGen, Map_Race_*).
     /// </summary>
     public static partial class PrototypeBuilder
     {
-        const string TracksFolder = Root + "/Art/Tracks";
-
-        /// <summary>Shown name, model (FBX and path file name) and where its MK_TRACK_CENTER goes, clear of the rest.</summary>
-        static readonly (string name, string model, Vector3 position)[] RaceTracks =
-        {
-            ("Kartal Geçidi", "MountainPass", new Vector3(-1500f, 0f, 0f)),
-            ("Anadolu Grand Prix", "GrandPrix", new Vector3(0f, 0f, 1400f)),
-            ("Ege Sahil Yolu", "CoastalRoad", new Vector3(0f, 0f, -1500f)),
-        };
-
         const float TrackRoundTime = 240f;
         const int TrackLaps = 1;
         /// <summary>The camera sees the far side of a track (mountains, the sea) without the playground's short range.</summary>
         const float TrackCameraRange = 1500f;
-
-        /// <summary>
-        /// Puts the race tracks into the existing Playground scene (keeping everything else): replaces the playground's
-        /// gates and any previous tracks, and points the race at the new ones.
-        /// </summary>
-        public static void AddRaceTracksToPlayground()
-        {
-            var scene = EditorSceneManager.OpenScene(PlaygroundScenePath, OpenSceneMode.Single);
-            foreach (var root in scene.GetRootGameObjects().Where(r => r.name is "RaceTracks" or "RaceGates" or "RaceSpawnPoints").ToList())
-                Object.DestroyImmediate(root);
-
-            // The race and the combat race (a RaceMode too) both run on the tracks.
-            var races = Object.FindObjectsByType<RaceMode>();
-            if (races.Length == 0)
-            {
-                Debug.LogError("[CarParty] The Playground scene has no RaceMode.");
-                return;
-            }
-            var set = BuildRaceTracks();
-            foreach (var race in races) ConfigureRaceForTracks(race, set);
-
-            var camera = Object.FindFirstObjectByType<Camera>();
-            if (camera) camera.farClipPlane = Mathf.Max(camera.farClipPlane, TrackCameraRange);
-
-            SaveWithNetworkIds(scene, PlaygroundScenePath);
-        }
-
-        /// <summary>The race on the track set: no playground gates, one long lap.</summary>
-        static void ConfigureRaceForTracks(RaceMode race, RaceTrackSet set)
-        {
-            var so = new SerializedObject(race);
-            so.FindProperty("tracks").objectReferenceValue = set;
-            so.FindProperty("checkpoints").arraySize = 0;
-            so.FindProperty("gateHighlights").arraySize = 0;
-            so.FindProperty("spawnPoints").arraySize = 0;
-            so.FindProperty("laps").intValue = TrackLaps;
-            so.FindProperty("roundTimeLimit").floatValue = TrackRoundTime;
-            so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>Every track in <see cref="RaceTracks"/> under one RaceTracks root with its <see cref="RaceTrackSet"/>.</summary>
-        static RaceTrackSet BuildRaceTracks()
-        {
-            var root = new GameObject("RaceTracks");
-            var set = root.AddComponent<RaceTrackSet>();
-            var so = new SerializedObject(set);
-            var list = so.FindProperty("tracks");
-            list.arraySize = 0;
-            var report = new List<string>();
-            foreach (var (name, model, position) in RaceTracks)
-            {
-                string modelPath = $"{TracksFolder}/{model}.fbx";
-                if (!AssetDatabase.LoadAssetAtPath<GameObject>(modelPath))
-                {
-                    Debug.LogWarning($"[CarParty] Race track model missing: {modelPath}");
-                    continue;
-                }
-                var track = BuildRaceTrack(name, model, position, root.transform);
-                list.arraySize++;
-                var element = list.GetArrayElementAtIndex(list.arraySize - 1);
-                element.FindPropertyRelative("name").stringValue = name;
-                AssignArray(element.FindPropertyRelative("gates"), track.gates);
-                var halfWidths = element.FindPropertyRelative("gateHalfWidths");
-                halfWidths.arraySize = track.halfWidths.Length;
-                for (int i = 0; i < track.halfWidths.Length; i++) halfWidths.GetArrayElementAtIndex(i).floatValue = track.halfWidths[i];
-                AssignArray(element.FindPropertyRelative("banners"), track.banners);
-                AssignArray(element.FindPropertyRelative("spawns"), track.spawns);
-                element.FindPropertyRelative("fallY").floatValue = track.fallY;
-                var path = element.FindPropertyRelative("path");
-                path.arraySize = track.path.Length;
-                for (int i = 0; i < track.path.Length; i++) path.GetArrayElementAtIndex(i).vector3Value = track.path[i];
-                var gatePathIndex = element.FindPropertyRelative("gatePathIndex");
-                gatePathIndex.arraySize = track.gatePathIndex.Length;
-                for (int i = 0; i < track.gatePathIndex.Length; i++) gatePathIndex.GetArrayElementAtIndex(i).intValue = track.gatePathIndex[i];
-                report.Add($"{name} ({track.gates.Length} gates {track.halfWidths.Min() * 2f:0}-{track.halfWidths.Max() * 2f:0} m wide, " +
-                           $"{track.spawns.Length} starts, {track.path.Length} path points, falls below {track.fallY:0.0})");
-            }
-            so.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log("[CarParty] Race tracks: " + string.Join(", ", report));
-            return set;
-        }
-
-        static (Transform[] gates, float[] halfWidths, Renderer[] banners, Transform[] spawns, float fallY, Vector3[] path, int[] gatePathIndex)
-            BuildRaceTrack(string name, string model, Vector3 position, Transform parent)
-        {
-            var root = InstantiatePrefixedModel($"{TracksFolder}/{model}.fbx", model, position).transform;
-            root.SetParent(parent, true);
-            Physics.SyncTransforms();
-
-            var markers = FindAllPrefixed(root, "MK_GATE_");
-            var poses = markers.Select(m =>
-            {
-                var forward = Vector3.ProjectOnPlane(m.forward, Vector3.up);
-                return new Pose(m.position, forward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(forward.normalized) : Quaternion.identity);
-            }).ToArray();
-            var halfWidths = poses.Select(p => GateHalfWidth(p, root)).ToArray();
-            var arches = BuildRaceGates($"RaceGates_{model}", poses, halfWidths);
-            arches.gates[0].parent.SetParent(root, true);
-
-            var spawns = FindAllPrefixed(root, "MK_SPAWN_");
-            var fall = FindPrefixed(root, "MK_FALL_Y");
-            float fallY = fall ? fall.position.y : arches.gates.Min(g => g.position.y) - 15f;
-
-            var path = LoadTrackPath(model, markers.Select(m => m.position).ToArray());
-            var gatePathIndex = arches.gates.Select(g => ClosestIndex(path, g.position)).ToArray();
-            if (spawns.Length == 0) Debug.LogWarning($"[CarParty] {name} has no MK_SPAWN_ markers.");
-            return (arches.gates, halfWidths, arches.banners, spawns, fallY, path, gatePathIndex);
-        }
 
         /// <summary>Pillars just inside the walls either side of the gate (6-11 m from the centre).</summary>
         static float GateHalfWidth(Pose gate, Transform track)

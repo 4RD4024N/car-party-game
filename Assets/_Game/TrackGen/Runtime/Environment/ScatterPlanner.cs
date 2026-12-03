@@ -55,7 +55,7 @@ namespace CarParty.TrackGen
     /// <summary>
     /// Scatters the biome's things over the land. For each rule (largest spacing first) a jittered grid at the rule's spacing
     /// gives candidates spread like a Poisson disc without its cost; each is kept only if it is far enough past the barrier
-    /// (and near enough, if the rule has a limit), on gentle enough ground, inside the rule's noise patches, clear of the
+    /// (and near enough, if the rule has a limit), on gentle enough ground and off the painted rock, inside the rule's noise patches, clear of the
     /// corners' sightlines (tall things) and clear of everything placed before it. Deterministic for a seed.
     /// </summary>
     public static class ScatterPlanner
@@ -91,14 +91,19 @@ namespace CarParty.TrackGen
                     float keep = (float)random.NextDouble(), turn = (float)random.NextDouble(), size = (float)random.NextDouble();
                     var p = field.origin + new Vector2((gx + jx) * step, (gz + jz) * step);
                     float slope = land.SlopeAt(p.x, p.y);
-                    // Slope-loving things (rocks) are likelier on hillsides and scarcer on the flat.
-                    float likes = Mathf.Lerp(1f - rule.slopeAffinity, 1f, Mathf.SmoothStep(0f, 1f, slope / 30f));
+                    // Slope-loving things (rocks) are likelier on hillsides and scarcer on the flat; the rest thin out over the
+                    // steepest third of what they may stand on, so a forest fades up a hillside instead of ending in a wall.
+                    float likes = rule.slopeAffinity > 0f
+                        ? Mathf.Lerp(1f - rule.slopeAffinity, 1f, Mathf.SmoothStep(0f, 1f, slope / 30f))
+                        : 1f - Mathf.SmoothStep(0f, 1f, (slope - rule.maxSlope * 0.65f) / Mathf.Max(0.01f, rule.maxSlope * 0.35f));
                     if (keep > rule.density * likes) continue;
 
                     float beyond = BeyondBarrier(field, p, out bool inReach);
                     if (beyond < rule.minBeyondBarrier) continue;
                     if (rule.maxBeyondBarrier > 0f && (!inReach || beyond > rule.maxBeyondBarrier)) continue;
                     if (slope > rule.maxSlope) continue;
+                    // Not on the bare rock the paint shows on steep ground, nor with its trunk at the rock's edge.
+                    if (rule.maxRock < 1f && land.RockAt(p.x, p.y, Mathf.Min(radius, 3f)) > rule.maxRock) continue;
                     if (rule.patchiness > 0f &&
                         Mathf.PerlinNoise(p.x / rule.patchScale + patchX, p.y / rule.patchScale + patchZ) < rule.patchiness) continue;
                     if (rule.keepOutOfSightlines && InAny(sightlines, p)) continue;

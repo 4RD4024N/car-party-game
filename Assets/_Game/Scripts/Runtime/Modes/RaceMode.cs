@@ -28,7 +28,7 @@ namespace CarParty.Modes
         [Tooltip("Gates in driving order; the first one is the start / finish line. Used without a track set.")]
         [SerializeField] Transform[] checkpoints = Array.Empty<Transform>();
         [SerializeField] RaceTrackSet tracks;
-        [Tooltip("Always this track (its scene's name, e.g. Map_Race_Highland), to try one out; empty: another each time.")]
+        [Tooltip("Always this track (its scene's name, e.g. Map_Race_Valley), to try one out; empty: another each time.")]
         [SerializeField] string onlyTrack = string.Empty;
         [SerializeField] float checkpointRadius = 9f;
         [Tooltip("Laps of a round when the room leaves it to the mode (MatchRules.RaceLaps / CombatLaps: 0).")]
@@ -109,7 +109,7 @@ namespace CarParty.Modes
         // the host has picked the track in it (clients never do).
         static readonly HashSet<string> TrackScenes = new()
         {
-            "Map_Race_GrandPrix", "Map_Race_CoastalRoad", "Map_Race_MountainPass", "Map_Race_Highland",
+            "Map_Race_Meadow", "Map_Race_Valley", "Map_Race_Summit",
             "Map_Combat_Poligon", "Map_Combat_Travertine", "Map_Combat_Dino", "Map_Combat_Future",
         };
 

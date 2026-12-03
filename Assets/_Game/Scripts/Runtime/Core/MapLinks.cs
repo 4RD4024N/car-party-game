@@ -95,9 +95,7 @@ namespace CarParty.Core
             return null;
         }
 
-#if UNITY_EDITOR
-        /// <summary>Editor (the map splitter): the links, replaced.</summary>
+        /// <summary>The links, replaced: by the editor's map splitter, or by a track built as its scene loads (before this wakes).</summary>
         public void SetLinks(List<Link> value) => links = value;
-#endif
     }
 }

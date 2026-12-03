@@ -33,7 +33,7 @@ namespace CarParty.EditorTools
         {
             "Map_Drift_Canyon", "Map_Drift_Pass", "Map_Drift_Port", "Map_Drift_Airfield",
             "Map_Combat_Dino", "Map_Combat_Travertine", "Map_Combat_Future", "Map_Combat_Poligon",
-            "Map_Race_Highland", "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
+            "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
             "Map_Park_03", "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking", "Map_Cops_Prison",
             // The room: no cones (it has its street's things), beach balls to play with while waiting.
             LobbyMap,

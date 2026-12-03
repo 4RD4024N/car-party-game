@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d414299f756d4497ca82b2c5161f4f62, type: 3}
+  m_Name: Biome_Meadow
+  m_EditorClassIdentifier: CarParty.TrackGen::CarParty.TrackGen.TrackBiome
+  scatter:
+  - name: Pine (Pine0)
+    prefab: {fileID: 5108331130989926204, guid: a27a01e9c273c5047886efca7a6a66c6, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.27
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    patchiness: 0.75
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    maxRock: 0.2
+  - name: Pine (Pine1)
+    prefab: {fileID: 4980025285703583882, guid: 1739d4dfe69c2844da1bb40e52244ab0, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.27
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    patchiness: 0.75
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    maxRock: 0.2
+  - name: Pine (Pine2)
+    prefab: {fileID: 2473232135272156969, guid: 4db55f630901ade4295b53797663d6de, type: 3}
+    scale: {x: 9, y: 15}
+    spacing: 8
+    density: 0.27
+    minBeyondBarrier: 5
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    patchiness: 0.75
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    maxRock: 0.2
+  - name: Spruce (Spruce0)
+    prefab: {fileID: 4228688021564312457, guid: 16b1cb73da6619242a743186db19e1c7, type: 3}
+    scale: {x: 7, y: 12}
+    spacing: 7
+    density: 0.24000001
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    patchiness: 0.75
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    maxRock: 0.2
+  - name: Spruce (Spruce1)
+    prefab: {fileID: 2143354228969744834, guid: 25b56969b9d441a46a39eaf073501fdb, type: 3}
+    scale: {x: 7, y: 12}
+    spacing: 7
+    density: 0.24000001
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 32
+    patchiness: 0.75
+    patchScale: 140
+    keepOutOfSightlines: 1
+    bury: 0
+    slopeAffinity: 0
+    maxRock: 0.2
+  - name: Boulder (Boulder0)
+    prefab: {fileID: 3654015193318239779, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
+    scale: {x: 0.7, y: 2}
+    spacing: 5
+    density: 0.135
+    minBeyondBarrier: 10
+    maxBeyondBarrier: 0
+    maxSlope: 60
+    patchiness: 0.75
+    patchScale: 55
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.75
+    maxRock: 1
+  - name: Boulder (Boulder1)
+    prefab: {fileID: 8821945079349762068, guid: edb1f2b1a8297d84a8b4c102549a5974, type: 3}
+    scale: {x: 0.7, y: 2}
+    spacing: 5
+    density: 0.135
+    minBeyondBarrier: 10
+    maxBeyondBarrier: 0
+    maxSlope: 60
+    patchiness: 0.75
+    patchScale: 55
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.75
+    maxRock: 1
+  - name: Boulder (Boulder2)
+    prefab: {fileID: 6684136226031708936, guid: ca61be548d96d53439f51d2e6fc79578, type: 3}
+    scale: {x: 0.7, y: 2}
+    spacing: 5
+    density: 0.135
+    minBeyondBarrier: 10
+    maxBeyondBarrier: 0
+    maxSlope: 60
+    patchiness: 0.75
+    patchScale: 55
+    keepOutOfSightlines: 0
+    bury: 0.3
+    slopeAffinity: 0.75
+    maxRock: 1
+  terrainLayers: []
+  grassTexture: {fileID: 2800000, guid: 72bc8abe1025e4c04a2bd2d9df3411ea, type: 3}
+  grassHealthy: {r: 0.45, g: 0.66, b: 0.27, a: 1}
+  grassDry: {r: 0.62, g: 0.6, b: 0.34, a: 1}
+  grassDensity: 6
+  grassPatchiness: 0.3

@@ -85,10 +85,9 @@
   "hud.maze.someoneout": "{player} IS OUT",
   "hud.maze.break": "SMASH WALL",
 
-  "map.Map_Race_GrandPrix": "Anatolian Grand Prix",
-  "map.Map_Race_CoastalRoad": "Aegean Coast Road",
-  "map.Map_Race_MountainPass": "Eagle Pass",
-  "map.Map_Race_Highland": "Scottish Highlands",
+  "map.Map_Race_Meadow": "Meadow Ring",
+  "map.Map_Race_Valley": "Valley Circuit",
+  "map.Map_Race_Summit": "Summit Road",
   "map.Map_Combat_Poligon": "Military Range",
   "map.Map_Combat_Travertine": "Pamukkale Terraces",
   "map.Map_Combat_Dino": "Dinosaur Valley",

@@ -15,7 +15,7 @@ namespace CarParty.EditorTools
     {
         static readonly string[] Scenes =
         {
-            "Assets/_Game/Scenes/Maps/Map_City.unity", "Assets/_Game/Scenes/Maps/Map_Race_GrandPrix.unity",
+            "Assets/_Game/Scenes/Maps/Map_City.unity", "Assets/_Game/Scenes/Maps/Map_Race_Valley.unity",
             "Assets/_Game/Scenes/Maps/Map_Sumo_01_dohyo.unity", "Assets/_Game/Scenes/Maps/Map_Lobby.unity",
             "Assets/_Game/Scenes/Maps/Map_Football.unity",
         };

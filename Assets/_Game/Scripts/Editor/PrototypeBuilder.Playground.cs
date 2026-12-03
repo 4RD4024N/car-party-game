@@ -177,8 +177,7 @@ namespace CarParty.EditorTools
             // Football in the modelled stadium floating beyond the south wall.
             var ball = CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
             var football = BuildFootballStadium(FootballFieldCenter, ball);
-            // Race on the modelled tracks around the playground; bomb tag in the middle of it.
-            var raceTracks = BuildRaceTracks();
+            // Race: its tracks are generated scenes of their own (TrackGen, Map_Race_*); bomb tag in the middle of the playground.
             var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
 
             var systems = NewGameSystems();
@@ -188,7 +187,7 @@ namespace CarParty.EditorTools
                 AddMode<KingOfTheHillMode>(systems, System.Array.Empty<Transform>(), ("arenas", sumoArenas)),
                 AddMode<FootballMode>(systems, football.spawns, ("field", football.frame), ("ball", ball),
                     ("goalLine", football.goalLine), ("goalHalfWidth", football.goalHalfWidth), ("goalHeight", football.goalHeight)),
-                AddMode<RaceMode>(systems, System.Array.Empty<Transform>(), ("tracks", raceTracks), ("laps", TrackLaps),
+                AddMode<RaceMode>(systems, System.Array.Empty<Transform>(), ("laps", TrackLaps),
                     ("roundTimeLimit", TrackRoundTime)),
                 AddMode<BombMode>(systems, bombSpawns),
                 copsAndRobbers);

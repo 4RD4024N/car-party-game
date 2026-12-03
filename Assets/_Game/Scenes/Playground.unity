@@ -532,10 +532,9 @@ MonoBehaviour:
   spawnPoints: []
   mapScene: 
   mapScenes:
-  - Map_Race_MountainPass
-  - Map_Race_GrandPrix
-  - Map_Race_CoastalRoad
-  - Map_Race_Highland
+  - Map_Race_Meadow
+  - Map_Race_Valley
+  - Map_Race_Summit
   checkpoints: []
   tracks: {fileID: 0}
   onlyTrack: 

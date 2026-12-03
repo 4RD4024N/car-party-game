@@ -139,17 +139,13 @@ namespace CarParty.TrackGen
             var weights = new float[alphaResolution, alphaResolution, 3];
             int res = field.resolution;
             float cellX = field.size.x / (res - 1), cellZ = field.size.y / (res - 1);
-            float rockTan = Mathf.Tan(settings.rockSlope * Mathf.Deg2Rad);
             for (int z = 0; z < alphaResolution; z++)
             for (int x = 0; x < alphaResolution; x++)
             {
                 // The heightmap cell under this paint texel.
                 int hx = Mathf.Clamp(Mathf.RoundToInt((float)x / (alphaResolution - 1) * (res - 1)), 1, res - 2);
                 int hz = Mathf.Clamp(Mathf.RoundToInt((float)z / (alphaResolution - 1) * (res - 1)), 1, res - 2);
-                float gx = (heights[hz, hx + 1] - heights[hz, hx - 1]) / (2f * cellX);
-                float gz = (heights[hz + 1, hx] - heights[hz - 1, hx]) / (2f * cellZ);
-                float steep = Mathf.Sqrt(gx * gx + gz * gz);
-                float rock = Mathf.SmoothStep(0f, 1f, (steep - rockTan * 0.8f) / (rockTan * 0.4f));
+                float rock = RockFromSteepness(Steepness(hx, hz));
 
                 ref var cell = ref field.At(hx, hz);
                 // Worn ground either side of the barrier line, fading out; grass everywhere else the land shows.
@@ -163,6 +159,46 @@ namespace CarParty.TrackGen
                 weights[z, x, 2] = rock;
             }
             return weights;
+        }
+
+        /// <summary>The ground's rise per metre at a heightmap point (central differences).</summary>
+        float Steepness(int hx, int hz)
+        {
+            int res = field.resolution;
+            float cellX = field.size.x / (res - 1), cellZ = field.size.y / (res - 1);
+            hx = Mathf.Clamp(hx, 1, res - 2);
+            hz = Mathf.Clamp(hz, 1, res - 2);
+            float gx = (heights[hz, hx + 1] - heights[hz, hx - 1]) / (2f * cellX);
+            float gz = (heights[hz + 1, hx] - heights[hz - 1, hx]) / (2f * cellZ);
+            return Mathf.Sqrt(gx * gx + gz * gz);
+        }
+
+        /// <summary>How much rock the paint shows for ground this steep (0..1): from 80% of the rock slope's rise, full at 120%.</summary>
+        float RockFromSteepness(float steep)
+        {
+            float rockTan = Mathf.Tan(settings.rockSlope * Mathf.Deg2Rad);
+            return Mathf.SmoothStep(0f, 1f, (steep - rockTan * 0.8f) / (rockTan * 0.4f));
+        }
+
+        /// <summary>
+        /// The most rock the paint shows at a local x/z or within <paramref name="radius"/> of it (0..1): what a tree there
+        /// would stand on or next to.
+        /// </summary>
+        public float RockAt(float x, float z, float radius = 0f)
+        {
+            int res = field.resolution;
+            float cellX = field.size.x / (res - 1), cellZ = field.size.y / (res - 1);
+            float most = 0f;
+            for (int i = 0; i < 5; i++)
+            {
+                float px = x + (i == 1 ? radius : i == 2 ? -radius : 0f);
+                float pz = z + (i == 3 ? radius : i == 4 ? -radius : 0f);
+                int hx = Mathf.RoundToInt((px - field.origin.x) / cellX);
+                int hz = Mathf.RoundToInt((pz - field.origin.y) / cellZ);
+                most = Mathf.Max(most, RockFromSteepness(Steepness(hx, hz)));
+                if (radius <= 0f) break;
+            }
+            return most;
         }
 
         /// <summary>The ground's slope at a local x/z (degrees), from the heightmap around it.</summary>

@@ -25,8 +25,12 @@ namespace CarParty.TrackGen
         [Range(0f, 100f)] public float minBeyondBarrier = 10f;
         [Range(0f, 1000f)] public float maxBeyondBarrier;
 
-        [Tooltip("Not on ground steeper than this (degrees).")]
+        [Tooltip("Not on ground steeper than this (degrees); thinning out over the steepest third of it.")]
         [Range(0f, 80f)] public float maxSlope = 30f;
+
+        [Tooltip("The most rock the land's paint may show under it or right by it (0..1): low for trees, which never grow " +
+                 "out of a bare rock face; 1 for boulders, which belong there.")]
+        [Range(0f, 1f)] public float maxRock = 0.2f;
 
         [Tooltip("Grows in patches: only where a large-scale noise is above this (0: everywhere).")]
         [Range(0f, 0.9f)] public float patchiness = 0.45f;

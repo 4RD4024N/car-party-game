@@ -74,7 +74,6 @@ namespace CarParty.EditorTools
             // These open and save the scenes: unsaved changes in the open one are offered for saving first.
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             AddArenasToPlayground();
-            AddRaceTracksToPlayground();
             AddCombatRaceToPlayground();
             AddCityToPlayground();
             AddLobbyToPlayground();

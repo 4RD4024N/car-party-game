@@ -113,10 +113,13 @@ namespace CarParty.TrackGen.Game
                 gatePathIndex = (int[])layout.gatePathIndex.Clone(),
             });
 
-#if UNITY_EDITOR
             // Hand the set to the always-loaded race when this scene loads as one of its maps (as the game's own track scenes do).
-            var links = new GameObject("MapLinks").AddComponent<MapLinks>();
-            links.transform.SetParent(root, false);
+            // Built inactive: the links wake up (and tell the loading screen the map is ready) only once they are filled in,
+            // which matters for a track built as its scene loads.
+            var linksObject = new GameObject("MapLinks");
+            linksObject.SetActive(false);
+            linksObject.transform.SetParent(root, false);
+            var links = linksObject.AddComponent<MapLinks>();
             links.SetLinks(new List<MapLinks.Link>
             {
                 new()
@@ -129,7 +132,7 @@ namespace CarParty.TrackGen.Game
                     values = new Object[] { set },
                 },
             });
-#endif
+            linksObject.SetActive(true);
         }
 
         static Transform Primitive(PrimitiveType type, string name, Transform parent, Material material)

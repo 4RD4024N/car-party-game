@@ -68,11 +68,11 @@ namespace CarParty.Tests
             // One set per track scene (the race's own: the combat race's maps are scenes of their own too).
             var tracks = Object.FindObjectsByType<RaceTrackSet>().Where(s => s.gameObject.scene.name.StartsWith("Map_Race"))
                 .SelectMany(s => s.Tracks).ToList();
-            Assert.AreEqual(4, tracks.Count, "four race tracks");
+            Assert.AreEqual(3, tracks.Count, "three race tracks");
             var car = OfflineCar();
             foreach (var track in tracks)
             {
-                Assert.GreaterOrEqual(track.gates.Length, 10, $"{track.name}: enough gates"); // İskoç Yaylaları has 10
+                Assert.GreaterOrEqual(track.gates.Length, 10, $"{track.name}: enough gates"); // Çayır Halkası has 10
                 Assert.Greater(track.path.Length, 100, $"{track.name}: the bots' centre line");
                 for (int g = 0; g < track.gates.Length; g++)
                 {
