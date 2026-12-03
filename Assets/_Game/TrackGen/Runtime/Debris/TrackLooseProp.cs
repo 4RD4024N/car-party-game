@@ -18,6 +18,24 @@ namespace CarParty.TrackGen
             homeRotation = localRotation;
         }
 
+        void Awake()
+        {
+            if (TryGetComponent(out Rigidbody body)) MakeSwept(body);
+        }
+
+        /// <summary>
+        /// A 3 kg cone checked once a physics step is met by a car at 40 m/s most of a metre deep: it is dug out of the
+        /// hull a little at a time, the two shudder and the cone pops out somewhere else. Swept, it meets the bumper's
+        /// face and flies off it; interpolated, it moves as smoothly as the car does between physics steps. Set here
+        /// too, so tracks generated before this keep up without being built again.
+        /// </summary>
+        public static void MakeSwept(Rigidbody body)
+        {
+            if (!body || body.isKinematic) return;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
         void Start()
         {
             if (TryGetComponent(out Rigidbody body)) body.Sleep();

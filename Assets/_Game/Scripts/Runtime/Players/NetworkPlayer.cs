@@ -734,8 +734,46 @@ namespace CarParty.Players
                 var visuals = by.car.GetComponent<CarVisuals>();
                 if (visuals) e.otherColor = visuals.Color;
             }
+            if (by && by.car && e.other == ImpactOther.Car && IsCarCrashEcho(by, e.equivalent))
+            {
+                if (fx) fx.PlayDent(e);
+                return;
+            }
             if (fx) fx.PlayHit(e);
             ImpactFeel.Play(e, ImpactFeel.ViewerOf(this, by));
+        }
+
+        // A crash between two cars comes in twice, once from each car's owner (each car's own side of it). Both cars
+        // dent, but the sound, the sparks, the shake and the rumble play once, for whichever side came first: played
+        // twice, a ping apart, the trauma adds up (and shakes as its square) and the crash thumps twice.
+        static readonly Dictionary<(ulong, ulong), (float time, float equivalent)> lastCarCrash = new();
+        const float CarCrashEchoMin = 0.5f, CarCrashEchoMax = 1.2f;
+        /// <summary>A second report inside the window still plays in full when it is this much harder (a new crash).</summary>
+        const float CarCrashEchoHarder = 1.5f;
+
+        bool IsCarCrashEcho(NetworkPlayer by, float equivalent)
+        {
+            ulong a = NetworkObjectId, b = by.NetworkObjectId;
+            var key = a < b ? (a, b) : (b, a);
+            float now = Time.time;
+            // The other side's report takes about a round trip: the owners' echo windows follow their lag.
+            float window = Mathf.Clamp(Mathf.Max(car.HitEchoWindow, by.car.HitEchoWindow), CarCrashEchoMin, CarCrashEchoMax);
+            if (lastCarCrash.TryGetValue(key, out var last) && now - last.time < window
+                && equivalent <= last.equivalent * CarCrashEchoHarder)
+                return true;
+            if (lastCarCrash.Count > 64) PruneCarCrashes(now);
+            lastCarCrash[key] = (now, equivalent);
+            return false;
+        }
+
+        static readonly List<(ulong, ulong)> staleCarCrashes = new();
+
+        static void PruneCarCrashes(float now)
+        {
+            staleCarCrashes.Clear();
+            foreach (var pair in lastCarCrash)
+                if (now - pair.Value.time > CarCrashEchoMax) staleCarCrashes.Add(pair.Key);
+            foreach (var key in staleCarCrashes) lastCarCrash.Remove(key);
         }
 
         /// <summary>

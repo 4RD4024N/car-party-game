@@ -13,7 +13,14 @@ namespace CarParty.TrackGen.Game
     {
         GameManager subscribed;
 
-        void OnEnable() => Subscribe();
+        void OnEnable()
+        {
+            // Cars knock the loose things flying instead of meeting them in the physics (see LightProp). Added here
+            // so tracks built before that work too, without being built again.
+            foreach (var prop in GetComponentsInChildren<TrackLooseProp>(true))
+                if (!prop.GetComponent<CarParty.Impact.LightProp>()) prop.gameObject.AddComponent<CarParty.Impact.LightProp>();
+            Subscribe();
+        }
 
         // The game's manager lives in the always-loaded Playground; should this scene ever wake first, try again.
         void Update()

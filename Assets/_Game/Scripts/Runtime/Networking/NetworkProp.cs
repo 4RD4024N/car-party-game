@@ -88,6 +88,10 @@ namespace CarParty.Networking
             colliders = GetComponentsInChildren<Collider>(true);
             lead = GetComponent<PropNetworkTransform>();
             Fx.SurfaceLibrary.AttachToObject(gameObject); // pushed about: its surfaces go with it
+            // A light prop (a 4 kg cone) checked only once a step: a car at 40 m/s moves most of a metre in a step and
+            // sinks right into it before the solver sees them; the cone is then dug out of the hull a little at a time,
+            // the two shudder and the cone pops out somewhere else. Swept, it meets the bumper's face and flies off it.
+            if (HostContacts && !body.isKinematic) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
 
         public override void OnNetworkSpawn()
@@ -105,6 +109,9 @@ namespace CarParty.Networking
             }
             else
             {
+                // A kinematic proxy can be swept only speculatively (Unity complains of anything else).
+                if (!IsServer && body.collisionDetectionMode != CollisionDetectionMode.Discrete)
+                    body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 body.isKinematic = !IsServer;
                 if (!IsServer) body.interpolation = RigidbodyInterpolation.None;
             }
