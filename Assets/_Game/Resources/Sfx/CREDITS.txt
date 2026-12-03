@@ -51,6 +51,23 @@ Music
 Music_Menu     "Racing Game Menu" - mintodog, CC0 https://opengameart.org/content/racing-game-menu
 Music_Match    "Fever Stadium" - mintodog, CC0    https://opengameart.org/content/fever-stadium
 Music_Results  "Racing Game Result" (best) - mintodog, CC0  https://opengameart.org/content/racing-game-result
+Music_Menu_2   "Racing Game Title" - mintodog, CC0  https://opengameart.org/content/racing-game-title
+Music_Race_1   "Hot Roadway" (bpm160) - mintodog, CC0  https://opengameart.org/content/hot-roadway
+Music_Race_2   "Cool Highway" (bpm140) - mintodog, CC0  https://opengameart.org/content/cool-highway
+Music_Race_3   "Neon sign Circuit" (bpm145) - mintodog, CC0  https://opengameart.org/content/neon-sign-circuit
+Music_Race_4   "Pure Raceway" (bpm160) - mintodog, CC0  https://opengameart.org/content/pure-raceway
+Music_Race_5   "Sky Blue Street" (bpm165) - mintodog, CC0  https://opengameart.org/content/sky-blue-street
+Music_Brawl_1  "Heat Battle" - mintodog, CC0  https://opengameart.org/content/heat-battle
+Music_Brawl_2  "Trance Battle" - mintodog, CC0  https://opengameart.org/content/trance-battle
+Music_Brawl_3  "Urban Battle" - mintodog, CC0  https://opengameart.org/content/urban-battle
+Music_Brawl_4  "Fever Stadium" (climax, bpm180) - mintodog, CC0  https://opengameart.org/content/fever-stadium
+Music_Party_1  "Amusement park Stage" - mintodog, CC0  https://opengameart.org/content/amusement-park-stage
+Music_Party_2  "Joyful Jungle" (bpm140) - mintodog, CC0  https://opengameart.org/content/joyful-jungle
+Music_Party_3  "Sunny City" (bpm120) - mintodog, CC0  https://opengameart.org/content/sunny-city
+Music_Party_4  "Beach Stage" - mintodog, CC0  https://opengameart.org/content/beach-stage
+Music_Night_1  "Darkness Road" (bpm165, original) - mintodog, CC0  https://opengameart.org/content/darkness-roadremake
+Music_Night_2  "Urban Dungeon" - mintodog, CC0  https://opengameart.org/content/urban-dungeon
+(The tracks are whole loops as published: only a level change to -16 LUFS and a re-encode, no trim.)
 
 Generated
 ---------
