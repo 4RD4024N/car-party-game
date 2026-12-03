@@ -399,6 +399,15 @@ namespace CarParty.Cars
         /// </summary>
         public event Impact.ImpactHandler Impacted;
 
+        /// <summary>Where simulated: a hit worked out elsewhere (a light prop knocked, see <see cref="Impact.LightProp"/>).</summary>
+        public void RaiseImpact(in Impact.ImpactEvent e)
+        {
+            if (simulate) Impacted?.Invoke(in e);
+        }
+
+        /// <summary>Every collider of the car: the hull, its shape and the bump stops (null before it wakes).</summary>
+        public IReadOnlyList<Collider> AllColliders => colliders;
+
         /// <summary>Proxies cannot see the boost tank; the network player tells them when to show boosting.</summary>
         public void SetProxyBoosting(bool boosting)
         {
@@ -586,6 +595,7 @@ namespace CarParty.Cars
 
         void RefreshBody()
         {
+            Impact.LightProp.IgnoreAll(this); // new colliders: the light props still never meet them (they are knocked)
             bodyColliders.Clear();
             var box = GetComponent<BoxCollider>();
             if (box)
@@ -1070,6 +1080,7 @@ namespace CarParty.Cars
         void OnEnable()
         {
             All.Add(this);
+            Impact.LightProp.IgnoreAll(this);
             if (awake && SessionDrivingVersion.HasValue) ConfigureSim();
         }
         void OnDisable() => All.Remove(this);
@@ -1406,6 +1417,7 @@ namespace CarParty.Cars
         void FixedUpdate()
         {
             if (!simulate) EstimateProxyVelocity(rb.position);
+            Impact.LightProp.Sweep(this, Time.fixedDeltaTime); // cones and tyres, knocked flying (proxies too)
             if (ghosts.Count > 0) ReleaseGhosts();
             // Smoothed acceleration for the body lean (works on proxies too, from their estimated velocity).
             Vector3 measured = Vector3.ClampMagnitude((Velocity - lastVelocity) / Time.fixedDeltaTime, 50f); // capped: a crash

@@ -43,7 +43,10 @@ namespace CarParty.TrackGen.Game
 
             foreach (var bridge in result.bridges) ImpactSurfaceTag.Set(bridge, ImpactSurface.Concrete);
             foreach (var (thing, kind) in result.loose)
+            {
                 ImpactSurfaceTag.Set(thing, kind == LooseKind.Cone ? ImpactSurface.Plastic : ImpactSurface.Rubber);
+                if (!thing.GetComponent<LightProp>()) thing.AddComponent<LightProp>(); // knocked by cars, not met
+            }
             if (result.loose.Count > 0)
             {
                 // Back in place at every round's countdown.
