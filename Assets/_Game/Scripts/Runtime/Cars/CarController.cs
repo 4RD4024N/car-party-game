@@ -137,8 +137,12 @@ namespace CarParty.Cars
         const float MaxBumpImpact = 60f; // m/s: no real crash closes faster (a peer's bad numbers stop here)
         [Tooltip("Spin from an off-centre hit: yaw rate change (rad/s) per m/s of impact per metre of lever arm.")]
         [SerializeField] float bumpSpin = 0.08f;
-        [Tooltip("Share of the sideways rub along the contact that drags this car with the other one.")]
-        [SerializeField] float bumpDrag = 0.15f;
+        [Tooltip("Friction between two car bodies (Coulomb, from how hard they press): a hard side swipe drags this car " +
+                 "along with the other one, a light brush hardly at all. Never more than it takes to stop the two sliding.")]
+        [SerializeField] float carRubFriction = 0.3f;
+        [Tooltip("Visual body kick from a hit (degrees per second into the body lean): the lightest hit and the hardest. " +
+                 "The body dips, squats or rolls away from the blow and sways back. Looks only.")]
+        [SerializeField] Vector2 impactLeanKick = new(10f, 75f);
         [Tooltip("Equivalent speed (m/s) into a wall or obstacle that counts as a hit (sound; sparks and a dent when harder). " +
                  "A loose prop counts by its mass: a light one hit fast is only a tap.")]
         [SerializeField] float minCrashSpeed = 3f;
@@ -254,6 +258,27 @@ namespace CarParty.Cars
         /// <summary>Extra visual body pitch (x, deg) and roll (y, deg) while standing on dyno rollers.</summary>
         public Vector2 StandInBodyTilt { get; set; }
         public void KickBodyLean(float pitchImpulse, float rollImpulse = 0f) => leanVelocity += new Vector2(pitchImpulse, rollImpulse);
+
+        /// <summary>
+        /// Every machine, as a hit on this car plays (CarFx): the body lags the blow as it would a sudden
+        /// acceleration - a hit on the nose dips it, one from behind squats it, one on the side rolls it away - then
+        /// sways back on the lean spring. Looks only; a weapon's knock (no direction) gives none.
+        /// </summary>
+        public void KickFromImpact(in Impact.ImpactEvent e)
+        {
+            if (!leanBody || e.other == Impact.ImpactOther.Weapon) return;
+            Vector3 push = e.normal;
+            if (!(push.sqrMagnitude > 0.01f) || !float.IsFinite(push.x + push.y + push.z)) return;
+            Vector3 local = transform.InverseTransformDirection(push);
+            local.y = 0f;
+            if (local.sqrMagnitude < 0.01f) return; // straight down onto the roof or up from under: no lean
+            local.Normalize();
+            float kick = e.Tier == Impact.ImpactTier.Touch
+                ? impactLeanKick.x * 0.4f
+                : Mathf.Lerp(impactLeanKick.x, impactLeanKick.y, e.Weight);
+            // As the lean under acceleration (UpdateBodyLean): pitch against the push along, roll with the push across.
+            KickBodyLean(-local.z * kick, local.x * kick);
+        }
 
         float mineLandingAfter, mineLandingDeadline, mineSettleUntil;
 
@@ -1613,6 +1638,7 @@ namespace CarParty.Cars
             {
                 lastTouch[car] = Time.time;
                 if (!car.simulate) PushProxy(collision, car);
+                RubAgainst(collision, car);
                 LimitCrashHop(); // pressed together after the hit, the solver keeps pushing the bodies apart, up too
             }
             if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
@@ -1796,6 +1822,7 @@ namespace CarParty.Cars
             Vector3 centres = transform.position - other.transform.position;
             centres.y = 0f;
             if (!ContactOf(collision, centres, out Vector3 point, out Vector3 normal)) return;
+            normal = CarContactNormal(other, normal);
 
             if (!other.simulate)
             {
@@ -1951,10 +1978,10 @@ namespace CarParty.Cars
             // restitution): not the rammer's whole energy handed on. This is the speed that gave it along the contact,
             // the spin of an off-centre hit follows from it.
             float gained = Mathf.Max(0f, NormalSpeedAfter(other, normal) - Vector3.Dot(lastVelocity, normal));
-            float weight = Mathf.Clamp(Mathf.Sqrt(other.rb.mass / Mathf.Max(1f, rb.mass)), 0.7f, 1.4f);
 
-            // The rub along the contact drags this car a little the other car's way.
-            Vector3 rub = (closing - normal * impact) * (bumpDrag * weight);
+            // The rub along the contact drags this car the other car's way: friction from how hard the blow pressed
+            // them together (Coulomb), never more than this car's share of evening out their sliding.
+            Vector3 rub = RubFrom(closing - normal * impact, gained, other);
 
             // Hit off-centre (a nose or a tail clipped), the car spins about its centre of mass - capped, so a tap
             // on the bumper turns it rather than sending it into a top.
@@ -1974,6 +2001,80 @@ namespace CarParty.Cars
                 IntoThem = intoThem,
             };
             return true;
+        }
+
+        /// <summary>Two cars this close to the same heading (cosine) meet face to face: see <see cref="CarContactNormal"/>.</summary>
+        const float AlignedCars = 0.85f;
+        /// <summary>Weight of the line between the centres against the contacts' normal, for cars not on one heading.</summary>
+        const float CentresWeight = 0.6f;
+
+        /// <summary>
+        /// The direction a car-on-car crash pushes this car (flat, into it), from the contacts' <paramref name="contactNormal"/>.
+        /// The bodies are rounded hulls: a bumper's corner reports a slanted normal, and a straight rear-end sends the car
+        /// ahead off sideways. Cars on about the same heading (a race: a rear-end, a side swipe) meet face to face as
+        /// boxes do - straight along their shared heading, or straight across it, by which way the two boxes overlap.
+        /// Others lean to the line between the centres. Both cars work it out alike (opposite ways), so the momentum
+        /// they share still balances.
+        /// </summary>
+        Vector3 CarContactNormal(CarController other, Vector3 contactNormal)
+        {
+            Vector3 centres = transform.position - other.transform.position;
+            Vector3 mine = transform.forward, theirs = other.transform.forward;
+            centres.y = mine.y = theirs.y = 0f;
+            if (centres.sqrMagnitude < 1e-4f || mine.sqrMagnitude < 0.01f || theirs.sqrMagnitude < 0.01f) return contactNormal;
+            mine.Normalize();
+            theirs.Normalize();
+            float aligned = Vector3.Dot(mine, theirs);
+            if (Mathf.Abs(aligned) >= AlignedCars)
+            {
+                Vector3 heading = (mine + (aligned > 0f ? theirs : -theirs)).normalized;
+                Vector3 across = Vector3.Cross(Vector3.up, heading);
+                Vector3 half = BodyBox().halfExtents, theirHalf = other.BodyBox().halfExtents;
+                float along = Vector3.Dot(centres, heading) / Mathf.Max(0.1f, half.z + theirHalf.z);
+                float side = Vector3.Dot(centres, across) / Mathf.Max(0.1f, half.x + theirHalf.x);
+                return Mathf.Abs(along) >= Mathf.Abs(side) ? heading * Mathf.Sign(along) : across * Mathf.Sign(side);
+            }
+            Vector3 blended = Vector3.Lerp(contactNormal, centres.normalized, CentresWeight);
+            blended.y = 0f;
+            return blended.sqrMagnitude > 1e-4f ? blended.normalized : contactNormal;
+        }
+
+        /// <summary>
+        /// The velocity change friction between the two bodies gives this car: <paramref name="slide"/> is the other
+        /// car's speed past this one along the contact (flat), <paramref name="pressed"/> the speed change the push
+        /// across the contact gave this car. Coulomb (<see cref="carRubFriction"/> times the push), capped at this
+        /// car's share (by mass) of what would stop the two sliding past each other.
+        /// </summary>
+        Vector3 RubFrom(Vector3 slide, float pressed, CarController other)
+        {
+            slide.y = 0f;
+            float speed = slide.magnitude;
+            if (!(speed > 0.05f) || !(pressed > 0f) || carRubFriction <= 0f) return Vector3.zero;
+            float mine = Mathf.Max(1f, rb.mass), theirs = Mathf.Max(1f, other.rb.mass);
+            float change = Mathf.Min(carRubFriction * pressed, speed * theirs / (mine + theirs));
+            return float.IsFinite(change) ? slide / speed * change : Vector3.zero;
+        }
+
+        /// <summary>
+        /// Where simulated, two cars leaning or sliding on each other (OnCollisionStay): the bodies are frictionless, so
+        /// a side-by-side rub would let them skate past like ice. Friction from how hard they press this step.
+        /// </summary>
+        void RubAgainst(Collision collision, CarController other)
+        {
+            if (carRubFriction <= 0f) return;
+            Vector3 centres = transform.position - other.transform.position;
+            centres.y = 0f;
+            if (!ContactOf(collision, centres, out _, out Vector3 normal)) return;
+            normal = CarContactNormal(other, normal);
+            // How hard they press: the solver's push on this car this step (against a proxy it is a wall's push, more
+            // than two masses would share: halved by the mass share, as ShareMomentum would).
+            float pressed = Mathf.Abs(Vector3.Dot(collision.impulse, normal)) / Mathf.Max(1f, rb.mass);
+            if (!other.simulate)
+                pressed *= Mathf.Max(1f, other.rb.mass) / (Mathf.Max(1f, rb.mass) + Mathf.Max(1f, other.rb.mass));
+            Vector3 slide = other.lastVelocity - lastVelocity;
+            slide -= normal * Vector3.Dot(slide, normal);
+            Vector3 rub = RubFrom(slide, pressed, other);
+            if (rub.sqrMagnitude > 1e-6f) rb.AddForce(rub, ForceMode.VelocityChange);
         }
 
         /// <summary>
@@ -1996,7 +2097,7 @@ namespace CarParty.Cars
         {
             Vector3 centres = transform.position - other.transform.position;
             centres.y = 0f;
-            if (ContactOf(collision, centres, out _, out Vector3 normal)) PushProxy(normal, other);
+            if (ContactOf(collision, centres, out _, out Vector3 normal)) PushProxy(CarContactNormal(other, normal), other);
         }
 
         void PushProxy(Vector3 normal, CarController other)
@@ -2023,11 +2124,15 @@ namespace CarParty.Cars
         /// <summary>
         /// How much of their closing speed two cars bounce apart with (the coefficient of restitution), by that speed.
         /// Crash tests put it near 0.5 for a parking-speed bump and about 0.1 by 40 km/h; the game keeps a little more
-        /// bounce than that so a hit still reads as a hit: about 0.4 at 5 m/s, 0.26 at 10, 0.17 at 15 and never under
-        /// 0.12. The rest of the energy goes into crumpled metal, heat and noise.
+        /// bounce than that at parking speeds, then follows them down: about 0.24 at 5 m/s, 0.15 at 10, 0.09 at 15 and
+        /// never under <see cref="MinCrashRestitution"/>. The rest of the energy goes into crumpled metal, heat and noise.
         /// </summary>
         public static float CrashRestitution(float closingSpeed) =>
-            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.6f * Mathf.Exp(-closingSpeed / 12f), 0.12f, 0.6f);
+            BouncyCrashes ? BouncyRestitution : Mathf.Clamp(0.4f * Mathf.Exp(-closingSpeed / 10f), MinCrashRestitution, 0.4f);
+
+        /// <summary>The least bounce of a car-on-car crash, however hard. A constant: both cars of a crash, on every
+        /// machine, must work it out alike.</summary>
+        const float MinCrashRestitution = 0.08f;
 
         /// <summary>
         /// This car's speed along <paramref name="normal"/> (flat, pointing into this car) after a collision between
@@ -2078,10 +2183,11 @@ namespace CarParty.Cars
 
         void RaiseCarImpact(CarController other, Shove shove, Vector3 point)
         {
-            // Into this car: the way the shove pushes it, else away from the other car.
-            Vector3 normal = shove.Push;
+            // Into this car: away from the other one (the shove's push is only the rub along the contact, sideways to
+            // the blow), else the way that rub pushes it.
+            Vector3 normal = transform.position - other.transform.position;
             normal.y = 0f;
-            if (normal.sqrMagnitude < 1e-6f) normal = transform.position - other.transform.position;
+            if (normal.sqrMagnitude < 1e-6f) normal = shove.Push;
             normal.y = 0f;
             normal = normal.sqrMagnitude > 1e-6f ? normal.normalized : Vector3.zero;
             var visuals = other.GetComponent<CarVisuals>();
@@ -2091,7 +2197,9 @@ namespace CarParty.Cars
                 normal = normal,
                 speed = shove.Impact,
                 slide = Impact.ImpactEvent.SlideOf(other.Velocity - Velocity, normal),
-                equivalent = shove.Impact,
+                // Sized by its energy, as a crash into the world is: two equal cars closing at v hit like one car into
+                // a wall at v/√2. Bumped (the modes, the HUD) keeps the closing speed.
+                equivalent = Impact.ImpactEvent.EquivalentSpeed(shove.Impact, rb.mass, other.rb ? other.rb.mass : rb.mass),
                 surface = Impact.ImpactSurface.MetalCar,
                 other = Impact.ImpactOther.Car,
                 zone = Impact.ImpactEvent.ZoneOf(this, point, normal),

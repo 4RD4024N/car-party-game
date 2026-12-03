@@ -102,6 +102,7 @@ namespace CarParty.Fx
         public void PlayHit(in ImpactEvent e)
         {
             if (damage || TryGetComponent(out damage)) damage.Hit(e);
+            car.KickFromImpact(e);
             ImpactAudio.Play(e);
             // A weapon or a mode's light knock: its sound alone, as before.
             bool legacy = e.other == ImpactOther.Weapon && e.surface == ImpactSurface.MetalCar;
@@ -118,6 +119,16 @@ namespace CarParty.Fx
             float strength = Mathf.Clamp01(e.equivalent / 20f);
             var emit = new ParticleSystem.EmitParams { position = e.point, applyShapeToPosition = true };
             sparks.Emit(emit, Mathf.RoundToInt(Mathf.Lerp(8f, 40f, strength)));
+        }
+
+        /// <summary>
+        /// A hit's dent, scratches and body kick alone, without its sound or particles: the other car's report of a
+        /// crash already heard and seen on this machine (see NetworkPlayer).
+        /// </summary>
+        public void PlayDent(in ImpactEvent e)
+        {
+            if (damage || TryGetComponent(out damage)) damage.Hit(e);
+            car.KickFromImpact(e);
         }
 
         public void PlayExplosion()

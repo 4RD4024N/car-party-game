@@ -378,6 +378,7 @@ namespace CarParty.TrackGen
                 body.mass = isCone ? 3f : 9f;
                 body.linearDamping = 0.05f;
                 body.angularDamping = 0.3f;
+                TrackLooseProp.MakeSwept(body);
                 var prop = go.AddComponent<TrackLooseProp>();
                 prop.SetHome(go.transform.localPosition, go.transform.localRotation);
                 result.loose.Add((go, thing.kind));
