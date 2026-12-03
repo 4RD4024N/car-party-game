@@ -55,35 +55,187 @@ namespace CarParty.TrackGen
             float reach = settings.platform + settings.blend;
             field = TrackDistanceField.Build(line, sections, res, min, max - min, reach);
 
+            hills = new float[res, res];
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+                hills[z, x] = Hills(field.PointOf(x, z));
             heights = new float[res, res];
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+                heights[z, x] = HeightAt(x, z);
+            SmoothBanks();
+
             minHeight = float.MaxValue;
             maxHeight = float.MinValue;
+            foreach (float h in heights)
+            {
+                minHeight = Mathf.Min(minHeight, h);
+                maxHeight = Mathf.Max(maxHeight, h);
+            }
+        }
+
+        /// <summary>Passes of the smoothing over the land past the platform (each a 1-2-1 blur across, then along).</summary>
+        static int BankSmoothing = 1;
+
+        /// <summary>Drops of rain per heightmap point of bank, at full erosion.</summary>
+        const float DropletsPerCell = 1.2f;
+
+        /// <summary>
+        /// Shapes the banks beside the track like real ground. The creases where a cut or fill bank meets the platform below
+        /// and the hills above are sharp (the bank is clamped to <c>maxSlope</c>), and a sharp line running across the
+        /// heightmap's grid at an angle comes out as a row of teeth down the whole bank: a light smoothing takes the teeth
+        /// off, then rain (<see cref="TerrainErosion"/>) cuts rills and gullies down the banks and leaves fans of soil at
+        /// their feet. The road, its bands and the platform are left exactly as they are: both fade in over the few metres
+        /// past the platform, and no bank ends up steeper than the limit beside it.
+        /// </summary>
+        void SmoothBanks()
+        {
+            int res = field.resolution;
+            var weight = new float[res, res];
+            var rainOn = new bool[res, res];
+            int bankCells = 0;
             for (int z = 0; z < res; z++)
             for (int x = 0; x < res; x++)
             {
-                float h = HeightAt(x, z);
-                heights[z, x] = h;
-                minHeight = Mathf.Min(minHeight, h);
-                maxHeight = Mathf.Max(maxHeight, h);
+                ref var cell = ref field.At(x, z);
+                if (cell.segment < 0)
+                {
+                    weight[z, x] = 1f; // the hills: rain runs on into them, but none is started out there
+                    continue;
+                }
+                float past = cell.beyond - settings.platform;
+                weight[z, x] = Mathf.SmoothStep(0f, 1f, (past - 1f) / 3f);
+                rainOn[z, x] = weight[z, x] > 0f;
+                if (rainOn[z, x]) bankCells++;
+            }
+            if (bankCells == 0) return;
+
+            var blurred = new float[res, res];
+            for (int pass = 0; pass < BankSmoothing; pass++)
+            {
+                for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                {
+                    int l = Mathf.Max(0, x - 1), r = Mathf.Min(res - 1, x + 1);
+                    blurred[z, x] = (heights[z, l] + 2f * heights[z, x] + heights[z, r]) * 0.25f;
+                }
+                for (int z = 0; z < res; z++)
+                for (int x = 0; x < res; x++)
+                {
+                    float w = weight[z, x];
+                    if (w <= 0f || field.At(x, z).segment < 0) continue;
+                    int d = Mathf.Max(0, z - 1), u = Mathf.Min(res - 1, z + 1);
+                    float smooth = (blurred[d, x] + 2f * blurred[z, x] + blurred[u, x]) * 0.25f;
+                    heights[z, x] = Mathf.Lerp(heights[z, x], smooth, w);
+                }
+            }
+
+            if (settings.erosion > 0f)
+            {
+                float cellSize = field.size.x / (res - 1);
+                int droplets = Mathf.RoundToInt(bankCells * DropletsPerCell * settings.erosion);
+                TerrainErosion.Erode(heights, weight, rainOn, cellSize, TerrainErosion.Settings.Default(droplets), settings.seed);
+            }
+
+            // Neither the smoothing nor the rain may make the bank near its foot steeper than the limit. Between two parts of
+            // the track the limits are blended as the banks are, so the land is clamped alike either side of the line halfway.
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                ref var cell = ref field.At(x, z);
+                if (cell.segment < 0 || cell.beyond <= settings.platform) continue;
+                float limit = settings.maxSlope * (cell.beyond - settings.platform);
+                float lo = cell.surfaceY - limit, hi = cell.surfaceY + limit;
+                float share = PartShare(cell);
+                if (share > 0f)
+                {
+                    float limit2 = settings.maxSlope * Mathf.Max(0f, cell.beyond2 - settings.platform);
+                    lo = Mathf.Lerp(lo, cell.surfaceY2 - limit2, share);
+                    hi = Mathf.Lerp(hi, cell.surfaceY2 + limit2, share);
+                }
+                heights[z, x] = Mathf.Clamp(heights[z, x], Mathf.Min(lo, hi), Mathf.Max(lo, hi));
             }
         }
 
         public Vector2 Origin => field.origin;
         public Vector2 Size => field.size;
 
+        /// <summary>The hills at every heightmap point (smooth at this spacing: their finest octave is tens of metres across).</summary>
+        readonly float[,] hills;
+
+        /// <summary>Samples across a heightmap cell, each way, for the land past the barriers.</summary>
+        static int Supersampling = 3;
+
+        /// <summary>
+        /// Between two parts of the track (the legs of a hairpin), over this much difference in their distances the land
+        /// goes from one's bank to an even blend of both at the line halfway (m).
+        /// </summary>
+        public const float PartBlend = 16f;
+
+        /// <summary>How much of the other part's bank the land here takes (0 near this part, ½ halfway between the two).</summary>
+        public static float PartShare(in TrackDistanceField.Cell cell) =>
+            cell.segment2 < 0 ? 0f : 0.5f * (1f - Mathf.SmoothStep(0f, 1f, (cell.beyond2 - cell.beyond) / PartBlend));
+
         float HeightAt(int x, int z)
         {
-            Vector2 p = field.PointOf(x, z);
-            float hills = Hills(p);
             ref var cell = ref field.At(x, z);
-            if (cell.segment < 0) return hills;
+            if (cell.segment < 0) return hills[z, x];
             if (cell.beyond <= 0f) return cell.surfaceY - UnderTrack(cell);
-            float past = cell.beyond - settings.platform;
-            if (past <= 0f) return cell.surfaceY - GroundBelowSurface; // the level strip behind the barrier
+            float own = OwnBankHeight(x, z, ref cell);
+            if (cell.segment2 < 0) return own;
+            // Halfway between two parts of the track the nearest one changes, and with it the bank: a step the height of the
+            // difference between the two roads, a wall of teeth across the grid. Near that line, both banks blended.
+            float share = PartShare(cell);
+            if (share <= 0f) return own;
+            return Mathf.Lerp(own, BankHeight(cell.beyond2, cell.surfaceY2, hills[z, x]), share);
+        }
+
+        float OwnBankHeight(int x, int z, ref TrackDistanceField.Cell cell)
+        {
+
+            // Past the barrier the land is a bank clamped to the slope limit, with a crease at its foot and its top. Taken at
+            // the grid point alone, a crease running across the grid at an angle comes out as teeth; so the height here is the
+            // average of the land at a few points spread over the cell (the distance to the track, the surface height and the
+            // hills found between the grid points around each), as an anti-aliased line is drawn.
+            int n = Mathf.Max(1, Supersampling);
+            if (n == 1) return BankHeight(cell.beyond, cell.surfaceY, hills[z, x]);
+            int res = field.resolution;
+            float sum = 0f;
+            for (int j = 0; j < n; j++)
+            for (int i = 0; i < n; i++)
+            {
+                float fx = x + ((i + 0.5f) / n - 0.5f), fz = z + ((j + 0.5f) / n - 0.5f);
+                int x0 = Mathf.Clamp((int)Mathf.Floor(fx), 0, res - 2), z0 = Mathf.Clamp((int)Mathf.Floor(fz), 0, res - 2);
+                float tx = Mathf.Clamp01(fx - x0), tz = Mathf.Clamp01(fz - z0);
+                float beyond = 0f, surfaceY = 0f, hill = 0f, weight = 0f;
+                for (int c = 0; c < 4; c++)
+                {
+                    int cx = x0 + (c & 1), cz = z0 + (c >> 1);
+                    float w = ((c & 1) == 1 ? tx : 1f - tx) * ((c >> 1) == 1 ? tz : 1f - tz);
+                    if (w <= 0f) continue;
+                    ref var near = ref field.At(cx, cz);
+                    // A point out of the track's reach has no distance of its own: the edge of the reach, at this one's height.
+                    bool known = near.segment >= 0;
+                    beyond += w * (known ? near.beyond : settings.platform + settings.blend);
+                    surfaceY += w * (known ? near.surfaceY : cell.surfaceY);
+                    hill += w * hills[cz, cx];
+                    weight += w;
+                }
+                if (weight <= 0f) return BankHeight(cell.beyond, cell.surfaceY, hills[z, x]);
+                sum += BankHeight(Mathf.Max(beyond / weight, 1e-3f), surfaceY / weight, hill / weight);
+            }
+            return sum / (n * n);
+        }
+
+        /// <summary>The land this far past the barrier: the level strip, then the bank into the hills, never steeper than the limit.</summary>
+        float BankHeight(float beyond, float surfaceY, float hill)
+        {
+            float past = beyond - settings.platform;
+            if (past <= 0f) return surfaceY - GroundBelowSurface; // the level strip behind the barrier
             float w = Mathf.SmoothStep(0f, 1f, past / settings.blend);
-            float h = Mathf.Lerp(cell.surfaceY, hills, w);
+            float h = Mathf.Lerp(surfaceY, hill, w);
             float limit = settings.maxSlope * past; // the bank from the track's edge
-            return Mathf.Clamp(h, cell.surfaceY - limit, cell.surfaceY + limit);
+            return Mathf.Clamp(h, surfaceY - limit, surfaceY + limit);
         }
 
         /// <summary>Where the land is the visible ground beside the track: a hair under the band surface.</summary>
@@ -284,7 +436,7 @@ namespace CarParty.TrackGen
                         position = new Vector3((s.position.x - field.origin.x) / field.size.x, (s.position.y - appliedBottom) / appliedRange,
                             (s.position.z - field.origin.y) / field.size.y),
                         widthScale = s.scale,
-                        heightScale = s.scale,
+                        heightScale = s.heightScale > 0f ? s.heightScale : s.scale,
                         rotation = s.yaw,
                         color = Color.white,
                         lightmapColor = Color.white,

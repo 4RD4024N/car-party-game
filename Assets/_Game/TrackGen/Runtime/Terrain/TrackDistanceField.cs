@@ -44,6 +44,10 @@ namespace CarParty.TrackGen
         [Tooltip("Lift the hills (+) or sink them (−) relative to the track's average height (m).")]
         [Range(-60f, 60f)] public float heightOffset = 6f;
 
+        [Tooltip("Rain on the banks beside the track (0: none, 1: heavy): rills and gullies down them, soil fanned out at " +
+                 "their feet. The road, its bands and the strip behind the barriers are never touched.")]
+        [Range(0f, 1f)] public float erosion = 0.6f;
+
         [Header("Painting")]
         [Tooltip("Grass, dirt, rock: grass everywhere, dirt by the barriers, rock on steep ground. Empty: placeholders (editor).")]
         public TerrainLayer[] layers = Array.Empty<TerrainLayer>();
@@ -90,7 +94,15 @@ namespace CarParty.TrackGen
             public float surfaceY;  // the track's surface height there (at the barrier foot when outside)
             public float pastRoad;  // past that side's road edge (m, negative on the road)
             public BandType band;   // what the track is made of there (None past its last band: the barrier gap and beyond)
+
+            // The nearest claim from another part of the track (further along it than OtherPart), or segment2 -1: where two
+            // parts of the track run near each other (the legs of a hairpin), the land between them is a blend of both banks.
+            public int segment2;
+            public float beyond2, surfaceY2;
         }
+
+        /// <summary>Claims from stretches this far apart along the track are other parts of it (m).</summary>
+        public const float OtherPart = 60f;
 
         public readonly int resolution;
         public readonly Vector2 origin;     // grid point (0,0), local x/z
@@ -103,7 +115,7 @@ namespace CarParty.TrackGen
             this.origin = origin;
             this.size = size;
             cells = new Cell[resolution * resolution];
-            for (int i = 0; i < cells.Length; i++) cells[i].segment = -1;
+            for (int i = 0; i < cells.Length; i++) cells[i].segment = cells[i].segment2 = -1;
         }
 
         public Vector2 PointOf(int x, int z) => origin + new Vector2(size.x * x / (resolution - 1), size.y * z / (resolution - 1));
@@ -196,7 +208,33 @@ namespace CarParty.TrackGen
                         var band = BandOf(pastRoad, t < 0.5f ? sa.Side(onRight) : sb.Side(onRight));
     
                         ref var cell = ref field.At(x, z);
-                        if (cell.segment >= 0 && !Better(beyond, surfaceY, cell.beyond, cell.surfaceY)) continue;
+                        if (cell.segment >= 0 && !Better(beyond, surfaceY, cell.beyond, cell.surfaceY))
+                        {
+                            // Not the nearest, but maybe the nearest of another part of the track.
+                            if (line.Separation(i, cell.segment) > OtherPart && (cell.segment2 < 0 || beyond < cell.beyond2))
+                            {
+                                cell.segment2 = i;
+                                cell.beyond2 = beyond;
+                                cell.surfaceY2 = surfaceY;
+                            }
+                            continue;
+                        }
+                        if (cell.segment >= 0)
+                        {
+                            // The old nearest is now the runner-up if it belongs to another part; a claim of the new nearest's
+                            // own part as runner-up would no longer be another part.
+                            if (line.Separation(i, cell.segment) > OtherPart)
+                            {
+                                if (cell.segment2 < 0 || cell.beyond < cell.beyond2 || line.Separation(i, cell.segment2) <= OtherPart)
+                                {
+                                    cell.segment2 = cell.segment;
+                                    cell.beyond2 = cell.beyond;
+                                    cell.surfaceY2 = cell.surfaceY;
+                                }
+                            }
+                            else if (cell.segment2 >= 0 && line.Separation(i, cell.segment2) <= OtherPart)
+                                cell.segment2 = -1;
+                        }
                         cell.segment = i;
                         cell.t = t;
                         cell.lateral = lateral;

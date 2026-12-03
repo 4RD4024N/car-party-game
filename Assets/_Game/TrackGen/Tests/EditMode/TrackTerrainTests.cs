@@ -98,6 +98,7 @@ namespace CarParty.TrackGen.Tests
         public void Land_SitsUnderTheTrack_BlendsOut_AndKeepsItsBanks()
         {
             var settings = Settings();
+            settings.erosion = 0f; // the land's own shape (rain on the banks: Land_Erosion_*)
             var b = Build(new TrackSketch(Vector3.zero, 0f, 6f).Straight(250f, rise: 15f).Arc(80f, 120f).Straight(250f, rise: -10f)
                 .Build(false), false);
             var land = new TrackTerrainBuilder(b.line, b.sections, settings);
@@ -121,7 +122,7 @@ namespace CarParty.TrackGen.Tests
                     else
                         Assert.That(h, Is.LessThanOrEqualTo(cell.surfaceY - 0.05f), $"under the {cell.band}");
                 }
-                else if (cell.beyond > settings.platform)
+                else if (cell.beyond > settings.platform && TrackTerrainBuilder.PartShare(cell) <= 0f) // between two parts: both banks blended
                     Assert.That(Mathf.Abs(h - cell.surfaceY), Is.LessThanOrEqualTo(settings.maxSlope * (cell.beyond - settings.platform) + 1e-3f),
                         "no bank steeper than the limit");
             }
@@ -136,6 +137,72 @@ namespace CarParty.TrackGen.Tests
                     Assert.That(edge.y - land.GroundAt(edge.x, edge.z), Is.GreaterThan(0.005f), "at the edges");
                 }
             }
+        }
+
+        [Test]
+        public void Land_Erosion_CutsTheBanks_LeavesTheTrackAndPlatform_KeepsTheLimit()
+        {
+            // A climb through hills, so there are tall cut and fill banks for the rain to work on.
+            var b = Build(new TrackSketch(Vector3.zero, 0f, 6f).Straight(250f, rise: 15f).Arc(80f, 120f).Straight(250f, rise: -10f)
+                .Build(false), false);
+            var dry = Settings();
+            dry.erosion = 0f;
+            dry.amplitude = 40f;
+            var wet = Settings();
+            wet.erosion = 1f;
+            wet.amplitude = 40f;
+            var before = new TrackTerrainBuilder(b.line, b.sections, dry);
+            var after = new TrackTerrainBuilder(b.line, b.sections, wet);
+            var again = new TrackTerrainBuilder(b.line, b.sections, wet);
+
+            var field = after.field;
+            int res = after.Resolution;
+            int changed = 0;
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x < res; x++)
+            {
+                var cell = field.At(x, z);
+                float h = after.heights[z, x];
+                Assert.That(h, Is.EqualTo(again.heights[z, x]), "the same rain for the same seed");
+                if (cell.segment >= 0 && cell.beyond <= wet.platform + 1f)
+                {
+                    Assert.That(h, Is.EqualTo(before.heights[z, x]).Within(1e-4f), $"the track, its bands and the platform untouched ({cell.band}, {cell.beyond:0.0} m past)");
+                    continue;
+                }
+                if (cell.segment >= 0 && TrackTerrainBuilder.PartShare(cell) <= 0f)
+                    Assert.That(Mathf.Abs(h - cell.surfaceY), Is.LessThanOrEqualTo(wet.maxSlope * (cell.beyond - wet.platform) + 1e-3f),
+                        "no bank steeper than the limit");
+                if (Mathf.Abs(h - before.heights[z, x]) > 0.05f) changed++;
+            }
+            Assert.That(changed, Is.GreaterThan(200), "the rain has worn the banks");
+        }
+
+        [Test]
+        public void Land_BetweenTwoPartsOfTheTrack_HasNoStep()
+        {
+            // A climbing hairpin: its two legs 60 m apart side by side, 8 m apart in height where they pass.
+            var b = Build(new TrackSketch(Vector3.zero, 0f, 6f).Straight(200f, rise: 8f).Arc(30f, 180f).Straight(200f, rise: 8f)
+                .Build(false), false);
+            var settings = Settings();
+            settings.erosion = 0f;
+            var land = new TrackTerrainBuilder(b.line, b.sections, settings);
+            var field = land.field;
+            int res = land.Resolution, switches = 0;
+            float worst = 0f;
+            for (int z = 0; z < res; z++)
+            for (int x = 0; x + 1 < res; x++)
+            {
+                var a1 = field.At(x, z);
+                var a2 = field.At(x + 1, z);
+                if (a1.segment < 0 || a2.segment < 0 || a1.beyond <= settings.platform || a2.beyond <= settings.platform) continue;
+                if (b.line.Separation(a1.segment, a2.segment) <= TrackDistanceField.OtherPart) continue;
+                // Neighbours that belong to the two legs: the line halfway between them.
+                switches++;
+                worst = Mathf.Max(worst, Mathf.Abs(land.heights[z, x + 1] - land.heights[z, x]));
+            }
+            Assert.That(switches, Is.GreaterThan(10), "the land between the legs is found");
+            float cell = field.size.x / (res - 1);
+            Assert.That(worst, Is.LessThan(settings.maxSlope * cell + 0.3f), "no step where the nearest leg changes");
         }
 
         [Test]

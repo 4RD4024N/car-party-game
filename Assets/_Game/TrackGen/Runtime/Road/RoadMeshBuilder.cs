@@ -144,8 +144,17 @@ namespace CarParty.TrackGen
             readonly float totalLength;
             readonly int asphaltSegments;
 
-            // Columns per side outside the asphalt: outer end, grass end, the kerb's columns (outer edge in), road edge.
-            const int SideColumns = KerbSegments + 3;
+            // Columns per side outside the asphalt: outer end, grass end, the kerb's columns (outer edge in), road edge. With
+            // the land as the verge, three more: the feet of the aprons that slope down into it from the outer band's outer
+            // edge, from its inner edge and from the kerb (or the road's edge).
+            int SideColumns => heights.skipGrass ? KerbSegments + 6 : KerbSegments + 3;
+
+            /// <summary>
+            /// How far an apron reaches into the land, and how far it drops over that (m). The land's heightmap points are a
+            /// metre or two apart, so beside a mesh edge it can sit a hand's width low; the apron is a ramp a wheel rolls up
+            /// instead of a lip it hits. Where the land is where it should be, the apron is just under it, out of sight.
+            /// </summary>
+            const float ApronWidth = 1.2f, ApronDrop = 0.3f;
 
             public Layout(TrackSample[] samples, CrossSection[] sections, BandHeights heights, float totalLength, int lateralSegments)
             {
@@ -188,8 +197,14 @@ namespace CarParty.TrackGen
                 // Left side, outermost first; across it to the right the crown is crossed from its outer edge in.
                 var l = sec.left;
                 float leftCrown = CrownFor(l.kerb, heights.kerb);
+                if (heights.skipGrass) Column(-(s.widthLeft + l.kerb + l.grass + l.outer + OuterApron(l)), OuterLift(l) - Drop(OuterApron(l)), 0f);
                 Column(-(s.widthLeft + l.kerb + l.grass + l.outer), OuterLift(l), 0f);
                 Column(-(s.widthLeft + l.kerb + l.grass), 0f, 0f);
+                if (heights.skipGrass)
+                {
+                    Column(-(s.widthLeft + l.kerb + l.grass - InnerApron(l)), -Drop(InnerApron(l)), 0f);
+                    Column(-(s.widthLeft + l.kerb + VergeApron(l)), -Drop(VergeApron(l)), 0f);
+                }
                 for (int j = KerbSegments; j >= 1; j--)
                 {
                     float t = (float)j / KerbSegments;
@@ -208,8 +223,14 @@ namespace CarParty.TrackGen
                     float t = (float)j / KerbSegments;
                     Column(s.widthRight + r.kerb * t, KerbCrown(t, rightCrown), KerbCrownSlope(t, rightCrown, r.kerb));
                 }
+                if (heights.skipGrass)
+                {
+                    Column(s.widthRight + r.kerb + VergeApron(r), -Drop(VergeApron(r)), 0f);
+                    Column(s.widthRight + r.kerb + r.grass - InnerApron(r), -Drop(InnerApron(r)), 0f);
+                }
                 Column(s.widthRight + r.kerb + r.grass, 0f, 0f);
                 Column(s.widthRight + r.kerb + r.grass + r.outer, OuterLift(r), 0f);
+                if (heights.skipGrass) Column(s.widthRight + r.kerb + r.grass + r.outer + OuterApron(r), OuterLift(r) - Drop(OuterApron(r)), 0f);
 
                 void Column(float x, float y, float rise)
                 {
@@ -222,6 +243,16 @@ namespace CarParty.TrackGen
 
             float OuterLift(SideBands side) => side.outerType == BandType.Gravel ? -heights.gravel : 0f;
 
+            static bool HasOuter(SideBands side) => side.outerType != BandType.None && side.outer > 1e-3f;
+
+            // The aprons' widths (0: none, its columns fold onto the edge): out of the kerb into the verge, back up the verge
+            // to the outer band's inner edge (the two share the verge, never meeting), and out past the outer band towards
+            // the barrier (never as far as it).
+            static float VergeApron(SideBands side) => Mathf.Min(ApronWidth, side.grass * (HasOuter(side) ? 0.45f : 0.9f));
+            static float InnerApron(SideBands side) => HasOuter(side) ? Mathf.Min(ApronWidth, side.grass * 0.45f) : 0f;
+            static float OuterApron(SideBands side) => HasOuter(side) ? Mathf.Min(ApronWidth, side.barrierGap * 0.8f) : 0f;
+            static float Drop(float apron) => apron > 1e-3f ? ApronDrop * apron / ApronWidth : 0f;
+
             /// <summary>The band of the strip right of column <paramref name="c"/> at a sample.</summary>
             BandType Strip(int sampleIndex, int c)
             {
@@ -229,16 +260,40 @@ namespace CarParty.TrackGen
                 var sec = sections[sampleIndex];
                 int strips = Columns - 1;
                 int fromRight = strips - 1 - c;
-                if (c < SideColumns) return SideStrip(sec.left, c);
-                if (fromRight < SideColumns) return SideStrip(sec.right, fromRight);
+                bool aprons = heights.skipGrass;
+                if (c < SideColumns) return SideStrip(sec.left, c, aprons);
+                if (fromRight < SideColumns) return SideStrip(sec.right, fromRight, aprons);
                 return BandType.Asphalt;
 
-                // Strip i counted from the outside: outer, grass, the kerb's strips, then the line.
-                static BandType SideStrip(SideBands side, int i) =>
-                    i == 0 ? (side.outerType == BandType.None ? BandType.Grass : side.outerType)
-                    : i == 1 ? BandType.Grass
-                    : i < 2 + KerbSegments ? BandType.Kerb
-                    : BandType.EdgeLine;
+                // Strip i counted from the outside: outer, grass, the kerb's strips, then the line. With the land as the
+                // verge: apron, outer, apron, the verge, apron, the kerb's strips, the line.
+                static BandType SideStrip(SideBands side, int i, bool aprons)
+                {
+                    if (aprons)
+                    {
+                        if (i == 1) return side.outerType == BandType.None ? BandType.Grass : side.outerType;
+                        if (i <= 4) return BandType.Grass;
+                        return i < 5 + KerbSegments ? BandType.Kerb : BandType.EdgeLine;
+                    }
+                    return i == 0 ? (side.outerType == BandType.None ? BandType.Grass : side.outerType)
+                        : i == 1 ? BandType.Grass
+                        : i < 2 + KerbSegments ? BandType.Kerb
+                        : BandType.EdgeLine;
+                }
+            }
+
+            /// <summary>
+            /// True for a strip the land draws (with the land as the verge): the verge between the aprons, and an outer band
+            /// there is none of.
+            /// </summary>
+            bool LeftToLand(int sampleIndex, int c)
+            {
+                if (!Banded || !heights.skipGrass) return false;
+                int fromRight = Columns - 2 - c;
+                int i = c < SideColumns ? c : fromRight < SideColumns ? fromRight : -1;
+                if (i < 0) return false;
+                var side = c < SideColumns ? sections[sampleIndex].left : sections[sampleIndex].right;
+                return i == 3 || (i == 1 && !HasOuter(side));
             }
 
             public Mesh BuildRange(int fromRow, int toRow, string name)
@@ -254,6 +309,7 @@ namespace CarParty.TrackGen
                 var lateral = new float[columns];
                 var lift = new float[columns];
                 var slope = new float[columns];
+                var across = new float[vertexCount]; // every row's lateral offsets, to drop strips with no width
 
                 for (int r = 0; r < rows; r++)
                 {
@@ -261,6 +317,7 @@ namespace CarParty.TrackGen
                     int si = row % samples.Length;
                     var s = samples[si];
                     Row(si, lateral, lift, slope);
+                    System.Array.Copy(lateral, 0, across, r * columns, columns);
                     float distance = RowDistance(row);
                     float roadWidth = Mathf.Max(0.01f, s.widthLeft + s.widthRight);
                     for (int c = 0; c < columns; c++)
@@ -286,16 +343,18 @@ namespace CarParty.TrackGen
                     {
                         // A strip that changes band between the two rows (gravel to run-off, say) takes the band of
                         // whichever row has it wider; a strip with nothing beyond the grass is grass.
-                        var band = Strip(si, c);
-                        var next = Strip(sj, c);
-                        if (band != next && Width(sj, c) > Width(si, c)) band = next;
-                        if (Banded && heights.skipGrass && band == BandType.Grass) continue; // the land is the verge
-                        var list = triangles[Banded ? (int)band : 0];
-
                         int a = r * columns + c;  // this row, left
                         int b = a + 1;            // this row, right
                         int d = a + columns;      // next row, left
                         int e = d + 1;            // next row, right
+                        // Nothing there on either row (a band this stretch has none of, an apron folded away).
+                        if (across[b] - across[a] < 1e-4f && across[e] - across[d] < 1e-4f) continue;
+                        var band = Strip(si, c);
+                        var next = Strip(sj, c);
+                        if (band != next && Width(sj, c) > Width(si, c)) band = next;
+                        if (Banded && heights.skipGrass ? LeftToLand(si, c) && LeftToLand(sj, c) : false) continue; // the land is the verge
+                        var list = triangles[Banded ? (int)band : 0];
+
                         list.Add(a); list.Add(d); list.Add(b);
                         list.Add(b); list.Add(d); list.Add(e);
                     }

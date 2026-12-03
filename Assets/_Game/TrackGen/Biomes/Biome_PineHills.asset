@@ -21,12 +21,13 @@ MonoBehaviour:
     minBeyondBarrier: 5
     maxBeyondBarrier: 0
     maxSlope: 32
+    maxRock: 0.2
     patchiness: 0.5
     patchScale: 140
     keepOutOfSightlines: 1
     bury: 0
     slopeAffinity: 0
-    maxRock: 0.2
+    heightVariation: 1
   - name: Pine (Pine1)
     prefab: {fileID: 4980025285703583882, guid: 1739d4dfe69c2844da1bb40e52244ab0, type: 3}
     scale: {x: 9, y: 15}
@@ -35,12 +36,13 @@ MonoBehaviour:
     minBeyondBarrier: 5
     maxBeyondBarrier: 0
     maxSlope: 32
+    maxRock: 0.2
     patchiness: 0.5
     patchScale: 140
     keepOutOfSightlines: 1
     bury: 0
     slopeAffinity: 0
-    maxRock: 0.2
+    heightVariation: 1
   - name: Pine (Pine2)
     prefab: {fileID: 2473232135272156969, guid: 4db55f630901ade4295b53797663d6de, type: 3}
     scale: {x: 9, y: 15}
@@ -49,12 +51,13 @@ MonoBehaviour:
     minBeyondBarrier: 5
     maxBeyondBarrier: 0
     maxSlope: 32
+    maxRock: 0.2
     patchiness: 0.5
     patchScale: 140
     keepOutOfSightlines: 1
     bury: 0
     slopeAffinity: 0
-    maxRock: 0.2
+    heightVariation: 1
   - name: Spruce (Spruce0)
     prefab: {fileID: 4228688021564312457, guid: 16b1cb73da6619242a743186db19e1c7, type: 3}
     scale: {x: 7, y: 12}
@@ -63,12 +66,13 @@ MonoBehaviour:
     minBeyondBarrier: 6
     maxBeyondBarrier: 0
     maxSlope: 32
+    maxRock: 0.2
     patchiness: 0.58
     patchScale: 140
     keepOutOfSightlines: 1
     bury: 0
     slopeAffinity: 0
-    maxRock: 0.2
+    heightVariation: 1
   - name: Spruce (Spruce1)
     prefab: {fileID: 2143354228969744834, guid: 25b56969b9d441a46a39eaf073501fdb, type: 3}
     scale: {x: 7, y: 12}
@@ -77,54 +81,148 @@ MonoBehaviour:
     minBeyondBarrier: 6
     maxBeyondBarrier: 0
     maxSlope: 32
+    maxRock: 0.2
     patchiness: 0.58
     patchScale: 140
     keepOutOfSightlines: 1
     bury: 0
     slopeAffinity: 0
-    maxRock: 0.2
-  - name: Boulder (Boulder0)
-    prefab: {fileID: 3654015193318239779, guid: 32cfb2019fd61134c92573888e5fe088, type: 3}
-    scale: {x: 0.7, y: 2}
-    spacing: 5
-    density: 0.45
-    minBeyondBarrier: 10
+    heightVariation: 1
+  - name: Rock large (Rock0_Base)
+    prefab: {fileID: 7700887927124278960, guid: 999cb7074201c41019a190ef6031171a, type: 3}
+    scale: {x: 1.6, y: 3.2}
+    spacing: 6.5
+    density: 0.35
+    minBeyondBarrier: 6
     maxBeyondBarrier: 0
-    maxSlope: 60
-    patchiness: 0.58
-    patchScale: 55
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.5
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.97
+    heightVariation: 1.4
+  - name: Rock large (Rock1_Dark)
+    prefab: {fileID: 551062414887696081, guid: f42b26ed169d4479b86956ce93da31f3, type: 3}
+    scale: {x: 1.6, y: 3.2}
+    spacing: 6.5
+    density: 0.35
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.5
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.97
+    heightVariation: 1.4
+  - name: Rock large (Rock2_Base)
+    prefab: {fileID: 1612533014002113981, guid: 9942f5916556d4225bce479c99da5386, type: 3}
+    scale: {x: 1.6, y: 3.2}
+    spacing: 6.5
+    density: 0.35
+    minBeyondBarrier: 6
+    maxBeyondBarrier: 0
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.5
+    patchScale: 70
+    keepOutOfSightlines: 0
+    bury: 0.35
+    slopeAffinity: 0.97
+    heightVariation: 1.4
+  - name: Rock medium (Rock0_Dark)
+    prefab: {fileID: 4388115726179501051, guid: c72449b0c08fd4275bdc00b50c416b41, type: 3}
+    scale: {x: 0.7, y: 1.4}
+    spacing: 4.5
+    density: 0.38
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 220
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.3
+    patchScale: 35
     keepOutOfSightlines: 0
     bury: 0.3
-    slopeAffinity: 0.75
+    slopeAffinity: 0.97
+    heightVariation: 1.8
+  - name: Rock medium (Rock1_Base)
+    prefab: {fileID: 5218771142417564993, guid: b5fbb23492e1c4c1dabb086792b58dcb, type: 3}
+    scale: {x: 0.7, y: 1.4}
+    spacing: 4.5
+    density: 0.38
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 220
+    maxSlope: 70
     maxRock: 1
-  - name: Boulder (Boulder1)
-    prefab: {fileID: 8821945079349762068, guid: edb1f2b1a8297d84a8b4c102549a5974, type: 3}
-    scale: {x: 0.7, y: 2}
-    spacing: 5
-    density: 0.45
-    minBeyondBarrier: 10
-    maxBeyondBarrier: 0
-    maxSlope: 60
-    patchiness: 0.58
-    patchScale: 55
+    patchiness: 0.3
+    patchScale: 35
     keepOutOfSightlines: 0
     bury: 0.3
-    slopeAffinity: 0.75
+    slopeAffinity: 0.97
+    heightVariation: 1.8
+  - name: Rock medium (Rock2_Moss)
+    prefab: {fileID: 2829969174451327224, guid: 5c3d9676c46e54a3bb497fe355b8f3e5, type: 3}
+    scale: {x: 0.7, y: 1.4}
+    spacing: 4.5
+    density: 0.38
+    minBeyondBarrier: 4
+    maxBeyondBarrier: 220
+    maxSlope: 70
     maxRock: 1
-  - name: Boulder (Boulder2)
-    prefab: {fileID: 6684136226031708936, guid: ca61be548d96d53439f51d2e6fc79578, type: 3}
-    scale: {x: 0.7, y: 2}
-    spacing: 5
-    density: 0.45
-    minBeyondBarrier: 10
-    maxBeyondBarrier: 0
-    maxSlope: 60
-    patchiness: 0.58
-    patchScale: 55
+    patchiness: 0.3
+    patchScale: 35
     keepOutOfSightlines: 0
     bury: 0.3
-    slopeAffinity: 0.75
+    slopeAffinity: 0.97
+    heightVariation: 1.8
+  - name: Rock small (Rock0_Moss)
+    prefab: {fileID: 4357787374936324177, guid: beefffffc1d414ed3872d57af1d9641d, type: 3}
+    scale: {x: 0.25, y: 0.6}
+    spacing: 2.2
+    density: 0.42
+    minBeyondBarrier: 2
+    maxBeyondBarrier: 140
+    maxSlope: 70
     maxRock: 1
+    patchiness: 0.25
+    patchScale: 18
+    keepOutOfSightlines: 0
+    bury: 0.25
+    slopeAffinity: 0.97
+    heightVariation: 2
+  - name: Rock small (Rock1_Base)
+    prefab: {fileID: 5218771142417564993, guid: b5fbb23492e1c4c1dabb086792b58dcb, type: 3}
+    scale: {x: 0.25, y: 0.6}
+    spacing: 2.2
+    density: 0.42
+    minBeyondBarrier: 2
+    maxBeyondBarrier: 140
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.25
+    patchScale: 18
+    keepOutOfSightlines: 0
+    bury: 0.25
+    slopeAffinity: 0.97
+    heightVariation: 2
+  - name: Rock small (Rock2_Dark)
+    prefab: {fileID: 4725981502986227490, guid: 756f30a7134784d149a3602aaaf5c738, type: 3}
+    scale: {x: 0.25, y: 0.6}
+    spacing: 2.2
+    density: 0.42
+    minBeyondBarrier: 2
+    maxBeyondBarrier: 140
+    maxSlope: 70
+    maxRock: 1
+    patchiness: 0.25
+    patchScale: 18
+    keepOutOfSightlines: 0
+    bury: 0.25
+    slopeAffinity: 0.97
+    heightVariation: 2
   terrainLayers: []
   grassTexture: {fileID: 2800000, guid: 72bc8abe1025e4c04a2bd2d9df3411ea, type: 3}
   grassHealthy: {r: 0.42, g: 0.6, b: 0.26, a: 1}

@@ -45,6 +45,10 @@ namespace CarParty.TrackGen
 
         [Tooltip("How much more it likes sloping ground: 0 anywhere alike, 1 mostly on hillsides (rocky outcrops).")]
         [Range(0f, 1f)] public float slopeAffinity;
+
+        [Tooltip("Each one stretched upwards by up to this (1: as modelled). For stones: chunky blocks among flat slabs, and " +
+                 "tall enough to still show when a slope buries them.")]
+        [Range(1f, 3f)] public float heightVariation = 1f;
     }
 
     /// <summary>

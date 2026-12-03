@@ -10,6 +10,7 @@ namespace CarParty.TrackGen
         public Vector3 position;
         public float yaw;   // radians
         public float scale;
+        public float heightScale; // its height's scale (0: the same as scale)
     }
 
     /// <summary>
@@ -94,7 +95,7 @@ namespace CarParty.TrackGen
                     // Slope-loving things (rocks) are likelier on hillsides and scarcer on the flat; the rest thin out over the
                     // steepest third of what they may stand on, so a forest fades up a hillside instead of ending in a wall.
                     float likes = rule.slopeAffinity > 0f
-                        ? Mathf.Lerp(1f - rule.slopeAffinity, 1f, Mathf.SmoothStep(0f, 1f, slope / 30f))
+                        ? Mathf.Lerp(1f - rule.slopeAffinity, 1f, Mathf.SmoothStep(0f, 1f, (slope - 12f) / 18f)) // from a real bank up
                         : 1f - Mathf.SmoothStep(0f, 1f, (slope - rule.maxSlope * 0.65f) / Mathf.Max(0.01f, rule.maxSlope * 0.35f));
                     if (keep > rule.density * likes) continue;
 
@@ -107,21 +108,29 @@ namespace CarParty.TrackGen
                     if (rule.patchiness > 0f &&
                         Mathf.PerlinNoise(p.x / rule.patchScale + patchX, p.y / rule.patchScale + patchZ) < rule.patchiness) continue;
                     if (rule.keepOutOfSightlines && InAny(sightlines, p)) continue;
-                    if (!occupancy.Free(p, radius)) continue;
-
-                    occupancy.Add(p, radius);
                     float scale = Mathf.Lerp(rule.scale.x, rule.scale.y, size);
+                    // A stone (sunk into the ground) keeps only its own body clear, so small ones gather at the feet of big
+                    // ones as scree does; everything else keeps half its spacing clear.
+                    float body = rule.bury > 0f && footprint.radius > 0f ? footprint.radius * scale * 0.9f : radius;
+                    if (!occupancy.Free(p, body)) continue;
+
+                    occupancy.Add(p, body);
+                    // How much taller than modelled, from the turn already drawn (no new number, so nothing after it shifts).
+                    float tall = scale * Mathf.Lerp(1f, Mathf.Max(1f, rule.heightVariation), Frac(turn * 7.31f + size * 3.17f));
                     result.Add(new ScatterInstance
                     {
                         rule = r,
-                        position = new Vector3(p.x, land.GroundAt(p.x, p.y) - footprint.Sink(scale, rule.bury, slope), p.y),
+                        position = new Vector3(p.x, land.GroundAt(p.x, p.y) - footprint.Sink(scale, tall, rule.bury, slope), p.y),
                         yaw = turn * Mathf.PI * 2f,
                         scale = scale,
+                        heightScale = tall,
                     });
                 }
             }
             return result;
         }
+
+        static float Frac(float v) => v - Mathf.Floor(v);
 
         /// <summary>
         /// A prefab's shape for setting it on the ground: how far above its pivot its mesh starts, how tall and how wide it
@@ -169,13 +178,17 @@ namespace CarParty.TrackGen
             /// of a share of its height and, on a slope, the fall across its half-width (so its downhill edge touches), never
             /// more than 60% of its height (a squat rock on a steep bank would vanish; grass hides the little gap left).
             /// </summary>
-            public float Sink(float scale, float bury, float slopeDegrees)
+            public float Sink(float scale, float bury, float slopeDegrees) => Sink(scale, scale, bury, slopeDegrees);
+
+            /// <summary>The same for one stretched upwards: <paramref name="heightScale"/> for its height, <paramref name="widthScale"/> across.</summary>
+            public float Sink(float widthScale, float heightScale, float bury, float slopeDegrees)
             {
-                float sink = bottom * scale;
+                float sink = bottom * heightScale;
                 if (bury > 0f)
                 {
-                    float onSlope = Mathf.Tan(Mathf.Min(slopeDegrees, 60f) * Mathf.Deg2Rad) * radius;
-                    sink += Mathf.Min(Mathf.Max(bury * height, onSlope), 0.6f * height) * scale;
+                    float tall = height * heightScale;
+                    float onSlope = Mathf.Tan(Mathf.Min(slopeDegrees, 60f) * Mathf.Deg2Rad) * radius * widthScale;
+                    sink += Mathf.Min(Mathf.Max(bury * tall, onSlope), 0.6f * tall);
                 }
                 return sink;
             }
