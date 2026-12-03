@@ -10,7 +10,8 @@ namespace CarParty.UI
     /// <summary>
     /// What floats over the cars, drawn on the screen: each other player's plate (the mode's badge, their name in their
     /// colour, a green HAZIR in the room once they are ready), smaller the further away, faded behind walls and in the
-    /// distance; and anyone's emote (the local car's too), popping up over the plate for a few seconds. Also a mode's
+    /// distance; and anyone's emote (the local car's too) in a speech bubble that pops up over the plate with a jelly
+    /// wobble for a few seconds - two players sending the same one at the same moment get a heart over both: a combo. Also a mode's
     /// target marks on the cars (<see cref="AddMark"/>: the combat race's lock brackets) and the grey of a smoke cloud
     /// over the view (<see cref="SetSmoke"/>), in the HUD's own font.
     /// </summary>
@@ -23,7 +24,7 @@ namespace CarParty.UI
 
         sealed class Plate
         {
-            public VisualElement root, emote, emoteIcon;
+            public VisualElement root, emote, emoteIcon, heart;
             public Label badge, name, ready;
             public string shownName, shownBadge;
             public int shownEmote = -2;
@@ -33,6 +34,11 @@ namespace CarParty.UI
         readonly Dictionary<NetworkPlayer, Plate> plates = new();
         readonly List<NetworkPlayer> gone = new();
         static readonly Texture2D[] EmoteIcons = new Texture2D[NetworkPlayer.Emotes.Length];
+
+        // The combo: two players' same emote within this many seconds of each other; the heart shows this long.
+        const float ComboWindow = 1.5f, HeartSeconds = 1.8f;
+        static readonly Dictionary<NetworkPlayer, float> comboAt = new();
+        static Texture2D heartTexture;
 
         public WorldLabels()
         {
@@ -44,6 +50,21 @@ namespace CarParty.UI
             smoke.style.left = smoke.style.top = smoke.style.right = smoke.style.bottom = 0f;
             smoke.style.display = DisplayStyle.None;
             Add(smoke); // first: under the plates and marks
+            RegisterCallback<AttachToPanelEvent>(_ => NetworkPlayer.Emoted += OnEmoted);
+            RegisterCallback<DetachFromPanelEvent>(_ => NetworkPlayer.Emoted -= OnEmoted);
+        }
+
+        // Every machine hears every emote (NetworkPlayer.EmoteRpc): the combo is found on each by itself.
+        static void OnEmoted(NetworkPlayer who)
+        {
+            if (!who) return;
+            float now = Time.unscaledTime;
+            foreach (var other in NetworkPlayer.All)
+            {
+                if (!other || other == who || other.Emote != who.Emote || now - other.EmoteTime > ComboWindow) continue;
+                comboAt[who] = now;
+                comboAt[other] = now;
+            }
         }
 
         // ---------- Target marks and smoke (set by a mode every frame) ----------
@@ -213,7 +234,15 @@ namespace CarParty.UI
             var plate = new Plate { root = Make<VisualElement>("plate") };
             plate.emote = Make<VisualElement>("plate-emote");
             plate.emoteIcon = Make<VisualElement>("plate-emote-icon");
-            plate.emote.Add(plate.emoteIcon);
+            // A speech bubble round the icon, its tail pointing down at the car; the combo's heart over it.
+            var bubble = Make<VisualElement>("plate-emote-bubble");
+            bubble.Add(plate.emoteIcon);
+            plate.emote.Add(bubble);
+            plate.emote.Add(Make<VisualElement>("plate-emote-tail"));
+            plate.heart = Make<VisualElement>("plate-emote-heart");
+            plate.heart.style.backgroundImage = HeartTexture();
+            plate.heart.style.display = DisplayStyle.None;
+            plate.emote.Add(plate.heart);
             plate.badge = Make<Label>("plate-badge");
             plate.name = Make<Label>("plate-name");
             plate.ready = Make<Label>("plate-ready");
@@ -316,7 +345,22 @@ namespace CarParty.UI
             float pop = age < 0.25f ? EaseOutBack(age / 0.25f) : 1f;
             float leave = Mathf.Clamp01((age - (EmoteSeconds - 0.4f)) / 0.4f);
             float bob = Mathf.Sin(age * 6f) * 3f * (1f - leave);
-            plate.emote.style.scale = new Scale(new Vector3(pop, pop, 1f));
+            // Jelly: wider as it gets shorter and back, a few times, dying away.
+            float wobble = 0.16f * Mathf.Sin(age * 19f) * Mathf.Exp(-age * 5f);
+            plate.emote.style.scale = new Scale(new Vector3(pop * (1f + wobble), pop * (1f - wobble), 1f));
+            // The combo's heart: pops up over the bubble, beats twice and floats off.
+            bool combo = comboAt.TryGetValue(player, out float comboTime) && Time.unscaledTime - comboTime < HeartSeconds;
+            plate.heart.style.display = combo ? DisplayStyle.Flex : DisplayStyle.None;
+            if (combo)
+            {
+                float h = Time.unscaledTime - comboTime;
+                float grow = h < 0.3f ? EaseOutBack(h / 0.3f) : 1f;
+                float beat = 1f + 0.18f * Mathf.Max(0f, Mathf.Sin(h * 14f)) * Mathf.Clamp01(1.2f - h);
+                float off = Mathf.Clamp01((h - (HeartSeconds - 0.5f)) / 0.5f);
+                plate.heart.style.scale = new Scale(new Vector3(grow * beat, grow * beat, 1f));
+                plate.heart.style.translate = new Translate(0f, -h * 18f);
+                plate.heart.style.opacity = 1f - off;
+            }
             plate.emote.style.translate = new Translate(0f, -leave * 30f + bob);
             plate.emote.style.opacity = 1f - leave;
         }
@@ -325,6 +369,42 @@ namespace CarParty.UI
         {
             if (!EmoteIcons[index]) EmoteIcons[index] = Resources.Load<Texture2D>($"Emotes/{NetworkPlayer.Emotes[index]}");
             return EmoteIcons[index];
+        }
+
+        // A heart, drawn once: red with a soft dark rim and a white glint.
+        static Texture2D HeartTexture()
+        {
+            if (heartTexture) return heartTexture;
+            const int size = 64;
+            heartTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "ComboHeart", wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            float Inside(float px, float py)
+            {
+                // (x² + y² - 1)³ - x² y³ <= 0, the classic heart, filling the square.
+                float x = (px / size - 0.5f) * 2.6f, y = (py / size - 0.45f) * 2.6f;
+                float a = x * x + y * y - 1f;
+                return a * a * a - x * x * y * y * y;
+            }
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                // 4 samples a pixel for a smooth edge; the rim where it is nearly outside.
+                int hits = 0, rim = 0;
+                for (int k = 0; k < 4; k++)
+                {
+                    float v = Inside(x + 0.25f + (k & 1) * 0.5f, y + 0.25f + (k >> 1) * 0.5f);
+                    if (v <= 0f) hits++;
+                    if (v <= 0f && v > -0.06f) rim++;
+                }
+                Color c = Color.Lerp(new Color(1f, 0.27f, 0.42f), new Color(0.45f, 0.04f, 0.12f), rim / 4f);
+                float gx = x / (float)size - 0.33f, gy = y / (float)size - 0.62f;
+                if (gx * gx + gy * gy < 0.006f) c = Color.Lerp(c, Color.white, 0.8f);
+                c.a = hits / 4f;
+                pixels[y * size + x] = c;
+            }
+            heartTexture.SetPixels32(pixels);
+            heartTexture.Apply(false, true);
+            return heartTexture;
         }
 
         static float EaseOutBack(float t)

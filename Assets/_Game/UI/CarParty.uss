@@ -2332,16 +2332,45 @@
     background-color: var(--green);
 }
 
-/* The emote over a car: the icon alone, no plate and no word. */
+/* The emote over a car: the icon in a round speech bubble with a tail down to the car, no word; a combo's heart over
+   it (WorldLabels). */
 .plate-emote {
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     transform-origin: bottom;
 }
 
+.plate-emote-bubble {
+    padding: 8px;
+    border-radius: 40px;
+    border-width: 3px;
+    border-color: var(--ink);
+    background-color: rgb(255, 255, 255);
+}
+
 .plate-emote-icon {
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* The tail: a square turned on its corner, its top half hidden under the bubble. */
+.plate-emote-tail {
+    width: 16px;
+    height: 16px;
+    margin-top: -11px;
+    rotate: 45deg;
+    border-right-width: 3px;
+    border-bottom-width: 3px;
+    border-color: var(--ink);
+    background-color: rgb(255, 255, 255);
+}
+
+.plate-emote-heart {
+    position: absolute;
+    top: -34px;
+    width: 40px;
+    height: 40px;
     -unity-background-scale-mode: scale-to-fit;
 }
 

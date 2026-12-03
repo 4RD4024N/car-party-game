@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Impact;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,7 +35,10 @@ namespace CarParty.EditorTools
             "Map_Combat_Dino", "Map_Combat_Travertine", "Map_Combat_Future", "Map_Combat_Poligon",
             "Map_Race_Highland", "Map_Hill_01", "Map_Hill_02", "Map_Hill_03", "Map_Hill_04",
             "Map_Park_03", "Map_Park_Cinema", "Map_Park_Stop", "Map_Parking", "Map_Cops_Prison",
+            // The room: no cones (it has its street's things), beach balls to play with while waiting.
+            LobbyMap,
         };
+        const string LobbyMap = "Map_Lobby";
 
         const float PropCell = 2.5f;           // the grid's step (m)
         const float PropStep = 0.5f;           // the highest step a car takes between cells (m)
@@ -245,7 +249,8 @@ namespace CarParty.EditorTools
             // Spread out over the walls, the same every time.
             var random = new System.Random(mapName.Aggregate(17, (h, ch) => h * 31 + ch));
             var order = walls.OrderBy(_ => random.Next()).ToList();
-            int groups = Mathf.Clamp(reached.Count / 450, 3, 12);
+            bool lobby = mapName == LobbyMap;
+            int groups = lobby ? 0 : Mathf.Clamp(reached.Count / 450, 3, 12);
             var picked = new List<Vector3>();
             var parent = new GameObject(LoosePropsRoot).transform;
             var crateLook = CreateMaterial("Crate", new Color(0.72f, 0.5f, 0.28f), 0.15f);
@@ -264,6 +269,26 @@ namespace CarParty.EditorTools
                 if (placed == 0) continue;
                 picked.Add(site);
                 props += placed;
+            }
+            // The room's beach balls: in the open, near where the cars wait, apart from each other.
+            if (lobby)
+            {
+                var balls = new List<Vector3>();
+                foreach (int key in reached.OrderBy(_ => random.Next()))
+                {
+                    if (balls.Count >= LobbyBalls.Length) break;
+                    var c = Centre(key % nx, key / nx);
+                    Vector3 site = new(c.x, heightOf[key], c.z);
+                    float fromStart = starts.Min(st => Vector3.Distance(st, site));
+                    if (fromStart < 12f || fromStart > 40f || !triggers.All(b => !b.Contains(site))
+                        || markers.Any(m => (m - site).sqrMagnitude < 36f) || balls.Any(b => (b - site).sqrMagnitude < 100f)) continue;
+                    float size = LobbyBalls[balls.Count];
+                    // Room for it: nothing in the ball's space.
+                    if (Physics.CheckSphere(site + Vector3.up * (size * 0.5f + 0.1f), size * 0.5f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    BeachBall(parent, site, size);
+                    balls.Add(site);
+                    props++;
+                }
             }
             // Too few walls (an open field, a yard): in the open, kept well clear of the play.
             if (picked.Count < groups)
@@ -306,6 +331,75 @@ namespace CarParty.EditorTools
             if (Physics.CheckBox(new Vector3(at.x, floor + half.y + 0.05f, at.z), half, rotation, ~0, QueryTriggerInteraction.Ignore))
                 return float.NaN;
             return floor;
+        }
+
+        /// <summary>The room's beach balls' sizes (m across): a big one and two smaller.</summary>
+        static readonly float[] LobbyBalls = { 2.4f, 1.6f, 1.6f };
+
+        /// <summary>
+        /// A beach ball: big, light and very bouncy, floating along in the air (high drag), striped red, white, blue,
+        /// yellow and green. Networked like the football (the host simulates it, every car can bump it).
+        /// </summary>
+        static void BeachBall(Transform parent, Vector3 floor, float size)
+        {
+            var ball = Solid(PrimitiveType.Sphere, "BeachBall", parent, floor + Vector3.up * (size * 0.5f + 0.05f),
+                new Vector3(0f, size * 37f, 90f), Vector3.one * size, BeachBallMaterial());
+            ball.GetComponent<SphereCollider>().sharedMaterial = BeachBallPhysics();
+            AddBody(ball, 3f + size * 2f);
+            var body = ball.GetComponent<Rigidbody>();
+            body.linearDamping = 0.45f;
+            body.angularDamping = 0.35f;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            ImpactSurfaceTag.Set(ball, ImpactSurface.Rubber);
+            MakeNetworked(ball);
+        }
+
+        static PhysicsMaterial BeachBallPhysics()
+        {
+            const string path = Root + "/Materials/BeachBall.physicMaterial";
+            var material = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
+            if (!material)
+            {
+                material = new PhysicsMaterial("BeachBall");
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.bounciness = 0.85f;
+            material.dynamicFriction = 0.3f;
+            material.staticFriction = 0.3f;
+            material.bounceCombine = PhysicsMaterialCombine.Maximum;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        // Its stripes round the sphere's longitude (the sphere's u), white caps at the poles.
+        static Material BeachBallMaterial()
+        {
+            const string texturePath = Root + "/Art/Props/BeachBall.png";
+            if (!File.Exists(texturePath))
+            {
+                const int w = 256, h = 128;
+                var colours = new[]
+                {
+                    new Color(0.93f, 0.16f, 0.16f), Color.white, new Color(0.13f, 0.42f, 0.9f),
+                    new Color(1f, 0.84f, 0.12f), Color.white, new Color(0.2f, 0.72f, 0.3f),
+                };
+                var texture = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float v = y / (float)(h - 1);
+                    Color c = v < 0.1f || v > 0.9f ? Color.white : colours[x * colours.Length / w];
+                    texture.SetPixel(x, y, c);
+                }
+                texture.Apply();
+                File.WriteAllBytes(texturePath, texture.EncodeToPNG());
+                Object.DestroyImmediate(texture);
+                AssetDatabase.ImportAsset(texturePath);
+            }
+            var material = CreateMaterial("BeachBall", Color.white, 0.55f);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath));
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static int ConeLine(Transform parent, Vector3 site, Vector3 along, int count, Material look)
