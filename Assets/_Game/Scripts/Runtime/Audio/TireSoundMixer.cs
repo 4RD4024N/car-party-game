@@ -6,9 +6,11 @@ namespace CarParty.Audio
     /// A car's tyre noise, layered as driving simulators do it (ported from Muavin Sim): three loops
     /// (<see cref="TireAudioSynth"/>) faded in over their own range of how far past their grip the tyres work, pitched
     /// by how fast the contact patch rubs over the road:
-    ///   scrub  - at the edge of the grip (0.6-1 of the peak): a grainy rush, the tyre talking;
-    ///   squeal - past the peak (1-2.5): the howl, rising in pitch as the slip and the rubbing grow;
-    ///   skid   - sliding outright (from 1.8: locked, a big drift): a rough, chattering roar, lower.
+    ///   scrub  - just past the grip (1.1-1.6 of the peak): a grainy rush, the tyre talking;
+    ///   squeal - well past the peak (1.5-2.8): the howl, rising in pitch as the slip and the rubbing grow;
+    ///   skid   - sliding outright (from 2.4: locked, a big drift): a rough, chattering roar, lower.
+    /// A tyre only working near its grip - a quick turn, a little wheelspin - stays quiet; the whole is kept low
+    /// (<see cref="Loudness"/>Scale) under the engine.
     /// How loud is how hard the tyre slides (<see cref="SlideAmount"/>): a tyre just past its grip only whispers the
     /// squeal, a full drift screams it. Louder too as the wheel is pressed harder and as more wheels join in; eased in
     /// over a tenth of a second and away over a fifth. A tyre letting go all at once gives a short chirp first, louder
@@ -96,24 +98,27 @@ namespace CarParty.Audio
         /// 4.5 times it) and how fast its patch rubs over the road (up to 15 m/s), the slip counting most.
         /// </summary>
         public static float SlideAmount(float slipOverPeak, float rubSpeed) =>
-            0.65f * Mathf.Pow(Mathf.Clamp01((slipOverPeak - 0.9f) / 3.6f), 0.8f)
+            0.65f * Mathf.Pow(Mathf.Clamp01((slipOverPeak - 1.3f) / 3.2f), 0.8f)
             + 0.35f * Mathf.Pow(Mathf.Clamp01(rubSpeed / 15f), 0.7f);
 
         /// <summary>
         /// slipOverPeak: the tyre's slip over its grip (1: the peak); rubSpeed: m/s the patch rubs the road; load: how
         /// hard it's pressed (1: its share of the weight); sliding: wheels past their grip; heavy: a truck's tyres.
         /// </summary>
+        /// <summary>All the tyre noise this much of what it was: under the engine, not over it.</summary>
+        const float LoudnessScale = 0.55f;
+
         public void Update(float slipOverPeak, float rubSpeed, float load, int sliding, bool heavy, float volume, float dt)
         {
             BindClips();
 
             surfaceScale = Mathf.MoveTowards(surfaceScale, Mathf.Max(0f, SurfaceScale), dt * 4f);
-            volume *= surfaceScale;
+            volume *= surfaceScale * LoudnessScale;
 
             // Let go all at once (gripping a moment ago, well past the peak now, rubbing): the chirp, louder rubbing faster.
             clock += dt;
-            if (slipOverPeak < 0.85f) grippedAt = clock;
-            if (slipOverPeak > 1.3f && clock - grippedAt < 0.2f && rubSpeed > 1.5f && clock - chirpedAt > 0.5f && chirpClip)
+            if (slipOverPeak < 1.0f) grippedAt = clock;
+            if (slipOverPeak > 1.9f && clock - grippedAt < 0.2f && rubSpeed > 3f && clock - chirpedAt > 0.5f && chirpClip)
             {
                 chirpedAt = clock;
                 ChirpCount++;
@@ -131,10 +136,10 @@ namespace CarParty.Audio
             // Heard only rubbing: a tyre standing on a slope is wound up but makes no sound. The squeal and the skid as
             // loud as the slide is hard: from a whisper just past the grip to full in a big drift.
             float hardness = Mathf.Lerp(0.12f, 1f, SlideAmount(slip, rub));
-            float moving = Smooth(0.3f, 2f, rub);
-            float scrubWant = Smooth(0.6f, 1f, slip) * (1f - 0.65f * Smooth(1.3f, 2.2f, slip)) * moving;
-            float squealWant = Smooth(0.95f, 1.6f, slip) * (1f - 0.6f * Smooth(2.4f, 4f, slip)) * Smooth(0.5f, 2.5f, rub) * hardness;
-            float skidWant = Smooth(1.8f, 3.5f, slip) * Smooth(1f, 5f, rub) * hardness;
+            float moving = Smooth(1f, 3.5f, rub);
+            float scrubWant = Smooth(1.1f, 1.6f, slip) * (1f - 0.65f * Smooth(1.8f, 2.6f, slip)) * moving;
+            float squealWant = Smooth(1.5f, 2.3f, slip) * (1f - 0.6f * Smooth(3f, 4.5f, slip)) * Smooth(1.5f, 4f, rub) * hardness;
+            float skidWant = Smooth(2.4f, 4f, slip) * Smooth(2f, 6f, rub) * hardness;
             scrubLevel = Ease(scrubLevel, scrubWant, dt);
             squealLevel = Ease(squealLevel, squealWant, dt);
             skidLevel = Ease(skidLevel, skidWant, dt);

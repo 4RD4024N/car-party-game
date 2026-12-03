@@ -4,8 +4,8 @@ using UnityEngine;
 namespace CarParty.Cars
 {
     /// <summary>
-    /// Spinning rims blur: over each wheel's outer face a disc (CarParty/Wheel Blur) of the rim's own tone, in rings -
-    /// a darker hub, the smeared spokes, the bright lip - that fades in as the wheel spins up. At speed the spokes stop
+    /// Spinning rims blur: over each wheel's outer face a disc (CarParty/Wheel Blur) of the rim's own colour - as it
+    /// looks, painted or stock, a little faded, never a grey veil over it - that fades in as the wheel spins up. At speed the spokes stop
     /// strobing backwards and read as a turning wheel. Only the look: from the wheel's tread speed and the car's own
     /// movement, on every machine.
     /// </summary>
@@ -14,7 +14,9 @@ namespace CarParty.Cars
     {
         // Wheel spin (rad/s) where the blur starts showing and where it is full (a 0.33 m wheel: about 20 and 95 km/h).
         const float StartSpin = 17f, FullSpin = 80f;
-        const float MaxAlpha = 0.5f;
+        const float MaxAlpha = 0.42f;
+        // The blur's colour: the rim's, this much toward its own grey and toward white (a smeared wheel reads paler).
+        const float Fade = 0.18f, Lift = 0.06f;
         // When the rim cannot be measured from the mesh: the disc's radius over the tyre's.
         const float RimShare = 0.66f;
         // How far in front of the spokes' face the disc sits (metres): just enough not to fight with them.
@@ -33,14 +35,21 @@ namespace CarParty.Cars
             public Material material;
             public Color tint;
             public float radius;
+            public Renderer rim;
         }
 
         readonly List<Disc> discs = new();
         CarController car;
+        CarVisuals visuals;
+        int rimVersion = -1;
         Vector3 lastPosition;
         float speed;
 
-        void Awake() => car = GetComponent<CarController>();
+        void Awake()
+        {
+            car = GetComponent<CarController>();
+            visuals = GetComponent<CarVisuals>();
+        }
 
         void OnEnable() => lastPosition = transform.position;
 
@@ -68,6 +77,11 @@ namespace CarParty.Cars
             }
             lastPosition = position;
             if (!Bound()) Bind();
+            if (visuals && visuals.RimVersion != rimVersion)
+            {
+                rimVersion = visuals.RimVersion;
+                foreach (var d in discs) if (d.rim) d.tint = RimTone(d.rim);
+            }
 
             foreach (var d in discs)
             {
@@ -127,6 +141,7 @@ namespace CarParty.Cars
                 renderer.receiveShadows = false;
                 d.material = new Material(shader) { name = "WheelBlur (instance)" };
                 d.material.SetTexture(BaseMapId, RingTexture());
+                d.rim = renderer0;
                 d.tint = RimTone(renderer0);
                 renderer.sharedMaterial = d.material;
                 d.gameObject = go;
@@ -196,22 +211,18 @@ namespace CarParty.Cars
             return Mathf.Sqrt(y * y + z * z);
         }
 
-        // The rim's tone: the lightest of the wheel's materials that is not the tyre's rubber.
+        // The blur's tone: the rim face's colour as it looks (CarVisuals.RimSlot, ApparentColor: painted or stock), a
+        // touch faded - a little of its saturation gone and lifted slightly toward white.
         static Color RimTone(Renderer renderer)
         {
-            Color best = new(0.62f, 0.63f, 0.65f);
-            float bestLuma = -1f;
-            if (!renderer) return best;
-            foreach (var m in renderer.sharedMaterials)
-            {
-                if (!m || !m.HasProperty(BaseColorId)) continue;
-                string n = m.name.ToLowerInvariant();
-                if (n.Contains("tyre") || n.Contains("tire") || n.Contains("rubber")) continue;
-                Color c = m.GetColor(BaseColorId);
-                float luma = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
-                if (luma > bestLuma) { bestLuma = luma; best = c; }
-            }
-            return bestLuma < 0.04f ? new Color(0.25f, 0.25f, 0.27f) : best;
+            var materials = renderer ? renderer.sharedMaterials : null;
+            int slot = CarVisuals.RimSlot(materials);
+            Color c = slot >= 0 ? CarVisuals.ApparentColor(materials[slot]) : new Color(0.25f, 0.25f, 0.27f);
+            float luma = c.r * 0.299f + c.g * 0.587f + c.b * 0.114f;
+            c = Color.Lerp(c, new Color(luma, luma, luma), Fade);
+            c = Color.Lerp(c, Color.white, Lift);
+            c.a = 1f;
+            return c;
         }
 
         // A unit disc in the YZ plane facing +X, its UVs over the ring texture.
@@ -256,10 +267,11 @@ namespace CarParty.Cars
                 float dx = (x + 0.5f) / size * 2f - 1f, dy = (y + 0.5f) / size * 2f - 1f;
                 float r = Mathf.Sqrt(dx * dx + dy * dy);
                 float cap = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.06f, 0.14f, r));          // the cap stays clear
-                float nuts = Mathf.Exp(-Mathf.Pow((r - 0.2f) / 0.06f, 2f)) * 0.25f;                 // the nuts' smear
+                float nuts = Mathf.Exp(-Mathf.Pow((r - 0.2f) / 0.06f, 2f)) * 0.2f;                  // the nuts' smear
                 float edge = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1f, 0.82f, r));            // soft into the lip
                 float alpha = Mathf.Clamp01((0.78f + nuts) * cap * edge);
-                float tone = Mathf.Lerp(0.72f, 0.88f, Mathf.InverseLerp(0.15f, 0.9f, r)) - nuts * 0.6f;
+                // Near white: the tint carries the rim's colour; a grey here greyed every rim.
+                float tone = Mathf.Lerp(0.94f, 1f, Mathf.InverseLerp(0.15f, 0.9f, r)) - nuts * 0.3f;
                 pixels[y * size + x] = new Color(tone, tone, tone, alpha);
             }
             ringTexture.SetPixels32(pixels);

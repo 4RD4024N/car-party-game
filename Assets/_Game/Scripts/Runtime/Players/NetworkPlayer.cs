@@ -90,6 +90,9 @@ namespace CarParty.Players
         readonly NetworkVariable<byte> carModel = new();
         readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
         readonly NetworkVariable<byte> paintFinish = new();
+        /// <summary>The rims' paint (CarVisuals.RimColors) and the hat (CarVisuals.HatIds); -1 the model's rims, no hat.</summary>
+        readonly NetworkVariable<sbyte> rimColor = new(-1);
+        readonly NetworkVariable<sbyte> hat = new(-1);
         /// <summary>Mode override (football team colour); alpha 0 means none.</summary>
         readonly NetworkVariable<Color32> teamColor = new();
         /// <summary>Mode override of the car model (the police car); -1 means the player's own.</summary>
@@ -148,6 +151,10 @@ namespace CarParty.Players
         public int CarModel => carModel.Value;
         /// <summary>The paint's finish the player picked (gloss, metallic, matte, pearl).</summary>
         public PaintFinish Finish => (PaintFinish)Mathf.Min(paintFinish.Value, CarVisuals.FinishCount - 1);
+        /// <summary>The rims' paint the player picked (CarVisuals.RimColors), -1 for the model's own.</summary>
+        public int RimColor => rimColor.Value;
+        /// <summary>The hat the player picked (CarVisuals.HatIds), -1 for none.</summary>
+        public int Hat => hat.Value;
 
         /// <summary>How far this player's machine is with the map change <paramref name="token"/> (0 .. 1; 0 before it starts on it).</summary>
         public float LoadProgress(int token) => loadMark.Value.Token == token ? loadMark.Value.Percent / 100f : 0f;
@@ -306,6 +313,8 @@ namespace CarParty.Players
             carModel.OnValueChanged += OnLookChanged;
             colorIndex.OnValueChanged += OnLookChanged;
             paintFinish.OnValueChanged += OnLookChanged;
+            rimColor.OnValueChanged += OnLookChanged;
+            hat.OnValueChanged += OnLookChanged;
             teamColor.OnValueChanged += OnLookChanged;
             modelOverride.OnValueChanged += OnLookChanged;
             handling.OnValueChanged += OnHandlingChanged;
@@ -325,7 +334,11 @@ namespace CarParty.Players
                 slot.Value = approved?.Slot ?? all.Count;
                 displayName.Value = Truncate(approved?.Payload.playerName ?? $"Oyuncu {slot.Value + 1}");
                 steamId.Value = approved?.Payload.steamId ?? 0;
-                if (approved != null) ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
+                if (approved != null)
+                {
+                    ApplyLookChoice(approved.Payload.carModel, approved.Payload.colorIndex, approved.Payload.paintFinish);
+                    ApplyExtras(approved.Payload.rimColor, approved.Payload.hat);
+                }
             }
 
             ApplyLook();
@@ -371,6 +384,8 @@ namespace CarParty.Players
             carModel.OnValueChanged -= OnLookChanged;
             colorIndex.OnValueChanged -= OnLookChanged;
             paintFinish.OnValueChanged -= OnLookChanged;
+            rimColor.OnValueChanged -= OnLookChanged;
+            hat.OnValueChanged -= OnLookChanged;
             teamColor.OnValueChanged -= OnLookChanged;
             modelOverride.OnValueChanged -= OnLookChanged;
             handling.OnValueChanged -= OnHandlingChanged;
@@ -959,6 +974,8 @@ namespace CarParty.Players
             visuals.SetModel(DrivenModel);
             visuals.SetColor(Color);
             visuals.SetFinish(Finish);
+            visuals.SetRimColor(RimColor);
+            visuals.SetHat(Hat);
         }
 
         /// <summary>
@@ -1013,6 +1030,29 @@ namespace CarParty.Players
             PlayerProfile.ColorIndex = color;
             PlayerProfile.Finish = finish;
             ChangeLookRpc(model, color, finish);
+        }
+
+        /// <summary>Owner, in the room: change the rims' paint and the hat (remembered for next time).</summary>
+        public void ChangeExtras(int rim, int hatIndex)
+        {
+            if (!IsOwner) return;
+            PlayerProfile.RimColor = rim;
+            PlayerProfile.Hat = hatIndex;
+            ChangeExtrasRpc(rim, hatIndex);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void ChangeExtrasRpc(int rim, int hatIndex)
+        {
+            if (!GameManager.Instance || GameManager.Instance.State != GameState.Lobby) return;
+            if (!TakeLookToken()) return;
+            ApplyExtras(rim, hatIndex);
+        }
+
+        void ApplyExtras(int rim, int hatIndex)
+        {
+            rimColor.Value = (sbyte)(rim >= 0 && rim < CarVisuals.RimColors.Length ? rim : -1);
+            hat.Value = (sbyte)(hatIndex >= 0 && hatIndex < CarVisuals.HatIds.Length ? hatIndex : -1);
         }
 
         // Host: how many look changes this player may still send now. Each one costs one, one comes back every second, at

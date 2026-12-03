@@ -811,7 +811,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r eski y\xFCk kamyonu; kalk\u0131\u015F\u0131 ve d\xF6n\xFC\u015Fleri yava\u015F, arka \xE7eki\u015Fli."
+      summary: 
       massScale: 1.45
       powerScale: 0.89
       launchScale: 1
@@ -860,7 +860,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Uzun ve a\u011F\u0131r g\xF6vde; yumu\u015Fak, \xF6l\xE7\xFCl\xFC bir klasik sedan s\xFCr\xFC\u015F\xFC."
+      summary: 
       massScale: 1.38
       powerScale: 1
       launchScale: 1
@@ -909,7 +909,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "G\xFC\xE7l\xFC V8 ve arka \xE7eki\u015F; d\xFCzl\xFCkte h\u0131zl\u0131, virajda kaymaya yatk\u0131n."
+      summary: 
       massScale: 1.15
       powerScale: 1.25
       launchScale: 1
@@ -958,7 +958,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "D\xF6rt \xE7eker arazi arac\u0131; y\xFCksek tutu\u015F ve yumu\u015Fak s\xFCspansiyon."
+      summary: 
       massScale: 1.2
       powerScale: 1
       launchScale: 1
@@ -1007,7 +1007,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Hafif klasik pikap; sade, arkadan iti\u015Fli ve dengeli."
+      summary: 
       massScale: 1.12
       powerScale: 0.76
       launchScale: 1
@@ -1056,7 +1056,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Daha g\xFC\xE7l\xFC pikap; iyi kalk\u0131\u015F, y\xFCksekte duran g\xF6vde ve arka \xE7eki\u015F."
+      summary: 
       massScale: 1.35
       powerScale: 1.18
       launchScale: 1
@@ -1105,7 +1105,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\u011F\u0131r polis SUV'si; g\xFC\xE7l\xFC takip h\u0131zlanmas\u0131 ve d\xF6rt \xE7eker \xE7eki\u015F."
+      summary: 
       massScale: 1.42
       powerScale: 1.26
       launchScale: 1
@@ -1154,7 +1154,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "H\u0131zl\u0131 polis sedan\u0131; arkadan iti\u015Fli, seri vites, \xE7evik y\xF6n de\u011Fi\u015Fimi ve g\xFC\xE7l\xFC kalk\u0131\u015F."
+      summary: 
       massScale: 1.02
       powerScale: 1.18
       launchScale: 1
@@ -1203,7 +1203,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Klasik y\xFCksek SUV; a\u011F\u0131r kalk\u0131\u015Fl\u0131 ve \xF6l\xE7\xFCl\xFC d\xF6n\xFC\u015Fl\xFC d\xF6rt \xE7eker."
+      summary: 
       massScale: 1.38
       powerScale: 0.91
       launchScale: 1
@@ -1252,7 +1252,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Klasik sedan; \xF6nden \xE7eki\u015Fi ve dengeli tutu\u015Fuyla kolay kontrol edilir."
+      summary: 
       massScale: 0.98
       powerScale: 0.79
       launchScale: 1
@@ -1301,7 +1301,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Klasik GT coupe; en y\xFCksek son h\u0131z ve g\xFC\xE7l\xFC arka \xE7eki\u015F."
+      summary: 
       massScale: 0.95
       powerScale: 1.12
       launchScale: 1
@@ -1350,7 +1350,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "A\xE7\u0131k tavanl\u0131 klasik spor; a\u011F\u0131r g\xF6vde ve daha fazla g\xF6vde sal\u0131n\u0131m\u0131."
+      summary: 
       massScale: 1.15
       powerScale: 1.09
       launchScale: 1
@@ -1399,7 +1399,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Hafif klasik roadster; \xE7ok \xE7evik, y\xFCksek tutu\u015Flu ve k\u0131sa vitesli."
+      summary: 
       massScale: 0.93
       powerScale: 0.82
       launchScale: 1
@@ -1448,7 +1448,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "\xC7ekici; y\xFCk ta\u015F\u0131maya uygun torklu kalk\u0131\u015F, s\u0131n\u0131rl\u0131 son h\u0131z."
+      summary: 
       massScale: 1.55
       powerScale: 1.18
       launchScale: 1
@@ -1497,7 +1497,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Uzun dingil mesafeli t\u0131r; a\u011F\u0131r, yava\u015F ve g\xF6rece dengeli d\xF6n\xFC\u015Fl\xFC."
+      summary: 
       massScale: 1.62
       powerScale: 1.38
       launchScale: 1
@@ -1546,7 +1546,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "Y\xFCksek tavanl\u0131 van; yava\u015F h\u0131zlan\u0131r ve virajlarda daha fazla yatar."
+      summary: 
       massScale: 1.4
       powerScale: 0.73
       launchScale: 1
@@ -1595,7 +1595,7 @@ MonoBehaviour:
     - wheelRR
     bodyStrips: 
     tuning:
-      summary: "K\u0131sa mesafe da\u011F\u0131t\u0131m kamyonu; a\u011F\u0131r y\xFCk\xFCne g\xF6re \xE7evik ve kolay d\xF6ner."
+      summary: 
       massScale: 1.18
       powerScale: 0.84
       launchScale: 1

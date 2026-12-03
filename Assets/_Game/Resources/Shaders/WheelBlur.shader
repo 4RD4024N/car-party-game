@@ -1,5 +1,5 @@
 // A spinning rim's blur (WheelBlur.cs): a see-through disc over the wheel's outer face, its rings from _BaseMap tinted
-// by _BaseColor (alpha: how much it shows). Lit simply - the main light on both faces and the ambient - so it sits in
+// by _BaseColor (alpha: how much it shows). Lit simply - the main light on the face it falls on and the ambient - so it sits in
 // the scene's light by day and at night; no shadows of its own.
 Shader "CarParty/Wheel Blur"
 {
@@ -46,7 +46,9 @@ Shader "CarParty/Wheel Blur"
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, v.uv);
                 float3 n = normalize(v.normalWS);
                 Light light = GetMainLight();
-                half3 lit = SampleSH(n) + light.color * (0.25 + 0.75 * abs(dot(n, light.direction)));
+                // Lit as the rim under it is (diffuse, the sun only on the side it falls on): a disc lit brighter than its
+                // wheel - the old floor and both-sided light - laid a grey veil over the rims on the shaded side.
+                half3 lit = SampleSH(n) + light.color * saturate(dot(n, light.direction));
                 half3 color = tex.rgb * _BaseColor.rgb * lit;
                 color = MixFog(color, v.fog);
                 return half4(color, tex.a * _BaseColor.a);

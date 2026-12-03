@@ -24,6 +24,8 @@ namespace CarParty.EditorTools
     /// the islands built again and split off (<see cref="RebuildSumoMaps"/>).</item>
     /// <item>The drift course (DriftPortTrack) or its map builder changed since Map_Drift_Port was built: the port built
     /// again around the course (<see cref="DriftPortBuilder"/>).</item>
+    /// <item>A map that should have loose things to knock over (cones, crates) and has not, a rebuilt one too: they are
+    /// laid out along its walls (<see cref="PlaceLoosePropsIfOutOfDate"/>).</item>
     /// <item>Code changed during Play mode compiles once play stops, not in the middle of it (a reload mid-play
     /// leaves the running game broken).</item>
     /// </list>
@@ -36,7 +38,7 @@ namespace CarParty.EditorTools
         // Party and weapon models come in: read by name at runtime, only their import needs setting up.
         static readonly HashSet<string> modelImportsDue = new(StringComparer.OrdinalIgnoreCase);
         // carsDue: look at the cars; carNews: a model really came in or changed (fit again even if the list matches).
-        static bool carsDue, carNews, playgroundDue, driftPortDue, waitingLogged, upkeepFailed;
+        static bool carsDue, carNews, playgroundDue, driftPortDue, loosePropsDue, waitingLogged, upkeepFailed;
         static double nextTry;
 
         /// <summary>EditorPrefs: Preferences → General → Script Changes While Playing (1: recompile after finished playing).</summary>
@@ -91,7 +93,7 @@ namespace CarParty.EditorTools
 
         static void RunDueUpkeep()
         {
-            if (!carsDue && !playgroundDue && !driftPortDue) return;
+            if (!carsDue && !playgroundDue && !driftPortDue && !loosePropsDue) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || EditorApplication.isUpdating
                 || BuildPipeline.isBuildingPlayer || EditorApplication.timeSinceStartup < nextTry) return;
             nextTry = EditorApplication.timeSinceStartup + 1.5;
@@ -123,6 +125,7 @@ namespace CarParty.EditorTools
             if (playgroundDue)
             {
                 playgroundDue = false;
+                loosePropsDue = true;
                 Try("playground", UpdatePlayground);
                 Try("lobby", BuildLobbyGarageIfOutOfDate);
                 Try("cops maps", BuildCopsMapsIfOutOfDate); // after the playground's: a rebuilt Playground has the city alone
@@ -140,10 +143,17 @@ namespace CarParty.EditorTools
             if (driftPortDue)
             {
                 driftPortDue = false;
+                loosePropsDue = true;
                 Try("drift port", DriftPortBuilder.BuildIfOutOfDate);
                 Try("drift maps", DriftMapBuilder.BuildIfOutOfDate);
                 Try("drift tea", DriftTeaBuilder.BuildIfOutOfDate);
                 Try("drift airfield", BuildDriftAirIfOutOfDate);
+            }
+            // Last: after any map above was built again (which takes its loose things with it).
+            if (loosePropsDue)
+            {
+                loosePropsDue = false;
+                Try("loose props", PlaceLoosePropsIfOutOfDate);
             }
         }
 

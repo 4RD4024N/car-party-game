@@ -65,7 +65,7 @@ namespace CarParty.Audio
             if (voice == null) return;
             voice.rumble = !ground.rollClip && ground.rollSound == SurfaceRollSound.Rumble;
             float rolling = Smooth(1.5f, 14f, speed);
-            float sliding = Smooth(0.6f, 1.6f, slip) * Smooth(0.5f, 4f, speed);
+            float sliding = Smooth(1.1f, 2f, slip) * Smooth(1f, 4f, speed); // well past the grip only, as the tyres (TireSoundMixer)
             voice.want += ground.rollVolume * rolling + ground.slideVolume * sliding;
             voice.share += 1f;
             voice.pitch = Mathf.Max(voice.pitch, slip);

@@ -51,6 +51,44 @@ namespace CarParty.Players
 
         public static string FinishName(int index) => Localization.Loc.T("finish." + index);
 
+        const string RimKey = "carparty.rimColor", HatKey = "carparty.hat";
+
+        /// <summary>The rims' paint (index into <see cref="Cars.CarVisuals.RimColors"/>), or -1 for the model's own.</summary>
+        public static int RimColor
+        {
+            get
+            {
+                int v = PlayerPrefs.GetInt(RimKey, -1);
+                return v >= 0 && v < Cars.CarVisuals.RimColors.Length ? v : -1;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(RimKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>The hat on the roof (index into <see cref="Cars.CarVisuals.HatIds"/>), or -1 for none.</summary>
+        public static int Hat
+        {
+            get
+            {
+                int v = PlayerPrefs.GetInt(HatKey, -1);
+                return v >= 0 && v < Cars.CarVisuals.HatIds.Length ? v : -1;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(HatKey, value);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>A rim paint's name ("Original" for -1).</summary>
+        public static string RimName(int index) => Localization.Loc.T(index < 0 ? "rim.stock" : "rim." + index);
+
+        /// <summary>A hat's name ("None" for -1).</summary>
+        public static string HatName(int index) => Localization.Loc.T(index < 0 ? "hat.none" : "hat." + index);
+
         /// <summary>Index into <see cref="NetworkPlayer.PaintColors"/>, or <see cref="AutoColor"/> for the room slot's colour.</summary>
         public static int ColorIndex
         {

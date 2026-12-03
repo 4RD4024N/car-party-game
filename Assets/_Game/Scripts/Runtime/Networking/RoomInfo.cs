@@ -28,6 +28,8 @@ namespace CarParty.Networking
         public int carModel;
         public int colorIndex = -1;
         public int paintFinish;
+        public int rimColor = -1;
+        public int hat = -1;
 
         public byte[] ToBytes() => System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(this));
 

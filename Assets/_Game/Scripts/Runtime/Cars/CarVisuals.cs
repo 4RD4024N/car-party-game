@@ -14,7 +14,7 @@ namespace CarParty.Cars
     public enum PaintFinish : byte { Gloss, Metallic, Matte, Pearl }
 
     [RequireComponent(typeof(CarController))]
-    public class CarVisuals : MonoBehaviour
+    public partial class CarVisuals : MonoBehaviour
     {
         /// <summary>How many finishes there are (named finish.0 ... in the tables).</summary>
         public const int FinishCount = 4;
@@ -29,6 +29,8 @@ namespace CarParty.Cars
         [SerializeField] int model;
         [SerializeField] Color color = Color.white;
         [SerializeField] PaintFinish finish = PaintFinish.Gloss;
+        [SerializeField] int rimColor = -1;
+        [SerializeField] int hat = -1;
 
         static readonly Dictionary<(int model, Color32 color), Texture2D> PaintedTextures = new();
         static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -41,6 +43,12 @@ namespace CarParty.Cars
         public int Model => model;
         public Color Color => color;
         public PaintFinish Finish => finish;
+        /// <summary>The rims' paint (index into <see cref="RimColors"/>), or -1 for the model's own.</summary>
+        public int RimColor => rimColor;
+        /// <summary>The hat on the roof (index into <see cref="HatIds"/>), or -1 for none.</summary>
+        public int Hat => hat;
+        /// <summary>Goes up every time the rims are repainted (WheelBlur takes their new tone).</summary>
+        public int RimVersion { get; private set; }
         /// <summary>This car's own paint material (the damage-taking paint, see CarDamage), null before it is built.</summary>
         public Material PaintMaterial => material;
         public CarModelLibrary Library => library;
@@ -55,15 +63,36 @@ namespace CarParty.Cars
             if (Application.isPlaying || !body) Build();
             else BindWheels();
             Paint();
+            PaintRims();
+            Dress();
             if (Application.isPlaying && !TryGetComponent<CarLights>(out _))
                 gameObject.AddComponent<CarLights>();
             if (Application.isPlaying && !TryGetComponent<CarDirt>(out _)) gameObject.AddComponent<CarDirt>();
             if (Application.isPlaying && !TryGetComponent<WheelBlur>(out _)) gameObject.AddComponent<WheelBlur>();
+            if (Application.isPlaying && !TryGetComponent<CarBreakaway>(out _)) gameObject.AddComponent<CarBreakaway>();
         }
 
         void OnDestroy()
         {
             if (material) Destroy(material);
+            ClearRimCopies();
+            if (hatPaint) Destroy(hatPaint);
+        }
+
+        public void SetRimColor(int index)
+        {
+            if (index < -1 || index >= RimColors.Length) index = -1;
+            if (index == rimColor) return;
+            rimColor = index;
+            PaintRims();
+        }
+
+        public void SetHat(int index)
+        {
+            if (index < -1 || index >= HatIds.Length) index = -1;
+            if (index == hat) return;
+            hat = index;
+            Dress();
         }
 
         public void SetModel(int index)
@@ -74,6 +103,8 @@ namespace CarParty.Cars
             model = index;
             Build();
             Paint();
+            PaintRims();
+            Dress();
         }
 
         public void SetColor(Color value)
@@ -81,6 +112,7 @@ namespace CarParty.Cars
             if (value == color && material) return;
             color = value;
             Paint();
+            TintHat();
         }
 
         public void SetFinish(PaintFinish value)

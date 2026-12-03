@@ -436,6 +436,8 @@ namespace CarParty.Networking
                 carModel = Players.Progression.OpenModel(Players.Progression.FindLibrary(), Players.PlayerProfile.CarModel),
                 colorIndex = Players.Progression.OpenPaint(Players.PlayerProfile.ColorIndex),
                 paintFinish = Players.Progression.OpenFinish(Players.PlayerProfile.Finish),
+                rimColor = Players.PlayerProfile.RimColor,
+                hat = Players.PlayerProfile.Hat,
             }.ToBytes();
             return true;
         }

@@ -38,6 +38,9 @@ namespace CarParty.UI
             var buttons = new List<Button>();
             var finishButtons = new List<Button>();
             Button auto = null;
+            Button rimStock = null; // the rims' and hat's pickers, made below the finishes (Refresh reaches them earlier)
+            var rimButtons = new List<Button>();
+            Label hatName = null;
             // A locked car being looked at (-1: none, the car driven is shown): its name and stats, not driven.
             int browsed = -1;
 
@@ -101,6 +104,47 @@ namespace CarParty.UI
             }
             garage.Add(finishes);
 
+            // The rims' paint (the model's own first) and the hat on the roof: open to everyone.
+            garage.Add(Loc.Bind(Text("", "section"), "ui.garage.rims"));
+            var rimChips = With(new VisualElement(), "chips");
+            rimStock = Loc.Bind(Btn("", () => ApplyExtras(-1, CurrentHat()), "swatch", "swatch-auto"), "rim.stock");
+            rimChips.Add(rimStock);
+            for (int i = 0; i < CarVisuals.RimColors.Length; i++)
+            {
+                int index = i;
+                var swatch = Btn("", () => ApplyExtras(index, CurrentHat()), "swatch");
+                swatch.style.backgroundColor = CarVisuals.RimColors[i];
+                rimChips.Add(swatch);
+                rimButtons.Add(swatch);
+            }
+            garage.Add(rimChips);
+
+            garage.Add(Loc.Bind(Text("", "section"), "ui.garage.hat"));
+            hatName = Text("", "picker-name");
+            garage.Add(Row(Btn("◀", () => StepHat(-1), "btn-small"), hatName, Btn("▶", () => StepHat(1), "btn-small")));
+
+            void StepHat(int step)
+            {
+                // -1 (no hat), then every hat, round and round.
+                int count = CarVisuals.HatIds.Length + 1;
+                int next = ((CurrentHat() + 1 + step) % count + count) % count - 1;
+                ApplyExtras(CurrentRim(), next);
+            }
+
+            void ApplyExtras(int rim, int hatIndex)
+            {
+                var local = NetworkPlayer.Local;
+                if (local) local.ChangeExtras(rim, hatIndex);
+                else
+                {
+                    PlayerProfile.RimColor = rim;
+                    PlayerProfile.Hat = hatIndex;
+                    ApplyOfflineLook();
+                }
+                garage.schedule.Execute(Refresh).ExecuteLater(150); // the networked look arrives a moment later
+                Refresh();
+            }
+
             void Refresh()
             {
                 int model = browsed >= 0 ? browsed : CurrentModel();
@@ -128,6 +172,14 @@ namespace CarParty.UI
                     buttons[i].text = open ? "" : Progression.PaintLevel(i).ToString();
                     buttons[i].tooltip = open ? PlayerProfile.ColorNames[i] : Loc.T("ui.garage.paint.locked", ("b", PlayerProfile.ColorNames[i]), ("a", Progression.PaintLevel(i)));
                 }
+                int rimNow = CurrentRim();
+                rimStock.EnableInClassList("swatch--active", rimNow < 0);
+                for (int i = 0; i < rimButtons.Count; i++)
+                {
+                    rimButtons[i].EnableInClassList("swatch--active", i == rimNow);
+                    rimButtons[i].tooltip = PlayerProfile.RimName(i);
+                }
+                hatName.text = PlayerProfile.HatName(CurrentHat());
                 int finish = CurrentFinish();
                 for (int i = 0; i < finishButtons.Count; i++)
                 {
@@ -189,6 +241,8 @@ namespace CarParty.UI
         static int CurrentModel() => NetworkPlayer.Local ? NetworkPlayer.Local.CarModel : PlayerProfile.CarModel;
         static int CurrentColor() => NetworkPlayer.Local ? NetworkPlayer.Local.ColorChoice : PlayerProfile.ColorIndex;
         static int CurrentFinish() => NetworkPlayer.Local ? (int)NetworkPlayer.Local.Finish : PlayerProfile.Finish;
+        static int CurrentRim() => NetworkPlayer.Local ? NetworkPlayer.Local.RimColor : PlayerProfile.RimColor;
+        static int CurrentHat() => NetworkPlayer.Local ? NetworkPlayer.Local.Hat : PlayerProfile.Hat;
 
         /// <summary>Offline: show the saved look on the drivable car (OfflineOnly) right away.</summary>
         static void ApplyOfflineLook()
@@ -199,6 +253,8 @@ namespace CarParty.UI
             int color = Progression.OpenPaint(PlayerProfile.ColorIndex);
             visuals.SetColor(color >= 0 && color < NetworkPlayer.PaintColors.Length ? NetworkPlayer.PaintColors[color] : NetworkPlayer.SlotColors[0]);
             visuals.SetFinish((PaintFinish)Progression.OpenFinish(PlayerProfile.Finish));
+            visuals.SetRimColor(PlayerProfile.RimColor);
+            visuals.SetHat(PlayerProfile.Hat);
         }
     }
 }
