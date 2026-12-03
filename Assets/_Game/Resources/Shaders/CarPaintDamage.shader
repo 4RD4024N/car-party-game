@@ -6,7 +6,8 @@
 // lamp). With no mask (zeros) it is the paint as it was.
 // On top, the paint's finish (CarVisuals.PaintFinish): metallic flakes that glint (_Flake) and a pearl's colour shift
 // toward the edges (_Pearl); and road grime (_Dirt, from CarDirt) climbing from the sills and bumpers with a film of
-// dust over the rest. _DirtFrame takes a world point to car space with y up from the bottom of the body.
+// dust over the rest. _DirtFrame takes a world point to car space with y up from the bottom of the body, the body's lean taken out, so the
+// grime stays stuck to the paint.
 Shader "CarParty/Car Paint Damage"
 {
     Properties
@@ -184,7 +185,8 @@ Shader "CarParty/Car Paint Damage"
             float splash = Noise3(float3(p.x * 5.0, p.y * 1.2, p.z * 5.0) + 5.1);     // upright streaks
             float reach = lerp(0.10, 1.00, _Dirt) + (broad - 0.5) * 0.18 + (splash - 0.5) * 0.12;
             float thick = smoothstep(0.0, 0.22, reach - h) * smoothstep(0.25, 0.55, broad * 0.6 + fine * 0.4 + _Dirt * 0.35);
-            float film = _Dirt * (0.18 + 0.22 * saturate(n.y)) * (0.55 + 0.45 * broad);
+            float up = normalize(mul((float3x3)_DirtFrame, n)).y;                   // faces up on the body, not the world
+            float film = _Dirt * (0.18 + 0.22 * saturate(up)) * (0.55 + 0.45 * broad);
             float m = saturate(max(thick, film));
             half3 mud = _DirtColor.rgb * (0.75 + 0.5 * fine);
             albedo = lerp(albedo, mud, m * 0.92);

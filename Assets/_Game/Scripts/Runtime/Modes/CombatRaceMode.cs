@@ -410,7 +410,7 @@ namespace CarParty.Modes
                     var drop = new Drop { id = nextId++, kind = type, position = spot, owner = player, lastHit = new Dictionary<NetworkPlayer, float>() };
                     drops.Add(drop);
                     var lie = Quaternion.FromToRotation(Vector3.up, normal) * Quaternion.Euler(0f, t.eulerAngles.y, 0f);
-                    if (net) net.Drop(drop.id, type, spot + normal * 0.03f, lie);
+                    if (net) net.Drop(drop.id, type, spot + normal * 0.03f, lie, player.NetworkObjectId);
                     break;
                 }
                 case WeaponType.Emp:
@@ -422,7 +422,7 @@ namespace CarParty.Modes
                     {
                         bool back = !Untouchable(player);
                         if (back) player.Scramble(Weapons.EmpTime, shuffleKeys: true);
-                        if (net) net.Emp(target.NetworkObjectId, player.NetworkObjectId, false, back);
+                        if (net) net.Emp(target.NetworkObjectId, player.NetworkObjectId, false, back, player.NetworkObjectId);
                         break;
                     }
                     bool struck = target && !Untouchable(target);
@@ -431,7 +431,7 @@ namespace CarParty.Modes
                         target.Scramble(Weapons.EmpTime, shuffleKeys: true);
                         Hit(player, target);
                     }
-                    if (net) net.Emp(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, struck);
+                    if (net) net.Emp(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, struck, player.NetworkObjectId);
                     break;
                 }
                 case WeaponType.Shockwave:
@@ -504,7 +504,8 @@ namespace CarParty.Modes
                     if (CombatRaceNet.GroundBelow(spot + Vector3.up * 2f, 6f, out float ground)) spot.y = ground;
                     var drop = new Drop { id = nextId++, kind = type, position = spot, owner = player, lastHit = new Dictionary<NetworkPlayer, float>() };
                     drops.Add(drop);
-                    if (net) net.Drop(drop.id, type, spot + Vector3.up * (type == WeaponType.FakeBox ? 1.3f : 0.03f), Quaternion.Euler(0f, t.eulerAngles.y, 0f));
+                    if (net) net.Drop(drop.id, type, spot + Vector3.up * (type == WeaponType.FakeBox ? 1.3f : 0.03f), Quaternion.Euler(0f, t.eulerAngles.y, 0f),
+                        player.NetworkObjectId);
                     break;
                 }
                 case WeaponType.Jump:
@@ -517,7 +518,7 @@ namespace CarParty.Modes
                     var target = FindTarget(player, aim, Weapons.ThiefRange, Weapons.ThiefCone);
                     if (!target || Untouchable(target))
                     {
-                        if (net) net.Thief(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, false);
+                        if (net) net.Thief(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, false, player.NetworkObjectId);
                         break;
                     }
                     // A mirror turns the theft round: the thief's own tank goes to the other.
@@ -526,7 +527,7 @@ namespace CarParty.Modes
                     float taken = Mathf.Clamp01(from.BoostNormalized);
                     from.AddBoost(-1f);
                     into.AddBoost(Mathf.Max(0.25f, taken));
-                    if (net) net.Thief(into.NetworkObjectId, from.NetworkObjectId, true);
+                    if (net) net.Thief(into.NetworkObjectId, from.NetworkObjectId, true, player.NetworkObjectId);
                     break;
                 }
             }
@@ -567,12 +568,12 @@ namespace CarParty.Modes
             SwapProgress(a, b);
         }
 
-        void Fire(NetworkPlayer owner, WeaponType kind, Vector3 direction, float speed, NetworkPlayer target)
+        void Fire(NetworkPlayer owner, WeaponType kind, Vector3 direction, float speed, NetworkPlayer target, bool turned = false)
         {
             Vector3 start = owner.transform.position + direction * 3.2f + Vector3.up * Weapons.FlyHeight;
             var shot = new Projectile { id = nextId++, kind = kind, position = start, start = start, velocity = direction * speed, owner = owner, target = target };
             projectiles.Add(shot);
-            if (net) net.Launch(shot.id, kind, start, shot.velocity, target ? target.NetworkObjectId : ulong.MaxValue, owner.NetworkObjectId);
+            if (net) net.Launch(shot.id, kind, start, shot.velocity, target ? target.NetworkObjectId : ulong.MaxValue, owner.NetworkObjectId, turned);
         }
 
         NetworkPlayer FindTarget(NetworkPlayer from, Vector3 direction, float range, float cone) =>
@@ -634,7 +635,7 @@ namespace CarParty.Modes
                     if (net) net.RemoveShot(shot.id);
                     projectiles.RemoveAt(i);
                     Vector3 back = Flat(shot.owner.transform.position - struck.transform.position).normalized;
-                    Fire(struck, WeaponType.Homing, back.sqrMagnitude > 0.01f ? back : -shot.velocity.normalized, Weapons.HomingSpeed, shot.owner);
+                    Fire(struck, WeaponType.Homing, back.sqrMagnitude > 0.01f ? back : -shot.velocity.normalized, Weapons.HomingSpeed, shot.owner, turned: true);
                     continue;
                 }
 
@@ -856,7 +857,7 @@ namespace CarParty.Modes
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 8f * share);
                 Hit(source, p);
             }
-            if (net) net.Shock(centre);
+            if (net) net.Shock(centre, source ? source.NetworkObjectId : ulong.MaxValue);
         }
 
         void ClearWeapons()
