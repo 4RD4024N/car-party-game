@@ -26,7 +26,7 @@ namespace CarParty.Modes
         [Tooltip("No boxes this close after the start or before the finish (m).")]
         [SerializeField] float pickupClearance = 90f;
 
-        class Pickup { public Vector3 position; public WeaponType type; public bool mystery, active; public float respawnAt; }
+        class Pickup { public Vector3 position; public WeaponType type; public bool mystery, active; public float takenAt; }
         class Projectile { public int id; public WeaponType kind; public Vector3 position, start, velocity; public NetworkPlayer owner, target; public float age; public int hp = Weapons.ShotHitPoints; }
         /// <summary>A mine or an oil slick. Its owner, inside it when dropped, is spared until it has driven out of it.</summary>
         class Drop { public int id; public WeaponType kind; public Vector3 position; public NetworkPlayer owner; public bool ownerClear; public float age; public Dictionary<NetworkPlayer, float> lastHit; }
@@ -46,8 +46,15 @@ namespace CarParty.Modes
         readonly Dictionary<NetworkPlayer, float> botThinkAt = new();
         // Host: cars struck by each player's power-ups this round (for the match's titles; not cleared with the weapons).
         readonly Dictionary<NetworkPlayer, int> hits = new();
+        // Host: the catch-up within the race (CombatCatchUp) - each car's metres behind the lead and its help, 0 .. 1.
+        readonly Dictionary<NetworkPlayer, float> gaps = new();
+        readonly Dictionary<NetworkPlayer, float> help = new();
+        float helpAt;
         int nextId;
         float clock;
+
+        /// <summary>How often (s) the host works the catch-up out again.</summary>
+        const float HelpInterval = 0.25f;
 
         /// <summary>Host: log where every rocket ends (tests, tuning).</summary>
         public bool LogShots { get; set; }
@@ -70,6 +77,7 @@ namespace CarParty.Modes
             ClearWeapons();
             hits.Clear();
             clock = 0f;
+            ClearHelp(players);
             foreach (var p in players) if (p) p.SetBadge(string.Empty);
             PlacePickups();
         }
@@ -78,6 +86,7 @@ namespace CarParty.Modes
         {
             var winners = base.EndRound();
             ClearWeapons();
+            ClearHelp(Players);
             if (Players != null)
                 foreach (var p in Players) if (p) p.SetBadge(string.Empty);
             if (net) net.ClearAll();
@@ -95,6 +104,77 @@ namespace CarParty.Modes
             mirrorUntil.Remove(player);
             botThinkAt.Remove(player);
             hits.Remove(player);
+            gaps.Remove(player);
+            help.Remove(player);
+        }
+
+        // ================= Catch-up within the race (host) =================
+        // A car that falls behind used to stay there: rows of boxes emptied by the pack ahead, "?" boxes hardly better
+        // at the back, a mine or a slick in its hands with nobody behind to drop it on, and every hit costing it as much
+        // as the leader. Now, by how far it is behind the lead (CombatCatchUp): better "?" boxes and more of them,
+        // boxes back sooner around it and easier to take, hits that throw it less, a stronger boost that fills sooner
+        // (NetworkPlayer.ModeHelp, where the car is driven). None of it for the first car still racing.
+
+        /// <summary>Host: the catch-up <paramref name="player"/> gets now, 0 (the leader) .. 1 (far behind).</summary>
+        public float CatchUpOf(NetworkPlayer player) => player && help.TryGetValue(player, out float h) ? h : 0f;
+
+        /// <summary>Host: metres <paramref name="player"/> is behind the first car still racing (0 for that one, or unknown).</summary>
+        public float GapOf(NetworkPlayer player) => player && gaps.TryGetValue(player, out float g) ? g : 0f;
+
+        void UpdateHelp()
+        {
+            GapsBehindLeader(gaps);
+            help.Clear();
+            foreach (var p in Players)
+            {
+                if (!p) continue;
+                float h = gaps.TryGetValue(p, out float gap) ? CombatCatchUp.Help(gap) : 0f;
+                if (h > 0f) help[p] = h;
+                p.SetModeHelp(h);
+            }
+        }
+
+        void ClearHelp(IReadOnlyList<NetworkPlayer> players)
+        {
+            gaps.Clear();
+            help.Clear();
+            helpAt = 0f;
+            if (players != null)
+                foreach (var p in players) if (p) p.SetModeHelp(0f);
+        }
+
+        /// <summary>Host: nobody still racing within <see cref="CombatCatchUp.AloneBehind"/> behind <paramref name="player"/>.</summary>
+        bool AloneAtTheBack(NetworkPlayer player)
+        {
+            if (!gaps.TryGetValue(player, out float mine)) return false;
+            foreach (var (p, gap) in gaps)
+                if (p != player && gap >= mine && gap - mine <= CombatCatchUp.AloneBehind) return false;
+            return true;
+        }
+
+        /// <summary>The most help among the cars near <paramref name="position"/> (<see cref="CombatCatchUp.ApproachRange"/>).</summary>
+        float HelpNear(Vector3 position)
+        {
+            float best = 0f;
+            foreach (var (p, h) in help)
+                if (p && p.IsInWorld && h > best
+                    && (p.transform.position - position).sqrMagnitude < CombatCatchUp.ApproachRange * CombatCatchUp.ApproachRange)
+                    best = h;
+            return best;
+        }
+
+        /// <summary>A blast against <paramref name="car"/>, the car's catch-up taken off it (<see cref="Blasts.Strike"/>).</summary>
+        void Strike(NetworkPlayer car, Vector3 blast, float push, float lift, float keepSpeed, Vector3? along = null)
+        {
+            float h = CatchUpOf(car), scale = CombatCatchUp.HitScale(h);
+            Blasts.Strike(car, blast, push * scale, lift * scale, CombatCatchUp.Keep(keepSpeed, h), along);
+        }
+
+        /// <summary>A weapon's knock on <paramref name="car"/>, the car's catch-up taken off it (<see cref="NetworkPlayer.Knock"/>).</summary>
+        void KnockHit(NetworkPlayer car, Vector3 velocityChange, float yawChange, float keepSpeed)
+        {
+            float h = CatchUpOf(car), scale = CombatCatchUp.HitScale(h);
+            car.Knock(velocityChange * scale, yawChange * scale, CombatCatchUp.Keep(keepSpeed, h));
         }
 
         /// <summary>Host: <paramref name="by"/>'s power-up struck <paramref name="victim"/> (another car): one for the titles.</summary>
@@ -125,6 +205,27 @@ namespace CarParty.Modes
                 entry.Badge = Weapons.Icon(type) != HudIcon.None ? Weapons.Icon(type) : HudIcon.PowerUp;
             return entry;
         }
+
+        bool hudHelped;
+
+        // The header: a chip while the local car gets the catch-up (replicated, ModeHelp), on and off with a margin so it
+        // does not flicker at the edge.
+        public override void FillHudObjective(HudObjective into)
+        {
+            base.FillHudObjective(into);
+            var local = NetworkPlayer.Local;
+            if (!local || !local.IsInWorld)
+            {
+                hudHelped = false;
+                return;
+            }
+            float h = local.ModeHelp;
+            hudHelped = hudHelped ? h > HudHelpOff : h >= HudHelpOn;
+            if (hudHelped) into.Chips.Add(new HudChip(HudChipKind.Event, "hud.combat.catchup"));
+        }
+
+        /// <summary>The catch-up chip shows from this much help and goes below the second.</summary>
+        const float HudHelpOn = 0.35f, HudHelpOff = 0.2f;
 
         // Zone F: the power-up in hand - forward ({Fire}) and, for one aimed at a car, back ({FireBack}) - lit while
         // there is a car to hit; a "?" turning over as it is taken. Then a shield, mirror or ghost running down.
@@ -223,6 +324,11 @@ namespace CarParty.Modes
             base.Tick(deltaTime);
             clock += deltaTime;
             if (Players == null) return;
+            if (clock >= helpAt)
+            {
+                helpAt = clock + HelpInterval;
+                UpdateHelp();
+            }
             TickPickups();
             TickProjectiles(deltaTime);
             TickDrops(deltaTime);
@@ -282,22 +388,28 @@ namespace CarParty.Modes
                 var box = pickups[i];
                 if (!box.active)
                 {
-                    if (clock < box.respawnAt) continue;
+                    // Back sooner with a car that is behind coming up to it (the pack ahead empties a row for it), and
+                    // then more likely a "?" box: what the catch-up is in.
+                    float near = HelpNear(box.position);
+                    if (clock < box.takenAt + CombatCatchUp.Respawn(near)) continue;
                     box.active = true;
                     box.type = Weapons.Pick(Random.value);
-                    box.mystery = Random.value < Weapons.MysteryChance;
+                    box.mystery = Random.value < CombatCatchUp.Mystery(near);
                     if (net) net.SetPickup(i, true, Shown(box));
                     continue;
                 }
                 foreach (var p in Players)
                 {
                     if (!p || !p.IsInWorld || (Held(p) != WeaponType.None && Spare(p) != WeaponType.None)) continue;
-                    if (Blasts.BodyDistance(p, box.position) > Weapons.PickupReach) continue;
+                    float h = CatchUpOf(p);
+                    if (Blasts.BodyDistance(p, box.position) > Weapons.PickupReach + CombatCatchUp.ReachBonus * h) continue;
                     ranks ??= Ranks();
                     // A box showing its power-up gives exactly that. A "?" box decides only now - and the further back
-                    // the car that takes it, the likelier it holds one of the strong ones (the catch-up).
+                    // the car that takes it, the likelier it holds one of the strong ones (the catch-up); alone at the
+                    // back, never a drop with nobody behind to strike.
                     var gets = box.mystery
-                        ? Weapons.CatchUp(Weapons.Pick(Random.value), ranks.GetValueOrDefault(p), Random.value, Random.value)
+                        ? Weapons.CatchUp(Weapons.Pick(Random.value), CombatCatchUp.ItemHelp(h, ranks.GetValueOrDefault(p)),
+                            h > 0f && AloneAtTheBack(p), Random.value, Random.value)
                         : box.type;
                     if (Held(p) == WeaponType.None)
                     {
@@ -307,7 +419,7 @@ namespace CarParty.Modes
                     else spare[p] = gets;
                     ShowHeld(p);
                     box.active = false;
-                    box.respawnAt = clock + Weapons.PickupRespawn;
+                    box.takenAt = clock;
                     if (net) net.SetPickup(i, false, Shown(box));
                     break;
                 }
@@ -428,7 +540,7 @@ namespace CarParty.Modes
                     bool struck = target && !Untouchable(target);
                     if (struck)
                     {
-                        target.Scramble(Weapons.EmpTime, shuffleKeys: true);
+                        target.Scramble(Weapons.EmpTime * CombatCatchUp.HitScale(CatchUpOf(target)), shuffleKeys: true);
                         Hit(player, target);
                     }
                     if (net) net.Emp(player.NetworkObjectId, target ? target.NetworkObjectId : ulong.MaxValue, backward, struck, player.NetworkObjectId);
@@ -474,12 +586,12 @@ namespace CarParty.Modes
                             // Forward: reeled in toward it (harder the further it was), and it is dragged back.
                             float pull = Mathf.Min(Weapons.HookPull, to.magnitude * 0.3f + 4f);
                             player.Knock(to.normalized * pull + Vector3.up * 0.5f, 0f);
-                            target.Knock(-to.normalized * 2f, 0f, Weapons.HookDrag);
+                            KnockHit(target, -to.normalized * 2f, 0f, Weapons.HookDrag);
                         }
                         else
                         {
                             // Backward: the car behind is held back hard; the user loses nothing.
-                            target.Knock(to.normalized * 3f, 0f, Weapons.HookDrag - 0.12f);
+                            KnockHit(target, to.normalized * 3f, 0f, Weapons.HookDrag - 0.12f);
                         }
                         target.PlayHitEverywhere(CombatRaceNet.AimPoint(target), 5f);
                         Hit(player, target);
@@ -647,7 +759,7 @@ namespace CarParty.Modes
                 Blast(point, struck, shot.velocity, shot.kind == WeaponType.Homing ? 0.85f : 1f);
                 if (struck && !Untouchable(struck)) Hit(shot.owner, struck);
                 // The leader missile: the lead's car is thrown and loses most of its speed.
-                if (leaderMissile && struck && !Untouchable(struck)) struck.Knock(Vector3.up * 5f, RandomSign() * 2f, 0.25f);
+                if (leaderMissile && struck && !Untouchable(struck)) KnockHit(struck, Vector3.up * 5f, RandomSign() * 2f, 0.25f);
                 if (net) net.Explode(shot.id, point, struck ? 6f : 4.5f);
                 projectiles.RemoveAt(i);
             }
@@ -731,7 +843,7 @@ namespace CarParty.Modes
                 if (Untouchable(p)) continue;
                 // The struck car: from where the rocket came in, so it meets the side of the hull it flew at.
                 Vector3 from = p == struck && travel.sqrMagnitude > 0.01f ? point - travel.normalized * 2.5f : point;
-                Blasts.Strike(p, from, 6f * share, 7f * share, Mathf.Lerp(1f, 0.5f, share), p == struck ? travel : null);
+                Strike(p, from, 6f * share, 7f * share, Mathf.Lerp(1f, 0.5f, share), p == struck ? travel : null);
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 14f * share);
             }
         }
@@ -781,7 +893,7 @@ namespace CarParty.Modes
                     {
                         if (!Shielded(p))
                         {
-                            Blasts.Strike(p, drop.position, 3f, 9f, 0.45f);
+                            Strike(p, drop.position, 3f, 9f, 0.45f);
                             p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 18f);
                             Hit(drop.owner, p);
                         }
@@ -794,7 +906,7 @@ namespace CarParty.Modes
                     drop.lastHit[p] = clock;
                     if (!Shielded(p))
                     {
-                        p.Knock(Vector3.zero, RandomSign() * 3.2f, 0.8f);
+                        KnockHit(p, Vector3.zero, RandomSign() * 3.2f, 0.8f);
                         if (net) net.OilSpin(p.NetworkObjectId);
                         Hit(drop.owner, p);
                     }
@@ -839,7 +951,7 @@ namespace CarParty.Modes
                 // pushes that cancel out), and takes a bit of its speed.
                 float swing = burst.ticks % 2 == 0 ? 1f : -1f;
                 Vector3 side = Flat(target.transform.right) * (swing * GunSideKick);
-                target.Knock(side, swing * GunYawKick, 0.982f);
+                KnockHit(target, side, swing * GunYawKick, 0.982f);
                 if (burst.ticks % 4 == 0) target.PlayHitEverywhere(CombatRaceNet.AimPoint(target) + Random.insideUnitSphere * 0.8f, 6f);
             }
         }
@@ -853,7 +965,7 @@ namespace CarParty.Modes
                 float d = Blasts.BodyDistance(p, centre);
                 if (d > Weapons.ShockReach) continue;
                 float share = 1f - d / Weapons.ShockReach;
-                Blasts.Strike(p, centre, 14f * share, 4f * share, Mathf.Lerp(1f, 0.85f, share));
+                Strike(p, centre, 14f * share, 4f * share, Mathf.Lerp(1f, 0.85f, share));
                 p.PlayHitEverywhere(CombatRaceNet.AimPoint(p), 8f + 8f * share);
                 Hit(source, p);
             }

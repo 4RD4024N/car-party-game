@@ -306,6 +306,27 @@ namespace CarParty.Modes
             }
         }
 
+        /// <summary>
+        /// Host: how many metres along the road each car still racing is behind the first car still racing (that one 0);
+        /// cars in or out of the world are not listed. The race's own progress (gates passed, then the road to the next).
+        /// </summary>
+        protected void GapsBehindLeader(Dictionary<NetworkPlayer, float> into)
+        {
+            into.Clear();
+            if (Players == null) return;
+            float best = float.MinValue;
+            foreach (var p in Players)
+            {
+                if (!p || !p.IsInWorld || finishers.Contains(p)) continue;
+                float along = RaceProgress(track, progress.GetValueOrDefault(p), p.transform.position);
+                into[p] = along;
+                best = Mathf.Max(best, along);
+            }
+            if (into.Count == 0) return;
+            float perGate = MetresPerGate(track);
+            foreach (var p in into.Keys.ToList()) into[p] = Mathf.Max(0f, (best - into[p]) * perGate);
+        }
+
         public override void OnPlayerLeft(NetworkPlayer player)
         {
             finishers.Remove(player);

@@ -85,6 +85,8 @@ namespace CarParty.Players
         readonly NetworkVariable<bool> inputEnabled = new(true);
         readonly NetworkVariable<FixedString32Bytes> badge = new();
         readonly NetworkVariable<int> modeValue = new();
+        /// <summary>The mode's catch-up for this car within the round, 0 .. 255 for 0 .. 1 (the combat race's: far behind the lead).</summary>
+        readonly NetworkVariable<byte> modeHelp = new();
         readonly NetworkVariable<byte> carModel = new();
         readonly NetworkVariable<sbyte> colorIndex = new(PlayerProfile.AutoColor);
         readonly NetworkVariable<byte> paintFinish = new();
@@ -189,6 +191,13 @@ namespace CarParty.Players
         public string Badge => badge.Value.ToString();
         /// <summary>Per-player number the current mode replicates (race progress, hill time...).</summary>
         public int ModeValue => modeValue.Value;
+        /// <summary>
+        /// The mode's catch-up on this car this round, 0 (none: the leader, every other mode) .. 1 (full): a stronger boost
+        /// that fills sooner and faster where the car is driven (<see cref="HelpBoostPower"/>), and what the mode does with it.
+        /// </summary>
+        public float ModeHelp => modeHelp.Value / 255f;
+        /// <summary>At full <see cref="ModeHelp"/>: the boost's extra push, its extra refill rate and the share of the empty tank's wait taken off.</summary>
+        public const float HelpBoostPower = 0.2f, HelpBoostRefill = 1f, HelpBoostDelayCut = 0.5f;
         public float BoostNormalized => boostLevel.Value / (float)BoostSteps;
         public bool IsBoosting => input.Value.Boost && boostLevel.Value > 0;
         public bool IsHostPlayer => OwnerClientId == NetworkManager.ServerClientId && !IsBot;
@@ -414,7 +423,7 @@ namespace CarParty.Players
                 {
                     var rules = gm.Rules;
                     float power = rules.BoostPowerScale, refill = rules.BoostRefillScale;
-                    int delay = rules.BoostDelaySeconds;
+                    float delay = rules.BoostDelaySeconds;
                     bool inRound = gm.State is GameState.Countdown or GameState.Playing;
                     // The round's twist: a tank that is never empty for long.
                     if (inRound && gm.Mutator == RoundMutator.EndlessBoost)
@@ -427,6 +436,14 @@ namespace CarParty.Players
                     {
                         power *= 1.25f;
                         refill *= 1.5f;
+                    }
+                    // The mode's catch-up within the round (the combat race's, far behind the lead): the same, by how much.
+                    float help = inRound ? ModeHelp : 0f;
+                    if (help > 0f)
+                    {
+                        power *= 1f + HelpBoostPower * help;
+                        refill *= 1f + HelpBoostRefill * help;
+                        delay *= 1f - HelpBoostDelayCut * help;
                     }
                     car.SetBoostRules(power, refill, delay);
                     // The round's twists on the car's physics: the moon's gravity, ice, the turbo engine.
@@ -1291,6 +1308,13 @@ namespace CarParty.Players
         public void SetModeValue(int value)
         {
             if (IsServer && modeValue.Value != value) modeValue.Value = value;
+        }
+
+        /// <summary>Server: the mode's catch-up on this car, 0 .. 1 (<see cref="ModeHelp"/>); 0 to end it.</summary>
+        public void SetModeHelp(float value)
+        {
+            var packed = (byte)Mathf.RoundToInt(Mathf.Clamp01(float.IsFinite(value) ? value : 0f) * 255f);
+            if (IsServer && modeHelp.Value != packed) modeHelp.Value = packed;
         }
 
         /// <summary>Server: the mode's handling help on this car (easier to drive and turn), or back to normal.</summary>

@@ -212,20 +212,42 @@ namespace CarParty.Modes
         public const float ShotCollideReach = 2.2f;
 
         /// <summary>
-        /// Catch-up, for "?" boxes only (a box showing its power-up gives just that): what one gives a car at
-        /// <paramref name="rank"/> (0 the leader .. 1 the last). The further back, the likelier it holds one of the strong
-        /// ones (the leader missile, homing, shockwave, teleport, hook, shield, nitro); the leader gets what was drawn. <paramref name="roll"/> and
-        /// <paramref name="pick"/> are random 0..1.
+        /// Catch-up, for "?" boxes only (a box showing its power-up gives just that): what one gives a car getting
+        /// <paramref name="help"/> (0 the leader .. 1 far behind, <see cref="CombatCatchUp.ItemHelp"/>). The more help, the
+        /// likelier it holds one of the strong ones (<see cref="Strong"/>); the leader gets what was drawn. A car with
+        /// nobody behind it (<paramref name="alone"/>) and any help never gets what only strikes behind (a mine, oil,
+        /// smoke, a fake box): that box turns strong instead. <paramref name="roll"/> and <paramref name="pick"/> are
+        /// random 0..1.
         /// </summary>
-        public static WeaponType CatchUp(WeaponType shown, float rank, float roll, float pick)
+        public static WeaponType CatchUp(WeaponType shown, float help, bool alone, float roll, float pick)
         {
-            if (roll >= CatchUpChance * Mathf.Clamp01(rank)) return shown;
+            help = Mathf.Clamp01(help);
+            if (help <= 0f) return shown;
+            bool wasted = alone && StrikesBehindOnly(shown);
+            if (!wasted && roll >= CatchUpChance * help) return shown;
+            return Strong(help, pick);
+        }
+
+        /// <summary>
+        /// A strong power-up for a car getting <paramref name="help"/>: close behind, a mix of what wins a fight in the
+        /// pack (the leader missile, homing, shockwave, teleport, hook, shield, nitro); far behind
+        /// (<see cref="CombatCatchUp.FarHelp"/> or more), what closes a gap with nobody near - nitro, the leader missile,
+        /// homing, the teleport.
+        /// </summary>
+        public static WeaponType Strong(float help, float pick)
+        {
+            if (help >= CombatCatchUp.FarHelp)
+                return pick < 0.35f ? WeaponType.Nitro : pick < 0.6f ? WeaponType.Leader : pick < 0.8f ? WeaponType.Homing : WeaponType.Teleport;
             return pick < 0.2f ? WeaponType.Leader : pick < 0.38f ? WeaponType.Homing : pick < 0.5f ? WeaponType.Shockwave
                 : pick < 0.64f ? WeaponType.Teleport : pick < 0.76f ? WeaponType.Hook : pick < 0.88f ? WeaponType.Shield : WeaponType.Nitro;
         }
 
-        /// <summary>The last car's chance of a box turning strong (the leader's is 0).</summary>
-        public const float CatchUpChance = 0.5f;
+        /// <summary>Only ever strikes a car behind (dropped on the road): nothing to a car with nobody behind it.</summary>
+        public static bool StrikesBehindOnly(WeaponType type) =>
+            type is WeaponType.Mine or WeaponType.Oil or WeaponType.Smoke or WeaponType.FakeBox;
+
+        /// <summary>A "?" box's chance of turning strong for a car at full help (the leader's is 0).</summary>
+        public const float CatchUpChance = 0.75f;
 
         // ---------- Tuning (metres, seconds, m/s) ----------
 
@@ -263,5 +285,52 @@ namespace CarParty.Modes
         public const float JumpUp = 9f;
         public const float ThiefRange = 70f, ThiefCone = 40f;
         public const float MirrorTime = 4.5f;
+    }
+
+    /// <summary>
+    /// The combat race's catch-up within a race (host): how much help a car gets by how far (m along the road) it is
+    /// behind the first car still racing - none for that one, nothing within <see cref="GapStart"/>, full from
+    /// <see cref="GapFull"/> - and what the help does: better "?" boxes (<see cref="Weapons.CatchUp"/>), more of them,
+    /// boxes back sooner and easier to take, hits that throw it less, and a stronger boost that fills sooner
+    /// (<see cref="Players.NetworkPlayer.ModeHelp"/>). The values are the effect at full help, scaled down with it.
+    /// </summary>
+    public static class CombatCatchUp
+    {
+        /// <summary>Metres behind the lead where help starts, and where it is full.</summary>
+        public const float GapStart = 30f, GapFull = 260f;
+        /// <summary>From this much help on, a car is "far behind": the strong power-ups it gets are the ones that close a gap alone.</summary>
+        public const float FarHelp = 0.6f;
+        /// <summary>The last car of a bunched field still gets this share of help for its "?" boxes per place behind (rank 0..1), as before.</summary>
+        public const float RankHelp = 2f / 3f;
+        /// <summary>A box taken comes back this share sooner while a car getting full help is near (<see cref="ApproachRange"/>).</summary>
+        public const float RespawnCut = 0.65f;
+        /// <summary>How near (m) a car must be to a taken box for its help to bring the box back sooner and decide what it shows.</summary>
+        public const float ApproachRange = 150f;
+        /// <summary>A box brought back for a car getting full help hides what it holds ("?") this much more often.</summary>
+        public const float MysteryBonus = 0.5f;
+        /// <summary>Extra reach (m) to take a box.</summary>
+        public const float ReachBonus = 0.8f;
+        /// <summary>The share taken off a hit: its push, lift and spin, the speed it takes, an EMP's seconds.</summary>
+        public const float HitCut = 0.35f;
+        /// <summary>Nobody this close (m) behind: the car is alone at the back (a mine dropped would strike nobody).</summary>
+        public const float AloneBehind = 60f;
+
+        /// <summary>The help, 0 .. 1, for a car <paramref name="gapMetres"/> behind the lead (eased in).</summary>
+        public static float Help(float gapMetres) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(GapStart, GapFull, gapMetres));
+
+        /// <summary>The help a "?" box gives with: the gap's, or for the back of a bunched field its place (<paramref name="rank"/> 0 .. 1).</summary>
+        public static float ItemHelp(float help, float rank) => Mathf.Max(Mathf.Clamp01(help), RankHelp * Mathf.Clamp01(rank));
+
+        /// <summary>A hit's push, lift, spin (and an EMP's seconds) times this.</summary>
+        public static float HitScale(float help) => 1f - HitCut * Mathf.Clamp01(help);
+
+        /// <summary>The speed a hit leaves (<paramref name="keepSpeed"/>), with the help: a share of what it takes given back.</summary>
+        public static float Keep(float keepSpeed, float help) => Mathf.Lerp(keepSpeed, 1f, HitCut * Mathf.Clamp01(help));
+
+        /// <summary>Seconds until a taken box comes back, with the help of the cars near it.</summary>
+        public static float Respawn(float help) => Weapons.PickupRespawn * (1f - RespawnCut * Mathf.Clamp01(help));
+
+        /// <summary>The chance a box brought back for a car with this help is a "?" box.</summary>
+        public static float Mystery(float help) => Mathf.Min(1f, Weapons.MysteryChance + MysteryBonus * Mathf.Clamp01(help));
     }
 }

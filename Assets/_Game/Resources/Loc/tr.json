@@ -122,6 +122,7 @@
   "hud.combat.lock.mirror": "{Fire}: AYNAYI AÇ",
   "hud.combat.lock.ghost": "{Fire}: HAYALET OL",
   "hud.combat.underfire": "TARANIYORSUN",
+  "hud.combat.catchup": "YETİŞME DESTEĞİ",
   "hud.combat.mark.locked": "KİLİTLİ",
   "hud.combat.mark.target": "HEDEF",
   "hud.combat.mark.swap": "YER DEĞİŞTİR",

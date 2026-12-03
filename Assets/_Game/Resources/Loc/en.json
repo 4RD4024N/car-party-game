@@ -122,6 +122,7 @@
   "hud.combat.lock.mirror": "{Fire}: RAISE MIRROR",
   "hud.combat.lock.ghost": "{Fire}: GO GHOST",
   "hud.combat.underfire": "UNDER FIRE",
+  "hud.combat.catchup": "CATCH-UP BOOST",
   "hud.combat.mark.locked": "LOCKED",
   "hud.combat.mark.target": "TARGET",
   "hud.combat.mark.swap": "SWAP",

@@ -176,6 +176,98 @@ namespace CarParty.Tests
             Assert.IsTrue(kitShown, "a car holding a power-up carries its kit");
         }
 
+        // The catch-up within a combat race, as numbers: none for the leader, eased in with the gap, and what a "?" box
+        // gives by how much help a car gets (the table is logged for tuning).
+        [Test]
+        public void CombatCatchUp_ScalesWithTheGap_AndTheLeaderGetsNone()
+        {
+            Assert.AreEqual(0f, CombatCatchUp.Help(0f), "the leader: none");
+            Assert.AreEqual(0f, CombatCatchUp.Help(CombatCatchUp.GapStart), "close behind: none");
+            Assert.AreEqual(1f, CombatCatchUp.Help(CombatCatchUp.GapFull), 1e-4f, "far behind: full");
+            Assert.AreEqual(1f, CombatCatchUp.Help(CombatCatchUp.GapFull * 3f), 1e-4f);
+            float last = 0f;
+            for (float gap = 0f; gap <= CombatCatchUp.GapFull + 20f; gap += 10f)
+            {
+                float h = CombatCatchUp.Help(gap);
+                Assert.GreaterOrEqual(h, last, $"never less help further back ({gap} m)");
+                last = h;
+            }
+            // Help 0: everything as it always was.
+            Assert.AreEqual(1f, CombatCatchUp.HitScale(0f));
+            Assert.AreEqual(0.5f, CombatCatchUp.Keep(0.5f, 0f));
+            Assert.AreEqual(Weapons.PickupRespawn, CombatCatchUp.Respawn(0f));
+            Assert.AreEqual(Weapons.MysteryChance, CombatCatchUp.Mystery(0f));
+            Assert.AreEqual(0f, CombatCatchUp.ItemHelp(0f, 0f));
+            // Full help: softer hits, boxes back sooner.
+            Assert.Less(CombatCatchUp.HitScale(1f), 1f);
+            Assert.Greater(CombatCatchUp.Keep(0.5f, 1f), 0.5f);
+            Assert.Less(CombatCatchUp.Respawn(1f), Weapons.PickupRespawn);
+            Debug.Log($"[SoloTests] catch-up at full help: hits x{CombatCatchUp.HitScale(1f):F2}, a rocket leaves {CombatCatchUp.Keep(0.5f, 1f):P0} " +
+                      $"of the speed (not 50%), boxes back in {CombatCatchUp.Respawn(1f):F1} s (not {Weapons.PickupRespawn} s), " +
+                      $"{CombatCatchUp.Mystery(1f):P0} of them \"?\", boost x{1f + NetworkPlayer.HelpBoostPower:F2} push, " +
+                      $"x{1f + NetworkPlayer.HelpBoostRefill:F1} refill, wait x{1f - NetworkPlayer.HelpBoostDelayCut:F1}");
+
+            // A "?" box by help: the leader's draws untouched, more strong ones further back, never a drop alone at the back.
+            var rng = new System.Random(7);
+            const int draws = 40000;
+            var strong = new HashSet<WeaponType> { WeaponType.Leader, WeaponType.Homing, WeaponType.Shockwave, WeaponType.Teleport,
+                WeaponType.Hook, WeaponType.Shield, WeaponType.Nitro };
+            float lastStrong = -1f;
+            var table = new System.Text.StringBuilder("[SoloTests] \"?\" box by help (strong / nitro+leader missile / drop):");
+            foreach (float h in new[] { 0f, 0.25f, 0.5f, 0.75f, 1f })
+            foreach (bool alone in new[] { false, true })
+            {
+                int strongCount = 0, gapCloser = 0, drops = 0;
+                for (int i = 0; i < draws; i++)
+                {
+                    var drawn = Weapons.Pick((float)rng.NextDouble());
+                    var got = Weapons.CatchUp(drawn, h, alone, (float)rng.NextDouble(), (float)rng.NextDouble());
+                    if (h <= 0f) Assert.AreEqual(drawn, got, "the leader gets just what was drawn");
+                    if (strong.Contains(got)) strongCount++;
+                    if (got is WeaponType.Nitro or WeaponType.Leader) gapCloser++;
+                    if (Weapons.StrikesBehindOnly(got)) drops++;
+                }
+                float s = strongCount / (float)draws;
+                table.Append($"\n  help {h:F2}{(alone ? " alone" : "      ")}: {s:P0} / {gapCloser / (float)draws:P0} / {drops / (float)draws:P0}");
+                if (alone && h > 0f) Assert.AreEqual(0, drops, "alone at the back: no drop with nobody behind");
+                if (!alone)
+                {
+                    Assert.Greater(s, lastStrong - 0.01f, "more strong power-ups further back");
+                    lastStrong = s;
+                }
+            }
+            Debug.Log(table.ToString());
+        }
+
+        // In a race: the human's car, left at the start (nobody drives it), falls far behind - it gets the catch-up on the
+        // host and, replicated, on its car (the boost) and the HUD; the leader gets none, and more help further back.
+        [UnityTest]
+        public IEnumerator Solo_CombatRace_CatchUpHelpsTheBackNotTheLeader()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) LogAssert.ignoreFailingMessages = true;
+            yield return StartSolo(3);
+            yield return Play<CombatRaceMode>();
+            var mode = (CombatRaceMode)gm.Mode;
+            var held = NetworkPlayer.Local;
+            yield return WaitUntil(() => mode.GapOf(held) > CombatCatchUp.GapFull + 20f, 60f, "the field drives away from the car at the start");
+            yield return new WaitForSeconds(0.6f); // the help worked out again and replicated
+
+            var racing = NetworkPlayer.All.Where(p => p.IsInWorld).OrderBy(mode.GapOf).ToList();
+            var leader = racing[0];
+            Debug.Log("[SoloTests] catch-up: " + string.Join(", ", racing.Select(p =>
+                $"{p.DisplayName} {mode.GapOf(p):F0} m help {mode.CatchUpOf(p):F2} (car {p.ModeHelp:F2})")));
+            Assert.AreEqual(0f, mode.GapOf(leader), 0.01f);
+            Assert.AreEqual(0f, mode.CatchUpOf(leader), "the leader gets no help");
+            Assert.AreEqual(0f, leader.ModeHelp, "nor on its car");
+            for (int i = 1; i < racing.Count; i++)
+                Assert.GreaterOrEqual(mode.CatchUpOf(racing[i]), mode.CatchUpOf(racing[i - 1]), "more help further back");
+            Assert.Greater(mode.CatchUpOf(held), 0.95f, "far behind: full help");
+            Assert.AreEqual(mode.CatchUpOf(held), held.ModeHelp, 0.02f, "the help is on the car (the boost)");
+            var header = new CarParty.Modes.Hud.HudObjective();
+            mode.FillHudObjective(header);
+            Assert.IsTrue(header.Chips.Any(c => c.Key == "hud.combat.catchup"), "the HUD tells the player");
+        }
+
         [UnityTest]
         public IEnumerator CombatRace_RocketsFlyDownTheRoad()
         {
