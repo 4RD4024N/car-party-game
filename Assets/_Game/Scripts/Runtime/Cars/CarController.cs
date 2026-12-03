@@ -73,8 +73,6 @@ namespace CarParty.Cars
         [SerializeField, HideInInspector] int simProfileVersion;
         [Tooltip("Seconds for boost to build up and fade (simulation physics): a sudden push bobs the body.")]
         [SerializeField] float boostRampTime = 0.15f;
-        [Tooltip("Levelling torque in the air (simulation physics): a little help landing on the wheels, no more.")]
-        [SerializeField] float simAirUprightStrength = 3f;
 
         [Header("Kerbs")]
         [Tooltip("Most upward speed (m/s) a knock from a kerb, a step or a low ledge may give the car: it rides up, never flies.")]
@@ -126,7 +124,6 @@ namespace CarParty.Cars
 
         [Header("Stability")]
         [SerializeField] Vector3 centerOfMass = new(0f, 0.25f, 0f);
-        [SerializeField] float airUprightStrength = 6f;
         [Tooltip("Seconds a car must lie on its roof or side before it is set back on its wheels (every mode).")]
         [SerializeField] float autoFlipDelay = 3f;
         [Tooltip("Friction of the roof and upper body against the ground once the car is over: it tumbles on, not slides.")]
@@ -206,6 +203,45 @@ namespace CarParty.Cars
         /// <summary>Where simulated: the tank ran dry with the exhaust held shut - the bang everyone hears (and sees, in some modes).</summary>
         public event Action Backfired;
         float flipTimer;
+
+        // Air control: in the air W/S tip the nose down/up and A/D roll the car, gently - enough to bring a car thrown
+        // onto its side back towards its wheels, not to spin it about. The keys ease in and out (AirKeyEase seconds to
+        // full) and steer the turn rate towards AirTurnRate, never past it.
+        const float AirTurnRate = 1.5f;     // rad/s at a full key: about 85 degrees a second
+        const float AirResponse = 2.2f;     // 1/s: how quickly the rate is reached
+        const float AirKeyEase = 0.35f;
+        Vector2 airKeys;                    // x: pitch (W +), y: roll (D +), eased
+
+        // Ground recovery: lying on its side or roof (the body on the ground, at most two wheels down), A/D roll the car
+        // the same way they do in the air, gently, so the driver can rock it back onto its wheels. The push ends once
+        // the car is within RecoverUntilUp of upright (past the tipping point: its weight brings it down on the wheels),
+        // and never acts against a wall (only ground under the body counts) or on a car standing on its wheels.
+        const float RecoverTurnRate = 3f;     // rad/s at a full key: off the roof in about 2.5 s, off a side in under 1
+        const float RecoverResponse = 8f;     // 1/s
+        const float RecoverKeyEase = 0.25f;
+        const float RecoverUntilUp = 0.75f;   // up·world-up: about 41 degrees off upright
+        const float RecoverMaxSpeed = 7f;     // m/s: a car still tumbling along is left to it
+        float recoverKey, bodyOnGroundAt = float.NegativeInfinity;
+        /// <summary>Where simulated: lying over and the driver's A/D may roll it back (ground recovery).</summary>
+        public bool CanRecover { get; private set; }
+
+        // Clean landing: after real air time, down on its wheels (LandingJudge). Seen on every machine (the dust ring,
+        // CarFx); the driver keeps the speed the touchdown scrubbed off (at most CleanLandingSpeedBack) and a little boost.
+        LandingJudge landing;
+        Quaternion landingRotation = Quaternion.identity;
+        /// <summary>Share of the boost tank a clean landing tops up.</summary>
+        public const float CleanLandingBoost = 0.12f;
+        /// <summary>Most speed (m/s) a clean landing gives back of what touching down took, over the
+        /// CleanLandingHold seconds after it (the tyres scrub the speed off just after they are all down).</summary>
+        const float CleanLandingSpeedBack = 3f, CleanLandingHold = 0.3f;
+        float cleanHoldUntil, cleanHoldSpeed, cleanHoldBudget;
+        Vector3 cleanHoldHeading;
+        /// <summary>A clean landing after real air time (see <see cref="LandingJudge"/>), with how big it was (0..1).
+        /// Raised on every machine, proxies too.</summary>
+        public event Action<CarController, float> CleanLanded;
+        /// <summary>Clean and bad landings judged so far (tests, stats).</summary>
+        public int CleanLandings { get; private set; }
+        public int BadLandings { get; private set; }
         int drivenWheelCount;
         Vector3 lastVelocity;
         Vector3 lastAngularVelocity;
@@ -745,7 +781,6 @@ namespace CarParty.Cars
                 Up(ref simProfile.maxDrivePerKg, 9f, arcade.maxDrivePerKg);
                 Up(ref simProfile.throttleRampTime, 0.12f, arcade.throttleRampTime);
                 Up(ref simProfile.brakePerKg, 13f, arcade.brakePerKg);
-                if (Mathf.Approximately(simAirUprightStrength, 1.5f)) simAirUprightStrength = 3f;
             }
             if (simProfileVersion < 9)
             {
@@ -1092,6 +1127,9 @@ namespace CarParty.Cars
             lastProxyPosition = position;
             proxyVelocity = Vector3.zero;
             flipTimer = 0f;
+            landing = default;
+            landingRotation = rotation;
+            cleanHoldUntil = 0f;
             if (freshStart || BoostEmptyFor <= 0f) RefillBoost();
             boostShare = 0f;
             Draft = 0f;
@@ -1127,12 +1165,18 @@ namespace CarParty.Cars
             rb.AddForce(velocityChange, ForceMode.VelocityChange);
             Vector3 arm = transform.TransformPoint(localPoint) - rb.worldCenterOfMass;
             Vector3 spin = Vector3.ClampMagnitude(Vector3.Cross(arm, velocityChange) * BlastSpinPerArm, MaxBlastSpin);
+            // Tipping (pitch and roll) is what leaves a car on its roof; the spin about its own up is all show.
+            Vector3 yaw = transform.up * Vector3.Dot(spin, transform.up);
+            spin = yaw + Vector3.ClampMagnitude(spin - yaw, MaxBlastTip);
             rb.AddTorque(spin, ForceMode.VelocityChange);
         }
 
         // A blast's spin (rad/s) per metre of lever arm and m/s of push, and the most one gives: the car's own inertia
-        // (rails on the wheels, a heavy floor) would make it hardly turn, so the game sets how lively it is.
-        const float BlastSpinPerArm = 0.12f, MaxBlastSpin = 4f;
+        // (rails on the wheels, a heavy floor) would make it hardly turn, so the game sets how lively it is. With no
+        // levelling in the air, the tipping part (pitch and roll) is held to MaxBlastTip: uncapped, 44% of blasted cars
+        // came down on their roof or side (mostly flipped end over end by a mine under the nose); at 1.4 one in six
+        // do, and A/D rocks those back (CarRecoveryTests). The yaw spin stays as it was.
+        const float BlastSpinPerArm = 0.12f, MaxBlastSpin = 4f, MaxBlastTip = 1.4f;
 
         /// <summary>Where simulated: a full boost tank (the nitro power-up).</summary>
         /// <summary>
@@ -1325,6 +1369,7 @@ namespace CarParty.Cars
         {
             if (IsInWorld == inWorld) return;
             IsInWorld = inWorld;
+            landing = default;
 
             if (!inWorld)
             {
@@ -1496,14 +1541,11 @@ namespace CarParty.Cars
 
             GroundedWheelCount = grounded;
 
-            if (grounded == 0)
-            {
-                // Gently level out in the air so cars tend to land on their wheels.
-                rb.AddTorque(Vector3.Cross(up, Vector3.up) * airUprightStrength, ForceMode.Acceleration);
-            }
-
             UpdateBoost(dt);
+            UpdateAirControl(dt, grounded);
+            UpdateGroundRecovery(dt, grounded);
             UpdateAutoFlip(dt);
+            StepLanding(dt, transform.InverseTransformDirection(rb.angularVelocity));
         }
 
         static readonly RaycastHit[] StuntHits = new RaycastHit[4];
@@ -1576,19 +1618,120 @@ namespace CarParty.Cars
             GroundedWheelCount = grounded;
             launchFeedback = LaunchFeedback.Step(launchFeedback, sim, dt);
 
-            if (grounded == 0 && !OnStuntSurface)
-            {
-                // Gently level out in the air so cars tend to land on their wheels.
-                rb.AddTorque(Vector3.Cross(transform.up, Vector3.up) * simAirUprightStrength, ForceMode.Acceleration);
-            }
-
+            // No levelling in the air: a car a blast throws onto its side comes down as it was thrown - unless its
+            // driver steers it (UpdateAirControl).
+            UpdateAirControl(dt, grounded);
+            UpdateGroundRecovery(dt, grounded);
             UpdateAutoFlip(dt);
+            StepLanding(dt, transform.InverseTransformDirection(rb.angularVelocity));
         }
 
         void UpdateBoost(float dt)
         {
             StepBoostTank(dt);
             if (IsBoosting) rb.AddForce(transform.forward * (boostAcceleration * boostPowerScale), ForceMode.Acceleration);
+        }
+
+        void UpdateAirControl(float dt, int grounded)
+        {
+            bool air = grounded == 0 && !OnStuntSurface && InputEnabled && !rb.isKinematic;
+            Vector2 target = air ? new Vector2(throttleInput, steerInput) : Vector2.zero;
+            airKeys = Vector2.MoveTowards(airKeys, target, dt / AirKeyEase);
+            if (!air || airKeys.sqrMagnitude < 1e-4f) return;
+            // Car space: a turn about +x tips the nose down, one about -z rolls to the right.
+            Vector3 spin = transform.InverseTransformDirection(rb.angularVelocity);
+            float pitch = (airKeys.x * AirTurnRate - spin.x) * AirResponse * Mathf.Abs(airKeys.x);
+            float roll = (-airKeys.y * AirTurnRate - spin.z) * AirResponse * Mathf.Abs(airKeys.y);
+            rb.AddTorque(transform.TransformDirection(new Vector3(pitch, 0f, roll)), ForceMode.Acceleration);
+        }
+
+        // The body touching ground (a floor, not a wall: its contact faces up or down) while the car is tipped well over.
+        void NoteBodyOnGround(Collision collision)
+        {
+            if (Vector3.Dot(transform.up, Vector3.up) >= RecoverUntilUp) return;
+            for (int i = 0; i < collision.contactCount; i++)
+            {
+                if (Mathf.Abs(collision.GetContact(i).normal.y) < 0.6f) continue;
+                bodyOnGroundAt = Time.time;
+                return;
+            }
+        }
+
+        // Lying on its side or roof, slow, the body on the ground: A/D roll it (D to the right, as in the air), eased in
+        // and steering the roll rate towards RecoverTurnRate. Pushing it into the ground does nothing; rocking it back
+        // and forth, or one firm push the right way, brings it over the tipping point and its weight does the rest.
+        void UpdateGroundRecovery(float dt, int grounded)
+        {
+            float upness = Vector3.Dot(transform.up, Vector3.up);
+            CanRecover = grounded <= 2 && upness < RecoverUntilUp && Time.time - bodyOnGroundAt < 0.15f
+                         && !OnStuntSurface && InputEnabled && !rb.isKinematic
+                         && rb.linearVelocity.sqrMagnitude < RecoverMaxSpeed * RecoverMaxSpeed;
+            recoverKey = Mathf.MoveTowards(recoverKey, CanRecover ? steerInput : 0f, dt / RecoverKeyEase);
+            if (!CanRecover || Mathf.Abs(recoverKey) < 0.01f) return;
+            float roll = (-recoverKey * RecoverTurnRate - transform.InverseTransformDirection(rb.angularVelocity).z)
+                         * RecoverResponse * Mathf.Abs(recoverKey);
+            rb.AddTorque(transform.forward * roll, ForceMode.Acceleration);
+        }
+
+        // Every machine: judge touchdowns (LandingJudge). Where simulated a clean one gives back the speed touching down
+        // scrubbed off and tops up the boost; everywhere it raises CleanLanded (the dust ring).
+        void StepLanding(float dt, Vector3 localSpin)
+        {
+            if (!IsInWorld || dt <= 0f)
+            {
+                landing = default;
+                return;
+            }
+            var verdict = landing.Step(dt, GroundedWheelCount, wheels.Length, transform.up, Velocity, localSpin, out float strength);
+            if (simulate && Time.time < cleanHoldUntil) HoldLandingSpeed();
+            if (verdict == LandingJudge.Verdict.None) return;
+            if (verdict == LandingJudge.Verdict.Bad)
+            {
+                BadLandings++;
+                return;
+            }
+            CleanLandings++;
+            if (simulate && !rb.isKinematic) RewardCleanLanding();
+            CleanLanded?.Invoke(this, strength);
+        }
+
+        void RewardCleanLanding()
+        {
+            // Not AddBoost: a landing must not cut short the wait an emptied tank serves (BoostEmptyFor).
+            boostAmount = Mathf.Min(boostCapacity, boostAmount + CleanLandingBoost * boostCapacity);
+            Vector3 before = landing.AirVelocity;
+            before.y = 0f;
+            if (before.sqrMagnitude < 1f) return;
+            cleanHoldUntil = Time.time + CleanLandingHold;
+            cleanHoldSpeed = before.magnitude;
+            cleanHoldHeading = before / cleanHoldSpeed;
+            cleanHoldBudget = CleanLandingSpeedBack;
+            HoldLandingSpeed();
+        }
+
+        // Just after a clean landing: no slower than it flew, while it still heads the way it flew (out of the budget).
+        void HoldLandingSpeed()
+        {
+            if (rb.isKinematic) return;
+            Vector3 velocity = rb.linearVelocity;
+            Vector3 flat = new(velocity.x, 0f, velocity.z);
+            float kept = flat.magnitude;
+            if (kept >= cleanHoldSpeed || kept < 1f || cleanHoldBudget <= 0f || Vector3.Dot(flat / kept, cleanHoldHeading) < 0.9f) return;
+            float speed = Mathf.Min(cleanHoldSpeed, kept + cleanHoldBudget);
+            cleanHoldBudget -= speed - kept;
+            rb.linearVelocity = flat * (speed / kept) + Vector3.up * velocity.y;
+        }
+
+        // A proxy's spin in car space, from how it turned since the last frame (its rigidbody is kinematic).
+        Vector3 ProxyLocalSpin(float dt)
+        {
+            Quaternion rotation = transform.rotation;
+            Quaternion delta = rotation * Quaternion.Inverse(landingRotation);
+            landingRotation = rotation;
+            delta.ToAngleAxis(out float angle, out Vector3 axis);
+            if (angle > 180f) angle -= 360f;
+            if (!float.IsFinite(axis.x) || Mathf.Abs(angle) < 0.001f) return Vector3.zero;
+            return transform.InverseTransformDirection(axis * (angle * Mathf.Deg2Rad / dt));
         }
 
         // On its roof or side for autoFlipDelay seconds in a row: set it back on its wheels where it lies. A car still
@@ -1628,6 +1771,7 @@ namespace CarParty.Cars
             }
             if (simulate && (!collision.rigidbody || !collision.rigidbody.GetComponent<CarController>()))
             {
+                NoteBodyOnGround(collision);
                 LimitKerbLaunch(collision);
                 StepUpKerb(collision);
             }
@@ -1701,6 +1845,7 @@ namespace CarParty.Cars
                     if (wheel.grounded) grounded++;
                 }
                 GroundedWheelCount = grounded;
+                StepLanding(dt, ProxyLocalSpin(dt));
             }
 
             UpdateBodyLean(dt);

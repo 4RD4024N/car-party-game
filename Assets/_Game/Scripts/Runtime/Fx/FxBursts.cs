@@ -817,6 +817,30 @@ namespace CarParty.Fx
             return true;
         }
 
+        /// <summary>
+        /// A ring of dust kicked up flat along the ground all round something landing (a car's clean landing):
+        /// <paramref name="radius"/> metres out from <paramref name="point"/> to start, rolling outward and settling.
+        /// </summary>
+        public static bool DustRing(Vector3 point, float radius, Color color)
+        {
+            if (!Ready()) return false;
+            int count = Mathf.RoundToInt(Mathf.Lerp(16f, 28f, Mathf.InverseLerp(1.5f, 4f, radius)));
+            float offset = Random.value * Mathf.PI * 2f;
+            for (int i = 0; i < count; i++)
+            {
+                float a = offset + (i + Random.Range(-0.3f, 0.3f)) / count * Mathf.PI * 2f;
+                var dir = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                Emit(smoke, point + dir * radius * Random.Range(0.45f, 0.6f) + Vector3.up * Random.Range(0.1f, 0.3f),
+                    dir * radius * Random.Range(2.2f, 3.2f) + Vector3.up * Random.Range(0.2f, 0.7f),
+                    radius * Random.Range(0.45f, 0.65f), Random.Range(0.9f, 1.5f), color);
+            }
+            // A low, faint shock ring on the ground under the dust.
+            var flat = color;
+            flat.a *= 0.5f;
+            Emit(ring, point + Vector3.up * 0.08f, Vector3.zero, radius * 3.2f, 0.45f, flat);
+            return true;
+        }
+
         static void Emit(ParticleSystem system, Vector3 position, Vector3 velocity, float size, float life, Color color,
             bool tumble = false)
         {

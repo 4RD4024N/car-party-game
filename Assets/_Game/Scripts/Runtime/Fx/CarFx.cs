@@ -64,10 +64,12 @@ namespace CarParty.Fx
             sparks = CreateSystem("Sparks", glowMaterial, null, Vector3.zero);
             ConfigureSparks(sparks);
             car.Impacted += OnImpacted;
+            car.CleanLanded += OnCleanLanding;
         }
 
         void OnDestroy()
         {
+            if (car) car.CleanLanded -= OnCleanLanding;
             if (smoke) Destroy(smoke.gameObject);
             if (sparks) Destroy(sparks.gameObject, 1f);
             if (glowMaterial) Destroy(glowMaterial, 1f); // this car's own copy (Brighter), with the sparks still using it
@@ -328,6 +330,29 @@ namespace CarParty.Fx
             DrivingCameraMotion.Land(hard * scale);
             if (hard > 0.25f) CameraShake.Hit(Mathf.Lerp(0.04f, 0.3f, hard) * scale);
             if (driver) Rumble.Add(0.2f + 0.6f * hard, 0.1f + 0.3f * hard, 0.1f + 0.15f * hard);
+        }
+
+        /// <summary>Dust rings this car has thrown up on clean landings (tests).</summary>
+        public int CleanLandingRings { get; private set; }
+
+        // A clean landing (CarController.CleanLanded, on every machine): a ring of the ground's own dust bursting out
+        // flat all round the car, wider the harder and faster it came down.
+        void OnCleanLanding(CarController landed, float strength)
+        {
+            DriveSurface ground = null;
+            foreach (var wheel in car.Wheels)
+                if (wheel.grounded && wheel.surface)
+                {
+                    ground = wheel.surface;
+                    break;
+                }
+            Vector3 position = transform.position;
+            if (!ground) ground = DriveSurfaces.At(position);
+            var tint = ground.smokeColor;
+            // Loose ground throws up its own colour (sand, earth), not a grey haze.
+            if (ground.debrisAmount > 0f) tint = Color.Lerp(tint, ground.debrisColorA, 0.35f);
+            tint.a = Mathf.Lerp(0.4f, 0.75f, strength) * Mathf.Clamp(ground.smokeAmount, 0.7f, 1.3f);
+            if (FxBursts.DustRing(position + Vector3.up * 0.05f, Mathf.Lerp(1.6f, 3.6f, strength), tint)) CleanLandingRings++;
         }
 
         void EmitSmoke(Vector3 position, float slide, float intensity, DriveSurface ground)
