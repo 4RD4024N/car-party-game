@@ -979,6 +979,17 @@ namespace CarParty.Cars
         /// The body mesh (from <see cref="CarVisuals"/>) to lean with the car's acceleration; its current local pose is
         /// taken as upright. Call before <see cref="BindWheelVisuals"/>.
         /// </summary>
+        /// <summary>
+        /// World space to car space with the body's lean taken out: a point on the leaning body maps to where it sits
+        /// with the body upright, so whatever is drawn with it (CarDirt's grime) stays stuck to the paint.
+        /// </summary>
+        public Matrix4x4 UnleanedBodyFrame()
+        {
+            if (!leanBody || !leanBody.parent) return transform.worldToLocalMatrix;
+            var rest = Matrix4x4.TRS(leanBodyPosition, leanBodyRotation, leanBody.localScale);
+            return transform.worldToLocalMatrix * leanBody.parent.localToWorldMatrix * rest * leanBody.worldToLocalMatrix;
+        }
+
         public void BindBody(Transform body)
         {
             leanBody = body;

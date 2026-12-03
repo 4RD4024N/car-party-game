@@ -110,7 +110,7 @@ namespace CarParty.Cars
             paint.SetFloat(DirtId, amount);
             if (amount <= 0f) return;
             paint.SetColor(DirtColorId, mud);
-            paint.SetMatrix(DirtFrameId, Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * transform.worldToLocalMatrix);
+            paint.SetMatrix(DirtFrameId, Matrix4x4.Translate(new Vector3(0f, -ground, 0f)) * car.UnleanedBodyFrame());
         }
 
         // The bottom of the tyres in car space, the car standing: where the grime is measured up from.

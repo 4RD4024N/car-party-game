@@ -3,10 +3,17 @@
 #   build + export : blender -b --factory-startup --python build_mounts_v2.py
 #   options (after "--"): --dry (no .blend, no FBX)   --check (re-import every FBX and measure it)
 #                         --sheet (contact sheets)     --out <dir> (where --check / --sheet write; default: the temp dir)
-# Same conventions as build_mounts.py: one DECO_<Key> mesh, metres, Z up, scale 1, the car's nose is Blender -Y.
+# Same conventions as build_mounts.py: a DECO_<Key> mesh, metres, Z up, scale 1, the car's nose is Blender -Y.
 #   roof kits: origin = the base centre on the roof.   tail kits: origin on the tail, they hang out towards +Y.
-#   The game turns / spins / pulses the WHOLE model about its origin (CombatRaceNet.UpdateMounts), so the kits that
-#   turn stand on a round turntable and the two that spin (Shockwave, Mirror) are round at the foot.
+#   The game turns the WHOLE model about its origin to aim it (Modes/CombatKit.cs), so the kits that turn stand on a
+#   round turntable.
+# Moving parts: what the game animates when the kit is used (a barrel cluster that spins, a pod that recoils, a gate
+#   that swings) is built inside "with mb.part(name, pivot)": a child mesh of the DECO_<Key> object, named
+#   <Key without Mount_>_<name> (Gun_Barrels, Shield_Claw0 ...), its origin on the pivot and its axes those of the
+#   transform (mb.xf) it was opened in. CombatKit.cs finds them by that name and moves them from their rest pose;
+#   a part's local Blender (x, y, z) is Unity's local (-x, z, -y). Change a name or a pivot here and there together.
+#   parent= names the part it rides (the barrels ride the gun): in the file both hang on the kit, the game hangs one
+#   on the other (CombatKit.Riders).
 # Palette: only colours that are already in city_palette.png. A colour that is not there falls back to the nearest
 # cell that is (never a new cell: other builds run at the same time), and the file is never rewritten.
 import sys, os, math, json, hashlib, tempfile
@@ -70,6 +77,20 @@ class KB(MB):
     def __init__(s):
         super().__init__()
         s._m = [Matrix.Identity(4)]
+        s.parts = {}                    # name -> [MB, its frame in the kit's space, the part it hangs on (or None)]
+        s._cur = None
+
+    @contextmanager
+    def part(s, name, pivot=(0, 0, 0), parent=None):
+        """what is built inside goes to the moving part `name`: its frame is the current transform, moved to pivot
+        (given in that transform). Opening a part again adds to it (its frame stays as first given)."""
+        if name not in s.parts:
+            s.parts[name] = [MB(), s._m[-1] @ Matrix.Translation(Vector(pivot)), parent]
+        prev, s._cur = s._cur, s.parts[name][0]
+        try:
+            yield
+        finally:
+            s._cur = prev
 
     def face(s, pts, color, hint=None, away=None):
         if len(s._m) > 1:
@@ -80,7 +101,7 @@ class KB(MB):
                 hint = tuple(r @ Vector(hint))
             if away is not None:
                 away = tuple(m @ Vector(away))
-        return MB.face(s, pts, color, hint=hint, away=away)
+        return MB.face(s._cur if s._cur is not None else s, pts, color, hint=hint, away=away)
 
     @contextmanager
     def xf(s, loc=(0, 0, 0), rx=0.0, ry=0.0, rz=0.0, mirror=False):
@@ -344,18 +365,20 @@ def mount_gun():
         cyl(mb, (sx * 0.148, 0.02, 0.30), (sx * 0.178, 0.02, 0.30), 0.042, CD, n=8, cap1=CD)
         bolt(mb, (sx * 0.178, 0.02, 0.30), (sx, 0, 0), r=0.018, h=0.012)
     A = AF(0, 0, 0.30)
-    cb(mb, -0.105, 0.105, -0.14, 0.20, 0.205, 0.395, C, b=0.016)                       # receiver
-    cb(mb, -0.07, 0.07, -0.10, 0.16, 0.385, 0.412, IRON, b=0.005)                      # top cover
-    for bx, by in ((-0.05, -0.07), (0.05, -0.07), (-0.05, 0.13), (0.05, 0.13)):
-        bolt(mb, (bx, by, 0.412), (0, 0, 1), r=0.01, h=0.007)
-    lat(mb, A, [(-0.335, 0.05, IRON), (-0.32, 0.07, IRON)] + finprof(-0.32, -0.20, 0.07, 0.09, 3, GUNM, BLACK) + [(-0.19, 0.07)], 10, cap0=IRON)   # motor
-    lamp(mb, (0, 0.335, 0.30), (0, 1, 0), RED)
-    lat(mb, A, [(0.13, 0.092, CD), (0.19, 0.092, CD), (0.20, 0.082, CD)], 12, cap1=IRON)   # barrel bearing
-    for k in range(6):
-        a = 2 * math.pi * k / 6
-        lathe(mb, Ax(A.p(0.19, 0.056 * math.cos(a), 0.056 * math.sin(a)), A.w, A.u), [(0.0, 0.021), (0.41, 0.021)], 6, GUNM, cap_end=BLACK)
-    disc(mb, A, 0.36, 0.385, 0.084, IRON)
-    disc(mb, A, 0.535, 0.57, 0.086, C, bevcol=CD)
+    with mb.part("Gun", pivot=(0, 0.02, 0.30)):                                        # tips on the trunnions
+        cb(mb, -0.105, 0.105, -0.14, 0.20, 0.205, 0.395, C, b=0.016)                       # receiver
+        cb(mb, -0.07, 0.07, -0.10, 0.16, 0.385, 0.412, IRON, b=0.005)                      # top cover
+        for bx, by in ((-0.05, -0.07), (0.05, -0.07), (-0.05, 0.13), (0.05, 0.13)):
+            bolt(mb, (bx, by, 0.412), (0, 0, 1), r=0.01, h=0.007)
+        lat(mb, A, [(-0.335, 0.05, IRON), (-0.32, 0.07, IRON)] + finprof(-0.32, -0.20, 0.07, 0.09, 3, GUNM, BLACK) + [(-0.19, 0.07)], 10, cap0=IRON)   # motor
+        lamp(mb, (0, 0.335, 0.30), (0, 1, 0), RED)
+        lat(mb, A, [(0.13, 0.092, CD), (0.19, 0.092, CD), (0.20, 0.082, CD)], 12, cap1=IRON)   # barrel bearing
+        with mb.part("Barrels", pivot=(0, 0, 0.30), parent="Gun"):                     # spins about the bore (local Y)
+            for k in range(6):
+                a = 2 * math.pi * k / 6
+                lathe(mb, Ax(A.p(0.19, 0.056 * math.cos(a), 0.056 * math.sin(a)), A.w, A.u), [(0.0, 0.021), (0.41, 0.021)], 6, GUNM, cap_end=BLACK)
+            disc(mb, A, 0.36, 0.385, 0.084, IRON)
+            disc(mb, A, 0.535, 0.57, 0.086, C, bevcol=CD)
     # ammunition box (left) and its chute
     cb(mb, -0.43, -0.19, -0.10, 0.22, 0.09, 0.275, GUNM, b=0.012)
     cb(mb, -0.44, -0.18, -0.11, 0.23, 0.265, 0.32, C, b=0.012)
@@ -371,9 +394,10 @@ def mount_gun():
     mb.box(0.23, 0.36, -0.02, 0.04, 0.245, 0.262, C)
     hose(mb, [(0.30, 0.12, 0.245), (0.30, 0.17, 0.33), (0.18, 0.27, 0.345), (0.06, 0.27, 0.30)], 0.014, RUBBER, n=5, sub=4)
     # sight
-    cb(mb, -0.035, 0.035, -0.13, -0.01, 0.405, 0.465, IRON, b=0.008)
-    cyl(mb, (0, -0.125, 0.437), (0, -0.146, 0.437), 0.022, METAL, n=8, cap1=GLASS)
-    lamp(mb, (0, -0.01, 0.44), (0, 1, 0), RED, r=0.01)
+    with mb.part("Gun"):
+        cb(mb, -0.035, 0.035, -0.13, -0.01, 0.405, 0.465, IRON, b=0.008)
+        cyl(mb, (0, -0.125, 0.437), (0, -0.146, 0.437), 0.022, METAL, n=8, cap1=GLASS)
+        lamp(mb, (0, -0.01, 0.44), (0, 1, 0), RED, r=0.01)
     return mb
 
 def mount_rocket():
@@ -386,7 +410,7 @@ def mount_rocket():
         extr(mb, AXX(sx * 0.292), [(-0.10, 0.11), (0.12, 0.11), (0.065, 0.47), (-0.045, 0.47)], -0.016, 0.016, IRON, bev=0.006)
         cyl(mb, (sx * 0.25, 0.0, 0.42), (sx * 0.33, 0.0, 0.42), 0.03, GRAY, n=8, cap1=GRAY)
         disc(mb, AXX(0, 0.0, 0.42), sx * 0.306 - 0.0 if sx > 0 else -0.326, sx * 0.326 if sx > 0 else -0.306, 0.05, CD, n=8)
-    with mb.xf(loc=(0, 0.0, 0.42), rx=math.radians(-8)):
+    with mb.xf(loc=(0, 0.0, 0.42), rx=math.radians(-8)), mb.part("Pod"):              # tips on the trunnions; local -Y is the bore
         cb(mb, -0.245, 0.245, -0.26, 0.20, -0.225, 0.225, C, b=0.03)                  # the pod's shell
         for y0, y1 in ((-0.21, -0.165), (0.105, 0.15)):
             cb(mb, -0.256, 0.256, y0, y1, -0.236, 0.236, METAL, b=0.032)              # straps
@@ -396,8 +420,9 @@ def mount_rocket():
                 a = AF(x, 0, z)
                 lat(mb, a, [(tb + 0.10, 0.0, BLACK), (tb + 0.10, ri, BLACK), (tb, ri, GRAY), (tb, ro, IRON), (tb + 0.03, ro, IRON),
                             (tf - 0.035, ro, LIGHT), (tf, ro, GRAY), (tf, ri, BLACK), (tf - 0.14, ri, BLACK), (tf - 0.14, 0.0)], 10)
-                lat(mb, a, [(tf - 0.14, 0.066, WHITE), (tf - 0.075, 0.066, C), (tf - 0.035, 0.04, C), (tf - 0.005, 0.0)], 8)        # the rocket's nose
-                lat(mb, a, [(tb + 0.10, 0.024, BLACK), (tb + 0.03, 0.05, GRAY), (tb + 0.03, 0.058, GRAY), (tb + 0.10, 0.032)], 8)  # its nozzle
+                with mb.part("Shell" if (x < 0 and z > 0) else "Pod", pivot=(x, 0, z), parent="Pod"):      # the one that is fired
+                    lat(mb, a, [(tf - 0.14, 0.066, WHITE), (tf - 0.075, 0.066, C), (tf - 0.035, 0.04, C), (tf - 0.005, 0.0)], 8)        # the rocket's nose
+                    lat(mb, a, [(tb + 0.10, 0.024, BLACK), (tb + 0.03, 0.05, GRAY), (tb + 0.03, 0.058, GRAY), (tb + 0.10, 0.032)], 8)  # its nozzle
         cb(mb, -0.03, 0.03, -0.22, 0.12, 0.215, 0.258, METAL, b=0.006)                # top rail and the sight on it
         cb(mb, -0.055, 0.055, -0.25, -0.13, 0.25, 0.31, IRON, b=0.008)
         cyl(mb, (0, -0.245, 0.28), (0, -0.264, 0.28), 0.022, METAL, n=8, cap1=GLASS)
@@ -419,24 +444,27 @@ def mount_homing():
     cb(mb, -0.25, 0.25, -0.05, 0.07, 0.27, 0.34, IRON, b=0.01)                        # cross beam
     for sx in (-1, 1):
         bolt(mb, (sx * 0.12, -0.05, 0.305), (0, -1, 0)); bolt(mb, (sx * 0.12, 0.07, 0.305), (0, 1, 0))
-        with mb.xf(loc=(sx * 0.21, 0.01, 0.345), rx=math.radians(-10)):
+        side = "L" if sx > 0 else "R"                                                 # the car's left is Blender +X
+        with mb.xf(loc=(sx * 0.21, 0.01, 0.345), rx=math.radians(-10)), mb.part("Rail" + side):
             cb(mb, -0.028, 0.028, -0.30, 0.26, 0.0, 0.045, GUNM, b=0.006)             # rail
             cb(mb, -0.045, 0.045, -0.05, 0.07, -0.03, 0.012, METAL, b=0.006)          # its hinge block
             for y0 in (-0.20, 0.10):
                 mb.box(-0.02, 0.02, y0, y0 + 0.06, 0.04, 0.062, LIGHT)
-            missile(mb, AF(0, 0.33, 0.117), 0.76, 0.062, C, band=WHITE, nose=GLASS, n=8, finc=WHITE)
+            with mb.part("Missile" + side, pivot=(0, 0.33, 0.117), parent="Rail" + side):     # slides off along local -Y
+                missile(mb, AF(0, 0.33, 0.117), 0.76, 0.062, C, band=WHITE, nose=GLASS, n=8, finc=WHITE)
     # the dish: mast, bowl (ribs on its back), feed horn on three struts
     cyl(mb, (0, 0.03, 0.33), (0, 0.03, 0.56), 0.028, GUNM, n=6)
     cb(mb, -0.045, 0.045, -0.01, 0.07, 0.52, 0.585, IRON, b=0.008)
     d = Ax((0, 0.02, 0.60), (0, -0.82, 0.57), (1, 0, 0))
-    lat(mb, d, [(-0.055, 0.035, CD), (-0.03, 0.09, C), (0.005, 0.135, C), (0.03, 0.16, WHITE), (0.04, 0.16, WHITE), (0.04, 0.148, WHITE),
-                (0.015, 0.12, LIGHT), (-0.015, 0.075, WHITE), (-0.03, 0.03, LIGHT), (-0.03, 0.0)], 12, cap0=CD)
-    for k in range(4):
-        fin(mb, d, math.pi / 4 + math.pi / 2 * k, [(0.035, -0.052), (0.15, 0.022), (0.15, 0.0), (0.04, -0.078)], 0.012, METAL)
-    for k in range(3):
-        a = math.pi / 2 + 2 * math.pi * k / 3
-        cyl(mb, d.rp(0.035, 0.145, a), d.rp(0.135, 0.012, a), 0.006, GRAY, n=3)
-    lat(mb, d, [(0.115, 0.012, IRON), (0.125, 0.026, IRON), (0.15, 0.026, C), (0.165, 0.0)], 6, cap0=IRON)
+    with mb.part("Dish", pivot=(0, 0.02, 0.60)):                                      # scans about the mast (local Z)
+        lat(mb, d, [(-0.055, 0.035, CD), (-0.03, 0.09, C), (0.005, 0.135, C), (0.03, 0.16, WHITE), (0.04, 0.16, WHITE), (0.04, 0.148, WHITE),
+                    (0.015, 0.12, LIGHT), (-0.015, 0.075, WHITE), (-0.03, 0.03, LIGHT), (-0.03, 0.0)], 12, cap0=CD)
+        for k in range(4):
+            fin(mb, d, math.pi / 4 + math.pi / 2 * k, [(0.035, -0.052), (0.15, 0.022), (0.15, 0.0), (0.04, -0.078)], 0.012, METAL)
+        for k in range(3):
+            a = math.pi / 2 + 2 * math.pi * k / 3
+            cyl(mb, d.rp(0.035, 0.145, a), d.rp(0.135, 0.012, a), 0.006, GRAY, n=3)
+        lat(mb, d, [(0.115, 0.012, IRON), (0.125, 0.026, IRON), (0.15, 0.026, C), (0.165, 0.0)], 6, cap0=IRON)
     # control box behind the pedestal, whip aerial, a cable up the mast
     cb(mb, -0.11, 0.11, 0.09, 0.21, 0.078, 0.22, IRON, b=0.01)
     slats(mb, -0.085, 0.03, 0.105, 0.195, 0.21, 3)
@@ -459,13 +487,15 @@ def mount_shield():
         bolt(mb, (0.15 * math.cos(a), 0.15 * math.sin(a), 0.22), (0, 0, 1), r=0.012)
     XZ = AF(0, 0, 0)
     for k in range(3):
-        with mb.xf(rz=math.radians(30 + 120 * k)):
+        with mb.xf(rz=math.radians(30 + 120 * k)), mb.part("Claw%d" % k, pivot=(0.195, 0, 0.20)):    # opens about local Y (out is local +X)
             extr(mb, XZ, [(0.16, 0.20), (0.23, 0.20), (0.305, 0.33), (0.305, 0.535), (0.24, 0.535), (0.24, 0.455), (0.262, 0.455), (0.262, 0.345)],
                  -0.019, 0.019, IRON, bev=0.005)
             cb(mb, 0.232, 0.31, -0.024, 0.024, 0.50, 0.545, C, b=0.006)               # pad on the claw's tip
             bolt(mb, (0.283, -0.019, 0.40), (0, -1, 0), r=0.011); bolt(mb, (0.283, 0.019, 0.40), (0, 1, 0), r=0.011)
-    hexring(mb, AZ(0, 0, 0.495), 0.262, 0.215, 0.022, 0.008, 16, C, CD, SHIELD_L, bevc=SHIELD_L)
-    sphere(mb, (0, 0, 0.495), 0.15, 6, 10, lambda k, i: WHITE if k == 5 else SHIELD_L if k >= 3 else C)
+    with mb.part("Ring", pivot=(0, 0, 0.495)):
+        hexring(mb, AZ(0, 0, 0.495), 0.262, 0.215, 0.022, 0.008, 16, C, CD, SHIELD_L, bevc=SHIELD_L)
+    with mb.part("Core", pivot=(0, 0, 0.495)):
+        sphere(mb, (0, 0, 0.495), 0.15, 6, 10, lambda k, i: WHITE if k == 5 else SHIELD_L if k >= 3 else C)
     # junction box at the back and two cables into the drum
     cb(mb, -0.085, 0.085, 0.19, 0.285, 0.024, 0.13, IRON, b=0.008)
     lamp(mb, (0.0, 0.285, 0.09), (0, 1, 0), C)
@@ -475,7 +505,7 @@ def mount_shield():
     return mb
 
 def mount_shock():
-    """coil machine (the whole kit spins): capacitor drum, coil column with a toroid, four spark electrodes"""
+    """coil machine: capacitor drum, coil column with a toroid, four spark electrodes on a rotor that spins"""
     mb = KB()
     C, CD = C_SHOCK, "1f66d9"
     lat(mb, Z, [(0.0, 0.27, METAL), (0.022, 0.27, METAL), (0.034, 0.258, IRON), (0.034, 0.225, GUNM), (0.05, 0.225, GUNM), (0.05, 0.215, METAL),
@@ -490,12 +520,13 @@ def mount_shock():
         seg += [(z, 0.085, C if i % 2 == 0 else SHOCK_L), (z + 0.015, 0.105, C if i % 2 == 0 else SHOCK_L), (z + 0.03, 0.085, CD)]
     seg += [(0.45, 0.085, STEEL), (0.47, 0.06, GRAY), (0.52, 0.06, GRAY)]
     lat(mb, Z, seg, 12)
-    torus(mb, AZ(0, 0, 0.545), 0.155, 0.068, 14, 6, lambda k, i: LIGHT if k in (2, 3) else SHOCK_L if k in (1, 4) else C)
-    lat(mb, Z, [(0.50, 0.10, GUNM), (0.60, 0.10, GUNM), (0.62, 0.07, C), (0.66, 0.035, SHOCK_L), (0.69, 0.0)], 10, bev=0.004)
+    with mb.part("Toroid", pivot=(0, 0, 0.545)):
+        torus(mb, AZ(0, 0, 0.545), 0.155, 0.068, 14, 6, lambda k, i: LIGHT if k in (2, 3) else SHOCK_L if k in (1, 4) else C)
+        lat(mb, Z, [(0.50, 0.10, GUNM), (0.60, 0.10, GUNM), (0.62, 0.07, C), (0.66, 0.035, SHOCK_L), (0.69, 0.0)], 10, bev=0.004)
     # electrodes
     R = AXX(0, 0, 0.345)
     for k in range(4):
-        with mb.xf(rz=math.pi / 2 * k):
+        with mb.part("Rotor", pivot=(0, 0, 0.345)), mb.xf(rz=math.pi / 2 * k):        # the arms and their struts, about local Z
             lat(mb, R, [(0.07, 0.034, METAL), (0.16, 0.034, METAL)] + finprof(0.16, 0.30, 0.03, 0.054, 3, WHITE, LIGHT) +
                 [(0.30, 0.03, GRAY), (0.30, 0.016, GRAY), (0.36, 0.016, GRAY)], 6)
             sphere(mb, (0.375, 0, 0.345), 0.045, 4, 6, lambda kk, i: SHOCK_L if kk >= 2 else C, w=(1, 0, 0), u=(0, 1, 0))
@@ -512,15 +543,16 @@ def mount_emp():
         extr(mb, AXX(sx * 0.275), [(-0.09, 0.11), (0.11, 0.11), (0.055, 0.48), (-0.035, 0.48)], -0.016, 0.016, IRON, bev=0.006)
         cyl(mb, (sx * 0.19, 0.0, 0.43), (sx * 0.305, 0.0, 0.43), 0.028, GRAY, n=8, cap1=GRAY)
         disc(mb, AXX(0, 0.0, 0.43), 0.289 if sx > 0 else -0.309, 0.309 if sx > 0 else -0.289, 0.048, CD, n=8)
-    with mb.xf(loc=(0, 0.0, 0.43), rx=math.radians(-12)):
+    with mb.xf(loc=(0, 0.0, 0.43), rx=math.radians(-12)), mb.part("Emitter"):          # tips on the trunnions; local -Y is its aim
         A = AF(0, 0, 0)
         lat(mb, A, [(-0.10, 0.075, IRON), (-0.06, 0.12, GUNM), (-0.01, 0.20, C), (0.045, 0.24, C), (0.062, 0.24, METAL), (0.062, 0.225, EMP_L),
                     (0.02, 0.185, EMP_L), (-0.02, 0.12, C), (-0.04, 0.05, CD), (-0.04, 0.0)], 14, cap0=IRON)
         # the spike and its three rings
-        lat(mb, A, [(-0.04, 0.028, IRON), (0.05, 0.028, C), (0.05, 0.11, EMP_L), (0.07, 0.11, C), (0.07, 0.028, IRON), (0.12, 0.028, C),
-                    (0.12, 0.085, EMP_L), (0.14, 0.085, C), (0.14, 0.028, IRON), (0.185, 0.028, C), (0.185, 0.06, EMP_L), (0.205, 0.06, C),
-                    (0.205, 0.022, IRON), (0.25, 0.022)], 10)
-        sphere(mb, (0, -0.265, 0), 0.045, 4, 8, lambda k, i: WHITE if k >= 2 else EMP_L, w=(0, -1, 0))
+        with mb.part("Spike", parent="Emitter"):
+            lat(mb, A, [(-0.04, 0.028, IRON), (0.05, 0.028, C), (0.05, 0.11, EMP_L), (0.07, 0.11, C), (0.07, 0.028, IRON), (0.12, 0.028, C),
+                        (0.12, 0.085, EMP_L), (0.14, 0.085, C), (0.14, 0.028, IRON), (0.185, 0.028, C), (0.185, 0.06, EMP_L), (0.205, 0.06, C),
+                        (0.205, 0.022, IRON), (0.25, 0.022)], 10)
+            sphere(mb, (0, -0.265, 0), 0.045, 4, 8, lambda k, i: WHITE if k >= 2 else EMP_L, w=(0, -1, 0))
         # hub and the three capacitors round it
         lat(mb, A, [(-0.235, 0.04, IRON), (-0.22, 0.055, IRON)] + finprof(-0.22, -0.11, 0.05, 0.068, 2, GUNM, BLACK) + [(-0.09, 0.05)], 8, cap0=IRON)
         lamp(mb, (0, 0.235, 0), (0, 1, 0), C)
@@ -550,12 +582,14 @@ def mount_teleport():
         cb(mb, sx * 0.12, sx * 0.21, -0.055, 0.055, 0.15, 0.265, METAL, b=0.01)       # the ring's cradle
         bolt(mb, (sx * 0.165, 0.055, 0.20), (0, 1, 0)); bolt(mb, (sx * 0.165, -0.055, 0.20), (0, -1, 0))
     R = Ax((0, 0, 0.46), (0, 1, 0), (1, 0, 0))
-    hexring(mb, R, 0.29, 0.225, 0.04, 0.012, 20, C, METAL, CLL, bevc=CL)
-    for k in range(6):
-        with mb.xf(loc=(0, 0, 0.46), ry=math.radians(30 + 60 * k)):
-            cb(mb, 0.278, 0.312, -0.054, 0.054, -0.045, 0.045, GUNM, b=0.008)         # clamps round the ring
-            mb.box(0.21, 0.24, -0.02, 0.02, -0.02, 0.02, CL)                          # emitter studs inside it
-    lat(mb, AZ(0, 0, 0.46), [(-0.125, 0.0, CL), (0.0, 0.075, CLL), (0.125, 0.0)], 6)  # crystal
+    with mb.part("Ring", pivot=(0, 0, 0.46)):                                         # spins about its own axis (local Y)
+        hexring(mb, R, 0.29, 0.225, 0.04, 0.012, 20, C, METAL, CLL, bevc=CL)
+        for k in range(6):
+            with mb.xf(loc=(0, 0, 0.46), ry=math.radians(30 + 60 * k)):
+                cb(mb, 0.278, 0.312, -0.054, 0.054, -0.045, 0.045, GUNM, b=0.008)     # clamps round the ring
+                mb.box(0.21, 0.24, -0.02, 0.02, -0.02, 0.02, CL)                      # emitter studs inside it
+    with mb.part("Crystal", pivot=(0, 0, 0.46)):                                      # spins about local Z
+        lat(mb, AZ(0, 0, 0.46), [(-0.125, 0.0, CL), (0.0, 0.075, CLL), (0.125, 0.0)], 6)
     for sx in (-1, 1):
         cyl(mb, (sx * 0.05, 0, 0.46), (sx * 0.23, 0, 0.46), 0.008, GRAY, n=4)
         hose(mb, [(sx * 0.07, 0.10, 0.15), (sx * 0.08, 0.13, 0.22), (sx * 0.10, 0.08, 0.26), (sx * 0.12, 0.045, 0.24)], 0.014, RUBBER, n=5, sub=3)
@@ -574,7 +608,7 @@ def mount_leader():
         mb.box(sx * 0.12, sx * 0.185, -0.34, -0.26, 0.02, 0.045, IRON)
         bolt(mb, (sx * 0.215, 0.25, 0.165), (sx, 0, 0), r=0.02, h=0.012)
     cyl(mb, (-0.215, 0.25, 0.165), (0.215, 0.25, 0.165), 0.022, GRAY, n=6)
-    with mb.xf(loc=(0, 0.25, 0.165), rx=th):
+    with mb.xf(loc=(0, 0.25, 0.165), rx=th), mb.part("Ramp"):                         # tips on its hinge; local -Y is up the rails
         for sx in (-1, 1):
             cb(mb, sx * 0.135, sx * 0.17, -0.74, 0.03, -0.035, 0.012, GUNM, b=0.006)              # rails
         for y0 in (-0.72, -0.44, -0.14):
@@ -583,15 +617,16 @@ def mount_leader():
             cb(mb, -0.075, 0.075, y0, y0 + 0.06, -0.012, 0.036, IRON, b=0.006)                    # saddles
         A = AF(0, 0.04, 0.115)
         R = 0.085
-        lat(mb, A, [(0.045, 0.0, BLACK), (0.045, 0.022, BLACK), (0.0, 0.048, GRAY), (0.0, 0.068, IRON), (0.035, 0.06, IRON), (0.055, R, CD),
-                    (0.085, R, C), (0.33, R, WHITE), (0.39, R, C), (0.60, R, CDD), (0.60, 0.094, CDD), (0.64, 0.094, CDD), (0.64, R, WHITE),
-                    (0.74, 0.073, WHITE), (0.82, 0.05, WHITE), (0.865, 0.028, RED), (0.90, 0.0)], 10)
-        for k in range(4):
-            fin(mb, A, math.pi / 4 + math.pi / 2 * k, [(0.078, 0.20), (0.155, 0.075), (0.155, 0.015), (0.078, 0.035)], 0.018, CD)
-        for k in range(5):
-            a = math.pi / 2 + 2 * math.pi * k / 5
-            fin(mb, A, a, [(0.08, 0.585), (0.08, 0.66), (0.138, 0.705), (0.112, 0.60)], 0.022, C)
-            sphere(mb, A.rp(0.71, 0.14, a), 0.02, 4, 5, WHITE)
+        with mb.part("Missile", pivot=(0, 0.04, 0.115), parent="Ramp"):               # leaves along local -Y
+            lat(mb, A, [(0.045, 0.0, BLACK), (0.045, 0.022, BLACK), (0.0, 0.048, GRAY), (0.0, 0.068, IRON), (0.035, 0.06, IRON), (0.055, R, CD),
+                        (0.085, R, C), (0.33, R, WHITE), (0.39, R, C), (0.60, R, CDD), (0.60, 0.094, CDD), (0.64, 0.094, CDD), (0.64, R, WHITE),
+                        (0.74, 0.073, WHITE), (0.82, 0.05, WHITE), (0.865, 0.028, RED), (0.90, 0.0)], 10)
+            for k in range(4):
+                fin(mb, A, math.pi / 4 + math.pi / 2 * k, [(0.078, 0.20), (0.155, 0.075), (0.155, 0.015), (0.078, 0.035)], 0.018, CD)
+            for k in range(5):
+                a = math.pi / 2 + 2 * math.pi * k / 5
+                fin(mb, A, a, [(0.08, 0.585), (0.08, 0.66), (0.138, 0.705), (0.112, 0.60)], 0.022, C)
+                sphere(mb, A.rp(0.71, 0.14, a), 0.02, 4, 5, WHITE)
     # hydraulic ram that holds the ramp up
     cb(mb, -0.035, 0.035, -0.02, 0.05, 0.02, 0.08, IRON, bottom=False, b=0.006)
     p0, p1 = Vector((0, 0.015, 0.055)), Vector((0, -0.16, 0.31))
@@ -618,7 +653,8 @@ def mount_hook():
         seg.append((-0.14 + 0.02 * k, 0.082 if k % 2 == 0 else 0.094, STEEL if k % 2 == 0 else STEEL_L))
     seg += [(0.14, 0.115, LIGHT), (0.158, 0.115)]
     seg[-3] = (0.14, 0.082, C)
-    lat(mb, D, seg, 12)
+    with mb.part("Drum", pivot=(0, 0.14, 0.215)):                                     # the cable drum, about local X
+        lat(mb, D, seg, 12)
     lat(mb, D, [(0.182, 0.075, GUNM)] + finprof(0.182, 0.27, 0.06, 0.078, 3, GUNM, BLACK) + [(0.27, 0.06, C), (0.30, 0.06, C), (0.31, 0.05)], 10, cap1=C)   # motor
     lat(mb, D, [(-0.22, 0.075, GUNM), (-0.21, 0.085, GUNM), (-0.182, 0.085)], 10, cap0=GUNM)                                                            # gear case
     for k in range(4):
@@ -632,13 +668,14 @@ def mount_hook():
                 (0.32, 0.05, C), (0.32, 0.064, C), (0.37, 0.064, C), (0.37, 0.04, BLACK), (0.31, 0.04, BLACK), (0.31, 0.016)], 10, cap0=IRON)
     for sx in (-1, 1):
         bolt(mb, (sx * 0.065, -0.07, 0.15), (sx, 0, 0)); bolt(mb, (sx * 0.065, -0.19, 0.15), (sx, 0, 0))
-    cyl(mb, A.p(0.31), A.p(0.56), 0.018, STEEL_L, n=6)
-    lat(mb, A, [(0.53, 0.018, C), (0.55, 0.032, C), (0.60, 0.032, LIGHT), (0.64, 0.0)], 6)
-    fl = [(0.625, 0.0), (0.607, 0.06), (0.562, 0.115), (0.50, 0.148), (0.415, 0.158), (0.49, 0.122), (0.545, 0.09), (0.572, 0.05), (0.578, 0.0)]
-    for k in range(4):
-        a = math.pi / 4 + math.pi / 2 * k
-        rho = A.u * math.cos(a) + A.v * math.sin(a)
-        extr(mb, Ax(A.o, A.w.cross(rho), A.w), fl, -0.012, 0.012, C, wall=WHITE)
+    with mb.part("Grapnel", pivot=tuple(A.p(0.31))):                                  # shot out along local -Y
+        cyl(mb, A.p(0.31), A.p(0.56), 0.018, STEEL_L, n=6, cap0=STEEL)
+        lat(mb, A, [(0.53, 0.018, C), (0.55, 0.032, C), (0.60, 0.032, LIGHT), (0.64, 0.0)], 6)
+        fl = [(0.625, 0.0), (0.607, 0.06), (0.562, 0.115), (0.50, 0.148), (0.415, 0.158), (0.49, 0.122), (0.545, 0.09), (0.572, 0.05), (0.578, 0.0)]
+        for k in range(4):
+            a = math.pi / 4 + math.pi / 2 * k
+            rho = A.u * math.cos(a) + A.v * math.sin(a)
+            extr(mb, Ax(A.o, A.w.cross(rho), A.w), fl, -0.012, 0.012, C, wall=WHITE)
     # the cable from the drum into the breech, an air bottle beside the barrel
     hose(mb, [(0, 0.14, 0.325), (0, 0.06, 0.365), (0, 0.012, 0.345), (0, 0.004, 0.30)], 0.012, STEEL, n=5, sub=3)
     mb.box(-0.02, 0.02, 0.03, 0.075, 0.30, 0.352, IRON)
@@ -659,29 +696,31 @@ def mount_ghost():
         a = math.pi / 4 + math.pi / 2 * k
         cyl(mb, (0.185 * math.cos(a), 0.185 * math.sin(a), 0.125), (0.185 * math.cos(a), 0.185 * math.sin(a), 0.565), 0.013, STEEL, n=5)
         bolt(mb, (0.185 * math.cos(a), 0.185 * math.sin(a), 0.13), (0, 0, 1), r=0.022, h=0.012, col=GUNM)
-    lat(mb, Z, [(0.555, 0.0, IRON), (0.555, 0.215, METAL), (0.575, 0.215, IRON), (0.585, 0.20, IRON), (0.645, 0.085, GUNM), (0.665, 0.085, GUNM),
-                (0.675, 0.05)], 12, cap1=C)
-    torus(mb, Ax((0, 0, 0.705), (0, 1, 0), (1, 0, 0)), 0.038, 0.011, 10, 5, GRAY)
+    with mb.part("Lid", pivot=(0, 0.215, 0.565)):                                     # hinged at the back, about local X
+        lat(mb, Z, [(0.555, 0.0, IRON), (0.555, 0.215, METAL), (0.575, 0.215, IRON), (0.585, 0.20, IRON), (0.645, 0.085, GUNM), (0.665, 0.085, GUNM),
+                    (0.675, 0.05)], 12, cap1=C)
+        torus(mb, Ax((0, 0, 0.705), (0, 1, 0), (1, 0, 0)), 0.038, 0.011, 10, 5, GRAY)
     # the ghost
-    n, r, z0, z1 = 12, 0.125, 0.185, 0.525
-    H = z1 - z0
-    rows = [(1.0, 0.0, CL), (0.955, 0.45, CL), (0.86, 0.78, C), (0.70, 0.97, C), (0.45, 1.0, C), (0.22, 1.06, CD)]
-    rings = [[(r * rf * math.cos(2 * math.pi * i / n), r * rf * math.sin(2 * math.pi * i / n), z0 + H * hf) for i in range(n)] for hf, rf, _ in rows]
-    rings.append([(r * (1.24 if i % 2 == 0 else 1.06) * math.cos(2 * math.pi * i / n), r * (1.24 if i % 2 == 0 else 1.06) * math.sin(2 * math.pi * i / n),
-                   z0 + (0.0 if i % 2 == 0 else H * 0.12)) for i in range(n)])
-    for k in range(len(rings) - 1):
-        zc = (rings[k][0][2] + rings[k + 1][1][2]) / 2
-        for i in range(n):
-            j = (i + 1) % n
-            mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], rows[k][2], away=(0, 0, zc))
-    mb.face(rings[5], CD, hint=(0, 0, -1))
-    for sy in (-1, 1):
-        for sx in (-1, 1):
-            a = math.radians(90 * sy + 23 * sx)
-            w = Vector((math.cos(a), math.sin(a), 0))
-            lathe(mb, Ax(w * (r * 0.9) + Vector((0, 0, z0 + H * 0.67)), w, (0, 0, 1)), [(0.0, 0.026), (0.016, 0.026)], 6, BLACK, cap_end=BLACK)
-        w = Vector((0, sy, 0))
-        lathe(mb, Ax(w * (r * 0.93) + Vector((0, 0, z0 + H * 0.47)), w, (0, 0, 1)), [(0.0, 0.018), (0.016, 0.018)], 6, BLACK, cap_end=BLACK)
+    with mb.part("Ghost", pivot=(0, 0, 0.185)):                                       # bobs, and leaves upwards (local Z)
+        n, r, z0, z1 = 12, 0.125, 0.185, 0.525
+        H = z1 - z0
+        rows = [(1.0, 0.0, CL), (0.955, 0.45, CL), (0.86, 0.78, C), (0.70, 0.97, C), (0.45, 1.0, C), (0.22, 1.06, CD)]
+        rings = [[(r * rf * math.cos(2 * math.pi * i / n), r * rf * math.sin(2 * math.pi * i / n), z0 + H * hf) for i in range(n)] for hf, rf, _ in rows]
+        rings.append([(r * (1.24 if i % 2 == 0 else 1.06) * math.cos(2 * math.pi * i / n), r * (1.24 if i % 2 == 0 else 1.06) * math.sin(2 * math.pi * i / n),
+                       z0 + (0.0 if i % 2 == 0 else H * 0.12)) for i in range(n)])
+        for k in range(len(rings) - 1):
+            zc = (rings[k][0][2] + rings[k + 1][1][2]) / 2
+            for i in range(n):
+                j = (i + 1) % n
+                mb.face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], rows[k][2], away=(0, 0, zc))
+        mb.face(rings[5], CD, hint=(0, 0, -1))
+        for sy in (-1, 1):
+            for sx in (-1, 1):
+                a = math.radians(90 * sy + 23 * sx)
+                w = Vector((math.cos(a), math.sin(a), 0))
+                lathe(mb, Ax(w * (r * 0.9) + Vector((0, 0, z0 + H * 0.67)), w, (0, 0, 1)), [(0.0, 0.026), (0.016, 0.026)], 6, BLACK, cap_end=BLACK)
+            w = Vector((0, sy, 0))
+            lathe(mb, Ax(w * (r * 0.93) + Vector((0, 0, z0 + H * 0.47)), w, (0, 0, 1)), [(0.0, 0.018), (0.016, 0.018)], 6, BLACK, cap_end=BLACK)
     # feed pipe and a gauge on the base
     hose(mb, [(0.16, 0.16, 0.03), (0.215, 0.215, 0.05), (0.225, 0.14, 0.075), (0.19, 0.06, 0.085)], 0.015, RUBBER, n=5, sub=3)
     gauge(mb, (-0.12, 0.158, 0.095), (-0.55, 0.83, 0), r=0.03)
@@ -698,21 +737,23 @@ def mount_thief():
     yc, yt = -0.02, -0.34
     out = [(0.26, yt), (0.26, yc)] + [(0.26 * math.cos(math.radians(a)), yc + 0.26 * math.sin(math.radians(a))) for a in range(20, 180, 20)] + [(-0.26, yc), (-0.26, yt)]
     inn = [(-0.14, yt), (-0.14, yc)] + [(0.14 * math.cos(math.radians(a)), yc + 0.14 * math.sin(math.radians(a))) for a in range(150, 0, -30)] + [(0.14, yc), (0.14, yt)]
-    extr(mb, AZ(0, 0, 0), out + inn, 0.25, 0.37, C, bev=0.014, bevcol=CL)
-    for sx in (-1, 1):
-        cb(mb, sx * 0.14, sx * 0.26, -0.46, -0.335, 0.25, 0.37, WHITE, b=0.014)       # pole tips
-        mb.box(sx * 0.134, sx * 0.266, -0.348, -0.326, 0.244, 0.376, METAL)
-        for k in range(5):
-            y0 = -0.29 + 0.036 * k
-            g = 0.012 if k % 2 == 0 else 0.004
-            mb.box(sx * (0.14 - g), sx * (0.26 + g), y0, y0 + 0.036, 0.25 - g, 0.37 + g, COPPER if k % 2 == 0 else COPPER_D)   # coil
-    # funnel in the horseshoe's throat
-    F = AF(0, 0.11, 0.31)
-    lat(mb, F, [(0.0, 0.03, GRAY), (0.05, 0.035, GRAY), (0.10, 0.075, GRAY), (0.10, 0.062, BLACK), (0.05, 0.024, BLACK), (0.05, 0.0)], 8)
+    with mb.part("Magnet", pivot=(0, 0, 0.31)):                                       # thrusts along local -Y
+        extr(mb, AZ(0, 0, 0), out + inn, 0.25, 0.37, C, bev=0.014, bevcol=CL)
+        for sx in (-1, 1):
+            cb(mb, sx * 0.14, sx * 0.26, -0.46, -0.335, 0.25, 0.37, WHITE, b=0.014)   # pole tips
+            mb.box(sx * 0.134, sx * 0.266, -0.348, -0.326, 0.244, 0.376, METAL)
+            for k in range(5):
+                y0 = -0.29 + 0.036 * k
+                g = 0.012 if k % 2 == 0 else 0.004
+                mb.box(sx * (0.14 - g), sx * (0.26 + g), y0, y0 + 0.036, 0.25 - g, 0.37 + g, COPPER if k % 2 == 0 else COPPER_D)   # coil
+        # funnel in the horseshoe's throat
+        F = AF(0, 0.11, 0.31)
+        lat(mb, F, [(0.0, 0.03, GRAY), (0.05, 0.035, GRAY), (0.10, 0.075, GRAY), (0.10, 0.062, BLACK), (0.05, 0.024, BLACK), (0.05, 0.0)], 8)
     # the tank on two saddles, a gauge on its back, the hoses that feed it
     T = AXX(0, 0.17, 0.455)
-    lat(mb, T, [(-0.17, 0.05, METAL), (-0.155, 0.075, METAL), (-0.12, 0.075, C), (-0.035, 0.075, CL), (0.035, 0.075, C), (0.12, 0.075, METAL),
-                (0.155, 0.075, METAL), (0.17, 0.05)], 12, cap0=LIGHT, cap1=LIGHT)
+    with mb.part("Tank", pivot=(0, 0.17, 0.455)):                                     # swells as it fills
+        lat(mb, T, [(-0.17, 0.05, METAL), (-0.155, 0.075, METAL), (-0.12, 0.075, C), (-0.035, 0.075, CL), (0.035, 0.075, C), (0.12, 0.075, METAL),
+                    (0.155, 0.075, METAL), (0.17, 0.05)], 12, cap0=LIGHT, cap1=LIGHT)
     for sx in (-1, 1):
         cb(mb, sx * 0.07, sx * 0.105, 0.105, 0.22, 0.355, 0.42, IRON, bottom=False, b=0.006)
         hose(mb, [(sx * 0.17, 0.17, 0.455), (sx * 0.23, 0.17, 0.45), (sx * 0.25, 0.10, 0.41), (sx * 0.21, 0.04, 0.365)], 0.018, RUBBER, n=6, sub=4)
@@ -721,7 +762,7 @@ def mount_thief():
     return mb
 
 def mount_mirror():
-    """a round mirror in a gilded frame on a fork (the whole kit spins): glass and glare on both faces"""
+    """a round mirror in a gilded frame on a fork (the kit turns, the mirror flips in the fork): glass and glare on both faces"""
     mb = KB()
     C, GD, GDD, GL = C_MIRROR, "a38d3e", "8a6a2e", "ffe27a"
     G = C_LEADER
@@ -734,21 +775,22 @@ def mount_mirror():
         cyl(mb, (sx * 0.24, 0, 0.47), (sx * 0.325, 0, 0.47), 0.02, GDD, n=6)
         disc(mb, AXX(0, 0, 0.47), 0.31 if sx > 0 else -0.335, 0.335 if sx > 0 else -0.31, 0.036, G, n=8, bevcol=GL)
     R = Ax((0, 0, 0.47), (0, 1, 0), (1, 0, 0))
-    hexring(mb, R, 0.27, 0.222, 0.03, 0.01, 16, G, GD, GDD, bevc=GL)
-    # the glass, cut into diagonal bands (no face lies on another): pale glass, two glare stripes
-    N, rg = 16, 0.226
-    circ = [(rg * math.cos(2 * math.pi * i / N), rg * math.sin(2 * math.pi * i / N)) for i in range(N)]
-    cs, sn = math.cos(math.radians(45)), math.sin(math.radians(45))
-    bands = [(-1.0, -0.115, "a9c9e8"), (-0.115, -0.035, WHITE), (-0.035, 0.055, C), (0.055, 0.09, WHITE), (0.09, 1.0, GLASS)]
-    for lo, hi, col in bands:
-        q = L.clip_poly(L.clip_poly(circ, 0, lo, True), 0, hi, False)
-        if len(q) < 3:
-            continue
-        pts = [(p * cs - s * sn, p * sn + s * cs) for p, s in q]
-        for sy in (-1, 1):
-            mb.face([(x, sy * 0.014, 0.47 + z) for x, z in pts], col, hint=(0, sy, 0))
-    # crest on top of the frame
-    lat(mb, AZ(0, 0, 0.47), [(0.262, 0.03, GD), (0.285, 0.03, G), (0.30, 0.012, GL), (0.315, 0.0)], 6)
+    with mb.part("Glass", pivot=(0, 0, 0.47)):                                        # flips on the trunnions (local X)
+        hexring(mb, R, 0.27, 0.222, 0.03, 0.01, 16, G, GD, GDD, bevc=GL)
+        # the glass, cut into diagonal bands (no face lies on another): pale glass, two glare stripes
+        N, rg = 16, 0.226
+        circ = [(rg * math.cos(2 * math.pi * i / N), rg * math.sin(2 * math.pi * i / N)) for i in range(N)]
+        cs, sn = math.cos(math.radians(45)), math.sin(math.radians(45))
+        bands = [(-1.0, -0.115, "a9c9e8"), (-0.115, -0.035, WHITE), (-0.035, 0.055, C), (0.055, 0.09, WHITE), (0.09, 1.0, GLASS)]
+        for lo, hi, col in bands:
+            q = L.clip_poly(L.clip_poly(circ, 0, lo, True), 0, hi, False)
+            if len(q) < 3:
+                continue
+            pts = [(p * cs - s * sn, p * sn + s * cs) for p, s in q]
+            for sy in (-1, 1):
+                mb.face([(x, sy * 0.014, 0.47 + z) for x, z in pts], col, hint=(0, sy, 0))
+        # crest on top of the frame
+        lat(mb, AZ(0, 0, 0.47), [(0.262, 0.03, GD), (0.285, 0.03, G), (0.30, 0.012, GL), (0.315, 0.0)], 6)
     return mb
 
 # ================================================================== tail kits
@@ -782,11 +824,14 @@ def mount_mine():
             cyl(mb, (sx * 0.262, 0.725, 0.085), (sx * 0.19, 0.725, 0.085), 0.02, GRAY, n=6, cap0=GRAY)        # gate hinge
         for k in range(5):
             cyl(mb, (-0.205, 0.07 + 0.15 * k, 0.0), (0.205, 0.07 + 0.15 * k, 0.0), 0.017, GRAY, n=6)          # rollers
-        mine_body(mb, 0.21)
-        mine_body(mb, 0.545)
-        cb(mb, -0.25, 0.25, 0.722, 0.75, 0.02, 0.105, HAZ, b=0.006)                   # gate
-        for x0 in (-0.17, -0.02, 0.13):
-            mb.box(x0, x0 + 0.05, 0.718, 0.754, 0.016, 0.109, METAL)
+        with mb.part("Mine1", pivot=(0, 0.21, 0.016)):                                # the next one up the rack
+            mine_body(mb, 0.21)
+        with mb.part("Mine0", pivot=(0, 0.545, 0.016)):                               # the one at the gate: rolls off along local +Y
+            mine_body(mb, 0.545)
+        with mb.part("Gate", pivot=(0, 0.725, 0.085)):                                # swings on its hinge (local X)
+            cb(mb, -0.25, 0.25, 0.722, 0.75, 0.02, 0.105, HAZ, b=0.006)
+            for x0 in (-0.17, -0.02, 0.13):
+                mb.box(x0, x0 + 0.05, 0.718, 0.754, 0.016, 0.109, METAL)
         cb(mb, -0.25, 0.25, 0.0, 0.03, 0.02, 0.10, CD, b=0.006)                       # back stop
     return mb
 
@@ -803,21 +848,23 @@ def mount_oil():
     D = AXX(0, yc, zc)
     n = 14
     rot = -math.pi / n
-    lat(mb, D, [(-0.355, 0.0, CL), (-0.355, 0.232, CD), (-0.37, 0.232, CD), (-0.37, 0.255, CD), (-0.345, 0.255, CD), (-0.345, r, C),
-                (-0.145, r, CL), (-0.145, 0.258, CL), (-0.115, 0.258, CL), (-0.115, r, C), (0.115, r, CL), (0.115, 0.258, CL), (0.145, 0.258, CL),
-                (0.145, r, C), (0.345, r, CD), (0.345, 0.255, CD), (0.37, 0.255, CD), (0.37, 0.232, CD), (0.355, 0.232, CL), (0.355, 0.0)], n, rot=rot)
-    # the drop on the facet that looks back
-    ap = r * math.cos(math.pi / n)
-    dr = [(0.0, 0.085), (0.022, 0.042), (0.043, 0.005), (0.043, -0.025), (0.026, -0.05), (0.0, -0.058), (-0.026, -0.05), (-0.043, -0.025), (-0.043, 0.005), (-0.022, 0.042)]
-    extr(mb, Ax((0, yc + ap, zc - 0.008), (0, 1, 0), (-1, 0, 0)), dr, -0.02, 0.012, OIL_HL, cap0=False)
-    for sx in (-1, 1):
-        lat(mb, D, [(sx * 0.285 - 0.02, r - 0.004, GRAY), (sx * 0.285 - 0.02, 0.264, GRAY), (sx * 0.285 + 0.02, 0.264, GRAY), (sx * 0.285 + 0.02, r - 0.004)], n, rot=rot)   # straps
-        cb(mb, sx * 0.285 - 0.03, sx * 0.285 + 0.03, yc + 0.05, yc + 0.13, zc + 0.215, zc + 0.262, STEEL_L, b=0.006)                                                # buckle
-    cyl(mb, (-0.355, yc + 0.10, zc + 0.10), (-0.375, yc + 0.10, zc + 0.10), 0.03, GRAY, n=8, cap1=LIGHT)      # bung
+    with mb.part("Drum", pivot=(0, yc, zc)):                                          # rocks about its axis (local X)
+        lat(mb, D, [(-0.355, 0.0, CL), (-0.355, 0.232, CD), (-0.37, 0.232, CD), (-0.37, 0.255, CD), (-0.345, 0.255, CD), (-0.345, r, C),
+                    (-0.145, r, CL), (-0.145, 0.258, CL), (-0.115, 0.258, CL), (-0.115, r, C), (0.115, r, CL), (0.115, 0.258, CL), (0.145, 0.258, CL),
+                    (0.145, r, C), (0.345, r, CD), (0.345, 0.255, CD), (0.37, 0.255, CD), (0.37, 0.232, CD), (0.355, 0.232, CL), (0.355, 0.0)], n, rot=rot)
+        # the drop on the facet that looks back
+        ap = r * math.cos(math.pi / n)
+        dr = [(0.0, 0.085), (0.022, 0.042), (0.043, 0.005), (0.043, -0.025), (0.026, -0.05), (0.0, -0.058), (-0.026, -0.05), (-0.043, -0.025), (-0.043, 0.005), (-0.022, 0.042)]
+        extr(mb, Ax((0, yc + ap, zc - 0.008), (0, 1, 0), (-1, 0, 0)), dr, -0.02, 0.012, OIL_HL, cap0=False)
+        for sx in (-1, 1):
+            lat(mb, D, [(sx * 0.285 - 0.02, r - 0.004, GRAY), (sx * 0.285 - 0.02, 0.264, GRAY), (sx * 0.285 + 0.02, 0.264, GRAY), (sx * 0.285 + 0.02, r - 0.004)], n, rot=rot)   # straps
+            cb(mb, sx * 0.285 - 0.03, sx * 0.285 + 0.03, yc + 0.05, yc + 0.13, zc + 0.215, zc + 0.262, STEEL_L, b=0.006)                                                # buckle
+        cyl(mb, (-0.355, yc + 0.10, zc + 0.10), (-0.375, yc + 0.10, zc + 0.10), 0.03, GRAY, n=8, cap1=LIGHT)      # bung
     # tap: out of the lid, a valve with a red lever, the spout down
     hose(mb, [(0.35, 0.40, 0.145), (0.405, 0.40, 0.145), (0.43, 0.43, 0.125), (0.43, 0.455, 0.06)], 0.026, BRASS, n=6, sub=3, cap1=BLACK)
     cb(mb, 0.385, 0.435, 0.375, 0.43, 0.155, 0.185, GRAY, b=0.005)
-    mb.box(0.395, 0.425, 0.36, 0.50, 0.185, 0.203, RED)
+    with mb.part("Lever", pivot=(0.41, 0.4025, 0.185)):                               # the tap's lever, about local Z
+        mb.box(0.395, 0.425, 0.36, 0.50, 0.185, 0.203, RED)
     return mb
 
 def mount_nitro():
@@ -828,12 +875,13 @@ def mount_nitro():
     r = 0.12
     for sx in (-1, 1):
         a = AB(sx * 0.20, 0, 0.175)
-        lat(mb, a, [(0.035, 0.03, GRAY), (0.075, 0.03, GRAY), (0.075, 0.05, METAL), (0.09, 0.05, METAL), (0.11, 0.088, C), (0.14, 0.11, C),
-                    (0.17, r, C), (0.26, r, WHITE), (0.33, r, C), (0.45, r, METAL), (0.49, r, METAL), (0.525, 0.075, IRON), (0.555, 0.052, IRON),
-                    (0.65, 0.088, GUNM), (0.665, 0.10, GRAY), (0.68, 0.10, GUNM), (0.74, 0.118, GUNM), (0.74, 0.104, BLACK), (0.60, 0.042, CD),
-                    (0.60, 0.0)], 12, cap0=GRAY)
-        lat(mb, a, [(0.60, 0.042, CL), (0.66, 0.02, CL), (0.69, 0.0)], 6)             # pilot flame deep in the bell
-        lat(mb, a, [(0.028, 0.046, RED), (0.044, 0.046, RED)], 6, cap0=RED, cap1=RED)  # handwheel
+        with mb.part("Bottle" + ("L" if sx > 0 else "R"), pivot=(sx * 0.20, 0, 0.175)):   # kicks along its axis (local Y); the bell's mouth is at y = 0.74
+            lat(mb, a, [(0.035, 0.03, GRAY), (0.075, 0.03, GRAY), (0.075, 0.05, METAL), (0.09, 0.05, METAL), (0.11, 0.088, C), (0.14, 0.11, C),
+                        (0.17, r, C), (0.26, r, WHITE), (0.33, r, C), (0.45, r, METAL), (0.49, r, METAL), (0.525, 0.075, IRON), (0.555, 0.052, IRON),
+                        (0.65, 0.088, GUNM), (0.665, 0.10, GRAY), (0.68, 0.10, GUNM), (0.74, 0.118, GUNM), (0.74, 0.104, BLACK), (0.60, 0.042, CD),
+                        (0.60, 0.0)], 12, cap0=GRAY)
+            lat(mb, a, [(0.60, 0.042, CL), (0.66, 0.02, CL), (0.69, 0.0)], 6)         # pilot flame deep in the bell
+            lat(mb, a, [(0.028, 0.046, RED), (0.044, 0.046, RED)], 6, cap0=RED, cap1=RED)  # handwheel
         for t0 in (0.19, 0.385):
             lat(mb, a, [(t0, r - 0.004, GRAY), (t0, r + 0.008, GRAY), (t0 + 0.03, r + 0.008, GRAY), (t0 + 0.03, r - 0.004)], 12)       # straps
             cb(mb, sx * 0.20 - 0.035, sx * 0.20 + 0.035, t0 - 0.005, t0 + 0.035, 0.025, 0.075, IRON, bottom=False, b=0.005)       # cradle
@@ -862,10 +910,11 @@ def mount_smoke():
         bolt(mb, (sx * 0.34, 0.165, 0.165), (sx, 0, 0), r=0.02, h=0.014)
     for i, x in enumerate((-0.2, 0.0, 0.2)):
         xe = x * 1.5
-        end, tan = hose(mb, [(x, 0.20, 0.25), (x, 0.24, 0.33), (x + (xe - x) * 0.35, 0.33, 0.385), (xe, 0.44, 0.40)], 0.052, C, n=8, sub=3,
-                        colfun=lambda k, m: CD if k >= m - 2 else CL if k == 3 else C)
-        q = Ax(end, tan, perp(tan))
-        lat(mb, q, [(-0.005, 0.052, CD), (0.05, 0.08, GUNM), (0.065, 0.08, METAL), (0.065, 0.066, BLACK), (-0.03, 0.04, BLACK), (-0.03, 0.0)], 8)
+        with mb.part("Stack%d" % i, pivot=(x, 0.20, 0.25)):                           # kicks as it puffs; its mouth is at (xe, 0.44, 0.40)
+            end, tan = hose(mb, [(x, 0.20, 0.25), (x, 0.24, 0.33), (x + (xe - x) * 0.35, 0.33, 0.385), (xe, 0.44, 0.40)], 0.052, C, n=8, sub=3,
+                            colfun=lambda k, m: CD if k >= m - 2 else CL if k == 3 else C)
+            q = Ax(end, tan, perp(tan))
+            lat(mb, q, [(-0.005, 0.052, CD), (0.05, 0.08, GUNM), (0.065, 0.08, METAL), (0.065, 0.066, BLACK), (-0.03, 0.04, BLACK), (-0.03, 0.0)], 8)
         lat(mb, AZ(x, 0.20, 0.0), [(0.25, 0.066, GUNM), (0.275, 0.066, GUNM), (0.285, 0.056)], 8)       # collar where the stack leaves the tank
     # filler cap, gauge and the valve box
     cyl(mb, (-0.10, 0.11, 0.26), (-0.10, 0.09, 0.30), 0.03, GRAY, n=8, cap1=RED)
@@ -888,31 +937,33 @@ def mount_fakebox():
     cb(mb, -0.17, 0.17, 0.03, 0.14, 0.0, 0.03, IRON, b=0.006)
     # the cage
     S, cz, cy, hc, hw = 0.165, 0.24, 0.32, 0.042, 0.019
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            for sz in (-1, 1):
-                x, y, z = sx * S, cy + sy * S, cz + sz * S
-                cb(mb, x - hc, x + hc, y - hc, y + hc, z - hc, z + hc, C, b=0.012)
-    be = S - hc + 0.006
-    o = Vector((0, cy, cz))
-    for w, u in (((1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0))):
-        wv, uv = Vector(w), Vector(u)
-        vv = wv.cross(uv)
-        for s1 in (-1, 1):
-            for s2 in (-1, 1):
-                lathe(mb, Ax(o + uv * (s1 * S) + vv * (s2 * S), w, u), [(-be, hw * math.sqrt(2)), (be, hw * math.sqrt(2))], 4, WHITE, rot=math.pi / 4)
-    # the charge
-    sphere(mb, tuple(o), 0.088, 6, 8, lambda k, i: C if k in (2, 3) else IRON)
-    for w in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
-        wv = Vector(w)
-        lathe(mb, Ax(o + wv * 0.07, w, perp(w)), [(0.0, 0.03), (0.085, 0.0)], 5, LIGHT)
-    for k in range(4):
-        a = math.pi / 4 + math.pi / 2 * k
-        lamp(mb, o + Vector((math.cos(a) * 0.058, math.sin(a) * 0.058, 0.058)), (math.cos(a), math.sin(a), 1), RED, r=0.012, h=0.008)
+    with mb.part("Cage", pivot=(0, cy, cz)):                                          # drops off the fork
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    x, y, z = sx * S, cy + sy * S, cz + sz * S
+                    cb(mb, x - hc, x + hc, y - hc, y + hc, z - hc, z + hc, C, b=0.012)
+        be = S - hc + 0.006
+        o = Vector((0, cy, cz))
+        for w, u in (((1, 0, 0), (0, 1, 0)), ((0, 1, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0))):
+            wv, uv = Vector(w), Vector(u)
+            vv = wv.cross(uv)
+            for s1 in (-1, 1):
+                for s2 in (-1, 1):
+                    lathe(mb, Ax(o + uv * (s1 * S) + vv * (s2 * S), w, u), [(-be, hw * math.sqrt(2)), (be, hw * math.sqrt(2))], 4, WHITE, rot=math.pi / 4)
+        # the charge
+        sphere(mb, tuple(o), 0.088, 6, 8, lambda k, i: C if k in (2, 3) else IRON)
+        for w in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            wv = Vector(w)
+            lathe(mb, Ax(o + wv * 0.07, w, perp(w)), [(0.0, 0.03), (0.085, 0.0)], 5, LIGHT)
+        for k in range(4):
+            a = math.pi / 4 + math.pi / 2 * k
+            lamp(mb, o + Vector((math.cos(a) * 0.058, math.sin(a) * 0.058, 0.058)), (math.cos(a), math.sin(a), 1), RED, r=0.012, h=0.008)
     # release clamp over the cage
     cyl(mb, (-0.085, 0.045, 0.477), (0.085, 0.045, 0.477), 0.024, GRAY, n=8, cap0=GRAY, cap1=GRAY)
-    cb(mb, -0.03, 0.03, 0.04, 0.36, 0.462, 0.492, IRON, b=0.006)
-    cb(mb, -0.06, 0.06, 0.26, 0.38, 0.44, 0.47, HAZ, b=0.006)
+    with mb.part("Clamp", pivot=(0, 0.045, 0.477)):                                   # lifts on its hinge (local X)
+        cb(mb, -0.03, 0.03, 0.04, 0.36, 0.462, 0.492, IRON, b=0.006)
+        cb(mb, -0.06, 0.06, 0.26, 0.38, 0.44, 0.47, HAZ, b=0.006)
     return mb
 
 def mount_jump():
@@ -925,15 +976,18 @@ def mount_jump():
     R, turns, steps = 0.105, 4, 10
     z0, z1 = 0.065, 0.335
     pts = [(R * math.cos(2 * math.pi * i / steps), yc + R * math.sin(2 * math.pi * i / steps), z0 + (z1 - z0) * i / (turns * steps)) for i in range(turns * steps + 1)]
-    hose(mb, pts, 0.023, C, n=5, sub=1, cap0=CD, cap1=CD)
-    lat(mb, AZ(0, yc, 0), [(0.32, 0.0, GUNM), (0.32, 0.145, IRON), (0.345, 0.155, CD), (0.375, 0.155, C), (0.39, 0.14, C), (0.39, 0.06, HAZ), (0.405, 0.05)], 12, cap1=HAZ)
+    with mb.part("Spring", pivot=(0, yc, z0)):                                        # squeezed and let go: scaled along local Z from its foot
+        hose(mb, pts, 0.023, C, n=5, sub=1, cap0=CD, cap1=CD)
     for sx in (-1, 1):
         a = AZ(sx * 0.20, yc, 0)
-        lat(mb, a, [(0.025, 0.045, IRON), (0.04, 0.045, IRON), (0.05, 0.036, GUNM), (0.20, 0.036, GRAY), (0.215, 0.036, GUNM), (0.215, 0.02, LIGHT), (0.36, 0.02)], 8, bev=0.003)
+        lat(mb, a, [(0.025, 0.045, IRON), (0.04, 0.045, IRON), (0.05, 0.036, GUNM), (0.20, 0.036, GRAY), (0.215, 0.036, GUNM), (0.215, 0.021)], 8, bev=0.003)
         bolt(mb, (sx * 0.20, yc + 0.036, 0.12), (0, 1, 0), r=0.01)
-    cb(mb, -0.235, 0.235, yc - 0.03, yc + 0.03, 0.352, 0.392, IRON, b=0.008)             # the yoke that ties the rams to the cap
-    for sx in (-1, 1):
-        bolt(mb, (sx * 0.20, yc, 0.392), (0, 0, 1), r=0.016)
+    with mb.part("Cap", pivot=(0, yc, z1)):                                           # rides the spring's top (local Z), the rams' rods with it
+        lat(mb, AZ(0, yc, 0), [(0.32, 0.0, GUNM), (0.32, 0.145, IRON), (0.345, 0.155, CD), (0.375, 0.155, C), (0.39, 0.14, C), (0.39, 0.06, HAZ), (0.405, 0.05)], 12, cap1=HAZ)
+        for sx in (-1, 1):
+            lat(mb, AZ(sx * 0.20, yc, 0), [(0.07, 0.02, LIGHT), (0.36, 0.02)], 8, cap0=LIGHT)
+            bolt(mb, (sx * 0.20, yc, 0.392), (0, 0, 1), r=0.016)
+        cb(mb, -0.235, 0.235, yc - 0.03, yc + 0.03, 0.352, 0.392, IRON, b=0.008)         # the yoke that ties the rams to the cap
     # air bottle on the plate and its line
     T = AXX(0, 0.08, 0.25)
     lat(mb, T, [(-0.19, 0.03, GRAY), (-0.175, 0.05, METAL), (-0.15, 0.05, CL), (-0.04, 0.05, C), (0.04, 0.05, CL), (0.15, 0.05, METAL), (0.175, 0.05, METAL), (0.19, 0.03)], 10,
@@ -951,28 +1005,65 @@ MODELS = [("Mount_Rocket", mount_rocket), ("Mount_Homing", mount_homing), ("Moun
 TAIL = ("Mount_Mine", "Mount_Oil", "Mount_Nitro", "Mount_Smoke", "Mount_FakeBox", "Mount_Jump")
 
 # ================================================================== build / check / sheet
+def family(ob):
+    """the kit's object and its moving parts"""
+    return [ob] + [c for c in ob.children_recursive if c.type == "MESH"]
+
+def _cut_ngons(bm):
+    """concave caps: cut them here rather than leave it to the importer. Returns the area gained (> 0: a triangle left its polygon)"""
+    bm.normal_update()                             # the polyfill projects along the face normal: it must be there
+    ng = [f for f in bm.faces if len(f.verts) > 4]
+    if not ng:
+        return 0.0
+    before = sum(f.calc_area() for f in ng)
+    out = bmesh.ops.triangulate(bm, faces=ng, quad_method="BEAUTY", ngon_method="EAR_CLIP")
+    return sum(f.calc_area() for f in out["faces"]) - before
+
+def export_kit(ob):
+    """export_one's settings, the kit's parts with it (children of the one root, so Unity keeps them as its children)"""
+    keep = ob.location.copy()
+    ob.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in family(ob):
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    path = os.path.join(OUT_DIR, ob.name[5:] + ".fbx")
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={'MESH'}, apply_unit_scale=True, apply_scale_options='FBX_SCALE_ALL',
+                             axis_forward='-Z', axis_up='Y', bake_space_transform=True, use_mesh_modifiers=True, mesh_smooth_type='FACE',
+                             add_leaf_bones=False, bake_anim=False, path_mode='AUTO')
+    ob.location = keep
+    return path
+
 def build_all():
     L.new_scene()
     _TABLE.clear()
     objs, info, fill = [], {}, {}
     for idx, (name, fn) in enumerate(MODELS):
         mb = fn()
-        mb.bm.normal_update()                      # the polyfill projects along the face normal: it must be there
-        ng = [f for f in mb.bm.faces if len(f.verts) > 4]
-        if ng:                                     # concave caps: cut them here rather than leave it to the importer
-            before = sum(f.calc_area() for f in ng)
-            out = bmesh.ops.triangulate(mb.bm, faces=ng, quad_method="BEAUTY", ngon_method="EAR_CLIP")
-            after = sum(f.calc_area() for f in out["faces"])
-            fill[name] = round(after - before, 7)  # > 0: a triangle left its polygon
+        gained = _cut_ngons(mb.bm)
         x = 4.0 * idx
         ob = mb.build("DECO_" + name, loc=(x, 0, 0))
         objs.append((ob, x))
+        # the moving parts: children of the kit, each in its own frame. All of them hang on the kit itself in the file
+        # (the exporter's baked axes go wrong one level further down); a part that rides another (parent=) is hung on
+        # it by the game when the kit is made (CombatKit.Riders).
+        for pname, (pmb, frame, parent) in mb.parts.items():
+            assert len(pmb.bm.faces), "empty part %s of %s" % (pname, name)
+            assert parent is None or parent in mb.parts, "%s of %s rides a part that is not there" % (pname, name)
+            bmesh.ops.transform(pmb.bm, matrix=frame.inverted(), verts=pmb.bm.verts)
+            gained += _cut_ngons(pmb.bm)
+            child = pmb.build("%s_%s" % (name[6:], pname), parent=ob)
+            child.matrix_parent_inverse = Matrix.Identity(4)
+            child.matrix_basis = frame
+            child["rides"] = parent or ""
+        fill[name] = round(gained, 7)
     bpy.context.view_layer.update()
     for ob, x in objs:
-        vs = [v.co for v in ob.data.vertices]
+        vs = [o.matrix_world @ v.co - Vector((x, 0, 0)) for o in family(ob) for v in o.data.vertices]
         bb = [(min(c[i] for c in vs), max(c[i] for c in vs)) for i in range(3)]
         name = ob.name[5:]
-        tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        tris = sum(len(p.vertices) - 2 for o in family(ob) for p in o.data.polygons)
         warn = []
         if bb[2][0] < -1e-5:
             warn.append("below z=0")
@@ -985,7 +1076,10 @@ def build_all():
         if name not in TAIL and bb[2][1] > 0.80:
             warn.append("too tall")
         info[name] = {"size_xyz": [round(b - a, 4) for a, b in bb], "bbox": [[round(a, 4), round(b, 4)] for a, b in bb], "tris": tris,
-                      "scale": [round(c, 4) for c in ob.scale], "origin": [round(c - (x if i == 0 else 0), 4) for i, c in enumerate(ob.location)], "warn": warn}
+                      "scale": [round(c, 4) for c in ob.scale], "origin": [round(c - (x if i == 0 else 0), 4) for i, c in enumerate(ob.location)], "warn": warn,
+                      "parts": {o.name: {"at": [round(c, 4) for c in o.matrix_world.translation - Vector((x, 0, 0))],
+                                         "euler_deg": [round(math.degrees(a), 2) for a in o.matrix_world.to_euler()],
+                                         "rides": o.get("rides", "")} for o in family(ob)[1:]}}
     return objs, info
 
 def readback(out_dir, built):
@@ -1032,6 +1126,10 @@ def readback(out_dir, built):
         same = bool(b0) and all(abs(b0[i][k] - bb[i][k]) < 2e-3 for i in range(3) for k in range(2))
         res[name] = {"reimport_bbox_xyz": bb, "size_xyz": [round(b[1] - b[0], 4) for b in bb], "base_z": bb[2][0], "matches_build": same, "meshes": len(ms),
                      "names": [o.name for o in ms], "scale": [round(c, 4) for o in ms for c in o.scale][:3],
+                     "parts": {o.name: {"at": [round(c, 4) for c in o.matrix_world.translation],
+                                        "euler_deg": [round(math.degrees(a), 2) for a in o.matrix_world.to_euler()],
+                                        "local_at": [round(c, 4) for c in o.matrix_local.translation],
+                                        "parent": o.parent.name if o.parent else None} for o in ms},
                      "loc": [round(c, 4) for o in ms for c in o.location][:3], "tris": sum(len(p.vertices) - 2 for o in ms for p in o.data.polygons),
                      "uv_outside_cell": bad_uv, "cells_used": len(cells), "free_cells_used": free, "materials": sorted(mats), "file_axes": gs,
                      "fbx_bytes": os.path.getsize(path)}
@@ -1053,9 +1151,11 @@ def sheet(out_dir, objs):
     for half in range(2):
         part = objs[half * 9:(half + 1) * 9]
         for ob, _ in objs:
-            ob.hide_render = True
+            for o in family(ob):
+                o.hide_render = True
         for i, (ob, _) in enumerate(part):
-            ob.hide_render = False
+            for o in family(ob):
+                o.hide_render = False
             ob.location = ((i % COLS) * DX, 0.0, -(i // COLS) * DZ)
         bpy.context.view_layer.update()
         c = Vector(((COLS - 1) * DX / 2, 0.15, -(ROWS - 1) * DZ / 2 + 0.3))
@@ -1069,7 +1169,8 @@ def sheet(out_dir, objs):
             bpy.ops.render.render(write_still=True)
     for ob, loc in keep:
         ob.location = loc
-        ob.hide_render = False
+        for o in family(ob):
+            o.hide_render = False
     bpy.data.objects.remove(cam)
 
 if __name__ == "__main__":
@@ -1084,7 +1185,7 @@ if __name__ == "__main__":
         new = L.finish(OUT_BLEND)
         assert not new
         for ob, x in objs:
-            export_one(ob)
+            export_kit(ob)
     if "--sheet" in argv:
         sheet(out_dir, objs)
     INFO["_palette_new_cells"] = dict(L._P["new"])
