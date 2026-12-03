@@ -5,7 +5,6 @@ using CarParty.Audio;
 using CarParty.Cars;
 using CarParty.Core;
 using CarParty.Localization;
-using CarParty.Localization;
 using CarParty.Networking;
 using CarParty.Modes.Hud;
 using CarParty.Players;
@@ -41,7 +40,7 @@ namespace CarParty.UI
         const float GoSeconds = 0.75f;
         // The countdown's climb: 2 in the game's yellow, 1 (and nothing hotter) in red-orange.
         static readonly Color CountWarm = new(1f, 0.78f, 0.17f);
-        static readonly Color CountHot = new(1f, 0.36f, 0.2f);
+        static readonly Color CountHot = new(1f, 0.44f, 0.39f); // --red-text
 
         // The round's twist where nobody misses it: a banner under 3-2-1 that throbs with every number and stays a
         // moment into the round, then a chip under the clock for the rest of it.
@@ -605,13 +604,14 @@ namespace CarParty.UI
 
         static string WithoutClock(string status, int secondsLeft)
         {
-            if (string.IsNullOrEmpty(status) || !status.Contains(" sn")) return status;
+            string unit = Loc.T("unit.seconds", ("v", string.Empty)); // " sn", " s": the status is in this machine's language
+            if (string.IsNullOrEmpty(status) || unit.Trim().Length == 0 || !status.Contains(unit)) return status;
             var parts = status.Split(StatusSeparator, StringSplitOptions.None);
             var kept = new List<string>(parts.Length);
             foreach (var part in parts)
             {
                 string s = part.Trim();
-                if (s.EndsWith(" sn") && int.TryParse(s.Substring(0, s.Length - 3), out int n) && Mathf.Abs(n - secondsLeft) <= 1)
+                if (s.EndsWith(unit) && int.TryParse(s.Substring(0, s.Length - unit.Length), out int n) && Mathf.Abs(n - secondsLeft) <= 1)
                     continue;
                 kept.Add(part);
             }

@@ -396,7 +396,8 @@ namespace CarParty.Modes
         void EndCard(float t)
         {
             Rect(0, 0, FilmWidth, FilmHeight, new Color32(12, 10, 10, 255));
-            Text("SON", 34, 19, 7, new Color32(240, 232, 210, 255));
+            string end = Localization.Loc.T("sign.cinema.end");
+            Text(end, (FilmWidth - (end.Length * 4 - 1) * 7) / 2, 19, 7, new Color32(240, 232, 210, 255));
             Rect(26, 12, 102, 14, new Color32(200, 40, 40, 255));
             Rect(26, 58, 102, 60, new Color32(200, 40, 40, 255));
         }
@@ -447,7 +448,7 @@ namespace CarParty.Modes
             }
         }
 
-        // A 3 x 5 font: just what the film says.
+        // A 3 x 5 font: just what the film says (the end card's word in each language, "sign.cinema.end").
         static readonly Dictionary<char, string[]> Glyphs = new()
         {
             { '1', new[] { ".#.", "##.", ".#.", ".#.", "###" } },
@@ -456,6 +457,8 @@ namespace CarParty.Modes
             { 'S', new[] { ".##", "#..", ".#.", "..#", "##." } },
             { 'O', new[] { ".#.", "#.#", "#.#", "#.#", ".#." } },
             { 'N', new[] { "#.#", "###", "###", "#.#", "#.#" } },
+            { 'E', new[] { "###", "#..", "##.", "#..", "###" } },
+            { 'D', new[] { "##.", "#.#", "#.#", "#.#", "##." } },
         };
 
         void Text(string text, int x, int y, int scale, Color32 c)

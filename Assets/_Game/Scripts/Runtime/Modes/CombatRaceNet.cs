@@ -703,7 +703,7 @@ namespace CarParty.Modes
                 {
                     g.ended = true;
                     SoundBank.PlayAt(SoundBank.GhostOff, g.car.transform.position, 0.8f);
-                    CarParty.Fx.FxBursts.Pop(AimPoint(g.car), 3f, Weapons.Color(WeaponType.Ghost));
+                    CarParty.Fx.FxBursts.Dust(AimPoint(g.car), 2.6f, new Color(0.82f, 0.88f, 0.95f, 0.28f));
                 }
 
                 bool waiting = false;

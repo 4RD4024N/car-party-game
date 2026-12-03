@@ -35,6 +35,19 @@ namespace CarParty.Modes
         {
             for (int i=0;i<Bays.Length;i++) ShowState(i,0);
             AddCeiling();
+            LabelSigns();
+        }
+
+        // The entrance sign was baked in one language: it follows the language picked in the settings instead.
+        void LabelSigns()
+        {
+            foreach (var text in GetComponentsInChildren<TextMesh>(true))
+            {
+                if (text.name != "EntranceLabel") continue;
+                var loc = text.GetComponent<Localization.LocTextMesh>();
+                if (!loc) loc = text.gameObject.AddComponent<Localization.LocTextMesh>();
+                loc.Key = "sign.parking.entrance";
+            }
         }
 
         // The hall's ceiling is a look only (its meshes have no collider but for a few thin triangles a fast car passes

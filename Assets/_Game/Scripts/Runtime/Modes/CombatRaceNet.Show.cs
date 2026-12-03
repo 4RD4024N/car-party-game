@@ -17,9 +17,13 @@ namespace CarParty.Modes
     /// </summary>
     public partial class CombatRaceNet
     {
-        static readonly Color BlastColour = new(1f, 0.55f, 0.15f);
         static readonly Color DustColour = new(0.86f, 0.84f, 0.8f, 0.55f);
         static readonly Color OilColour = new(0.1f, 0.09f, 0.14f, 0.85f);
+        /// <summary>What electricity looks like (the EMP's bolt and crackle): a brief blue-white, whatever the HUD's
+        /// colour for the power-up.</summary>
+        internal static readonly Color ElectricColour = new(0.62f, 0.8f, 1f);
+        /// <summary>The nitro jets' flame: a hot pale blue, not the HUD's cyan.</summary>
+        static readonly Color NitroFlame = new(0.5f, 0.68f, 1f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         MaterialPropertyBlock ringTint;
 
@@ -252,12 +256,13 @@ namespace CarParty.Modes
             SoundBank.PlayAt(LaunchSound(type), from, 0.9f);
             if (turned)
             {
-                // Thrown back off a mirror: out of a flash of its silver.
-                FxBursts.Burst(position, 2.4f, Weapons.Color(WeaponType.Mirror), 20);
+                // Thrown back off a mirror: a glint off its glass.
+                FxBursts.Glint(position, 2.4f);
                 FlashGuard(shooter);
                 return;
             }
-            FxBursts.Burst(from, 1.6f, Color.Lerp(colour, new Color(1f, 0.7f, 0.3f), 0.5f), 12);
+            // The kit fires its own muzzle flash and smoke (CombatKit); without one, the rocket still leaves with a bang.
+            if (kit == null) FxBursts.Muzzle(from, velocity, 0.8f);
             if (car && car == NetworkPlayer.Local) CameraShake.Push(-velocity, leader ? 0.16f : 0.1f);
         }
 
@@ -348,22 +353,27 @@ namespace CarParty.Modes
         /// </summary>
         void Blast(Vector3 point, float size, WeaponType kind)
         {
-            FxBursts.Explosion(point, size);
-            Vector3 ground = point;
-            if (GroundBelow(point, 6f, out float height)) ground.y = height + 0.15f;
-            var colour = kind == WeaponType.None ? BlastColour : Color.Lerp(Weapons.Color(kind), BlastColour, 0.55f);
-            Ring(ground, Quaternion.identity, size * 2.4f, 0.4f, colour);
+            // The explosion brings its own shockwave, ground dust and scorch: no extra ring of glow in the power-up's
+            // colour. What tells them apart is what each is made of.
             switch (kind)
             {
                 case WeaponType.Leader:
-                    Ring(ground, Quaternion.identity, size * 3.4f, 0.55f, Weapons.Color(kind), delay: 0.08f);
-                    FxBursts.Burst(point, size * 0.8f, Weapons.Color(kind), 40);
+                    // The big one: the blast, and a second, smaller one a beat later off to the side (the rest of its charge).
+                    FxBursts.Explosion(point, size * 1.15f);
+                    Vector3 second = point + Vector3.ProjectOnPlane(Random.onUnitSphere, Vector3.up).normalized * size * 0.35f;
+                    FxBursts.After(Random.Range(0.12f, 0.18f), () => FxBursts.Explosion(second, size * 0.55f));
                     break;
                 case WeaponType.FakeBox:
-                    FxBursts.Burst(point, size * 0.7f, MysteryColour, 40);
+                    // A trap box: the blast throws bits of its "?" paintwork.
+                    FxBursts.Explosion(point, size, MysteryColour);
                     break;
                 case WeaponType.Mine:
-                    FxBursts.Dust(ground, size * 1.2f, DustColour);
+                    // Out of the road: the ground itself thrown up.
+                    FxBursts.Explosion(point, size);
+                    FxBursts.Kick(point, size * 0.8f);
+                    break;
+                default:
+                    FxBursts.Explosion(point, size);
                     break;
             }
             SoundBank.PlayAt(BlastSound(kind), point, Mathf.Clamp01(0.4f + size * 0.08f));
@@ -376,8 +386,7 @@ namespace CarParty.Modes
         {
             // Turned back by a mirror: gone in a flash of silver against its bubble (its way back is a new rocket).
             if (!projectiles.Remove(id, out var view)) return;
-            FxBursts.Burst(view.position, 2.2f, Weapons.Color(WeaponType.Mirror), 25);
-            FxBursts.Pop(view.position, 3.5f, Color.white);
+            FxBursts.Glint(view.position, 3f);
             FlashGuardsNear(view.position, 8f);
             SoundBank.PlayAt(SoundBank.MirrorDeflect, view.position, 0.9f);
             DestroyProjectile(view.go);
@@ -436,7 +445,7 @@ namespace CarParty.Modes
             if (smokes.Remove(id, out var smoke) && smoke.go) FxEmitters.Release(smoke.go, 4.5f);
             if (fakes.Remove(id, out var fake) && fake.root)
             {
-                FxBursts.Pop(fake.root.transform.position, 2f, MysteryColour);
+                FxBursts.Fizzle(fake.root.transform.position, MysteryColour);
                 Destroy(fake.root);
             }
         }
@@ -483,7 +492,7 @@ namespace CarParty.Modes
                 if (!d.landed)
                 {
                     d.landed = true;
-                    FxBursts.Dust(d.to, 1.8f, DustColour);
+                    if (!FxBursts.Kick(d.to, 1.2f)) FxBursts.Dust(d.to, 1.8f, DustColour);
                 }
                 // The thud: flat and wide, ringing out.
                 float squash = 0.3f * CombatKit.Punch(d.age - MineToss, 0.22f, 9f);
@@ -497,7 +506,7 @@ namespace CarParty.Modes
                         if (d.leaving < 0f)
                         {
                             SoundBank.PlayAt(SoundBank.MineArm, d.to, 0.6f);
-                            FxBursts.Pop(d.to + Vector3.up * 0.3f, 1.8f, new Color(1f, 0.2f, 0.15f));
+                            FxBursts.Pop(d.to + Vector3.up * 0.3f, 0.9f, new Color(1f, 0.2f, 0.15f), withRing: false);
                         }
                     }
                     hop = 0.22f * CombatKit.Bump(since, 0.24f);
@@ -516,12 +525,12 @@ namespace CarParty.Modes
                 d.gushes++;
                 Vector3 at = Vector3.Lerp(d.from, d.to, d.gushes / 4f);
                 if (GroundBelow(at, 4f, out float ground)) at.y = ground + 0.1f;
-                FxBursts.Dust(at, 1f + 0.5f * d.gushes, OilColour);
+                FxBursts.Splash(at, 0.6f + 0.25f * d.gushes, OilColour);
             }
             if (!d.landed && d.age >= Pour)
             {
                 d.landed = true;
-                FxBursts.Dust(d.to + Vector3.up * 0.1f, 3f, OilColour);
+                FxBursts.Splash(d.to + Vector3.up * 0.1f, 1.6f, OilColour);
             }
             float spread = d.age < Pour ? 0.04f : Mathf.Max(0.04f, CombatKit.OutBack(Mathf.Clamp01((d.age - Pour) / 0.5f)));
             if (d.rippled >= 0f) spread *= 1f + 0.07f * CombatKit.Punch(d.age - d.rippled, 0.24f, 7f);
@@ -537,7 +546,7 @@ namespace CarParty.Modes
             if (!car) return;
             SoundBank.PlayAt(SoundBank.OilSpin, car.transform.position, 0.9f);
             // Oil thrown up off the wheels, and the slick it is on shivers.
-            FxBursts.Dust(car.transform.position + Vector3.up * 0.3f, 3.5f, OilColour);
+            FxBursts.Splash(car.transform.position + Vector3.up * 0.3f, 1.8f, OilColour);
             DropView slick = null;
             float nearest = Weapons.OilRadius + 3f;
             foreach (var d in drops.Values)
@@ -644,7 +653,11 @@ namespace CarParty.Modes
                 view.spin.localRotation = Quaternion.Euler(0f, 900f * (1f - k) * (1f - k), 0f) * view.spin.localRotation;
                 return;
             }
-            if (flying) FxBursts.Pop(view.home, 2.6f, MysteryColour);
+            if (flying)
+            {
+                FxBursts.Pop(view.home, 1.6f, MysteryColour, withRing: false);
+                FxBursts.Kick(view.home, 1f);
+            }
             float since = view.tossed - BoxToss;
             t.localScale = Vector3.one * (1f + 0.25f * CombatKit.Punch(since, 0.24f, 8f));
             if (since < 0.7f) return;
@@ -719,8 +732,9 @@ namespace CarParty.Modes
             var bubble = FxShieldBubble.Create(car.transform, Vector3.up * 0.7f, new Vector3(4.6f, 3f, 6f),
                 mirror ? Color.Lerp(colour, Color.white, 0.5f) : colour, mirror ? 0.14f : 0.06f);
             shields.Add(new ShieldView { go = bubble ? bubble.gameObject : null, player = player, until = Time.time + seconds, seconds = seconds, kind = kind });
-            Ring(car.transform.position + car.transform.up * 0.15f, car.transform.rotation, 9f, 0.4f, colour, on: car.transform);
-            FxBursts.Burst(AimPoint(car), 3f, colour, 18);
+            // The bubble itself is the read (it swells out with a flash, FxShieldBubble); under it, the air it shoves
+            // aside kicks the road's dust out round the car.
+            FxBursts.Kick(car.transform.position, 2.2f);
             SoundBank.PlayAt(mirror ? SoundBank.MirrorOn : SoundBank.ShieldUp, car.transform.position, 0.9f);
         }
 
@@ -785,12 +799,12 @@ namespace CarParty.Modes
         {
             var colour = Weapons.Color(WeaponType.Shockwave);
             if (Find(user)) KitFor(user, WeaponType.Shockwave)?.Use();
-            // Two rings over the road, one on the heels of the other.
+            // One ring over the road, out to the reach it shoves cars from (that is worth seeing), pale; and the road's
+            // dust blown out flat under it - the push made visible by what it moves.
             Vector3 low = position + Vector3.up * 0.4f;
-            Ring(low, Quaternion.identity, Weapons.ShockRadius * 2f, 0.45f, colour);
-            Ring(low, Quaternion.identity, Weapons.ShockRadius * 1.4f, 0.5f, Color.Lerp(colour, Color.white, 0.5f), delay: 0.09f);
-            FxBursts.Burst(position + Vector3.up * 0.6f, Weapons.ShockRadius, colour, 50);
-            FxBursts.Dust(position + Vector3.up * 0.2f, Weapons.ShockRadius, new Color(0.85f, 0.83f, 0.8f, 0.5f));
+            Ring(low, Quaternion.identity, Weapons.ShockRadius * 2f, 0.4f, Color.Lerp(colour, Color.white, 0.35f) * 0.8f);
+            if (!FxBursts.Kick(position, Weapons.ShockRadius * 0.45f))
+                FxBursts.Dust(position + Vector3.up * 0.2f, Weapons.ShockRadius, new Color(0.85f, 0.83f, 0.8f, 0.5f));
             SoundBank.PlayAt(SoundBank.Shockwave, position, 0.9f);
             ShakeIfNear(position, 20f, 0.5f);
         }
@@ -809,21 +823,17 @@ namespace CarParty.Modes
             if (car == NetworkPlayer.Local) CameraShake.Rumble(0.4f, 1.2f);
             // Two blue-white jets out of the bottles' bells (the tail, without the kit), each lit with a pop.
             var bounds = BodyBounds(car);
-            var colour = Weapons.Color(WeaponType.Nitro);
+            var colour = NitroFlame;
             var flames = new GameObject[2];
             for (int i = 0; i < 2; i++)
             {
                 Vector3 at = kit != null ? car.transform.InverseTransformPoint(kit.Muzzle(i))
                     : new Vector3(bounds.center.x + (i == 0 ? -0.35f : 0.35f) * bounds.extents.x, bounds.min.y + 0.35f, bounds.min.z - 0.1f);
                 flames[i] = FxEmitters.Jet(car.transform, at, colour);
-                FxBursts.Burst(car.transform.TransformPoint(at), 1.2f, colour, 8);
             }
             nitros.Add(new NitroView { car = car.transform, flames = flames });
-            // Two rings blown out behind, the second smaller and later: the kick, then the push.
-            Vector3 tail = car.transform.TransformPoint(new Vector3(0f, bounds.center.y, bounds.min.z - 1f));
-            var facing = car.transform.rotation * Quaternion.Euler(90f, 0f, 0f);
-            Ring(tail, facing, 7f, 0.5f, colour);
-            Ring(tail - car.transform.forward * 1.5f, facing, 4.5f, 0.45f, Color.Lerp(colour, Color.white, 0.5f), delay: 0.1f);
+            // The jets read on their own; the shove shows in the road's dust blown back off the tail.
+            FxBursts.Kick(car.transform.TransformPoint(new Vector3(0f, 0f, bounds.min.z - 0.8f)), 1.6f);
         }
 
         void UpdateNitros(float dt)
@@ -850,12 +860,9 @@ namespace CarParty.Modes
             var car = Find(player);
             if (!car) return;
             KitFor(player, WeaponType.Jump)?.Use();
-            // The spring lets go: two rings flat on the road where it left, and the dust it kicked up.
-            var colour = Weapons.Color(WeaponType.Jump);
+            // The spring lets go: the road's dust and grit blown out from under where it left.
             Vector3 ground = car.transform.position + Vector3.up * 0.2f;
-            Ring(ground, car.transform.rotation, 6f, 0.4f, colour);
-            Ring(ground, car.transform.rotation, 3.5f, 0.35f, Color.Lerp(colour, Color.white, 0.5f), delay: 0.07f);
-            FxBursts.Dust(ground, 4f, DustColour);
+            if (!FxBursts.Kick(ground, 2.6f)) FxBursts.Dust(ground, 4f, DustColour);
             SoundBank.PlayAt(SoundBank.Jump, car.transform.position, 0.9f);
             // Its landing once the wheels are down again (UpdateJumps).
             if (car.TryGetComponent(out CarController controller)) jumps.Add(new JumpView { car = controller });
@@ -873,8 +880,7 @@ namespace CarParty.Modes
                 if (j.age < 0.35f || j.car.GroundedWheelCount == 0) continue;
                 Vector3 ground = j.car.transform.position + Vector3.up * 0.2f;
                 SoundBank.PlayAt(SoundBank.JumpLand, ground, 0.9f);
-                FxBursts.Dust(ground, 4.5f, DustColour);
-                Ring(ground, j.car.transform.rotation, 5f, 0.35f, Weapons.Color(WeaponType.Jump));
+                if (!FxBursts.Kick(ground, 3f)) FxBursts.Dust(ground, 4.5f, DustColour);
                 jumps.RemoveAt(i);
             }
         }
@@ -888,7 +894,7 @@ namespace CarParty.Modes
         {
             var from = Find(shooter);
             if (!from) return;
-            var colour = Weapons.Color(WeaponType.Emp);
+            var colour = ElectricColour;
             var victim = Find(target);
             var caster = Find(user);
             // Off a mirror the bolt starts at the mirrored car (shooter); the kit that fired is still the user's.
@@ -1008,8 +1014,8 @@ namespace CarParty.Modes
             var t = car.transform;
             Vector3 middle = t.position + Vector3.up;
             FxBursts.Teleport(middle, 3.5f, colour);
-            Ring(middle, t.rotation * Quaternion.Euler(90f, 0f, 0f), 6.5f, 0.3f, colour, shuts: true, on: t);
-            Ring(t.position + t.up * 0.15f, t.rotation, 7f, 0.45f, Color.Lerp(colour, Color.white, 0.4f), delay: 0.12f);
+            // The gate standing across it snaps shut round it (the one ring that is a shape of its own: a door closing).
+            Ring(middle, t.rotation * Quaternion.Euler(90f, 0f, 0f), 6.5f, 0.3f, Color.Lerp(colour, Color.white, 0.3f), shuts: true, on: t);
             SoundBank.PlayAt(SoundBank.Teleport, middle, 0.9f);
         }
 
@@ -1058,7 +1064,7 @@ namespace CarParty.Modes
                 // Nobody in reach, or a shield: the magnet twitches, hums and comes up empty.
                 var aimedAt = Find(from);
                 kit?.Use(aimedAt ? YawTo(caster, aimedAt.transform.position) : (float?)null, hit: false);
-                FxBursts.Burst(kit != null ? kit.Muzzle() : AimPoint(thief), 1.2f, colour, 8);
+                FxBursts.Fizzle(kit != null ? kit.Muzzle() : AimPoint(thief), colour);
                 if (aimedAt) FlashGuard(from);
                 SoundBank.PlayAt(SoundBank.BoostStealFail, thief.transform.position, 0.7f);
                 return;
@@ -1123,13 +1129,14 @@ namespace CarParty.Modes
                 if (t.caught && aimedAt)
                 {
                     SoundBank.PlayAt(SoundBank.HookCatch, b, 1f);
-                    FxBursts.Burst(b, 1.8f, Color.Lerp(Weapons.Color(WeaponType.Hook), Color.white, 0.5f), 16);
+                    // Steel biting into a body: metal sparks.
+                    FxBursts.Impact(b, 0.55f);
                 }
                 else
                 {
                     SoundBank.PlayAt(SoundBank.HookMiss, aimedAt ? b : from.transform.position, 0.6f);
                     // Off a shield or a mirror it clangs.
-                    if (aimedAt && FlashGuard(t.to)) FxBursts.Pop(b, 2f, Color.white);
+                    if (aimedAt && FlashGuard(t.to)) FxBursts.Glint(b, 2f);
                 }
             }
             // Caught: taut, plucked sideways as it bites. Missed: it sags and its end falls.
@@ -1204,7 +1211,7 @@ namespace CarParty.Modes
                 return;
             }
             var sink = t.age >= t.life ? Find(t.to) : null;
-            if (sink) FxBursts.Burst(Alive(t.kit) ? t.kit.Muzzle() : AimPoint(sink), 2.2f, Weapons.Color(WeaponType.Nitro), 20);
+            if (sink) FxBursts.Burst(Alive(t.kit) ? t.kit.Muzzle() : AimPoint(sink), 1.2f, Weapons.Color(WeaponType.Nitro), 10);
         }
 
         // ================= Ghost =================
@@ -1220,10 +1227,8 @@ namespace CarParty.Modes
             var view = ghosts.Find(g => g.car == car);
             if (view != null) { view.until = Mathf.Max(view.until, until); view.ended = false; }
             else ghosts.Add(new GhostView { car = car, until = until, renderers = car.GetComponentsInChildren<Renderer>() });
-            // Out of its lantern and into the car (the kit); the car goes pale with a burst and a ring closing on it.
-            var colour = Weapons.Color(WeaponType.Ghost);
-            FxBursts.Burst(AimPoint(car), 3f, colour, 25);
-            Ring(car.transform.position + car.transform.up * 0.7f, car.transform.rotation, 8f, 0.35f, colour, shuts: true, on: car.transform, delay: 0.1f);
+            // Out of its lantern and into the car (the kit); the car flickers (UpdateGhosts) in a cold mist shed off it.
+            FxBursts.Dust(AimPoint(car), 3.2f, new Color(0.82f, 0.88f, 0.95f, 0.32f));
             SoundBank.PlayAt(SoundBank.GhostOn, car.transform.position, 0.9f);
         }
 

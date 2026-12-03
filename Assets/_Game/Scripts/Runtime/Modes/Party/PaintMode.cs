@@ -88,7 +88,7 @@ namespace CarParty.Modes
         sealed class BombView
         {
             public GameObject root, bomb, chute, target;
-            public Material material, targetMaterial;
+            public Material material, targetMaterial, shell;
             public float shownAt, landedAt = -1f;
         }
 
@@ -319,7 +319,11 @@ namespace CarParty.Modes
         void AnimateBomb(int index, BombView view, float time)
         {
             if (!view.root) return;
-            var colour = Color.Lerp(PaintColor(1 + (int)(time * 2f) % 8), PaintColor(1 + ((int)(time * 2f) + 1) % 8), time * 2f % 1f);
+            // Whose paint it will be is anyone's: its band steps through the paints - each held a moment, a quick blend to
+            // the next (eased) - rather than a rainbow sliding round without rest.
+            float step = time * 1.4f + index * 0.37f;
+            float blend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.78f, 1f, step % 1f));
+            var colour = Color.Lerp(PaintColor(1 + (int)step % 8), PaintColor(1 + ((int)step + 1) % 8), blend);
             ArenaKit.SetColor(view.material, colour);
             view.bomb.transform.Rotate(0f, 120f * Time.deltaTime, 0f, Space.World);
             Vector3 spot = CellCenter(index);
@@ -379,14 +383,24 @@ namespace CarParty.Modes
             go.transform.SetParent(view.root.transform, false);
             go.transform.localScale = Vector3.one * 2f;
             view.bomb = go;
+            // A glossy cream shell (a paint grenade, not a ball of flat colour), a wide band round its middle in the
+            // paint it will burst into, a dark neck and a lipped cap on top, and a short collar under it: layered from a
+            // few shapes so it has a silhouette and edges that catch the light.
             var material = new Material(ArenaKit.Lit(Color.white)) { name = "PaintBomb" };
-            go.GetComponent<Renderer>().sharedMaterial = material;
-            var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            DestroyImmediate(cap.GetComponent<Collider>());
-            cap.transform.SetParent(go.transform, false);
-            cap.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-            cap.transform.localScale = new Vector3(0.3f, 0.12f, 0.3f);
-            cap.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.15f, 0.15f, 0.18f));
+            material.SetFloat("_Smoothness", 0.7f);
+            var shell = new Material(ArenaKit.Lit(new Color(0.9f, 0.88f, 0.83f))) { name = "PaintBombShell" };
+            shell.SetFloat("_Smoothness", 0.62f);
+            go.GetComponent<Renderer>().sharedMaterial = shell;
+            view.shell = shell;
+            var dark = ArenaKit.Lit(new Color(0.13f, 0.13f, 0.15f));
+            BombPart(go.transform, PrimitiveType.Cylinder, "Band", new Vector3(0f, 0.02f, 0f), new Vector3(1.03f, 0.13f, 1.03f), material);
+            BombPart(go.transform, PrimitiveType.Cylinder, "BandEdgeTop", new Vector3(0f, 0.155f, 0f), new Vector3(1.05f, 0.015f, 1.05f), dark);
+            BombPart(go.transform, PrimitiveType.Cylinder, "BandEdgeLow", new Vector3(0f, -0.115f, 0f), new Vector3(1.05f, 0.015f, 1.05f), dark);
+            BombPart(go.transform, PrimitiveType.Cylinder, "Neck", new Vector3(0f, 0.5f, 0f), new Vector3(0.24f, 0.07f, 0.24f), dark);
+            BombPart(go.transform, PrimitiveType.Cylinder, "Cap", new Vector3(0f, 0.585f, 0f), new Vector3(0.32f, 0.035f, 0.32f), dark);
+            BombPart(go.transform, PrimitiveType.Cube, "Lever", new Vector3(0.12f, 0.5f, 0f), new Vector3(0.05f, 0.13f, 0.09f), dark,
+                Quaternion.Euler(0f, 0f, -18f));
+            BombPart(go.transform, PrimitiveType.Cylinder, "Foot", new Vector3(0f, -0.49f, 0f), new Vector3(0.3f, 0.03f, 0.3f), dark);
             view.material = material;
             // On the Holi street it comes down as a cloud of powder, no parachute.
             if (Holi) PaintHoliArena.DressBomb(go.transform, material);
@@ -395,26 +409,63 @@ namespace CarParty.Modes
             bombViews[index] = view;
         }
 
-        // A parachute over the bomb: a white canopy (a flattened ball) with a red band round its rim, and four cords
-        // down to the bomb's cap.
+        static void BombPart(Transform parent, PrimitiveType type, string name, Vector3 position, Vector3 scale, Material material,
+            Quaternion? rotation = null)
+        {
+            var part = GameObject.CreatePrimitive(type);
+            DestroyImmediate(part.GetComponent<Collider>());
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.SetLocalPositionAndRotation(position, rotation ?? Quaternion.identity);
+            part.transform.localScale = scale;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        // A parachute over the bomb: a canopy of alternating white and red gores (flattened balls, the coloured panels
+        // set a hair proud), a vent at its crown, a band round its skirt, and eight cords down to the bomb's cap.
         static GameObject Parachute(Transform bomb)
         {
             var chute = new GameObject("Parachute");
             chute.transform.SetParent(bomb, false);
             const float top = 4.2f, radius = 2.4f;
-            for (int i = 0; i < 2; i++)
-            {
-                var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                DestroyImmediate(canopy.GetComponent<Collider>());
-                canopy.name = i == 0 ? "Canopy" : "Band";
-                canopy.transform.SetParent(chute.transform, false);
-                canopy.transform.localPosition = Vector3.up * (top - i * 0.25f);
-                canopy.transform.localScale = i == 0 ? new Vector3(radius * 2f, 1.5f, radius * 2f) : new Vector3(radius * 2.02f, 0.5f, radius * 2.02f);
-                canopy.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(i == 0 ? new Color(0.95f, 0.95f, 0.92f) : new Color(0.95f, 0.3f, 0.25f));
-            }
+            var cloth = ArenaKit.Lit(new Color(0.93f, 0.92f, 0.88f));
+            var red = ArenaKit.Lit(new Color(0.82f, 0.24f, 0.2f));
+            var canopy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(canopy.GetComponent<Collider>());
+            canopy.name = "Canopy";
+            canopy.transform.SetParent(chute.transform, false);
+            canopy.transform.localPosition = Vector3.up * top;
+            canopy.transform.localScale = new Vector3(radius * 2f, 1.5f, radius * 2f);
+            canopy.GetComponent<Renderer>().sharedMaterial = cloth;
+            // The red gores: four slices of a slightly bigger dome, each crossing it to show as two panels about 22
+            // degrees wide (eight in all, alternating with the white).
             for (int i = 0; i < 4; i++)
             {
-                float a = (i + 0.5f) * Mathf.PI * 0.5f;
+                var gore = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                DestroyImmediate(gore.GetComponent<Collider>());
+                gore.name = "Gore";
+                gore.transform.SetParent(chute.transform, false);
+                gore.transform.SetLocalPositionAndRotation(Vector3.up * (top + 0.02f), Quaternion.Euler(0f, i * 45f, 0f));
+                gore.transform.localScale = new Vector3(radius * 2.03f, 1.53f, radius * 1.5f);
+                gore.GetComponent<Renderer>().sharedMaterial = red;
+            }
+            var vent = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            DestroyImmediate(vent.GetComponent<Collider>());
+            vent.name = "Vent";
+            vent.transform.SetParent(chute.transform, false);
+            vent.transform.localPosition = Vector3.up * (top + 0.74f);
+            vent.transform.localScale = new Vector3(0.5f, 0.03f, 0.5f);
+            vent.GetComponent<Renderer>().sharedMaterial = ArenaKit.Lit(new Color(0.2f, 0.2f, 0.22f));
+            var skirt = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            DestroyImmediate(skirt.GetComponent<Collider>());
+            skirt.name = "Band";
+            skirt.transform.SetParent(chute.transform, false);
+            skirt.transform.localPosition = Vector3.up * (top - 0.25f);
+            skirt.transform.localScale = new Vector3(radius * 2.02f, 0.45f, radius * 2.02f);
+            skirt.GetComponent<Renderer>().sharedMaterial = red;
+            for (int i = 0; i < 8; i++)
+            {
+                float a = (i + 0.5f) * Mathf.PI * 0.25f;
                 Vector3 rim = new Vector3(Mathf.Cos(a) * radius * 0.9f, top - 0.3f, Mathf.Sin(a) * radius * 0.9f), knot = Vector3.up * 1.05f;
                 var cord = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 DestroyImmediate(cord.GetComponent<Collider>());
@@ -460,6 +511,7 @@ namespace CarParty.Modes
             if (view.root) Destroy(view.root);
             if (view.target) Destroy(view.target);
             if (view.material) Destroy(view.material);
+            if (view.shell) Destroy(view.shell);
             if (view.targetMaterial) Destroy(view.targetMaterial);
         }
 

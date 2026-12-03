@@ -219,10 +219,13 @@ namespace CarParty.Modes
                 }
             if (BuiltHall) hall = BuiltHall;
             EnsureHallCount(ActiveBayCount());
+            Loc.Changed -= WriteQteLabels;
+            Loc.Changed += WriteQteLabels;
         }
 
         protected override void ClearMap()
         {
+            Loc.Changed -= WriteQteLabels;
             ClearHall();
             var built = BuiltHall;
             if (built && hall == built) hall = null;
@@ -307,6 +310,7 @@ namespace CarParty.Modes
             qteKeysLabel = hall.QteKeys;
             qteLeftLabel = hall.QteLeft;
             qteRightLabel = hall.QteRight;
+            WriteQteLabels();
             qteTimerFill = hall.TimerFill;
             qteTimerRenderer = hall.TimerRenderer;
             currentTimerMaxWidth = hall.TimerWidth;
@@ -325,6 +329,15 @@ namespace CarParty.Modes
                     stripLeft = v.StripLeft, stripRight = v.StripRight,
                 });
             }
+        }
+
+        // The screen's world text in this machine's language, whatever the hall's scene was baked with (the console
+        // covers it once it is up).
+        void WriteQteLabels()
+        {
+            if (qteKeysLabel) qteKeysLabel.text = Loc.T("hud.dyno.ready");
+            if (qteLeftLabel) qteLeftLabel.text = "♥ ♥ ♥   ·   " + Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + Loc.T("hud.dyno.streak", ("a", 0));
+            if (qteRightLabel) qteRightLabel.text = Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + Loc.T("hud.dyno.peak", ("a", 0));
         }
 
         Vector3 ScreenCenter => lab ? lab.KeysPosition : under ? under.ScreenCenter(Mathf.Max(1, builtBayCount)) : center + (hall && hall.IsModular ? hall.QteKeyPosition : new Vector3(0f, 6.2f, 7.1f));

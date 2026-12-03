@@ -507,7 +507,7 @@ namespace CarParty.EditorTools
             }
             var showroom = new GameObject("Showroom").transform;
             showroom.SetParent(root, false);
-            var label = CarParty.Modes.ArenaKit.Label(showroom, "ShowroomLabel", entry.position + Vector3.up * 3.4f, Quaternion.identity, "SHOWROOM", 0.032f,
+            var label = CarParty.Modes.ArenaKit.Label(showroom, "ShowroomLabel", entry.position + Vector3.up * 3.4f, Quaternion.identity, CarParty.Localization.Loc.T("lobby.showroom.enter"), 0.032f,
                 new Color(0.55f, 0.95f, 1f));
             var component = showroom.gameObject.AddComponent<CarParty.Modes.LobbyShowroom>();
             component.Configure(entry, Mathf.Abs(entry.lossyScale.x), exit, slots, label);
@@ -536,7 +536,7 @@ namespace CarParty.EditorTools
             go.transform.SetParent(root, false);
             go.transform.position = marker.position;
             var label = CarParty.Modes.ArenaKit.Label(go.transform, "TireBayLabel", marker.position + Vector3.up * 3.8f, Quaternion.identity,
-                "LASTİK DEĞİŞİM", 0.032f, new Color(1f, 0.85f, 0.25f));
+                CarParty.Localization.Loc.T("lobby.tires.off"), 0.032f, new Color(1f, 0.85f, 0.25f));
             var bay = go.AddComponent<CarParty.Modes.LobbyTireBay>();
             bay.Configure(marker, Mathf.Max(3.5f, Mathf.Abs(marker.lossyScale.x)), label);
             EditorUtility.SetDirty(bay);

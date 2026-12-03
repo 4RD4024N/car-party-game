@@ -40,17 +40,6 @@ namespace CarParty.Modes
         const float ColumnSpan = 16f, ColumnMax = 3.2f;
         const float ShutterHalfOpen = 0.75f;
 
-        static readonly string[] ShopNames =
-        {
-            "HASAN USTA OTO TAMİR", "KARDEŞLER EGZOZ", "YILMAZ LASTİK", "ÖZDEMİR KAPORTA",
-            "ŞİMŞEK OTO ELEKTRİK", "DOĞAN TURBO", "ÇELİK RADYATÖR", "BİRLİK MEKANİK",
-            "SAĞLAM AMORTİSÖR", "ÖZGÜR YAĞ DEĞİŞİM", "USTA FREN", "MERT ŞANZIMAN", "EFE OTO CAM", "AKIN ROT BALANS",
-        };
-        static readonly string[] ShopTrades =
-        {
-            "TAMİR", "EGZOZ", "LASTİK", "KAPORTA", "ELEKTRİK", "TURBO", "RADYATÖR", "MOTOR",
-            "AMORTİSÖR", "YAĞ", "FREN", "ŞANZIMAN", "CAM", "BALANS",
-        };
 
         Transform art;
         DynoBayView[] views;

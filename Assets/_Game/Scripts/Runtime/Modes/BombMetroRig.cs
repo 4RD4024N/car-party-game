@@ -176,16 +176,13 @@ namespace CarParty.Modes
         }
 
         readonly List<Board> boards = new();
-        static readonly string[] Destinations =
-        {
-            "KADIKÖY", "TAKSİM", "KIZILAY", "ÜSKÜDAR", "BEŞİKTAŞ", "ULUS", "BORNOVA", "HALKAPINAR", "AŞTİ", "OTOGAR", "HAVALİMANI",
-            "SAHİL", "STADYUM", "ÜNİVERSİTE", "LİMAN", "ÇARŞI",
-        };
+        // The stops on the board: "sign.metro.stop.0" ... in the language tables.
+        const int StopCount = 16;
         static readonly Color Amber = new(1f, 0.7f, 0.15f);
 
         public void AddBoard(Vector3 middle, Quaternion turn, bool twoFaced, Transform parent)
         {
-            var board = new Board { next = Random.Range(1f, 5f), offset = Random.Range(0, Destinations.Length) };
+            var board = new Board { next = Random.Range(1f, 5f), offset = Random.Range(0, StopCount) };
             foreach (float side in twoFaced ? new[] { 1f, -1f } : new[] { 1f })
             {
                 // The face toward local +z (side 1) or -z: a viewer there looks back across it.
@@ -516,17 +513,18 @@ namespace CarParty.Modes
                 foreach (var t in trenches)
                 {
                     float s = Clock(t, now);
-                    if (s >= -WarnSeconds && s <= t.duration) first = t.sign > 0 ? "KUZEY HATTI   TREN GELİYOR!" : "GÜNEY HATTI   TREN GELİYOR!";
+                    if (s >= -WarnSeconds && s <= t.duration) first = Localization.Loc.T(t.sign > 0 ? "sign.metro.north" : "sign.metro.south");
                 }
                 if (Time.time >= b.next)
                 {
                     b.next = Time.time + Random.Range(5f, 9f);
-                    b.offset = (b.offset + 1) % Destinations.Length;
+                    b.offset = (b.offset + 1) % StopCount;
                 }
                 for (int r = 0; r < 4; r++)
                 {
                     string want = r == 0 && first != null ? first
-                        : $"{Destinations[(b.offset + r * 3) % Destinations.Length],-12}   {(r + b.offset) % 9 + 1} dk";
+                        : Localization.Loc.T("sign.metro.row", ("stop", $"{Localization.Loc.T("sign.metro.stop." + (b.offset + r * 3) % StopCount),-12}"),
+                            ("n", (r + b.offset) % 9 + 1));
                     if (want != b.pending[r])
                     {
                         b.pending[r] = want;

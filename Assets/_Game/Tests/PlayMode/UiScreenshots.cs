@@ -4,6 +4,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using CarParty.Core;
+using CarParty.Localization;
 using CarParty.Modes;
 using CarParty.Networking;
 using CarParty.Players;
@@ -117,33 +118,33 @@ namespace CarParty.Tests
         public IEnumerator MenuScreens()
         {
             yield return Shot("01_title");
-            yield return Press("ONLINE OYNA");
+            yield return Press(Loc.T("ui.title.online"));
             yield return Shot("02_online");
-            yield return Press("◀  Geri");
-            yield return Press("GARAJ");
+            yield return Press(Loc.T("ui.back"));
+            yield return Press(Loc.T("ui.title.garage"));
             yield return Shot("03_garage");
-            yield return Press("◀  Geri");
-            yield return Press("AYARLAR");
+            yield return Press(Loc.T("ui.back"));
+            yield return Press(Loc.T("ui.title.settings"));
             yield return Shot("04_settings");
-            yield return Press("◀  Geri");
+            yield return Press(Loc.T("ui.back"));
 
             SessionManager.Instance.HostLocal();
             yield return WaitUntil(() => NetworkPlayer.Local && GameManager.Instance.IsSpawned, 5f, "room");
             yield return new WaitForSeconds(0.3f);
             yield return Shot("05_room");
-            yield return Press("Arabanı Seç");
+            yield return Press(Loc.T("ui.room.garage"));
             yield return Shot("06_room_garage");
             yield return Press("▶");
             yield return new WaitForSeconds(0.3f);
             yield return Shot("07_room_garage_next");
-            yield return Press("Odaya Dön");
+            yield return Press(Loc.T("ui.room.backtoroom"));
             yield return Shot("08_room_back");
         }
 
         [UnityTest]
         public IEnumerator SoloAndMatchScreens()
         {
-            yield return Press("TEK OYUNCU");
+            yield return Press(Loc.T("ui.title.solo"));
             yield return WaitUntil(() => NetworkPlayer.All.Count == 4, 6f, "bots");
             yield return new WaitForSeconds(0.3f);
             yield return Shot("10_solo_room");
@@ -151,7 +152,7 @@ namespace CarParty.Tests
             gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is CopsAndRobbersMode));
             yield return new WaitForSeconds(0.2f);
             yield return Shot("11_solo_room_mode");
-            yield return Press("MAÇI BAŞLAT");
+            yield return Press(Loc.T("room.start"));
             yield return new WaitForSeconds(1f);
             yield return Shot("12_countdown");
             yield return WaitUntil(() => gm.State == GameState.Playing, 20f, "playing");
@@ -165,7 +166,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator MutatorScreens()
         {
-            yield return Press("TEK OYUNCU");
+            yield return Press(Loc.T("ui.title.solo"));
             yield return WaitUntil(() => NetworkPlayer.All.Count == 4, 6f, "bots");
             var gm = GameManager.Instance;
             var rules = gm.Rules;
@@ -173,7 +174,7 @@ namespace CarParty.Tests
             gm.SetRules(rules);
             gm.SelectMode(gm.Modes.ToList().FindIndex(m => m is BombMode));
             yield return new WaitForSeconds(0.2f);
-            yield return Press("MAÇI BAŞLAT");
+            yield return Press(Loc.T("room.start"));
             yield return WaitUntil(() => gm.State == GameState.Countdown, 20f, "countdown");
             Assert.AreNotEqual(RoundMutator.None, gm.Mutator);
             yield return new WaitForSeconds(0.9f);
@@ -190,7 +191,7 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator RoundEndScreen()
         {
-            yield return Press("TEK OYUNCU");
+            yield return Press(Loc.T("ui.title.solo"));
             yield return WaitUntil(() => NetworkPlayer.All.Count == 4, 6f, "bots");
             var gm = GameManager.Instance;
             var rules = gm.Rules;
@@ -217,8 +218,8 @@ namespace CarParty.Tests
             SessionManager.Instance.HostLocal();
             yield return WaitUntil(() => NetworkPlayer.Local && GameManager.Instance.IsSpawned, 5f, "room");
             // The room's panel shows once its park (a scene of its own) is in.
-            yield return WaitUntil(() => FindButton("Arabanı Seç") != null, 15f, "the room's garage button");
-            yield return Press("Arabanı Seç");
+            yield return WaitUntil(() => FindButton(Loc.T("ui.room.garage")) != null, 15f, "the room's garage button");
+            yield return Press(Loc.T("ui.room.garage"));
             yield return Press("▶");
             var focusable = Root.Query<Button>().ToList().Where(b => b.focusable).Select(b => b.text).ToList();
             Assert.IsEmpty(focusable, "no button can take the keyboard focus");

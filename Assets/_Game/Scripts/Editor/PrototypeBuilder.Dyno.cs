@@ -187,11 +187,11 @@ namespace CarParty.EditorTools
             // Upper band: 3 strictly separated vertical rows (top status row y=10.18, middle key strip y=9.18, bottom timer bar y=8.24).
             float sideOffset = screenWidth * 0.25f;
             hall.QteLeft = ArenaKit.Label(root, "QteLeft", center + new Vector3(-sideOffset, 10.18f, 10.72f), Quaternion.identity,
-                "♥ ♥ ♥   ·   VİTES 1   ·   SERİ x0", 0.076f, new Color(0.62f, 0.95f, 1f));
+                "♥ ♥ ♥   ·   " + CarParty.Localization.Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.streak", ("a", 0)), 0.076f, new Color(0.62f, 0.95f, 1f));
             hall.QteRight = ArenaKit.Label(root, "QteRight", center + new Vector3(sideOffset, 10.18f, 10.72f), Quaternion.identity,
-                "ANLIK 0   ·   REKOR 0 HP", 0.074f, new Color(1f, 0.89f, 0.48f));
+                CarParty.Localization.Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.peak", ("a", 0)), 0.074f, new Color(1f, 0.89f, 0.48f));
             hall.QteKeys = ArenaKit.Label(root, "QteKeys", center + new Vector3(0f, 9.18f, 10.72f), Quaternion.identity,
-                "HAZIR OL!", 0.132f, Color.white);
+                CarParty.Localization.Loc.T("hud.dyno.ready"), 0.132f, Color.white);
 
             ArenaKit.Box(root, "QteTimerBg", center + new Vector3(0f, 8.24f, 10.75f), new Vector3(currentTimerMaxWidth + 0.16f, 0.28f, 0.04f),
                 new Color(0.04f, 0.05f, 0.08f), collider: false);
@@ -277,7 +277,7 @@ namespace CarParty.EditorTools
                     new Vector3(1.32f, 0.06f, 0.05f), new Color(1f, 0.88f, 0.28f), collider: false);
 
                 view.HpLabel = ArenaKit.Label(station, "BayHp", c + new Vector3(0f, 7.02f, 10.70f), Quaternion.identity,
-                    "0 HP", 0.082f, Color.white);
+                    "—", 0.082f, Color.white);
                 view.NameLabel = ArenaKit.Label(station, "BayName", c + new Vector3(0f, 3.78f, 10.70f), Quaternion.identity,
                     "—", 0.068f, new Color(0.68f, 0.73f, 0.82f));
                 view.BarFill = fillGo.transform;

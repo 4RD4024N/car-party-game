@@ -60,9 +60,8 @@ namespace CarParty.Modes
         {
             if (label && Camera.main)
             {
-                label.text = driftActive
-                    ? "LASTİK DEĞİŞİM  [DRIFT V2 AKTİF]"
-                    : "LASTİK DEĞİŞİM  [DRIFT V2'YE GEÇ]";
+                string text = Localization.Loc.T(driftActive ? "lobby.tires.on" : "lobby.tires.off");
+                if (label.text != text) label.text = text;
                 label.color = driftActive ? new Color(1f, 0.45f, 0.8f) : new Color(1f, 0.85f, 0.25f);
                 var toCamera = label.transform.position - Camera.main.transform.position;
                 toCamera.y = 0f;

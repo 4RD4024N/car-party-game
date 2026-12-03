@@ -224,8 +224,8 @@ namespace CarParty.EditorTools
                 if (!existing) { AssetDatabase.CreateAsset(mesh, rampPath); existing = mesh; }
                 else Object.DestroyImmediate(mesh);
                 ramp.AddComponent<MeshCollider>().sharedMesh = existing;
-                bay.NameLabel = ArenaKit.Label(go.transform,"PlayerName",new Vector3(0,4f,7.10f),Quaternion.identity,$"{variant:00} / DYNO",.032f,new Color(.72f,.84f,.78f));
-                bay.HpLabel = ArenaKit.Label(go.transform,"LiveHP",new Vector3(0,3.62f,7.09f),Quaternion.identity,"READY — HP",.036f,new Color(.3f,.9f,.8f));
+                bay.NameLabel = ArenaKit.Label(go.transform,"PlayerName",new Vector3(0,4f,7.10f),Quaternion.identity,CarParty.Localization.Loc.T("mode.dyno.bay", ("a", variant)),.032f,new Color(.72f,.84f,.78f));
+                bay.HpLabel = ArenaKit.Label(go.transform,"LiveHP",new Vector3(0,3.62f,7.09f),Quaternion.identity,"—",.036f,new Color(.3f,.9f,.8f));
                 var fill = ArenaKit.Box(go.transform,"MeterFill",new Vector3(0,3.3f,7.09f),new Vector3(1.2f,.08f,.025f),new Color(.2f,.8f,.7f),collider:false);
                 bay.BarFill = fill.transform; bay.BarRenderer = fill.GetComponent<Renderer>();
                 var peak = ArenaKit.Box(go.transform,"Peak",new Vector3(0,3.4f,7.08f),new Vector3(1.32f,.025f,.025f),new Color(1,.75f,.25f),collider:false);
@@ -335,9 +335,9 @@ namespace CarParty.EditorTools
             ui.SetParent(root.transform,false);
             // A fixed-size 4.2m display fits above a single bay's screen.
             ArenaKit.Box(ui,"RoundDisplayBacking",root.transform.position+new Vector3(0,6.25f,7.22f),new Vector3(4.2f,1.9f,.12f),new Color(.025f,.035f,.04f),collider:false);
-            hall.QteLeft=ArenaKit.Label(ui,"QteLeft",root.transform.position+new Vector3(0,6.87f,7.1f),Quaternion.identity,"♥ ♥ ♥ · VİTES 1",.027f,new Color(.6f,.9f,.85f));
-            hall.QteRight=ArenaKit.Label(ui,"QteRight",root.transform.position+new Vector3(0,5.88f,7.1f),Quaternion.identity,"ANLIK 0 · REKOR 0 HP",.025f,new Color(1,.8f,.45f));
-            hall.QteKeys=ArenaKit.Label(ui,"QteKeys",root.transform.position+hall.QteKeyPosition,Quaternion.identity,"HAZIR OL!",.05f,Color.white);
+            hall.QteLeft=ArenaKit.Label(ui,"QteLeft",root.transform.position+new Vector3(0,6.87f,7.1f),Quaternion.identity,"♥ ♥ ♥   ·   " + CarParty.Localization.Loc.T("hud.dyno.gear", ("a", 1)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.streak", ("a", 0)),.027f,new Color(.6f,.9f,.85f));
+            hall.QteRight=ArenaKit.Label(ui,"QteRight",root.transform.position+new Vector3(0,5.88f,7.1f),Quaternion.identity,CarParty.Localization.Loc.T("hud.dyno.now", ("a", 0)) + "   ·   " + CarParty.Localization.Loc.T("hud.dyno.peak", ("a", 0)),.025f,new Color(1,.8f,.45f));
+            hall.QteKeys=ArenaKit.Label(ui,"QteKeys",root.transform.position+hall.QteKeyPosition,Quaternion.identity,CarParty.Localization.Loc.T("hud.dyno.ready"),.05f,Color.white);
             hall.TimerWidth=3.5f;
             var timer=ArenaKit.Box(ui,"QteTimerFill",root.transform.position+hall.TimerPosition,new Vector3(hall.TimerWidth,.08f,.025f),new Color(.3f,.95f,.48f),collider:false);
             hall.TimerFill=timer.transform;hall.TimerRenderer=timer.GetComponent<Renderer>();

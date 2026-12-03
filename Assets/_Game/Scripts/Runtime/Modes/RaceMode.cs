@@ -757,6 +757,11 @@ namespace CarParty.Modes
 
         // ================= Presentation (every machine) =================
 
+        void Start()
+        {
+            if (checkpoints.Length > 0) RaceTrackSet.LabelStart(checkpoints[0]);
+        }
+
         void Update()
         {
             var gm = GameManager.Instance;

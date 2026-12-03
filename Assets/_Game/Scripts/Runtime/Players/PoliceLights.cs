@@ -14,16 +14,18 @@ namespace CarParty.Players
     [RequireComponent(typeof(NetworkPlayer))]
     public class PoliceLights : MonoBehaviour
     {
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), BaseMapId = Shader.PropertyToID("_BaseMap");
         static readonly Color Red = new(1f, 0.1f, 0.08f), Blue = new(0.1f, 0.35f, 1f);
-        const float FlashRate = 5f; // swaps per second
+        /// <summary>One whole pattern a second and a bit: red double-flashes, then blue (a real bar's, not a square wave).</summary>
+        const float PatternRate = 1.25f;
 
         NetworkPlayer player;
         CarController car;
         CarVisuals visuals;
         CarFx fx;
         Transform bar, body;
-        Renderer redLamp, blueLamp;
+        Renderer redLamp, blueLamp, redLens, blueLens;
+        Light lamp;
         AudioSource siren;
         MaterialPropertyBlock block;
 
@@ -51,9 +53,19 @@ namespace CarParty.Players
             if (!bar) return;
             bar.gameObject.SetActive(true);
 
-            bool redTurn = Mathf.Repeat(Time.time * FlashRate, 2f) < 1f;
-            SetLamp(redLamp, Red, redTurn);
-            SetLamp(blueLamp, Blue, !redTurn);
+            // Half the pattern each side; in its half, two quick flashes, each lit at once and dying off fast.
+            float phase = Mathf.Repeat(Time.time * PatternRate, 1f);
+            bool redTurn = phase < 0.5f;
+            float local = Mathf.Repeat(phase, 0.5f) / 0.5f;
+            float flash = Flash(local, 0f) + Flash(local, 0.36f);
+            SetLamp(redLamp, redLens, Red, redTurn ? flash : 0f);
+            SetLamp(blueLamp, blueLens, Blue, redTurn ? 0f : flash);
+            if (lamp)
+            {
+                // The bar lights the roof and what is round it in its colour: the flash is in the world, not only on the bar.
+                lamp.color = redTurn ? Red : Blue;
+                lamp.intensity = 2.6f * flash;
+            }
             var cam = Camera.main;
             if (cam)
             {
@@ -62,10 +74,27 @@ namespace CarParty.Players
             }
         }
 
-        void SetLamp(Renderer lamp, Color color, bool lit)
+        // One flash beginning at <paramref name="start"/> (0..1 of a side's half): full at once, gone in about a tenth.
+        static float Flash(float t, float start)
         {
-            block.SetColor(BaseColorId, color * (lit ? 2.2f : 0.25f));
-            lamp.SetPropertyBlock(block);
+            float k = (t - start) / 0.3f;
+            if (k < 0f || k > 1f) return 0f;
+            float off = 1f - k;
+            return Mathf.Clamp01(off * off * 1.4f);
+        }
+
+        void SetLamp(Renderer halo, Renderer lens, Color color, float lit)
+        {
+            // The halo only while lit (an additive sprite: black is nothing), small - the lens under it carries the colour.
+            block.Clear();
+            block.SetColor(BaseColorId, color * (1.6f * lit));
+            halo.SetPropertyBlock(block);
+            if (!lens) return;
+            block.Clear();
+            block.SetTexture(BaseMapId, Texture2D.whiteTexture);
+            // A dark, deep-coloured lens when off (it is coloured plastic, not grey), bright past full when lit.
+            block.SetColor(BaseColorId, Color.Lerp(color * 0.22f, color * 1.8f, lit));
+            lens.SetPropertyBlock(block);
         }
 
         // On the roof: the top of the body's meshes, in the car's space.
@@ -114,19 +143,50 @@ namespace CarParty.Players
             bar.position = transform.TransformPoint(new Vector3(0f, roof + 0.08f, Mathf.Lerp(back, front, 0.42f)));
             bar.rotation = transform.rotation;
 
-            var housing = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Destroy(housing.GetComponent<Collider>());
-            housing.name = "Housing";
-            housing.transform.SetParent(bar, false);
-            housing.transform.localScale = new Vector3(1.1f, 0.14f, 0.3f);
-            var housingRenderer = housing.GetComponent<Renderer>();
-            if (visuals && visuals.Library) housingRenderer.sharedMaterial = visuals.Library.Material;
-            var dark = new MaterialPropertyBlock();
-            dark.SetColor(BaseColorId, new Color(0.12f, 0.12f, 0.14f));
-            housingRenderer.SetPropertyBlock(dark);
+            // The bar from a few boxes, layered as a real one is: two feet on the roof, a wider base plate, the body on
+            // it, the two coloured lenses standing a little proud of the body either side of a dark centre block.
+            var plastic = new Color(0.1f, 0.1f, 0.11f);
+            Part("FootL", new Vector3(-0.42f, -0.045f, 0f), new Vector3(0.09f, 0.07f, 0.26f), new Color(0.05f, 0.05f, 0.05f));
+            Part("FootR", new Vector3(0.42f, -0.045f, 0f), new Vector3(0.09f, 0.07f, 0.26f), new Color(0.05f, 0.05f, 0.05f));
+            Part("Base", new Vector3(0f, 0f, 0f), new Vector3(1.16f, 0.035f, 0.32f), new Color(0.16f, 0.16f, 0.17f));
+            Part("Housing", new Vector3(0f, 0.07f, 0f), new Vector3(1.1f, 0.1f, 0.28f), plastic);
+            Part("Centre", new Vector3(0f, 0.08f, 0f), new Vector3(0.16f, 0.13f, 0.3f), new Color(0.06f, 0.06f, 0.07f));
+            Part("CapL", new Vector3(-0.545f, 0.075f, 0f), new Vector3(0.03f, 0.12f, 0.3f), new Color(0.2f, 0.2f, 0.21f));
+            Part("CapR", new Vector3(0.545f, 0.075f, 0f), new Vector3(0.03f, 0.12f, 0.3f), new Color(0.2f, 0.2f, 0.21f));
+            redLens = Part("LensRed", new Vector3(-0.31f, 0.085f, 0f), new Vector3(0.42f, 0.115f, 0.3f), Red * 0.22f);
+            blueLens = Part("LensBlue", new Vector3(0.31f, 0.085f, 0f), new Vector3(0.42f, 0.115f, 0.3f), Blue * 0.22f);
 
-            redLamp = Lamp("Red", -0.32f);
-            blueLamp = Lamp("Blue", 0.32f);
+            redLamp = Lamp("Red", -0.31f);
+            blueLamp = Lamp("Blue", 0.31f);
+
+            var lightObject = new GameObject("BarLight");
+            lightObject.transform.SetParent(bar, false);
+            lightObject.transform.localPosition = new Vector3(0f, 0.35f, 0f);
+            lamp = lightObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 6f;
+            lamp.intensity = 0f;
+            lamp.shadows = LightShadows.None;
+            lamp.renderMode = LightRenderMode.ForcePixel;
+        }
+
+        // A box of the bar in the car's own lit material (plain colour: its colour map swapped for white).
+        Renderer Part(string name, Vector3 position, Vector3 scale, Color color)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(part.GetComponent<Collider>());
+            part.name = name;
+            part.transform.SetParent(bar, false);
+            part.transform.SetLocalPositionAndRotation(position, Quaternion.identity);
+            part.transform.localScale = scale;
+            var renderer = part.GetComponent<Renderer>();
+            if (visuals && visuals.Library) renderer.sharedMaterial = visuals.Library.Material;
+            var tint = new MaterialPropertyBlock();
+            tint.SetTexture(BaseMapId, Texture2D.whiteTexture);
+            tint.SetColor(BaseColorId, color);
+            renderer.SetPropertyBlock(tint);
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return renderer;
         }
 
         Renderer Lamp(string name, float x)
@@ -135,8 +195,8 @@ namespace CarParty.Players
             Destroy(lamp.GetComponent<Collider>());
             lamp.name = name;
             lamp.transform.SetParent(bar, false);
-            lamp.transform.localPosition = new Vector3(x, 0.12f, 0f);
-            lamp.transform.localScale = Vector3.one * 0.9f;
+            lamp.transform.localPosition = new Vector3(x, 0.1f, 0f);
+            lamp.transform.localScale = Vector3.one * 0.6f;
             var renderer = lamp.GetComponent<Renderer>();
             renderer.sharedMaterial = fx.GlowMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

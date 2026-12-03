@@ -12,7 +12,6 @@ namespace CarParty.Modes
     /// </summary>
     public sealed class PartyFx : MonoBehaviour
     {
-        Material material;
         float age, life, size;
 
         public static void Explosion(Vector3 point, float size)
@@ -156,14 +155,15 @@ namespace CarParty.Modes
         }
 
         // A spike strip lying on the road is the one look drawn here (the explosion, zap and paint are FxBursts').
-        Color tint;
-        Material teeth; // the strip's spikes, lighter than its band
+        Transform strip;
 
         /// <summary>How long a spike strip lies on the road (s), and the seconds it fades away over at the end.</summary>
         public const float SpikeLife = 20f, SpikeFade = 1.5f;
-        const int SpikeTeeth = 12;
-        static readonly Color SpikeBand = new(0.1f, 0.1f, 0.12f, 0.95f);
-        static readonly Color SpikeTooth = new(0.75f, 0.75f, 0.7f, 1f);
+        // A link of the folding strip (m); each carries a staggered pair of spikes.
+        const float SpikeLink = 0.42f;
+        static readonly Color SpikeBand = new(0.09f, 0.09f, 0.1f);
+        static readonly Color SpikeHinge = new(0.32f, 0.32f, 0.33f);
+        static readonly Color SpikeTooth = new(0.7f, 0.7f, 0.68f);
 
         /// <summary>
         /// A <see cref="PartyModeNet.Splash"/> here: a zap (a beam of light striking the car, its crackle - caught
@@ -198,38 +198,56 @@ namespace CarParty.Modes
         static void SpikeStrip(Vector3 point, float length, int yaw)
         {
             var root = new GameObject("SpikeStrip");
-            root.transform.SetPositionAndRotation(point + Vector3.up * 0.06f, Quaternion.Euler(0f, ((yaw % 360) + 360) % 360, 0f));
+            root.transform.SetPositionAndRotation(point, Quaternion.Euler(0f, ((yaw % 360) + 360) % 360, 0f));
             var fx = root.AddComponent<PartyFx>();
-            fx.tint = SpikeBand;
-            fx.material = ArenaKit.Fade(SpikeBand);
-            fx.teeth = ArenaKit.Fade(SpikeTooth);
             fx.life = SpikeLife;
             fx.size = length;
+            // Everything on a child, so the end can sink it into the road (the root stays where the mode put it).
+            fx.strip = new GameObject("Strip").transform;
+            fx.strip.SetParent(root.transform, false);
+            fx.strip.localPosition = Vector3.up * 0.02f;
 
-            var band = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            DestroyImmediate(band.GetComponent<Collider>());
-            band.name = "Band";
-            band.transform.SetParent(root.transform, false);
-            band.transform.localScale = new Vector3(length, 0.1f, 0.5f);
-            var bandRenderer = band.GetComponent<MeshRenderer>();
-            bandRenderer.sharedMaterial = fx.material;
-            bandRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            // The teeth: small cubes stood on a corner, so each shows a point upward.
-            for (int i = 0; i < SpikeTeeth; i++)
+            // A folding strip, as the real ones: a chain of dark links hinged end to end, each lying a hair off true (it
+            // was thrown, not laid), a steel hinge between, and on each link a staggered pair of spikes leaning a little
+            // apart. Lit, so it sits in the road's light and casts a little shadow.
+            var band = ArenaKit.Lit(SpikeBand);
+            var hinge = ArenaKit.Lit(SpikeHinge);
+            var steel = ArenaKit.Lit(SpikeTooth);
+            int links = Mathf.Max(2, Mathf.RoundToInt(length / SpikeLink));
+            float step = length / links;
+            for (int i = 0; i < links; i++)
             {
-                var tooth = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                DestroyImmediate(tooth.GetComponent<Collider>());
-                tooth.name = "Tooth";
-                tooth.transform.SetParent(root.transform, false);
-                float x = (i + 0.5f) / SpikeTeeth * length - length * 0.5f;
-                tooth.transform.SetLocalPositionAndRotation(new Vector3(x, 0.2f, 0f), Quaternion.Euler(45f, 0f, 35f));
-                tooth.transform.localScale = Vector3.one * 0.18f;
-                var toothRenderer = tooth.GetComponent<MeshRenderer>();
-                toothRenderer.sharedMaterial = fx.teeth;
-                toothRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                float x = (i + 0.5f) * step - length * 0.5f;
+                var link = new GameObject("Link").transform;
+                link.SetParent(fx.strip, false);
+                link.SetLocalPositionAndRotation(new Vector3(x, 0f, Random.Range(-0.03f, 0.03f)), Quaternion.Euler(0f, Random.Range(-4f, 4f), 0f));
+                SpikePart(link, "Body", new Vector3(0f, 0.035f, 0f), Quaternion.identity, new Vector3(step * 0.86f, 0.07f, 0.3f), band, true);
+                SpikePart(link, "Rib", new Vector3(0f, 0.075f, 0f), Quaternion.identity, new Vector3(step * 0.7f, 0.015f, 0.12f), band, false);
+                if (i < links - 1)
+                    SpikePart(link, "Hinge", new Vector3(step * 0.5f, 0.03f, 0f), Quaternion.identity, new Vector3(step * 0.16f, 0.05f, 0.2f), hinge, false);
+                for (int k = 0; k < 2; k++)
+                {
+                    float side = k == 0 ? -1f : 1f;
+                    // A thin steel spike: a tall, narrow box tipped up on its corner, leaning out from the strip's middle.
+                    var at = new Vector3(side * step * 0.22f + Random.Range(-0.02f, 0.02f), 0.13f, side * 0.06f);
+                    var lean = Quaternion.Euler(side * Random.Range(8f, 16f), Random.Range(0f, 90f), Random.Range(-6f, 6f));
+                    SpikePart(link, "Spike", at, lean * Quaternion.Euler(0f, 45f, 0f), new Vector3(0.035f, 0.17f, 0.035f) * Random.Range(0.9f, 1.1f), steel, false);
+                }
             }
             SoundBank.PlayAt(SoundBank.MineDrop, point, 0.7f);
+        }
+
+        static void SpikePart(Transform parent, string name, Vector3 position, Quaternion rotation, Vector3 scale, Material material, bool shadow)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            DestroyImmediate(part.GetComponent<Collider>());
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.SetLocalPositionAndRotation(position, rotation);
+            part.transform.localScale = scale;
+            var renderer = part.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = shadow ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         void Update()
@@ -241,16 +259,14 @@ namespace CarParty.Modes
                 Destroy(gameObject);
                 return;
             }
-            // The strip: solid while it lies there, gone over the last SpikeFade seconds.
+            // The strip: whole while it lies there; over the last SpikeFade seconds it folds flat and sinks away (eased,
+            // slow to start), the spikes going first.
+            if (!strip) return;
             float left = Mathf.Clamp01((life - age) / SpikeFade);
-            ArenaKit.SetColor(material, new Color(tint.r, tint.g, tint.b, tint.a * left));
-            if (teeth) ArenaKit.SetColor(teeth, new Color(SpikeTooth.r, SpikeTooth.g, SpikeTooth.b, SpikeTooth.a * left));
-        }
-
-        void OnDestroy()
-        {
-            if (material) Destroy(material);
-            if (teeth) Destroy(teeth);
+            float gone = 1f - left;
+            gone = gone * gone * (3f - 2f * gone);
+            strip.localPosition = Vector3.up * (0.02f - 0.16f * gone);
+            strip.localScale = new Vector3(1f, Mathf.Max(0.05f, 1f - 0.85f * gone), 1f);
         }
     }
 }

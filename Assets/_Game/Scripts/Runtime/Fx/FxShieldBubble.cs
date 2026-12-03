@@ -28,7 +28,8 @@ namespace CarParty.Fx
             var bubble = go.AddComponent<FxShieldBubble>();
             bubble.size = size;
             bubble.material = new Material(library.Shield);
-            bubble.material.SetColor(ColorId, color * 3.2f);
+            // Bright enough to read at its rim, not a neon blow-out: the bloom only just catches it.
+            bubble.material.SetColor(ColorId, color * 1.5f);
             bubble.material.SetFloat(FillId, fill);
             var renderer = go.GetComponent<Renderer>();
             renderer.sharedMaterial = bubble.material;
@@ -64,15 +65,16 @@ namespace CarParty.Fx
         void Apply()
         {
             // Pops up with an overshoot; swells and fades when dropped.
-            float pop = age < 0.25f ? Mathf.Sin(age / 0.25f * Mathf.PI * 0.5f) * 1.08f : Mathf.Lerp(1.08f, 1f, Mathf.Clamp01((age - 0.25f) / 0.15f));
+            float pop = age < 0.2f ? (1f - (1f - age / 0.2f) * (1f - age / 0.2f) * (1f - age / 0.2f)) * 1.06f
+                : Mathf.Lerp(1.06f, 1f, Mathf.SmoothStep(0f, 1f, (age - 0.2f) / 0.2f));
             float fade = 1f;
             if (dropping >= 0f)
             {
                 float k = dropping / 0.35f;
-                pop *= 1f + 0.25f * k;
-                fade = 1f - k;
+                pop *= 1f + 0.18f * (1f - (1f - k) * (1f - k));
+                fade = (1f - k) * (1f - k);
             }
-            transform.localScale = size * Mathf.Max(0.01f, pop) * (1f + 0.015f * Mathf.Sin(age * 9f));
+            transform.localScale = size * Mathf.Max(0.01f, pop);
             material.SetFloat(HitId, Mathf.Max(hit, age < 0.3f ? 1f - age / 0.3f : 0f));
             material.SetFloat(FadeId, fade);
         }

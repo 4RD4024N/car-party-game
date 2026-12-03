@@ -9,7 +9,7 @@ namespace CarParty.Localization
     [RequireComponent(typeof(TextMesh))]
     public class LocTextMesh : MonoBehaviour
     {
-        string key;
+        [SerializeField] string key; // kept in a scene when a builder adds it
         TextMesh mesh;
 
         public string Key

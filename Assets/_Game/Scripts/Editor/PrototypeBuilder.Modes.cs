@@ -134,7 +134,7 @@ namespace CarParty.EditorTools
                     new Vector3(halfWidth * 2f + 0.5f, 1.2f, 0.4f), banner); // ends inside the pillars
                 banners[i] = bannerObject.GetComponent<Renderer>();
 
-                string label = i == 0 ? "START / BİTİŞ" : i.ToString();
+                string label = i == 0 ? CarParty.Localization.Loc.T("sign.race.startfinish") : i.ToString();
                 for (int face = -1; face <= 1; face += 2)
                 {
                     var text = new GameObject("Label").AddComponent<TextMesh>();

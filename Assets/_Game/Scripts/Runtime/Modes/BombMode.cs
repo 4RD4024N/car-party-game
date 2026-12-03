@@ -828,8 +828,10 @@ namespace CarParty.Modes
             if (!icon.root) return;
             float t = Time.time;
             float left = Mathf.Clamp01(secondsLeft / Mathf.Max(1f, fuseSeconds.y));
-            icon.root.transform.localPosition = Vector3.up * (BombHeight + Mathf.Sin(t * 3f) * 0.08f);
-            icon.root.transform.localRotation = Quaternion.Euler(0f, t * 40f, 0f);
+            // Riding on the car: it rocks a little on its seat (two slow, unrelated swings, so it never looks like a loop)
+            // and turns slowly, not a showroom spin.
+            icon.root.transform.localPosition = Vector3.up * (BombHeight + Mathf.Sin(t * 2.3f) * 0.05f + Mathf.Sin(t * 3.7f + 1f) * 0.02f);
+            icon.root.transform.localRotation = Quaternion.Euler(Mathf.Sin(t * 1.9f) * 4f, t * 18f, Mathf.Sin(t * 1.3f + 0.6f) * 5f);
 
             // The fuse: as long as the time left, the spark at its tip.
             float length = Mathf.Max(0.04f, FuseLength * left);
@@ -846,8 +848,12 @@ namespace CarParty.Modes
             Color color = icon.modelled ? Color.white : BombBlack;
             if (secondsLeft < 6f)
             {
+                // A warning lamp's beat, not an on/off square: each blink lit at once and dying away, quicker as it nears
+                // the end (the rate and the read as before).
                 float rate = Mathf.Lerp(9f, 2f, secondsLeft / 6f);
-                if (Mathf.Repeat(t * rate, 1f) < 0.45f) color = new Color(0.85f, 0.1f, 0.05f);
+                float k = Mathf.Repeat(t * rate, 1f) / 0.6f;
+                float blink = k < 1f ? (1f - k) * (1f - k) : 0f;
+                color = Color.Lerp(color, new Color(0.9f, 0.12f, 0.05f), Mathf.Clamp01(blink * 1.3f));
             }
             block.SetColor(BaseColorId, color);
             block.SetColor("_Color", color);

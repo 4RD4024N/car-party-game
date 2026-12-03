@@ -23,8 +23,12 @@ namespace CarParty.Cars
     [Serializable]
     public class CarTuning
     {
-        [Tooltip("One line for the garage.")]
+        [Tooltip("A note for the editor. The garage shows the language tables' \"car.<slug>.summary\", never this.")]
         public string summary = "";
+
+        /// <summary>Nothing filled in: the base car's numbers, as a fresh entry has them.</summary>
+        public bool IsUnset => string.IsNullOrWhiteSpace(summary) && massScale == 1f && powerScale == 1f && gripScale == 1f
+                               && steerScale == 1f && topSpeedScale == 1f;
 
         [Header("Handling (relative to the base car)")]
         public float massScale = 1f;

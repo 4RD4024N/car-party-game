@@ -374,13 +374,12 @@ namespace CarParty.UI
             return icon;
         }
 
-        /// <summary>The box beside a mode's card: its name in its colour and its rules, left of the room panel's cards.</summary>
+        /// <summary>The box beside a mode's card: its name and its rules under a rule in its colour, left of the room panel's cards.</summary>
         void ShowModeTip(VisualElement card, Modes.GameMode mode)
         {
             modeTipTitle.text = mode.DisplayName;
             modeTipText.text = mode.Instructions;
             var (_, accent) = ModeCard.LookOf(mode);
-            modeTipTitle.style.color = accent;
             modeTip.style.borderTopColor = accent;
             var at = root.WorldToLocal(card.worldBound.position);
             modeTip.style.width = ModeTipWidth;

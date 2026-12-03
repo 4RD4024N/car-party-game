@@ -23,7 +23,10 @@ namespace CarParty.Fx
             main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 7f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.55f * scale, 0.9f * scale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(color, Color.white, 0.5f), Color.Lerp(color, new Color(1f, 0.5f, 0.15f), 0.5f));
+            // Burning propellant is hot white-yellow cooling to orange whatever the rocket: the power-up's colour only
+            // leans it a touch (a homing rocket's flame is not pink).
+            main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(new Color(1f, 0.92f, 0.72f), color, 0.12f),
+                Color.Lerp(new Color(1f, 0.52f, 0.16f), color, 0.15f));
             Cone(fire, 6f, 0.08f);
             Rate(fire, 90f);
             Shrink(fire, 1f, 0.3f);
@@ -35,7 +38,7 @@ namespace CarParty.Fx
             main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 0.8f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.5f * scale, 0.8f * scale);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new Color(1f, 1f, 1f, 0.32f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.86f, 0.85f, 0.83f, 0.34f), new Color(0.7f, 0.69f, 0.68f, 0.28f));
             main.gravityModifier = -0.03f;
             var emission = smoke.emission;
             emission.enabled = true;
@@ -48,8 +51,8 @@ namespace CarParty.Fx
             main = core.main;
             main.startLifetime = 0.06f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(1.1f * scale, 1.5f * scale);
-            main.startColor = Color.Lerp(color, Color.white, 0.6f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.8f * scale, 1.2f * scale);
+            main.startColor = new Color(1f, 0.88f, 0.7f);
             Rate(core, 40f);
             return root.gameObject;
         }
@@ -66,7 +69,8 @@ namespace CarParty.Fx
             main.startSpeed = new ParticleSystem.MinMaxCurve(14f, 18f);
             main.startSize = new ParticleSystem.MinMaxCurve(0.45f, 0.75f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
-            main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(color, Color.white, 0.6f), color);
+            // White-hot at the bell, the gas's own colour further out (two ends, so no two licks are the same shade).
+            main.startColor = new ParticleSystem.MinMaxGradient(Color.Lerp(color, Color.white, 0.7f), Color.Lerp(color, new Color(0.35f, 0.4f, 0.9f), 0.3f));
             Cone(fire, 4f, 0.06f);
             Rate(fire, 160f);
             var size = fire.sizeOverLifetime;
@@ -78,8 +82,8 @@ namespace CarParty.Fx
             main = core.main;
             main.startLifetime = 0.05f;
             main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(1.2f, 1.6f);
-            main.startColor = Color.Lerp(color, Color.white, 0.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.8f, 1.2f);
+            main.startColor = Color.Lerp(color, Color.white, 0.65f);
             Rate(core, 50f);
             return root.gameObject;
         }

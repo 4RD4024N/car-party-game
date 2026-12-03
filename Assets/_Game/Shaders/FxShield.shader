@@ -1,6 +1,7 @@
-// A force field: see-through, bright at its rim (fresnel), a faint honeycomb over it, a scan band running up it, and
-// a flash over the whole of it while _Hit is up. Added over the scene (it only ever lightens), so the car inside
-// stays in plain view.
+// A force field: see-through, bright at its rim (fresnel) - an uneven rim, thicker and thinner round it as a soap film
+// is, drifting slowly - a faint cell pattern showing only near the rim, and a flash over the whole of it while _Hit
+// is up, strongest at the rim. No scan band, no shimmer: it holds still unless something hits it. Added over the
+// scene (it only ever lightens), so the car inside stays in plain view.
 Shader "CarParty/Fx Shield"
 {
     Properties
@@ -75,14 +76,19 @@ Shader "CarParty/Fx Shield"
                 float2 uv = float2(atan2(i.positionOS.z, i.positionOS.x) * 1.2, i.positionOS.y * 2.0) * _CellScale;
                 float edge = 1.0 - smoothstep(0.0, 0.06, HexEdge(uv));
 
-                // A band of light running up the bubble.
-                float band = frac(i.positionOS.y * 0.9 - _Time.y * 0.45);
-                band = smoothstep(0.9, 1.0, band) * 0.6;
+                // The film's thickness: a couple of slow, low-frequency waves over the bubble, so the rim is never a
+                // perfect even line.
+                float3 q = i.positionOS * 3.1;
+                float film = 0.5 + 0.25 * sin(q.x * 1.7 + q.y * 0.9 + _Time.y * 0.35) + 0.25 * sin(q.z * 1.3 - q.y * 1.6 - _Time.y * 0.27);
+                float rimMod = lerp(0.6, 1.25, film);
 
-                float shimmer = 0.85 + 0.15 * sin(_Time.y * 7.0 + i.positionOS.y * 9.0);
-                float a = _Fill + rim * 1.25 + edge * _CellStrength * (0.35 + rim) + band * (0.25 + rim) + _Hit * (0.5 + edge * 0.5);
-                a = saturate(a * shimmer) * _Fade;
-                return half4(_Color.rgb, a);
+                // Cells only where the surface turns away (the rim); face on it is clear glass.
+                float cells = edge * _CellStrength * 0.5 * rim;
+                float a = _Fill + rim * 1.15 * rimMod + cells + _Hit * (0.25 + rim * 0.9 + edge * 0.25);
+                a = saturate(a) * _Fade;
+                // A touch whiter where it is thickest at the rim: light, not a flat tint.
+                half3 c = lerp(_Color.rgb, max(_Color.rgb, (half3)dot(_Color.rgb, half3(0.33, 0.33, 0.33)) * 1.4), saturate(rim * film * 0.6));
+                return half4(c, a);
             }
             ENDHLSL
         }

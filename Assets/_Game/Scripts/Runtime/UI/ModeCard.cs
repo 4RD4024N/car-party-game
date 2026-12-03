@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace CarParty.UI
 {
     /// <summary>
-    /// The card that comes up before every round, the cars already on the grid: the mode's icon in its colour, its name,
+    /// The card that comes up before every round, the cars already on the grid: the mode's icon, its colour as the card's top rule, its name,
     /// its rule in one line, which round of the match it is and how many points win. Pops in, holds, slides away when
     /// the 3-2-1 begins (<see cref="GameManager.IntroSeconds"/>).
     /// </summary>
@@ -75,12 +75,11 @@ namespace CarParty.UI
                 (icon, accent) = LookOf(gm.Mode);
                 title.text = gm.Mode.DisplayName;
                 ribbon.style.display = ModeIntro.IsNew(gm.Mode) ? DisplayStyle.Flex : DisplayStyle.None;
-                title.style.color = accent;
                 rule.text = FirstSentence(gm.Mode.Instructions);
                 // This round's twist under the rule, then the round and the target (or the final).
                 bool twisted = gm.Mutator != RoundMutator.None;
                 twist.text = twisted
-                    ? Loc.T("ui.twist.chip", ("a", GameManager.MutatorTitle(gm.Mutator))) + $"\n<size=22>{TwistSource(gm)}{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
+                    ? Loc.T("ui.twist.chip", ("a", GameManager.MutatorTitle(gm.Mutator))) + $"\n<size=24>{TwistSource(gm)}{GameManager.MutatorHint(gm.Mutator)}</size>" : string.Empty;
                 twist.style.display = twisted ? DisplayStyle.Flex : DisplayStyle.None;
                 twistLanded = !twisted;
                 var close = gm.IsFinalRound ? null : gm.Players.Where(p => p).OrderByDescending(p => p.Score)

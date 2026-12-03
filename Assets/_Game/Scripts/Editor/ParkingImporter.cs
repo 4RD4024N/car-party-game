@@ -172,7 +172,7 @@ namespace CarParty.EditorTools
             label.transform.SetParent(rig, false);
             label.transform.localPosition = new Vector3(22.5f,4.35f,15.42f);
             var text = label.AddComponent<TextMesh>();
-            text.text = "AVM GİRİŞİ"; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
+            label.AddComponent<CarParty.Localization.LocTextMesh>().Key = "sign.parking.entrance"; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center;
             text.fontSize = 64; text.characterSize = .075f; text.color = new Color(1f,.95f,.8f);
         }
         static void AccentLight(Transform root, string name, Vector3 position, Color color, float intensity)

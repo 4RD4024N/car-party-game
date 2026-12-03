@@ -16,7 +16,7 @@ namespace CarParty.UI
     /// A round's end as a short sequence (task A-01; UI_HUD_PLAN 8.2), before the vote opens
     /// (<see cref="GameManager.RoundShowSeconds"/>):
     /// <list type="number">
-    /// <item>the banner - ROUND OVER and the winners' names, or DRAW · NO POINTS - on confetti in the winner's colour, the
+    /// <item>the banner - ROUND OVER and the winners' names, or DRAW · NO POINTS - with confetti when this machine won, the
     /// camera circling the winning car;</item>
     /// <item>the round's standings dropping in row by row, each with the mode's own measure (as the tower showed it at
     /// the end: a time, health, points, %);</item>
@@ -235,8 +235,8 @@ namespace CarParty.UI
 
             if (!draw)
             {
-                var colors = new List<Color> { accent, Color.white, new(1f, 0.8f, 0.16f), accent, new(0.3f, 0.85f, 1f) };
-                confetti.Burst(colors, mine ? 220 : 140);
+                // Confetti only for the round this machine won: on every round's end it stops meaning anything.
+                if (mine) confetti.Burst(new List<Color> { accent, Color.white, new(1f, 0.78f, 0.17f), accent }, 160);
                 SoundBank.Play2D(SoundBank.RoundWin, mine ? 0.85f : 0.55f);
             }
             if (mine) CameraShake.Add(0.25f);

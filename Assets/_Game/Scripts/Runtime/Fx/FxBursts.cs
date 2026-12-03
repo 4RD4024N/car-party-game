@@ -99,7 +99,8 @@ namespace CarParty.Fx
             // left behind for a few seconds.
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f + size, ~0, QueryTriggerInteraction.Ignore))
             {
-                Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.6f, 0.5f, new Color(1f, 0.8f, 0.55f, 0.75f));
+                // The shockwave: a faint heat ring, quick (the dust rolling out under it carries the read).
+                Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, size * 2.4f, 0.38f, new Color(1f, 0.82f, 0.62f, 0.42f));
                 Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(1f, 1.25f), Random.Range(7f, 9f),
                     new Color(0.05f, 0.04f, 0.035f, 0.8f));
                 var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
@@ -439,16 +440,33 @@ namespace CarParty.Fx
                 Emit(blobs, point + Vector3.up * 0.4f, dir.normalized * speed, Random.Range(0.07f, 0.22f),
                     Random.Range(1f, 1.8f), tint, true);
             }
-            for (int i = 0; i < 7; i++)
+            // The cloud of it: a few lumpy puffs, uneven in size, the paint's own colour a shade darker (it is wet,
+            // not lit from inside).
+            var mist = Color.Lerp(color, Color.black, 0.12f);
+            int clouds = Random.Range(5, 8);
+            for (int i = 0; i < clouds; i++)
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) * 0.5f;
-                Emit(smoke, point + dir * 0.5f + Vector3.up * 0.5f, dir * r * 0.9f + Vector3.up * 0.8f,
-                    r * Random.Range(0.35f, 0.55f), Random.Range(0.7f, 1.1f), new Color(color.r, color.g, color.b, 0.85f));
+                mist.a = Random.Range(0.6f, 0.85f);
+                Emit(smoke, point + dir * 0.5f + Vector3.up * 0.5f, dir * r * Random.Range(0.6f, 1f) + Vector3.up * 0.8f,
+                    r * Random.Range(0.3f, 0.6f), Random.Range(0.7f, 1.2f), mist);
             }
-            Emit(flash, point + Vector3.up * 0.8f, Vector3.zero, r * 1.2f, 0.18f, Color.Lerp(color, Color.white, 0.5f));
+            // What runs over the ground: a low skirt of paint spray rolling out, ragged (uneven gaps and reach).
             if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 4f, ~0, QueryTriggerInteraction.Ignore))
-                Emit(ring, hit.point + Vector3.up * 0.08f, Vector3.zero, r * 2.4f, 0.55f, color);
+            {
+                int skirt = Mathf.Clamp(Mathf.RoundToInt(r * 3f), 8, 18);
+                float offset = Random.value * Mathf.PI * 2f;
+                for (int i = 0; i < skirt; i++)
+                {
+                    float a = offset + (i + Random.Range(-0.4f, 0.4f)) / skirt * Mathf.PI * 2f;
+                    var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                    mist.a = Random.Range(0.45f, 0.7f);
+                    Emit(smoke, hit.point + outward * r * 0.25f + Vector3.up * 0.25f,
+                        outward * r * Random.Range(1.2f, 2.2f) + Vector3.up * Random.Range(0.1f, 0.5f),
+                        r * Random.Range(0.18f, 0.32f), Random.Range(0.6f, 1.1f), mist);
+                }
+            }
             return true;
         }
 
@@ -460,14 +478,29 @@ namespace CarParty.Fx
             var library = FxLibrary.Instance;
             var beam = library ? library.Get(FxKind.Beam) : null;
             if (beam) FxBolt.Strike(point, point + Vector3.up * 22f, Mathf.Clamp(size, 1f, 6f) * 0.4f, color, beam, 0.45f);
-            Emit(flash, point + Vector3.up * 0.4f, Vector3.zero, size * 2.2f, 0.3f, color);
-            Emit(ring, point + Vector3.up * 0.1f, Vector3.zero, size * 2.8f, 0.4f, color);
-            for (int i = 0; i < 40; i++)
+            // Brief and white at its heart; the colour is in the light it throws, not in a glow left hanging.
+            Emit(flash, point + Vector3.up * 0.4f, Vector3.zero, size * 1.6f, 0.14f, Color.Lerp(color, Color.white, 0.6f));
+            lights.Flash(point + Vector3.up * 1.5f, color, 9f, size * 4f, 0.22f);
+            int count = Random.Range(18, 28);
+            for (int i = 0; i < count; i++)
             {
                 var dir = Random.onUnitSphere;
                 dir.y = Mathf.Abs(dir.y) * 0.8f + 0.2f;
-                Emit(tintSparks, point + Vector3.up * 0.2f, dir * Random.Range(4f, 12f), Random.Range(0.05f, 0.11f),
-                    Random.Range(0.3f, 0.8f), Color.Lerp(color, Color.white, Random.Range(0f, 0.5f)));
+                Emit(sparks, point + Vector3.up * 0.2f, dir * Random.Range(3f, 11f), Random.Range(0.04f, 0.1f),
+                    Random.Range(0.15f, 0.55f), Color.Lerp(color, Color.white, Random.Range(0.4f, 0.9f)));
+            }
+            if (Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                Emit(scorch, hit.point + Vector3.up * 0.04f, Vector3.zero, size * Random.Range(0.6f, 0.8f), Random.Range(5f, 7f),
+                    new Color(0.05f, 0.045f, 0.04f, 0.7f));
+                var dust = Surfaces.DriveSurfaces.Of(hit).smokeColor;
+                dust.a = 0.45f;
+                for (int i = 0; i < 6; i++)
+                {
+                    var outward = Quaternion.Euler(0f, i * 60f + Random.Range(-20f, 20f), 0f) * Vector3.forward;
+                    Emit(smoke, hit.point + outward * 0.3f + Vector3.up * 0.2f, outward * Random.Range(2f, 4f) + Vector3.up * Random.Range(0.3f, 1f),
+                        size * Random.Range(0.25f, 0.4f), Random.Range(0.8f, 1.3f), dust);
+                }
             }
             return true;
         }
@@ -480,24 +513,127 @@ namespace CarParty.Fx
         {
             if (!Ready()) return false;
             color.a = 1f;
-            Emit(flash, point, Vector3.zero, size * 1.4f, 0.3f, Color.Lerp(color, Color.white, 0.35f));
-            Emit(ring, point, Vector3.zero, size * 2f, 0.45f, color);
+            // A quick flash, white at its heart (a power-up's colour reads in the sparks, washed toward hot white so it
+            // is light, not paint), and sparks thrown mostly up and out that then fall: no ring, no sphere of glitter.
+            Emit(flash, point, Vector3.zero, size * Random.Range(0.8f, 1f), 0.12f, Color.Lerp(color, Color.white, 0.55f));
+            float reach = Mathf.Sqrt(size * 0.5f);
             for (int i = 0; i < sparkCount; i++)
-                Emit(tintSparks, point, Random.onUnitSphere * Random.Range(3f, 9f) * Mathf.Sqrt(size * 0.5f), Random.Range(0.05f, 0.12f),
-                    Random.Range(0.35f, 0.9f), Color.Lerp(color, Color.white, Random.Range(0f, 0.6f)));
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.9f + 0.15f;
+                // Most short and small, a few fat ones that carry further.
+                bool big = Random.value < 0.2f;
+                Emit(tintSparks, point, dir.normalized * Random.Range(2.5f, big ? 9f : 6f) * reach,
+                    big ? Random.Range(0.08f, 0.12f) : Random.Range(0.03f, 0.07f),
+                    big ? Random.Range(0.5f, 0.9f) : Random.Range(0.15f, 0.45f), Color.Lerp(color, new Color(1f, 0.96f, 0.88f), Random.Range(0.35f, 0.8f)));
+            }
             return true;
         }
 
         /// <summary>
-        /// A short, plain pop of light (<paramref name="size"/> metres): a flash and a ring, no sparks - a pinball
-        /// bumper's lamp, a kicker.
+        /// A short, plain pop of light (<paramref name="size"/> metres): a flash and, with <paramref name="withRing"/>,
+        /// a ring - a pinball bumper's lamp, a kicker. No sparks.
         /// </summary>
-        public static bool Pop(Vector3 point, float size, Color color)
+        public static bool Pop(Vector3 point, float size, Color color, bool withRing = true)
         {
             if (!Ready()) return false;
             color.a = 1f;
             Emit(flash, point, Vector3.zero, size * 1.2f, 0.16f, Color.Lerp(color, Color.white, 0.25f));
-            Emit(ring, point, Vector3.zero, size * 1.7f, 0.3f, color * 0.8f);
+            if (withRing) Emit(ring, point, Vector3.zero, size * 1.7f, 0.3f, color * 0.8f);
+            return true;
+        }
+
+        /// <summary>
+        /// Something glancing off a hard, bright face (a mirror, a shield) at <paramref name="point"/>: a pin-sharp
+        /// white flash and a few hot sparks skittering off and falling. No ring, no colour.
+        /// </summary>
+        public static bool Glint(Vector3 point, float size)
+        {
+            if (!Ready()) return false;
+            Emit(flash, point, Vector3.zero, size * Random.Range(0.55f, 0.7f), 0.07f, new Color(1f, 0.98f, 0.94f, 1f));
+            int count = Random.Range(6, 11);
+            for (int i = 0; i < count; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.6f + 0.25f;
+                Emit(sparks, point, dir.normalized * Random.Range(3f, 8f), Random.Range(0.03f, 0.07f), Random.Range(0.15f, 0.4f),
+                    new Color(1f, Random.Range(0.85f, 1f), Random.Range(0.6f, 0.85f), 1f));
+            }
+            lights.Flash(point, new Color(0.95f, 0.95f, 1f), 3f, size * 2f, 0.1f);
+            return true;
+        }
+
+        /// <summary>
+        /// A dud at <paramref name="point"/> (a gadget that found nothing): a weak flicker of its
+        /// <paramref name="color"/>, a couple of sparks dropping dead and a little grey smoke. Reads as "failed".
+        /// </summary>
+        public static bool Fizzle(Vector3 point, Color color)
+        {
+            if (!Ready()) return false;
+            color.a = 1f;
+            var dim = Color.Lerp(color, Color.white, 0.3f) * 0.6f;
+            dim.a = 1f;
+            Emit(flash, point, Vector3.zero, Random.Range(0.5f, 0.7f), 0.08f, dim);
+            int count = Random.Range(3, 6);
+            for (int i = 0; i < count; i++)
+                Emit(tintSparks, point, new Vector3(Random.Range(-1f, 1f), Random.Range(0.2f, 1.2f), Random.Range(-1f, 1f)) * Random.Range(1f, 2.5f),
+                    Random.Range(0.03f, 0.05f), Random.Range(0.2f, 0.45f), Color.Lerp(color, Color.white, Random.Range(0.3f, 0.6f)));
+            for (int i = 0; i < 2; i++)
+                Emit(smoke, point + Random.insideUnitSphere * 0.1f, Vector3.up * Random.Range(0.4f, 0.9f) + Random.insideUnitSphere * 0.3f,
+                    Random.Range(0.35f, 0.55f), Random.Range(0.8f, 1.2f), new Color(0.55f, 0.55f, 0.56f, 0.4f));
+            return true;
+        }
+
+        /// <summary>
+        /// A gout of liquid (oil, water) landing at <paramref name="point"/>, <paramref name="size"/> metres: drops in
+        /// <paramref name="color"/> thrown up and out low, falling back and gone into the slick, and a faint spray.
+        /// </summary>
+        public static bool Splash(Vector3 point, float size, Color color)
+        {
+            if (!Ready()) return false;
+            float s = Mathf.Clamp(size, 0.3f, 6f);
+            var wet = color;
+            wet.a = 1f;
+            int drops = Mathf.Clamp(Mathf.RoundToInt(10f * s), 6, 40);
+            for (int i = 0; i < drops; i++)
+            {
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * 0.7f + 0.35f;
+                Emit(blobs, point + Random.insideUnitSphere * 0.15f * s, dir.normalized * Random.Range(1.5f, 4.5f) * Mathf.Sqrt(s),
+                    Random.Range(0.04f, 0.12f) * Mathf.Sqrt(s), Random.Range(0.5f, 0.9f), Color.Lerp(wet, Color.white, Random.Range(0f, 0.08f)), true);
+            }
+            var spray = color;
+            spray.a = Mathf.Min(color.a, 0.35f);
+            for (int i = 0; i < 2; i++)
+                Emit(smoke, point + Random.insideUnitSphere * 0.2f * s, Random.insideUnitSphere * 0.8f + Vector3.up * 0.4f,
+                    s * Random.Range(0.3f, 0.5f), Random.Range(0.5f, 0.8f), spray);
+            return true;
+        }
+
+        /// <summary>
+        /// The ground kicked up under something that pushes off it or slams onto it (a spring, a blast of air), at
+        /// <paramref name="point"/> out to <paramref name="radius"/> metres: dust in the ground's own colour rolling out
+        /// low and settling, and a few bits of it thrown up. False with no ground under it.
+        /// </summary>
+        public static bool Kick(Vector3 point, float radius)
+        {
+            if (!Ready()) return false;
+            if (!Physics.Raycast(point + Vector3.up * 0.5f, Vector3.down, out var hit, 3f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            var ground = Surfaces.DriveSurfaces.Of(hit);
+            var dust = ground ? ground.smokeColor : new Color(0.75f, 0.72f, 0.68f);
+            float r = Mathf.Clamp(radius, 0.5f, 15f);
+            int count = Mathf.Clamp(Mathf.RoundToInt(5f + r * 2.5f), 8, 30);
+            float offset = Random.value * Mathf.PI * 2f;
+            for (int i = 0; i < count; i++)
+            {
+                float a = offset + (i + Random.Range(-0.45f, 0.45f)) / count * Mathf.PI * 2f;
+                var outward = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                dust.a = Random.Range(0.35f, 0.55f);
+                Emit(smoke, hit.point + outward * Random.Range(0.2f, 0.5f) + Vector3.up * Random.Range(0.1f, 0.3f),
+                    outward * r * Random.Range(1.4f, 2.6f) + Vector3.up * Random.Range(0.2f, 0.8f),
+                    Random.Range(0.6f, 1f) * Mathf.Lerp(0.8f, 1.8f, Mathf.InverseLerp(1f, 8f, r)), Random.Range(0.8f, 1.5f), dust);
+            }
+            if (ground) Clods(hit.point + Vector3.up * 0.1f, Vector3.up * 1.5f, Mathf.Clamp(Mathf.RoundToInt(r * 1.5f), 3, 10), ground);
             return true;
         }
 

@@ -63,7 +63,27 @@ namespace CarParty.Modes
         void Start()
         {
             Physics.SyncTransforms();
-            foreach (var track in tracks) FitGates(track);
+            foreach (var track in tracks)
+            {
+                FitGates(track);
+                if (track.gates.Length > 0) LabelStart(track.gates[0]);
+            }
+        }
+
+        /// <summary>
+        /// The start / finish arch's lettering (its "Label" TextMeshes) in this machine's language, kept so when the
+        /// language changes: the scene was baked with one language's text.
+        /// </summary>
+        public static void LabelStart(Transform gate)
+        {
+            if (!gate) return;
+            foreach (Transform part in gate)
+            {
+                if (part.name != "Label" || !part.GetComponent<TextMesh>()) continue;
+                var loc = part.GetComponent<Localization.LocTextMesh>();
+                if (!loc) loc = part.gameObject.AddComponent<Localization.LocTextMesh>();
+                loc.Key = "sign.race.startfinish";
+            }
         }
 
         /// <summary>

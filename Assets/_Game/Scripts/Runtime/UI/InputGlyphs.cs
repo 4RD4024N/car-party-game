@@ -136,7 +136,7 @@ namespace CarParty.UI
 
         static readonly Dictionary<string, string> KeyNames = new()
         {
-            ["leftShift"] = "SHIFT", ["rightShift"] = "SHIFT", ["space"] = "SPACE", ["backspace"] = "BACKSPACE",
+            ["leftShift"] = "SHIFT", ["rightShift"] = "SHIFT", ["backspace"] = "BACKSPACE",
             ["escape"] = "ESC", ["enter"] = "ENTER", ["numpadEnter"] = "ENTER", ["tab"] = "TAB",
             ["leftAlt"] = "ALT", ["rightAlt"] = "ALT", ["leftCtrl"] = "CTRL", ["rightCtrl"] = "CTRL",
             ["upArrow"] = "↑", ["downArrow"] = "↓", ["leftArrow"] = "←", ["rightArrow"] = "→",
@@ -302,7 +302,7 @@ namespace CarParty.UI
             if (device == "<Mouse>")
             {
                 string glyph = MouseGlyphs.TryGetValue(control, out var g) ? g : null;
-                return new Part(control == "leftButton" ? "LMB" : control == "rightButton" ? "RMB" : "MOUSE",
+                return new Part(Loc.T(control == "leftButton" ? "key.mouse.left" : control == "rightButton" ? "key.mouse.right" : "key.mouse"),
                     glyph != null ? Glyph("mouse", glyph) : null);
             }
             return new Part(KeyName(path, control), null);
@@ -331,6 +331,7 @@ namespace CarParty.UI
         // The key's name on this keyboard's layout (Z on an AZERTY's W), in capitals.
         static string KeyName(string path, string control)
         {
+            if (control == "space") return Loc.T("key.space");
             if (KeyNames.TryGetValue(control, out var known)) return known;
             string shown = null;
             try

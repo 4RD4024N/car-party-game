@@ -123,7 +123,7 @@ namespace CarParty.UI
                 SoundBank.Play2D(SoundBank.LevelUp, 0.6f);
             }
             SetText(resultsLevel, Loc.T("results.level", ("a", level)));
-            SetText(resultsXpNote, $"+{shown - start} XP");
+            SetText(resultsXpNote, Loc.T("results.xp.gain", ("a", shown - start)));
             resultsXpFill.style.width = Length.Percent(Progression.LevelProgress(shown) * 100f);
         }
 
@@ -168,7 +168,7 @@ namespace CarParty.UI
                     title.enableRichText = false;
                     who.Add(title);
                 }
-                var row = With(Row(With(new Label($"{place}."), "result-rank"), dot, who,
+                var row = With(Row(With(new Label(Loc.T("results.rank", ("a", place))), "result-rank"), dot, who,
                     With(new Label(gm.RoundWinsOf(p).ToString()), "result-rounds"),
                     With(new Label(p.Score.ToString()), "result-score")), "result-row");
                 if (place <= 3) row.AddToClassList($"result-row--{place}"); // gold, silver, bronze

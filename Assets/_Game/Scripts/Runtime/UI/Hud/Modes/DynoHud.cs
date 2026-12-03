@@ -73,7 +73,7 @@ namespace CarParty.UI.Hud
         const float From = 160f, Sweep = 220f, Red = 0.82f;
         static readonly Color Face = new(1f, 1f, 1f, 0.14f);
         static readonly Color RedZone = new(1f, 0.29f, 0.24f, 0.85f);
-        static readonly Color Reading = new(0.36f, 0.75f, 1f, 1f);
+        static readonly Color Reading = new(1f, 0.78f, 0.17f, 1f); // the accent
         static readonly Color Needle = new(1f, 1f, 1f, 1f);
         float value;
 

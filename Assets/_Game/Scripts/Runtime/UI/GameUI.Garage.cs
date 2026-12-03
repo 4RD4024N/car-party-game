@@ -44,7 +44,7 @@ namespace CarParty.UI
             var levelBlock = LevelBlock();
             garage.Add(levelBlock);
             // TEST ONLY: straight to the last level, every car and paint open. Remove before release.
-            var devMax = Btn("DEV: MAKSİMUM SEVİYE", () => { }, "btn-small"); // its click is wired below, after Refresh
+            var devMax = Btn(Loc.T("ui.garage.devmax"), () => { }, "btn-small"); // its click is wired below, after Refresh
             garage.Add(devMax);
             garage.Add(Loc.Bind(Text("", "section"), "ui.garage.car"));
             var modelName = Text("", "picker-name");

@@ -82,8 +82,7 @@ namespace CarParty.Cars
                 if (skin && skin.sharedMaterials.Length > 0 && skin.sharedMaterials[0])
                     entry.paintMaterial = skin.sharedMaterials[0].name;
             }
-            if (entry.tuning == null || string.IsNullOrWhiteSpace(entry.tuning.summary))
-                entry.tuning = tuning;
+            if (entry.tuning == null || entry.tuning.IsUnset) entry.tuning = tuning;
         }
 
         /// <summary>Vehicle-specific handling and sound for the Assetsville Town garage cars.</summary>
@@ -93,7 +92,6 @@ namespace CarParty.Cars
             {
                 case "SK_veh_CargoTruckOld": return new CarTuning
                 {
-                    summary = "Ağır eski yük kamyonu; kalkışı ve dönüşleri yavaş, arka çekişli.",
                     massScale = 1.45f, powerScale = .89f, gripScale = .83f,
                     steerScale = .82f, suspensionScale = .82f, centerOfMassOffset = .12f, frontDriveShare = 0f,
                     topSpeedScale = .84f, boostScale = .82f, handbrakeScale = .78f, downforceScale = .8f,
@@ -103,7 +101,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Hearse": return new CarTuning
                 {
-                    summary = "Uzun ve ağır gövde; yumuşak, ölçülü bir klasik sedan sürüşü.",
                     massScale = 1.38f, powerScale = 1f, gripScale = .91f,
                     steerScale = .94f, suspensionScale = .9f, centerOfMassOffset = .03f, frontDriveShare = 0f,
                     topSpeedScale = .93f, boostScale = .9f, handbrakeScale = .88f, downforceScale = .95f,
@@ -113,7 +110,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Muscle_01": return new CarTuning
                 {
-                    summary = "Güçlü V8 ve arka çekiş; düzlükte hızlı, virajda kaymaya yatkın.",
                     massScale = 1.15f, powerScale = 1.25f, gripScale = .97f,
                     steerScale = .89f, suspensionScale = 1.04f, centerOfMassOffset = .02f, frontDriveShare = 0f,
                     topSpeedScale = 1.07f, boostScale = 1.12f, handbrakeScale = 1.16f, downforceScale = .92f,
@@ -123,7 +119,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Offroad_01": return new CarTuning
                 {
-                    summary = "Dört çeker arazi aracı; yüksek tutuş ve yumuşak süspansiyon.",
                     massScale = 1.20f, powerScale = 1f, gripScale = .92f,
                     steerScale = 1.08f, suspensionScale = .84f, centerOfMassOffset = .02f, frontDriveShare = .55f,
                     topSpeedScale = 1f, boostScale = 1.04f, handbrakeScale = .98f, downforceScale = 1.03f,
@@ -133,7 +128,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_PickupOld_01": return new CarTuning
                 {
-                    summary = "Hafif klasik pikap; sade, arkadan itişli ve dengeli.",
                     massScale = 1.12f, powerScale = .76f, gripScale = .87f,
                     steerScale = 1.01f, suspensionScale = .92f, centerOfMassOffset = .01f, frontDriveShare = 0f,
                     topSpeedScale = .93f, boostScale = .9f, handbrakeScale = 1.02f, downforceScale = .92f,
@@ -143,7 +137,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Pickup_01": return new CarTuning
                 {
-                    summary = "Daha güçlü pikap; iyi kalkış, yüksekte duran gövde ve arka çekiş.",
                     massScale = 1.35f, powerScale = 1.18f, gripScale = .95f,
                     steerScale = 1.02f, suspensionScale = .96f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = 1f, boostScale = 1.02f, handbrakeScale = 1.04f, downforceScale = .98f,
@@ -153,7 +146,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_PoliceCarSUV_01": return new CarTuning
                 {
-                    summary = "Ağır polis SUV'si; güçlü takip hızlanması ve dört çeker çekiş.",
                     massScale = 1.42f, powerScale = 1.26f, gripScale = .99f,
                     steerScale = 1.02f, suspensionScale = 1.04f, centerOfMassOffset = .03f, frontDriveShare = .5f,
                     topSpeedScale = 1.08f, boostScale = 1.12f, handbrakeScale = 1.05f, downforceScale = 1.1f,
@@ -163,7 +155,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_PoliceCarSedan_01": return new CarTuning
                 {
-                    summary = "Hızlı polis sedanı; arkadan itişli, seri vites, çevik yön değişimi ve güçlü kalkış.",
                     massScale = 1.02f, powerScale = 1.18f, gripScale = 1f,
                     steerScale = 1.10f, suspensionScale = 1.08f, centerOfMassOffset = .02f, frontDriveShare = 0f,
                     topSpeedScale = 1.08f, boostScale = 1.1f, handbrakeScale = 1.02f, downforceScale = 1.08f,
@@ -173,7 +164,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_SUV_01": return new CarTuning
                 {
-                    summary = "Klasik yüksek SUV; ağır kalkışlı ve ölçülü dönüşlü dört çeker.",
                     massScale = 1.38f, powerScale = .91f, gripScale = .91f,
                     steerScale = 1.03f, suspensionScale = .9f, centerOfMassOffset = .05f, frontDriveShare = .5f,
                     topSpeedScale = .92f, boostScale = .94f, handbrakeScale = .94f, downforceScale = .98f,
@@ -183,7 +173,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Sedan_01": return new CarTuning
                 {
-                    summary = "Klasik sedan; önden çekişi ve dengeli tutuşuyla kolay kontrol edilir.",
                     massScale = .98f, powerScale = .79f, gripScale = .95f,
                     steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = 1f,
                     topSpeedScale = .93f, boostScale = .96f, handbrakeScale = .94f, downforceScale = 1f,
@@ -193,7 +182,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_SportClassic_01": return new CarTuning
                 {
-                    summary = "Klasik GT coupe; en yüksek son hız ve güçlü arka çekiş.",
                     massScale = .95f, powerScale = 1.12f, gripScale = .99f,
                     steerScale = 1.10f, suspensionScale = 1.12f, centerOfMassOffset = -.01f, frontDriveShare = 0f,
                     topSpeedScale = 1.14f, boostScale = 1.12f, handbrakeScale = 1.04f, downforceScale = 1.1f,
@@ -203,7 +191,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_SportClassic_01a": return new CarTuning
                 {
-                    summary = "Açık tavanlı klasik spor; ağır gövde ve daha fazla gövde salınımı.",
                     massScale = 1.15f, powerScale = 1.09f, gripScale = .97f,
                     steerScale = 1.10f, suspensionScale = 1.02f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = 1.08f, boostScale = 1.04f, handbrakeScale = 1.1f, downforceScale = 1.04f,
@@ -213,7 +200,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_SportClassic_02": return new CarTuning
                 {
-                    summary = "Hafif klasik roadster; çok çevik, yüksek tutuşlu ve kısa vitesli.",
                     massScale = .93f, powerScale = .82f, gripScale = 1f,
                     steerScale = 1.15f, suspensionScale = 1.14f, centerOfMassOffset = -.01f, frontDriveShare = 0f,
                     topSpeedScale = 1.08f, boostScale = 1.06f, handbrakeScale = 1.12f, downforceScale = 1.12f,
@@ -223,7 +209,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Truck_01": return new CarTuning
                 {
-                    summary = "Uzun dingil mesafeli tır; ağır, yavaş ve görece dengeli dönüşlü.",
                     massScale = 1.62f, powerScale = 1.38f, gripScale = .83f,
                     steerScale = 1.02f, suspensionScale = .76f, centerOfMassOffset = .08f, frontDriveShare = 0f,
                     topSpeedScale = .82f, boostScale = .72f, handbrakeScale = .65f, downforceScale = 1f,
@@ -233,7 +218,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_TruckTow": return new CarTuning
                 {
-                    summary = "Çekici; yük taşımaya uygun torklu kalkış, sınırlı son hız.",
                     massScale = 1.55f, powerScale = 1.18f, gripScale = .87f,
                     steerScale = .95f, suspensionScale = .88f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = .88f, boostScale = .82f, handbrakeScale = .74f, downforceScale = .94f,
@@ -243,7 +227,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_Van_01": return new CarTuning
                 {
-                    summary = "Yüksek tavanlı van; yavaş hızlanır ve virajlarda daha fazla yatar.",
                     massScale = 1.40f, powerScale = .73f, gripScale = .87f,
                     steerScale = .90f, suspensionScale = .78f, centerOfMassOffset = .13f, frontDriveShare = 0f,
                     topSpeedScale = .93f, boostScale = .86f, handbrakeScale = .88f, downforceScale = .88f,
@@ -253,7 +236,6 @@ namespace CarParty.Cars
                 };
                 case "SK_veh_VegetableTruck": return new CarTuning
                 {
-                    summary = "Kısa mesafe dağıtım kamyonu; ağır yüküne göre çevik ve kolay döner.",
                     massScale = 1.18f, powerScale = .84f, gripScale = .87f,
                     steerScale = .95f, suspensionScale = .9f, centerOfMassOffset = .04f, frontDriveShare = 0f,
                     topSpeedScale = .92f, boostScale = .9f, handbrakeScale = .9f, downforceScale = .9f,
@@ -321,11 +303,14 @@ namespace CarParty.Cars
             return Localization.Loc.Has(key) ? Localization.Loc.T(key) : displayName;
         }
 
-        /// <summary>The car's one-line description in this machine's language (else the tuning's own).</summary>
-        public static string ShownSummary(string displayName, string summary)
+        /// <summary>The car's one-line description in this machine's language ("car.<slug>.summary"; empty without one).</summary>
+        public static string ShownSummary(string displayName)
         {
             string key = "car." + Slug(displayName) + ".summary";
-            return Localization.Loc.Has(key) ? Localization.Loc.T(key) : summary;
+            return Localization.Loc.Has(key) ? Localization.Loc.T(key) : string.Empty;
         }
+
+        /// <summary>As <see cref="ShownSummary(string)"/>: the tuning's own line is a note for the editor, never shown.</summary>
+        public static string ShownSummary(string displayName, string summary) => ShownSummary(displayName);
     }
 }

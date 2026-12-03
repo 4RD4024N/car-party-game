@@ -1,31 +1,93 @@
 /* Car Party UI (UI Toolkit). Reference resolution 1920x1080, scaled with the screen height.
 
-   The look: a motorsport broadcast. Barlow Condensed Bold for everything that labels (titles, buttons, the HUD), its
-   ExtraBold Italic for the big numbers and the logo, Barlow SemiBold for reading. Flat dark glass panels with a
-   hairline edge and a thin accent rule; flat buttons with square-ish corners; one accent colour (the yellow), the
-   rest in greys. No gloss, no outlines on text, shadows only where text sits over the game. */
+   The look: a motorsport broadcast. Flat near-black plates, near-square corners, strong white type and ONE signature
+   colour, the yellow. Every value below comes from these tokens; a literal colour or size in a rule is a bug.
+
+   Colour: neutrals (plates, surfaces as white at fixed alphas, text greys), the yellow for what is yours / what to
+     press / what matters now, green and red only for meaning (done, ready, gained / danger, lost, warning), and the
+     players' own colours (set by code). A mode's own colour lives on its icon and as a thin rule, never as text.
+   Type: Barlow Condensed Bold labels (titles, buttons, the HUD), its ExtraBold Italic for the big numbers and the logo,
+     Barlow SemiBold for reading. No faux bold. Five text sizes (caption 16, small 20, body 24, sub 30, head 40) and a
+     display ramp for big numerals and banners (52, 64, 76, 92); the 3-2-1, the logo and the dyno's key caps are the
+     only one-off sizes. Letter-spacing is 1px (text) or 2px (short caps labels), 4px at most.
+   Space: a 4px grid (4, 8, 12, 16, 24, 32...); 1-2px only for hairline gaps.
+   Shape: one radius (2px) for every box; circles only for dots, lamps and the emote wheel; HUD strips are square.
+   Motion: transitions on a change of state; nothing loops at rest except what counts down. */
 
 :root, .cp-root {
+    /* the signature */
     --accent: rgb(255, 199, 44);
     --accent-lit: rgb(255, 214, 102);
-    --accent-dim: rgba(255, 199, 44, 0.16);
+    --accent-tint: rgba(255, 199, 44, 0.14);
+    --accent-flash: rgba(255, 199, 44, 0.4);
+    --accent-edge: rgba(255, 199, 44, 0.6);
+    --accent-plate: rgba(30, 26, 10, 0.86);
     --ink: rgb(14, 14, 16);
+    --ink-soft: rgba(14, 14, 16, 0.7);
+
+    /* meaning: positive */
     --green: rgb(34, 166, 90);
     --green-lit: rgb(46, 190, 106);
+    --green-text: rgb(120, 236, 160);
+    --green-tint: rgba(34, 166, 90, 0.16);
+    --green-flash: rgba(46, 190, 106, 0.45);
+    --green-edge: rgba(46, 190, 106, 0.6);
+    --green-plate: rgba(22, 92, 52, 0.85);
+    --green-plate-lit: rgba(30, 128, 70, 0.9);
+
+    /* meaning: danger */
     --red: rgb(206, 50, 58);
     --red-lit: rgb(228, 66, 74);
-    --panel: rgba(12, 14, 19, 0.94);
-    --well: rgba(0, 0, 0, 0.38);
-    --row: rgba(255, 255, 255, 0.045);
-    --row-hover: rgba(255, 255, 255, 0.08);
-    --edge: rgba(255, 255, 255, 0.08);
-    --edge-strong: rgba(255, 255, 255, 0.16);
-    --text: rgb(238, 240, 244);
-    --muted: rgb(170, 178, 192); /* at least this light: small text stays readable (UI_HUD_PLAN 3.1) */
-    --hud-plate: rgba(10, 12, 16, 0.78);
+    --red-text: rgb(255, 112, 100);
+    --red-tint: rgba(206, 50, 58, 0.2);
+    --red-edge: rgba(228, 66, 74, 0.85);
+    --red-plate: rgba(110, 24, 28, 0.85);
+
+    /* players and places */
     --team-red: rgb(228, 66, 74);
     --team-blue: rgb(61, 139, 255);
-    --teal: rgb(50, 166, 163);
+    --silver: rgb(206, 212, 224);
+    --bronze: rgb(214, 150, 92);
+
+    /* plates */
+    --panel: rgba(12, 14, 19, 0.94);
+    --plate: rgba(12, 14, 19, 0.92);
+    --hud-plate: rgba(10, 12, 16, 0.78);
+    --scrim: rgba(10, 12, 16, 0.55);
+    --well: rgba(0, 0, 0, 0.38);
+    --well-strong: rgba(0, 0, 0, 0.55);
+
+    /* surfaces and edges: white at fixed steps */
+    --row: rgba(255, 255, 255, 0.045);
+    --row-hover: rgba(255, 255, 255, 0.08);
+    --fill: rgba(255, 255, 255, 0.12);
+    --fill-strong: rgba(255, 255, 255, 0.2);
+    --edge: rgba(255, 255, 255, 0.08);
+    --edge-strong: rgba(255, 255, 255, 0.16);
+    --edge-hover: rgba(255, 255, 255, 0.3);
+    --white-soft: rgba(255, 255, 255, 0.5);
+    --white-strong: rgba(255, 255, 255, 0.85);
+
+    /* text */
+    --text: rgb(238, 240, 244);
+    --text-soft: rgb(214, 218, 228);
+    --muted: rgb(170, 178, 192); /* at least this light: small text stays readable (UI_HUD_PLAN 3.1) */
+    --faint: rgba(255, 255, 255, 0.35);
+    --dim: rgb(110, 114, 128);
+
+    /* type scale */
+    --fs-caption: 16px;
+    --fs-small: 20px;
+    --fs-body: 24px;
+    --fs-sub: 30px;
+    --fs-head: 40px;
+    --fs-d1: 52px;
+    --fs-d2: 64px;
+    --fs-d3: 76px;
+    --fs-d4: 92px;
+
+    /* shape */
+    --radius: 2px;
 }
 
 .cp-root {
@@ -45,7 +107,7 @@
 
 /* Every text made by GameUI.Text: first, so each kind of text below (title, header, section...) sets its own size. */
 .label {
-    font-size: 23px;
+    font-size: var(--fs-body);
     white-space: normal;
     margin: 2px 0;
 }
@@ -75,10 +137,10 @@
 
 .panel {
     background-color: var(--panel);
-    border-radius: 2px;
+    border-radius: var(--radius);
     border-width: 1px;
     border-color: var(--edge);
-    padding: 24px 30px 26px 30px;
+    padding: 24px 32px 28px 32px;
 }
 
 .main-panel {
@@ -95,7 +157,7 @@
     top: 36px;
     bottom: 36px;
     width: 520px;
-    padding: 22px 24px 22px 24px;
+    padding: 24px 24px 24px 24px;
 }
 
 /* ---------- The room panel's tabs and pages (A-03, UI_HUD_PLAN 9) ---------- */
@@ -105,9 +167,9 @@
 }
 
 .room-tabs .tab {
-    font-size: 19px;
+    font-size: var(--fs-small);
     height: 46px;
-    letter-spacing: 1.5px;
+    letter-spacing: 1px;
 }
 
 .room-tab-page {
@@ -116,11 +178,11 @@
 
 .room-mode-head {
     align-items: center;
-    margin-top: 6px;
+    margin-top: 8px;
 }
 
 .room-mode-count {
-    font-size: 22px;
+    font-size: var(--fs-body);
     letter-spacing: 2px;
     color: var(--text);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
@@ -129,7 +191,7 @@
 
 .room-mode-filters {
     flex-wrap: wrap;
-    margin: 6px 0 2px 0;
+    margin: 8px 0 2px 0;
 }
 
 .room-mode-filters .chip {
@@ -137,7 +199,7 @@
 }
 
 .mode-meta {
-    font-size: 13px;
+    font-size: var(--fs-caption);
     letter-spacing: 1px;
     margin: 2px 0 0 0;
     color: var(--muted);
@@ -145,7 +207,7 @@
 }
 
 .mode-card--off .mode-meta {
-    color: rgba(255, 255, 255, 0.25);
+    color: var(--faint);
 }
 
 /* The slot's number on its colour. */
@@ -153,13 +215,13 @@
     width: 30px;
     height: 30px;
     min-width: 30px;
-    border-radius: 4px;
-    font-size: 19px;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
     color: var(--ink);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
-    margin-right: 10px;
+    margin-right: 12px;
 }
 
 /* Kick / remove only on the row under the pointer: no wall of red buttons. */
@@ -175,7 +237,7 @@
 .btn-primary.btn-waiting,
 .btn-primary.btn-waiting:hover,
 .btn-primary.btn-waiting:disabled {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--row-hover);
     border-color: var(--edge-strong);
     color: var(--muted);
     opacity: 1;
@@ -184,7 +246,7 @@
 .room-body {
     flex-grow: 1;
     flex-shrink: 1;
-    margin: 6px 0;
+    margin: 8px 0;
 }
 
 /* Rows, buttons and sections keep their size; a crowded panel scrolls instead of squashing them together. */
@@ -204,7 +266,7 @@
     top: 50%;
     translate: -50% -50%;
     width: 660px;
-    padding: 30px 38px 32px 38px;
+    padding: 32px 40px 32px 40px;
 }
 
 /* At the match's end the podium is in the middle of the screen: the standings sit to its right. */
@@ -218,7 +280,7 @@
 }
 
 .results-panel .title {
-    font-size: 48px;
+    font-size: var(--fs-d1);
     white-space: normal;
 }
 
@@ -238,10 +300,10 @@
     top: 46%;
     translate: -50% -50%;
     width: 860px;
-    padding: 30px 48px 30px 48px;
+    padding: 32px 48px 32px 48px;
     align-items: center;
-    background-color: rgba(10, 12, 16, 0.95);
-    border-radius: 6px;
+    background-color: var(--plate);
+    border-radius: var(--radius);
     border-width: 0;
     border-top-width: 4px;
     border-color: var(--accent);
@@ -255,17 +317,17 @@
 }
 
 .round-card-title {
-    font-size: 92px;
+    font-size: var(--fs-d4);
     -unity-text-align: middle-center;
     letter-spacing: 2px;
-    color: var(--accent);
+    color: var(--text);
 }
 
 .round-card-rule {
-    font-size: 28px;
+    font-size: var(--fs-sub);
     -unity-text-align: middle-center;
     white-space: normal;
-    color: rgb(214, 218, 228);
+    color: var(--text-soft);
     margin-top: 4px;
     /* The card's full width to wrap in, never a column one word wide. */
     align-self: stretch;
@@ -273,18 +335,19 @@
 
 /* This round's twist: a solid yellow plate slammed onto the card between the rule and the footer. */
 .round-card-twist {
-    font-size: 32px;
+    font-size: var(--fs-sub);
     letter-spacing: 1px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
     white-space: normal;
-    color: rgb(20, 20, 24);
+    color: var(--ink);
     background-color: var(--accent);
-    border-radius: 3px;
+    border-radius: var(--radius);
     border-width: 3px;
-    border-color: rgb(20, 20, 24);
+    border-color: var(--ink);
     padding: 8px 16px;
-    margin-top: 14px;
+    margin-top: 16px;
     align-self: stretch;
 }
 
@@ -293,54 +356,57 @@
     align-items: center;
     background-color: var(--accent);
     border-width: 4px;
-    border-color: rgb(20, 20, 24);
-    border-radius: 6px;
-    padding: 10px 40px 14px 40px;
+    border-color: var(--ink);
+    border-radius: var(--radius);
+    padding: 12px 40px 16px 40px;
     margin-top: 8px;
     max-width: 1300px;
 }
 
 .twist-banner-tag {
-    font-size: 22px;
-    letter-spacing: 6px;
-    color: rgba(20, 20, 24, 0.75);
-    -unity-font-style: bold;
+    font-size: var(--fs-body);
+    letter-spacing: 4px;
+    color: var(--ink-soft);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
 }
 
 .twist-banner-name {
-    font-size: 76px;
+    font-size: var(--fs-d3);
     letter-spacing: 2px;
-    color: rgb(20, 20, 24);
-    -unity-font-style: bold;
+    color: var(--ink);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
 }
 
 .twist-banner-hint {
-    font-size: 30px;
-    color: rgb(20, 20, 24);
+    font-size: var(--fs-sub);
+    color: var(--ink);
     -unity-text-align: middle-center;
     white-space: normal;
 }
 
 /* For the rest of the round: a small reminder under the clock. */
 .twist-chip {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 2px;
-    color: rgb(20, 20, 24);
+    color: var(--ink);
     background-color: var(--accent);
-    border-radius: 3px;
-    padding: 3px 14px;
-    margin-top: 6px;
-    -unity-font-style: bold;
+    border-radius: var(--radius);
+    padding: 4px 16px;
+    margin-top: 8px;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
 }
 
 .round-card-footer {
-    font-size: 21px;
+    font-size: var(--fs-small);
     -unity-text-align: middle-center;
     color: var(--muted);
-    letter-spacing: 3px;
-    margin-top: 22px;
-    padding: 10px 0 0 0;
+    letter-spacing: 2px;
+    margin-top: 24px;
+    padding: 12px 0 0 0;
     align-self: stretch;
     border-top-width: 1px;
     border-top-color: var(--edge-strong);
@@ -349,15 +415,15 @@
 /* ---------- Text ---------- */
 
 .title {
-    font-size: 64px;
+    font-size: var(--fs-d2);
     -unity-text-align: middle-center;
     color: var(--text);
     letter-spacing: 2px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
 }
 
 .header {
-    font-size: 40px;
+    font-size: var(--fs-head);
     letter-spacing: 1px;
     margin-bottom: 4px;
 }
@@ -371,16 +437,16 @@
 }
 
 .error {
-    color: rgb(255, 112, 100);
+    color: var(--red-text);
 }
 
 .section {
-    font-size: 19px;
+    font-size: var(--fs-small);
     color: var(--muted);
     margin-top: 20px;
     margin-bottom: 8px;
-    padding-bottom: 6px;
-    letter-spacing: 3px;
+    padding-bottom: 8px;
+    letter-spacing: 2px;
     border-bottom-width: 1px;
     border-bottom-color: var(--edge-strong);
 }
@@ -407,14 +473,14 @@
 /* ---------- Buttons: flat, a hairline edge; hover lights them, a press dips them ---------- */
 
 .btn {
-    font-size: 25px;
-    letter-spacing: 1.5px;
+    font-size: var(--fs-body);
+    letter-spacing: 1px;
     color: var(--text);
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: var(--row-hover);
     background-image: none;
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
-    border-radius: 4px;
+    border-color: var(--edge-strong);
+    border-radius: var(--radius);
     height: 54px;
     margin: 4px 4px;
     padding: 0 20px;
@@ -424,12 +490,12 @@
 }
 
 .btn:hover {
-    background-color: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.3);
+    background-color: var(--fill);
+    border-color: var(--edge-hover);
 }
 
 .btn:active {
-    background-color: rgba(255, 255, 255, 0.05);
+    background-color: var(--row);
     scale: 0.98 0.98;
 }
 
@@ -465,9 +531,9 @@
 }
 
 .btn-danger {
-    background-color: rgba(206, 50, 58, 0.16);
-    border-color: rgba(228, 66, 74, 0.6);
-    color: rgb(255, 150, 150);
+    background-color: var(--red-tint);
+    border-color: var(--red-edge);
+    color: var(--red-text);
 }
 
 .btn-danger:hover {
@@ -478,16 +544,16 @@
 
 .btn-small {
     height: 40px;
-    font-size: 19px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
-    padding: 0 14px;
-    border-radius: 4px;
+    padding: 0 16px;
+    border-radius: var(--radius);
 }
 
 /* Tabs: text on the panel, the picked one underlined in the accent. */
 .tab {
     flex-grow: 1;
-    font-size: 22px;
+    font-size: var(--fs-body);
     letter-spacing: 2px;
     height: 52px;
     margin: 0;
@@ -500,14 +566,14 @@
 }
 
 .tab:hover {
-    background-color: rgba(255, 255, 255, 0.04);
-    border-bottom-color: rgba(255, 255, 255, 0.3);
+    background-color: var(--row);
+    border-bottom-color: var(--edge-hover);
     color: var(--text);
 }
 
 .tab--active,
 .tab--active:hover {
-    background-color: rgba(255, 199, 44, 0.07);
+    background-color: var(--accent-tint);
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
     color: var(--text);
@@ -515,21 +581,21 @@
 
 /* A choice among a few: a hairline pill, the picked one filled. */
 .chip {
-    font-size: 18px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     height: 40px;
-    margin: 3px 3px;
+    margin: 4px 4px;
     padding: 0 16px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.04);
+    border-radius: var(--radius);
+    background-color: var(--row);
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: var(--edge-strong);
     color: var(--muted);
 }
 
 .chip:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
+    background-color: var(--fill);
+    border-color: var(--edge-hover);
     color: var(--text);
 }
 
@@ -552,7 +618,7 @@
 /* ---------- Inputs ---------- */
 
 .field {
-    font-size: 25px;
+    font-size: var(--fs-body);
     height: 56px;
     margin: 4px 0;
 }
@@ -561,26 +627,26 @@
 .chat-input > .unity-base-text-field__input {
     background-color: var(--well);
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.14);
-    border-radius: 4px;
+    border-color: var(--edge-strong);
+    border-radius: var(--radius);
     color: var(--text);
-    padding-left: 14px;
+    padding-left: 16px;
     -unity-font-definition: url("Fonts/Barlow-SemiBold.ttf");
 }
 
 .field:hover > .unity-base-text-field__input,
 .chat-input:hover > .unity-base-text-field__input {
-    border-color: rgba(255, 255, 255, 0.28);
+    border-color: var(--edge-hover);
 }
 
 .field:focus > .unity-base-text-field__input,
 .chat-input:focus > .unity-base-text-field__input {
     border-color: var(--accent);
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: var(--well-strong);
 }
 
 .toggle {
-    font-size: 22px;
+    font-size: var(--fs-body);
     margin: 8px 0;
 }
 
@@ -591,16 +657,16 @@
 .toggle .unity-toggle__checkmark {
     width: 26px;
     height: 26px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.3);
+    border-color: var(--edge-hover);
     background-color: var(--well);
     -unity-background-image-tint-color: rgba(0, 0, 0, 0);
     margin-right: 12px;
 }
 
 .toggle:hover .unity-toggle__checkmark {
-    border-color: rgba(255, 255, 255, 0.6);
+    border-color: var(--white-soft);
 }
 
 .toggle .unity-toggle__input:checked > .unity-toggle__checkmark {
@@ -612,11 +678,11 @@
 /* ---------- Sliders: a thin track, a small square-ish handle ---------- */
 
 .slider {
-    margin: 6px 0;
+    margin: 8px 0;
 }
 
 .slider Label {
-    font-size: 22px;
+    font-size: var(--fs-body);
     color: var(--text);
     min-width: 150px;
 }
@@ -624,16 +690,16 @@
 .slider .unity-base-slider__tracker {
     height: 4px;
     margin-top: -2px;
-    border-radius: 2px;
+    border-radius: var(--radius);
     border-width: 0;
-    background-color: rgba(255, 255, 255, 0.16);
+    background-color: var(--fill);
 }
 
 .slider .unity-base-slider__dragger {
     width: 18px;
     height: 26px;
     margin-top: -13px;
-    border-radius: 3px;
+    border-radius: var(--radius);
     border-width: 0;
     background-color: var(--text);
     transition-property: background-color, scale;
@@ -669,21 +735,21 @@
 }
 
 .unity-scroller .unity-base-slider__tracker {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--row);
     border-width: 0;
-    border-radius: 4px;
+    border-radius: var(--radius);
 }
 
 .unity-scroller .unity-base-slider__dragger {
-    background-color: rgba(255, 255, 255, 0.22);
+    background-color: var(--fill-strong);
     border-width: 0;
-    border-radius: 4px;
+    border-radius: var(--radius);
     width: 8px;
     left: 0;
 }
 
 .unity-scroller .unity-base-slider__dragger:hover {
-    background-color: rgba(255, 255, 255, 0.4);
+    background-color: var(--edge-hover);
 }
 
 .unity-scroller .unity-base-slider__dragger-border {
@@ -696,11 +762,11 @@
     flex-direction: row;
     align-items: center;
     background-color: var(--row);
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-left-width: 3px;
-    border-left-color: rgba(255, 255, 255, 0.2);
+    border-left-color: var(--edge-hover);
     padding: 8px 12px;
-    margin: 3px 0;
+    margin: 4px 0;
     min-height: 58px;
 }
 
@@ -723,12 +789,12 @@
 }
 
 .tag {
-    font-size: 15px;
-    letter-spacing: 1.5px;
-    padding: 3px 9px;
-    border-radius: 3px;
+    font-size: var(--fs-caption);
+    letter-spacing: 1px;
+    padding: 4px 8px;
+    border-radius: var(--radius);
     margin-left: 8px;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--fill);
     color: var(--text);
 }
 
@@ -738,7 +804,7 @@
 }
 
 .tag-you {
-    background-color: rgba(255, 255, 255, 0.85);
+    background-color: var(--white-strong);
     color: var(--ink);
 }
 
@@ -749,13 +815,13 @@
 
 /* A slow connection to the host (over 150 ms). */
 .tag-bad {
-    background-color: rgb(196, 78, 52);
+    background-color: var(--red);
 }
 
 /* ---------- Garage ---------- */
 
 .picker-name {
-    font-size: 34px;
+    font-size: var(--fs-head);
     letter-spacing: 1px;
     -unity-text-align: middle-center;
     flex-grow: 1;
@@ -764,43 +830,42 @@
 .swatch {
     width: 56px;
     height: 56px;
-    border-radius: 4px;
-    margin: 5px;
+    border-radius: var(--radius);
+    margin: 4px;
     border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--edge);
     padding: 0;
 }
 
 .swatch:hover {
-    border-color: rgba(255, 255, 255, 0.5);
+    border-color: var(--white-soft);
     background-image: none;
-    scale: 1.06 1.06;
 }
 
 .swatch--active,
 .swatch--active:hover {
     border-width: 3px;
     border-color: rgb(255, 255, 255);
-    scale: 1.1 1.1;
 }
 
 .swatch-auto {
-    font-size: 17px;
+    font-size: var(--fs-caption);
     width: 124px;
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: var(--row-hover);
 }
 
 /* A paint a level has not opened yet: dimmed, the level it opens at on it. */
 .swatch--locked,
 .swatch--locked:hover {
     opacity: 0.35;
-    font-size: 18px;
+    font-size: var(--fs-small);
     color: rgb(255, 255, 255);
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
     scale: 1 1;
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: var(--edge);
 }
 
 /* A locked car being looked at. */
@@ -811,7 +876,7 @@
 .garage-lock {
     -unity-text-align: middle-center;
     color: var(--accent);
-    font-size: 17px;
+    font-size: var(--fs-caption);
     letter-spacing: 2px;
     margin-bottom: 4px;
 }
@@ -820,11 +885,11 @@
 
 .level-block {
     background-color: var(--row);
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-left-width: 3px;
     border-left-color: var(--accent);
-    padding: 10px 16px 12px 16px;
-    margin: 6px 0 10px 0;
+    padding: 12px 16px 12px 16px;
+    margin: 8px 0 12px 0;
     transition-property: scale;
     transition-duration: 0.18s;
 }
@@ -836,21 +901,21 @@
 }
 
 .level-number {
-    font-size: 28px;
+    font-size: var(--fs-sub);
     letter-spacing: 2px;
     color: var(--accent);
 }
 
 .level-xp {
-    font-size: 18px;
+    font-size: var(--fs-small);
     color: var(--muted);
 }
 
 .level-bar {
     height: 10px;
-    margin-top: 6px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.1);
+    margin-top: 8px;
+    border-radius: var(--radius);
+    background-color: var(--fill);
     overflow: hidden;
 }
 
@@ -861,44 +926,44 @@
 }
 
 .level-next {
-    font-size: 16px;
+    font-size: var(--fs-caption);
     color: var(--muted);
-    margin-top: 6px;
+    margin-top: 8px;
     white-space: normal;
 }
 
 .xp-gains {
     flex-direction: row;
     flex-wrap: wrap;
-    margin-top: 6px;
+    margin-top: 8px;
 }
 
 .xp-gain {
     flex-direction: row;
-    margin: 2px 14px 0 0;
+    margin: 2px 16px 0 0;
 }
 
 .xp-gain-name {
-    font-size: 15px;
+    font-size: var(--fs-caption);
     color: var(--muted);
-    margin-right: 5px;
+    margin-right: 4px;
 }
 
 .xp-gain-value {
-    font-size: 15px;
+    font-size: var(--fs-caption);
     color: var(--accent);
 }
 
 .level-up {
     margin-top: 8px;
-    font-size: 19px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     color: var(--accent);
     white-space: normal;
 }
 
 .results-xp {
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 .results-xp--up {
@@ -908,7 +973,7 @@
 /* ---------- HUD ---------- */
 
 .hud-text {
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
     -unity-text-align: middle-center;
 }
 
@@ -921,11 +986,11 @@
 }
 
 .hud-title {
-    font-size: 52px;
+    font-size: var(--fs-d1);
     letter-spacing: 2px;
-    padding: 0 34px 2px 34px;
+    padding: 0 36px 2px 36px;
     border-radius: 0;
-    background-color: rgba(14, 14, 16, 0.92);
+    background-color: var(--plate);
     border-width: 0;
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
@@ -935,10 +1000,10 @@
 .hud-status {
     max-width: 880px;
     white-space: normal;
-    font-size: 24px;
-    padding: 5px 20px;
-    margin-top: 6px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    font-size: var(--fs-body);
+    padding: 4px 20px;
+    margin-top: 8px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .hud-center {
@@ -955,24 +1020,24 @@
     width: 460px;
     height: 360px;
     color: rgb(255, 255, 255);
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 .announce {
-    font-size: 72px;
+    font-size: var(--fs-d3);
     letter-spacing: 2px;
     white-space: normal;
     -unity-text-align: middle-center;
     max-width: 1500px;
-    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 .sub-announce {
-    font-size: 28px;
+    font-size: var(--fs-sub);
     letter-spacing: 1px;
     margin-top: 12px;
-    padding: 6px 22px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    padding: 8px 24px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .hud-bottom {
@@ -986,22 +1051,22 @@
 .hud-personal {
     max-width: 920px;
     white-space: normal;
-    font-size: 26px;
-    background-color: rgba(14, 14, 16, 0.92);
+    font-size: var(--fs-body);
+    background-color: var(--plate);
     border-radius: 0;
     border-width: 0;
     border-left-width: 3px;
     border-left-color: var(--accent);
-    padding: 6px 22px;
+    padding: 8px 24px;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 .hud-hint {
     max-width: 1100px;
     white-space: normal;
-    font-size: 20px;
-    margin-top: 10px;
-    color: rgb(200, 206, 218);
+    font-size: var(--fs-small);
+    margin-top: 12px;
+    color: var(--text-soft);
 }
 
 .scoreboard {
@@ -1018,8 +1083,8 @@
     border-radius: 0;
     border-left-width: 4px;
     border-left-color: rgb(255, 255, 255);
-    padding: 5px 24px 5px 10px;
-    margin-bottom: 3px;
+    padding: 4px 24px 4px 12px;
+    margin-bottom: 4px;
     background-image: url("Textures/strip.png");
     -unity-background-image-tint-color: var(--hud-plate);
     -unity-background-scale-mode: stretch-to-fill;
@@ -1030,13 +1095,13 @@
 }
 
 .score-name {
-    font-size: 24px;
-    letter-spacing: 0.5px;
+    font-size: var(--fs-body);
+    letter-spacing: 1px;
     flex-grow: 1;
 }
 
 .score-value {
-    font-size: 25px;
+    font-size: var(--fs-body);
     margin-left: 8px;
     flex-shrink: 0;
     color: var(--text);
@@ -1052,16 +1117,16 @@
     bottom: 24px;
     width: 290px;
     align-items: flex-end;
-    padding: 0 18px 14px 18px;
+    padding: 0 20px 16px 20px;
     border-radius: 0;
-    background-color: rgba(14, 14, 16, 0.92);
+    background-color: var(--plate);
     border-width: 0;
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
 }
 
 .speed {
-    font-size: 92px;
+    font-size: var(--fs-d4);
     -unity-text-align: lower-right;
     /* The font's line box is taller than its figures: the plate hugs the number. */
     margin-top: -10px;
@@ -1069,20 +1134,20 @@
 }
 
 .speed-unit {
-    font-size: 22px;
+    font-size: var(--fs-body);
     letter-spacing: 2px;
     color: var(--muted);
     -unity-text-align: lower-left;
     /* On the number's baseline, not centred beside it. */
     align-self: flex-end;
     margin-bottom: 20px;
-    margin-left: 6px;
+    margin-left: 8px;
 }
 
 .bar {
     height: 8px;
     width: 254px;
-    background-color: rgba(255, 255, 255, 0.12);
+    background-color: var(--fill);
     border-radius: 0;
     border-width: 0;
     margin-top: 2px;
@@ -1091,7 +1156,7 @@
 
 .bar-fill {
     height: 100%;
-    background-color: rgb(255, 150, 30);
+    background-color: var(--accent);
     border-radius: 0;
 }
 
@@ -1101,8 +1166,8 @@
     right: 26px;
     top: 22px;
     align-items: flex-end;
-    padding: 10px 18px;
-    border-radius: 2px;
+    padding: 12px 20px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
     border-width: 0;
 }
@@ -1111,32 +1176,32 @@
     flex-direction: row;
     align-items: center;
     background-color: var(--row);
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-width: 0;
     border-left-width: 3px;
-    border-left-color: rgba(255, 255, 255, 0.12);
-    padding: 8px 18px;
-    margin: 3px 0;
+    border-left-color: var(--edge-strong);
+    padding: 8px 20px;
+    margin: 4px 0;
 }
 
 /* The podium's three: gold, silver, bronze. */
 .result-row--1 {
-    background-color: rgba(255, 199, 44, 0.12);
+    background-color: var(--accent-tint);
     border-left-color: var(--accent);
 }
 
 .result-row--2 {
-    background-color: rgba(200, 214, 235, 0.08);
-    border-left-color: rgb(200, 214, 235);
+    background-color: var(--row-hover);
+    border-left-color: var(--silver);
 }
 
 .result-row--3 {
-    background-color: rgba(214, 132, 72, 0.1);
-    border-left-color: rgb(214, 132, 72);
+    background-color: var(--row-hover);
+    border-left-color: var(--bronze);
 }
 
 .result-rank {
-    font-size: 34px;
+    font-size: var(--fs-head);
     width: 64px;
     color: var(--muted);
 }
@@ -1146,21 +1211,21 @@
 }
 
 .result-row--2 .result-rank {
-    color: rgb(214, 224, 240);
+    color: var(--silver);
 }
 
 .result-row--3 .result-rank {
-    color: rgb(230, 150, 90);
+    color: var(--bronze);
 }
 
 .result-name {
-    font-size: 29px;
+    font-size: var(--fs-sub);
     flex-grow: 1;
 }
 
 .result-score {
     width: 80px;
-    font-size: 30px;
+    font-size: var(--fs-sub);
     -unity-text-align: middle-right;
 }
 
@@ -1168,15 +1233,15 @@
 .result-columns {
     flex-direction: row;
     align-items: flex-end;
-    padding: 0 18px;
-    margin-top: 6px;
+    padding: 0 20px;
+    margin-top: 8px;
     border-left-width: 3px;
     border-left-color: rgba(0, 0, 0, 0);
 }
 
 .result-col {
-    font-size: 17px;
-    letter-spacing: 3px;
+    font-size: var(--fs-caption);
+    letter-spacing: 2px;
     color: var(--muted);
     margin: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
@@ -1216,7 +1281,7 @@
 }
 
 .result-title {
-    font-size: 18px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     color: var(--accent);
     white-space: normal;
@@ -1226,7 +1291,7 @@
 
 .result-rounds {
     width: 70px;
-    font-size: 28px;
+    font-size: var(--fs-sub);
     color: var(--muted);
     -unity-text-align: middle-center;
 }
@@ -1240,7 +1305,7 @@
 }
 
 .results-buttons {
-    margin-top: 14px;
+    margin-top: 16px;
     justify-content: space-between;
 }
 
@@ -1262,7 +1327,7 @@
     top: 0;
     bottom: 0;
     width: 1040px;
-    padding: 50px 0 40px 110px;
+    padding: 52px 0 40px 112px;
     background-image: url("Textures/fade.png");
     -unity-background-scale-mode: stretch-to-fill;
     justify-content: center;
@@ -1275,7 +1340,7 @@
     white-space: nowrap;
     -unity-text-align: middle-left;
     margin-bottom: -10px;
-    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 /* The wordmark (Textures/logo.png): CAR PARTY with its chequered strip, drawn by ArtSource/UI/logo.py. */
@@ -1289,9 +1354,9 @@
 }
 
 .tagline {
-    font-size: 22px;
-    color: rgb(214, 218, 228);
-    letter-spacing: 3px;
+    font-size: var(--fs-body);
+    color: var(--text-soft);
+    letter-spacing: 2px;
     margin-bottom: 44px;
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
 }
@@ -1300,17 +1365,17 @@
 .menu-btn {
     width: 460px;
     height: 62px;
-    font-size: 32px;
-    letter-spacing: 3px;
+    font-size: var(--fs-sub);
+    letter-spacing: 2px;
     -unity-text-align: middle-left;
-    padding-left: 22px;
+    padding-left: 24px;
     margin: 2px 0;
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
     border-width: 0;
     border-left-width: 3px;
-    border-left-color: rgba(255, 255, 255, 0.14);
-    color: rgb(214, 218, 228);
+    border-left-color: var(--edge-strong);
+    color: var(--text-soft);
 }
 
 .menu-btn:hover {
@@ -1322,7 +1387,7 @@
 }
 
 .menu-btn:active {
-    background-color: rgba(255, 255, 255, 0.04);
+    background-color: var(--row);
     translate: 10px 0;
     scale: 1 1;
 }
@@ -1340,22 +1405,22 @@
 }
 
 .title-footer {
-    font-size: 20px;
-    color: rgb(214, 218, 228);
+    font-size: var(--fs-small);
+    color: var(--text-soft);
 }
 
-/* ---------- Menus (A-04a, UI_HUD_PLAN 9): Steam off as a teal chip, the player card, the stats' mode cards, the
+/* ---------- Menus (A-04a, UI_HUD_PLAN 9): Steam off as a grey chip, the player card, the stats' mode cards, the
    garage's car chips ---------- */
 
 .pause-live {
     align-self: flex-start;
-    padding: 3px 12px;
-    margin: 2px 0 6px 0;
-    border-radius: 3px;
-    font-size: 18px;
+    padding: 4px 12px;
+    margin: 2px 0 8px 0;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
     letter-spacing: 2px;
     color: rgb(255, 255, 255);
-    background-color: var(--teal);
+    background-color: var(--fill-strong);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
 }
@@ -1363,9 +1428,9 @@
 .title-footer--off {
     align-self: flex-start;
     padding: 4px 12px;
-    border-radius: 3px;
+    border-radius: var(--radius);
     color: rgb(255, 255, 255);
-    background-color: var(--teal);
+    background-color: var(--fill-strong);
     white-space: normal;
     max-width: 640px;
 }
@@ -1375,11 +1440,11 @@
     right: 16px;
     top: 18px;
     padding: 2px 8px;
-    border-radius: 3px;
-    font-size: 15px;
-    letter-spacing: 1.5px;
+    border-radius: var(--radius);
+    font-size: var(--fs-caption);
+    letter-spacing: 1px;
     color: rgb(255, 255, 255);
-    background-color: var(--teal);
+    background-color: var(--fill-strong);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
 }
@@ -1390,19 +1455,19 @@
     bottom: 36px;
     width: 340px;
     padding: 12px 16px 8px 16px;
-    border-radius: 2px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
 }
 
 .title-player-name {
-    font-size: 26px;
+    font-size: var(--fs-body);
     letter-spacing: 1px;
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
 }
 
 .title-player .level-block {
-    margin: 4px 0 6px 0;
+    margin: 4px 0 8px 0;
 }
 
 .stat-cards {
@@ -1414,8 +1479,8 @@
 .stat-card {
     width: 226px;
     margin: 4px;
-    padding: 10px 12px;
-    border-radius: 4px;
+    padding: 12px 12px;
+    border-radius: var(--radius);
     background-color: var(--row);
     border-left-width: 3px;
     border-left-color: var(--edge-strong);
@@ -1434,13 +1499,13 @@
 .stat-card-logo {
     width: 34px;
     height: 34px;
-    margin-right: 10px;
+    margin-right: 12px;
     flex-shrink: 0;
     -unity-background-scale-mode: scale-to-fit;
 }
 
 .stat-card-name {
-    font-size: 21px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     margin: 0;
     flex-shrink: 1;
@@ -1450,7 +1515,7 @@
 }
 
 .stat-card-line {
-    font-size: 17px;
+    font-size: var(--fs-caption);
     margin: 1px 0;
     color: var(--text);
 }
@@ -1471,11 +1536,11 @@
 }
 
 .page-title {
-    font-size: 48px;
+    font-size: var(--fs-d1);
     color: var(--text);
     flex-grow: 1;
     -unity-text-align: middle-right;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
 }
 
 /* ---------- Settings (title page, room, pause menu) ---------- */
@@ -1508,7 +1573,7 @@
 }
 
 .graphics-name {
-    font-size: 21px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     color: var(--text);
     min-width: 260px;
@@ -1518,7 +1583,7 @@
 
 .pause-settings {
     max-height: 620px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 /* ---------- Room chat ---------- */
@@ -1529,10 +1594,10 @@
     bottom: 24px;
     width: 560px;
     background-color: var(--hud-plate);
-    border-radius: 2px;
+    border-radius: var(--radius);
     border-width: 1px;
     border-color: var(--edge);
-    padding: 10px 12px;
+    padding: 12px 12px;
 }
 
 .chat-list {
@@ -1549,12 +1614,12 @@
 }
 
 .chat-name {
-    font-size: 21px;
-    margin-right: 6px;
+    font-size: var(--fs-small);
+    margin-right: 8px;
 }
 
 .chat-text {
-    font-size: 20px;
+    font-size: var(--fs-small);
     flex-shrink: 1;
     white-space: normal;
 }
@@ -1564,18 +1629,18 @@
 }
 
 .chat-input {
-    font-size: 20px;
+    font-size: var(--fs-small);
     margin: 0;
 }
 
 .mode-info {
     background-color: var(--row);
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-left-width: 3px;
     border-left-color: var(--accent);
     padding: 8px 12px;
-    margin-top: 6px;
-    font-size: 19px;
+    margin-top: 8px;
+    font-size: var(--fs-small);
 }
 
 /* Long player names still shorten with "..." in the room list. */
@@ -1628,8 +1693,8 @@
 
 .intro-tagline {
     -unity-text-align: middle-center;
-    color: rgb(220, 224, 232);
-    margin-top: 6px;
+    color: var(--text-soft);
+    margin-top: 8px;
     margin-bottom: 0;
 }
 
@@ -1637,9 +1702,9 @@
     position: absolute;
     right: 40px;
     bottom: 3.5%;
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
-    color: rgba(255, 255, 255, 0.5);
+    color: var(--white-soft);
 }
 
 .intro-fade {
@@ -1664,65 +1729,63 @@
 
 .mode-card {
     width: 104px;
-    height: 128px;
-    margin: 3px;
+    height: 140px;
+    margin: 4px;
     padding: 10px 4px 6px 4px;
     flex-shrink: 0;
     align-items: center;
     justify-content: flex-start;
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-width: 1px;
     border-color: var(--edge);
-    background-color: rgba(255, 255, 255, 0.04);
-    transition-property: background-color, border-color, scale, opacity, translate;
+    background-color: var(--row);
+    transition-property: background-color, border-color, scale, opacity;
     transition-duration: 0.12s;
 }
 
 .mode-card:hover {
-    background-color: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.3);
-    translate: 0 -2px;
+    background-color: var(--row-hover);
+    border-color: var(--edge-hover);
 }
 
 .mode-card--on {
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: var(--row-hover);
     border-color: var(--edge-strong);
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
 }
 
 .mode-card--on:hover {
-    background-color: rgba(255, 255, 255, 0.12);
-    border-color: rgba(255, 255, 255, 0.34);
+    background-color: var(--fill);
+    border-color: var(--edge-hover);
     border-bottom-color: var(--accent);
 }
 
 .mode-card--off {
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: var(--well);
 }
 
 .mode-card--off .mode-logo {
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0.3);
+    -unity-background-image-tint-color: var(--edge-hover);
 }
 
 .mode-card--off .mode-name {
-    color: rgba(255, 255, 255, 0.35);
+    color: var(--faint);
 }
 
 /* A guest sees the host's list as it is, nothing to press. */
 .mode-card--readonly:hover {
-    translate: 0 0;
     border-color: var(--edge);
 }
 
 .mode-card--readonly.mode-card--on:hover {
-    background-color: rgba(255, 255, 255, 0.07);
+    background-color: var(--row-hover);
     border-color: var(--edge-strong);
     border-bottom-color: var(--accent);
 }
 
 .mode-card--readonly.mode-card--off:hover {
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: var(--well);
 }
 
 .mode-logo {
@@ -1735,16 +1798,16 @@
 }
 
 .mode-logo-letter {
-    font-size: 40px;
+    font-size: var(--fs-head);
     color: var(--accent);
 }
 
 .mode-name {
-    font-size: 15px;
+    font-size: var(--fs-caption);
     letter-spacing: 1px;
     white-space: normal;
     -unity-text-align: middle-center;
-    margin: 6px 0 0 0;
+    margin: 8px 0 0 0;
     padding: 0;
     width: 100%;
     color: var(--text);
@@ -1767,48 +1830,48 @@
     margin-left: -40px;
     margin-top: -2px;
     border-radius: 0;
-    background-color: rgb(228, 66, 74);
+    background-color: var(--red-lit);
     border-width: 0;
 }
 
 .rule-row {
     background-color: var(--row);
-    border-radius: 4px;
-    padding: 6px 12px;
-    margin: 3px 0;
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    margin: 4px 0;
     flex-shrink: 0;
 }
 
 .rule-title {
-    font-size: 16px;
+    font-size: var(--fs-caption);
     color: var(--muted);
     letter-spacing: 2px;
     margin: 0;
 }
 
 .rule-value {
-    font-size: 23px;
+    font-size: var(--fs-body);
     -unity-text-align: middle-center;
-    margin: 0 6px;
+    margin: 0 8px;
 }
 
 .stepper {
     width: 44px;
     min-width: 44px;
     padding: 0;
-    font-size: 26px;
+    font-size: var(--fs-body);
     -unity-text-align: middle-center;
 }
 
 /* Eight players: slimmer rows, and the free places in one line. */
 .list-row--compact {
     min-height: 46px;
-    padding: 3px 12px;
+    padding: 4px 12px;
     margin: 2px 0;
 }
 
 .list-row--compact .label {
-    font-size: 21px;
+    font-size: var(--fs-small);
 }
 
 .list-row--compact .btn-small {
@@ -1821,39 +1884,39 @@
 }
 
 .player-row > .grow {
-    font-size: 25px;
-    letter-spacing: 0.5px;
+    font-size: var(--fs-body);
+    letter-spacing: 1px;
 }
 
 .free-slots {
-    font-size: 18px;
-    letter-spacing: 1.5px;
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
     margin: 4px 12px;
 }
 
 /* ---------- HUD: eight players, and the boost's empty wait ---------- */
 
 .scoreboard--compact .score-row {
-    padding: 2px 10px 2px 8px;
+    padding: 2px 12px 2px 8px;
     margin-bottom: 2px;
 }
 
 .scoreboard--compact .score-name {
-    font-size: 20px;
+    font-size: var(--fs-small);
 }
 
 .scoreboard--compact .score-value {
-    font-size: 20px;
+    font-size: var(--fs-small);
 }
 
 .bar-fill--empty {
-    background-color: rgb(110, 114, 128);
+    background-color: var(--dim);
 }
 
 .boost-text {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
-    color: rgb(255, 140, 120);
+    color: var(--red-text);
     margin-top: 4px;
 }
 
@@ -1878,7 +1941,7 @@
     flex-grow: 1;
     align-self: stretch;
     min-height: 240px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 /* A map change: every player's car on a road, as far along as their machine has loaded (LoadingRace lays it out). */
@@ -1888,11 +1951,11 @@
     min-height: 240px;
     margin-left: 6%;
     margin-right: 6%;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .loading-race-name {
-    font-size: 20px;
+    font-size: var(--fs-small);
     -unity-text-align: middle-right;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1904,7 +1967,7 @@
 }
 
 .loading-race-percent {
-    font-size: 20px;
+    font-size: var(--fs-small);
     color: rgb(255, 255, 255);
     -unity-text-align: middle-left;
 }
@@ -1916,14 +1979,14 @@
 }
 
 .loading-mode {
-    font-size: 72px;
+    font-size: var(--fs-d3);
     color: rgb(255, 255, 255);
     letter-spacing: 2px;
     -unity-text-align: middle-center;
 }
 
 .loading-rule {
-    font-size: 26px;
+    font-size: var(--fs-body);
     color: var(--text);
     margin-top: 4px;
     max-width: 900px;
@@ -1934,21 +1997,21 @@
 .loading-keys {
     margin-top: 8px;
     justify-content: center;
-    font-size: 20px;
+    font-size: var(--fs-small);
     color: var(--muted);
 }
 
 .loading-title {
-    font-size: 22px;
+    font-size: var(--fs-body);
     color: var(--muted);
-    letter-spacing: 5px;
-    margin-top: 6px;
+    letter-spacing: 4px;
+    margin-top: 8px;
     -unity-text-align: middle-center;
     min-width: 420px;
 }
 
 .loading-cancel {
-    margin-top: 18px;
+    margin-top: 20px;
     min-width: 180px;
 }
 
@@ -1957,31 +2020,31 @@
 
 .muffle-row {
     align-items: flex-end;
-    margin-top: 10px;
+    margin-top: 12px;
 }
 
 .muffle-text {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
-    color: rgb(170, 220, 230);
+    color: var(--text-soft);
 }
 
 .muffle-bar {
-    margin-top: 3px;
+    margin-top: 4px;
 }
 
 .bar-fill--muffle {
-    background-color: rgb(70, 170, 200);
+    background-color: var(--muted);
 }
 
 /* Shut now: brighter, the tank draining. */
 .bar-fill--muffle-on {
-    background-color: rgb(130, 235, 255);
+    background-color: var(--text);
 }
 
 /* Run dry (it banged): red until it fills again. */
 .muffle-text--empty {
-    color: rgb(255, 110, 95);
+    color: var(--red-text);
 }
 
 
@@ -2049,30 +2112,30 @@
 }
 
 .bar--flash .bar-fill {
-    background-color: rgb(255, 240, 170);
+    background-color: var(--text);
 }
 
 /* ---------- Room: the code's plate, ready rows, the mini game's info box ---------- */
 
 .room-code-row {
-    margin: 6px 0 2px 0;
+    margin: 8px 0 2px 0;
 }
 
 .room-code-caption {
-    font-size: 16px;
-    letter-spacing: 3px;
+    font-size: var(--fs-caption);
+    letter-spacing: 2px;
     color: var(--muted);
     margin-right: 12px;
 }
 
 .room-code {
-    font-size: 30px;
+    font-size: var(--fs-sub);
     letter-spacing: 4px;
     color: var(--accent);
     padding: 2px 16px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     border-width: 1px;
-    border-color: rgba(255, 199, 44, 0.4);
+    border-color: var(--accent-flash);
     background-color: var(--well);
 }
 
@@ -2083,20 +2146,20 @@
 }
 
 .list-row--ready {
-    background-color: rgba(34, 166, 90, 0.12);
+    background-color: var(--green-tint);
     border-left-color: var(--green-lit);
 }
 
 .list-row--flash {
-    background-color: rgba(46, 190, 106, 0.45);
+    background-color: var(--green-flash);
     scale: 1.02 1.02;
 }
 
 .mode-tip {
     position: absolute;
-    padding: 14px 18px 16px 18px;
-    border-radius: 4px;
-    background-color: rgba(10, 12, 16, 0.97);
+    padding: 16px 20px 16px 20px;
+    border-radius: var(--radius);
+    background-color: var(--plate);
     border-width: 1px;
     border-color: var(--edge-strong);
     border-top-width: 3px;
@@ -2104,14 +2167,14 @@
 }
 
 .mode-tip-title {
-    font-size: 30px;
+    font-size: var(--fs-sub);
     letter-spacing: 1px;
-    color: var(--accent);
+    color: var(--text);
 }
 
 .mode-tip-text {
-    font-size: 20px;
-    color: rgb(214, 218, 228);
+    font-size: var(--fs-small);
+    color: var(--text-soft);
     margin-top: 4px;
 }
 
@@ -2125,14 +2188,14 @@
 
 .stat {
     width: 50%;
-    padding: 4px 14px 6px 0;
+    padding: 4px 16px 8px 0;
 }
 
 .stat-name {
-    font-size: 16px;
+    font-size: var(--fs-caption);
     letter-spacing: 2px;
     color: var(--muted);
-    margin: 0 0 5px 0;
+    margin: 0 0 4px 0;
 }
 
 .stat-pips {
@@ -2142,28 +2205,17 @@
 .stat-pip {
     flex-grow: 1;
     height: 6px;
-    margin-right: 3px;
+    margin-right: 4px;
     border-radius: 0;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--fill);
     border-width: 0;
     transition-property: background-color;
     transition-duration: 0.2s;
 }
 
-.stat--speed .stat-pip--on {
-    background-color: rgb(255, 92, 72);
-}
-
-.stat--accel .stat-pip--on {
-    background-color: rgb(255, 196, 46);
-}
-
-.stat--grip .stat-pip--on {
-    background-color: rgb(60, 205, 105);
-}
-
-.stat--weight .stat-pip--on {
-    background-color: rgb(80, 150, 255);
+/* One colour for every stat: the name says which, the pips say how much. */
+.stat-pip--on {
+    background-color: var(--accent);
 }
 
 /* ---------- Small things ---------- */
@@ -2171,14 +2223,14 @@
 /* A slider's value, clear of its handle. */
 .slider-value {
     min-width: 76px;
-    margin-left: 18px;
+    margin-left: 20px;
     -unity-text-align: middle-right;
 }
 
 /* The controls' lists: a little air around them for the key caps. */
 .key-hints {
     margin: 4px 0;
-    font-size: 22px;
+    font-size: var(--fs-body);
     -unity-paragraph-spacing: 6px;
 }
 
@@ -2228,10 +2280,11 @@
     height: 30px;
     padding: 0 8px;
     margin: 0 1px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius);
+    background-color: var(--fill-strong);
     color: rgb(255, 255, 255);
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
     white-space: nowrap;
 }
@@ -2252,37 +2305,37 @@
 }
 
 .plate-name {
-    font-size: 27px;
-    letter-spacing: 0.5px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    font-size: var(--fs-sub);
+    letter-spacing: 1px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
     white-space: nowrap;
     -unity-text-align: middle-center;
 }
 
 .plate-badge {
-    font-size: 20px;
-    letter-spacing: 1.5px;
-    padding: 1px 9px;
-    margin-bottom: 3px;
-    border-radius: 3px;
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
+    padding: 1px 8px;
+    margin-bottom: 4px;
+    border-radius: var(--radius);
     background-color: var(--accent);
     color: var(--ink);
     white-space: nowrap;
 }
 
 .plate-ready {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 2px;
-    padding: 1px 9px;
-    margin-top: 3px;
-    border-radius: 3px;
+    padding: 1px 8px;
+    margin-top: 4px;
+    border-radius: var(--radius);
     background-color: var(--green);
 }
 
 /* The emote over a car: the icon alone, no plate and no word. */
 .plate-emote {
     align-items: center;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
     transform-origin: bottom;
 }
 
@@ -2311,13 +2364,13 @@
 .feed-line {
     flex-direction: row;
     align-items: center;
-    padding: 5px 14px;
-    margin-bottom: 3px;
+    padding: 4px 16px;
+    margin-bottom: 4px;
     border-left-width: 3px;
     transition-property: translate, opacity;
     transition-duration: 0.25s;
     transition-timing-function: ease-out-cubic;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .feed-line--in {
@@ -2326,14 +2379,14 @@
 }
 
 .feed-lead {
-    font-size: 21px;
-    letter-spacing: 0.5px;
+    font-size: var(--fs-small);
+    letter-spacing: 1px;
     margin-right: 8px;
 }
 
 .feed-text {
-    font-size: 20px;
-    color: rgb(222, 226, 236);
+    font-size: var(--fs-small);
+    color: var(--text-soft);
 }
 
 /* ---------- A round's end: the banner, the standings (RoundShow) ---------- */
@@ -2345,24 +2398,24 @@
     translate: -50% 0;
     align-items: center;
     padding: 12px 72px 16px 72px;
-    border-radius: 4px;
-    background-color: rgba(10, 12, 16, 0.9);
+    border-radius: var(--radius);
+    background-color: var(--plate);
     border-width: 0;
     border-bottom-width: 4px;
     border-bottom-color: var(--accent);
 }
 
 .round-banner-title {
-    font-size: 104px;
+    font-size: var(--fs-d4);
     letter-spacing: 2px;
     -unity-text-align: middle-center;
 }
 
 .round-banner-names {
-    font-size: 32px;
+    font-size: var(--fs-sub);
     letter-spacing: 2px;
     -unity-text-align: middle-center;
-    color: rgb(230, 234, 242);
+    color: var(--text-soft);
 }
 
 .round-standings {
@@ -2371,8 +2424,8 @@
     top: 50%;
     translate: 0 -40%;
     width: 520px;
-    padding: 18px 22px 20px 22px;
-    border-radius: 6px;
+    padding: 20px 24px 20px 24px;
+    border-radius: var(--radius);
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
@@ -2387,19 +2440,19 @@
 }
 
 .round-standings-title {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 4px;
     color: var(--muted);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .leader-ribbon {
     position: absolute;
     right: 18px;
     top: -16px;
-    padding: 3px 12px;
-    border-radius: 3px;
-    font-size: 20px;
+    padding: 4px 12px;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
     letter-spacing: 2px;
     color: var(--ink);
     background-color: var(--accent);
@@ -2408,20 +2461,20 @@
 .standing-row {
     flex-direction: row;
     align-items: center;
-    padding: 6px 10px;
+    padding: 8px 12px;
     margin: 2px 0;
-    border-radius: 3px;
+    border-radius: var(--radius);
     border-left-width: 3px;
     background-color: var(--row);
 }
 
 .standing-row--scored {
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--fill);
 }
 
 .standing-name {
     width: 170px;
-    font-size: 21px;
+    font-size: var(--fs-small);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -2432,7 +2485,7 @@
     height: 6px;
     margin: 0 12px;
     border-radius: 0;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--fill);
     border-width: 0;
     overflow: hidden;
 }
@@ -2444,16 +2497,16 @@
 }
 
 .standing-score {
-    font-size: 21px;
+    font-size: var(--fs-small);
     min-width: 46px;
     -unity-text-align: middle-right;
 }
 
 .standing-plus {
-    font-size: 20px;
+    font-size: var(--fs-small);
     margin-left: 8px;
-    padding: 0 7px;
-    border-radius: 3px;
+    padding: 0 8px;
+    border-radius: var(--radius);
     color: var(--ink);
     background-color: var(--accent);
 }
@@ -2467,9 +2520,9 @@
     top: 9%;
     translate: -50% 0;
     align-items: center;
-    padding: 10px 72px 14px 72px;
-    border-radius: 4px;
-    background-color: rgba(10, 12, 16, 0.9);
+    padding: 12px 72px 16px 72px;
+    border-radius: var(--radius);
+    background-color: var(--plate);
     border-bottom-width: 4px;
     border-bottom-color: var(--accent);
 }
@@ -2481,14 +2534,14 @@
 }
 
 .rs-banner-tag {
-    font-size: 26px;
-    letter-spacing: 6px;
+    font-size: var(--fs-body);
+    letter-spacing: 4px;
     color: var(--muted);
     -unity-text-align: middle-center;
 }
 
 .rs-banner-names {
-    font-size: 84px;
+    font-size: var(--fs-d3);
     letter-spacing: 1px;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
@@ -2496,7 +2549,7 @@
 }
 
 .rs-banner-sub {
-    font-size: 30px;
+    font-size: var(--fs-sub);
     letter-spacing: 4px;
     color: var(--muted);
     -unity-text-align: middle-center;
@@ -2508,8 +2561,8 @@
     top: 31%;
     translate: -50% 0;
     width: 820px;
-    padding: 14px 20px 18px 20px;
-    border-radius: 6px;
+    padding: 16px 20px 20px 20px;
+    border-radius: var(--radius);
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
@@ -2525,15 +2578,15 @@
 }
 
 .rs-board-title {
-    font-size: 22px;
-    letter-spacing: 5px;
+    font-size: var(--fs-body);
+    letter-spacing: 4px;
     color: var(--muted);
 }
 
 .rs-leader {
-    padding: 3px 12px;
-    border-radius: 3px;
-    font-size: 20px;
+    padding: 4px 12px;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
     letter-spacing: 2px;
     color: var(--ink);
     background-color: var(--accent);
@@ -2555,8 +2608,8 @@
 }
 
 .rs-col {
-    font-size: 17px;
-    letter-spacing: 3px;
+    font-size: var(--fs-caption);
+    letter-spacing: 2px;
     color: var(--muted);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
     -unity-font-style: normal;
@@ -2594,7 +2647,7 @@
     flex-direction: row;
     align-items: center;
     padding: 0 12px;
-    border-radius: 3px;
+    border-radius: var(--radius);
     border-left-width: 4px;
     background-color: var(--row);
 }
@@ -2608,16 +2661,16 @@
 }
 
 .rs-row--scored {
-    background-color: rgba(255, 255, 255, 0.09);
+    background-color: var(--row-hover);
 }
 
 .rs-row--point {
-    background-color: rgba(255, 199, 44, 0.26);
+    background-color: var(--accent-flash);
 }
 
 .rs-rank {
     width: 40px;
-    font-size: 26px;
+    font-size: var(--fs-body);
     color: var(--muted);
 }
 
@@ -2636,7 +2689,7 @@
 .rs-name {
     flex-grow: 1;
     flex-shrink: 1;
-    font-size: 25px;
+    font-size: var(--fs-body);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -2644,7 +2697,7 @@
 
 .rs-metric {
     width: 170px;
-    font-size: 25px;
+    font-size: var(--fs-body);
     color: var(--text);
     -unity-text-align: middle-right;
 }
@@ -2657,31 +2710,31 @@
 
 .rs-badge {
     margin-left: 8px;
-    padding: 1px 10px;
-    border-radius: 3px;
-    font-size: 23px;
+    padding: 1px 12px;
+    border-radius: var(--radius);
+    font-size: var(--fs-body);
     color: var(--ink);
     background-color: var(--accent);
 }
 
 .rs-badge--2 {
-    background-color: rgb(206, 212, 224);
+    background-color: var(--silver);
 }
 
 .rs-badge--1 {
-    background-color: rgb(214, 150, 92);
+    background-color: var(--bronze);
 }
 
 .rs-badge--drone {
     color: rgb(255, 255, 255);
-    background-color: var(--teal);
+    background-color: var(--fill-strong);
 }
 
 .rs-bar {
     width: 220px;
     height: 10px;
     margin: 0 12px;
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--fill);
     overflow: hidden;
 }
 
@@ -2698,16 +2751,16 @@
 }
 
 .rs-row--counting {
-    background-color: rgba(255, 199, 44, 0.14);
+    background-color: var(--accent-tint);
 }
 
 /* What this round added, staying beside the match points. */
 .rs-gained {
     width: 46px;
-    margin-left: 10px;
+    margin-left: 12px;
     -unity-text-align: middle-center;
-    border-radius: 3px;
-    font-size: 21px;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
     color: var(--ink);
     background-color: var(--accent);
     -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
@@ -2716,7 +2769,7 @@
 
 .rs-score {
     width: 74px;
-    font-size: 25px;
+    font-size: var(--fs-body);
     -unity-text-align: middle-right;
 }
 
@@ -2731,42 +2784,42 @@
 
 .rs-feat {
     margin: 0 8px;
-    padding: 8px 18px 10px 18px;
-    border-radius: 4px;
+    padding: 8px 20px 12px 20px;
+    border-radius: var(--radius);
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
     border-bottom-width: 3px;
-    border-bottom-color: var(--teal);
+    border-bottom-color: var(--white-soft);
     align-items: center;
 }
 
 .rs-feat-title {
-    font-size: 19px;
-    letter-spacing: 3px;
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
     color: var(--muted);
 }
 
 .rs-feat-line {
-    font-size: 25px;
+    font-size: var(--fs-body);
     color: var(--text);
 }
 
 /* The next round's card: the final, or someone at match point. */
 .round-card-chip {
     align-self: center;
-    margin-bottom: 6px;
-    padding: 3px 14px;
-    border-radius: 3px;
-    font-size: 22px;
-    letter-spacing: 3px;
+    margin-bottom: 8px;
+    padding: 4px 16px;
+    border-radius: var(--radius);
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
     color: var(--ink);
     background-color: var(--accent);
 }
 
 .round-card-chip--final {
-    font-size: 30px;
-    letter-spacing: 8px;
+    font-size: var(--fs-sub);
+    letter-spacing: 4px;
     color: rgb(255, 255, 255);
     background-color: var(--red);
 }
@@ -2779,8 +2832,8 @@
 }
 
 .hud-title--hurry {
-    color: rgb(255, 92, 80);
-    border-bottom-color: rgb(255, 80, 64);
+    color: var(--red-text);
+    border-bottom-color: var(--red-lit);
 }
 
 .hud-title--beat {
@@ -2795,16 +2848,16 @@
 
 .score-row--pulse {
     scale: 1.04 1.04;
-    -unity-background-image-tint-color: rgba(255, 199, 44, 0.4);
+    -unity-background-image-tint-color: var(--accent-flash);
 }
 
 .score-plus {
     position: absolute;
     right: -46px;
     top: 4px;
-    font-size: 27px;
+    font-size: var(--fs-sub);
     color: var(--accent);
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
     transition-property: translate, opacity;
     transition-duration: 1.2s;
     transition-timing-function: ease-out-cubic;
@@ -2827,10 +2880,10 @@
     position: absolute;
     right: 24px;
     top: 20px;
-    padding: 4px 14px;
-    border-radius: 3px;
-    font-size: 20px;
-    letter-spacing: 3px;
+    padding: 4px 16px;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
     color: rgb(255, 255, 255);
     background-color: var(--red);
 }
@@ -2841,9 +2894,9 @@
     bottom: 150px;
     translate: -50% 0;
     width: 760px;
-    padding: 12px 22px 16px 22px;
-    border-radius: 4px;
-    background-color: rgba(10, 12, 16, 0.9);
+    padding: 12px 24px 16px 24px;
+    border-radius: var(--radius);
+    background-color: var(--plate);
     border-width: 0;
     border-left-width: 3px;
     border-left-color: var(--accent);
@@ -2854,23 +2907,23 @@
 }
 
 .how-to-caption {
-    font-size: 20px;
-    letter-spacing: 2.5px;
-    padding: 2px 9px;
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
+    padding: 2px 8px;
     margin-right: 12px;
-    border-radius: 3px;
+    border-radius: var(--radius);
     color: var(--ink);
     background-color: var(--accent);
 }
 
 .how-to-title {
-    font-size: 26px;
+    font-size: var(--fs-body);
     letter-spacing: 1px;
 }
 
 .how-to-text {
-    font-size: 21px;
-    color: rgb(222, 226, 236);
+    font-size: var(--fs-small);
+    color: var(--text-soft);
 }
 
 /* ---------- The vote between rounds ---------- */
@@ -2881,8 +2934,8 @@
     bottom: 11%;
     translate: -50% 0;
     align-items: center;
-    padding: 14px 22px 12px 22px;
-    border-radius: 6px;
+    padding: 16px 24px 12px 24px;
+    border-radius: var(--radius);
     background-color: var(--panel);
     border-width: 1px;
     border-color: var(--edge);
@@ -2891,14 +2944,15 @@
 }
 
 .vote-title {
-    font-size: 30px;
-    -unity-font-style: bold;
-    color: var(--accent);
+    font-size: var(--fs-sub);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+    color: var(--text);
 }
 
 .vote-sub {
-    font-size: 20px;
-    color: rgb(214, 218, 228);
+    font-size: var(--fs-small);
+    color: var(--text-soft);
     margin-bottom: 4px;
 }
 
@@ -2911,16 +2965,16 @@
     width: 232px;
     min-height: 168px;
     align-items: center;
-    padding: 10px 12px 8px 12px;
-    margin: 0 6px 0 6px;
-    border-radius: 5px;
-    background-color: rgba(255, 255, 255, 0.05);
+    padding: 12px 12px 8px 12px;
+    margin: 0 8px 0 8px;
+    border-radius: var(--radius);
+    background-color: var(--row);
     border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: var(--edge-strong);
 }
 
 .vote-card--mine {
-    background-color: rgba(255, 190, 40, 0.18);
+    background-color: var(--accent-tint);
     border-color: var(--accent);
 }
 
@@ -2930,11 +2984,12 @@
     top: 6px;
     width: 30px;
     height: 30px;
-    border-radius: 4px;
-    font-size: 20px;
-    -unity-font-style: bold;
+    border-radius: var(--radius);
+    font-size: var(--fs-small);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
-    color: rgb(14, 16, 20);
+    color: var(--ink);
     background-color: var(--accent);
 }
 
@@ -2945,8 +3000,9 @@
 }
 
 .vote-name {
-    font-size: 22px;
-    -unity-font-style: bold;
+    font-size: var(--fs-body);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     -unity-text-align: middle-center;
     white-space: normal;
     color: rgb(255, 255, 255);
@@ -2954,23 +3010,24 @@
 }
 
 .vote-hint {
-    font-size: 20px;
+    font-size: var(--fs-small);
     -unity-text-align: middle-center;
     white-space: normal;
-    color: rgb(214, 218, 228);
+    color: var(--text-soft);
     margin-top: 2px;
 }
 
 .vote-count {
-    font-size: 20px;
-    -unity-font-style: bold;
+    font-size: var(--fs-small);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     color: var(--accent);
 }
 
 .vote-timer {
-    font-size: 20px;
-    color: rgb(214, 218, 228);
-    margin-top: 6px;
+    font-size: var(--fs-small);
+    color: var(--text-soft);
+    margin-top: 8px;
 }
 
 
@@ -3000,7 +3057,7 @@
     right: 0;
     flex-direction: row;
     align-items: center;
-    padding: 0 22px 0 8px;
+    padding: 0 24px 0 8px;
     border-radius: 0;
     border-left-width: 4px;
     border-left-color: rgb(255, 255, 255);
@@ -3025,7 +3082,7 @@
     border-width: 2px;
     border-left-width: 4px;
     border-color: var(--accent);
-    -unity-background-image-tint-color: rgba(30, 26, 10, 0.86);
+    -unity-background-image-tint-color: var(--accent-plate);
     scale: 1.03 1.03;
 }
 
@@ -3042,7 +3099,7 @@
 }
 
 .tower-rank {
-    font-size: 26px;
+    font-size: var(--fs-body);
     min-width: 30px;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
@@ -3052,20 +3109,21 @@
 }
 
 .tower-slot {
-    font-size: 20px;
+    font-size: var(--fs-small);
     min-width: 24px;
     height: 24px;
     margin: 0 8px 0 4px;
     padding: 0;
-    border-radius: 3px;
+    border-radius: var(--radius);
     -unity-text-align: middle-center;
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
 }
 
 .tower-name {
     flex-grow: 1;
     flex-shrink: 1;
-    font-size: 24px;
+    font-size: var(--fs-body);
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -3075,7 +3133,7 @@
 }
 
 .tower-value {
-    font-size: 24px;
+    font-size: var(--fs-body);
     margin: 0 0 0 8px;
     padding: 0;
     flex-shrink: 0;
@@ -3086,38 +3144,39 @@
 /* Through the finish: the row turns green (its edge, its place, its value); the first through on a brighter green with the
    cup (HudTower gives it the badge). */
 .tower-row--done {
-    -unity-background-image-tint-color: rgba(22, 92, 52, 0.82);
+    -unity-background-image-tint-color: var(--green-plate);
     border-right-width: 4px;
     border-right-color: var(--green-lit);
 }
 
 .tower-row--done .tower-rank,
 .tower-row--done .tower-value {
-    color: rgb(120, 236, 160);
+    color: var(--green-text);
 }
 
 .tower-row--done .tower-value {
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
 }
 
 .tower-row--first {
-    -unity-background-image-tint-color: rgba(30, 128, 70, 0.9);
+    -unity-background-image-tint-color: var(--green-plate-lit);
     border-right-width: 6px;
 }
 
 .tower-row--first .tower-rank,
 .tower-row--first .tower-value {
-    color: rgb(170, 255, 196);
+    color: var(--green-text);
 }
 
 .tower-badge.hud-icon--trophy {
-    -unity-background-image-tint-color: rgb(255, 214, 102);
+    -unity-background-image-tint-color: var(--accent-lit);
 }
 
 .tower-badge {
     width: 14px;
     height: 14px;
-    margin-left: 6px;
+    margin-left: 8px;
     border-radius: 7px;
     background-color: var(--accent);
     flex-shrink: 0;
@@ -3130,7 +3189,7 @@
     right: 12px;
     bottom: 3px;
     height: 4px;
-    background-color: rgba(255, 255, 255, 0.14);
+    background-color: var(--fill);
 }
 
 .tower-fill {
@@ -3144,7 +3203,7 @@
     right: 12px;
     top: 50%;
     height: 2px;
-    background-color: rgba(255, 255, 255, 0.75);
+    background-color: var(--white-strong);
     display: none;
 }
 
@@ -3156,23 +3215,23 @@
     position: absolute;
     left: 4px;
     height: 30px;
-    font-size: 22px;
+    font-size: var(--fs-body);
     letter-spacing: 2px;
     margin: 0;
     padding: 0;
     -unity-text-align: middle-left;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 /* Five to eight players: slimmer rows, still 20 px text. */
 .hud-tower--compact .tower-rank {
-    font-size: 22px;
+    font-size: var(--fs-body);
 }
 
 .hud-tower--compact .tower-name,
 .hud-tower--compact .tower-value {
-    font-size: 20px;
+    font-size: var(--fs-small);
 }
 
 .hud-tower--compact .tower-slot {
@@ -3187,23 +3246,23 @@
 }
 
 .hud-map {
-    font-size: 24px;
-    letter-spacing: 3px;
-    margin-top: 6px;
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
+    margin-top: 8px;
     color: var(--text);
 }
 
 .hud-objective {
     flex-direction: row;
     justify-content: center;
-    margin-top: 6px;
+    margin-top: 8px;
 }
 
 .hud-counter {
-    font-size: 28px;
+    font-size: var(--fs-sub);
     letter-spacing: 1px;
     margin: 0 4px;
-    padding: 2px 22px 2px 16px;
+    padding: 2px 24px 2px 16px;
     border-radius: 0;
     border-bottom-width: 0;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
@@ -3224,20 +3283,21 @@
 .hud-chips {
     flex-direction: row;
     justify-content: center;
-    margin-top: 6px;
+    margin-top: 8px;
 }
 
-/* A chip: the twist (yellow), an event (teal), a warning (red). */
+/* A chip: the twist (yellow), an event (white), a warning (red). */
 .hud-chip {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 2px;
-    margin: 0 3px;
-    padding: 3px 14px;
-    border-radius: 3px;
-    -unity-font-style: bold;
+    margin: 0 4px;
+    padding: 4px 16px;
+    border-radius: var(--radius);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    color: rgb(255, 255, 255);
-    background-color: var(--teal);
+    color: var(--ink);
+    background-color: var(--text);
 }
 
 .hud-chip--mutator {
@@ -3246,10 +3306,12 @@
 }
 
 .hud-chip--event {
-    background-color: var(--teal);
+    color: var(--ink);
+    background-color: var(--text);
 }
 
 .hud-chip--warning {
+    color: rgb(255, 255, 255);
     background-color: var(--red);
 }
 
@@ -3258,8 +3320,8 @@
     width: 420px;
     height: 10px;
     margin-top: 8px;
-    border-radius: 5px;
-    background-color: rgba(0, 0, 0, 0.55);
+    border-radius: var(--radius);
+    background-color: var(--well-strong);
     overflow: hidden;
 }
 
@@ -3281,15 +3343,15 @@
 
 .race-lamp-housing {
     flex-direction: row;
-    padding: 6px 10px;
-    border-radius: 22px;
+    padding: 8px 12px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
 }
 
 .race-lamp-bulb {
     width: 30px;
     height: 30px;
-    margin: 0 5px;
+    margin: 0 4px;
     border-radius: 15px;
     opacity: 0.22;
     transition-property: opacity, scale;
@@ -3297,15 +3359,15 @@
 }
 
 .race-lamp-bulb--green {
-    background-color: rgb(64, 255, 102);
+    background-color: var(--green-lit);
 }
 
 .race-lamp-bulb--amber {
-    background-color: rgb(255, 200, 40);
+    background-color: var(--accent);
 }
 
 .race-lamp-bulb--red {
-    background-color: rgb(255, 59, 48);
+    background-color: var(--red-lit);
 }
 
 .race-lamp-bulb--on {
@@ -3314,22 +3376,23 @@
 }
 
 .race-lamp-word {
-    font-size: 22px;
-    letter-spacing: 3px;
+    font-size: var(--fs-body);
+    letter-spacing: 2px;
     margin-top: 4px;
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
 }
 
 .race-lamp--green .race-lamp-word {
-    color: rgb(64, 255, 102);
+    color: var(--green-lit);
 }
 
 .race-lamp--amber .race-lamp-word {
-    color: rgb(255, 200, 40);
+    color: var(--accent);
 }
 
 .race-lamp--red .race-lamp-word {
-    color: rgb(255, 59, 48);
+    color: var(--red-lit);
 }
 
 /* A thin frame round the whole screen, the light's colour: read without looking up. */
@@ -3341,15 +3404,15 @@
 }
 
 .race-edge--green {
-    border-color: rgba(64, 255, 102, 0.55);
+    border-color: var(--green-edge);
 }
 
 .race-edge--amber {
-    border-color: rgba(255, 200, 40, 0.7);
+    border-color: var(--accent-edge);
 }
 
 .race-edge--red {
-    border-color: rgba(255, 59, 48, 0.85);
+    border-color: var(--red-edge);
 }
 
 /* ---------- The dyno (M-09): the console on the hall's screen (UI/Hud/Modes/DynoScreen; sizes in the screen
@@ -3357,19 +3420,19 @@
 
 .dyno-console {
     flex-grow: 1;
-    padding: 24px 40px 22px 40px;
+    padding: 24px 40px 24px 40px;
     background-color: rgb(8, 12, 20);
     border-width: 4px;
-    border-color: rgba(80, 170, 255, 0.35);
+    border-color: var(--edge-strong);
 }
 
 .dyno-console--cooling {
     background-color: rgb(42, 8, 8);
-    border-color: rgba(255, 74, 61, 0.85);
+    border-color: var(--red-edge);
 }
 
 .dyno-console--done {
-    border-color: rgba(255, 199, 44, 0.6);
+    border-color: var(--accent-edge);
 }
 
 .dyno-curve {
@@ -3394,18 +3457,18 @@
 .dyno-heat-icon {
     width: 64px;
     height: 64px;
-    margin-right: 14px;
+    margin-right: 16px;
     -unity-background-scale-mode: scale-to-fit;
-    -unity-background-image-tint-color: rgb(255, 96, 64);
+    -unity-background-image-tint-color: var(--red-lit);
 }
 
 .dyno-heat-icon--spent {
-    -unity-background-image-tint-color: rgba(255, 255, 255, 0.16);
+    -unity-background-image-tint-color: var(--fill);
 }
 
 .dyno-status {
     flex-grow: 1;
-    font-size: 66px;
+    font-size: var(--fs-d2);
     color: var(--accent);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
@@ -3413,7 +3476,7 @@
 }
 
 .dyno-status--good {
-    color: rgb(92, 255, 122);
+    color: var(--green-text);
 }
 
 .dyno-meta {
@@ -3427,12 +3490,12 @@
 }
 
 .dyno-gear {
-    font-size: 42px;
-    color: rgb(158, 220, 255);
+    font-size: var(--fs-head);
+    color: var(--text-soft);
 }
 
 .dyno-streak {
-    font-size: 36px;
+    font-size: var(--fs-head);
     color: var(--text);
 }
 
@@ -3456,10 +3519,10 @@
     width: 150px;
     height: 150px;
     margin: 0 20px;
-    border-radius: 14px;
+    border-radius: var(--radius);
     border-width: 3px;
-    border-color: rgba(255, 255, 255, 0.22);
-    background-color: rgba(255, 255, 255, 0.05);
+    border-color: var(--edge-hover);
+    background-color: var(--row);
     justify-content: center;
     align-items: center;
 }
@@ -3469,13 +3532,13 @@
     height: 230px;
     border-width: 6px;
     border-color: rgb(255, 255, 255);
-    background-color: rgba(255, 255, 255, 0.1);
+    background-color: var(--fill);
 }
 
 .dyno-key--shift {
     width: 260px;
-    border-color: rgb(255, 199, 44);
-    background-color: rgba(255, 199, 44, 0.16);
+    border-color: var(--accent);
+    background-color: var(--accent-tint);
 }
 
 .dyno-key--active.dyno-key--shift {
@@ -3483,18 +3546,18 @@
 }
 
 .dyno-key--good {
-    border-color: rgb(92, 255, 122);
-    background-color: rgba(92, 255, 122, 0.25);
+    border-color: var(--green-lit);
+    background-color: var(--green-tint);
 }
 
 .dyno-key--bad {
-    border-color: rgb(255, 74, 61);
-    background-color: rgba(255, 74, 61, 0.3);
+    border-color: var(--red-lit);
+    background-color: var(--red-tint);
 }
 
 .dyno-key-letter {
-    font-size: 84px;
-    color: rgb(200, 208, 222);
+    font-size: var(--fs-d3);
+    color: var(--text-soft);
     -unity-text-align: middle-center;
 }
 
@@ -3504,18 +3567,18 @@
 }
 
 .dyno-key--shift .dyno-key-letter {
-    font-size: 58px;
-    color: rgb(255, 214, 102);
+    font-size: var(--fs-d1);
+    color: var(--accent-lit);
 }
 
 .dyno-key--active.dyno-key--shift .dyno-key-letter {
-    font-size: 92px;
+    font-size: var(--fs-d4);
 }
 
 .dyno-key-note {
-    font-size: 30px;
+    font-size: var(--fs-sub);
     letter-spacing: 4px;
-    color: rgb(255, 199, 44);
+    color: var(--accent);
     -unity-text-align: middle-center;
 }
 
@@ -3533,7 +3596,7 @@
 }
 
 .dyno-console--cooling .dyno-big {
-    color: rgb(255, 74, 61);
+    color: var(--red-lit);
 }
 
 .dyno-bottom {
@@ -3545,33 +3608,33 @@
 .dyno-bar {
     flex-grow: 1;
     height: 26px;
-    border-radius: 13px;
-    background-color: rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius);
+    background-color: var(--row-hover);
     overflow: hidden;
 }
 
 .dyno-bar-fill {
     height: 100%;
-    border-radius: 13px;
-    background-color: rgb(77, 242, 122);
+    border-radius: var(--radius);
+    background-color: var(--green-lit);
 }
 
 .dyno-bar-fill--low {
-    background-color: rgb(255, 72, 56);
+    background-color: var(--red-lit);
 }
 
 .dyno-bar-fill--shift {
-    background-color: rgb(255, 199, 44);
+    background-color: var(--accent);
 }
 
 .dyno-bar-fill--cool {
-    background-color: rgb(255, 96, 48);
+    background-color: var(--red-lit);
 }
 
 .dyno-power {
     width: 560px;
-    font-size: 38px;
-    color: rgb(255, 227, 122);
+    font-size: var(--fs-head);
+    color: var(--accent-lit);
     -unity-text-align: middle-right;
 }
 
@@ -3581,7 +3644,7 @@
     bottom: 24px;
     width: 260px;
     height: 200px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
     border-bottom-width: 3px;
     border-bottom-color: var(--accent);
@@ -3604,7 +3667,7 @@
     left: 0;
     right: 0;
     top: 62px;
-    font-size: 78px;
+    font-size: var(--fs-d3);
     color: var(--text);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-font-style: normal;
@@ -3619,8 +3682,8 @@
     left: 0;
     right: 0;
     bottom: 6px;
-    font-size: 20px;
-    letter-spacing: 3px;
+    font-size: var(--fs-small);
+    letter-spacing: 2px;
     color: var(--muted);
 }
 
@@ -3637,10 +3700,10 @@
 .emp-plate {
     flex-direction: row;
     margin-top: 12px;
-    padding: 10px 14px;
-    border-radius: 6px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
     border-bottom-width: 3px;
-    border-color: rgb(184, 90, 255);
+    border-color: var(--accent);
     background-color: var(--hud-plate);
 }
 
@@ -3680,11 +3743,11 @@
     width: 520px;
     height: 14px;
     margin-top: 8px;
-    border-radius: 7px;
+    border-radius: var(--radius);
     overflow: hidden;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: var(--well-strong);
     border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.12);
+    border-color: var(--edge-strong);
 }
 
 .paint-strip-part {
@@ -3698,8 +3761,8 @@
 .drift-combo {
     align-items: center;
     margin-bottom: 8px;
-    padding: 6px 22px 8px 14px;
-    border-radius: 6px;
+    padding: 8px 24px 8px 16px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
     border-bottom-width: 3px;
     border-color: var(--accent);
@@ -3724,11 +3787,11 @@
     top: 0;
     right: 0;
     bottom: 0;
-    color: rgb(92, 255, 122);
+    color: var(--accent);
 }
 
 .drift-combo-chain {
-    font-size: 30px;
+    font-size: var(--fs-sub);
     margin: 0;
     padding: 0;
     color: var(--accent);
@@ -3736,12 +3799,12 @@
 }
 
 .drift-combo-points {
-    font-size: 64px;
+    font-size: var(--fs-d2);
     margin: 0;
     padding: 0;
     color: var(--accent);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 .drift-combo-chips {
@@ -3754,29 +3817,29 @@
 }
 
 .drift-combo-note {
-    font-size: 20px;
+    font-size: var(--fs-small);
     margin-top: 2px;
     color: var(--muted);
 }
 
 .drift-combo--banked {
     border-color: var(--green-lit);
-    background-color: rgba(22, 92, 52, 0.85);
+    background-color: var(--green-plate);
 }
 
 .drift-combo--banked .drift-combo-points,
 .drift-combo--banked .drift-combo-note {
-    color: rgb(120, 236, 160);
+    color: var(--green-text);
 }
 
 .drift-combo--lost {
     border-color: var(--red-lit);
-    background-color: rgba(110, 24, 28, 0.85);
+    background-color: var(--red-plate);
 }
 
 .drift-combo--lost .drift-combo-points,
 .drift-combo--lost .drift-combo-note {
-    color: rgb(255, 140, 140);
+    color: var(--red-text);
 }
 
 /* ---------- C · the match points (HudMatchStrip) ---------- */
@@ -3790,7 +3853,7 @@
 
 .strip-items {
     flex-direction: row;
-    padding: 4px 24px 4px 10px;
+    padding: 4px 24px 4px 12px;
     border-radius: 0;
     background-image: url("Textures/strip.png");
     -unity-background-image-tint-color: var(--hud-plate);
@@ -3804,9 +3867,9 @@
 .strip-item {
     flex-direction: row;
     align-items: center;
-    margin: 0 5px;
+    margin: 0 4px;
     padding: 0 4px;
-    border-radius: 3px;
+    border-radius: var(--radius);
     border-width: 0;
     transition-property: scale, background-color;
     transition-duration: 0.3s;
@@ -3818,23 +3881,23 @@
 }
 
 .strip-item--leader {
-    background-color: rgba(255, 199, 44, 0.22);
+    background-color: var(--accent-tint);
 }
 
 .strip-item--pulse {
     scale: 1.2 1.2;
-    background-color: rgba(255, 199, 44, 0.5);
+    background-color: var(--accent-flash);
 }
 
 .strip-dot {
     width: 14px;
     height: 14px;
     border-radius: 7px;
-    margin-right: 5px;
+    margin-right: 4px;
 }
 
 .strip-points {
-    font-size: 24px;
+    font-size: var(--fs-body);
     margin: 0;
     padding: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
@@ -3844,7 +3907,7 @@
     position: absolute;
     top: -22px;
     right: -6px;
-    font-size: 22px;
+    font-size: var(--fs-body);
     color: var(--accent);
     transition-property: translate, opacity;
     transition-duration: 1.2s;
@@ -3857,11 +3920,11 @@
 }
 
 .strip-match-point {
-    margin-top: 6px;
+    margin-top: 8px;
 }
 
 .hud-strip .twist-chip {
-    margin-top: 6px;
+    margin-top: 8px;
 }
 
 .match-feed {
@@ -3872,7 +3935,7 @@
 
 .personal-plate {
     align-items: flex-start;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .personal-top {
@@ -3881,16 +3944,16 @@
 }
 
 .personal-main {
-    font-size: 76px;
+    font-size: var(--fs-d3);
     margin: 0;
-    padding: 0 6px 0 2px;
+    padding: 0 8px 0 2px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     color: rgb(255, 255, 255);
-    text-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 .personal-trend {
-    font-size: 34px;
+    font-size: var(--fs-head);
     margin-left: 4px;
 }
 
@@ -3903,33 +3966,33 @@
 }
 
 .personal-sub {
-    font-size: 24px;
+    font-size: var(--fs-body);
     letter-spacing: 1px;
     margin-top: -4px;
-    padding: 3px 14px;
+    padding: 4px 16px;
     border-radius: 0;
     border-left-width: 3px;
     border-left-color: var(--accent);
-    background-color: rgba(14, 14, 16, 0.92);
+    background-color: var(--plate);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
 
 /* Through: the plate goes green ("1ST PLACE!", "FINISHED · P3"). */
 .personal-plate--done .personal-main {
-    color: rgb(120, 236, 160);
+    color: var(--green-text);
 }
 
 .personal-plate--done .personal-sub {
     border-left-color: var(--green-lit);
-    background-color: rgba(22, 92, 52, 0.85);
+    background-color: var(--green-plate);
 }
 
 /* The plate's hint, bottom centre under the slots (HudPersonalPlate.Hint). */
 .personal-hint {
-    font-size: 22px;
+    font-size: var(--fs-body);
     margin-top: 8px;
     padding: 4px 16px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 .personal-hint .glyph-row {
@@ -3944,17 +4007,17 @@
     top: 18%;
     width: 760px;
     translate: -50% 0;
-    padding: 18px 24px 22px 24px;
-    border-radius: 6px;
+    padding: 20px 24px 24px 24px;
+    border-radius: var(--radius);
     background-color: var(--panel);
     border-top-width: 3px;
     border-top-color: var(--accent);
 }
 
 .score-table-title {
-    font-size: 40px;
+    font-size: var(--fs-head);
     letter-spacing: 2px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
     -unity-text-align: middle-center;
 }
@@ -3963,9 +4026,9 @@
     flex-direction: row;
     align-items: center;
     height: 44px;
-    margin-bottom: 3px;
+    margin-bottom: 4px;
     padding: 0 12px;
-    border-radius: 3px;
+    border-radius: var(--radius);
     background-color: var(--row);
     border-left-width: 4px;
     border-left-color: rgba(0, 0, 0, 0);
@@ -3978,7 +4041,7 @@
 
 .score-table-row--head .label,
 .score-table-row--head Label {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 2px;
     color: var(--muted);
 }
@@ -3991,14 +4054,14 @@
 
 .score-table-rank {
     width: 44px;
-    font-size: 26px;
+    font-size: var(--fs-body);
     margin: 0;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
 }
 
 .score-table-name {
     flex-grow: 1;
-    font-size: 26px;
+    font-size: var(--fs-body);
     margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -4007,7 +4070,7 @@
 
 .score-table-cell {
     width: 110px;
-    font-size: 26px;
+    font-size: var(--fs-body);
     margin: 0;
     -unity-text-align: middle-right;
 }
@@ -4042,10 +4105,10 @@
 .hud-slot-box {
     width: 88px;
     height: 88px;
-    border-radius: 2px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
     border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.1);
+    border-color: var(--edge-strong);
     transition-property: border-color;
     transition-duration: 0.15s;
 }
@@ -4077,7 +4140,7 @@
     top: 4px;
     right: 4px;
     bottom: 4px;
-    color: rgba(255, 199, 44, 0.85);
+    color: var(--accent);
 }
 
 .hud-slot--cooling .hud-slot-icon {
@@ -4088,7 +4151,7 @@
     position: absolute;
     right: 6px;
     top: 2px;
-    font-size: 22px;
+    font-size: var(--fs-body);
     margin: 0;
     padding: 0;
     color: rgb(255, 255, 255);
@@ -4099,15 +4162,15 @@
 .hud-slot-label {
     flex-direction: row;
     align-items: center;
-    margin-top: 6px;
-    padding: 2px 10px 2px 6px;
-    border-radius: 2px;
+    margin-top: 8px;
+    padding: 2px 12px 2px 8px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
 }
 
 .hud-slot-key {
-    font-size: 20px;
-    margin: 0 6px 0 0;
+    font-size: var(--fs-small);
+    margin: 0 8px 0 0;
     padding: 0;
 }
 
@@ -4117,12 +4180,13 @@
 }
 
 .hud-slot-name {
-    font-size: 22px;
+    font-size: var(--fs-body);
     letter-spacing: 1px;
     margin: 0;
     padding: 0;
     white-space: nowrap;
-    -unity-font-style: bold;
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
     color: var(--text);
 }
@@ -4136,7 +4200,7 @@
     position: absolute;
     left: 6px;
     top: 2px;
-    font-size: 24px;
+    font-size: var(--fs-body);
     margin: 0;
     padding: 0;
     color: rgb(255, 255, 255);
@@ -4148,20 +4212,21 @@
 }
 
 .hud-slot-aim {
-    font-size: 18px;
+    font-size: var(--fs-small);
     letter-spacing: 1px;
     margin: 0 0 0 8px;
-    padding: 1px 6px;
-    border-radius: 3px;
+    padding: 1px 8px;
+    border-radius: var(--radius);
     white-space: nowrap;
-    -unity-font-style: bold;
-    color: rgb(20, 20, 20);
+    -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf");
+    -unity-font-style: normal;
+    color: var(--ink);
     background-color: rgb(255, 255, 255);
 }
 
 .hud-slot--back .hud-slot-aim {
     color: rgb(255, 255, 255);
-    background-color: rgba(255, 255, 255, 0.18);
+    background-color: var(--fill-strong);
 }
 
 /* ---------- Popups over the slots (HudPopups): a number punches in, floats up, fades ---------- */
@@ -4175,13 +4240,13 @@
 .hud-popup {
     position: absolute;
     bottom: 16px;
-    font-size: 44px;
+    font-size: var(--fs-head);
     margin: 0;
     padding: 0;
     white-space: nowrap;
     color: rgb(255, 255, 255);
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.85);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 .hud-popup--gain {
@@ -4210,17 +4275,17 @@
     width: 16px;
     height: 16px;
     rotate: 45deg;
-    border-radius: 2px;
+    border-radius: var(--radius);
     background-color: rgb(255, 255, 255);
     border-width: 2px;
     border-color: rgba(0, 0, 0, 0.6);
 }
 
 .hud-mark-distance {
-    font-size: 20px;
+    font-size: var(--fs-small);
     margin-top: 4px;
-    padding: 0 6px;
-    border-radius: 2px;
+    padding: 0 8px;
+    border-radius: var(--radius);
     background-color: var(--hud-plate);
     text-shadow: 0 0 0 rgba(0, 0, 0, 0);
 }
@@ -4242,8 +4307,8 @@
 .progress-strip {
     flex-direction: row;
     align-items: center;
-    margin-top: 10px;
-    padding: 6px 26px 6px 14px;
+    margin-top: 12px;
+    padding: 8px 28px 8px 16px;
     border-radius: 0;
     background-image: url("Textures/strip.png");
     -unity-background-image-tint-color: var(--hud-plate);
@@ -4255,7 +4320,7 @@
 }
 
 .progress-end {
-    font-size: 20px;
+    font-size: var(--fs-small);
     letter-spacing: 2px;
     margin: 0;
     padding: 0;
@@ -4270,15 +4335,15 @@
 .progress-track {
     width: 600px;
     height: 34px;
-    margin: 0 14px;
+    margin: 0 16px;
     justify-content: center;
 }
 
 /* The line itself, under the dots. */
 .progress-track > .progress-dots {
     height: 4px;
-    border-radius: 2px;
-    background-color: rgba(255, 255, 255, 0.25);
+    border-radius: var(--radius);
+    background-color: var(--fill-strong);
 }
 
 .progress-dot {
@@ -4319,17 +4384,17 @@
 }
 
 .hud-event-main {
-    font-size: 72px;
+    font-size: var(--fs-d3);
     letter-spacing: 2px;
     -unity-font-definition: url("Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
-    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7);
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
 }
 
 .hud-event-sub {
-    font-size: 28px;
+    font-size: var(--fs-sub);
     margin-top: 8px;
-    padding: 6px 22px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+    padding: 8px 24px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
 /* ---------- D · the feed's icon between two names (MatchFeed.Push(HudEvent)) ---------- */
@@ -4338,8 +4403,8 @@
     width: 26px;
     height: 26px;
     margin: 0 8px;
-    border-radius: 4px;
-    background-color: rgba(255, 255, 255, 0.85);
+    border-radius: var(--radius);
+    background-color: var(--white-strong);
     -unity-background-scale-mode: scale-to-fit;
 }
 
@@ -4521,7 +4586,7 @@
 .pad-focus {
     border-width: 3px;
     border-color: var(--accent);
-    background-color: rgba(255, 199, 44, 0.12);
+    background-color: var(--accent-tint);
 }
 
 .menu-btn.pad-focus {
@@ -4544,7 +4609,7 @@
     height: 360px;
     translate: -50% -50%;
     border-radius: 180px;
-    background-color: rgba(10, 12, 16, 0.55);
+    background-color: var(--scrim);
 }
 
 .emote-slot {
@@ -4554,9 +4619,9 @@
     align-items: center;
     justify-content: center;
     border-radius: 55px;
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: var(--row-hover);
     border-width: 2px;
-    border-color: rgba(255, 255, 255, 0.15);
+    border-color: var(--edge-strong);
 }
 
 .emote-slot--up {
@@ -4581,7 +4646,7 @@
 
 .emote-slot--picked {
     border-color: var(--accent);
-    background-color: rgba(255, 199, 44, 0.25);
+    background-color: var(--accent-flash);
     scale: 1.12 1.12;
 }
 

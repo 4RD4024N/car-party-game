@@ -476,7 +476,7 @@ namespace CarParty.Modes
                     P("Ring").Pose(new Vector3(0f, 0.14f * rise, 0f), new Vector3(0f, spin, 0f), 1f + 0.45f * rise);
                     float core = u < 0f ? 1f + 0.06f * Mathf.Sin(h * 6f) : u < 0.12f ? 1f + 1.4f * (u / 0.12f) : 2.4f * (1f - Mathf.Clamp01((u - 0.12f) / 0.2f));
                     P("Core").Pose(new Vector3(0f, u < 0f ? 0f : 0.5f * OutCubic(Mathf.Clamp01(u / 0.3f)), 0f), default, Mathf.Max(0.001f, core));
-                    if (At(0.1f)) FxBursts.Burst(Muzzle(), 1.6f, colour, 14);
+                    // No burst of its own: the bubble swelling out round the car is the moment (CombatRaceNet.Guard).
                     break;
                 }
                 case WeaponType.Emp:
@@ -489,7 +489,7 @@ namespace CarParty.Modes
                     float hum = u < 0f ? 0.04f * Mathf.Sin(h * 9f) : 0f;
                     P("Spike").Pose(default, default, new Vector3(1f + 0.5f * lunge + hum, 1f + 0.5f * lunge + hum, 1f + 0.7f * lunge));
                     Jolt(0.03f * kick, -2f * kick);
-                    if (At(0f)) FxBursts.Electric(Muzzle(), 1.6f, colour);
+                    if (At(0f)) FxBursts.Electric(Muzzle(), 1.6f, CombatRaceNet.ElectricColour);
                     break;
                 }
                 case WeaponType.Teleport:
@@ -556,7 +556,8 @@ namespace CarParty.Modes
                         ghost.Pose(new Vector3(0f, 0.95f * up, 0f), new Vector3(0f, 540f * up, 0f),
                             new Vector3(swell * (1f - 0.3f * stretch), swell * (1f + 0.7f * stretch), swell * (1f - 0.3f * stretch)) * left);
                     }
-                    if (At(0.04f)) FxBursts.Burst(Muzzle(), 1.4f, colour, 12);
+                    // A breath of cold mist off the lantern as it goes.
+                    if (At(0.04f)) FxBursts.Dust(Muzzle(), 0.9f, new Color(0.82f, 0.88f, 0.95f, 0.3f));
                     break;
                 }
                 case WeaponType.Smoke:
@@ -631,7 +632,7 @@ namespace CarParty.Modes
                     yaw = Mathf.Repeat(yaw + (80f + (u >= 0f ? 700f * Mathf.Exp(-u * 3f) : 0f)) * dt, 360f);
                     float flip = u < 0f ? 8f * Mathf.Sin(h * 1.7f) : 720f * OutCubic(Mathf.Clamp01(u / 0.55f));
                     P("Glass").Pose(default, new Vector3(flip, 0f, 0f), u < 0f ? 1f : 1f + 0.45f * Bump(u, 0.4f));
-                    if (At(0.05f)) FxBursts.Pop(Muzzle(), 2.2f, Color.white);
+                    if (At(0.05f)) FxBursts.Glint(Muzzle(), 2f);
                     break;
                 }
             }

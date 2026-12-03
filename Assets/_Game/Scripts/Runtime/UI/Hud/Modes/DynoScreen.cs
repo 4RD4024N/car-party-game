@@ -259,7 +259,7 @@ namespace CarParty.UI.Hud
     /// <summary>The run's power over the round, faint behind the keys; the best so far a dashed line across.</summary>
     public sealed class DynoCurve : VisualElement
     {
-        static readonly Color Line = new(0.32f, 0.68f, 1f, 0.5f);
+        static readonly Color Line = new(1f, 1f, 1f, 0.45f);
         static readonly Color Best = new(1f, 0.82f, 0.25f, 0.45f);
         IReadOnlyList<Vector2> trace;
         int shownCount = -1, shownPeak = -1;

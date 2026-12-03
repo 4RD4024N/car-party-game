@@ -108,7 +108,7 @@ namespace CarParty.UI
                     if (icon) logo.style.backgroundImage = icon;
                     var (_, accent) = ModeCard.LookOf(mode);
                     var title = Text(mode.DisplayName, "stat-card-name");
-                    title.style.color = accent;
+                    card.style.borderLeftColor = accent; // the mode's colour as the card's edge, never its text
                     var head = With(new VisualElement(), "stat-card-head");
                     head.Add(logo);
                     head.Add(title);
@@ -138,7 +138,7 @@ namespace CarParty.UI
             var head = With(new VisualElement(), "level-head");
             head.Add(Text(Loc.T("results.level", ("a", level)), "level-number"));
             string into = level >= Progression.MaxLevel ? Loc.T("ui.level.max")
-                : $"{xp - Progression.XpAtLevel(level)} / {Progression.XpToNext(level)} XP";
+                : Loc.T("ui.level.progress", ("a", xp - Progression.XpAtLevel(level)), ("b", Progression.XpToNext(level)));
             head.Add(Text(into, "level-xp"));
             block.Add(head);
             var bar = With(new VisualElement(), "level-bar");
