@@ -8,18 +8,14 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// Helpers for the modelled race courses (the combat race's maps): gate widths, centre lines from
-    /// ArtSource/Tracks/&lt;Name&gt;.path.json. The race's own tracks are generated (TrackGen, Map_Race_*).
-    /// </summary>
+    /// <summary>Helpers for the combat race's modelled courses: gate widths and centre lines from ArtSource/Tracks.</summary>
     public static partial class PrototypeBuilder
     {
         const float TrackRoundTime = 240f;
         const int TrackLaps = 1;
-        /// <summary>The camera sees the far side of a track (mountains, the sea) without the playground's short range.</summary>
         const float TrackCameraRange = 1500f;
 
-        /// <summary>Pillars just inside the walls either side of the gate (6-11 m from the centre).</summary>
+        // pillars just inside the walls, 6-11 m from the centre
         static float GateHalfWidth(Pose gate, Transform track)
         {
             Vector3 origin = gate.position + Vector3.up * 1f;
@@ -39,10 +35,7 @@ namespace CarParty.EditorTools
             public float[] path;
         }
 
-        /// <summary>
-        /// The track's centre line from ArtSource/Tracks/&lt;model&gt;.path.json (Blender coordinates), mapped into the scene by
-        /// matching its gate points to the imported gate markers.
-        /// </summary>
+        // path.json is in Blender coordinates; mapped into the scene by matching gate points to the markers
         static Vector3[] LoadTrackPath(string model, Vector3[] gateMarkers)
         {
             string file = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "ArtSource", "Tracks", model + ".path.json"));
@@ -60,8 +53,7 @@ namespace CarParty.EditorTools
                 return System.Array.Empty<Vector3>();
             }
 
-            // Blender is Z up; the import turns its ground plane into Unity's X/Z with some flip. Try them all, keep the
-            // one that lands the gates on the markers.
+            // the import flips the ground plane some way: try every flip, keep the one that lands gates on markers
             System.Func<Vector3, Vector3> best = null;
             float bestError = float.MaxValue;
             foreach (bool swap in new[] { false, true })

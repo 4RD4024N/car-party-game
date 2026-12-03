@@ -3,34 +3,25 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>What one build produced, kept in memory for the editor's views and stats.</summary>
     public class TrackBuildResult
     {
         public TrackSpline spline;
         public TrackSample[] samples;
         public TrackAnalysis analysis;
-        /// <summary>What lies either side of the road at each sample (with the driving analysis only).</summary>
         public CrossSection[] sections;
-        /// <summary>Barrier runs and the race's layout (with the driving analysis only).</summary>
         public List<BarrierRun> barrierRuns = new();
         public RaceLayout race;
-        /// <summary>The barrier pieces built (full builds only), with their type, for build steps.</summary>
         public List<(GameObject piece, BarrierType type)> barriers = new();
-        /// <summary>The land and the bridges (full builds with terrain only).</summary>
         public Terrain terrain;
         public List<GameObject> bridges = new();
         public bool terrainBuilt;
-        /// <summary>Grandstands, brake boards, marshal posts, and how many things were scattered (with terrain only).</summary>
         public List<TracksideProp> trackside = new();
         public int scatterCount;
-        /// <summary>The marks on the track and the loose things to knock over (full builds only).</summary>
         public List<DecalStrip> marks = new();
         public List<(GameObject thing, LooseKind kind)> loose = new();
 
-        /// <summary>How long each stage of the build took (ms), in order.</summary>
         public List<(string stage, double ms)> stageTimes = new();
 
-        /// <summary>What the build costs to draw, per part of the track (full builds only).</summary>
         public List<RenderCost> costs = new();
         public int treeInstances;
         public float length;
@@ -41,23 +32,16 @@ namespace CarParty.TrackGen
         public bool HasErrors => issues.Exists(i => i.severity == TrackIssueSeverity.Error);
     }
 
-    /// <summary>What one part of the track costs to draw and to collide with.</summary>
     public struct RenderCost
     {
         public string part;
         public int renderers, materialSlots, shadowCasters, triangles, vertices, colliders, lodGroups;
     }
 
-    /// <summary>
-    /// Builds a track from a <see cref="TrackDefinition"/> under this object: the steps run in order (spline, samples,
-    /// validation, analysis, cross-sections, barrier plan, race layout, road mesh, barriers, surface map, then any
-    /// <see cref="ITrackBuildStep"/>s on this object)
-    /// and each one's output is plain data for the next. Everything it makes lives under the
-    /// "Generated" child and is replaced on every build; nothing else in the scene is touched.
-    /// </summary>
+    /// <summary>Builds a track from a <see cref="TrackDefinition"/> into the "Generated" child, replaced on every build.</summary>
     [ExecuteAlways]
     [DisallowMultipleComponent]
-    [DefaultExecutionOrder(-500)] // built before anything else in its scene wakes up
+    [DefaultExecutionOrder(-500)]
     public class TrackGenerator : MonoBehaviour
     {
         public const string GeneratedRootName = "Generated";
@@ -102,15 +86,13 @@ namespace CarParty.TrackGen
             set => buildOnLoad = value;
         }
 
-        /// <summary>What a build made while playing (meshes, the land's data): not assets, so destroyed with the track.</summary>
         readonly List<Object> owned = new();
 
         void Awake()
         {
             if (!buildOnLoad || !Application.isPlaying) return;
             Generate();
-            // What was built never moves: batched as the editor's static flags would have had it at build time. Not the
-            // loose cones and tyres, which move.
+            // static batching at runtime, except the loose cones and tyres
             var root = transform.Find(GeneratedRootName);
             if (!root) return;
             foreach (var part in new[] { RoadRootName, BarrierRootName, BridgeRootName, TracksideRootName })
@@ -126,7 +108,6 @@ namespace CarParty.TrackGen
         void OnEnable()
         {
             if (!buildOnLoad || Application.isPlaying) return;
-            // A preview for the editor, built once the scene has finished opening (never while a player is built).
             UnityEditor.EditorApplication.delayCall += () =>
             {
                 if (this && isActiveAndEnabled && !Application.isPlaying && !UnityEditor.BuildPipeline.isBuildingPlayer
@@ -142,7 +123,7 @@ namespace CarParty.TrackGen
             var root = transform.Find(GeneratedRootName);
             if (root)
             {
-                // Static batching swapped in its combined meshes: those go too.
+                // static batching swapped in combined meshes
                 foreach (var filter in root.GetComponentsInChildren<MeshFilter>(true))
                     if (filter.sharedMesh && filter.sharedMesh.name.StartsWith("Combined Mesh") && !owned.Contains(filter.sharedMesh))
                         owned.Add(filter.sharedMesh);
@@ -152,10 +133,6 @@ namespace CarParty.TrackGen
             owned.Clear();
         }
 
-        /// <summary>
-        /// A track built on load: the meshes and the land's data the generator made are remembered so they go with the track
-        /// (they are no assets, and nothing else would ever free them).
-        /// </summary>
         void Own(Transform root)
         {
             owned.Clear();
@@ -170,7 +147,6 @@ namespace CarParty.TrackGen
 #endif
         }
 
-        /// <summary>A track built on load, in the editor: everything under the root is left out of the saved scene and a player build.</summary>
         void KeepOutOfScene(Transform root)
         {
             if (Application.isPlaying) return;
@@ -179,7 +155,7 @@ namespace CarParty.TrackGen
             foreach (var o in owned) o.hideFlags |= notSaved;
         }
 
-        /// <summary>Materials in submesh (<see cref="BandType"/>) order; a missing one falls back to the asphalt's.</summary>
+        // submesh (BandType) order; a missing one falls back to asphalt
         public Material[] BandMaterials => new[]
         {
             roadMaterial,
@@ -212,7 +188,6 @@ namespace CarParty.TrackGen
             _ => concreteMaterial,
         };
 
-        /// <summary>Trackside materials: "Seat", "Board", "Stripe", "Marshal" (structure uses the concrete wall's).</summary>
         public Material GetPropMaterial(string slot) => slot switch
         {
             "Seat" => seatMaterial,
@@ -247,7 +222,6 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>True when the band has a material of its own (not the asphalt's stand-in).</summary>
         public bool HasOwnBandMaterial(BandType band) => band switch
         {
             BandType.Asphalt => roadMaterial,
@@ -259,13 +233,9 @@ namespace CarParty.TrackGen
             _ => false,
         };
 
-        /// <summary>The last build (null until one ran since the scripts were loaded).</summary>
         public TrackBuildResult LastResult { get; private set; }
 
-        /// <summary>
-        /// Samples, checks and (with <paramref name="driving"/>) the driving analysis, no meshes. Without the driving analysis
-        /// it is cheap enough to run on every handle drag; the editor runs the full one when the mouse lets go.
-        /// </summary>
+        /// <summary>No meshes. Without <paramref name="driving"/> it is cheap enough to run on every handle drag.</summary>
         public TrackBuildResult Analyse(bool driving = true)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -301,10 +271,7 @@ namespace CarParty.TrackGen
             return result;
         }
 
-        /// <summary>
-        /// The whole track: analysis, then everything built in place of the old. Without <paramref name="withTerrain"/> the
-        /// land and bridges are left as they were (they take the longest; the editor rebuilds them on request).
-        /// </summary>
+        /// <summary>Without <paramref name="withTerrain"/> the land and bridges are left as they were (the slowest part).</summary>
         public TrackBuildResult Generate(bool withTerrain = true)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
@@ -337,11 +304,10 @@ namespace CarParty.TrackGen
                 go.transform.SetParent(roadRoot, false);
                 go.AddComponent<MeshFilter>().sharedMesh = chunk.mesh;
                 var meshRenderer = go.AddComponent<MeshRenderer>();
-                // One material per kept submesh, in its band's order (empty bands were dropped from the chunk).
                 meshRenderer.sharedMaterials = chunk.bands != null
                     ? System.Array.ConvertAll(chunk.bands, b => materials[(int)b])
                     : new[] { roadMaterial };
-                // Flat ground: its shadow would fall on itself. It still receives the cars' and barriers' shadows.
+                // flat ground would only shadow itself
                 meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 MarkStatic(go);
                 if (definition.road.generateColliders) go.AddComponent<MeshCollider>().sharedMesh = chunk.mesh;
@@ -368,12 +334,11 @@ namespace CarParty.TrackGen
                 result.terrain = existing ? existing.GetComponent<Terrain>() : null;
             }
 
-            // The band lookup the game's surface physics (and anything else) asks at run time.
             var map = root.GetComponent<TrackSurfaceMap>();
             if (!map) map = root.gameObject.AddComponent<TrackSurfaceMap>();
             map.Bake(result.samples, result.sections);
 
-            // What the generator itself made (not the build steps', whose gates use Unity's own primitive meshes).
+            // owns only the generator's meshes, not the build steps'
             if (buildOnLoad) Own(root);
             foreach (var step in GetComponents<ITrackBuildStep>()) step.OnTrackBuilt(this, result, chunkObjects);
             Lap("Surface map and build steps");
@@ -383,7 +348,6 @@ namespace CarParty.TrackGen
             return result;
         }
 
-        /// <summary>What each part under the generated root costs: renderers, material slots, shadows, triangles, colliders.</summary>
         static void Measure(Transform root, TrackBuildResult result)
         {
             result.costs.Clear();
@@ -394,7 +358,7 @@ namespace CarParty.TrackGen
                 {
                     var filter = meshRenderer.GetComponent<MeshFilter>();
                     if (!filter || !filter.sharedMesh) continue;
-                    // Only what is drawn up close counts: a LOD group's far meshes are drawn instead, never as well.
+                    // only LOD0 counts, far meshes replace it
                     var group = meshRenderer.GetComponentInParent<LODGroup>();
                     if (group && group.GetLODs().Length > 1 && System.Array.IndexOf(group.GetLODs()[0].renderers, meshRenderer) < 0) continue;
                     cost.renderers++;
@@ -412,10 +376,6 @@ namespace CarParty.TrackGen
             result.treeInstances = terrain && terrain.terrainData ? terrain.terrainData.treeInstanceCount : 0;
         }
 
-        /// <summary>
-        /// Never moves, so Unity may batch it with its neighbours and cull it behind occluders (editor only: the flags are
-        /// read when the scene is built or played).
-        /// </summary>
         static void MarkStatic(GameObject go)
         {
 #if UNITY_EDITOR
@@ -432,7 +392,6 @@ namespace CarParty.TrackGen
             var line = new TrackLine(result.samples, definition.closed, result.length);
             int seed = definition.terrain != null ? definition.terrain.seed : 1;
 
-            // The marks: one mesh, no shadows, nothing to collide with.
             result.marks = DebrisPlanner.PlanMarks(line, result.analysis, result.sections, definition.debris, seed);
             if (result.marks.Count > 0)
             {
@@ -447,7 +406,6 @@ namespace CarParty.TrackGen
                 if (decalMaterial) meshRenderer.sharedMaterial = decalMaterial;
             }
 
-            // The loose things: asleep until something hits them; the game's set-up puts them back every round.
             Mesh cone = null, tyre = null;
             int index = 0;
             foreach (var thing in DebrisPlanner.PlanLoose(line, result.analysis, result.sections, definition.debris))
@@ -494,9 +452,7 @@ namespace CarParty.TrackGen
                     MarkStatic(go);
                     if (piece.distant)
                     {
-                        // Tyre walls: every stack up close, one banded strip further away, nothing when tiny. The size the
-                        // LOD group judges by is the whole piece (up to a chunk long), so close means its middle within
-                        // about 150 m.
+                        // LOD size is the whole piece (up to a chunk long), so near means its middle within ~150 m
                         var near = Part(go.transform, "Near", piece.visual, material);
                         var far = Part(go.transform, "Far", piece.distant, material);
                         far.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -510,7 +466,7 @@ namespace CarParty.TrackGen
                         var meshRenderer = go.AddComponent<MeshRenderer>();
                         if (material) meshRenderer.sharedMaterial = material;
                     }
-                    // What a car hits is the plain strip, not the posts and tyres it sees.
+                    // collider is the plain strip, not the posts and tyres
                     var meshCollider = go.AddComponent<MeshCollider>();
                     meshCollider.sharedMesh = piece.collider;
                     result.barriers.Add((go, run.type));
@@ -547,7 +503,7 @@ namespace CarParty.TrackGen
             var line = new TrackLine(result.samples, definition.closed, result.length);
             var land = new TrackTerrainBuilder(line, result.sections, definition.terrain);
 
-            // Trackside things first (they need particular spots), then the biome's growth around them.
+            // trackside things need particular spots, so they go first
             definition.trackside ??= new TracksideSettings();
             var occupancy = new Occupancy();
             result.trackside = TracksidePlanner.Plan(line, result.analysis, result.sections, land, definition.trackside,
@@ -560,14 +516,14 @@ namespace CarParty.TrackGen
             var layers = biome && biome.terrainLayers != null && biome.terrainLayers.Length >= 3 && System.Array.TrueForAll(biome.terrainLayers, l => l)
                 ? biome.terrainLayers : definition.terrain.layers;
             land.Apply(data, layers);
-            // Grass keeps clear of the trackside things only (not of every tree: it grows round their trunks).
+            // grass avoids trackside things only, it grows round trunks
             land.ApplyVegetation(data, biome, scatter, PropFootprints(result.trackside));
             BuildTrackside(tracksideRoot, result.trackside);
 
             var go = Terrain.CreateTerrainGameObject(data);
             go.name = TerrainName;
             go.transform.SetParent(root, false);
-            // A terrain ignores its parents' rotation and scale; the generator is expected to have neither.
+            // terrain ignores parent rotation and scale
             go.transform.position = transform.TransformPoint(land.TerrainOrigin);
             result.terrain = go.GetComponent<Terrain>();
             result.terrain.drawInstanced = true;
@@ -590,7 +546,6 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>The ground under grandstands and marshal posts, as circles every couple of metres.</summary>
         static Occupancy PropFootprints(List<TracksideProp> props)
         {
             var footprint = new Occupancy(4f);
@@ -643,11 +598,7 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>
-        /// The terrain's data: in the editor, an asset next to the definition (a scene cannot hold terrain data itself), made
-        /// once and refilled on every build so references to it stay good; otherwise (playing, or built on load) a fresh one
-        /// in memory.
-        /// </summary>
+        // editor: an asset next to the definition, reused so references stay good; otherwise in memory
         TerrainData TerrainDataFor()
         {
 #if UNITY_EDITOR
@@ -664,7 +615,6 @@ namespace CarParty.TrackGen
             return new TerrainData { name = (definition ? definition.name : "Track") + "_Terrain" };
         }
 
-        /// <summary>Removes everything the generator made.</summary>
         public void Clear()
         {
             var root = transform.Find(GeneratedRootName);
@@ -673,7 +623,6 @@ namespace CarParty.TrackGen
             DestroyWithMeshes(root.gameObject);
         }
 
-        // Terrain data made in memory (no asset behind it) is the generator's to destroy; an asset is left alone.
         static void DestroyMemoryTerrainData(Transform under)
         {
 #if UNITY_EDITOR
@@ -701,13 +650,13 @@ namespace CarParty.TrackGen
             return go.transform;
         }
 
-        // The meshes are made by the generator and owned by nobody else: destroy them with their objects, or they leak.
+        // meshes are ours alone, destroying only the objects would leak them
         static void DestroyWithMeshes(GameObject go)
         {
             foreach (var filter in go.GetComponentsInChildren<MeshFilter>(true))
                 if (filter.sharedMesh) DestroyGenerated(filter.sharedMesh);
             foreach (var meshCollider in go.GetComponentsInChildren<MeshCollider>(true))
-                if (meshCollider.sharedMesh) DestroyGenerated(meshCollider.sharedMesh); // already gone if it was the filter's
+                if (meshCollider.sharedMesh) DestroyGenerated(meshCollider.sharedMesh);
             DestroyGenerated(go);
         }
 

@@ -74,39 +74,33 @@ namespace CarParty.TrackGen
     }
 
     /// <summary>
-    /// For every point of a horizontal grid, the nearest stretch of track and where the point lies relative to it: sideways
-    /// offset, how far past that side's barrier, and the height of the track's surface there. The land is shaped from it.
-    /// <para>
-    /// Searching samples per point would be (cells × samples); instead each segment between two samples stamps the cells in
-    /// its own reach, projecting each onto the segment, and a cell keeps the best claim. Where two stretches both claim a
-    /// cell inside their barriers (one road over another), the lower one wins: the ground belongs to the lower road and the
-    /// upper one becomes a bridge.
-    /// </para>
+    /// Per grid cell: the nearest stretch of track, sideways offset, distance past the barrier and surface height.
+    /// Each segment stamps the cells in its reach instead of every cell searching all samples.
+    /// Where two roads claim a cell inside their barriers the lower wins and the upper becomes a bridge.
     /// </summary>
     public class TrackDistanceField
     {
         public struct Cell
         {
-            public int segment;     // the segment's first sample, -1: nothing in reach
+            public int segment;     // first sample of the segment, -1 if out of reach
             public float t;         // along it, 0..1
-            public float lateral;   // sideways from the centre line (m, + right)
-            public float beyond;    // past that side's barrier (m, negative inside it)
-            public float surfaceY;  // the track's surface height there (at the barrier foot when outside)
-            public float pastRoad;  // past that side's road edge (m, negative on the road)
-            public BandType band;   // what the track is made of there (None past its last band: the barrier gap and beyond)
+            public float lateral;   // m, + right
+            public float beyond;    // past the barrier, m, negative inside
+            public float surfaceY;  // at the barrier foot when outside
+            public float pastRoad;  // past the road edge, m, negative on the road
+            public BandType band;   // None past the last band
 
-            // The nearest claim from another part of the track (further along it than OtherPart), or segment2 -1: where two
-            // parts of the track run near each other (the legs of a hairpin), the land between them is a blend of both banks.
+            // runner-up claim from another part of the track (hairpin legs), -1 if none; their banks blend
             public int segment2;
             public float beyond2, surfaceY2;
         }
 
-        /// <summary>Claims from stretches this far apart along the track are other parts of it (m).</summary>
+        // claims this far apart along the track count as other parts, m
         public const float OtherPart = 60f;
 
         public readonly int resolution;
-        public readonly Vector2 origin;     // grid point (0,0), local x/z
-        public readonly Vector2 size;       // extent covered, local x/z
+        public readonly Vector2 origin;     // grid point (0,0)
+        public readonly Vector2 size;
         public readonly Cell[] cells;        // [z * resolution + x]
 
         public TrackDistanceField(int resolution, Vector2 origin, Vector2 size)
@@ -122,7 +116,6 @@ namespace CarParty.TrackGen
 
         public ref Cell At(int x, int z) => ref cells[z * resolution + x];
 
-        /// <summary>The field for a track, stamping every cell up to <paramref name="reach"/> metres past the barriers.</summary>
         public static TrackDistanceField Build(TrackLine line, CrossSection[] sections, int resolution, Vector2 origin, Vector2 size,
             float reach)
         {
@@ -150,17 +143,14 @@ namespace CarParty.TrackGen
                 int z0 = Mathf.Max(0, Mathf.FloorToInt((min.y - origin.y) / stepZ));
                 int z1 = Mathf.Min(resolution - 1, Mathf.CeilToInt((max.y - origin.y) / stepZ));
 
-                // Horizontal right at either end, and how much the banked surface rises per horizontal metre to the right.
                 Horizontal(a.right, out var ra, out float slopeA);
                 Horizontal(b.right, out var rb, out float slopeB);
 
-                // The box around a segment is mostly ground beside its neighbours: a cheap check of how far along the segment
-                // a cell projects throws those out before any real work (the end allowance below, at the widest).
+                // cheap projection check throws out the box's cells that belong to neighbouring segments
                 float segmentLength = Mathf.Sqrt(len2);
                 float endSlack = (0.6f * segmentLength + 0.06f * extent + 0.5f) / segmentLength;
 
-                // How far along the segment a cell projects is linear in x along a row: s = sx·x + s0(z). So each row's
-                // cells beside the segment are one x interval, found by a division, and only those are visited.
+                // projection is linear in x along a row (s = sx·x + s0(z)), so each row's cells are one interval
                 float sMin = -endSlack, sMax = 1f + endSlack;
                 float sx = d.x * stepX / len2;
                 for (int z = z0; z <= z1; z++)
@@ -188,29 +178,26 @@ namespace CarParty.TrackGen
                         Vector2 c = p0 + d * t;
                         Vector2 right = Vector2.Lerp(ra, rb, t).normalized;
                         float lateral = Vector2.Dot(q - c, right);
-                        // A point off the segment's end belongs to the neighbouring segment, unless it is in the wedge between
-                        // the two on the outside of a bend, which widens with distance from the road (samples turn ≤ a few
-                        // degrees apart: tan 3° ≈ 0.05).
+                        // off the end belongs to the neighbour, unless in the outer-bend wedge (samples turn a few degrees: tan 3° ≈ 0.05)
                         float alongOff = (q - c - right * lateral).magnitude;
                         if (alongOff > 0.6f * Mathf.Sqrt(len2) + 0.06f * Mathf.Abs(lateral) + 0.5f) continue;
-    
+
                         bool onRight = lateral >= 0f;
                         float barrier = Mathf.Lerp(Outer(a, sa, onRight), Outer(b, sb, onRight), t);
                         float beyond = Mathf.Abs(lateral) - barrier;
                         if (beyond > reach) continue;
-    
+
                         float y = Mathf.Lerp(a.position.y, b.position.y, t);
                         float slope = Mathf.Lerp(slopeA, slopeB, t);
-                        float onSurface = Mathf.Clamp(lateral, -barrier, barrier); // outside: the barrier foot
+                        float onSurface = Mathf.Clamp(lateral, -barrier, barrier);
                         float surfaceY = y + slope * onSurface;
                         float road = onRight ? Mathf.Lerp(a.widthRight, b.widthRight, t) : Mathf.Lerp(a.widthLeft, b.widthLeft, t);
                         float pastRoad = Mathf.Abs(lateral) - road;
                         var band = BandOf(pastRoad, t < 0.5f ? sa.Side(onRight) : sb.Side(onRight));
-    
+
                         ref var cell = ref field.At(x, z);
                         if (cell.segment >= 0 && !Better(beyond, surfaceY, cell.beyond, cell.surfaceY))
                         {
-                            // Not the nearest, but maybe the nearest of another part of the track.
                             if (line.Separation(i, cell.segment) > OtherPart && (cell.segment2 < 0 || beyond < cell.beyond2))
                             {
                                 cell.segment2 = i;
@@ -221,8 +208,7 @@ namespace CarParty.TrackGen
                         }
                         if (cell.segment >= 0)
                         {
-                            // The old nearest is now the runner-up if it belongs to another part; a claim of the new nearest's
-                            // own part as runner-up would no longer be another part.
+                            // old nearest becomes runner-up only if it is another part
                             if (line.Separation(i, cell.segment) > OtherPart)
                             {
                                 if (cell.segment2 < 0 || cell.beyond < cell.beyond2 || line.Separation(i, cell.segment2) <= OtherPart)
@@ -248,7 +234,6 @@ namespace CarParty.TrackGen
             return field;
         }
 
-        /// <summary>The band at <paramref name="pastRoad"/> metres past the road's edge (negative: on the road).</summary>
         public static BandType BandOf(float pastRoad, SideBands side)
         {
             if (pastRoad <= 0f) return pastRoad > -side.line ? BandType.EdgeLine : BandType.Asphalt;
@@ -258,14 +243,13 @@ namespace CarParty.TrackGen
             return BandType.None;
         }
 
-        /// <summary>From the centre line to the barrier on one side (m).</summary>
         public static float Outer(TrackSample s, CrossSection section, bool right)
         {
             var side = section.Side(right);
             return (right ? s.widthRight : s.widthLeft) + side.Beyond + side.barrierGap;
         }
 
-        // Both inside their barriers: the lower road keeps the ground. Otherwise: the one the point is nearer to (less beyond).
+        // inside both barriers the lower road wins, otherwise the nearer (less beyond)
         static bool Better(float beyond, float y, float oldBeyond, float oldY)
         {
             if (beyond <= 0f && oldBeyond <= 0f) return y < oldY - 0.01f || (Mathf.Abs(y - oldY) <= 0.01f && beyond < oldBeyond);

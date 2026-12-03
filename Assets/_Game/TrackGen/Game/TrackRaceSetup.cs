@@ -6,19 +6,7 @@ using UnityEngine;
 
 namespace CarParty.TrackGen.Game
 {
-    /// <summary>
-    /// Makes a generated track raceable in the game's YARIŞ mode, after every build:
-    /// <list type="bullet">
-    /// <item>gate arches (two pillars and a banner, the shape <see cref="RaceTrackSet"/> fits to the road at run time),
-    /// starting grid markers;</item>
-    /// <item>a <see cref="RaceTrackSet"/> with the one track: gates, their widths, banners, grid, fall height and the racing
-    /// line as the bots' path;</item>
-    /// <item><see cref="MapLinks"/> that hand that set to the always-loaded <see cref="RaceMode"/> when this scene loads as a
-    /// map, the way the game's own track scenes do;</item>
-    /// <item>what the barriers are made of for impacts: tyres rubber, armco steel, concrete concrete.</item>
-    /// </list>
-    /// The scene still has to be on the race's map list: this component's inspector has the button for that.
-    /// </summary>
+    /// <summary>After every build, makes a generated track raceable: gates, grid, a <see cref="RaceTrackSet"/>, map links and impact surfaces.</summary>
     [DisallowMultipleComponent]
     public class TrackRaceSetup : MonoBehaviour, ITrackBuildStep
     {
@@ -45,11 +33,10 @@ namespace CarParty.TrackGen.Game
             foreach (var (thing, kind) in result.loose)
             {
                 ImpactSurfaceTag.Set(thing, kind == LooseKind.Cone ? ImpactSurface.Plastic : ImpactSurface.Rubber);
-                if (!thing.GetComponent<LightProp>()) thing.AddComponent<LightProp>(); // knocked by cars, not met
+                if (!thing.GetComponent<LightProp>()) thing.AddComponent<LightProp>();
             }
             if (result.loose.Count > 0)
             {
-                // Back in place at every round's countdown.
                 var debris = result.loose[0].thing.transform.parent;
                 if (debris && !debris.GetComponent<TrackRoundReset>()) debris.gameObject.AddComponent<TrackRoundReset>();
             }
@@ -63,7 +50,7 @@ namespace CarParty.TrackGen.Game
             var root = new GameObject(RaceRootName).transform;
             root.SetParent(generated, false);
 
-            // Gates: the poses are in the generator's space; their objects live under it, so local is right.
+            // poses are in the generator's space and the objects live under it
             var gates = new Transform[layout.gates.Length];
             var banners = new Renderer[layout.gates.Length];
             for (int i = 0; i < gates.Length; i++)
@@ -80,7 +67,7 @@ namespace CarParty.TrackGen.Game
                 }
                 var banner = Primitive(PrimitiveType.Cube, "Banner", gate, bannerMaterial);
                 banner.localPosition = new Vector3(0f, GateHeight, 0f);
-                banner.localScale = new Vector3(half * 2f + 0.5f, 1.2f, 0.4f); // ends inside the pillars
+                banner.localScale = new Vector3(half * 2f + 0.5f, 1.2f, 0.4f);
                 gates[i] = gate;
                 banners[i] = banner.GetComponent<Renderer>();
             }
@@ -94,7 +81,6 @@ namespace CarParty.TrackGen.Game
                 spawns[i] = spawn;
             }
 
-            // The race reads world positions: the path and fall height go out of the generator's space.
             var toWorld = generator.transform;
             var path = new Vector3[layout.path.Length];
             for (int i = 0; i < path.Length; i++) path[i] = toWorld.TransformPoint(layout.path[i]);
@@ -113,9 +99,7 @@ namespace CarParty.TrackGen.Game
                 gatePathIndex = (int[])layout.gatePathIndex.Clone(),
             });
 
-            // Hand the set to the always-loaded race when this scene loads as one of its maps (as the game's own track scenes do).
-            // Built inactive: the links wake up (and tell the loading screen the map is ready) only once they are filled in,
-            // which matters for a track built as its scene loads.
+            // built inactive so the links wake up only once filled in (matters when built on load)
             var linksObject = new GameObject("MapLinks");
             linksObject.SetActive(false);
             linksObject.transform.SetParent(root, false);
@@ -140,7 +124,6 @@ namespace CarParty.TrackGen.Game
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
             go.transform.SetParent(parent, false);
-            // Only a look: nothing in a gate stops a car.
             var collider = go.GetComponent<Collider>();
             if (collider) Remove(collider);
             if (material) go.GetComponent<Renderer>().sharedMaterial = material;

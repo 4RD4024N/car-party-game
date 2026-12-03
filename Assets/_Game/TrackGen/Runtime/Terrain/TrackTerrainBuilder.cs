@@ -3,21 +3,11 @@ using UnityEngine;
 
 namespace CarParty.TrackGen
 {
-    /// <summary>
-    /// Shapes the land around a track (pure data: heights and paint weights, in metres; <see cref="Apply"/> writes them to a
-    /// Unity <see cref="TerrainData"/>):
-    /// <list type="bullet">
-    /// <item>under the road and its bands: just below their surface, so it never shows through;</item>
-    /// <item>past the barrier: level with its foot for a short platform, then blending over <c>blend</c> metres into
-    /// fractal hills, never steeper than <c>maxSlope</c> from the track (cut into a hillside, built up over a dip);</item>
-    /// <item>far from the track: the hills alone.</item>
-    /// </list>
-    /// Paint: rock where it is steep, dirt in a strip past the barriers, grass everywhere else.
-    /// </summary>
+    /// <summary>Land heights and paint weights around a track as plain data; <see cref="Apply"/> writes them to a TerrainData.</summary>
     public class TrackTerrainBuilder
     {
         public readonly TrackDistanceField field;
-        public readonly float[,] heights;  // [z, x], metres (local y)
+        public readonly float[,] heights;  // [z, x] local y
         public readonly float minHeight, maxHeight;
         readonly TrackTerrainSettings settings;
         readonly float meanTrackY;
@@ -33,7 +23,6 @@ namespace CarParty.TrackGen
             noiseOffsetX = (float)random.NextDouble() * 10000f;
             noiseOffsetZ = (float)random.NextDouble() * 10000f;
 
-            // The area: the barriers' extent plus the margin, square heightmap over a rectangle.
             Vector2 min = new(float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue);
             float sumY = 0f;
             for (int i = 0; i < samples.Length; i++)
@@ -74,20 +63,12 @@ namespace CarParty.TrackGen
             }
         }
 
-        /// <summary>Passes of the smoothing over the land past the platform (each a 1-2-1 blur across, then along).</summary>
         static int BankSmoothing = 1;
 
-        /// <summary>Drops of rain per heightmap point of bank, at full erosion.</summary>
         const float DropletsPerCell = 1.2f;
 
-        /// <summary>
-        /// Shapes the banks beside the track like real ground. The creases where a cut or fill bank meets the platform below
-        /// and the hills above are sharp (the bank is clamped to <c>maxSlope</c>), and a sharp line running across the
-        /// heightmap's grid at an angle comes out as a row of teeth down the whole bank: a light smoothing takes the teeth
-        /// off, then rain (<see cref="TerrainErosion"/>) cuts rills and gullies down the banks and leaves fans of soil at
-        /// their feet. The road, its bands and the platform are left exactly as they are: both fade in over the few metres
-        /// past the platform, and no bank ends up steeper than the limit beside it.
-        /// </summary>
+        // the clamped bank has sharp creases that alias into teeth on the grid: blur them, then erode
+        // gullies; road, bands and platform stay untouched
         void SmoothBanks()
         {
             int res = field.resolution;
@@ -100,7 +81,7 @@ namespace CarParty.TrackGen
                 ref var cell = ref field.At(x, z);
                 if (cell.segment < 0)
                 {
-                    weight[z, x] = 1f; // the hills: rain runs on into them, but none is started out there
+                    weight[z, x] = 1f; // rain runs on into the hills but none starts there
                     continue;
                 }
                 float past = cell.beyond - settings.platform;
@@ -137,8 +118,7 @@ namespace CarParty.TrackGen
                 TerrainErosion.Erode(heights, weight, rainOn, cellSize, TerrainErosion.Settings.Default(droplets), settings.seed);
             }
 
-            // Neither the smoothing nor the rain may make the bank near its foot steeper than the limit. Between two parts of
-            // the track the limits are blended as the banks are, so the land is clamped alike either side of the line halfway.
+            // smoothing and rain must not push the bank past the slope limit; limits blend like the banks do
             for (int z = 0; z < res; z++)
             for (int x = 0; x < res; x++)
             {
@@ -160,19 +140,14 @@ namespace CarParty.TrackGen
         public Vector2 Origin => field.origin;
         public Vector2 Size => field.size;
 
-        /// <summary>The hills at every heightmap point (smooth at this spacing: their finest octave is tens of metres across).</summary>
         readonly float[,] hills;
 
-        /// <summary>Samples across a heightmap cell, each way, for the land past the barriers.</summary>
         static int Supersampling = 3;
 
-        /// <summary>
-        /// Between two parts of the track (the legs of a hairpin), over this much difference in their distances the land
-        /// goes from one's bank to an even blend of both at the line halfway (m).
-        /// </summary>
+        // distance difference over which two parts' banks (hairpin legs) blend evenly at the midline, m
         public const float PartBlend = 16f;
 
-        /// <summary>How much of the other part's bank the land here takes (0 near this part, ½ halfway between the two).</summary>
+        // share of the other part's bank: 0 near this part, 0.5 at the midline
         public static float PartShare(in TrackDistanceField.Cell cell) =>
             cell.segment2 < 0 ? 0f : 0.5f * (1f - Mathf.SmoothStep(0f, 1f, (cell.beyond2 - cell.beyond) / PartBlend));
 
@@ -183,8 +158,7 @@ namespace CarParty.TrackGen
             if (cell.beyond <= 0f) return cell.surfaceY - UnderTrack(cell);
             float own = OwnBankHeight(x, z, ref cell);
             if (cell.segment2 < 0) return own;
-            // Halfway between two parts of the track the nearest one changes, and with it the bank: a step the height of the
-            // difference between the two roads, a wall of teeth across the grid. Near that line, both banks blended.
+            // the nearest part flips at the midline, leaving a step of teeth: blend both banks there
             float share = PartShare(cell);
             if (share <= 0f) return own;
             return Mathf.Lerp(own, BankHeight(cell.beyond2, cell.surfaceY2, hills[z, x]), share);
@@ -192,11 +166,7 @@ namespace CarParty.TrackGen
 
         float OwnBankHeight(int x, int z, ref TrackDistanceField.Cell cell)
         {
-
-            // Past the barrier the land is a bank clamped to the slope limit, with a crease at its foot and its top. Taken at
-            // the grid point alone, a crease running across the grid at an angle comes out as teeth; so the height here is the
-            // average of the land at a few points spread over the cell (the distance to the track, the surface height and the
-            // hills found between the grid points around each), as an anti-aliased line is drawn.
+            // supersampled like an anti-aliased line, a single grid point turns creases into teeth
             int n = Mathf.Max(1, Supersampling);
             if (n == 1) return BankHeight(cell.beyond, cell.surfaceY, hills[z, x]);
             int res = field.resolution;
@@ -214,7 +184,7 @@ namespace CarParty.TrackGen
                     float w = ((c & 1) == 1 ? tx : 1f - tx) * ((c >> 1) == 1 ? tz : 1f - tz);
                     if (w <= 0f) continue;
                     ref var near = ref field.At(cx, cz);
-                    // A point out of the track's reach has no distance of its own: the edge of the reach, at this one's height.
+                    // out of reach: use the edge of the reach at this cell's height
                     bool known = near.segment >= 0;
                     beyond += w * (known ? near.beyond : settings.platform + settings.blend);
                     surfaceY += w * (known ? near.surfaceY : cell.surfaceY);
@@ -227,33 +197,25 @@ namespace CarParty.TrackGen
             return sum / (n * n);
         }
 
-        /// <summary>The land this far past the barrier: the level strip, then the bank into the hills, never steeper than the limit.</summary>
         float BankHeight(float beyond, float surfaceY, float hill)
         {
             float past = beyond - settings.platform;
-            if (past <= 0f) return surfaceY - GroundBelowSurface; // the level strip behind the barrier
+            if (past <= 0f) return surfaceY - GroundBelowSurface;
             float w = Mathf.SmoothStep(0f, 1f, past / settings.blend);
             float h = Mathf.Lerp(surfaceY, hill, w);
-            float limit = settings.maxSlope * past; // the bank from the track's edge
+            float limit = settings.maxSlope * past;
             return Mathf.Clamp(h, surfaceY - limit, surfaceY + limit);
         }
 
-        /// <summary>Where the land is the visible ground beside the track: a hair under the band surface.</summary>
         public const float GroundBelowSurface = 0.02f;
 
-        /// <summary>Near the road's edge and under kerbs: a few centimetres down, so no trough shows beside them.</summary>
+        // shallow near edges and kerbs so no trough shows beside them
         const float EdgeSink = 0.06f;
 
-        /// <summary>True when the land is what shows at this cell inside the barriers (the verge, the barrier gap).</summary>
         public bool IsVisibleGround(TrackDistanceField.Cell cell) =>
             cell.segment >= 0 && (cell.beyond > 0f || (settings.terrainVerges && (cell.band == BandType.Grass || cell.band == BandType.None)));
 
-        /// <summary>
-        /// How far under the track's surface the land sits inside the barriers. The road, kerbs and run-off are meshes, so the
-        /// land hides under them: deep under the middle of the road (never showing through), shallow towards its edges and
-        /// under kerbs (a terrain cell spans about a metre and a half, so a deep sink next to the visible verge would show as
-        /// a trough). Gravel sits lower than the road, so the land does too. The verge and the barrier gap are the land.
-        /// </summary>
+        // land hides under the meshes: deep mid-road, shallow at edges since a cell spans ~1.5 m and a deep sink would show as a trough
         float UnderTrack(TrackDistanceField.Cell cell)
         {
             if (IsVisibleGround(cell)) return GroundBelowSurface;
@@ -264,13 +226,12 @@ namespace CarParty.TrackGen
                     return Mathf.Lerp(EdgeSink, settings.sinkUnderTrack, Mathf.SmoothStep(0f, 1f, -cell.pastRoad / 2f));
                 case BandType.Gravel:
                 case BandType.Runoff:
-                    return EdgeSink + 0.1f; // under the gravel's dip
+                    return EdgeSink + 0.1f;
                 default:
-                    return EdgeSink; // kerbs, and the verge when the road mesh draws it
+                    return EdgeSink;
             }
         }
 
-        /// <summary>Fractal value noise around the track's average height (deterministic for a seed).</summary>
         public float Hills(Vector2 p)
         {
             float ox = noiseOffsetX, oz = noiseOffsetZ;
@@ -285,7 +246,6 @@ namespace CarParty.TrackGen
             return meanTrackY + settings.heightOffset + settings.amplitude * sum / Mathf.Max(1e-5f, norm);
         }
 
-        /// <summary>Paint weights [z, x, layer] for grass, dirt, rock at the alphamap's resolution.</summary>
         public float[,,] Paint(int alphaResolution)
         {
             var weights = new float[alphaResolution, alphaResolution, 3];
@@ -294,13 +254,11 @@ namespace CarParty.TrackGen
             for (int z = 0; z < alphaResolution; z++)
             for (int x = 0; x < alphaResolution; x++)
             {
-                // The heightmap cell under this paint texel.
                 int hx = Mathf.Clamp(Mathf.RoundToInt((float)x / (alphaResolution - 1) * (res - 1)), 1, res - 2);
                 int hz = Mathf.Clamp(Mathf.RoundToInt((float)z / (alphaResolution - 1) * (res - 1)), 1, res - 2);
                 float rock = RockFromSteepness(Steepness(hx, hz));
 
                 ref var cell = ref field.At(hx, hz);
-                // Worn ground either side of the barrier line, fading out; grass everywhere else the land shows.
                 float dirt = cell.segment >= 0 && settings.dirtAroundBarrier > 0f
                     ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(cell.beyond) / settings.dirtAroundBarrier)
                     : 0f;
@@ -313,7 +271,6 @@ namespace CarParty.TrackGen
             return weights;
         }
 
-        /// <summary>The ground's rise per metre at a heightmap point (central differences).</summary>
         float Steepness(int hx, int hz)
         {
             int res = field.resolution;
@@ -325,17 +282,14 @@ namespace CarParty.TrackGen
             return Mathf.Sqrt(gx * gx + gz * gz);
         }
 
-        /// <summary>How much rock the paint shows for ground this steep (0..1): from 80% of the rock slope's rise, full at 120%.</summary>
+        // 0 below 80% of the rock slope's rise, full at 120%
         float RockFromSteepness(float steep)
         {
             float rockTan = Mathf.Tan(settings.rockSlope * Mathf.Deg2Rad);
             return Mathf.SmoothStep(0f, 1f, (steep - rockTan * 0.8f) / (rockTan * 0.4f));
         }
 
-        /// <summary>
-        /// The most rock the paint shows at a local x/z or within <paramref name="radius"/> of it (0..1): what a tree there
-        /// would stand on or next to.
-        /// </summary>
+        /// <summary>Most rock paint (0..1) at a local x/z or within <paramref name="radius"/> of it.</summary>
         public float RockAt(float x, float z, float radius = 0f)
         {
             int res = field.resolution;
@@ -353,7 +307,6 @@ namespace CarParty.TrackGen
             return most;
         }
 
-        /// <summary>The ground's slope at a local x/z (degrees), from the heightmap around it.</summary>
         public float SlopeAt(float x, float z)
         {
             int res = field.resolution;
@@ -365,7 +318,6 @@ namespace CarParty.TrackGen
             return Mathf.Atan(Mathf.Sqrt(gx * gx + gz * gz)) * Mathf.Rad2Deg;
         }
 
-        /// <summary>The ground height at a local x/z (bilinear between heightmap points).</summary>
         public float GroundAt(float x, float z)
         {
             int res = field.resolution;
@@ -378,10 +330,6 @@ namespace CarParty.TrackGen
             return Mathf.Lerp(a, b, tz);
         }
 
-        /// <summary>
-        /// Writes the land into <paramref name="data"/>: size, heights (normalised to its height range, which starts at
-        /// <see cref="minHeight"/> less a little) and, with three layers, the paint.
-        /// </summary>
         public void Apply(TerrainData data, TerrainLayer[] layers)
         {
             int res = field.resolution;
@@ -408,11 +356,7 @@ namespace CarParty.TrackGen
 
         float appliedBottom, appliedRange = 1f;
 
-        /// <summary>
-        /// The biome's growth into <paramref name="data"/> (after <see cref="Apply"/>): every scattered thing as a terrain tree
-        /// (drawn instanced, with the prefab's LODs and billboards far away), and grass as a detail layer on the grass paint,
-        /// clear of the dirt strip, in patches.
-        /// </summary>
+        /// <summary>Scattered things as terrain trees and grass as detail layers; call after <see cref="Apply"/>.</summary>
         public void ApplyVegetation(TerrainData data, TrackBiome biome, IReadOnlyList<ScatterInstance> scatter, Occupancy keepClear = null)
         {
             var prototypes = new List<TreePrototype>();
@@ -444,7 +388,6 @@ namespace CarParty.TrackGen
                 }
             data.SetTreeInstances(instances.ToArray(), false);
 
-            // Grass.
             if (biome == null || !biome.grassTexture || biome.grassDensity <= 0)
             {
                 data.detailPrototypes = System.Array.Empty<DetailPrototype>();
@@ -452,10 +395,8 @@ namespace CarParty.TrackGen
             }
             int detailRes = field.resolution - 1;
             data.SetDetailResolution(detailRes, 32);
-            // The layer holds blades per cell (the default coverage mode reads 0..255 as a share instead, which would make
-            // these small counts a few per cent of grass).
+            // default coverage mode would read these counts as a percentage
             data.SetDetailScatterMode(DetailScatterMode.InstanceCountMode);
-            // Two grasses: short, mown along the track; long and rough further out.
             data.detailPrototypes = new[]
             {
                 new DetailPrototype
@@ -484,20 +425,18 @@ namespace CarParty.TrackGen
             var mown = new int[detailRes, detailRes];
             var rough = new int[detailRes, detailRes];
             float rockTan = Mathf.Tan(settings.rockSlope * Mathf.Deg2Rad * 0.8f);
-            const float MownOut = 6f, RoughIn = 3f; // metres past the barrier: mown until 6, rough from 3 (they overlap)
+            const float MownOut = 6f, RoughIn = 3f; // metres past the barrier, overlapping
             for (int z = 0; z < detailRes; z++)
             for (int x = 0; x < detailRes; x++)
             {
                 ref var cell = ref field.At(x, z);
-                // Blades are scattered over the whole detail cell (between four heightmap points), so every corner of it
-                // must be bare ground: one corner on a kerb or the road would put grass on them.
+                // blades spread over the whole cell, so all four corners must be bare ground
                 if (!GrassCanGrow(x, z) || !GrassCanGrow(x + 1, z) || !GrassCanGrow(x, z + 1) || !GrassCanGrow(x + 1, z + 1)) continue;
                 var p = field.PointOf(x, z);
                 if (Mathf.Tan(SlopeAt(p.x, p.y) * Mathf.Deg2Rad) > rockTan) continue;
-                if (keepClear != null && !keepClear.Free(p, 0.5f)) continue; // not under a grandstand or a booth
+                if (keepClear != null && !keepClear.Free(p, 0.5f)) continue;
                 float n = Mathf.PerlinNoise(p.x / 60f + px, p.y / 60f + pz);
                 float beyond = cell.segment >= 0 ? cell.beyond : float.MaxValue;
-                // Mown grass is everywhere near the track (no patches: it is kept); rough grass grows in patches further out.
                 if (beyond < MownOut) mown[z, x] = Mathf.Max(1, Mathf.RoundToInt(biome.grassDensity * 0.7f));
                 if (beyond > RoughIn && n >= biome.grassPatchiness)
                     rough[z, x] = Mathf.RoundToInt(biome.grassDensity * Mathf.InverseLerp(biome.grassPatchiness, 1f, n) + 1f);
@@ -506,7 +445,6 @@ namespace CarParty.TrackGen
             data.SetDetailLayer(0, 0, 1, rough);
         }
 
-        // Ground that shows (not under the road, kerbs or run-off) and is not the worn strip at the barrier's foot.
         bool GrassCanGrow(int x, int z)
         {
             if (x >= field.resolution || z >= field.resolution) return true;
@@ -515,7 +453,6 @@ namespace CarParty.TrackGen
             return IsVisibleGround(cell) && Mathf.Abs(cell.beyond) >= settings.dirtAroundBarrier * 0.6f;
         }
 
-        /// <summary>Where the terrain object stands (local): the area's corner, at the bottom of its height range.</summary>
         public Vector3 TerrainOrigin => new(field.origin.x, minHeight - 1f, field.origin.y);
     }
 }

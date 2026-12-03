@@ -5,62 +5,40 @@ using UnityEngine.Rendering;
 namespace CarParty.TrackGen
 {
     /// <summary>
-    /// Builds the track surface from the samples: a grid of vertex columns across each sample, cut into chunks about
-    /// <c>chunkLength</c> long so the camera can cull what it does not see.
-    /// <para>
-    /// Road only (no cross-sections): <c>lateralSegments + 1</c> columns across the asphalt, one submesh. With
-    /// cross-sections: the same asphalt columns between the edge lines, plus on each side the road's edge and the outer ends
-    /// of kerb, grass and run-off. Every strip between two columns is one band, and each band type is its own submesh (in
-    /// <see cref="BandType"/> order) so it takes its own material. A band that is 0 m wide at a sample collapses to
-    /// zero-area triangles there, which keeps the column count, and so the mesh topology, the same all round the lap.
-    /// </para>
-    /// <para>
-    /// UV0 is in metres (x across from the centre, y along the line), so tiling textures keep their proportions everywhere and
-    /// kerb stripes can be laid out by distance. UV1 is x across normalised to the road (0 left edge, 1 right edge, beyond
-    /// that outside) and y 0..1 over the lap.
-    /// </para>
-    /// <para>
-    /// Normals are the samples' banked surface normals, not recalculated from the triangles: exact, and chunk and lap seams get
-    /// the same normal on both sides, so no lighting crease shows.
-    /// </para>
+    /// Track surface as chunks of vertex columns across each sample, one submesh per <see cref="BandType"/>.
+    /// A zero-width band collapses to zero-area triangles so the topology stays constant round the lap.
+    /// UV0 is metres (x across from centre, y along); UV1 is x normalised to the road, y 0..1 over the lap.
+    /// Normals come from the banked samples, not the triangles, so seams don't crease.
     /// </summary>
     public static class RoadMeshBuilder
     {
         public const int BandSubmeshCount = 6;
 
-        /// <summary>Strips across a kerb: enough for its rounded crown to read in light and to be felt by a tyre.</summary>
         public const int KerbSegments = 4;
 
-        /// <summary>Kerbs narrower than this carry a proportionally lower crown (their ends ramp in), never a step (m).</summary>
+        // narrower kerbs get a proportionally lower crown so their ends ramp in (m)
         const float FullCrownWidth = 0.6f;
 
-        /// <summary>
-        /// The kerb's crown at <paramref name="t"/> across it (0 road edge, 1 outer edge): a smooth hump, flat where it meets
-        /// the road and the verge (so neither edge creases), highest in the middle. Height in metres.
-        /// </summary>
+        /// <summary>Kerb crown height at <paramref name="t"/> across it (0 road edge, 1 outer): flat at both edges.</summary>
         public static float KerbCrown(float t, float height) => height * 0.5f * (1f - Mathf.Cos(2f * Mathf.PI * Mathf.Clamp01(t)));
 
-        /// <summary>The crown's rise per metre across the kerb at <paramref name="t"/> (its slope, for the normal).</summary>
         static float KerbCrownSlope(float t, float height, float width) =>
             width > 1e-4f ? height * Mathf.PI * Mathf.Sin(2f * Mathf.PI * Mathf.Clamp01(t)) / width : 0f;
 
-        /// <summary>The crown height a kerb of this width gets: full from <see cref="FullCrownWidth"/>, less below.</summary>
         public static float CrownFor(float kerbWidth, float height) => height * Mathf.Clamp01(kerbWidth / FullCrownWidth);
 
         public struct Chunk
         {
             public Mesh mesh;
-            /// <summary>The band of each of the mesh's submeshes (only those with triangles), or null for a road-only mesh.</summary>
+            // band per submesh, null for a road-only mesh
             public BandType[] bands;
-            /// <summary>First and last sample it covers; on a closed track the last chunk ends at sample 0 again.</summary>
+            // on a closed track the last chunk ends at sample 0 again
             public int fromSample, toSample;
         }
 
-        /// <summary>Vertical shape of the bands (kerb lip, gravel dip), and whether the verge is left to the land.</summary>
         public struct BandHeights
         {
             public float kerb, gravel;
-            /// <summary>No grass strip: the terrain is the verge (one ground from the kerb out, see TrackTerrainSettings).</summary>
             public bool skipGrass;
         }
 
@@ -75,7 +53,7 @@ namespace CarParty.TrackGen
             int n = samples.Length;
             if (n < 2) return chunks;
 
-            // Rows in order; a closed lap repeats the first sample at the end (at distance = lap length, for UVs).
+            // a closed lap repeats the first sample at the end, at lap length for the UVs
             int rowCount = closed ? n + 1 : n;
             float chunkLength = Mathf.Max(1f, settings.chunkLength);
             var layout = new Layout(samples, sections, heights, totalLength, settings.lateralSegments);
@@ -86,7 +64,7 @@ namespace CarParty.TrackGen
                 int end = start + 1;
                 while (end < rowCount - 1 && layout.RowDistance(end) - layout.RowDistance(start) < chunkLength)
                     end++;
-                // Do not leave a stub shorter than a third of a chunk at the end: fold it into this one.
+                // fold a stub shorter than a third of a chunk into this one
                 if (end < rowCount - 1 && layout.RowDistance(rowCount - 1) - layout.RowDistance(end) < chunkLength / 3f)
                     end = rowCount - 1;
 
@@ -103,11 +81,7 @@ namespace CarParty.TrackGen
             return chunks;
         }
 
-        /// <summary>
-        /// Keeps only the submeshes with triangles (a chunk on a straight has no gravel or run-off; with the land drawing the
-        /// verge, no chunk has grass) and says which band each kept one is. An empty submesh still costs its renderer a
-        /// material slot; dropping them takes the road from six slots a chunk to the two to four it uses.
-        /// </summary>
+        // empty submeshes still cost a material slot, so keep only those with triangles
         static BandType[] DropEmptySubmeshes(Mesh mesh)
         {
             var kept = new List<(BandType band, int[] triangles)>();
@@ -124,7 +98,6 @@ namespace CarParty.TrackGen
             return bands;
         }
 
-        /// <summary>The whole road as one mesh (tests, previews).</summary>
         public static Mesh BuildSingle(TrackSample[] samples, bool closed, float totalLength, int lateralSegments, string name = "Road") =>
             BuildSingle(samples, null, default, closed, totalLength, lateralSegments, name);
 
@@ -135,7 +108,6 @@ namespace CarParty.TrackGen
             return new Layout(samples, sections, heights, totalLength, lateralSegments).BuildRange(0, rows - 1, name);
         }
 
-        /// <summary>The column layout across a row, and the band of each strip between columns.</summary>
         readonly struct Layout
         {
             readonly TrackSample[] samples;
@@ -144,16 +116,11 @@ namespace CarParty.TrackGen
             readonly float totalLength;
             readonly int asphaltSegments;
 
-            // Columns per side outside the asphalt: outer end, grass end, the kerb's columns (outer edge in), road edge. With
-            // the land as the verge, three more: the feet of the aprons that slope down into it from the outer band's outer
-            // edge, from its inner edge and from the kerb (or the road's edge).
+            // per side outside the asphalt: outer end, grass end, kerb columns, road edge; with the land as the verge,
+            // three more for the apron feet
             int SideColumns => heights.skipGrass ? KerbSegments + 6 : KerbSegments + 3;
 
-            /// <summary>
-            /// How far an apron reaches into the land, and how far it drops over that (m). The land's heightmap points are a
-            /// metre or two apart, so beside a mesh edge it can sit a hand's width low; the apron is a ramp a wheel rolls up
-            /// instead of a lip it hits. Where the land is where it should be, the apron is just under it, out of sight.
-            /// </summary>
+            // reach and drop of an apron (m): the heightmap can sit a hand low beside a mesh edge, so a wheel rolls up a ramp instead of hitting a lip
             const float ApronWidth = 1.2f, ApronDrop = 0.3f;
 
             public Layout(TrackSample[] samples, CrossSection[] sections, BandHeights heights, float totalLength, int lateralSegments)
@@ -167,16 +134,11 @@ namespace CarParty.TrackGen
 
             bool Banded => sections != null;
 
-            /// <summary>Columns across a row.</summary>
             public int Columns => Banded ? asphaltSegments + 1 + 2 * SideColumns : asphaltSegments + 1;
 
-            // A row past the last sample is the first sample again, one lap on.
             public float RowDistance(int row) => row < samples.Length ? samples[row].distance : totalLength;
 
-            /// <summary>
-            /// Lateral offset (m, + right), height above the surface and its rise per metre to the right (for the normal)
-            /// of each column at a sample.
-            /// </summary>
+            // per column at a sample: lateral offset (m, + right), height above surface, rise per metre (for the normal)
             void Row(int sampleIndex, float[] lateral, float[] lift, float[] slope)
             {
                 var s = samples[sampleIndex];
@@ -194,7 +156,6 @@ namespace CarParty.TrackGen
 
                 var sec = sections[sampleIndex];
                 int k = 0;
-                // Left side, outermost first; across it to the right the crown is crossed from its outer edge in.
                 var l = sec.left;
                 float leftCrown = CrownFor(l.kerb, heights.kerb);
                 if (heights.skipGrass) Column(-(s.widthLeft + l.kerb + l.grass + l.outer + OuterApron(l)), OuterLift(l) - Drop(OuterApron(l)), 0f);
@@ -214,7 +175,6 @@ namespace CarParty.TrackGen
                 float innerLeft = -s.widthLeft + l.line;
                 var r = sec.right;
                 float innerRight = s.widthRight - r.line;
-                // Asphalt between the lines (its first and last columns are the lines' inner edges).
                 for (int c = 0; c <= asphaltSegments; c++) Column(Mathf.Lerp(innerLeft, innerRight, (float)c / asphaltSegments), 0f, 0f);
                 float rightCrown = CrownFor(r.kerb, heights.kerb);
                 Column(s.widthRight, 0f, 0f);
@@ -245,15 +205,12 @@ namespace CarParty.TrackGen
 
             static bool HasOuter(SideBands side) => side.outerType != BandType.None && side.outer > 1e-3f;
 
-            // The aprons' widths (0: none, its columns fold onto the edge): out of the kerb into the verge, back up the verge
-            // to the outer band's inner edge (the two share the verge, never meeting), and out past the outer band towards
-            // the barrier (never as far as it).
+            // apron widths, 0 folds the columns onto the edge: kerb to verge, verge to outer band, outer band to barrier
             static float VergeApron(SideBands side) => Mathf.Min(ApronWidth, side.grass * (HasOuter(side) ? 0.45f : 0.9f));
             static float InnerApron(SideBands side) => HasOuter(side) ? Mathf.Min(ApronWidth, side.grass * 0.45f) : 0f;
             static float OuterApron(SideBands side) => HasOuter(side) ? Mathf.Min(ApronWidth, side.barrierGap * 0.8f) : 0f;
             static float Drop(float apron) => apron > 1e-3f ? ApronDrop * apron / ApronWidth : 0f;
 
-            /// <summary>The band of the strip right of column <paramref name="c"/> at a sample.</summary>
             BandType Strip(int sampleIndex, int c)
             {
                 if (!Banded) return BandType.Asphalt;
@@ -265,8 +222,7 @@ namespace CarParty.TrackGen
                 if (fromRight < SideColumns) return SideStrip(sec.right, fromRight, aprons);
                 return BandType.Asphalt;
 
-                // Strip i counted from the outside: outer, grass, the kerb's strips, then the line. With the land as the
-                // verge: apron, outer, apron, the verge, apron, the kerb's strips, the line.
+                // strips counted from the outside; with the land as verge: apron, outer, apron, verge, apron, kerb, line
                 static BandType SideStrip(SideBands side, int i, bool aprons)
                 {
                     if (aprons)
@@ -282,10 +238,6 @@ namespace CarParty.TrackGen
                 }
             }
 
-            /// <summary>
-            /// True for a strip the land draws (with the land as the verge): the verge between the aprons, and an outer band
-            /// there is none of.
-            /// </summary>
             bool LeftToLand(int sampleIndex, int c)
             {
                 if (!Banded || !heights.skipGrass) return false;
@@ -309,7 +261,7 @@ namespace CarParty.TrackGen
                 var lateral = new float[columns];
                 var lift = new float[columns];
                 var slope = new float[columns];
-                var across = new float[vertexCount]; // every row's lateral offsets, to drop strips with no width
+                var across = new float[vertexCount]; // lateral offsets of every row, to drop zero-width strips
 
                 for (int r = 0; r < rows; r++)
                 {
@@ -324,14 +276,13 @@ namespace CarParty.TrackGen
                     {
                         int v = r * columns + c;
                         vertices[v] = s.PointAt(lateral[c]) + s.up * lift[c];
-                        // The banked surface normal, tipped by the kerb crown's slope where there is one.
                         normals[v] = slope[c] == 0f ? s.up : (s.up - s.right * slope[c]).normalized;
                         uv0[v] = new Vector2(lateral[c], distance);
                         uv1[v] = new Vector2((lateral[c] + s.widthLeft) / roadWidth, totalLength > 0f ? distance / totalLength : 0f);
                     }
                 }
 
-                // Two triangles per quad, clockwise seen from above (Unity's front face), into the submesh of its band.
+                // two triangles per quad, clockwise from above
                 int submeshes = Banded ? BandSubmeshCount : 1;
                 var triangles = new List<int>[submeshes];
                 for (int i = 0; i < submeshes; i++) triangles[i] = new List<int>();
@@ -341,18 +292,16 @@ namespace CarParty.TrackGen
                     int sj = (fromRow + r + 1) % samples.Length;
                     for (int c = 0; c < columns - 1; c++)
                     {
-                        // A strip that changes band between the two rows (gravel to run-off, say) takes the band of
-                        // whichever row has it wider; a strip with nothing beyond the grass is grass.
-                        int a = r * columns + c;  // this row, left
-                        int b = a + 1;            // this row, right
-                        int d = a + columns;      // next row, left
-                        int e = d + 1;            // next row, right
-                        // Nothing there on either row (a band this stretch has none of, an apron folded away).
+                        // a strip changing band between rows takes the band of the row where it is wider
+                        int a = r * columns + c;
+                        int b = a + 1;
+                        int d = a + columns;
+                        int e = d + 1;
                         if (across[b] - across[a] < 1e-4f && across[e] - across[d] < 1e-4f) continue;
                         var band = Strip(si, c);
                         var next = Strip(sj, c);
                         if (band != next && Width(sj, c) > Width(si, c)) band = next;
-                        if (Banded && heights.skipGrass ? LeftToLand(si, c) && LeftToLand(sj, c) : false) continue; // the land is the verge
+                        if (Banded && heights.skipGrass ? LeftToLand(si, c) && LeftToLand(sj, c) : false) continue;
                         var list = triangles[Banded ? (int)band : 0];
 
                         list.Add(a); list.Add(d); list.Add(b);

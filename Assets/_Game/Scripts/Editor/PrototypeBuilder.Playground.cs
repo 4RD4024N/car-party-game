@@ -11,11 +11,7 @@ using UnityEngine;
 
 namespace CarParty.EditorTools
 {
-    /// <summary>
-    /// "Playground" scene: drive offline right away (chase camera, ramps, knock-over crates and cones,
-    /// parked cars to ram, trees, walls), or press Esc to open a room and free-roam with friends.
-    /// Matches are played on a sumo platform floating beyond the north wall.
-    /// </summary>
+    /// <summary>The "Playground" scene: offline driving, or Esc to open a room and free-roam.</summary>
     public static partial class PrototypeBuilder
     {
         const string PlaygroundScenePath = Root + "/Scenes/Playground.unity";
@@ -24,7 +20,7 @@ namespace CarParty.EditorTools
         static readonly Vector3 PlaygroundArenaTop = new(0f, 8f, 115f);
         static readonly Vector3 FootballFieldCenter = new(0f, 8f, -125f);
 
-        /// <summary>Where the playground's own race gates stood (the race now runs on the modelled tracks); kept clear of trees.</summary>
+        // old race gate spots, kept clear of trees
         static readonly Vector3[] RaceGatePositions =
         {
             new(0f, 0f, -12f), new(0f, 0f, 44f), new(44f, 0f, 40f), new(52f, 0f, -15f),
@@ -62,7 +58,6 @@ namespace CarParty.EditorTools
             light.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
             light.shadows = LightShadows.Soft;
 
-            // ---------- Ground (top surface at y = 0) ----------
             var environment = new GameObject("Environment").transform;
             Solid(PrimitiveType.Cube, "Ground", environment, new Vector3(0f, -0.5f, 0f), Vector3.zero,
                 new Vector3(GroundSize, 1f, GroundSize), grass);
@@ -74,31 +69,25 @@ namespace CarParty.EditorTools
                 CreateVisual(PrimitiveType.Cube, "LaneDash", environment, new Vector3(0f, 0.015f, i * 8f + 4f),
                     Quaternion.identity, new Vector3(0.4f, 0.02f, 3f), marking);
 
-            // ---------- Boundary walls ----------
             var walls = new GameObject("Walls").transform;
             for (int i = 0; i < 4; i++)
             {
                 float yaw = i * 90f;
                 var direction = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
                 Solid(PrimitiveType.Cube, $"Wall_{i}", walls, direction * WallDistance + Vector3.up * 1f,
-                    new Vector3(0f, yaw, 0f), new Vector3(WallDistance * 2f + (i % 2 == 0 ? 1f : -1f), 2f, 1f), wall); // the side walls between the end walls: no shared faces at the corners
+                    new Vector3(0f, yaw, 0f), new Vector3(WallDistance * 2f + (i % 2 == 0 ? 1f : -1f), 2f, 1f), wall); // side walls sit between the end walls, no shared faces
             }
 
-            // ---------- Ramps ----------
             var ramps = new GameObject("Ramps").transform;
-            // Small kicker straight ahead of the start line.
             Solid(PrimitiveType.Cube, "Ramp_Small", ramps, new Vector3(0f, 0.85f, 22f), new Vector3(-12f, 0f, 0f),
                 new Vector3(8f, 0.4f, 10f), ramp);
-            // Big jump to the right, launching towards +X.
             Solid(PrimitiveType.Cube, "Ramp_Big", ramps, new Vector3(28f, 1.97f, 0f), new Vector3(-18f, 90f, 0f),
                 new Vector3(8f, 0.4f, 14f), ramp);
-            // Side-by-side pair behind the start for wheelie fun.
             Solid(PrimitiveType.Cube, "Ramp_Left", ramps, new Vector3(-8f, 0.6f, -35f), new Vector3(-10f, 180f, 0f),
                 new Vector3(5f, 0.4f, 8f), ramp);
             Solid(PrimitiveType.Cube, "Ramp_Right", ramps, new Vector3(8f, 0.6f, -35f), new Vector3(-10f, 180f, 0f),
                 new Vector3(5f, 0.4f, 8f), ramp);
 
-            // ---------- Crate pyramid ----------
             var crates = new GameObject("Crates").transform;
             const float crateSize = 1.2f;
             for (int row = 0; row < 4; row++)
@@ -115,7 +104,6 @@ namespace CarParty.EditorTools
                 }
             }
 
-            // ---------- Cone slalom ----------
             var cones = new GameObject("Cones").transform;
             for (int i = 0; i < 7; i++)
             {
@@ -127,7 +115,6 @@ namespace CarParty.EditorTools
                 DressCone(c);
             }
 
-            // ---------- Trees ----------
             var trees = new GameObject("Trees").transform;
             var random = new System.Random(7);
             for (int i = 0; i < 20; i++)
@@ -149,7 +136,6 @@ namespace CarParty.EditorTools
                 DressTree(tree.gameObject, i);
             }
 
-            // ---------- Cars ----------
             var parkedBlue = CreateCarObject("ParkedCar_Blue", m, model: 7, new Color(0.13f, 0.59f, 0.95f));
             parkedBlue.transform.SetPositionAndRotation(new Vector3(12f, 0.6f, -6f), Quaternion.Euler(0f, 30f, 0f));
             var parkedYellow = CreateCarObject("ParkedCar_Yellow", m, model: 6, new Color(1f, 0.8f, 0.1f));
@@ -159,7 +145,7 @@ namespace CarParty.EditorTools
             Impact.ImpactSurfaceTag.Set(parkedBlue, Impact.ImpactSurface.MetalCar);
             Impact.ImpactSurfaceTag.Set(parkedYellow, Impact.ImpactSurface.MetalCar);
 
-            // Offline car; replaced by the networked player car once a room is opened or joined.
+            // offline car, replaced by the networked one in a room
             var player = CreateCarObject("Player", m, model: 0, new Color(0.95f, 0.26f, 0.21f));
             player.transform.SetPositionAndRotation(new Vector3(0f, 0.6f, -20f), Quaternion.identity);
             AssignInputActions(player.AddComponent<CarInput>());
@@ -170,14 +156,10 @@ namespace CarParty.EditorTools
             playerFx.FindProperty("shakeCameraOnHit").boolValue = true;
             playerFx.ApplyModifiedPropertiesWithoutUndo();
 
-            // ---------- Online: room free-roam in the lobby park; mini-games ----------
             var lobby = BuildLobby();
-            // Sumo and King of the Hill on the modelled arena set floating beyond the north wall (the classic ring first).
             var sumoArenas = BuildSumoArenas(PlaygroundArenaTop);
-            // Football in the modelled stadium floating beyond the south wall.
             var ball = CreateFootballBall(FootballFieldCenter + Vector3.up * 2f);
             var football = BuildFootballStadium(FootballFieldCenter, ball);
-            // Race: its tracks are generated scenes of their own (TrackGen, Map_Race_*); bomb tag in the middle of the playground.
             var bombSpawns = CreateSpawnRing("BombSpawnPoints", new Vector3(0f, 0f, 10f), 12f);
 
             var systems = NewGameSystems();
@@ -194,7 +176,6 @@ namespace CarParty.EditorTools
             ConfigureLobby(systems.GetComponent<CarParty.Core.GameManager>(), lobby.spawns, lobby.fallY);
             CreateUI(openMenuWithEscape: true);
 
-            // ---------- Camera ----------
             var camera = Object.FindFirstObjectByType<Camera>();
             camera.fieldOfView = 60f;
             camera.farClipPlane = TrackCameraRange;
@@ -219,14 +200,13 @@ namespace CarParty.EditorTools
             return go;
         }
 
-        /// <summary>Host-simulated prop that clients see through NetworkTransform.</summary>
         static void MakeNetworked(GameObject go)
         {
             go.AddComponent<NetworkObject>();
             var networkTransform = go.AddComponent<PropNetworkTransform>();
             networkTransform.SyncScaleX = networkTransform.SyncScaleY = networkTransform.SyncScaleZ = false;
             networkTransform.Interpolate = true;
-            // Positions stream: a lost update is replaced by the next, never waited for (see CarNetworkTransform).
+            // a lost update is replaced by the next, never waited for
             networkTransform.UseUnreliableDeltas = true;
             go.AddComponent<NetworkProp>();
         }
@@ -236,13 +216,10 @@ namespace CarParty.EditorTools
             var body = go.AddComponent<Rigidbody>();
             body.mass = mass;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            // Its own knocks and landings (crates, cones, the ball, the city's loose things).
             go.AddComponent<Impact.PropImpact>();
         }
 
-        // ---------- Preview (used to eyeball the layout from batch mode) ----------
-
-        /// <summary>Renders the playground's game camera and a top-down view to PNGs: -previewDir &lt;folder&gt;.</summary>
+        // renders the game camera and a top-down view to PNGs: -previewDir <folder>
         public static void CapturePlaygroundPreview()
         {
             var args = System.Environment.GetCommandLineArgs();

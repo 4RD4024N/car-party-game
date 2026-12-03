@@ -10,17 +10,13 @@ using UnityEngine.TestTools;
 
 namespace CarParty.Tests
 {
-    /// <summary>The modelled arenas in the Playground: every sumo and race start stands on floor, the race gates sit on
-    /// the road, the sweeper turns, the pitch is walled.</summary>
     public class ArenaTests
     {
         [UnitySetUp]
         public IEnumerator LoadPlayground()
         {
             yield return SceneManager.LoadSceneAsync("Playground");
-            // The fixed maps live in scenes of their own (split off by the editor's upkeep) - each sumo island and
-            // race track one, the room's park one - loaded with their rounds; these checks look at all of them at once.
-            // Not the menu's ground: the session manager loads that one by itself offline.
+            // maps live in scenes of their own; load them all at once (not the menu's ground, loaded offline anyway)
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
                 string path = SceneUtility.GetScenePathByBuildIndex(i);
@@ -35,16 +31,13 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EverySumoStart_StandsOnTheFloor()
         {
-            // One set per island scene (the sumo's own: the crown's maps are sets too, in scenes of their own).
             var arenas = Object.FindObjectsByType<SumoArenaSet>().Where(s => s.gameObject.scene.name.StartsWith("Map_Sumo"))
                 .SelectMany(s => s.Arenas).ToList();
             Assert.AreEqual(6, arenas.Count, "six sumo islands");
             var car = OfflineCar();
             foreach (var arena in arenas)
             {
-                // Drawn for eight (ArtSource/Arenas/SUMO_8P_BLENDER_PROMPT.md).
                 Assert.AreEqual(8, arena.spawns.Length, $"{arena.name}: eight starts");
-                // Eight cars: the four marks, then the starts found between them.
                 var starts = new System.Collections.Generic.List<Vector3>();
                 for (int i = 0; i < 8; i++)
                 {
@@ -65,7 +58,6 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator EveryRaceTrack_StartsOnTheRoadWithItsGatesOnTheLine()
         {
-            // One set per track scene (the race's own: the combat race's maps are scenes of their own too).
             var tracks = Object.FindObjectsByType<RaceTrackSet>().Where(s => s.gameObject.scene.name.StartsWith("Map_Race"))
                 .SelectMany(s => s.Tracks).ToList();
             Assert.AreEqual(3, tracks.Count, "three race tracks");
@@ -80,7 +72,6 @@ namespace CarParty.Tests
                     Assert.Less(off, 6f, $"{track.name} gate {g}: on the centre line");
                     Assert.IsTrue(Physics.Raycast(track.gates[g].position + Vector3.up * 2f, Vector3.down, 4f), $"{track.name} gate {g}: road under it");
 
-                    // Its pillars: off the road (past its edge, no road surface under them), nothing in them to hit.
                     float road = RaceTrackSet.RoadHalfWidth(track.gates[g]);
                     Assert.Greater(road, 4f, $"{track.name} gate {g}: the road measured");
                     int pillars = 0;
@@ -135,14 +126,12 @@ namespace CarParty.Tests
         [UnityTest]
         public IEnumerator Sweeper_Turns()
         {
-            // The arena's sweeper, not the stunt tracks' faster ones.
             var rotator = Object.FindObjectsByType<Rotator>()
                 .FirstOrDefault(r => !r.transform.root.name.StartsWith("StuntMap"));
             Assert.IsNotNull(rotator, "the cross arena has its sweeper");
             var body = rotator.GetComponent<Rigidbody>();
             yield return new WaitForFixedUpdate();
             float before = body.rotation.eulerAngles.y;
-            // One second of physics steps (independent of how fast the frames come).
             int steps = Mathf.RoundToInt(1f / Time.fixedDeltaTime);
             for (int i = 0; i < steps; i++) yield return new WaitForFixedUpdate();
             float turned = Mathf.Abs(Mathf.DeltaAngle(before, body.rotation.eulerAngles.y));
@@ -155,7 +144,6 @@ namespace CarParty.Tests
             var football = Object.FindFirstObjectByType<FootballMode>();
             Assert.IsNotNull(football.Field);
             Assert.AreEqual(35f, football.GoalLine, 0.5f, "goal lines at ±35 m");
-            // A hard shot at a side wall comes back onto the pitch.
             var ball = GameObject.Find("Ball").GetComponent<Rigidbody>();
             ball.position = football.Field.TransformPoint(new Vector3(0f, 2f, 0f));
             ball.linearVelocity = football.Field.TransformDirection(new Vector3(0f, 6f, 30f));

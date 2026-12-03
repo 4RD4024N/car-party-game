@@ -5,13 +5,7 @@ using UnityEngine;
 
 namespace CarParty.Core
 {
-    /// <summary>
-    /// A map scene's (Scenes/Maps, loaded with its mode's round - see <see cref="GameManager"/>) links into the
-    /// always-loaded Playground: which fields of which components there point at objects of this map - a mode's
-    /// arena set, spawn points, the ball - and at what. Unity keeps no references across scenes, so the builder that
-    /// split the maps off (the editor's upkeep, PrototypeBuilder.SplitMapsIntoScenes) recorded them here and cleared them over there; this
-    /// sets them again when the map loads, on every machine, and clears them when it goes.
-    /// </summary>
+    /// <summary>Restores a map scene's references into the Playground when it loads and clears them on unload (Unity keeps none across scenes).</summary>
     public class MapLinks : MonoBehaviour
     {
         [Serializable]
@@ -33,7 +27,6 @@ namespace CarParty.Core
 
         static readonly HashSet<string> Ready = new();
 
-        /// <summary>The map scene <paramref name="scene"/> is loaded and its links are set (the mode can use it).</summary>
         public static bool IsReady(string scene) => Ready.Contains(scene);
 
         public IReadOnlyList<Link> Links => links;
@@ -95,7 +88,6 @@ namespace CarParty.Core
             return null;
         }
 
-        /// <summary>The links, replaced: by the editor's map splitter, or by a track built as its scene loads (before this wakes).</summary>
         public void SetLinks(List<Link> value) => links = value;
     }
 }
